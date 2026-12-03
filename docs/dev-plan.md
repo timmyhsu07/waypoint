@@ -63,7 +63,7 @@ What the spikes changed:
 Ports and paths: backend 8787 and Hammerspoon helper 8788 (both 127.0.0.1 only), Vite dev server 5173. Data in `~/Library/Application Support/Waypoint/` (SQLite, Google client and token), logs in `~/Library/Logs/Waypoint/`.
 
 ## How milestones run
-1. Plan each milestone before coding it (feature IDs, files, done when), then build it test-first where AGENTS.md asks for tests.
+1. Plan each milestone before coding it (feature IDs, files, done when) in docs/superpowers/plans/, and wait for my approval of the plan; then build it test-first where AGENTS.md asks for tests.
 2. One commit per feature ID (`N10: push window events`); decisions go in decisions.md as they happen.
 3. Check the milestone's "done when" on the real Mac before moving on; anything annoying goes in friction.md.
 
