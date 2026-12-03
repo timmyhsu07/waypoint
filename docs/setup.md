@@ -16,9 +16,10 @@ Tick each line. Commands run in Terminal on the Mac.
 - [ ] Optional: create a private GitHub repo and push.
 
 ## Google Cloud (for S4 and K1), about 10 minutes
+0. Since 2026-01-29 Google Cloud requires 2-Step Verification on the account (myaccount.google.com > Security > 2-Step Verification), and the first visit asks you to accept the Cloud Terms of Service. Account: timmyhsu07@gmail.com.
 1. console.cloud.google.com > New project "Waypoint".
 2. APIs & Services > Library: enable "Gmail API" and "Google Calendar API".
-3. OAuth consent screen: External, app name "Waypoint", your email as support and developer contact. Publishing status: Testing. Add your Gmail address under Test users.
+3. OAuth consent screen: External, app name "Waypoint", your email as support and developer contact. Publishing status: In production, unverified (decided 2026-12-03: Testing signs you out every 7 days). The first sign-in shows "Google hasn't verified this app"; continue past it.
 4. Credentials > Create credentials > OAuth client ID > Application type "Desktop app".
 5. Download the JSON and save it as `~/Programming/waypoint/spikes/credentials.json` (git-ignored).
 Scopes used by the prototype: calendar.readonly, gmail.readonly. Drafts (gmail.compose) and calendar writes (calendar.events) come later.

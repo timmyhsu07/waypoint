@@ -46,6 +46,19 @@ Newest at the bottom. Each entry: date, decision, reason.
 
 - Signing: free Apple Development certificate only; no paid developer program or notarization (2026-12-03). Packaging stage 1 lands Sunday evening; stage 2 (Tauri Waypoint.app) is next week's first item.
 
+## 2026-12-03
+- Milestones M0-M7 replace the day-by-day schedule (docs/dev-plan.md); dates stay as targets. Claude builds every milestone; I answer questions and do what only I can (permissions, my accounts). Reason: faster than one session per evening block, same order and cut lines.
+- Git: milestone work on the `prototype` branch, one commit per feature ID; `main` fast-forwards when a milestone's "done when" passes.
+- Google account: timmyhsu07@gmail.com (my productive professional account). Its Gmail and Calendar tabs live in Chrome's "Timothy" profile (Default), where it is Google account index 1; the extension goes in that profile.
+- OAuth app published for personal use without Google's review, not left in Testing. Reason: Testing mode expires refresh tokens after 7 days. Cost: a one-time "Google hasn't verified this app" screen; 100-user cap.
+- Google Cloud has enforced 2-Step Verification for console access since 2026-01-29; timmyhsu07 needs it on (and the Cloud terms accepted) before the OAuth client can be created.
+- Hotkey: Ctrl-Option-Space. Raycast keeps Option-Space.
+- K7 phase 1 shell: a Hammerspoon webview that joins every Space, instead of a Chrome app window. Reason (S2): 6 of my 7 Spaces are full-screen apps, and the Chrome app window can only live on the desktop Space, so opening it pulled me off whatever I was in; the webview shows on the current Space in 2-4 ms. Packaging stage 1 drops the Chrome "Install page as app" step. Tauri (stage 2) keeps the same behavior with a window visible on all Spaces.
+- Window inventory (N3): startup sweep through every Space, rescan of the current Space on each Space change, window events, and Chrome windows from the extension. Reason (S1): Accessibility only reports the current Space's windows.
+- K6 Pro backend runs `claude -p` with `--safe-mode --tools "" --strict-mcp-config --no-session-persistence`. Reason (S5b): ~1.5K instead of ~40K input tokens per call, 30% faster, same answer.
+- Colorways: Scarlet's values come from the table in docs/design.md. The canvas CSS for Scarlet (and Orbital's `--hot`) refers to itself (`--bg:var(--bg)`), which renders no color.
+- Paths: data in `~/Library/Application Support/Waypoint/` (outside the repo), logs in `~/Library/Logs/Waypoint/`. Ports: backend 8787, Hammerspoon helper 8788, both 127.0.0.1 only; Vite dev 5173.
+
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?
