@@ -7,7 +7,7 @@ Written 2026-12-03. Decided: free route only (free Apple Development certificate
 |---|---|
 | Backend (FastAPI) | launchd LaunchAgent in `~/Library/LaunchAgents/com.timhsu.waypoint.plist` with `RunAtLoad` and `KeepAlive`, logs to `~/Library/Logs/Waypoint/`. launchd restarts it if it crashes. |
 | Window helper | Hammerspoon set to "Launch at login" in its preferences; it loads `hammerspoon/init.lua` from the repo. |
-| UI | In Chrome: menu > Cast, save, and share > Install page as app. That creates a Waypoint app in `~/Applications/Chrome Apps` with its own Dock icon. |
+| UI | A Hammerspoon webview that joins every Space, full-screen apps included, loading the backend at http://127.0.0.1:8787 (decided 2026-12-03 after spike S2; replaces the Chrome "Install page as app" window, which could only live on the desktop Space). Starts with Hammerspoon. |
 Commands (added by the scaffold): `launchctl load -w ~/Library/LaunchAgents/com.timhsu.waypoint.plist`, `launchctl unload ...` to stop.
 
 ## Stage 2 (after the prototype): one real Waypoint.app with Tauri
