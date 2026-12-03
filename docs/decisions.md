@@ -58,6 +58,8 @@ Newest at the bottom. Each entry: date, decision, reason.
 - K6 Pro backend runs `claude -p` with `--safe-mode --tools "" --strict-mcp-config --no-session-persistence`. Reason (S5b): ~1.5K instead of ~40K input tokens per call, 30% faster, same answer.
 - Colorways: Scarlet's values come from the table in docs/design.md. The canvas CSS for Scarlet (and Orbital's `--hot`) refers to itself (`--bg:var(--bg)`), which renders no color.
 - Paths: data in `~/Library/Application Support/Waypoint/` (outside the repo), logs in `~/Library/Logs/Waypoint/`. Ports: backend 8787, Hammerspoon helper 8788, both 127.0.0.1 only; Vite dev 5173.
+- Each milestone's plan (M2-M7) waits for my review before it is built; M1's plan was approved as written. Reason: I want to see each milestone's scope before code is written.
+- K7 shell opens with `hs.focus()` after showing the webview, keeping it at modal-panel level. Reason (M1 check): `bringToFront(true)` raises it to screen-saver level, above menus and input-method candidate windows, and focusing through `hswindow()` cost 30-50 ms per open; now 3-9 ms.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
