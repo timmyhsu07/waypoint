@@ -1,0 +1,139 @@
+/* HUD shell, after the switcher board in proposed-designs/canvas/Switcher.dc.html.
+   The panel is opaque --panel: it floats over other apps, not over the dark map that design.md's
+   translucent --panel-a assumes. */
+
+.shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--fg);
+}
+
+/* Panel frame with bracket corners (top right, bottom left) in the accent color. */
+.pn {
+  border: 1px solid var(--line);
+}
+.pn::before,
+.pn::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--accent);
+  pointer-events: none;
+}
+.pn::before {
+  top: -1px;
+  right: -1px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.pn::after {
+  bottom: -1px;
+  left: -1px;
+  border-right: 0;
+  border-top: 0;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mark {
+  font: italic 400 24px/1 'Instrument Serif', serif;
+  color: var(--brand1);
+  white-space: nowrap;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--bright);
+  caret-color: var(--accent);
+  font: 500 20px/1.2 'Saira Condensed', sans-serif;
+  letter-spacing: 0.03em;
+  padding: 6px 2px;
+}
+
+.segs {
+  display: flex;
+  border: 1px solid var(--line-hi);
+}
+.seg {
+  font: 500 10px/1 'Saira Condensed', sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.seg.on {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.seg:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.readout {
+  padding: 10px 16px 4px;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--dim);
+}
+.readout.ok {
+  color: var(--ok);
+}
+.readout.down {
+  color: var(--hot);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.status {
+  flex: 1;
+  color: var(--route);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
