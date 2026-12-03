@@ -1,0 +1,54 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from waypoint.app import create_app
+
+
+@pytest.fixture
+def client(settings):
+    with TestClient(create_app(settings), base_url="http://127.0.0.1:8787") as c:
+        yield c
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"ok": True, "version": "0.1.0", "db": "ok"}
+
+
+def test_settings_round_trip(client):
+    assert client.put("/api/settings/colorway", json={"value": "scarlet"}).status_code == 200
+    assert client.get("/api/settings").json() == {"colorway": "scarlet"}
+
+
+def test_write_from_foreign_origin_is_refused(client):
+    r = client.put("/api/settings/colorway", json={"value": "x"}, headers={"Origin": "https://evil.example"})
+    assert r.status_code == 403
+    assert client.get("/api/settings").json() == {}
+
+
+def test_write_from_dev_server_is_allowed(client):
+    r = client.put(
+        "/api/settings/colorway", json={"value": "tokyo"}, headers={"Origin": "http://localhost:5173"}
+    )
+    assert r.status_code == 200
+
+
+def test_unknown_host_is_refused(settings):
+    with TestClient(create_app(settings), base_url="http://evil.example") as c:
+        assert c.get("/health").status_code == 400
+
+
+def test_bad_setting_key_and_oversized_value(client):
+    assert client.put("/api/settings/BAD", json={"value": 1}).status_code == 422
+    assert client.put("/api/settings/big", json={"value": "x" * 20_000}).status_code == 413
+
+
+def test_ui_served_when_built(settings):
+    settings.ui_dist.mkdir(parents=True)
+    (settings.ui_dist / "index.html").write_text("<title>Waypoint</title>")
+    with TestClient(create_app(settings), base_url="http://127.0.0.1:8787") as c:
+        assert "Waypoint" in c.get("/").text
+
+
+def test_ui_missing_says_how_to_build(client):
+    assert "make build" in client.get("/").text

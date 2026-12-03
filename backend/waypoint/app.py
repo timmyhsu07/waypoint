@@ -1,0 +1,110 @@
+"""The local API: health, settings, and the built UI. Listens on 127.0.0.1 only."""
+
+# No `from __future__ import annotations` here: FastAPI resolves dependency annotations at runtime.
+
+import json
+import sqlite3
+from collections.abc import Iterator
+from contextlib import asynccontextmanager
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, HTTPException, Path, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from waypoint import __version__
+from waypoint.config import Settings, ensure_dirs, load_settings
+from waypoint.db import connect, migrate
+
+ALLOWED_ORIGINS = {
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+}
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+MAX_SETTING_BYTES = 10_000
+SettingKey = Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
+
+UI_MISSING = """<!doctype html><title>Waypoint</title>
+<p>The Waypoint UI is not built yet. Run <code>make build</code> in the repo, then reload.</p>"""
+
+
+class SettingValue(BaseModel):
+    value: Any
+
+
+def get_conn(request: Request) -> Iterator[sqlite3.Connection]:
+    """One SQLite connection per request, closed afterwards."""
+    conn = connect(request.app.state.settings.db_path)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    s = settings or load_settings()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        ensure_dirs(s)
+        conn = connect(s.db_path)
+        try:
+            migrate(conn)
+        finally:
+            conn.close()
+        yield
+
+    app = FastAPI(title="Waypoint", version=__version__, lifespan=lifespan)
+    app.state.settings = s
+
+    @app.middleware("http")
+    async def refuse_foreign_writes(request: Request, call_next):
+        # Browsers send Origin on cross-site writes; Hammerspoon and curl send none.
+        origin = request.headers.get("origin")
+        if request.method not in SAFE_METHODS and origin is not None and origin not in ALLOWED_ORIGINS:
+            return JSONResponse({"error": "origin not allowed"}, status_code=403)
+        return await call_next(request)
+
+    # Added last so it runs first: anything not addressed to this machine by name is refused.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    @app.get("/health")
+    def health(conn: Conn) -> dict:
+        conn.execute("SELECT 1").fetchone()
+        return {"ok": True, "version": __version__, "db": "ok"}
+
+    @app.get("/api/settings")
+    def get_settings(conn: Conn) -> dict:
+        return {
+            row["key"]: json.loads(row["value"]) for row in conn.execute("SELECT key, value FROM settings")
+        }
+
+    @app.put("/api/settings/{key}")
+    def put_setting(key: SettingKey, body: SettingValue, conn: Conn) -> dict:
+        encoded = json.dumps(body.value)
+        if len(encoded.encode()) > MAX_SETTING_BYTES:
+            raise HTTPException(status_code=413, detail=f"value over {MAX_SETTING_BYTES} bytes")
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, encoded),
+        )
+        conn.commit()
+        return {"key": key, "value": body.value}
+
+    if (s.ui_dist / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
+    else:
+
+        @app.get("/", response_class=HTMLResponse)
+        def ui_missing() -> str:
+            return UI_MISSING
+
+    return app
