@@ -1,0 +1,40 @@
+"""Settings: where Waypoint keeps its data, which port it serves, the daily token cap."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass(frozen=True)
+class Settings:
+    data_dir: Path
+    db_path: Path
+    ui_dist: Path
+    host: str = "127.0.0.1"
+    port: int = 8787
+    daily_token_cap: int = 300_000
+    claude_bin: str = "claude"
+
+
+def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
+    if env.get("WAYPOINT_DATA_DIR"):
+        data_dir = Path(env["WAYPOINT_DATA_DIR"])
+    else:
+        home = Path(env.get("HOME") or Path.home())
+        data_dir = home / "Library" / "Application Support" / "Waypoint"
+    return Settings(
+        data_dir=data_dir,
+        db_path=data_dir / "waypoint.db",
+        ui_dist=REPO_ROOT / "frontend" / "dist",
+        port=int(env.get("WAYPOINT_PORT", 8787)),
+        daily_token_cap=int(env.get("WAYPOINT_DAILY_TOKEN_CAP", 300_000)),
+    )
+
+
+def ensure_dirs(s: Settings) -> None:
+    s.data_dir.mkdir(parents=True, exist_ok=True)
