@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "waypoint spike S3",
+  "version": "0.0.1",
+  "description": "Spike: report tabs to localhost and focus a tab on command.",
+  "permissions": ["tabs", "alarms"],
+  "background": { "service_worker": "background.js" }
+}

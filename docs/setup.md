@@ -1,0 +1,33 @@
+# Setup checklist (before the spikes)
+
+Tick each line. Commands run in Terminal on the Mac.
+
+## Tools
+- [ ] Homebrew: `brew --version`
+- [ ] uv (Python runner): `brew install uv` then `uv --version`
+- [ ] Node 22+: `brew install node` then `node --version`
+- [ ] Hammerspoon: `brew install --cask hammerspoon`, open it, then System Settings > Privacy & Security > Accessibility > enable Hammerspoon
+- [ ] Claude Code logged in with Pro: `claude --version`, then `claude` and `/login` if needed. `echo $ANTHROPIC_API_KEY` must print nothing.
+- [ ] Google Chrome installed (the extension also works in Brave, Arc and Edge)
+- [ ] Hotkey check: is Raycast installed and using Option-Space? Spikes use Ctrl-Option-Space to avoid it.
+
+## Repo
+- [ ] `cd ~/Programming/waypoint && git init && git add -A && git commit -m "docs: plan, design, spikes"`
+- [ ] Optional: create a private GitHub repo and push.
+
+## Google Cloud (for S4 and K1), about 10 minutes
+1. console.cloud.google.com > New project "Waypoint".
+2. APIs & Services > Library: enable "Gmail API" and "Google Calendar API".
+3. OAuth consent screen: External, app name "Waypoint", your email as support and developer contact. Publishing status: Testing. Add your Gmail address under Test users.
+4. Credentials > Create credentials > OAuth client ID > Application type "Desktop app".
+5. Download the JSON and save it as `~/Programming/waypoint/spikes/credentials.json` (git-ignored).
+Scopes used by the prototype: calendar.readonly, gmail.readonly. Drafts (gmail.compose) and calendar writes (calendar.events) come later.
+
+## macOS settings worth checking
+- System Settings > Desktop & Dock > Mission Control: "When switching to an application, switch to a Space with open windows" on.
+- Accessibility > Display > Reduce motion: makes Space switches near-instant (optional).
+
+## Later (next week)
+- Free Apple Development certificate for signing Waypoint.app (no paid developer program): install Xcode from the App Store, then Xcode > Settings > Accounts > add your Apple ID > Manage Certificates > + > Apple Development. Check with `security find-identity -v -p codesigning`.
+- Rust toolchain for Tauri: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`, then `cargo --version`.
+- whisper.cpp for voice add: `brew install whisper-cpp` and a small English model.

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grid City overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Saira+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0a}
+.pn{position:relative;border:1px solid var(--line);background:var(--panel-a)}
+.pn::before,.pn::after{content:"";position:absolute;width:8px;height:8px;border:1px solid var(--accent);pointer-events:none}
+.pn::before{top:-1px;right:-1px;border-left:0;border-bottom:0}
+.pn::after{bottom:-1px;left:-1px;border-right:0;border-top:0}
+.pl{position:absolute;top:-10px;left:12px;z-index:3;font:500 11px/1 'Saira Condensed',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);background:var(--bg);padding:3px 8px;border:1px solid var(--accent);white-space:nowrap}
+.b{position:absolute;box-sizing:border-box;border:1px solid color-mix(in srgb, var(--block) 75%, transparent);background:color-mix(in srgb, var(--block) 12%, transparent);font:500 9px/1.25 'JetBrains Mono',monospace;color:var(--bright);padding:4px 5px;overflow:hidden;letter-spacing:.02em}
+.b i{display:block;font-style:normal;color:var(--block);font-size:8px;letter-spacing:.12em}
+.rd{position:absolute;background:color-mix(in srgb, var(--road) 40%, transparent)}
+.rt{position:absolute;background:var(--route);box-shadow:0 0 8px color-mix(in srgb, var(--route) 55%, transparent)}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;gap:8px;font:500 12px/1 'Saira Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--fg);background:color-mix(in srgb, var(--panel) 70%, transparent);border:1px solid var(--line-hi);padding:9px 12px;cursor:pointer;width:100%;min-height:36px}
+.led{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.th-scarlet{--bg:var(--bg);--side:var(--on-accent);--panel:#0d1018;--panel-a:var(--panel-a);--line:var(--line);--line-hi:var(--line-hi);--border:var(--border);--fg:var(--fg);--bright:var(--bright);--dim:var(--dim);--accent:var(--accent);--on-accent:var(--on-accent);--block:var(--accent);--hot:var(--hot);--road:var(--ok);--route:var(--route);--you:var(--ok);--ok:var(--ok);--alert:var(--alert);--event:var(--event);--brand1:var(--brand1);--brand2:var(--brand2)}
+.th-orbital{--bg:#0a0a0a;--side:#050505;--panel:#141414;--panel-a:rgba(20,20,20,.82);--line:#3a3020;--line-hi:#7a5a14;--border:#1c1c1c;--fg:#f0b32a;--bright:#ffd060;--dim:#a07e28;--accent:#47ffa9;--on-accent:#05040a;--block:#f0b32a;--hot:var(--hot);--road:#39d6c8;--route:#ff6a1f;--you:#47ffa9;--ok:#47ffa9;--alert:#ff5fd2;--event:#8a9fff;--brand1:#ffd060;--brand2:#f0b32a}
+.th-arasaka{--bg:#090d14;--side:#06090f;--panel:#10151e;--panel-a:rgba(16,21,30,.82);--line:#3a1110;--line-hi:#4a5568;--border:#10151e;--fg:#e35d4d;--bright:#e3eaf2;--dim:#d4665c;--accent:#f63a4c;--on-accent:#090d14;--block:#f63a4c;--hot:#ff5c66;--road:#00d0e0;--route:#fcee0a;--you:#5ff0ff;--ok:#8fc7a0;--alert:#ff4f84;--event:#6f9fd8;--brand1:#ff5c66;--brand2:#c42a32}
+.th-tokyo{--bg:#0b0c0d;--side:#070808;--panel:#121516;--panel-a:rgba(18,21,22,.82);--line:#22272a;--line-hi:#3a4043;--border:#1a1d1f;--fg:#d6d3cd;--bright:#f2efe9;--dim:#8a8884;--accent:#1abc9c;--on-accent:#0b0c0d;--block:#cd8ae7;--hot:#ff5370;--road:#64c5bd;--route:#bfe037;--you:#f2efe9;--ok:#1abc9c;--alert:#fdbc4b;--event:#82aaff;--brand1:#cd8ae7;--brand2:#bfe037}
+.seg{font:500 11px/1 'Saira Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);background:none;border:0;padding:8px 10px;cursor:pointer;min-height:30px}
+.seg.on{color:var(--on-accent);background:var(--accent)}
+</style>
+</helmet>
+<div class="th-{{theme}}" style="position: relative; min-height: 900px; background: var(--bg); color: var(--fg); font-family: 'Saira Condensed', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(color-mix(in srgb, var(--accent) 4.5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 4.5%, transparent) 1px, transparent 1px); background-size: 46px 46px"></div>
+<header style="position: relative; height: 58px; display: flex; align-items: center; gap: 22px; padding: 0 36px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--side) 95%, transparent)">
+<span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 30px; line-height: 1; text-transform: uppercase; background: repeating-linear-gradient(180deg, var(--brand1) 0 2px, color-mix(in srgb, var(--accent) 85%, transparent) 2px 3px, var(--brand2) 3px 4px); -webkit-background-clip: text; background-clip: text; color: transparent">Waypoint</span>
+<span style="font-size: 11px; letter-spacing: .22em; color: var(--dim); text-transform: uppercase">Personal ops grid</span>
+<span style="font-size: 12px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase">City <span style="color: var(--line-hi)">/</span> <span style="color: var(--fg)">Overview</span></span>
+<span style="flex: 1"></span>
+<span style="font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Zoom <b style="color: var(--bright); font-weight: 600">City</b></span>
+<span style="font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Next <b style="color: var(--route); font-weight: 600">Lab sync</b> <span class="mono" style="color: var(--bright)">13:43</span></span>
+<div role="group" aria-label="Colorway" style="display: flex; border: 1px solid var(--line-hi)"><sc-for list="{{themes}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<span class="mono" style="font-size: 12px; color: var(--bright)">WED 02 DEC · 20:17</span>
+</header>
+<main style="position: relative; flex: 1; display: flex; gap: 22px; padding: 26px 36px 22px">
+<aside style="width: 210px; flex: none; display: flex; flex-direction: column; gap: 26px">
+<section class="pn" style="padding: 20px 12px 12px; display: flex; flex-direction: column; gap: 8px">
+<span class="pl">Layers</span>
+<button class="btn"><span class="led"></span>Tasks</button>
+<button class="btn"><span class="led"></span>Calendar</button>
+<button class="btn"><span class="led"></span>Email</button>
+<button class="btn"><span class="led"></span>Internships</button>
+<button class="btn" style="color: var(--dim)"><span class="led" style="background: var(--line-hi); box-shadow: none"></span>Workspaces</button>
+</section>
+<section class="pn" style="padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 9px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase">
+<span class="pl">Districts</span>
+<div style="display: flex; justify-content: space-between"><span>Research</span><span class="mono" style="color: var(--bright)">6</span></div>
+<div style="display: flex; justify-content: space-between"><span>Classes</span><span class="mono" style="color: var(--bright)">4</span></div>
+<div style="display: flex; justify-content: space-between"><span>Internships</span><span class="mono" style="color: var(--alert)">4</span></div>
+<div style="display: flex; justify-content: space-between"><span>Prep</span><span class="mono" style="color: var(--bright)">3</span></div>
+<div style="display: flex; justify-content: space-between"><span>Projects</span><span class="mono" style="color: var(--bright)">3</span></div>
+<div style="display: flex; justify-content: space-between"><span>Clubs</span><span class="mono" style="color: var(--bright)">2</span></div>
+<div style="display: flex; justify-content: space-between"><span>Workspaces</span><span class="mono" style="color: var(--bright)">3</span></div>
+</section>
+</aside>
+<section class="pn" style="flex: 1; min-width: 0; padding: 18px 10px 10px; display: flex; justify-content: center">
+<span class="pl">Grid city</span>
+<div style="position: relative; width: 800px; height: 712px; flex: none">
+<div class="rd" style="left: 399px; top: 0; width: 2px; height: 712px"></div>
+<div class="rd" style="left: 0; top: 349px; width: 800px; height: 2px"></div>
+<div class="rd" style="left: 100px; top: 239px; width: 600px; height: 1px"></div>
+<div class="rd" style="left: 100px; top: 469px; width: 600px; height: 1px"></div>
+<div class="rd" style="left: 149px; top: 218px; width: 1px; height: 22px"></div>
+<div class="rd" style="left: 649px; top: 198px; width: 1px; height: 42px"></div>
+<div class="rd" style="left: 149px; top: 469px; width: 1px; height: 12px"></div>
+<div class="rd" style="left: 649px; top: 469px; width: 1px; height: 42px"></div>
+<span style="position: absolute; left: 236px; top: 333px; font-size: 9px; letter-spacing: .24em; color: var(--road)">MAIN ST</span>
+<span style="position: absolute; left: 406px; top: 120px; font-size: 9px; letter-spacing: .24em; color: var(--road)">TODAY AVE</span>
+
+<div style="position: absolute; left: 24px; top: 28px; width: 250px; height: 190px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, transparent)"><span class="pl" style="left: 8px">Research</span></div>
+<div style="position: absolute; left: 520px; top: 28px; width: 256px; height: 170px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, transparent)"><span class="pl" style="left: 8px">Classes</span></div>
+<div style="position: absolute; left: 24px; top: 262px; width: 200px; height: 170px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, transparent)"><span class="pl" style="left: 8px">Workspaces</span></div>
+<div style="position: absolute; left: 556px; top: 262px; width: 220px; height: 190px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, transparent)"><span class="pl" style="left: 8px">Internships</span></div>
+<div style="position: absolute; left: 24px; top: 480px; width: 250px; height: 220px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, transparent)"><span class="pl" style="left: 8px">Projects</span></div>
+<div style="position: absolute; left: 520px; top: 510px; width: 256px; height: 190px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, transparent)"><span class="pl" style="left: 8px">Prep</span></div>
+<div style="position: absolute; left: 318px; top: 560px; width: 170px; height: 140px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, transparent)"><span class="pl" style="left: 8px">Clubs</span></div>
+
+<div class="rt" style="left: 398px; top: 238px; width: 3px; height: 62px"></div>
+<div class="rt" style="left: 98px; top: 238px; width: 303px; height: 3px"></div>
+<div class="rt" style="left: 98px; top: 100px; width: 3px; height: 141px"></div>
+<div class="rt" style="left: 470px; top: 348px; width: 130px; height: 3px"></div>
+<div class="rt" style="left: 698px; top: 370px; width: 3px; height: 190px"></div>
+
+<div class="b" style="left: 44px; top: 58px; width: 112px; height: 42px; border-color: var(--hot); box-shadow: 0 0 10px color-mix(in srgb, var(--hot) 45%, transparent)"><i>TSK · 1</i>GLIMPSE · UMAP ablation</div>
+<div class="b" style="left: 166px; top: 58px; width: 92px; height: 42px"><i>TSK</i>Imaging · seg QC</div>
+<div class="b" style="left: 44px; top: 112px; width: 72px; height: 36px"><i>NOTE</i>Read 2 papers</div>
+<div class="b" style="left: 126px; top: 112px; width: 132px; height: 36px; border-color: var(--event); background: color-mix(in srgb, var(--event) 10%, transparent)"><i style="color: var(--event)">EVT</i>Lab sync · 10:00</div>
+<div class="b" style="left: 44px; top: 160px; width: 54px; height: 30px; opacity: .6"><i>TSK</i>Log run</div>
+<div class="b" style="left: 108px; top: 160px; width: 70px; height: 30px; opacity: .6"><i>TSK</i>Fig drafts</div>
+
+<div class="b" style="left: 540px; top: 58px; width: 110px; height: 40px; border-color: var(--event); background: color-mix(in srgb, var(--event) 10%, transparent)"><i style="color: var(--event)">EVT</i>Lecture · 09:40</div>
+<div class="b" style="left: 660px; top: 58px; width: 100px; height: 40px"><i>TSK</i>Pset 9 · Lin alg</div>
+<div class="b" style="left: 540px; top: 110px; width: 150px; height: 40px; border-color: var(--hot)"><i>EXAM</i>Final · algorithms 12/15</div>
+<div class="b" style="left: 700px; top: 110px; width: 60px; height: 40px; opacity: .6"><i>TSK</i>Notes</div>
+
+<div class="b" style="left: 44px; top: 292px; width: 160px; height: 36px; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent)"><i style="color: var(--ok)">WS · OPEN</i>GLIMPSE · 14 tabs</div>
+<div class="b" style="left: 44px; top: 340px; width: 160px; height: 30px; opacity: .7"><i>WS</i>Recruiting · 9 tabs</div>
+<div class="b" style="left: 44px; top: 382px; width: 160px; height: 30px; opacity: .7"><i>WS</i>Classes · 6 tabs</div>
+
+<div class="b" style="left: 600px; top: 330px; width: 156px; height: 40px; border-color: var(--hot); box-shadow: 0 0 10px color-mix(in srgb, var(--hot) 45%, transparent)"><i>APP · 2</i>OA due · 3 days</div>
+<div style="position: absolute; left: 748px; top: 326px; width: 8px; height: 8px; background: var(--alert); box-shadow: 0 0 8px var(--alert)"></div>
+<div class="b" style="left: 576px; top: 290px; width: 84px; height: 30px"><i>APP</i>Follow-up</div>
+<div class="b" style="left: 576px; top: 384px; width: 84px; height: 54px; opacity: .7"><i>APP</i>Applied · 14</div>
+<div class="b" style="left: 670px; top: 384px; width: 86px; height: 54px; opacity: .7"><i>OPEN</i>6 verified</div>
+
+<div class="b" style="left: 600px; top: 560px; width: 156px; height: 40px; border-color: var(--hot)"><i>LC · 3</i>Review · intervals</div>
+<div class="b" style="left: 540px; top: 616px; width: 104px; height: 40px"><i>QUANT</i>Brainteasers</div>
+<div class="b" style="left: 656px; top: 616px; width: 100px; height: 40px; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent)"><i style="color: var(--ok)">HRS</i>9.5 / 12 wk</div>
+
+<div class="b" style="left: 44px; top: 510px; width: 104px; height: 40px"><i>PRJ</i>Waypoint · v1</div>
+<div class="b" style="left: 158px; top: 510px; width: 96px; height: 40px; opacity: .7"><i>PRJ</i>Portfolio HUD</div>
+<div class="b" style="left: 44px; top: 562px; width: 104px; height: 40px; opacity: .7"><i>PRJ</i>Scarlet Market</div>
+
+<div class="b" style="left: 338px; top: 592px; width: 130px; height: 34px; opacity: .8"><i>CLUB</i>CSO e-board</div>
+<div class="b" style="left: 338px; top: 638px; width: 130px; height: 34px; opacity: .8"><i>CLUB</i>DivHacks</div>
+
+<div style="position: absolute; left: 330px; top: 300px; width: 140px; height: 100px; box-sizing: border-box; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px">
+<span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 26px; color: var(--bright); line-height: 1">Today</span>
+<span class="mono" style="font-size: 9px; letter-spacing: .12em; color: var(--fg)">3 STOPS · 2 EVENTS</span>
+</div>
+<div aria-label="You are here" role="img" style="position: absolute; left: 390px; top: 289px; width: 20px; height: 20px; box-sizing: border-box; background: var(--you); box-shadow: 0 0 12px var(--you); border: 2px solid var(--bg)"></div>
+</div>
+</section>
+<aside style="width: 290px; flex: none; display: flex; flex-direction: column; gap: 26px">
+<section class="pn" style="padding: 22px 14px 14px; display: flex; flex-direction: column; gap: 12px">
+<span class="pl">Today's route</span>
+<div style="display: flex; gap: 10px"><span class="mono" style="width: 22px; height: 22px; flex: none; background: var(--route); color: var(--bg); font-size: 12px; display: flex; align-items: center; justify-content: center">1</span><div><div style="color: var(--bright); font-size: 15px">GLIMPSE · UMAP ablation</div><div style="font-size: 11px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase">Research · 90 min</div></div></div>
+<div style="display: flex; gap: 10px"><span class="mono" style="width: 22px; height: 22px; flex: none; background: var(--route); color: var(--bg); font-size: 12px; display: flex; align-items: center; justify-content: center">2</span><div><div style="color: var(--bright); font-size: 15px">OA due in 3 days</div><div style="font-size: 11px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase">Internships · 60 min</div></div></div>
+<div style="display: flex; gap: 10px"><span class="mono" style="width: 22px; height: 22px; flex: none; background: var(--route); color: var(--bg); font-size: 12px; display: flex; align-items: center; justify-content: center">3</span><div><div style="color: var(--bright); font-size: 15px">LeetCode review · intervals</div><div style="font-size: 11px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase">Prep · 30 min</div></div></div>
+<button class="btn" style="justify-content: center; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600">Start drive</button>
+</section>
+<section class="pn" style="padding: 22px 14px 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<span class="pl">Readouts</span>
+<div><div style="font-size: 11px; letter-spacing: .16em; color: var(--dim)">FUEL</div><div class="mono" style="font-size: 22px; color: var(--ok)">4.5<span style="font-size: 12px"> h free</span></div></div>
+<div><div style="font-size: 11px; letter-spacing: .16em; color: var(--dim)">ODOMETER</div><div class="mono" style="font-size: 22px; color: var(--bright)">3<span style="font-size: 12px; color: var(--dim)"> / 9 done</span></div></div>
+<div><div style="font-size: 11px; letter-spacing: .16em; color: var(--dim)">INBOX</div><div class="mono" style="font-size: 22px; color: var(--route)">4<span style="font-size: 12px; color: var(--dim)"> to reply</span></div></div>
+<div><div style="font-size: 11px; letter-spacing: .16em; color: var(--dim)">TOKENS</div><div class="mono" style="font-size: 22px; color: var(--bright)">3.1k<span style="font-size: 12px; color: var(--dim)"> / 50k</span></div></div>
+</section>
+<button class="btn" style="justify-content: space-between"><span>Set destination</span><span class="mono" style="color: var(--dim)">⌘K</span></button>
+</aside>
+</main>
+<footer style="position: relative; height: 46px; display: flex; align-items: center; gap: 18px; padding: 0 36px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--side) 95%, transparent); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden">
+<span style="color: var(--accent)">Mission time</span>
+<span class="mono" style="color: var(--bright); letter-spacing: .04em">T+14:17:06</span>
+<span>C1 · 4 emails need a reply</span><span style="color: var(--line-hi)">//</span>
+<span>G3 · 2 applications stale over 14 days</span><span style="color: var(--line-hi)">//</span>
+<span>H1 · 3 problems due for review</span><span style="color: var(--line-hi)">//</span>
+<span>K2 · tokens today 3.1k of 50k</span>
+</footer>
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,.16) 3px, transparent 4px); opacity: .5"></div>
+<div aria-hidden="true" style="position: absolute; top: 10px; left: 10px; width: 22px; height: 22px; border-top: 1px solid var(--accent); border-left: 1px solid var(--accent)"></div>
+<div aria-hidden="true" style="position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-top: 1px solid var(--accent); border-right: 1px solid var(--accent)"></div>
+<div aria-hidden="true" style="position: absolute; bottom: 10px; left: 10px; width: 22px; height: 22px; border-bottom: 1px solid var(--accent); border-left: 1px solid var(--accent)"></div>
+<div aria-hidden="true" style="position: absolute; bottom: 10px; right: 10px; width: 22px; height: 22px; border-bottom: 1px solid var(--accent); border-right: 1px solid var(--accent)"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["orbital","arasaka","tokyo","scarlet"],"default":"scarlet"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const picked = this.state && this.state.theme;
+    const theme = picked || this.props.theme || 'scarlet';
+    const names = [['orbital', 'Orbital'], ['arasaka', 'Arasaka'], ['tokyo', 'Tokyo'], ['scarlet', 'Scarlet']];
+    return {
+      theme,
+      themes: names.map(([id, label]) => ({ label, cls: id === theme ? 'seg on' : 'seg', pick: () => this.setState({ theme: id }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
