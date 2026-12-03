@@ -1,0 +1,21 @@
+# secrets
+.env
+credentials.json
+client_secret*.json
+token.json
+
+# local data
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# python
+__pycache__/
+.venv/
+
+# node
+node_modules/
+
+# macOS
+.DS_Store
