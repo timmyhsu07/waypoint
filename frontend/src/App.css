@@ -64,7 +64,7 @@
   outline: none;
   color: var(--bright);
   caret-color: var(--accent);
-  font: 500 20px/1.2 'Saira Condensed', sans-serif;
+  font: 500 18px/1.2 'Saira Condensed', sans-serif;
   letter-spacing: 0.03em;
   padding: 6px 2px;
 }
