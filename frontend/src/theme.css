@@ -1,40 +1,114 @@
-/* Colorways (docs/design.md). The root element carries one th-* class; every UI color is a variable.
-   Orbital, Arasaka and Tokyo come from proposed-designs/canvas/Switcher.dc.html, with Orbital's
-   --hot set to #ff4747 (the canvas line referred to itself). Scarlet comes from design.md's table;
-   --border, --on-accent, --brand1 and --brand2 are not in that table and follow the other themes. */
+/* Themes (docs/design-brief.md section 7). The root element carries one th-* class; every UI color is a
+   variable. Copied verbatim from the .th-* blocks of proposed-designs/canvas/T-Switcher.dc.html (Terminal). */
 
 .th-orbital {
-  --bg: #0a0a0a; --side: #050505; --panel: #141414; --panel-a: rgba(20, 20, 20, .82);
-  --line: #3a3020; --line-hi: #7a5a14; --border: #1c1c1c;
-  --fg: #f0b32a; --bright: #ffd060; --dim: #a07e28;
-  --accent: #47ffa9; --on-accent: #05040a; --block: #f0b32a; --hot: #ff4747;
-  --road: #39d6c8; --route: #ff6a1f; --you: #47ffa9; --ok: #47ffa9; --alert: #ff5fd2; --event: #8a9fff;
-  --brand1: #ffd060; --brand2: #f0b32a;
+  --bg: #0a0a0a;
+  --side: #050505;
+  --panel: #141414;
+  --line: #3a3020;
+  --line-hi: #7a5a14;
+  --border: #1c1c1c;
+  --fg: #f0b32a;
+  --bright: #ffd060;
+  --dim: #a07e28;
+  --accent: #47ffa9;
+  --on-accent: #05040a;
+  --block: #f0b32a;
+  --hot: #ff4747;
+  --hot-bg: #ff4747;
+  --hot-fg: #0a0a0a;
+  --road: #39d6c8;
+  --route: #ff6a1f;
+  --you: #47ffa9;
+  --ok: #47ffa9;
+  --alert: #ff5fd2;
+  --event: #8a9fff;
+  --rule: #c08a1e;
+  --inv-bg: #f0b32a;
+  --inv-fg: #0a0a0a;
+  --glow: #f0b32a;
 }
 
-.th-arasaka {
-  --bg: #090d14; --side: #06090f; --panel: #10151e; --panel-a: rgba(16, 21, 30, .82);
-  --line: #3a1110; --line-hi: #4a5568; --border: #10151e;
-  --fg: #e35d4d; --bright: #e3eaf2; --dim: #d4665c;
-  --accent: #f63a4c; --on-accent: #090d14; --block: #f63a4c; --hot: #ff5c66;
-  --road: #00d0e0; --route: #fcee0a; --you: #5ff0ff; --ok: #8fc7a0; --alert: #ff4f84; --event: #6f9fd8;
-  --brand1: #ff5c66; --brand2: #c42a32;
-}
-
-.th-tokyo {
-  --bg: #0b0c0d; --side: #070808; --panel: #121516; --panel-a: rgba(18, 21, 22, .82);
-  --line: #22272a; --line-hi: #3a4043; --border: #1a1d1f;
-  --fg: #d6d3cd; --bright: #f2efe9; --dim: #8a8884;
-  --accent: #1abc9c; --on-accent: #0b0c0d; --block: #cd8ae7; --hot: #ff5370;
-  --road: #64c5bd; --route: #bfe037; --you: #f2efe9; --ok: #1abc9c; --alert: #fdbc4b; --event: #82aaff;
-  --brand1: #cd8ae7; --brand2: #bfe037;
+.th-ice {
+  --bg: #060608;
+  --side: #000000;
+  --panel: #0b0b12;
+  --line: #262a44;
+  --line-hi: #4b5a9a;
+  --border: #14162a;
+  --fg: #d9d2ff;
+  --bright: #f6f3ff;
+  --dim: #9a94c4;
+  --accent: #3d82ff;
+  --on-accent: #f6f3ff;
+  --block: #0f67f5;
+  --hot: #5b95ff;
+  --hot-bg: #0f67f5;
+  --hot-fg: #f6f3ff;
+  --road: #9a94c4;
+  --route: #f6f3ff;
+  --you: #3d82ff;
+  --ok: #7aa7ff;
+  --alert: #f6f3ff;
+  --event: #7aa7ff;
+  --rule: #3d82ff;
+  --inv-bg: #0f67f5;
+  --inv-fg: #f6f3ff;
+  --glow: #3d82ff;
 }
 
 .th-scarlet {
-  --bg: #0a0c13; --side: #07090e; --panel: #0d1018; --panel-a: rgba(13, 16, 24, .82);
-  --line: #252d3d; --line-hi: #3b4354; --border: #141925;
-  --fg: #b9c2cf; --bright: #e4eaf1; --dim: #7f8a9e;
-  --accent: #e34c52; --on-accent: #0a0c13; --block: #e34c52; --hot: #ff4747;
-  --road: #7fdbca; --route: #ffcb6b; --you: #7fdbca; --ok: #7fdbca; --alert: #f07178; --event: #82aaff;
-  --brand1: #ff6b70; --brand2: #e34c52;
+  --bg: #0a0c13;
+  --side: #07090e;
+  --panel: #0d1018;
+  --line: #252d3d;
+  --line-hi: #3b4354;
+  --border: #141923;
+  --fg: #b9c2cf;
+  --bright: #e4eaf1;
+  --dim: #8a94a6;
+  --accent: #e34c52;
+  --on-accent: #07090e;
+  --block: #e34c52;
+  --hot: #ff4747;
+  --hot-bg: #e34c52;
+  --hot-fg: #07090e;
+  --road: #39d6c8;
+  --route: #ffd060;
+  --you: #47ffa9;
+  --ok: #47ffa9;
+  --alert: #ff5fd2;
+  --event: #82aaff;
+  --rule: #e34c52;
+  --inv-bg: #e34c52;
+  --inv-fg: #07090e;
+  --glow: #e34c52;
+}
+
+.th-tokyo {
+  --bg: #0b0c0d;
+  --side: #070808;
+  --panel: #121516;
+  --line: #22272a;
+  --line-hi: #3a4043;
+  --border: #1a1d1f;
+  --fg: #d6d3cd;
+  --bright: #f2efe9;
+  --dim: #8a8884;
+  --accent: #1abc9c;
+  --on-accent: #0b0c0d;
+  --block: #cd8ae7;
+  --hot: #ff5370;
+  --hot-bg: #ff5370;
+  --hot-fg: #0b0c0d;
+  --road: #64c5bd;
+  --route: #bfe037;
+  --you: #f2efe9;
+  --ok: #1abc9c;
+  --alert: #fdbc4b;
+  --event: #82aaff;
+  --rule: #cd8ae7;
+  --inv-bg: #cd8ae7;
+  --inv-fg: #0b0c0d;
+  --glow: #cd8ae7;
 }

@@ -1,18 +1,18 @@
 export const THEMES = [
   { id: 'orbital', label: 'Orbital' },
-  { id: 'arasaka', label: 'Arasaka' },
-  { id: 'tokyo', label: 'Tokyo' },
+  { id: 'ice', label: 'Ice' },
   { id: 'scarlet', label: 'Scarlet' },
+  { id: 'tokyo', label: 'Tokyo' },
 ] as const
 
 export type ThemeId = (typeof THEMES)[number]['id']
 
-export const DEFAULT_THEME: ThemeId = 'tokyo'
+export const DEFAULT_THEME: ThemeId = 'orbital'
 
-/** Every colorway defines all of these (theme.test.ts checks theme.css against this list). */
+/** Every theme defines all of these (theme.test.ts checks theme.css against this list). */
 export const REQUIRED_VARS = [
-  'bg', 'side', 'panel', 'panel-a', 'line', 'line-hi', 'border', 'fg', 'bright', 'dim', 'accent',
-  'on-accent', 'block', 'hot', 'road', 'route', 'you', 'ok', 'alert', 'event', 'brand1', 'brand2',
+  'bg', 'side', 'panel', 'line', 'line-hi', 'border', 'fg', 'bright', 'dim', 'accent', 'on-accent', 'block', 'hot',
+  'hot-bg', 'hot-fg', 'road', 'route', 'you', 'ok', 'alert', 'event', 'rule', 'inv-bg', 'inv-fg', 'glow',
 ] as const
 
 export function isThemeId(v: unknown): v is ThemeId {
