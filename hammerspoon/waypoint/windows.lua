@@ -15,7 +15,9 @@ local SWEEP_WAIT, FOCUS_WAIT = 0.6, 0.7
 -- Store and Focus poll until macOS has done what they asked, asking again every STORE_RETRY s:
 -- requests sent while a window animates (out of full screen, back from the Dock) are ignored.
 local STORE_POLL, STORE_RETRY, STORE_MAX = 0.1, 0.5, 4.0
-local FULL_EXIT_WAIT = 1.5 -- minimize even if the window still claims to be full screen
+-- After leaving full screen, wait this long before minimizing: isFullScreen() turns false at once, and the
+-- end of the exit animation undoes a minimize asked for during it (M3 live run, Dec 4).
+local FULL_EXIT_WAIT = 1.5
 local SLOW_LIST_NS = 2.5e8 -- an app slower than this to list its windows is not asked about each one
 local RESTORE_KEY = "waypoint.restoreFullscreen" -- set of wid strings Focus makes full screen again
 local OPENABLE = { file = true, http = true, https = true }
@@ -430,7 +432,8 @@ function M.store(wid)
   end
   local full = win:isFullScreen()
   markRestore(wid, full) -- a window stored from a normal state comes back normal
-  local waited, asked, tries = 0, nil, 0
+  local waited, asked, tries, since = 0, nil, 0, nil
+  local wait = full and FULL_EXIT_WAIT or 0
   if full then
     win:setFullScreen(false)
     trace(wid, "leave full screen")
@@ -441,10 +444,11 @@ function M.store(wid)
   M.storeTimers[wid] = hs.timer.doEvery(STORE_POLL, function()
     waited = waited + STORE_POLL
     local ok, minimized = pcall(win.isMinimized, win)
-    if ok and not minimized and waited < STORE_MAX then
-      local _, stillFull = pcall(win.isFullScreen, win)
-      local ready = not stillFull or waited >= FULL_EXIT_WAIT
-      if ready and (asked == nil or waited - asked >= STORE_RETRY) then
+    since = (ok and minimized) and (since or waited) or nil
+    -- Stored once it has stayed minimized for STORE_RETRY; anything that undoes it gets asked again.
+    local settled = since ~= nil and waited - since >= STORE_RETRY
+    if ok and not settled and waited < wait + STORE_MAX then
+      if not minimized and waited >= wait and (asked == nil or waited - asked >= STORE_RETRY) then
         asked, tries = waited, tries + 1
         askMinimize(win, wid, tries)
       end
@@ -452,8 +456,8 @@ function M.store(wid)
     end
     M.storeTimers[wid]:stop()
     M.storeTimers[wid] = nil
-    trace(wid, string.format("stored=%s after %.1f s", tostring(ok and minimized), waited))
-    if ok and minimized then
+    trace(wid, string.format("stored=%s after %.1f s", tostring(settled), waited))
+    if settled then
       M.stored[wid] = true -- scans now ask its object, whichever Space they cover
     else
       log.w(string.format("store %d: not minimized after %.1f s", wid, waited))
