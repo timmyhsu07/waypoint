@@ -23,6 +23,19 @@ export type WindowRow = {
   closed_ms: number | null
 }
 
+/** One Chrome tab (GET /api/tabs), as the extension last reported it. last_accessed is ms since the epoch. */
+export type TabRow = {
+  id: number
+  window_id: number
+  index: number
+  title: string
+  url: string
+  active: boolean
+  pinned: boolean
+  audible: boolean
+  last_accessed: number | null
+}
+
 /** A category (GET /api/nodes) and how many windows are filed in it. */
 export type NodeRow = { id: number; name: string; windows: number }
 
@@ -54,6 +67,20 @@ export async function getHealth(): Promise<Health> {
 
 export async function getWindows(): Promise<WindowRow[]> {
   return (await ok(await fetch('/api/windows'))).json()
+}
+
+/** Every tab, most recently used first; connected is false while the Chrome extension isn't connected. */
+export async function getTabs(): Promise<{ connected: boolean; tabs: TabRow[] }> {
+  return (await ok(await fetch('/api/tabs'))).json()
+}
+
+/** Makes the tab active and its window key in Chrome. Throws the server's reason ("Tab is gone"). */
+export async function focusTab(id: number): Promise<void> {
+  await send('POST', `/api/tabs/${id}/focus`)
+}
+
+export async function closeTab(id: number): Promise<void> {
+  await send('POST', `/api/tabs/${id}/close`)
 }
 
 export async function getSettings(): Promise<Record<string, unknown>> {

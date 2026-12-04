@@ -2,7 +2,9 @@
 -- apps included (spike S2). The page talks back through the "waypoint" message handler:
 -- {type = "hide"} (Esc), {type = "ready"} (page loaded), {type = "focus", wid, space} (Enter on a
 -- window), {type = "store", wid} and {type = "close", wid} (the HUD stays up), {type = "reopen",
--- bundle_id, pointer} (a Closed window) and {type = "sweep"}. Lua calls window.waypointShown() after
+-- bundle_id, pointer} (a Closed window), {type = "sweep"}, {type = "activate", bundle_id} (after the
+-- extension focused a Chrome tab: hide and activate Chrome, which moves to that window's Space) and
+-- {type = "copy", text} (Copy link; the HUD stays up). Lua calls window.waypointShown() after
 -- each show, and window.waypointChanged() when the window list changed while the HUD is up.
 -- Clicking anywhere outside the HUD hides it.
 --   waypoint.shell.show() / hide() / toggle() / visible() / reload()
@@ -74,6 +76,17 @@ local function onMessage(msg)
     hs.timer.doAfter(0, function()
       waypoint.windows.reopen(bundle, pointer)
     end)
+  elseif body.type == "activate" then
+    local bundle = body.bundle_id
+    if type(bundle) ~= "string" then return end
+    M.hide({ restore = false }) -- the app takes focus instead
+    -- Activating the app (not focusing a window) is what reaches a window on another Space (M3 friction).
+    hs.timer.doAfter(0, function()
+      local app = hs.application.get(bundle)
+      if app then app:activate() end
+    end)
+  elseif body.type == "copy" then
+    if type(body.text) == "string" then hs.pasteboard.setContents(body.text) end
   elseif body.type == "sweep" then
     M.hide() -- back to the window I came from, so the sweep returns there too
     hs.timer.doAfter(0.3, function()

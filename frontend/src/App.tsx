@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ActionPanel from './ActionPanel'
 import { panelKey, type ActionDeps } from './actions'
 import {
+  closeTab,
   createNode,
   deleteNode,
+  focusTab,
   forgetWindow,
   getHealth,
   getNodes,
   getSettings,
+  getTabs,
   getWindows,
   patchWindow,
   putSetting,
@@ -18,6 +21,7 @@ import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View
 import { commandsProvider } from './providers/commands'
 import { nodesProvider } from './providers/nodes'
 import { refreshAll, searchAll, type Group } from './providers/registry'
+import { tabsProvider } from './providers/tabs'
 import type { Action, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
 import { post } from './shell'
@@ -102,6 +106,7 @@ export default function App() {
     }
     const windows = windowsProvider({ fetchWindows: getWindows, nodeNames: () => nodes.names(), act })
     const nodes = nodesProvider({ fetchNodes: getNodes, unsortedCount: () => windows.unsortedCount(), open })
+    const tabs = tabsProvider({ fetchTabs: getTabs, act: { focusTab, closeTab, post, done: act.done } })
     const views: ViewDeps = {
       nodes: () => nodes.rows(),
       createNode,
@@ -111,8 +116,8 @@ export default function App() {
       finish: (status, toRoot) => emit({ type: 'finish', status, toRoot }),
       fail: (text) => emit({ type: 'fail', message: text }),
     }
-    // Groups in this order: categories, windows, commands.
-    const list: Provider[] = [nodes, windows, commandsProvider({ post, open })]
+    // Groups in this order: categories, windows, tabs, commands (with a query, best match first).
+    const list: Provider[] = [nodes, windows, tabs, commandsProvider({ post, open })]
     return { list, views }
   }, [])
 
