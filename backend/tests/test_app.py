@@ -1,13 +1,6 @@
-import pytest
 from fastapi.testclient import TestClient
 
 from waypoint.app import create_app
-
-
-@pytest.fixture
-def client(settings):
-    with TestClient(create_app(settings), base_url="http://127.0.0.1:8787") as c:
-        yield c
 
 
 def test_health(client):

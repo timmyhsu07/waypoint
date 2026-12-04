@@ -27,6 +27,24 @@ MIGRATIONS: list[str] = [
     CREATE INDEX runs_ts ON runs(ts);
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     """,
+    # 2: window inventory (N3), mirrored from Hammerspoon
+    """
+    CREATE TABLE windows (
+      id INTEGER PRIMARY KEY,
+      wid INTEGER NOT NULL UNIQUE,
+      app TEXT NOT NULL,
+      bundle_id TEXT,
+      pid INTEGER,
+      title TEXT NOT NULL DEFAULT '',
+      space INTEGER NOT NULL,
+      space_index INTEGER,
+      fullscreen INTEGER NOT NULL DEFAULT 0,
+      focused_ms INTEGER,
+      seen_ms INTEGER NOT NULL
+    );
+    CREATE INDEX windows_space ON windows(space);
+    CREATE INDEX windows_focus ON windows(focused_ms);
+    """,
 ]
 
 
