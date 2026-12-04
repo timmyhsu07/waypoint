@@ -3,20 +3,19 @@
 # No `from __future__ import annotations` here: FastAPI resolves dependency annotations at runtime.
 
 import json
-import sqlite3
-from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Request
+from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from waypoint import __version__
+from waypoint import __version__, windows
 from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
+from waypoint.deps import Conn
 
 ALLOWED_ORIGINS = {
     "http://127.0.0.1:8787",
@@ -34,18 +33,6 @@ UI_MISSING = """<!doctype html><title>Waypoint</title>
 
 class SettingValue(BaseModel):
     value: Any
-
-
-def get_conn(request: Request) -> Iterator[sqlite3.Connection]:
-    """One SQLite connection per request, closed afterwards."""
-    conn = connect(request.app.state.settings.db_path)
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
-Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -98,6 +85,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         conn.commit()
         return {"key": key, "value": body.value}
+
+    app.include_router(windows.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
