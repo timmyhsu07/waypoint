@@ -8,7 +8,7 @@ local BASE = "http://127.0.0.1:8787"
 local RETRY_S = 5
 local log = hs.logger.new("wp.backend", "info")
 
-M.pending = {} -- key -> {seq, method, path, body}
+M.pending = {} -- key -> {seq, method, path, body, key, onOk}
 M.latest = {} -- key -> seq of the newest request sent under that key
 M.seq = 0
 M.retryTimer = nil
@@ -35,14 +35,15 @@ local function armRetry()
     end)
     M.pending = {}
     for _, it in ipairs(items) do
-      M.send(it.method, it.path, it.body, it.key)
+      M.send(it.method, it.path, it.body, it.key, it.onOk)
     end
   end)
 end
 
 -- key defaults to "METHOD path". Callers give finer keys when different bodies on one path must
 -- not replace each other while waiting (a scan of Space A and a later scan of Space B).
-function M.send(method, path, body, key)
+-- onOk(status, body) runs after a 2xx reply, including one that lands on a retry.
+function M.send(method, path, body, key, onOk)
   key = key or (method .. " " .. path)
   M.seq = M.seq + 1
   local n = M.seq
@@ -56,11 +57,17 @@ function M.send(method, path, body, key)
   end
   hs.http.doAsyncRequest(BASE .. path, method, data, { ["Content-Type"] = "application/json" }, function(status, resp)
     if status >= 200 and status < 300 then
+      if onOk then
+        local done, err = pcall(onOk, status, resp)
+        if not done then
+          log.e(key .. " onOk: " .. tostring(err))
+        end
+      end
       return
     elseif status >= 400 and status < 500 then
       log.w(string.format("%s -> %d %s", key, status, tostring(resp):sub(1, 300)))
     elseif M.latest[key] == n then
-      M.pending[key] = { seq = n, method = method, path = path, body = body, key = key }
+      M.pending[key] = { seq = n, method = method, path = path, body = body, key = key, onOk = onOk }
       armRetry()
     end
   end)
