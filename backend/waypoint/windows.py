@@ -40,8 +40,10 @@ class WindowsIn(BaseModel):
     windows: list[WindowIn]
     # None: a full sweep of every Space. A list: only these Spaces were scanned.
     spaces: list[int] | None = None
+    # Every Space that exists now; rows on any other Space are dropped (a closed full-screen app's Space).
+    live_spaces: list[int] | None = None
 
-    @field_validator("windows", "spaces", mode="before")
+    @field_validator("windows", "spaces", "live_spaces", mode="before")
     @classmethod
     def _lua_empty_table(cls, v: Any) -> Any:
         # Lua encodes an empty table as {}.
@@ -53,7 +55,11 @@ class QuitIn(BaseModel):
 
 
 def sync_windows(
-    conn: sqlite3.Connection, windows: list[WindowIn], spaces: list[int] | None, now_ms: int
+    conn: sqlite3.Connection,
+    windows: list[WindowIn],
+    spaces: list[int] | None,
+    now_ms: int,
+    live_spaces: list[int] | None = None,
 ) -> tuple[int, int]:
     """Upsert the scanned windows, then drop the ones the scan no longer sees. Returns (upserted, removed)."""
     seen = json.dumps([w.wid for w in windows])
@@ -91,7 +97,13 @@ def sync_windows(
                 " AND wid NOT IN (SELECT value FROM json_each(?))",
                 (json.dumps(spaces), seen),
             )
-    return len(windows), cur.rowcount
+        removed = cur.rowcount
+        if live_spaces is not None:
+            removed += conn.execute(
+                "DELETE FROM windows WHERE space NOT IN (SELECT value FROM json_each(?))",
+                (json.dumps(live_spaces),),
+            ).rowcount
+    return len(windows), removed
 
 
 def remove_app(conn: sqlite3.Connection, pid: int) -> int:
@@ -117,7 +129,9 @@ def get_windows(conn: Conn) -> list[dict]:
 
 @router.put("")
 def put_windows(body: WindowsIn, conn: Conn) -> dict:
-    upserted, removed = sync_windows(conn, body.windows, body.spaces, now_ms=int(time.time() * 1000))
+    upserted, removed = sync_windows(
+        conn, body.windows, body.spaces, now_ms=int(time.time() * 1000), live_spaces=body.live_spaces
+    )
     return {"upserted": upserted, "removed": removed}
 
 
