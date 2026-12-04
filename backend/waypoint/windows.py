@@ -251,7 +251,7 @@ def patch_window(row_id: int, body: WindowPatch, conn: Conn) -> dict:
             with conn:
                 conn.execute(f"UPDATE windows SET {', '.join(sets)} WHERE id = ?", (*params, row_id))
         except sqlite3.IntegrityError:
-            raise HTTPException(422, "no such category") from None
+            raise HTTPException(422, "no such box") from None
     return _get(conn, row_id)
 
 

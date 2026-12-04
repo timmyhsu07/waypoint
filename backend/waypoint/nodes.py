@@ -1,4 +1,4 @@
-"""N1 categories (nodes in the code, "Category" on screen): add, rename, delete.
+"""N1 categories (nodes in the code, "Box" on screen): add, rename, delete.
 
 Deleting a category moves its windows, Closed ones included, to Unsorted (node_id NULL) through the
 foreign key; their locks are kept.
@@ -31,14 +31,14 @@ router = APIRouter(prefix="/api/nodes")
 def _get(conn: sqlite3.Connection, node_id: int) -> dict:
     row = conn.execute(_SELECT + " WHERE n.id = ?", (node_id,)).fetchone()
     if row is None:
-        raise HTTPException(404, "no such category")
+        raise HTTPException(404, "no such box")
     return dict(row)
 
 
 def _name_taken(conn: sqlite3.Connection, name: str) -> HTTPException:
     # name is UNIQUE COLLATE NOCASE, so this finds the existing spelling.
     row = conn.execute("SELECT name FROM nodes WHERE name = ?", (name,)).fetchone()
-    return HTTPException(409, f"A category named {row['name'] if row else name} already exists")
+    return HTTPException(409, f"A box named {row['name'] if row else name} already exists")
 
 
 @router.get("")

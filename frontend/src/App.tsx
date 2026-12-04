@@ -64,7 +64,7 @@ function crumb(view: View): string {
     case 'move':
       return 'Move'
     case 'prompt':
-      return view.purpose === 'new-node' ? 'New category' : 'Rename'
+      return view.purpose === 'new-node' ? 'New box' : 'Rename'
     case 'confirm':
       return 'Delete'
     default:

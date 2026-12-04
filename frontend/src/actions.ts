@@ -35,7 +35,7 @@ export function windowActions(row: WindowRow, deps: ActionDeps): Action[] {
   }
   const move: Action = {
     id: 'move',
-    label: 'Move to category',
+    label: 'Move to box',
     key: 'M',
     run: () => deps.open({ kind: 'move', windowId: row.id, title }),
   }

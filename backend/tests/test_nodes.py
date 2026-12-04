@@ -28,14 +28,14 @@ def test_blank_name_is_refused(client):
 def test_duplicate_name_is_refused_in_any_case(client):
     client.post("/api/nodes", json={"name": "RealTorch"})
     r = client.post("/api/nodes", json={"name": "realtorch"})
-    assert (r.status_code, r.json()["detail"]) == (409, "A category named RealTorch already exists")
+    assert (r.status_code, r.json()["detail"]) == (409, "A box named RealTorch already exists")
 
 
 def test_rename_onto_another_category_is_refused(client):
     research = client.post("/api/nodes", json={"name": "Research"}).json()
     client.post("/api/nodes", json={"name": "Classes"})
     r = client.patch(f"/api/nodes/{research['id']}", json={"name": "CLASSES"})
-    assert (r.status_code, r.json()["detail"]) == (409, "A category named Classes already exists")
+    assert (r.status_code, r.json()["detail"]) == (409, "A box named Classes already exists")
 
 
 def test_rename_changing_only_case_is_allowed(client):

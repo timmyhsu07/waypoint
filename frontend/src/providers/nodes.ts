@@ -28,19 +28,19 @@ export function nodesProvider(deps: Deps): Provider & { names(): Map<number, str
     kind: 'node',
     code: 'UNSORTED',
     title: 'Unsorted',
-    sub: `${windows(deps.unsortedCount())} not in a category yet`,
+    sub: `${windows(deps.unsortedCount())} not in a box yet`,
   })
   const toItem = (r: NodeRow): Item => ({
     key: `node:${r.id}`,
     kind: 'node',
-    code: 'CATEGORY',
+    code: 'BOX',
     title: r.name,
     sub: windows(r.windows),
   })
 
   return {
     id: 'nodes',
-    label: 'CATEGORIES',
+    label: 'BOXES',
 
     async refresh() {
       const fresh = await deps.fetchNodes()

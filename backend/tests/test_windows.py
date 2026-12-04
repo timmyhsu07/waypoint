@@ -271,7 +271,7 @@ def test_patch_files_moves_and_locks_a_window(client, conn):
     assert (r["node_id"], r["locked"]) == (n, True)
     assert client.patch(url, json={"node_id": None}).json()["node_id"] is None
     bad = client.patch(url, json={"node_id": 999})
-    assert (bad.status_code, bad.json()["detail"]) == (422, "no such category")
+    assert (bad.status_code, bad.json()["detail"]) == (422, "no such box")
     assert client.patch("/api/windows/12345", json={"locked": True}).status_code == 404
 
 

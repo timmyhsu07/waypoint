@@ -85,7 +85,7 @@ test('tags show mode and lock', async () => {
     [...p.search('', { node: 7 }), ...p.search('', { node: 'unsorted' })].map((i) => [i.key, i]),
   )
   expect(items.get('win:1')).toMatchObject({
-    code: 'WIN',
+    code: 'WINDOW',
     title: 'Code · waypoint — app.py',
     sub: 'RealTorch',
     tag: 'BAR',

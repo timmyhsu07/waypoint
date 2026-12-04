@@ -39,14 +39,14 @@ test('move lists categories, Unsorted, and New category for an unknown name', as
   const { d, calls } = deps()
   const p = viewProvider(MOVE, d)
   expect(p.search('', null).map((i) => [i.code, i.title])).toEqual([
-    ['CATEGORY', 'RealTorch'],
-    ['CATEGORY', 'Research'],
+    ['BOX', 'RealTorch'],
+    ['BOX', 'Research'],
     ['UNSORTED', 'Unsorted'],
   ])
-  expect(p.search('realtorch', null).map((i) => i.code)).toEqual(['CATEGORY'])
-  expect(p.search('Re', null).at(-1)?.title).toBe('New category: Re')
+  expect(p.search('realtorch', null).map((i) => i.code)).toEqual(['BOX'])
+  expect(p.search('Re', null).at(-1)?.title).toBe('New box: Re')
   expect(p.search('Internships', null).map((i) => [i.code, i.title])).toEqual([
-    ['NEW', 'New category: Internships'],
+    ['NEW', 'New box: Internships'],
   ])
   const [created] = p.search('Internships', null)
   await p.actions(created)[0].run()
@@ -75,18 +75,18 @@ test('moving to Unsorted unfiles the window', async () => {
 test('prompt sends the name and keeps the server message on a refusal', async () => {
   const refused = deps({
     createNode: async () => {
-      throw new Error('A category named RealTorch already exists')
+      throw new Error('A box named RealTorch already exists')
     },
   })
   const p = viewProvider({ kind: 'prompt', purpose: 'new-node', title: '' }, refused.d)
   const [blank] = p.search('  ', null)
   await p.actions(blank)[0].run()
   const [taken] = p.search('realtorch', null)
-  expect(taken.title).toBe('Create category: realtorch')
+  expect(taken.title).toBe('Create box: realtorch')
   await p.actions(taken)[0].run()
   expect(refused.calls).toEqual([
     ['fail', 'Type a name first'],
-    ['fail', 'A category named RealTorch already exists'],
+    ['fail', 'A box named RealTorch already exists'],
   ])
 
   const ok = deps()
@@ -110,4 +110,13 @@ test('confirm shows the count and deletes', async () => {
     ['delete', 1],
     ['finish', 'Deleted: RealTorch · 1 window moved to Unsorted', true],
   ])
+})
+
+test('view labels say box', () => {
+  const { d } = deps()
+  expect(viewProvider({ kind: 'prompt', purpose: 'new-node', title: '' }, d).label).toBe('NEW BOX')
+  expect(viewProvider({ kind: 'confirm', nodeId: 1, title: 'RealTorch', windows: 2 }, d).label).toBe('DELETE BOX')
+  expect(viewProvider({ kind: 'prompt', purpose: 'new-node', title: '' }, d).search('', null)[0].title).toBe(
+    'Type a name for the new box',
+  )
 })
