@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Waypoint",
+  "version": "0.1.0",
+  "description": "Lists your Chrome tabs for the Waypoint switcher on this Mac and focuses the one you pick.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "tabs",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv9VYiM6PxVPm1BsRadGAXl4xSCZaufBP22rWGW2IfVMByxC9XyrWdd7zJzju5GkFV9i9YRUvNF72dlnD00nS4F3U6V/AcHYEsloBP88aFv4ElsNsI7uE6XI1st86IFaSL1pl2A03exmeMR6mptoZSKuPiovOG7lXlbx8OEcBuMNI/NlEJBNWp9hBX16p8bSjpjw9l4y5zxn/VQWlmWls4bejfbXwAKER7CxHARc1J7ag4Fi7fHHo0rVTLb/Fq31rUhBOFUR2odMouKJ3CrjFHGlDVyK+VlsWwcRQ3OucN1ChBbGHH9A/pR+Gnv8+Ii+irvwLC9FRpM0SiDdyT2/kEwIDAQAB"
+}
