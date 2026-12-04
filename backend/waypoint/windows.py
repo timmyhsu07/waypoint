@@ -41,6 +41,7 @@ class WindowsIn(BaseModel):
     # None: a full sweep of every Space. A list: only these Spaces were scanned.
     spaces: list[int] | None = None
     # Every Space that exists now; rows on any other Space are dropped (a closed full-screen app's Space).
+    # Empty means unknown: there is always at least one Space, and hs.spaces can briefly report none.
     live_spaces: list[int] | None = None
 
     @field_validator("windows", "spaces", "live_spaces", mode="before")
@@ -98,7 +99,7 @@ def sync_windows(
                 (json.dumps(spaces), seen),
             )
         removed = cur.rowcount
-        if live_spaces is not None:
+        if live_spaces:
             removed += conn.execute(
                 "DELETE FROM windows WHERE space NOT IN (SELECT value FROM json_each(?))",
                 (json.dumps(live_spaces),),
