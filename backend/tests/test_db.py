@@ -49,3 +49,13 @@ def test_failed_migration_leaves_schema_and_version_unchanged(tmp_path, monkeypa
     assert conn.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS)
     names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert "extra" not in names
+
+
+def test_migration_3_keeps_window_rows(tmp_path):
+    conn = connect(tmp_path / "w.db")
+    conn.executescript("BEGIN;" + MIGRATIONS[0] + MIGRATIONS[1] + "PRAGMA user_version = 2; COMMIT;")
+    conn.execute("INSERT INTO windows (wid, app, title, space, seen_ms) VALUES (7, 'Code', 't', 4, 1)")
+    conn.commit()
+    assert migrate(conn) == len(MIGRATIONS)
+    row = conn.execute("SELECT wid, app, node_id, locked FROM windows").fetchone()
+    assert tuple(row) == (7, "Code", None, 0)

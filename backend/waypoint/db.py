@@ -45,6 +45,28 @@ MIGRATIONS: list[str] = [
     CREATE INDEX windows_space ON windows(space);
     CREATE INDEX windows_focus ON windows(focused_ms);
     """,
+    # 3: categories (N1) and window modes (N5): a filed or locked window outlives its macOS window
+    # as a Closed row (wid NULL) with a pointer to reopen it.
+    """
+    CREATE TABLE nodes (
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, created_ms INTEGER NOT NULL);
+    CREATE TABLE windows3 (
+      id INTEGER PRIMARY KEY, wid INTEGER UNIQUE, app TEXT NOT NULL, bundle_id TEXT, pid INTEGER,
+      title TEXT NOT NULL DEFAULT '', space INTEGER, space_index INTEGER,
+      fullscreen INTEGER NOT NULL DEFAULT 0, minimized INTEGER NOT NULL DEFAULT 0,
+      hidden INTEGER NOT NULL DEFAULT 0, pointer TEXT,
+      node_id INTEGER REFERENCES nodes(id) ON DELETE SET NULL, locked INTEGER NOT NULL DEFAULT 0,
+      focused_ms INTEGER, seen_ms INTEGER NOT NULL, closed_ms INTEGER);
+    INSERT INTO windows3
+      (id, wid, app, bundle_id, pid, title, space, space_index, fullscreen, focused_ms, seen_ms)
+      SELECT id, wid, app, bundle_id, pid, title, space, space_index, fullscreen, focused_ms, seen_ms
+      FROM windows;
+    DROP TABLE windows;
+    ALTER TABLE windows3 RENAME TO windows;
+    CREATE INDEX windows_space ON windows(space);
+    CREATE INDEX windows_focus ON windows(focused_ms);
+    CREATE INDEX windows_node ON windows(node_id);
+    """,
 ]
 
 
