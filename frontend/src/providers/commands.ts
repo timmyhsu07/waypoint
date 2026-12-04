@@ -1,5 +1,7 @@
-// Switcher commands. M2 has one: sweep every Space to find windows Hammerspoon has not seen yet.
+// Switcher commands: sweep every Space to find windows Hammerspoon has not seen yet (M2), and make a
+// new category (N1).
 
+import type { View } from '../nav'
 import { score } from '../search/fuzzy'
 import type { ShellMessage } from '../shell'
 import type { Item, Provider } from './types'
@@ -12,13 +14,33 @@ const SWEEP: Item = {
   sub: 'find windows on every Space; flips through them',
 }
 
-export function commandsProvider(deps: { post: (m: ShellMessage) => void }): Provider {
+const NEW_NODE: Item = {
+  key: 'cmd:new-node',
+  kind: 'command',
+  code: 'CMD',
+  title: 'New category',
+  sub: 'name it, then move windows into it',
+}
+
+export function commandsProvider(deps: { post: (m: ShellMessage) => void; open: (view: View) => void }): Provider {
   return {
     id: 'commands',
     label: 'COMMANDS',
     refresh: async () => {},
-    search: (query, scope) => (scope === null && score(query, SWEEP.title) > 0 ? [SWEEP] : []),
-    actions: (item) =>
-      item.key === SWEEP.key ? [{ id: 'run', label: 'Run', key: '↵', run: () => deps.post({ type: 'sweep' }) }] : [],
+    search: (query, scope) => (scope === null ? [NEW_NODE, SWEEP].filter((c) => score(query, c.title) > 0) : []),
+    actions: (item) => {
+      if (item.key === SWEEP.key) return [{ id: 'run', label: 'Run', key: '↵', run: () => deps.post({ type: 'sweep' }) }]
+      if (item.key === NEW_NODE.key) {
+        return [
+          {
+            id: 'new-node',
+            label: 'Create',
+            key: '↵',
+            run: () => deps.open({ kind: 'prompt', purpose: 'new-node', title: '' }),
+          },
+        ]
+      }
+      return []
+    },
   }
 }
