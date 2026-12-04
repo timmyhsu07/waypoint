@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { LOCKED, nodeActions, panelKey, windowActions, type ActionDeps } from './actions'
-import type { NodeRow, WindowRow } from './api'
+import { CHROME, LOCKED, nodeActions, panelKey, tabActions, windowActions, type ActionDeps, type TabActionDeps } from './actions'
+import type { NodeRow, TabRow, WindowRow } from './api'
 import type { Action } from './providers/types'
 
 const row = (over: Partial<WindowRow> = {}): WindowRow => ({
@@ -121,4 +121,65 @@ test('Unsorted can only be opened', () => {
     ['open', { kind: 'prompt', purpose: 'rename', nodeId: 3, title: 'RealTorch' }],
     ['open', { kind: 'confirm', nodeId: 3, title: 'RealTorch', windows: 2 }],
   ])
+})
+
+const docsTab: TabRow = {
+  id: 7,
+  window_id: 2,
+  index: 3,
+  title: 'Docs',
+  url: 'https://a.dev/docs',
+  active: false,
+  pinned: false,
+  audible: false,
+  last_accessed: null,
+}
+
+function tabDeps(focus: () => Promise<void> = async () => {}) {
+  const calls: unknown[] = []
+  const d: TabActionDeps = {
+    focusTab: async (id) => {
+      calls.push(['focusTab', id])
+      await focus()
+    },
+    closeTab: async (id) => {
+      calls.push(['closeTab', id])
+    },
+    post: (m) => calls.push(['post', m]),
+    done: (status) => calls.push(['done', status]),
+  }
+  return { d, calls }
+}
+
+test('tab actions are Focus, Close, Copy link', () => {
+  const actions = tabActions(docsTab, tabDeps().d)
+  expect(shape(actions)).toEqual(['↵ Focus', 'C Close', 'U Copy link'])
+  expect(actions.map((a) => a.id)).toEqual(['focus', 'close', 'copy'])
+})
+
+test('Focus asks Chrome first, then activates Chrome', async () => {
+  const { d, calls } = tabDeps()
+  await tabActions(docsTab, d)[0].run()
+  expect(calls).toEqual([['focusTab', 7], ['post', { type: 'activate', bundle_id: 'com.google.Chrome' }]])
+  expect(CHROME).toBe('com.google.Chrome')
+})
+
+test('a refused focus keeps the HUD up', async () => {
+  const { d, calls } = tabDeps(async () => {
+    throw new Error('Tab is gone')
+  })
+  await expect(tabActions(docsTab, d)[0].run()).rejects.toThrow('Tab is gone')
+  expect(calls).toEqual([['focusTab', 7]])
+})
+
+test('Copy link posts the URL and reports', async () => {
+  const { d, calls } = tabDeps()
+  await tabActions(docsTab, d)[2].run()
+  expect(calls).toEqual([['post', { type: 'copy', text: 'https://a.dev/docs' }], ['done', 'Copied: Docs']])
+})
+
+test('Close closes the tab and reports', async () => {
+  const { d, calls } = tabDeps()
+  await tabActions(docsTab, d)[1].run()
+  expect(calls).toEqual([['closeTab', 7], ['done', 'Close: Docs']])
 })

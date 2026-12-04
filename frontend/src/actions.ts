@@ -1,12 +1,15 @@
 // P2 action panel: what each row can do, in panel order, each with its single-key shortcut.
 
-import type { NodeRow, WindowRow } from './api'
+import type { NodeRow, TabRow, WindowRow } from './api'
 import type { View } from './nav'
+import { tabTitle } from './providers/tabs'
 import type { Action } from './providers/types'
 import { windowTitle } from './providers/windows'
 import type { ShellMessage } from './shell'
 
 export const LOCKED = 'Locked: press L to unlock'
+/** The app that hosts the extension's tabs (decisions.md: the extension lives in Chrome's Timothy profile). */
+export const CHROME = 'com.google.Chrome'
 
 export type ActionDeps = {
   post: (m: ShellMessage) => void
@@ -113,4 +116,49 @@ export function panelKey(actions: Action[], key: string): { run: Action } | { re
   const action = actions.find((a) => a.key === key.toUpperCase())
   if (!action) return null
   return action.disabled ? { refused: action.disabled } : { run: action }
+}
+
+export type TabActionDeps = {
+  focusTab: (id: number) => Promise<void>
+  closeTab: (id: number) => Promise<void>
+  post: (m: ShellMessage) => void
+  /** Shows the status message and refreshes the list. */
+  done: (status: string) => void
+}
+
+/**
+ * L3: Focus, Close, Copy link. Focus makes the tab active and its window key in Chrome, then has Hammerspoon
+ * activate Chrome, which moves macOS to that window's Space; if Chrome refuses, it throws and the HUD stays.
+ */
+export function tabActions(tab: TabRow, deps: TabActionDeps): Action[] {
+  const title = tabTitle(tab)
+  return [
+    {
+      id: 'focus',
+      label: 'Focus',
+      key: '↵',
+      run: async () => {
+        await deps.focusTab(tab.id)
+        deps.post({ type: 'activate', bundle_id: CHROME })
+      },
+    },
+    {
+      id: 'close',
+      label: 'Close',
+      key: 'C',
+      run: async () => {
+        await deps.closeTab(tab.id)
+        deps.done(`Close: ${title}`)
+      },
+    },
+    {
+      id: 'copy',
+      label: 'Copy link',
+      key: 'U',
+      run: () => {
+        deps.post({ type: 'copy', text: tab.url })
+        deps.done(`Copied: ${title}`)
+      },
+    },
+  ]
 }

@@ -9,6 +9,10 @@ export type ShellMessage =
   | { type: 'close'; wid: number }
   | { type: 'reopen'; bundle_id: string | null; pointer: string | null }
   | { type: 'sweep' }
+  /** Hide without giving focus back, then activate the app (Chrome, after a tab was focused). */
+  | { type: 'activate'; bundle_id: string }
+  /** Put text on the pasteboard; the HUD stays up. */
+  | { type: 'copy'; text: string }
 
 declare global {
   interface Window {
