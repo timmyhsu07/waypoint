@@ -16,3 +16,6 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-03 | Focusing a window from inside WebKit's message callback raised it without moving to its Space; a 0 s timer fixed it | K7 |
 | 2026-12-03 | After a Hammerspoon reload, the first jump to a window on another Space goes to that Space, rescans, then focuses (about 0.7 s more) | N3 |
 | 2026-12-03 | While an app hangs, each scan blocks Hammerspoon for about 0.5 s (Accessibility timeout), so the hotkey can lag that long | N10 |
+| 2026-12-04 | Storing a full-screen window: the end of the exit animation un-minimized a window minimized during it; Store now waits 1.5 s after leaving full screen | N5 |
+| 2026-12-04 | Hiding the HUD (which reactivates the previous app) and showing it again at once: the late activation hides the HUD again | K7 |
+| 2026-12-04 | Accessibility can't find a window on another Space by its id, so a script can't refocus it there; activating its app works | N3 |
