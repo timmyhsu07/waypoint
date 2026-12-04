@@ -1,16 +1,17 @@
 // N9 + N3 + N5: every window in the inventory, open, Stored or Closed. Enter focuses one, or reopens a
 // Closed one, through the shell.
 
+import { windowActions, type ActionDeps } from '../actions'
 import type { WindowRow } from '../api'
 import { score } from '../search/fuzzy'
-import type { ShellMessage } from '../shell'
 import type { Action, Item, Provider, Scope } from './types'
 
 type Deps = {
   fetchWindows: () => Promise<WindowRow[]>
-  post: (m: ShellMessage) => void
   /** Category names by id, for each row's sub. */
   nodeNames: () => Map<number, string>
+  /** What the row actions do (actions.ts). */
+  act: ActionDeps
 }
 
 const TAG = { bar: 'BAR', stored: 'STORED', closed: 'CLOSED' } as const
@@ -68,19 +69,7 @@ export function windowsProvider(deps: Deps): Provider & { unsortedCount(): numbe
 
     actions(item): Action[] {
       const row = byKey.get(item.key)
-      if (!row) return []
-      if (row.mode === 'closed' || row.wid === null) {
-        return [
-          {
-            id: 'reopen',
-            label: 'Reopen',
-            key: '↵',
-            run: () => deps.post({ type: 'reopen', bundle_id: row.bundle_id, pointer: row.pointer }),
-          },
-        ]
-      }
-      const wid = row.wid
-      return [{ id: 'focus', label: 'Focus', key: '↵', run: () => deps.post({ type: 'focus', wid, space: row.space }) }]
+      return row ? windowActions(row, deps.act) : []
     },
 
     unsortedCount() {

@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getHealth, getNodes, getSettings, getWindows, putSetting } from './api'
+import ActionPanel from './ActionPanel'
+import { panelKey, type ActionDeps } from './actions'
+import {
+  forgetWindow,
+  getHealth,
+  getNodes,
+  getSettings,
+  getWindows,
+  patchWindow,
+  putSetting,
+} from './api'
 import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View } from './nav'
 import { commandsProvider } from './providers/commands'
 import { nodesProvider } from './providers/nodes'
 import { refreshAll, searchAll, type Group } from './providers/registry'
+import type { Action, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
 import { post } from './shell'
 import Switcher from './Switcher'
@@ -14,8 +25,30 @@ import './App.css'
 type Backend = 'checking' | 'ok' | 'down'
 const REFRESH_TIMEOUT_MS = 300
 const STATUS_MS = 4000
-/** How a provider asks the page to open a view (Enter on a category): providers are made once. */
-const OPEN_EVENT = 'waypoint:open'
+
+/**
+ * Providers are made once, so they reach the page through one DOM event: open a view, report a finished
+ * action (status, then refresh), finish a pushed view (status, back or home, refresh), or refuse.
+ */
+const UI_EVENT = 'waypoint:ui'
+type UiEvent =
+  | { type: 'open'; view: View }
+  | { type: 'done'; status: string }
+  | { type: 'finish'; status: string; toRoot: boolean }
+  | { type: 'fail'; message: string }
+
+function emit(detail: UiEvent) {
+  window.dispatchEvent(new CustomEvent<UiEvent>(UI_EVENT, { detail }))
+}
+
+/** Actions that finish in the shell, which hides the HUD: the switcher goes back to the root. */
+const LEAVES = new Set(['focus', 'reopen', 'run'])
+/** Keys that never close the action panel by themselves. */
+const MODIFIERS = new Set(['Shift', 'Meta', 'Control', 'Alt', 'CapsLock', 'Fn'])
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
 
 /** The header's breadcrumb for a view above the root. */
 function crumb(view: View): string {
@@ -40,6 +73,8 @@ export default function App() {
   const [selected, setSelected] = useState(0)
   const [searchMs, setSearchMs] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
+  // The action panel: which row it is open for, and its own selection.
+  const [panel, setPanel] = useState<{ key: string; sel: number } | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const queryNow = useRef('')
   const stackNow = useRef<View[]>([ROOT])
@@ -47,15 +82,22 @@ export default function App() {
   const savedQueries = useRef<string[]>([])
   const selectedKey = useRef<string | undefined>(undefined)
   const messageTimer = useRef<number | undefined>(undefined)
-  // Groups in this order: categories, windows, commands.
+  const panelWasOpen = useRef(false)
+
   const providers = useMemo(() => {
-    const windows = windowsProvider({ fetchWindows: getWindows, post, nodeNames: () => nodes.names() })
-    const nodes = nodesProvider({
-      fetchNodes: getNodes,
-      unsortedCount: () => windows.unsortedCount(),
-      open: (view) => window.dispatchEvent(new CustomEvent<View>(OPEN_EVENT, { detail: view })),
-    })
-    return [nodes, windows, commandsProvider({ post })]
+    const open = (view: View) => emit({ type: 'open', view })
+    const act: ActionDeps = {
+      post,
+      patchWindow,
+      forgetWindow,
+      open,
+      done: (status) => emit({ type: 'done', status }),
+    }
+    const windows = windowsProvider({ fetchWindows: getWindows, nodeNames: () => nodes.names(), act })
+    const nodes = nodesProvider({ fetchNodes: getNodes, unsortedCount: () => windows.unsortedCount(), open })
+    // Groups in this order: categories, windows, commands.
+    const list: Provider[] = [nodes, windows, commandsProvider({ post })]
+    return { list }
   }, [])
 
   /** A status message takes the footer's match count for 4 s. */
@@ -70,8 +112,9 @@ export default function App() {
   const runSearch = useCallback(
     (q: string, keep = false) => {
       queryNow.current = q
+      const view = top(stackNow.current)
       const t0 = performance.now()
-      const next = searchAll(providers, q, scopeOf(top(stackNow.current)))
+      const next = searchAll(providers.list, q, scopeOf(view))
       setSearchMs(performance.now() - t0)
       setGroups(next)
       let windowsStart = 0
@@ -95,7 +138,7 @@ export default function App() {
       getHealth()
         .then((h) => setBackend(h.ok ? 'ok' : 'down'))
         .catch(() => setBackend('down'))
-      refreshAll(providers, REFRESH_TIMEOUT_MS).then(() => runSearch(queryNow.current, keep))
+      refreshAll(providers.list, REFRESH_TIMEOUT_MS).then(() => runSearch(queryNow.current, keep))
     },
     [providers, runSearch],
   )
@@ -110,18 +153,6 @@ export default function App() {
     [runSearch],
   )
 
-  // Enter on a category: push its view with an empty query.
-  useEffect(() => {
-    const onOpen = (e: Event) => {
-      const view = (e as CustomEvent<View>).detail
-      savedQueries.current.push(queryNow.current)
-      go(push(stackNow.current, view), '')
-      if (view.kind === 'node') flash(`Inside ${view.title} · Esc to go back`)
-    }
-    window.addEventListener(OPEN_EVENT, onOpen)
-    return () => window.removeEventListener(OPEN_EVENT, onOpen)
-  }, [flash, go])
-
   const back = useCallback(() => {
     go(pop(stackNow.current), savedQueries.current.pop() ?? '')
   }, [go])
@@ -130,6 +161,35 @@ export default function App() {
     savedQueries.current = []
     go([ROOT], '')
   }, [go])
+
+  // What the providers ask for (see UI_EVENT). Opening a view pushes it with an empty query.
+  useEffect(() => {
+    const onUi = (e: Event) => {
+      const ev = (e as CustomEvent<UiEvent>).detail
+      switch (ev.type) {
+        case 'open':
+          savedQueries.current.push(queryNow.current)
+          go(push(stackNow.current, ev.view), '')
+          if (ev.view.kind === 'node') flash(`Inside ${ev.view.title} · Esc to go back`)
+          break
+        case 'done':
+          flash(ev.status)
+          refresh(true)
+          break
+        case 'finish':
+          flash(ev.status)
+          if (ev.toRoot) home()
+          else back()
+          refresh(true)
+          break
+        case 'fail':
+          flash(ev.message)
+          break
+      }
+    }
+    window.addEventListener(UI_EVENT, onUi)
+    return () => window.removeEventListener(UI_EVENT, onUi)
+  }, [back, flash, go, home, refresh])
 
   // On load: the saved colorway (else the default) and fresh results, then tell the shell.
   useEffect(() => {
@@ -146,6 +206,7 @@ export default function App() {
   // the window list changed while the HUD is up (reload in place, same selection).
   useEffect(() => {
     window.waypointShown = () => {
+      setPanel(null)
       search.current?.focus()
       search.current?.select()
       refresh()
@@ -164,52 +225,109 @@ export default function App() {
     [groups],
   )
   const current = flat[selected]
-  const enter = current ? current.provider.actions(current.item)[0] : undefined
+  const actions = useMemo(() => (current ? current.provider.actions(current.item) : []), [current])
+  // The panel is open while its row is still the selected one.
+  const shown = panel !== null && current?.item.key === panel.key ? panel : null
+  const panelOpen = shown !== null
+  const enter = shown ? actions[shown.sel] : actions[0]
   useEffect(() => {
     selectedKey.current = current?.item.key
   }, [current])
 
-  // Enter: a category opens (its action pushes the view); anything else runs and returns to the root.
-  const activate = useCallback(
-    (i: number) => {
-      const entry = flat[i]
-      const action = entry?.provider.actions(entry.item)[0]
-      if (!action) return
+  // Closing the panel gives focus back to the search box.
+  useEffect(() => {
+    if (panelWasOpen.current && !panelOpen) search.current?.focus()
+    panelWasOpen.current = panelOpen
+  }, [panelOpen])
+
+  // Run one of the selected row's actions. Focus, Reopen and Sweep finish in the shell, so the switcher
+  // goes back to the root; the rest report through done or finish and stay where they are.
+  const run = useCallback(
+    (action: Action) => {
       if (action.disabled) {
         flash(action.disabled)
         return
       }
-      void action.run()
-      if (entry.item.kind !== 'node') home()
+      setPanel(null)
+      const attempt = async () => action.run()
+      attempt().catch((e: unknown) => flash(errorText(e)))
+      if (LEAVES.has(action.id)) home()
     },
-    [flash, flat, home],
+    [flash, home],
+  )
+
+  const activate = useCallback(
+    (i: number) => {
+      const entry = flat[i]
+      const action = entry?.provider.actions(entry.item)[0]
+      if (action) run(action)
+    },
+    [flat, run],
   )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isComposing(e)) return
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        // Cmd-K (or Ctrl-K) toggles the panel for the selected row; with no row it does nothing.
+        e.preventDefault()
+        if (shown) setPanel(null)
+        else if (current) setPanel({ key: current.item.key, sel: 0 })
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        const step = escape({ stack, query, panelOpen: shown !== null })
+        if (step === 'close-panel') {
+          setPanel(null)
+        } else if (step === 'back') {
+          back()
+        } else if (step === 'clear') {
+          setQuery('')
+          runSearch('')
+        } else {
+          post({ type: 'hide' })
+        }
+        return
+      }
+      if (shown) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          setPanel({ ...shown, sel: moveSelection(shown.sel, e.key === 'ArrowDown' ? 1 : -1, actions.length) })
+        } else if (e.key === 'Enter') {
+          e.preventDefault()
+          const action = actions[shown.sel]
+          if (action) run(action)
+        } else if (!e.metaKey && !e.ctrlKey && !e.altKey && !MODIFIERS.has(e.key)) {
+          e.preventDefault()
+          const hit = panelKey(actions, e.key)
+          if (hit && 'run' in hit) {
+            run(hit.run)
+          } else if (hit) {
+            flash(hit.refused)
+          } else {
+            // Typing closes the panel, and a printable key goes on the query.
+            setPanel(null)
+            if (e.key.length === 1) {
+              const q = queryNow.current + e.key
+              setQuery(q)
+              runSearch(q)
+            }
+          }
+        }
+        return
+      }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         setSelected((s) => moveSelection(s, e.key === 'ArrowDown' ? 1 : -1, flat.length))
       } else if (e.key === 'Enter') {
         e.preventDefault()
         activate(selected)
-      } else if (e.key === 'Escape') {
-        e.preventDefault()
-        const step = escape({ stack, query, panelOpen: false })
-        if (step === 'back') {
-          back()
-        } else if (step === 'clear') {
-          setQuery('')
-          runSearch('')
-        } else if (step === 'hide') {
-          post({ type: 'hide' })
-        }
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [activate, back, flat.length, query, runSearch, selected, stack])
+  }, [actions, activate, back, current, flash, flat.length, query, run, runSearch, selected, shown, stack])
 
   function pick(id: ThemeId) {
     setTheme(id)
@@ -245,6 +363,8 @@ export default function App() {
             setQuery(e.target.value)
             runSearch(e.target.value)
           }}
+          // Clicking back into the box closes the panel, so letters type again.
+          onFocus={() => setPanel(null)}
           placeholder={placeholder(top(stack))}
         />
         <div className="segs" role="group" aria-label="Colorway">
@@ -262,13 +382,17 @@ export default function App() {
         </div>
       </header>
       <section className="body">
-        <Switcher groups={groups} selected={selected} enterLabel={enter?.label} onPick={activate} />
+        <Switcher groups={groups} selected={selected} enterLabel={actions[0]?.label} onPick={activate} />
       </section>
+      {shown && current ? (
+        <ActionPanel title={current.item.title} actions={actions} selected={shown.sel} onRun={run} onRefuse={flash} />
+      ) : null}
       <footer className="foot mono">
         <span className={backend === 'down' && !message ? 'status down' : 'status'}>{status}</span>
         <span>↑↓ Move</span>
         {enter ? <span>↵ {enter.label}</span> : null}
-        <span>Esc {escLabel({ stack, query, panelOpen: false })}</span>
+        {current ? <span>⌘K Actions</span> : null}
+        <span>Esc {escLabel({ stack, query, panelOpen })}</span>
       </footer>
     </main>
   )
