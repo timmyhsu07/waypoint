@@ -12,6 +12,7 @@ dependencies = [
 dev = [
     "httpx2>=2.17.1",
     "pytest",
+    "pytest-timeout>=2.4.0",
     "ruff",
 ]
 
@@ -19,6 +20,8 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+# A socket test waiting on a message that never comes fails here instead of hanging the suite.
+timeout = 10
 
 [tool.ruff]
 line-length = 110
