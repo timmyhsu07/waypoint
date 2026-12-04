@@ -99,3 +99,17 @@ def test_put_drops_windows_on_closed_spaces(client):
     client.put("/api/windows", json={"windows": both})
     body = {"windows": [{"wid": 9, "app": "Code", "space": 4}], "spaces": [4], "live_spaces": [4]}
     assert client.put("/api/windows", json=body).json() == {"upserted": 1, "removed": 1}
+
+
+def test_empty_live_spaces_drops_nothing(conn):
+    # hs.spaces can briefly report no Spaces (the Dock restarting); there is always at least one.
+    sync_windows(conn, [w(1, space=10), w(2, space=20)], None, now_ms=1)
+    assert sync_windows(conn, [w(1, space=10)], [10], now_ms=2, live_spaces=[]) == (1, 0)
+    assert sorted(r["wid"] for r in list_open(conn)) == [1, 2]
+
+
+def test_put_with_lua_empty_live_spaces_keeps_other_spaces(client):
+    both = [{"wid": 9, "app": "Code", "space": 4}, {"wid": 8, "app": "Spotify", "space": 5}]
+    client.put("/api/windows", json={"windows": both})
+    body = {"windows": [{"wid": 9, "app": "Code", "space": 4}], "spaces": [4], "live_spaces": {}}
+    assert client.put("/api/windows", json=body).json() == {"upserted": 1, "removed": 0}
