@@ -1,7 +1,8 @@
 -- K7 phase 1 shell: the Waypoint UI in a borderless webview that joins every Space, full-screen
 -- apps included (spike S2). The page talks back through the "waypoint" message handler:
--- {type = "hide"} (Esc) and {type = "ready"} (page loaded). Lua calls window.waypointShown() after
--- each show.
+-- {type = "hide"} (Esc), {type = "ready"} (page loaded), {type = "focus", wid, space} (Enter on a
+-- window) and {type = "sweep"}. Lua calls window.waypointShown() after each show. Clicking
+-- anywhere outside the HUD hides it.
 --   waypoint.shell.show() / hide() / toggle() / visible() / reload()
 --   waypoint.shell.useDev(true)   -- load the Vite dev server (localhost:5173) instead of 8787
 
@@ -15,6 +16,12 @@ local log = hs.logger.new("waypoint", "info")
 M.url = hs.settings.get("waypoint.url") or DEFAULT_URL
 M.wv = nil
 M.loadFailed = false
+M.trace = {} -- the last 20 show/hide/focusChange events as "<ms> <what>", for debugging
+
+local function note(what)
+  table.insert(M.trace, string.format("%d %s", math.floor(hs.timer.absoluteTime() / 1e6) % 100000, what))
+  if #M.trace > 20 then table.remove(M.trace, 1) end
+end
 
 -- Shown when the UI cannot load (backend not running), instead of an invisible window.
 local FALLBACK = [[<!doctype html><meta charset="utf-8">
@@ -42,6 +49,30 @@ local function onMessage(msg)
     M.hide()
   elseif body.type == "ready" then
     M.loadFailed = false
+  elseif body.type == "focus" then
+    local wid, space = math.tointeger(body.wid), math.tointeger(body.space)
+    if not wid then return end
+    M.hide({ restore = false }) -- the target window takes focus instead
+    -- Not inside WebKit's message callback: focusing from there raised the window without
+    -- moving to its Space.
+    hs.timer.doAfter(0, function()
+      waypoint.windows.focus(wid, space)
+    end)
+  elseif body.type == "sweep" then
+    M.hide() -- back to the window I came from, so the sweep returns there too
+    hs.timer.doAfter(0.3, function()
+      waypoint.windows.sweep()
+    end)
+  end
+end
+
+-- Losing key status while shown means I clicked elsewhere: hide and leave focus there.
+local function onWindowEvent(action, _, state)
+  if action == "focusChange" then
+    note("focusChange " .. tostring(state) .. " visible=" .. tostring(M.visible()))
+    if state == false and M.visible() then
+      M.hide({ restore = false })
+    end
   end
 end
 
@@ -64,12 +95,13 @@ function M.start()
   local uc = hs.webview.usercontent.new("waypoint"):setCallback(onMessage)
   M.wv = hs.webview
     .new(frameOn(screenUnderMouse()), { developerExtrasEnabled = true }, uc)
-    :windowStyle({ "borderless" })
+    :windowStyle({ "borderless", "nonactivating" })
     :allowTextEntry(true)
     :level(hs.drawing.windowLevels.modalPanel)
     :behavior(hs.drawing.windowBehaviors.canJoinAllSpaces + hs.drawing.windowBehaviors.fullScreenAuxiliary)
     :transparent(true)
     :navigationCallback(onNavigation)
+    :windowCallback(onWindowEvent)
   M.reload()
   return M
 end
@@ -94,9 +126,11 @@ function M.visible()
   return M.wv ~= nil and M.wv:isVisible()
 end
 
--- Show on the Space and screen I'm on and take keyboard focus. Measured: 3-9 ms.
--- Focus comes from activating Hammerspoon (hs.focus) right after show, which makes the webview
--- the key window. Avoided: wv:hswindow() (an Accessibility lookup, 30-50 ms per call),
+-- Show on the Space and screen I'm on and take keyboard focus. Measured: 6-13 ms.
+-- The webview is a non-activating panel (like Spotlight): it becomes the key window without
+-- activating Hammerspoon, so macOS never switches Spaces to "go to" Hammerspoon. Activating
+-- Hammerspoon (hs.focus) pulled me off a full-screen Space to the Space where the HUD was last shown.
+-- Also avoided: wv:hswindow() (an Accessibility lookup, 30-50 ms per call),
 -- hs.window.focusedWindow() (Accessibility, up to 15 ms against Electron apps), and
 -- bringToFront(true), which lifts the window to screen-saver level, above menus and
 -- input-method candidate windows. Returns the elapsed milliseconds.
@@ -105,17 +139,20 @@ function M.show()
   if M.loadFailed then M.reload() end
   if not M.visible() then M.prevApp = hs.application.frontmostApplication() end
   M.wv:frame(frameOn(screenUnderMouse()))
+  note("show")
   M.wv:show()
-  hs.focus()
   M.wv:evaluateJavaScript("window.waypointShown && window.waypointShown()")
   return (hs.timer.absoluteTime() - t0) / 1e6
 end
 
 -- Hide and give focus back to the app that had it before show(); macOS restores its key window.
-function M.hide()
+-- hide({restore = false}) leaves focus alone (a jump to another window, or a click elsewhere).
+function M.hide(opts)
   if not M.visible() then return end
+  local restore = not (opts and opts.restore == false)
+  note("hide restore=" .. tostring(restore))
   M.wv:hide()
-  if M.prevApp and M.prevApp:name() ~= "Hammerspoon" then M.prevApp:activate() end
+  if restore and M.prevApp and M.prevApp:name() ~= "Hammerspoon" then M.prevApp:activate() end
   M.prevApp = nil
 end
 
