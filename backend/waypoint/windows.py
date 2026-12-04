@@ -1,17 +1,26 @@
-"""N3 window inventory: Hammerspoon pushes what it sees on each Space; the switcher reads it."""
+"""N3 window inventory and N5 window modes.
+
+Hammerspoon pushes what it sees on each Space; the switcher reads it. A window filed into a category
+or locked outlives its macOS window as a Closed row (wid NULL) with a pointer to reopen it, and a
+newly seen window that matches a Closed row takes it over, so filing survives app and Mac restarts.
+Mode is derived: no wid is Closed; minimized or app hidden is Stored; anything else is On bar.
+"""
 
 import json
 import sqlite3
 import time
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field, field_validator
 
 from waypoint.deps import Conn
+from waypoint.pointers import pointer_for
 
 MAX_APP = 200
 MAX_TITLE = 500
+MAX_DOCUMENT = 2000
 
 
 class WindowIn(BaseModel):
@@ -23,6 +32,9 @@ class WindowIn(BaseModel):
     space: int
     space_index: int | None = None
     fullscreen: bool = False
+    minimized: bool = False
+    hidden: bool = False
+    document: str | None = None  # AXDocument, read by Hammerspoon
     focused_ms: int | None = None
 
     @field_validator("app", mode="before")
@@ -35,12 +47,17 @@ class WindowIn(BaseModel):
     def _clip_title(cls, v: Any) -> Any:
         return v[:MAX_TITLE] if isinstance(v, str) else v
 
+    @field_validator("document", mode="before")
+    @classmethod
+    def _clip_document(cls, v: Any) -> Any:
+        return v[:MAX_DOCUMENT] if isinstance(v, str) else v
+
 
 class WindowsIn(BaseModel):
     windows: list[WindowIn]
     # None: a full sweep of every Space. A list: only these Spaces were scanned.
     spaces: list[int] | None = None
-    # Every Space that exists now; rows on any other Space are dropped (a closed full-screen app's Space).
+    # Every Space that exists now; rows on any other Space left (a closed full-screen app's Space).
     # Empty means unknown: there is always at least one Space, and hs.spaces can briefly report none.
     live_spaces: list[int] | None = None
 
@@ -55,69 +72,125 @@ class QuitIn(BaseModel):
     pid: int
 
 
+# Rows whose window is gone: filed or locked ones become Closed, the rest are forgotten.
+_CLOSE = (
+    "UPDATE windows SET wid = NULL, closed_ms = ?, space = NULL, space_index = NULL, fullscreen = 0,"
+    " minimized = 0, hidden = 0 WHERE wid IS NOT NULL AND ({}) AND (node_id IS NOT NULL OR locked = 1)"
+)
+_FORGET = "DELETE FROM windows WHERE wid IS NOT NULL AND ({}) AND node_id IS NULL AND locked = 0"
+
+_LIVE = (
+    "app = ?, bundle_id = ?, pid = ?, title = ?, space = ?, space_index = ?, fullscreen = ?,"
+    " minimized = ?, hidden = ?, seen_ms = ?"
+)
+_KEEP = "pointer = COALESCE(?, pointer), focused_ms = COALESCE(?, focused_ms)"
+_UPDATE = f"UPDATE windows SET {_LIVE}, {_KEEP} WHERE wid = ?"
+_REVIVE = f"UPDATE windows SET wid = ?, {_LIVE}, {_KEEP}, closed_ms = NULL WHERE id = ?"
+_INSERT = (
+    "INSERT INTO windows (wid, app, bundle_id, pid, title, space, space_index, fullscreen, minimized, hidden,"
+    " seen_ms, pointer, focused_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+)
+_COLUMNS = (
+    "id, wid, app, bundle_id, title, space, space_index, fullscreen, minimized, hidden, locked, node_id,"
+    " pointer, focused_ms, closed_ms"
+)
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _leave(conn: sqlite3.Connection, where: str, params: tuple, now_ms: int) -> int:
+    closed = conn.execute(_CLOSE.format(where), (now_ms, *params)).rowcount
+    return closed + conn.execute(_FORGET.format(where), params).rowcount
+
+
+def _closed_match(conn: sqlite3.Connection, w: WindowIn, pointer: str | None) -> int | None:
+    """The Closed row a newly seen window continues: same app and pointer, else same real title."""
+    if w.bundle_id is None:
+        return None
+    closed = "SELECT id FROM windows WHERE wid IS NULL AND bundle_id = ?"
+    pick = " ORDER BY closed_ms DESC, id DESC LIMIT 1"
+    if pointer is not None:
+        row = conn.execute(closed + " AND pointer = ?" + pick, (w.bundle_id, pointer)).fetchone()
+        if row:
+            return row[0]
+    if w.title.strip() and w.title != w.app:
+        row = conn.execute(closed + " AND title = ?" + pick, (w.bundle_id, w.title)).fetchone()
+        if row:
+            return row[0]
+    return None
+
+
 def sync_windows(
     conn: sqlite3.Connection,
     windows: list[WindowIn],
     spaces: list[int] | None,
     now_ms: int,
     live_spaces: list[int] | None = None,
+    projects_dir: Path | None = None,
 ) -> tuple[int, int]:
-    """Upsert the scanned windows, then drop the ones the scan no longer sees. Returns (upserted, removed)."""
+    """Apply one scan. Returns (upserted, left); `left` counts rows whose window is gone."""
     seen = json.dumps([w.wid for w in windows])
+    left = 0
     with conn:
-        conn.executemany(
-            "INSERT INTO windows (wid, app, bundle_id, pid, title, space, space_index, fullscreen,"
-            " focused_ms, seen_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            " ON CONFLICT(wid) DO UPDATE SET app = excluded.app, bundle_id = excluded.bundle_id,"
-            " pid = excluded.pid, title = excluded.title, space = excluded.space,"
-            " space_index = excluded.space_index, fullscreen = excluded.fullscreen,"
-            " focused_ms = COALESCE(excluded.focused_ms, windows.focused_ms), seen_ms = excluded.seen_ms",
-            [
-                (
-                    w.wid,
-                    w.app,
-                    w.bundle_id,
-                    w.pid,
-                    w.title,
-                    w.space,
-                    w.space_index,
-                    int(w.fullscreen),
-                    w.focused_ms,
-                    now_ms,
-                )
-                for w in windows
-            ],
-        )
+        # A window id that comes back under another app is a different window.
+        for w in windows:
+            left += _leave(conn, "wid = ? AND bundle_id IS NOT ?", (w.wid, w.bundle_id), now_ms)
+        # Rows the scan no longer sees leave first, so a window seen in this same scan can revive them
+        # (after a Mac restart every window has a new id).
         if spaces is None:
-            cur = conn.execute(
-                "DELETE FROM windows WHERE wid NOT IN (SELECT value FROM json_each(?))", (seen,)
-            )
+            left += _leave(conn, "wid NOT IN (SELECT value FROM json_each(?))", (seen,), now_ms)
         else:
-            cur = conn.execute(
-                "DELETE FROM windows WHERE space IN (SELECT value FROM json_each(?))"
-                " AND wid NOT IN (SELECT value FROM json_each(?))",
+            left += _leave(
+                conn,
+                "space IN (SELECT value FROM json_each(?)) AND wid NOT IN (SELECT value FROM json_each(?))",
                 (json.dumps(spaces), seen),
+                now_ms,
             )
-        removed = cur.rowcount
         if live_spaces:
-            removed += conn.execute(
-                "DELETE FROM windows WHERE space NOT IN (SELECT value FROM json_each(?))",
-                (json.dumps(live_spaces),),
-            ).rowcount
-    return len(windows), removed
+            gone = "space NOT IN (SELECT value FROM json_each(?))"
+            left += _leave(conn, gone, (json.dumps(live_spaces),), now_ms)
+        in_scan = "SELECT wid FROM windows WHERE wid IN (SELECT value FROM json_each(?))"
+        known = {r[0] for r in conn.execute(in_scan, (seen,))}
+        for w in windows:
+            pointer = pointer_for(w.bundle_id, w.title, w.document, projects_dir)
+            live = (
+                w.app, w.bundle_id, w.pid, w.title, w.space, w.space_index,
+                int(w.fullscreen), int(w.minimized), int(w.hidden), now_ms,
+            )  # fmt: skip
+            if w.wid in known:
+                conn.execute(_UPDATE, (*live, pointer, w.focused_ms, w.wid))
+                continue
+            match = _closed_match(conn, w, pointer)
+            if match is None:
+                conn.execute(_INSERT, (w.wid, *live, pointer, w.focused_ms))
+            else:
+                conn.execute(_REVIVE, (w.wid, *live, pointer, w.focused_ms, match))
+            known.add(w.wid)
+    return len(windows), left
 
 
-def remove_app(conn: sqlite3.Connection, pid: int) -> int:
+def remove_app(conn: sqlite3.Connection, pid: int, now_ms: int | None = None) -> int:
     with conn:
-        return conn.execute("DELETE FROM windows WHERE pid = ?", (pid,)).rowcount
+        return _leave(conn, "pid = ?", (pid,), _now_ms() if now_ms is None else now_ms)
 
 
-def list_open(conn: sqlite3.Connection) -> list[dict]:
+def _shape(row: sqlite3.Row) -> dict:
+    d = dict(row)
+    minimized, hidden = d.pop("minimized"), d.pop("hidden")
+    d["mode"] = "closed" if d["wid"] is None else "stored" if minimized or hidden else "bar"
+    d["fullscreen"], d["locked"] = bool(d["fullscreen"]), bool(d["locked"])
+    return d
+
+
+def list_windows(conn: sqlite3.Connection) -> list[dict]:
+    """Live windows first, most recently focused first; then Closed ones, newest first."""
     rows = conn.execute(
-        "SELECT wid, app, bundle_id, title, space, space_index, fullscreen, focused_ms FROM windows"
-        " ORDER BY focused_ms IS NULL, focused_ms DESC, app, title"
+        f"SELECT {_COLUMNS} FROM windows ORDER BY wid IS NULL, CASE WHEN wid IS NULL THEN closed_ms END DESC,"
+        " focused_ms IS NULL, focused_ms DESC, app, title, id"
     )
-    return [{**dict(r), "fullscreen": bool(r["fullscreen"])} for r in rows]
+    return [_shape(r) for r in rows]
 
 
 router = APIRouter(prefix="/api/windows")
@@ -125,15 +198,20 @@ router = APIRouter(prefix="/api/windows")
 
 @router.get("")
 def get_windows(conn: Conn) -> list[dict]:
-    return list_open(conn)
+    return list_windows(conn)
 
 
 @router.put("")
-def put_windows(body: WindowsIn, conn: Conn) -> dict:
-    upserted, removed = sync_windows(
-        conn, body.windows, body.spaces, now_ms=int(time.time() * 1000), live_spaces=body.live_spaces
+def put_windows(body: WindowsIn, conn: Conn, request: Request) -> dict:
+    upserted, left = sync_windows(
+        conn,
+        body.windows,
+        body.spaces,
+        now_ms=_now_ms(),
+        live_spaces=body.live_spaces,
+        projects_dir=request.app.state.settings.projects_dir,
     )
-    return {"upserted": upserted, "removed": removed}
+    return {"upserted": upserted, "removed": left}
 
 
 @router.post("/quit")

@@ -19,13 +19,16 @@ class Settings:
     port: int = 8787
     daily_token_cap: int = 300_000
     claude_bin: str = "claude"
+    # Where my projects live (N11); a VS Code window whose title names a folder here reopens it (N5).
+    projects_dir: Path = Path.home() / "Programming"
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
+    home = Path(env.get("HOME") or Path.home())
+    projects = env.get("WAYPOINT_PROJECTS_DIR")
     if env.get("WAYPOINT_DATA_DIR"):
         data_dir = Path(env["WAYPOINT_DATA_DIR"])
     else:
-        home = Path(env.get("HOME") or Path.home())
         data_dir = home / "Library" / "Application Support" / "Waypoint"
     return Settings(
         data_dir=data_dir,
@@ -33,6 +36,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         ui_dist=REPO_ROOT / "frontend" / "dist",
         port=int(env.get("WAYPOINT_PORT", 8787)),
         daily_token_cap=int(env.get("WAYPOINT_DAILY_TOKEN_CAP", 300_000)),
+        projects_dir=Path(projects) if projects else home / "Programming",
     )
 
 
