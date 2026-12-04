@@ -2,13 +2,23 @@
 -- Accessibility only sees the visible Space (spike S1), so: rescan the visible Space after window
 -- events and Space changes, sweep every Space once per Hammerspoon process, and keep the hs.window
 -- objects seen so Enter can focus a window on another Space.
+-- N5 window modes: Store minimizes (a full-screen window leaves full screen first, and Focus puts it
+-- back), Close presses the window's close button, Reopen opens a Closed window's pointer in its app.
 
 local M = {}
 
 local HS_BUNDLE = "org.hammerspoon.Hammerspoon"
 local MAX_TITLE = 300
+local MAX_DOCUMENT = 2000
 local EVENT_DELAY, SPACE_DELAY, MAX_WAIT = 0.15, 0.3, 1.0
 local SWEEP_WAIT, FOCUS_WAIT = 0.6, 0.7
+-- Store and Focus poll until macOS has done what they asked, asking again every STORE_RETRY s:
+-- requests sent while a window animates (out of full screen, back from the Dock) are ignored.
+local STORE_POLL, STORE_RETRY, STORE_MAX = 0.1, 0.5, 4.0
+local FULL_EXIT_WAIT = 1.5 -- minimize even if the window still claims to be full screen
+local SLOW_LIST_NS = 2.5e8 -- an app slower than this to list its windows is not asked about each one
+local RESTORE_KEY = "waypoint.restoreFullscreen" -- set of wid strings Focus makes full screen again
+local OPENABLE = { file = true, http = true, https = true }
 local EVENTS = {
   "windowCreated", "windowDestroyed", "windowFocused",
   "windowTitleChanged", "windowMinimized", "windowUnminimized",
@@ -24,6 +34,11 @@ M.lastScanMs = nil
 M.lastQuit = nil
 M.burstAt = nil -- when the current burst of events started (ms)
 M.lastLatencyMs = nil -- first event of a burst to its push
+M.storeTimers = {} -- wid -> the timer confirming a Store, or settling a Focus
+M.storeTrace = {} -- the last 30 Store/Focus poll steps as "<ms> <wid> <what>", for debugging
+-- wid -> true: minimized, or its app hidden. Its app's window list can leave such a window out (seen
+-- while one animates into the Dock), so scans ask its object directly, whichever Space they cover.
+M.stored = {}
 
 local function nowMs()
   return math.floor(hs.timer.secondsSinceEpoch() * 1000)
@@ -35,6 +50,23 @@ local function clip(s, n)
   end
   local ok, cut = pcall(utf8.offset, s, n + 1)
   return (ok and cut) and s:sub(1, cut - 1) or s
+end
+
+-- AXDocument: a file:// URL in document apps, the front tab's URL in Chrome, "" in Electron apps.
+local function documentOf(win)
+  local ok, doc = pcall(function()
+    local el = hs.axuielement.windowElement(win)
+    return el and el:attributeValue("AXDocument")
+  end)
+  if ok and type(doc) == "string" and doc ~= "" then
+    return clip(doc, MAX_DOCUMENT)
+  end
+  return nil
+end
+
+local function alive(win)
+  local ok, role = pcall(win.role, win)
+  return ok and role == "AXWindow"
 end
 
 -- With the screen locked, Accessibility reports no windows: a scan then would erase the Space's rows.
@@ -95,13 +127,66 @@ local function spaceFor(win, ctx)
   return (scr and ctx.active[scr:getUUID()]) or hs.spaces.focusedSpace()
 end
 
--- Returns the visible Space ids and one item per standard window on them.
+-- Where a stored window whose Space is gone (it was full screen) is listed: the first desktop Space.
+local function desktopSpace(ctx)
+  if ctx.desktop == nil then
+    ctx.desktop = false
+    for _, list in pairs(hs.spaces.allSpaces() or {}) do
+      for _, sp in ipairs(list) do
+        if not ctx.desktop and hs.spaces.spaceType(sp) == "user" then
+          ctx.desktop = sp
+        end
+      end
+    end
+  end
+  return ctx.desktop or ctx.spaces[1]
+end
+
+-- The scan item for a known window its app didn't list, read from the window's object: minimized,
+-- hidden, mid-animation, or moved to a Space that wasn't scanned. Nil when it's gone.
+local function cachedItem(win, wid, ctx)
+  if not alive(win) then
+    return nil
+  end
+  local ok, item = pcall(function()
+    local app = win:application()
+    local minimized, hidden = win:isMinimized(), app ~= nil and app:isHidden()
+    local sp = M.spaceOf[wid]
+    if not (minimized or hidden) then
+      sp = spaceFor(win, ctx)
+    end
+    if not ctx.index[sp] then
+      sp = desktopSpace(ctx) -- its Space is gone: it was full screen
+    end
+    M.spaceOf[wid] = sp
+    return {
+      wid = wid,
+      app = app and (app:name() or app:bundleID()) or "?",
+      bundle_id = app and app:bundleID(),
+      pid = app and app:pid(),
+      title = clip(win:title(), MAX_TITLE),
+      space = sp,
+      space_index = ctx.index[sp],
+      fullscreen = not (minimized or hidden) and isFullscreen(ctx, sp),
+      minimized = minimized,
+      hidden = hidden,
+      document = documentOf(win),
+      focused_ms = M.focusedMs[wid],
+    }
+  end)
+  return ok and item or nil
+end
+
+-- Returns the visible Space ids and one item per standard window on them, plus the stored windows.
 function M.scan()
   local ctx = spaceContext()
-  local list, seen = {}, {}
+  local list, seen, slow = {}, {}, {}
   for _, app in ipairs(hs.application.runningApplications()) do
     if app:kind() == 1 and app:bundleID() ~= HS_BUNDLE then
+      local t0 = hs.timer.absoluteTime()
       local ok, wins = pcall(app.allWindows, app)
+      slow[app:pid()] = hs.timer.absoluteTime() - t0 > SLOW_LIST_NS or nil
+      local hidden = app:isHidden()
       for _, win in ipairs((ok and wins) or {}) do
         local wid = win:id()
         if wid and win:isStandard() then
@@ -115,18 +200,29 @@ function M.scan()
             space = sp,
             space_index = ctx.index[sp],
             fullscreen = isFullscreen(ctx, sp),
+            minimized = win:isMinimized(),
+            hidden = hidden,
+            document = documentOf(win),
             focused_ms = M.focusedMs[wid],
           }
           seen[wid] = true
           M.objects[wid], M.pidOf[wid], M.spaceOf[wid] = win, app:pid(), sp
+          M.stored[wid] = (list[#list].minimized or hidden) or nil
         end
       end
     end
   end
-  -- Forget windows that were on a scanned Space and are gone now.
-  for wid in pairs(M.objects) do
-    if not seen[wid] and ctx.visible[M.spaceOf[wid]] then
-      M.objects[wid], M.pidOf[wid], M.spaceOf[wid] = nil, nil, nil
+  -- Known windows the scan didn't list: missing from a scanned Space (closed, minimized, moving), or
+  -- stored anywhere. Their objects say whether they still exist; a hung app's are not asked.
+  for wid, win in pairs(M.objects) do
+    if not seen[wid] and (M.stored[wid] or ctx.visible[M.spaceOf[wid]]) then
+      local item = not slow[M.pidOf[wid]] and cachedItem(win, wid, ctx) or nil
+      if item then
+        list[#list + 1], seen[wid] = item, true
+        M.stored[wid] = (item.minimized or item.hidden) or nil
+      elseif ctx.visible[M.spaceOf[wid]] then
+        M.objects[wid], M.pidOf[wid], M.spaceOf[wid], M.stored[wid] = nil, nil, nil, nil
+      end
     end
   end
   return ctx.spaces, list
@@ -151,7 +247,12 @@ function M.push()
   waypoint.backend.send(
     "PUT", "/api/windows",
     { windows = list, spaces = spaces, live_spaces = liveSpaces() },
-    table.concat(key, " ")
+    table.concat(key, " "),
+    function()
+      if waypoint.shell then
+        waypoint.shell.changed()
+      end
+    end
   )
   return #list
 end
@@ -187,6 +288,10 @@ local function onWindowEvent(win, appName, event)
 end
 
 local function onAppEvent(name, event, app)
+  if event == hs.application.watcher.hidden or event == hs.application.watcher.unhidden then
+    schedule(EVENT_DELAY) -- its windows turn Stored or come back On bar
+    return
+  end
   if event ~= hs.application.watcher.terminated then
     return
   end
@@ -196,16 +301,78 @@ local function onAppEvent(name, event, app)
   end
   for wid, p in pairs(M.pidOf) do
     if p == pid then
-      M.objects[wid], M.pidOf[wid], M.spaceOf[wid] = nil, nil, nil
+      M.objects[wid], M.pidOf[wid], M.spaceOf[wid], M.stored[wid] = nil, nil, nil, nil
     end
   end
   M.lastQuit = { app = name, pid = pid }
   waypoint.backend.send("POST", "/api/windows/quit", { pid = pid }, "quit " .. pid)
 end
 
-local function alive(win)
-  local ok, role = pcall(win.role, win)
-  return ok and role == "AXWindow"
+local function restoreSet()
+  local set = hs.settings.get(RESTORE_KEY)
+  return type(set) == "table" and set or {}
+end
+
+-- Kept in hs.settings so a Hammerspoon reload between Store and Focus still restores full screen.
+local function markRestore(wid, on)
+  local set = restoreSet()
+  set[tostring(wid)] = on or nil
+  hs.settings.set(RESTORE_KEY, set)
+end
+
+local function trace(wid, what)
+  table.insert(M.storeTrace, string.format("%d %s %s", nowMs() % 100000, tostring(wid), what))
+  if #M.storeTrace > 30 then
+    table.remove(M.storeTrace, 1)
+  end
+end
+
+-- Minimize by setting the attribute, and on every other try by pressing the minimize button instead.
+local function askMinimize(win, wid, try)
+  if try % 2 == 1 then
+    trace(wid, "minimize " .. tostring(select(2, pcall(win.minimize, win)) ~= nil))
+    return
+  end
+  local ok, pressed = pcall(function()
+    local button = hs.axuielement.windowElement(win):attributeValue("AXMinimizeButton")
+    local result = button and button:performAction("AXPress")
+    return result ~= nil and result ~= false
+  end)
+  trace(wid, "press " .. tostring(ok and pressed))
+end
+
+-- After Focus brings a window back from the Dock: focus it again once it has arrived (a focus sent
+-- mid-animation doesn't stick), and make it full screen again if it was stored from full screen.
+local function settle(win, wid, refull)
+  if M.storeTimers[wid] then
+    M.storeTimers[wid]:stop()
+  end
+  local waited, focused, asked = 0, false, nil
+  M.storeTimers[wid] = hs.timer.doEvery(STORE_POLL, function()
+    waited = waited + STORE_POLL
+    local ok, minimized = pcall(win.isMinimized, win)
+    local _, full = pcall(win.isFullScreen, win)
+    local busy = ok and waited < STORE_MAX
+    if busy and minimized then
+      return -- still on its way back
+    end
+    if busy and not focused then
+      focused = true
+      pcall(win.focus, win)
+      trace(wid, "focus")
+    end
+    if busy and refull and not full then
+      if asked == nil or waited - asked >= STORE_RETRY then
+        asked = waited
+        pcall(win.setFullScreen, win, true)
+        trace(wid, "fullscreen")
+      end
+      return
+    end
+    trace(wid, string.format("settled after %.1f s full=%s", waited, tostring(full)))
+    M.storeTimers[wid]:stop()
+    M.storeTimers[wid] = nil
+  end)
 end
 
 -- Focus a window; macOS moves to its Space. Without a live object, go to its Space, rescan, then focus.
@@ -215,7 +382,8 @@ function M.focus(wid, space)
   local direct = false
   if win and alive(win) then
     direct = pcall(function()
-      if win:isMinimized() then
+      local minimized = win:isMinimized()
+      if minimized then
         win:unminimize()
       end
       local app = win:application()
@@ -223,6 +391,13 @@ function M.focus(wid, space)
         app:unhide()
       end
       win:focus()
+      local refull = restoreSet()[tostring(wid)] == true
+      if refull then
+        markRestore(wid, false)
+      end
+      if minimized or refull then
+        settle(win, wid, refull)
+      end
     end)
   end
   if not direct then
@@ -241,6 +416,80 @@ function M.focus(wid, space)
   local ms = (hs.timer.absoluteTime() - t0) / 1e6
   log.f("focus %s: %.1f ms%s", tostring(wid), ms, direct and "" or " (via its Space)")
   return ms
+end
+
+-- Store: minimize, and keep asking until it took. macOS can't minimize a full-screen window, so that
+-- one leaves full screen first and Focus puts it back. Returns false when the window is gone.
+function M.store(wid)
+  local win = M.objects[wid]
+  if not (win and alive(win)) then
+    return false
+  end
+  if M.storeTimers[wid] then
+    M.storeTimers[wid]:stop()
+  end
+  local full = win:isFullScreen()
+  markRestore(wid, full) -- a window stored from a normal state comes back normal
+  local waited, asked, tries = 0, nil, 0
+  if full then
+    win:setFullScreen(false)
+    trace(wid, "leave full screen")
+  else
+    tries, asked = 1, 0
+    askMinimize(win, wid, tries)
+  end
+  M.storeTimers[wid] = hs.timer.doEvery(STORE_POLL, function()
+    waited = waited + STORE_POLL
+    local ok, minimized = pcall(win.isMinimized, win)
+    if ok and not minimized and waited < STORE_MAX then
+      local _, stillFull = pcall(win.isFullScreen, win)
+      local ready = not stillFull or waited >= FULL_EXIT_WAIT
+      if ready and (asked == nil or waited - asked >= STORE_RETRY) then
+        asked, tries = waited, tries + 1
+        askMinimize(win, wid, tries)
+      end
+      return
+    end
+    M.storeTimers[wid]:stop()
+    M.storeTimers[wid] = nil
+    trace(wid, string.format("stored=%s after %.1f s", tostring(ok and minimized), waited))
+    if ok and minimized then
+      M.stored[wid] = true -- scans now ask its object, whichever Space they cover
+    else
+      log.w(string.format("store %d: not minimized after %.1f s", wid, waited))
+    end
+    schedule(EVENT_DELAY)
+  end)
+  return true
+end
+
+-- Close: the window's close button, so the app can still ask to save. Returns false when it's gone.
+function M.close(wid)
+  local win = M.objects[wid]
+  if not (win and alive(win)) then
+    return false
+  end
+  local ok, closed = pcall(win.close, win)
+  schedule(EVENT_DELAY)
+  return ok and closed == true
+end
+
+-- Reopen a Closed window: a file or web pointer opens in its app; without one the app is launched
+-- or brought forward. Any other pointer is refused.
+function M.reopen(bundleId, pointer)
+  if type(bundleId) ~= "string" or bundleId == "" then
+    log.w("reopen: no bundle id")
+    return false
+  end
+  if type(pointer) == "string" and pointer ~= "" then
+    local scheme = pointer:match("^(%a[%w+.-]*):")
+    if not (scheme and OPENABLE[scheme:lower()]) then
+      log.w("reopen: refused pointer " .. pointer:sub(1, 80))
+      return false
+    end
+    return hs.urlevent.openURLWithBundle(pointer, bundleId)
+  end
+  return hs.application.launchOrFocusByBundleID(bundleId)
 end
 
 -- Visit every Space (Mission Control flips through them), scan each, then send the lot.
@@ -273,6 +522,14 @@ function M.sweep(done)
       "sweep"
     )
     hs.settings.set("waypoint.sweptPid", hs.processInfo.processID)
+    -- Window ids are reused after a restart: forget full-screen restores for windows that are gone.
+    local set = restoreSet()
+    for k in pairs(set) do
+      if not seen[math.tointeger(tonumber(k))] then
+        set[k] = nil
+      end
+    end
+    hs.settings.set(RESTORE_KEY, set)
     M.sweeping = false
     log.f("sweep: %d windows on %d of %d Spaces in %.1f s", #all, #reached, #order,
       hs.timer.secondsSinceEpoch() - t0)

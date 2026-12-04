@@ -1,8 +1,10 @@
 -- K7 phase 1 shell: the Waypoint UI in a borderless webview that joins every Space, full-screen
 -- apps included (spike S2). The page talks back through the "waypoint" message handler:
 -- {type = "hide"} (Esc), {type = "ready"} (page loaded), {type = "focus", wid, space} (Enter on a
--- window) and {type = "sweep"}. Lua calls window.waypointShown() after each show. Clicking
--- anywhere outside the HUD hides it.
+-- window), {type = "store", wid} and {type = "close", wid} (the HUD stays up), {type = "reopen",
+-- bundle_id, pointer} (a Closed window) and {type = "sweep"}. Lua calls window.waypointShown() after
+-- each show, and window.waypointChanged() when the window list changed while the HUD is up.
+-- Clicking anywhere outside the HUD hides it.
 --   waypoint.shell.show() / hide() / toggle() / visible() / reload()
 --   waypoint.shell.useDev(true)   -- load the Vite dev server (localhost:5173) instead of 8787
 
@@ -57,6 +59,20 @@ local function onMessage(msg)
     -- moving to its Space.
     hs.timer.doAfter(0, function()
       waypoint.windows.focus(wid, space)
+    end)
+  elseif body.type == "store" or body.type == "close" then
+    local wid = math.tointeger(body.wid)
+    if not wid then return end
+    local act = waypoint.windows[body.type]
+    -- The HUD stays up; its list updates when the scan that follows reaches the backend.
+    hs.timer.doAfter(0, function()
+      act(wid)
+    end)
+  elseif body.type == "reopen" then
+    local bundle, pointer = body.bundle_id, body.pointer
+    M.hide({ restore = false }) -- the reopened window takes focus
+    hs.timer.doAfter(0, function()
+      waypoint.windows.reopen(bundle, pointer)
     end)
   elseif body.type == "sweep" then
     M.hide() -- back to the window I came from, so the sweep returns there too
@@ -154,6 +170,13 @@ function M.hide(opts)
   M.wv:hide()
   if restore and M.prevApp and M.prevApp:name() ~= "Hammerspoon" then M.prevApp:activate() end
   M.prevApp = nil
+end
+
+-- The window list changed (a scan reached the backend): a shown page refreshes in place.
+function M.changed()
+  if M.visible() then
+    M.wv:evaluateJavaScript("window.waypointChanged && window.waypointChanged()")
+  end
 end
 
 function M.toggle()
