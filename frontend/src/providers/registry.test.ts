@@ -23,6 +23,18 @@ test('groups follow provider order and empty groups are dropped', () => {
   expect(searchAll([commands, windows], '', null).map((g) => g.provider.id)).toEqual(['commands', 'windows'])
 })
 
+test('the group whose first row matches best comes first', () => {
+  const windows = fake('windows', ['Ubuntu · map notes'])
+  const tabs = fake('tabs', ['UMAP paper'])
+  expect(searchAll([windows, tabs], 'umap', null).map((g) => g.provider.id)).toEqual(['tabs', 'windows'])
+})
+
+test('equal matches keep provider order', () => {
+  const windows = fake('windows', ['UMAP window'])
+  const tabs = fake('tabs', ['UMAP paper'])
+  expect(searchAll([windows, tabs], 'umap', null).map((g) => g.provider.id)).toEqual(['windows', 'tabs'])
+})
+
 test('a provider that never answers times out without blocking the rest', async () => {
   const fast = fake('fast', ['a'])
   const never = fake('never', ['b'], () => new Promise<void>(() => {}))

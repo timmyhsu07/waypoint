@@ -1,17 +1,24 @@
 // P1: merge providers' results, and refresh them without letting a slow one block the rest.
 
+import { score } from '../search/fuzzy'
 import type { Item, Provider, Scope } from './types'
 
 export type Group = { provider: Provider; items: Item[] }
 export type RefreshStatus = 'ok' | 'error' | 'timeout'
 
+/**
+ * One group per provider with results. With a query, the group whose first (best) row matches best comes first,
+ * so a weak match in one provider can't bury a strong one in the next; ties keep provider order.
+ */
 export function searchAll(providers: Provider[], query: string, scope: Scope | null): Group[] {
   const groups: Group[] = []
   for (const provider of providers) {
     const items = provider.search(query, scope)
     if (items.length > 0) groups.push({ provider, items })
   }
-  return groups
+  if (query.trim() === '') return groups
+  const best = new Map(groups.map((g) => [g, score(query, g.items[0].title)]))
+  return groups.sort((a, b) => (best.get(b) ?? 0) - (best.get(a) ?? 0))
 }
 
 function settle(provider: Provider, timeoutMs: number): Promise<RefreshStatus> {
