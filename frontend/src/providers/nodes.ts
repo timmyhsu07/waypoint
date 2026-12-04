@@ -1,5 +1,6 @@
 // N1 + N4: the categories, then Unsorted (windows not filed yet). Enter opens one (P3).
 
+import { nodeActions } from '../actions'
 import type { NodeRow } from '../api'
 import type { View } from '../nav'
 import { score } from '../search/fuzzy'
@@ -18,7 +19,7 @@ function windows(n: number): string {
   return n === 1 ? '1 window' : `${n} windows`
 }
 
-export function nodesProvider(deps: Deps): Provider & { names(): Map<number, string> } {
+export function nodesProvider(deps: Deps): Provider & { names(): Map<number, string>; rows(): NodeRow[] } {
   let rows: NodeRow[] = []
   let byKey = new Map<string, NodeRow>()
 
@@ -59,16 +60,17 @@ export function nodesProvider(deps: Deps): Provider & { names(): Map<number, str
     },
 
     actions(item) {
-      if (item.key === UNSORTED_KEY) {
-        return [{ id: 'open', label: 'Open', key: '↵', run: () => deps.open({ kind: 'node', node: 'unsorted', title: 'Unsorted' }) }]
-      }
+      if (item.key === UNSORTED_KEY) return nodeActions('unsorted', deps)
       const row = byKey.get(item.key)
-      if (!row) return []
-      return [{ id: 'open', label: 'Open', key: '↵', run: () => deps.open({ kind: 'node', node: row.id, title: row.name }) }]
+      return row ? nodeActions(row, deps) : []
     },
 
     names() {
       return new Map(rows.map((r) => [r.id, r.name]))
+    },
+
+    rows() {
+      return rows
     },
   }
 }

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import type { ActionDeps } from '../actions'
 import type { WindowRow } from '../api'
 import type { ShellMessage } from '../shell'
 import { windowsProvider } from './windows'
@@ -35,9 +36,19 @@ const rows: WindowRow[] = [
 ]
 const names = new Map([[7, 'RealTorch']])
 
+function act(sent: ShellMessage[] = []): ActionDeps {
+  return {
+    post: (m) => sent.push(m),
+    patchWindow: async () => {},
+    forgetWindow: async () => {},
+    open: () => {},
+    done: () => {},
+  }
+}
+
 async function loaded(list: WindowRow[] = rows) {
   const sent: ShellMessage[] = []
-  const p = windowsProvider({ fetchWindows: async () => list, post: (m) => sent.push(m), nodeNames: () => names })
+  const p = windowsProvider({ fetchWindows: async () => list, nodeNames: () => names, act: act(sent) })
   await p.refresh()
   return { p, sent }
 }
@@ -106,8 +117,8 @@ test('a failed fetch keeps the previous rows', async () => {
       if (fail) throw new Error('backend down')
       return rows
     },
-    post: () => {},
     nodeNames: () => names,
+    act: act(),
   })
   await p.refresh()
   fail = true
