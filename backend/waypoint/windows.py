@@ -1,4 +1,4 @@
-"""N3 window inventory and N5 window modes.
+"""N3 window inventory, N5 window modes, N4 filing.
 
 Hammerspoon pushes what it sees on each Space; the switcher reads it. A window filed into a category
 or locked outlives its macOS window as a Closed row (wid NULL) with a pointer to reopen it, and a
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from waypoint.deps import Conn
@@ -70,6 +70,13 @@ class WindowsIn(BaseModel):
 
 class QuitIn(BaseModel):
     pid: int
+
+
+class WindowPatch(BaseModel):
+    """Only the fields sent change: {"node_id": null} files the window into Unsorted."""
+
+    node_id: int | None = None
+    locked: bool = False
 
 
 # Rows whose window is gone: filed or locked ones become Closed, the rest are forgotten.
@@ -193,6 +200,13 @@ def list_windows(conn: sqlite3.Connection) -> list[dict]:
     return [_shape(r) for r in rows]
 
 
+def _get(conn: sqlite3.Connection, row_id: int) -> dict:
+    row = conn.execute(f"SELECT {_COLUMNS} FROM windows WHERE id = ?", (row_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "no such window")
+    return _shape(row)
+
+
 router = APIRouter(prefix="/api/windows")
 
 
@@ -217,3 +231,32 @@ def put_windows(body: WindowsIn, conn: Conn, request: Request) -> dict:
 @router.post("/quit")
 def post_quit(body: QuitIn, conn: Conn) -> dict:
     return {"removed": remove_app(conn, body.pid)}
+
+
+@router.patch("/{row_id}")
+def patch_window(row_id: int, body: WindowPatch, conn: Conn) -> dict:
+    _get(conn, row_id)
+    sets: list[str] = []
+    params: list[Any] = []
+    if "node_id" in body.model_fields_set:
+        sets.append("node_id = ?")
+        params.append(body.node_id)
+    if "locked" in body.model_fields_set:
+        sets.append("locked = ?")
+        params.append(int(body.locked))
+    if sets:
+        try:
+            with conn:
+                conn.execute(f"UPDATE windows SET {', '.join(sets)} WHERE id = ?", (*params, row_id))
+        except sqlite3.IntegrityError:
+            raise HTTPException(422, "no such category") from None
+    return _get(conn, row_id)
+
+
+@router.delete("/{row_id}", status_code=204)
+def forget_window(row_id: int, conn: Conn) -> Response:
+    if _get(conn, row_id)["wid"] is not None:
+        raise HTTPException(409, "open windows can't be forgotten")
+    with conn:
+        conn.execute("DELETE FROM windows WHERE id = ?", (row_id,))
+    return Response(status_code=204)

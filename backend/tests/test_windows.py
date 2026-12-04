@@ -252,3 +252,27 @@ def test_window_id_reused_by_another_app_does_not_inherit_the_category(conn):
     rows = {(r["wid"], r["bundle_id"]): r for r in list_windows(conn)}
     assert rows[(5, "com.b")]["node_id"] is None
     assert (rows[(None, "com.a")]["node_id"], rows[(None, "com.a")]["mode"]) == (n, "closed")
+
+
+def test_patch_files_moves_and_locks_a_window(client, conn):
+    n = node(conn)
+    client.put("/api/windows", json={"windows": [{"wid": 9, "app": "Code", "space": 4}], "spaces": [4]})
+    url = f"/api/windows/{client.get('/api/windows').json()[0]['id']}"
+    assert client.patch(url, json={"node_id": n}).json()["node_id"] == n
+    r = client.patch(url, json={"locked": True}).json()
+    assert (r["node_id"], r["locked"]) == (n, True)
+    assert client.patch(url, json={"node_id": None}).json()["node_id"] is None
+    bad = client.patch(url, json={"node_id": 999})
+    assert (bad.status_code, bad.json()["detail"]) == (422, "no such category")
+    assert client.patch("/api/windows/12345", json={"locked": True}).status_code == 404
+
+
+def test_only_closed_windows_can_be_forgotten(client):
+    client.put("/api/windows", json={"windows": [{"wid": 9, "app": "Code", "space": 4}], "spaces": [4]})
+    row_id = client.get("/api/windows").json()[0]["id"]
+    client.patch(f"/api/windows/{row_id}", json={"locked": True})
+    live = client.delete(f"/api/windows/{row_id}")
+    assert (live.status_code, live.json()["detail"]) == (409, "open windows can't be forgotten")
+    client.put("/api/windows", json={"windows": [], "spaces": [4]})  # it closed; locked, so it stays Closed
+    assert client.delete(f"/api/windows/{row_id}").status_code == 204
+    assert client.get("/api/windows").json() == []
