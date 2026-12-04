@@ -13,5 +13,10 @@ export default defineConfig({
       '/health': 'http://127.0.0.1:8787',
     },
   },
-  test: { environment: 'node', css: { include: [/theme\.css/] } },
+  test: {
+    environment: 'node',
+    css: { include: [/theme\.css/] },
+    // The Chrome extension (../extension) has no build step; its pure logic is tested here.
+    include: ['src/**/*.test.{ts,tsx}', '../extension/**/*.test.js'],
+  },
 })

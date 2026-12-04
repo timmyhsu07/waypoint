@@ -21,6 +21,9 @@ class Settings:
     claude_bin: str = "claude"
     # Where my projects live (N11); a VS Code window whose title names a folder here reopens it (N5).
     projects_dir: Path = Path.home() / "Programming"
+    # The Chrome extension's ID, pinned by the "key" in extension/manifest.json; only it may open the tab
+    # socket (L2).
+    extension_id: str = "mllefkbpcjkionhanmkmmhkijcglmhkj"
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:

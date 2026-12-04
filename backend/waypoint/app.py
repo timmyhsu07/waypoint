@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from waypoint import __version__, nodes, windows
+from waypoint import __version__, nodes, tabs, windows
 from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
 from waypoint.deps import Conn
@@ -50,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Waypoint", version=__version__, lifespan=lifespan)
     app.state.settings = s
+    app.state.tabs = tabs.TabHub()
 
     @app.middleware("http")
     async def refuse_foreign_writes(request: Request, call_next):
@@ -88,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(windows.router)
     app.include_router(nodes.router)
+    app.include_router(tabs.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
