@@ -42,7 +42,7 @@ const shape = (actions: Action[]) => actions.map((a) => `${a.key} ${a.label}`)
 test('On bar window actions and keys', async () => {
   const { d, calls } = deps()
   const actions = windowActions(row(), d)
-  expect(shape(actions)).toEqual(['↵ Focus', 'S Store', 'C Close', 'L Lock', 'M Move to category'])
+  expect(shape(actions)).toEqual(['↵ Focus', 'S Store', 'C Close', 'L Lock', 'M Move to box'])
   await actions[1].run()
   await actions[2].run()
   expect(calls).toEqual([
@@ -58,14 +58,14 @@ test('stored window has no Store', () => {
     '↵ Focus',
     'C Close',
     'L Lock',
-    'M Move to category',
+    'M Move to box',
   ])
 })
 
 test('closed window reopens and can be forgotten', async () => {
   const { d, calls } = deps()
   const actions = windowActions(row({ mode: 'closed', wid: null, space: null }), d)
-  expect(shape(actions)).toEqual(['↵ Reopen', 'L Lock', 'M Move to category', 'F Forget'])
+  expect(shape(actions)).toEqual(['↵ Reopen', 'L Lock', 'M Move to box', 'F Forget'])
   await actions[0].run()
   const hit = panelKey(actions, 'f')
   expect(hit).toEqual({ run: actions[3] })

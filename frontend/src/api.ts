@@ -39,7 +39,7 @@ export type TabRow = {
 /** A category (GET /api/nodes) and how many windows are filed in it. */
 export type NodeRow = { id: number; name: string; windows: number }
 
-/** The server's own message for a refused request ("A category named X already exists"). */
+/** The server's own message for a refused request ("A box named X already exists"). */
 function detail(body: unknown): string | undefined {
   const d = (body as { detail?: unknown } | null)?.detail
   if (typeof d === 'string') return d

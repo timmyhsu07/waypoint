@@ -9,7 +9,7 @@ import type { Item, Provider } from './types'
 const SWEEP: Item = {
   key: 'cmd:sweep',
   kind: 'command',
-  code: 'CMD',
+  code: 'COMMAND',
   title: 'Sweep all Spaces',
   sub: 'find windows on every Space; flips through them',
 }
@@ -17,8 +17,8 @@ const SWEEP: Item = {
 const NEW_NODE: Item = {
   key: 'cmd:new-node',
   kind: 'command',
-  code: 'CMD',
-  title: 'New category',
+  code: 'COMMAND',
+  title: 'New box',
   sub: 'name it, then move windows into it',
 }
 

@@ -24,7 +24,7 @@ function toItem(r: WindowRow, names: Map<number, string>): Item {
   return {
     key: `win:${r.id}`,
     kind: 'window',
-    code: 'WIN',
+    code: 'WINDOW',
     title: windowTitle(r),
     sub: r.node_id === null ? 'Unsorted' : (names.get(r.node_id) ?? 'Unsorted'),
     tag: r.locked ? `${TAG[r.mode]} · LOCK` : TAG[r.mode],

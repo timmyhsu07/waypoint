@@ -54,13 +54,13 @@ export function escLabel(state: EscState): string {
 export function placeholder(view: View): string {
   switch (view.kind) {
     case 'root':
-      return 'Search categories, windows, commands…'
+      return 'Search boxes, windows, tabs, commands'
     case 'node':
-      return 'Filter this category…'
+      return 'Filter this box'
     case 'move':
-      return `Move ${view.title} to which category?`
+      return `Move ${view.title} to which box?`
     case 'prompt':
-      return view.purpose === 'new-node' ? 'Name the new category' : `New name for ${view.title}`
+      return view.purpose === 'new-node' ? 'Name the new box' : `New name for ${view.title}`
     case 'confirm':
       return `Delete ${view.title}?`
   }

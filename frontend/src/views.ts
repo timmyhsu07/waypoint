@@ -49,7 +49,7 @@ function moveView(view: Extract<Pushed, { kind: 'move' }>, deps: ViewDeps): Prov
     name = q.trim()
     const rows = deps.nodes()
     const all: Item[] = [
-      ...rows.map((n): Item => ({ key: `move:${n.id}`, kind: 'node', code: 'CATEGORY', title: n.name })),
+      ...rows.map((n): Item => ({ key: `move:${n.id}`, kind: 'node', code: 'BOX', title: n.name })),
       { key: 'move:unsorted', kind: 'node', code: 'UNSORTED', title: 'Unsorted' },
     ]
     if (name === '') return all
@@ -59,7 +59,7 @@ function moveView(view: Extract<Pushed, { kind: 'move' }>, deps: ViewDeps): Prov
       .sort((a, b) => b.s - a.s || a.i - b.i)
       .map((h) => h.item)
     const exact = rows.some((n) => n.name.toLowerCase() === name.toLowerCase()) || name.toLowerCase() === 'unsorted'
-    return exact ? hits : [...hits, { key: 'move:new', kind: 'node', code: 'NEW', title: `New category: ${name}` }]
+    return exact ? hits : [...hits, { key: 'move:new', kind: 'node', code: 'NEW', title: `New box: ${name}` }]
   }
   const enter = async (item: Item) => {
     try {
@@ -86,12 +86,12 @@ function promptView(view: Extract<Pushed, { kind: 'prompt' }>, deps: ViewDeps): 
     name = q.trim()
     const title = creating
       ? name
-        ? `Create category: ${name}`
-        : 'Type a name for the new category'
+        ? `Create box: ${name}`
+        : 'Type a name for the new box'
       : name
         ? `Rename ${view.title} to ${name}`
         : `Type a new name for ${view.title}`
-    return [{ key: 'prompt', kind: 'node', code: creating ? 'NEW' : 'CATEGORY', title }]
+    return [{ key: 'prompt', kind: 'node', code: creating ? 'NEW' : 'BOX', title }]
   }
   const enter = async () => {
     if (name === '') return deps.fail('Type a name first')
@@ -107,7 +107,7 @@ function promptView(view: Extract<Pushed, { kind: 'prompt' }>, deps: ViewDeps): 
       deps.fail(message(e))
     }
   }
-  return provider('prompt', creating ? 'NEW CATEGORY' : 'RENAME', search, enter, creating ? 'Create' : 'Rename')
+  return provider('prompt', creating ? 'NEW BOX' : 'RENAME', search, enter, creating ? 'Create' : 'Rename')
 }
 
 function confirmView(view: Extract<Pushed, { kind: 'confirm' }>, deps: ViewDeps): Provider {
@@ -115,7 +115,7 @@ function confirmView(view: Extract<Pushed, { kind: 'confirm' }>, deps: ViewDeps)
   const item: Item = {
     key: 'confirm',
     kind: 'node',
-    code: 'CATEGORY',
+    code: 'BOX',
     title: `Delete ${view.title}: its ${windows(view.windows)} ${verb} to Unsorted`,
   }
   const enter = async () => {
@@ -126,7 +126,7 @@ function confirmView(view: Extract<Pushed, { kind: 'confirm' }>, deps: ViewDeps)
       deps.fail(message(e))
     }
   }
-  return provider('confirm', 'DELETE CATEGORY', () => [item], enter, 'Delete')
+  return provider('confirm', 'DELETE BOX', () => [item], enter, 'Delete')
 }
 
 /** The provider for a pushed view (Move, prompt, confirm). */

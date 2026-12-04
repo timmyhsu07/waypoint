@@ -19,12 +19,12 @@ test('escape follows panel, back, clear, hide', () => {
 })
 
 test('placeholders and Esc labels per view', () => {
-  expect(placeholder(ROOT)).toBe('Search categories, windows, commands…')
-  expect(placeholder(REAL)).toBe('Filter this category…')
+  expect(placeholder(ROOT)).toBe('Search boxes, windows, tabs, commands')
+  expect(placeholder(REAL)).toBe('Filter this box')
   expect(placeholder({ kind: 'move', windowId: 7, title: 'Code · app.py' })).toBe(
-    'Move Code · app.py to which category?',
+    'Move Code · app.py to which box?',
   )
-  expect(placeholder({ kind: 'prompt', purpose: 'new-node', title: '' })).toBe('Name the new category')
+  expect(placeholder({ kind: 'prompt', purpose: 'new-node', title: '' })).toBe('Name the new box')
   expect(placeholder({ kind: 'prompt', purpose: 'rename', nodeId: 3, title: 'RealTorch' })).toBe(
     'New name for RealTorch',
   )
