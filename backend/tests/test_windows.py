@@ -100,6 +100,14 @@ def test_rows_on_spaces_that_no_longer_exist_are_dropped(conn):
     assert sorted(r["wid"] for r in list_windows(conn)) == [1, 3]
 
 
+def test_window_leaving_full_screen_keeps_its_row(conn):
+    sync_windows(conn, [w(1, space=99, fullscreen=True)], [99], now_ms=1, live_spaces=[16, 99])
+    before = list_windows(conn)[0]["id"]
+    # Leaving full screen closes Space 99; the same scan sees the window back on the desktop.
+    assert sync_windows(conn, [w(1, space=16)], [16], now_ms=2, live_spaces=[16]) == (1, 0)
+    assert [(r["id"], r["space"], r["fullscreen"]) for r in list_windows(conn)] == [(before, 16, False)]
+
+
 def test_put_drops_windows_on_closed_spaces(client):
     both = [{"wid": 9, "app": "Code", "space": 4}, {"wid": 8, "app": "Spotify", "space": 5}]
     client.put("/api/windows", json={"windows": both})

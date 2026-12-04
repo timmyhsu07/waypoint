@@ -156,8 +156,10 @@ def sync_windows(
                 now_ms,
             )
         if live_spaces:
+            # A window this scan lists moved off the vanished Space (it left full screen): it stays.
             gone = "space NOT IN (SELECT value FROM json_each(?))"
-            left += _leave(conn, gone, (json.dumps(live_spaces),), now_ms)
+            listed = "wid NOT IN (SELECT value FROM json_each(?))"
+            left += _leave(conn, f"{gone} AND {listed}", (json.dumps(live_spaces), seen), now_ms)
         in_scan = "SELECT wid FROM windows WHERE wid IN (SELECT value FROM json_each(?))"
         known = {r[0] for r in conn.execute(in_scan, (seen,))}
         for w in windows:
