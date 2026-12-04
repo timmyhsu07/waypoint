@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ActionPanel from './ActionPanel'
 import { panelKey, type ActionDeps } from './actions'
 import {
+  createNode,
+  deleteNode,
   forgetWindow,
   getHealth,
   getNodes,
@@ -9,6 +11,7 @@ import {
   getWindows,
   patchWindow,
   putSetting,
+  renameNode,
 } from './api'
 import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View } from './nav'
@@ -20,6 +23,7 @@ import { windowsProvider } from './providers/windows'
 import { post } from './shell'
 import Switcher from './Switcher'
 import { applyTheme, DEFAULT_THEME, isThemeId, THEMES, type ThemeId } from './themes'
+import { viewProvider, type ViewDeps } from './views'
 import './App.css'
 
 type Backend = 'checking' | 'ok' | 'down'
@@ -82,6 +86,9 @@ export default function App() {
   const savedQueries = useRef<string[]>([])
   const selectedKey = useRef<string | undefined>(undefined)
   const messageTimer = useRef<number | undefined>(undefined)
+  // The provider of the pushed view on top (Move, prompt, confirm), kept while that view is up: it holds
+  // the name typed so far.
+  const viewNow = useRef<{ view: View; provider: Provider } | null>(null)
   const panelWasOpen = useRef(false)
 
   const providers = useMemo(() => {
@@ -95,9 +102,18 @@ export default function App() {
     }
     const windows = windowsProvider({ fetchWindows: getWindows, nodeNames: () => nodes.names(), act })
     const nodes = nodesProvider({ fetchNodes: getNodes, unsortedCount: () => windows.unsortedCount(), open })
+    const views: ViewDeps = {
+      nodes: () => nodes.rows(),
+      createNode,
+      renameNode,
+      deleteNode,
+      patchWindow,
+      finish: (status, toRoot) => emit({ type: 'finish', status, toRoot }),
+      fail: (text) => emit({ type: 'fail', message: text }),
+    }
     // Groups in this order: categories, windows, commands.
-    const list: Provider[] = [nodes, windows, commandsProvider({ post })]
-    return { list }
+    const list: Provider[] = [nodes, windows, commandsProvider({ post, open })]
+    return { list, views }
   }, [])
 
   /** A status message takes the footer's match count for 4 s. */
@@ -113,8 +129,13 @@ export default function App() {
     (q: string, keep = false) => {
       queryNow.current = q
       const view = top(stackNow.current)
+      let list = providers.list
+      if (view.kind === 'move' || view.kind === 'prompt' || view.kind === 'confirm') {
+        if (viewNow.current?.view !== view) viewNow.current = { view, provider: viewProvider(view, providers.views) }
+        list = [viewNow.current.provider]
+      }
       const t0 = performance.now()
-      const next = searchAll(providers.list, q, scopeOf(view))
+      const next = searchAll(list, q, scopeOf(view))
       setSearchMs(performance.now() - t0)
       setGroups(next)
       let windowsStart = 0
