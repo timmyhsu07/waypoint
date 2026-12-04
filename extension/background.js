@@ -3,7 +3,7 @@
 // Talks to nothing but 127.0.0.1:8787. No polling: tab events push; the ping only keeps the socket (and so
 // this worker) alive, and the alarm only reconnects after the worker slept or the backend restarted.
 
-import { relevantChange, snapshot } from './tabs.js'
+import { relevantChange, runCommand, snapshot } from './tabs.js'
 
 const URL = 'ws://127.0.0.1:8787/api/tabs/ws'
 const PING_MS = 20_000
@@ -28,9 +28,14 @@ function schedule() {
   pending = setTimeout(sendTabs, DEBOUNCE_MS)
 }
 
-/** @param {{ type?: string }} msg */
+/** @param {any} msg */
 async function onCommand(msg) {
-  if (msg.type === 'reload') chrome.runtime.reload()
+  if (msg.type === 'reload') {
+    chrome.runtime.reload()
+    return
+  }
+  const result = await runCommand(msg, chrome)
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(result))
 }
 
 function connect() {
