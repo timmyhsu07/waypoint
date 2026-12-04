@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from waypoint import __version__, windows
+from waypoint import __version__, nodes, windows
 from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
 from waypoint.deps import Conn
@@ -87,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"key": key, "value": body.value}
 
     app.include_router(windows.router)
+    app.include_router(nodes.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
