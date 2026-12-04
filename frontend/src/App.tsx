@@ -44,6 +44,7 @@ type UiEvent =
   | { type: 'done'; status: string }
   | { type: 'finish'; status: string; toRoot: boolean }
   | { type: 'fail'; message: string }
+  | { type: 'theme'; id: ThemeId }
 
 function emit(detail: UiEvent) {
   window.dispatchEvent(new CustomEvent<UiEvent>(UI_EVENT, { detail }))
@@ -116,8 +117,9 @@ export default function App() {
       finish: (status, toRoot) => emit({ type: 'finish', status, toRoot }),
       fail: (text) => emit({ type: 'fail', message: text }),
     }
-    // Groups in this order: categories, windows, tabs, commands (with a query, best match first).
-    const list: Provider[] = [nodes, windows, tabs, commandsProvider({ post, open })]
+    // Groups in this order: boxes, windows, tabs, commands (with a query, best match first).
+    const commands = commandsProvider({ post, open, pickTheme: (id) => emit({ type: 'theme', id }) })
+    const list: Provider[] = [nodes, windows, tabs, commands]
     return { list, views }
   }, [])
 
@@ -210,6 +212,11 @@ export default function App() {
           break
         case 'fail':
           flash(ev.message)
+          break
+        case 'theme':
+          setTheme(ev.id)
+          putSetting('colorway', ev.id).catch(() => {})
+          flash(`Theme: ${THEMES.find((t) => t.id === ev.id)?.label ?? ev.id}`)
           break
       }
     }
@@ -355,23 +362,19 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [actions, activate, back, current, flash, flat.length, query, run, runSearch, selected, shown, stack])
 
-  function pick(id: ThemeId) {
-    setTheme(id)
-    putSetting('colorway', id).catch(() => {})
-    search.current?.focus()
-  }
-
   const status =
     message ?? (backend === 'down' ? 'BACKEND DOWN' : `${flat.length} MATCHES · ${searchMs.toFixed(1)} MS`)
   const crumbs = stack.slice(1).map(crumb)
 
   return (
-    <main className="shell pn">
-      <header className="top">
-        <span className="mark">Waypoint</span>
+    <main className="shell">
+      <div className="field">
+        <span className="prompt" aria-hidden="true">
+          &gt;
+        </span>
         {crumbs.map((c, i) => (
-          <span key={i} className="crumb mono">
-            › {c}
+          <span key={i} className="k crumb">
+            {c} ›
           </span>
         ))}
         <label htmlFor="q" className="sr-only">
@@ -393,33 +396,22 @@ export default function App() {
           onFocus={() => setPanel(null)}
           placeholder={placeholder(top(stack))}
         />
-        <div className="segs" role="group" aria-label="Colorway">
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={t.id === theme ? 'seg on' : 'seg'}
-              aria-pressed={t.id === theme}
-              onClick={() => pick(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </header>
+        <span className="k">⌃⌥ Space</span>
+      </div>
       <section className="body">
         <Switcher groups={groups} selected={selected} enterLabel={actions[0]?.label} onPick={activate} />
       </section>
       {shown && current ? (
         <ActionPanel title={current.item.title} actions={actions} selected={shown.sel} onRun={run} onRefuse={flash} />
       ) : null}
-      <footer className="foot mono">
-        <span className={backend === 'down' && !message ? 'status down' : 'status'}>{status}</span>
-        <span>↑↓ Move</span>
+      <footer className="foot k">
+        <span>↑↓ move</span>
         {enter ? <span>↵ {enter.label}</span> : null}
-        {current ? <span>⌘K Actions</span> : null}
-        <span>Esc {escLabel({ stack, query, panelOpen })}</span>
+        {current ? <span>⌘K actions</span> : null}
+        <span>esc {escLabel({ stack, query, panelOpen })}</span>
+        <span className={backend === 'down' && !message ? 'status down' : 'status'}>{status}</span>
       </footer>
+      <div className="scan" aria-hidden="true" />
     </main>
   )
 }

@@ -1,9 +1,10 @@
-// Switcher commands: sweep every Space to find windows Hammerspoon has not seen yet (M2), and make a
-// new category (N1).
+// Switcher commands: sweep every Space to find windows Hammerspoon has not seen yet (M2), make a new box
+// (N1), and pick a theme (until Control [+] exists, themes are commands found by typing).
 
 import type { View } from '../nav'
 import { score } from '../search/fuzzy'
 import type { ShellMessage } from '../shell'
+import { THEMES, type ThemeId } from '../themes'
 import type { Item, Provider } from './types'
 
 const SWEEP: Item = {
@@ -22,13 +23,30 @@ const NEW_NODE: Item = {
   sub: 'name it, then move windows into it',
 }
 
-export function commandsProvider(deps: { post: (m: ShellMessage) => void; open: (view: View) => void }): Provider {
+const THEME_ITEMS: Item[] = THEMES.map((t) => ({
+  key: `cmd:theme:${t.id}`,
+  kind: 'command',
+  code: 'COMMAND',
+  title: `Theme: ${t.label}`,
+  sub: 'colors only; saved on this Mac',
+}))
+
+type Deps = { post: (m: ShellMessage) => void; open: (view: View) => void; pickTheme: (id: ThemeId) => void }
+
+export function commandsProvider(deps: Deps): Provider {
   return {
     id: 'commands',
     label: 'COMMANDS',
     refresh: async () => {},
-    search: (query, scope) => (scope === null ? [NEW_NODE, SWEEP].filter((c) => score(query, c.title) > 0) : []),
+    search: (query, scope) => {
+      if (scope !== null) return []
+      // Themes only when typing, so the empty root stays short.
+      const pool = query.trim() === '' ? [NEW_NODE, SWEEP] : [NEW_NODE, SWEEP, ...THEME_ITEMS]
+      return pool.filter((c) => score(query, c.title) > 0)
+    },
     actions: (item) => {
+      const theme = THEMES.find((t) => item.key === `cmd:theme:${t.id}`)
+      if (theme) return [{ id: 'theme', label: 'Apply', key: '↵', run: () => deps.pickTheme(theme.id) }]
       if (item.key === SWEEP.key) return [{ id: 'run', label: 'Run', key: '↵', run: () => deps.post({ type: 'sweep' }) }]
       if (item.key === NEW_NODE.key) {
         return [

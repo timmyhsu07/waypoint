@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import css from './theme.css?raw'
-import { REQUIRED_VARS, THEMES, isThemeId } from './themes'
+import { DEFAULT_THEME, REQUIRED_VARS, THEMES, isThemeId } from './themes'
 
 /** The `--name: value` pairs of one `.th-<id> { ... }` block in theme.css. */
 function block(id: string): Record<string, string> {
@@ -27,21 +27,29 @@ test.each(THEMES.map((t) => t.id))('%s has no variable that refers to itself', (
   for (const [name, value] of Object.entries(block(id))) expect(value).not.toContain(`var(${name})`)
 })
 
-test('scarlet uses the design.md values', () => {
-  const s = block('scarlet')
-  expect([s['--bg'], s['--accent'], s['--road'], s['--route'], s['--hot']]).toEqual([
+test('the four themes are Orbital, Ice, Scarlet, Tokyo', () => {
+  expect(THEMES.map((t) => t.label)).toEqual(['Orbital', 'Ice', 'Scarlet', 'Tokyo'])
+})
+
+test('ice matches the design brief', () => {
+  const t = block('ice')
+  expect([t['--bg'], t['--accent'], t['--rule'], t['--inv-bg']]).toEqual(['#060608', '#3d82ff', '#3d82ff', '#0f67f5'])
+})
+
+test('scarlet matches the design brief', () => {
+  const t = block('scarlet')
+  expect([t['--bg'], t['--accent'], t['--route'], t['--inv-bg'], t['--hot']]).toEqual([
     '#0a0c13',
     '#e34c52',
-    '#7fdbca',
-    '#ffcb6b',
+    '#ffd060',
+    '#e34c52',
     '#ff4747',
   ])
 })
 
-test('orbital urgent is #ff4747', () => expect(block('orbital')['--hot']).toBe('#ff4747'))
-
-test('isThemeId', () => {
-  expect(isThemeId('tokyo')).toBe(true)
-  expect(isThemeId('neon')).toBe(false)
+test('orbital is the default and arasaka is gone', () => {
+  expect(DEFAULT_THEME).toBe('orbital')
+  expect(isThemeId('arasaka')).toBe(false)
+  expect(isThemeId('ice')).toBe(true)
   expect(isThemeId(undefined)).toBe(false)
 })
