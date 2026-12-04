@@ -85,3 +85,17 @@ def test_empty_object_means_no_windows(client):
 def test_quit_endpoint_removes_the_apps_windows(client):
     client.put("/api/windows", json={"windows": [{"wid": 9, "app": "Calculator", "pid": 77, "space": 4}]})
     assert client.post("/api/windows/quit", json={"pid": 77}).json() == {"removed": 1}
+
+
+def test_rows_on_spaces_that_no_longer_exist_are_dropped(conn):
+    sync_windows(conn, [w(1, space=10), w(2, space=20), w(3, space=30)], None, now_ms=1)
+    # Space 20 held a full-screen app that closed; this push comes from Space 10.
+    assert sync_windows(conn, [w(1, space=10)], [10], now_ms=2, live_spaces=[10, 30]) == (1, 1)
+    assert sorted(r["wid"] for r in list_open(conn)) == [1, 3]
+
+
+def test_put_drops_windows_on_closed_spaces(client):
+    both = [{"wid": 9, "app": "Code", "space": 4}, {"wid": 8, "app": "Spotify", "space": 5}]
+    client.put("/api/windows", json={"windows": both})
+    body = {"windows": [{"wid": 9, "app": "Code", "space": 4}], "spaces": [4], "live_spaces": [4]}
+    assert client.put("/api/windows", json=body).json() == {"upserted": 1, "removed": 1}
