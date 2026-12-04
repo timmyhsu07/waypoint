@@ -98,17 +98,73 @@
   padding: 6px 0;
 }
 
-.readout {
+/* Result rows, from design board D (Switcher). */
+.group {
   padding: 10px 16px 4px;
   font-size: 10px;
   letter-spacing: 0.18em;
   color: var(--dim);
 }
-.readout.ok {
-  color: var(--ok);
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--fg);
+  font: 500 15px/1.2 'Saira Condensed', sans-serif;
+  letter-spacing: 0.03em;
+  text-align: left;
+  cursor: pointer;
 }
-.readout.down {
-  color: var(--hot);
+.row.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-left-color: var(--accent);
+  color: var(--bright);
+}
+.code {
+  min-width: 44px;
+  padding: 3px 5px;
+  border: 1px solid color-mix(in srgb, var(--block) 60%, transparent);
+  font: 500 10px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: var(--block);
+}
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sub {
+  color: var(--dim);
+  font-size: 13px;
+}
+.tag {
+  padding: 3px 6px;
+  border: 1px solid var(--line-hi);
+  font: 500 10px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+.hint {
+  min-width: 70px;
+  font-size: 11px;
+  text-align: right;
+  color: var(--dim);
+}
+.hint.on {
+  color: var(--accent);
+}
+.empty {
+  padding: 30px 16px;
+  color: var(--dim);
 }
 
 .foot {
@@ -128,6 +184,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.status.down {
+  color: var(--hot);
 }
 
 .sr-only {
