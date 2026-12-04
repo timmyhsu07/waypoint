@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getHealth, getSettings, getWindows, putSetting } from './api'
-import { escape, initialSelection, isComposing, moveSelection } from './keys'
+import { getHealth, getNodes, getSettings, getWindows, putSetting } from './api'
+import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 import { commandsProvider } from './providers/commands'
+import { nodesProvider } from './providers/nodes'
 import { refreshAll, searchAll, type Group } from './providers/registry'
 import { windowsProvider } from './providers/windows'
 import { post } from './shell'
@@ -21,32 +22,49 @@ export default function App() {
   const [searchMs, setSearchMs] = useState(0)
   const search = useRef<HTMLInputElement>(null)
   const queryNow = useRef('')
+  const selectedKey = useRef<string | undefined>(undefined)
 
-  const providers = useMemo(
-    () => [windowsProvider({ fetchWindows: getWindows, post }), commandsProvider({ post })],
-    [],
-  )
+  // Groups in this order: categories, windows, commands. Opening a category comes with P3.
+  const providers = useMemo(() => {
+    const windows = windowsProvider({ fetchWindows: getWindows, post, nodeNames: () => nodes.names() })
+    const nodes = nodesProvider({ fetchNodes: getNodes, unsortedCount: () => windows.unsortedCount(), open: () => {} })
+    return [nodes, windows, commandsProvider({ post })]
+  }, [])
 
-  // Search every provider for q, time it, and put the selection where the switcher starts.
+  // Search every provider for q, time it, and put the selection where the switcher starts
+  // (or, after a refresh, keep it on the same item).
   const runSearch = useCallback(
-    (q: string) => {
+    (q: string, keep = false) => {
       queryNow.current = q
       const t0 = performance.now()
-      const next = searchAll(providers, q)
+      const next = searchAll(providers, q, null)
       setSearchMs(performance.now() - t0)
       setGroups(next)
-      const windows = next.find((g) => g.provider.id === 'windows')?.items.length ?? 0
-      setSelected(initialSelection(q, windows))
+      let windowsStart = 0
+      let windowCount = 0
+      for (const g of next) {
+        if (g.provider.id === 'windows') {
+          windowCount = g.items.length
+          break
+        }
+        windowsStart += g.items.length
+      }
+      const start = initialSelection(q, windowsStart, windowCount)
+      const keys = next.flatMap((g) => g.items.map((i) => i.key))
+      setSelected(keep ? keepSelection(selectedKey.current, keys, start) : start)
     },
     [providers],
   )
 
-  const refresh = useCallback(() => {
-    getHealth()
-      .then((h) => setBackend(h.ok ? 'ok' : 'down'))
-      .catch(() => setBackend('down'))
-    refreshAll(providers, REFRESH_TIMEOUT_MS).then(() => runSearch(queryNow.current))
-  }, [providers, runSearch])
+  const refresh = useCallback(
+    (keep = false) => {
+      getHealth()
+        .then((h) => setBackend(h.ok ? 'ok' : 'down'))
+        .catch(() => setBackend('down'))
+      refreshAll(providers, REFRESH_TIMEOUT_MS).then(() => runSearch(queryNow.current, keep))
+    },
+    [providers, runSearch],
+  )
 
   // On load: the saved colorway (else the default) and fresh results, then tell the shell.
   useEffect(() => {
@@ -59,15 +77,18 @@ export default function App() {
     refresh()
   }, [refresh])
 
-  // The shell calls this after each show: focus the search box and reload windows.
+  // The shell calls waypointShown after each show (focus the box, reload), and waypointChanged when
+  // the window list changed while the HUD is up (reload in place, same selection).
   useEffect(() => {
     window.waypointShown = () => {
       search.current?.focus()
       search.current?.select()
       refresh()
     }
+    window.waypointChanged = () => refresh(true)
     return () => {
       delete window.waypointShown
+      delete window.waypointChanged
     }
   }, [refresh])
 
@@ -79,13 +100,16 @@ export default function App() {
   )
   const current = flat[selected]
   const enter = current ? current.provider.actions(current.item)[0] : undefined
+  useEffect(() => {
+    selectedKey.current = current?.item.key
+  }, [current])
 
   const activate = useCallback(
     (i: number) => {
       const entry = flat[i]
       const action = entry?.provider.actions(entry.item)[0]
       if (!action) return
-      action.run()
+      void action.run()
       setQuery('')
       runSearch('')
     },
@@ -103,12 +127,11 @@ export default function App() {
         activate(selected)
       } else if (e.key === 'Escape') {
         e.preventDefault()
-        const next = escape(query)
-        if (next.hide) {
+        if (query === '') {
           post({ type: 'hide' })
         } else {
-          setQuery(next.query)
-          runSearch(next.query)
+          setQuery('')
+          runSearch('')
         }
       }
     }
@@ -144,7 +167,7 @@ export default function App() {
             setQuery(e.target.value)
             runSearch(e.target.value)
           }}
-          placeholder="Search windows and commands…"
+          placeholder="Search categories, windows, commands…"
         />
         <div className="segs" role="group" aria-label="Colorway">
           {THEMES.map((t) => (

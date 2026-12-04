@@ -1,10 +1,17 @@
 import { expect, test } from 'vitest'
-import { escape, initialSelection, isComposing, moveSelection } from './keys'
+import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 
-test('empty query starts on the second row', () => {
-  expect(initialSelection('', 5)).toBe(1)
-  expect(initialSelection('', 1)).toBe(0)
-  expect(initialSelection('co', 5)).toBe(0)
+test('blank query starts on the second window row', () => {
+  expect(initialSelection('', 6, 9)).toBe(7)
+  expect(initialSelection('', 0, 5)).toBe(1)
+  expect(initialSelection('', 6, 1)).toBe(0)
+  expect(initialSelection('co', 6, 9)).toBe(0)
+})
+
+test('keepSelection keeps the same item after a refresh', () => {
+  expect(keepSelection('win:4', ['node:1', 'win:3', 'win:4'], 0)).toBe(2)
+  expect(keepSelection('win:9', ['node:1', 'win:3'], 1)).toBe(1)
+  expect(keepSelection(undefined, ['node:1'], 0)).toBe(0)
 })
 
 test('selection clamps at both ends', () => {
@@ -12,11 +19,6 @@ test('selection clamps at both ends', () => {
   expect(moveSelection(2, 1, 3)).toBe(2)
   expect(moveSelection(1, 1, 3)).toBe(2)
   expect(moveSelection(0, 1, 0)).toBe(0)
-})
-
-test('Esc clears the query first, then hides', () => {
-  expect(escape('chr')).toEqual({ query: '', hide: false })
-  expect(escape('')).toEqual({ query: '', hide: true })
 })
 
 test('keys during IME composition are ignored', () => {

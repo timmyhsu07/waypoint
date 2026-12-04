@@ -7,6 +7,7 @@ import type { Item, Provider } from './types'
 const SWEEP: Item = {
   key: 'cmd:sweep',
   kind: 'command',
+  code: 'CMD',
   title: 'Sweep all Spaces',
   sub: 'find windows on every Space; flips through them',
 }
@@ -16,8 +17,8 @@ export function commandsProvider(deps: { post: (m: ShellMessage) => void }): Pro
     id: 'commands',
     label: 'COMMANDS',
     refresh: async () => {},
-    search: (query) => (score(query, SWEEP.title) > 0 ? [SWEEP] : []),
+    search: (query, scope) => (scope === null && score(query, SWEEP.title) > 0 ? [SWEEP] : []),
     actions: (item) =>
-      item.key === SWEEP.key ? [{ id: 'run', label: 'Run', run: () => deps.post({ type: 'sweep' }) }] : [],
+      item.key === SWEEP.key ? [{ id: 'run', label: 'Run', key: '↵', run: () => deps.post({ type: 'sweep' }) }] : [],
   }
 }

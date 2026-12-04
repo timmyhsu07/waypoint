@@ -2,21 +2,50 @@
 
 export type Health = { ok: boolean; version: string }
 
-/** One open window, as Hammerspoon last saw it (GET /api/windows, most recently focused first). */
+/** On bar (open), Stored (minimized or app hidden), or Closed (kept for its category or lock). */
+export type Mode = 'bar' | 'stored' | 'closed'
+
+/** One window (GET /api/windows): live ones most recently focused first, then Closed ones. */
 export type WindowRow = {
-  wid: number
+  id: number
+  wid: number | null
   app: string
   bundle_id: string | null
   title: string
-  space: number
+  space: number | null
   space_index: number | null
   fullscreen: boolean
+  mode: Mode
+  locked: boolean
+  node_id: number | null
+  pointer: string | null
   focused_ms: number | null
+  closed_ms: number | null
+}
+
+/** A category (GET /api/nodes) and how many windows are filed in it. */
+export type NodeRow = { id: number; name: string; windows: number }
+
+/** The server's own message for a refused request ("A category named X already exists"). */
+function detail(body: unknown): string | undefined {
+  const d = (body as { detail?: unknown } | null)?.detail
+  if (typeof d === 'string') return d
+  if (Array.isArray(d) && typeof d[0]?.msg === 'string') return d[0].msg
+  return undefined
 }
 
 async function ok(res: Response): Promise<Response> {
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
-  return res
+  if (res.ok) return res
+  const body = res.status >= 400 && res.status < 500 ? await res.json().catch(() => null) : null
+  throw new Error(detail(body) ?? `${res.status} ${res.statusText}`)
+}
+
+function send(method: string, path: string, body?: unknown): Promise<Response> {
+  return fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).then(ok)
 }
 
 export async function getHealth(): Promise<Health> {
@@ -39,4 +68,31 @@ export async function putSetting(key: string, value: unknown): Promise<void> {
       body: JSON.stringify({ value }),
     }),
   )
+}
+
+export async function getNodes(): Promise<NodeRow[]> {
+  return (await ok(await fetch('/api/nodes'))).json()
+}
+
+export async function createNode(name: string): Promise<NodeRow> {
+  return (await send('POST', '/api/nodes', { name })).json()
+}
+
+export async function renameNode(id: number, name: string): Promise<NodeRow> {
+  return (await send('PATCH', `/api/nodes/${id}`, { name })).json()
+}
+
+/** Deletes a category; its windows move to Unsorted. Returns how many moved. */
+export async function deleteNode(id: number): Promise<{ moved: number }> {
+  return (await send('DELETE', `/api/nodes/${id}`)).json()
+}
+
+/** Files a window (node_id null is Unsorted) and/or locks it; only the fields given change. */
+export async function patchWindow(id: number, change: { node_id?: number | null; locked?: boolean }): Promise<WindowRow> {
+  return (await send('PATCH', `/api/windows/${id}`, change)).json()
+}
+
+/** Forgets a Closed window. */
+export async function forgetWindow(id: number): Promise<void> {
+  await send('DELETE', `/api/windows/${id}`)
 }

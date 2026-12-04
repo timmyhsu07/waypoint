@@ -1,14 +1,14 @@
 // P1: merge providers' results, and refresh them without letting a slow one block the rest.
 
-import type { Item, Provider } from './types'
+import type { Item, Provider, Scope } from './types'
 
 export type Group = { provider: Provider; items: Item[] }
 export type RefreshStatus = 'ok' | 'error' | 'timeout'
 
-export function searchAll(providers: Provider[], query: string): Group[] {
+export function searchAll(providers: Provider[], query: string, scope: Scope | null): Group[] {
   const groups: Group[] = []
   for (const provider of providers) {
-    const items = provider.search(query)
+    const items = provider.search(query, scope)
     if (items.length > 0) groups.push({ provider, items })
   }
   return groups
