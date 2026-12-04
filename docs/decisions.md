@@ -71,6 +71,8 @@ Newest at the bottom. Each entry: date, decision, reason.
 - Store minimizes the window; windows of a hidden app also count as Stored. A full-screen window leaves full screen, waits 1.5 s, then minimizes, and Focus brings it back to full screen. Reason (M3 check): isFullScreen() turns false at once, and the end of the exit animation undid a minimize asked for during it.
 - Close presses the window's close button, so the app can still ask to save; it never quits the app.
 - Switcher root lists categories (then Unsorted), windows, then commands; a blank query still starts on the second window. Enter opens a category (P3); Esc goes back, then clears, then hides. Cmd-K (or Ctrl-K) opens the selected row's actions (P2), and while it is open letters run actions, so an input method such as Pinyin never starts composing them. Locked windows refuse Store, Close and Forget.
+- Milestones after M3. M4 adds the Terminal look for the switcher to Chrome tabs. The model router (K6 router, K8, K9) is its own milestone, M7, after Today, and Finish becomes M8. Reason: no prototype feature calls a model before Today, and the Terminal look replaces the M1 look the switcher still has.
+- The app says Box, not Category (Boxes, Move to box, New box), as the Terminal drafts do; design.md's plain-words table matches. Code, tables and API paths keep the name node. Reason: the newest drafts use box everywhere.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
