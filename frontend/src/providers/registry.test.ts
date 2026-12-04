@@ -4,7 +4,7 @@ import { refreshAll, searchAll } from './registry'
 import type { Item, Provider } from './types'
 
 function fake(id: string, titles: string[], refresh: () => Promise<void> = async () => {}): Provider {
-  const items: Item[] = titles.map((title, i) => ({ key: `${id}:${i}`, kind: 'window', title }))
+  const items: Item[] = titles.map((title, i) => ({ key: `${id}:${i}`, kind: 'window', code: 'WIN', title }))
   return {
     id,
     label: id.toUpperCase(),
@@ -17,10 +17,10 @@ function fake(id: string, titles: string[], refresh: () => Promise<void> = async
 test('groups follow provider order and empty groups are dropped', () => {
   const windows = fake('windows', ['Code — app.py', 'Chrome — docs'])
   const commands = fake('commands', ['Sweep all Spaces'])
-  const groups = searchAll([windows, commands], 'co')
+  const groups = searchAll([windows, commands], 'co', null)
   expect(groups.map((g) => g.provider.id)).toEqual(['windows'])
   expect(groups[0].items).toHaveLength(2)
-  expect(searchAll([commands, windows], '').map((g) => g.provider.id)).toEqual(['commands', 'windows'])
+  expect(searchAll([commands, windows], '', null).map((g) => g.provider.id)).toEqual(['commands', 'windows'])
 })
 
 test('a provider that never answers times out without blocking the rest', async () => {
@@ -40,7 +40,7 @@ test('a provider that throws is reported and keeps its old items', async () => {
     throw new Error('not even a promise')
   })
   expect(await refreshAll([rejects, throws], 50)).toEqual({ rejects: 'error', throws: 'error' })
-  expect(searchAll([rejects, throws], 'old').flatMap((g) => g.items.map((i) => i.title))).toEqual([
+  expect(searchAll([rejects, throws], 'old', null).flatMap((g) => g.items.map((i) => i.title))).toEqual([
     'Old window',
     'Older window',
   ])
@@ -54,7 +54,7 @@ test('search over 2,000 windows stays under 20 ms', () => {
   const runs: number[] = []
   for (let r = 0; r < 20; r++) {
     const t0 = performance.now()
-    searchAll([windows], 'chr iss')
+    searchAll([windows], 'chr iss', null)
     runs.push(performance.now() - t0)
   }
   runs.sort((a, b) => a - b)

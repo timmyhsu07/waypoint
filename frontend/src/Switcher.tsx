@@ -2,9 +2,6 @@
 
 import { useEffect, useRef } from 'react'
 import type { Group } from './providers/registry'
-import type { Item } from './providers/types'
-
-const CODE: Record<Item['kind'], string> = { window: 'WIN', command: 'CMD' }
 
 type Props = {
   groups: Group[]
@@ -44,7 +41,7 @@ export default function Switcher({ groups, selected, enterLabel, onPick }: Props
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onPick(i)}
               >
-                <span className="code">{CODE[item.kind]}</span>
+                <span className="code">{item.code}</span>
                 <span className="label">
                   {item.title}
                   {item.sub ? <span className="sub"> {item.sub}</span> : null}

@@ -4,7 +4,10 @@
 export type ShellMessage =
   | { type: 'hide' }
   | { type: 'ready' }
-  | { type: 'focus'; wid: number; space: number }
+  | { type: 'focus'; wid: number; space: number | null }
+  | { type: 'store'; wid: number }
+  | { type: 'close'; wid: number }
+  | { type: 'reopen'; bundle_id: string | null; pointer: string | null }
   | { type: 'sweep' }
 
 declare global {
@@ -12,6 +15,8 @@ declare global {
     webkit?: { messageHandlers?: { waypoint?: { postMessage(msg: unknown): void } } }
     /** Called by the shell after each show. */
     waypointShown?: () => void
+    /** Called by the shell when the window list changed while the HUD is up. */
+    waypointChanged?: () => void
   }
 }
 

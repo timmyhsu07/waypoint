@@ -3,55 +3,100 @@ import type { WindowRow } from '../api'
 import type { ShellMessage } from '../shell'
 import { windowsProvider } from './windows'
 
+const base = {
+  bundle_id: null,
+  space_index: 1,
+  fullscreen: false,
+  locked: false,
+  node_id: null,
+  pointer: null,
+  closed_ms: null,
+}
 const rows: WindowRow[] = [
-  { wid: 1, app: 'Code', bundle_id: null, title: 'waypoint — app.py', space: 4, space_index: 2, fullscreen: true, focused_ms: 300 },
-  { wid: 2, app: 'Google Chrome', bundle_id: null, title: 'Waypoint docs', space: 3, space_index: 1, fullscreen: false, focused_ms: 200 },
-  { wid: 3, app: 'Finder', bundle_id: null, title: '', space: 3, space_index: 1, fullscreen: false, focused_ms: null },
+  { ...base, id: 1, wid: 11, app: 'Code', title: 'waypoint — app.py', space: 4, space_index: 2, mode: 'bar', node_id: 7, focused_ms: 300 },
+  { ...base, id: 2, wid: 12, app: 'Google Chrome', title: 'Waypoint docs', space: 3, mode: 'bar', focused_ms: 200 },
+  { ...base, id: 3, wid: 13, app: 'Finder', title: '', space: 3, mode: 'stored', focused_ms: 100 },
+  {
+    ...base,
+    id: 4,
+    wid: null,
+    app: 'TextEdit',
+    bundle_id: 'com.apple.TextEdit',
+    title: 'Waypoint notes.txt',
+    space: null,
+    space_index: null,
+    mode: 'closed',
+    node_id: 7,
+    locked: true,
+    pointer: 'file:///tmp/notes.txt',
+    focused_ms: 900,
+    closed_ms: 950,
+  },
 ]
+const names = new Map([[7, 'RealTorch']])
 
 async function loaded(list: WindowRow[] = rows) {
   const sent: ShellMessage[] = []
-  const p = windowsProvider({ fetchWindows: async () => list, post: (m) => sent.push(m) })
+  const p = windowsProvider({ fetchWindows: async () => list, post: (m) => sent.push(m), nodeNames: () => names })
   await p.refresh()
   return { p, sent }
 }
 
-test('empty query keeps most-recent-first order', async () => {
+test('root blank query shows only On bar windows', async () => {
   const { p } = await loaded()
-  expect(p.search('').map((i) => i.key)).toEqual(['win:1', 'win:2', 'win:3'])
+  expect(p.search('', null).map((i) => i.key)).toEqual(['win:1', 'win:2'])
 })
 
-test('ranking: word-prefix match first, then recency', async () => {
-  const intern = { ...rows[2], wid: 4, app: 'Notion', title: 'Internship tracker', focused_ms: 100 }
-  const { p } = await loaded([...rows, intern])
-  expect(p.search('way').map((i) => i.key)).toEqual(['win:1', 'win:2'])
-  expect(p.search('int').map((i) => i.key)).toEqual(['win:4', 'win:1', 'win:2'])
-  const shuffled = await loaded([rows[1], rows[0]])
-  expect(shuffled.p.search('way').map((i) => i.key)).toEqual(['win:1', 'win:2'])
-})
-
-test('untitled window shows the app name', async () => {
+test('a query finds stored and closed windows too', async () => {
   const { p } = await loaded()
-  const finder = p.search('').find((i) => i.key === 'win:3')
-  expect(finder?.title).toBe('Finder')
-  expect(finder?.sub).toBeUndefined()
+  expect(p.search('finder', null).map((i) => i.key)).toEqual(['win:3'])
+  expect(p.search('notes', null).map((i) => i.key)).toEqual(['win:4'])
+  // Equal scores: live windows before Closed ones, then the most recently focused.
+  expect(p.search('way', null).map((i) => i.key)).toEqual(['win:1', 'win:2', 'win:4'])
 })
 
-test('full-screen tag and Space hint', async () => {
+test('category scope lists its windows in every mode', async () => {
   const { p } = await loaded()
-  const code = p.search('').find((i) => i.key === 'win:1')
-  expect(code?.tag).toBe('FULL')
-  expect(code?.hint).toBe('S2')
-  expect(code?.sub).toBe('Code')
+  expect(p.search('', { node: 7 }).map((i) => i.key)).toEqual(['win:1', 'win:4'])
+  expect(p.search('notes', { node: 7 }).map((i) => i.key)).toEqual(['win:4'])
+  expect(p.search('', { node: 8 })).toEqual([])
 })
 
-test('Enter posts focus with wid and space', async () => {
+test('Unsorted scope lists unfiled windows', async () => {
+  const { p } = await loaded()
+  expect(p.search('', { node: 'unsorted' }).map((i) => i.key)).toEqual(['win:2', 'win:3'])
+  expect(p.unsortedCount()).toBe(2)
+})
+
+test('tags show mode and lock', async () => {
+  const { p } = await loaded()
+  const items = new Map(
+    [...p.search('', { node: 7 }), ...p.search('', { node: 'unsorted' })].map((i) => [i.key, i]),
+  )
+  expect(items.get('win:1')).toMatchObject({
+    code: 'WIN',
+    title: 'Code · waypoint — app.py',
+    sub: 'RealTorch',
+    tag: 'BAR',
+    hint: 'S2',
+  })
+  expect(items.get('win:3')).toMatchObject({ title: 'Finder', sub: 'Unsorted', tag: 'STORED' })
+  expect(items.get('win:4')).toMatchObject({ title: 'TextEdit · Waypoint notes.txt', tag: 'CLOSED · LOCK' })
+  expect(items.get('win:4')?.hint).toBeUndefined()
+})
+
+test('closed rows reopen by pointer', async () => {
   const { p, sent } = await loaded()
-  const chrome = p.search('').find((i) => i.key === 'win:2')!
-  const [focus] = p.actions(chrome)
-  expect(focus.label).toBe('Focus')
+  const [reopen] = p.actions(p.search('notes', null)[0])
+  expect([reopen.label, reopen.key]).toEqual(['Reopen', '↵'])
+  reopen.run()
+  const [focus] = p.actions(p.search('', { node: 'unsorted' })[0])
+  expect([focus.label, focus.key]).toEqual(['Focus', '↵'])
   focus.run()
-  expect(sent).toEqual([{ type: 'focus', wid: 2, space: 3 }])
+  expect(sent).toEqual([
+    { type: 'reopen', bundle_id: 'com.apple.TextEdit', pointer: 'file:///tmp/notes.txt' },
+    { type: 'focus', wid: 12, space: 3 },
+  ])
 })
 
 test('a failed fetch keeps the previous rows', async () => {
@@ -62,9 +107,10 @@ test('a failed fetch keeps the previous rows', async () => {
       return rows
     },
     post: () => {},
+    nodeNames: () => names,
   })
   await p.refresh()
   fail = true
   await expect(p.refresh()).rejects.toThrow('backend down')
-  expect(p.search('')).toHaveLength(3)
+  expect(p.search('', null)).toHaveLength(2)
 })
