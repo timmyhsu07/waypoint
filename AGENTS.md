@@ -23,4 +23,6 @@ Waypoint: single-user personal hub on my Mac. Raycast-style switcher over window
 - `make build` builds the UI into frontend/dist; `make run` serves the API and the built UI on http://127.0.0.1:8787.
 - `make dev` runs the backend with auto-reload; `make ui-dev` runs Vite on http://localhost:5173, proxying /api and /health to 8787.
 - Hammerspoon: `hs -c 'waypoint.shell.show()'` shows the UI; `hs -c 'waypoint.shell.useDev(true)'` points it at Vite (`false` goes back to 8787). Reload the config with `hs -c 'hs.timer.doAfter(0.2, hs.reload)'`: a plain `hs -c 'hs.reload()'` can hang the CLI.
+- Hotkey: Ctrl-Option-Space shows or hides Waypoint on any Space, full-screen ones included; Enter jumps to the selected window. `hs -c 'waypoint.windows.sweep()'` flips through every Space on screen to refresh the window list (it runs by itself once per Hammerspoon process); `curl -s http://127.0.0.1:8787/api/windows` shows the list.
+- `hs -c` often never gets its reply although the command ran. Don't re-run a command with side effects because the CLI hung; have the Lua write its result to a file, or check the Hammerspoon console.
 - Data: `~/Library/Application Support/Waypoint/waypoint.db` (`WAYPOINT_DATA_DIR` overrides it, as tests do).
