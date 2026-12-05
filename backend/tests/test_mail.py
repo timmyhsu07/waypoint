@@ -1,4 +1,5 @@
 import pytest
+import requests
 from google_fixtures import FakeApi, b64, gmail_routes, message, part, thread
 from tab_fixtures import post_in_thread, sock
 
@@ -233,6 +234,20 @@ def test_thread_route(client, settings):
     body = client.get("/api/mail/threads/t1").json()
     assert body["subject"] == "Lab sync notes"
     assert body["messages"][0]["text"] == "Notes from today."
+
+
+def test_thread_route_offline(client, settings):
+    from google_fixtures import offline_auth
+
+    synced(settings, T1)
+    client.app.state.google = offline_auth(settings.data_dir)
+    r = client.get("/api/mail/threads/t1")
+    assert (r.status_code, r.json()["detail"]) == (503, "Google did not answer")
+    client.app.state.google = connected_auth(settings)
+    down = requests.ConnectionError("HTTPSConnectionPool(host='gmail.googleapis.com', port=443)")
+    client.app.state.api_factory = lambda creds: FakeApi({"gmail/v1/users/me/threads/t1": down})
+    r = client.get("/api/mail/threads/t1")
+    assert (r.status_code, r.json()["detail"]) == (502, "Gmail did not answer")
 
 
 def connected_auth(settings):

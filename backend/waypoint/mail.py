@@ -17,7 +17,9 @@ import sqlite3
 from email.utils import getaddresses, parseaddr
 from typing import Annotated, Literal
 
+import requests
 from fastapi import APIRouter, HTTPException, Path, Query, Request
+from google.auth.exceptions import TransportError
 
 from waypoint.deps import Conn
 from waypoint.gmail_links import thread_url
@@ -296,6 +298,8 @@ def get_thread(thread_id: ThreadId, request: Request, conn: Conn) -> dict:
         return fetch_thread(conn, api, thread_id)
     except GoogleError as e:
         raise HTTPException(502, f"Gmail said {e.reason}") from None
+    except (requests.RequestException, TransportError):  # offline: its message holds the request URL
+        raise HTTPException(502, "Gmail did not answer") from None
 
 
 @router.post("/threads/{thread_id}/original")
