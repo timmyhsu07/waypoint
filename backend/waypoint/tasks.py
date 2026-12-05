@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from waypoint.deps import Conn
+from waypoint.priority import rank, scored
 
 MAX_TITLE = 200
 MAX_LINK = 2000
@@ -85,12 +86,13 @@ def _checked(conn: sqlite3.Connection, fields: dict) -> dict:
 
 @router.get("")
 def list_tasks(conn: Conn, status: Literal["open", "done", "all"] = "open") -> dict:
-    if status == "done":
-        rows = task_rows(conn, "WHERE t.status = 'done' ORDER BY t.done_ms DESC, t.id")
-    else:
-        rows = task_rows(conn, "WHERE t.status = 'open' ORDER BY t.id")
-        if status == "all":
-            rows += task_rows(conn, "WHERE t.status = 'done' ORDER BY t.done_ms DESC, t.id")
+    """Open tasks ranked by priority (D4); done ones newest first; all is open, then done."""
+    today = date.today()
+    rows = []
+    if status != "done":
+        rows = rank(task_rows(conn, "WHERE t.status = 'open'"), today)
+    if status != "open":
+        rows += scored(task_rows(conn, "WHERE t.status = 'done' ORDER BY t.done_ms DESC, t.id DESC"), today)
     return {"tasks": rows}
 
 
