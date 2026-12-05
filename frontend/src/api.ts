@@ -194,3 +194,8 @@ export async function getThread(id: string): Promise<MailThreadFull> {
 export async function openOriginal(threadId: string): Promise<void> {
   await send('POST', `/api/mail/threads/${encodeURIComponent(threadId)}/original`)
 }
+
+/** B4: shows Google Calendar in Chrome, in its tab or a new one. */
+export async function openGoogleCalendar(): Promise<void> {
+  await send('POST', '/api/calendar/open')
+}

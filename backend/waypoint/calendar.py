@@ -12,10 +12,11 @@ import sqlite3
 from datetime import date, datetime, time, timedelta, tzinfo
 from urllib.parse import quote
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from waypoint.deps import Conn
 from waypoint.google_api import GoogleApi
+from waypoint.google_auth import ACCOUNT
 
 DAY_START, DAY_END = 8, 22
 MIN_FREE_MS = 30 * 60 * 1000
@@ -212,9 +213,26 @@ def week(
     }
 
 
+CALENDAR_MATCH = "https://calendar.google.com/*"
+
+
+def calendar_url(email: str) -> str:
+    """Google Calendar for the account, for a new tab (B4)."""
+    return f"https://calendar.google.com/calendar/r?authuser={quote(email, safe='')}"
+
+
 router = APIRouter(prefix="/api/calendar")
 
 
 @router.get("/week")
 def get_week(conn: Conn, start: date | None = None) -> dict:
     return week(conn, start or monday_of(date.today()))
+
+
+@router.post("/open")
+async def open_calendar(request: Request) -> dict:
+    """B4: shows Google Calendar: its most recent tab, or a new one for the account (the extension's show)."""
+    answer = await request.app.state.tabs.request(
+        "show", match=CALENDAR_MATCH, title_hint=None, hash=None, url=calendar_url(ACCOUNT)
+    )
+    return {"ok": True, "created": bool(answer.get("created"))}
