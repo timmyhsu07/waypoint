@@ -1,0 +1,39 @@
+/* Waypoint's Orbital colors (docs/design-brief.md section 7), kept minimal. */
+:root {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: #0a0a0a;
+  color: #f0b32a;
+  font: 15px/1.6 ui-monospace, 'SF Mono', Menlo, monospace;
+}
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 20px 64px;
+}
+h1,
+h2 {
+  color: #ffd060;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+h1 {
+  font-size: 22px;
+  border-bottom: 1px solid #c08a1e;
+  padding-bottom: 8px;
+}
+h2 {
+  font-size: 14px;
+  margin-top: 28px;
+}
+.meta {
+  color: #a07e28;
+}
+a {
+  color: #47ffa9;
+}
+code {
+  color: #ffd060;
+}
