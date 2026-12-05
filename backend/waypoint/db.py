@@ -96,6 +96,18 @@ MIGRATIONS: list[str] = [
     CREATE INDEX events_start ON events(start_ms);
     CREATE TABLE google_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     """,
+    # 5: tasks (D1). A task's box is a node; deleting the box keeps the task with no box. due is YYYY-MM-DD;
+    # importance 1 low, 2 normal, 3 high; touched_ms moves on every change (D4 counts days since).
+    """
+    CREATE TABLE tasks (
+      id INTEGER PRIMARY KEY, title TEXT NOT NULL,
+      node_id INTEGER REFERENCES nodes(id) ON DELETE SET NULL,
+      due TEXT, minutes INTEGER, importance INTEGER NOT NULL DEFAULT 2,
+      status TEXT NOT NULL DEFAULT 'open', link TEXT,
+      created_ms INTEGER NOT NULL, touched_ms INTEGER NOT NULL, done_ms INTEGER);
+    CREATE INDEX tasks_status_due ON tasks(status, due);
+    CREATE INDEX tasks_node ON tasks(node_id);
+    """,
 ]
 
 
