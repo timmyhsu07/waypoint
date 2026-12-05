@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { connectGoogle, getGoogleStatus, getSettings, putSetting, syncGoogle, type GoogleStatus } from './api'
+import { isoDate } from './calendar/week'
 import Frame from './Frame'
-import { isComposing } from './keys'
+import { inField, isComposing } from './keys'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, pageEsc, syncLine, type PageId } from './pages'
 import Calendar from './pages/Calendar'
 import Inbox from './pages/Inbox'
+import Today from './pages/Today'
 import Palette from './Palette'
 import { post } from './shell'
 import { applyTheme, DEFAULT_THEME, isThemeId, THEMES, type ThemeId } from './themes'
@@ -17,8 +19,8 @@ const SHOW_SYNC_AGE_S = 60
 const SYNC_POLL_MS = 1500
 
 /**
- * K7: the app frame. The page (Inbox, Calendar) fills it; the palette (the M2-M4 switcher) opens over the
- * page with the hotkey or ⌘K. Esc on a page hides Waypoint.
+ * K7: the app frame. The page (Today, Inbox, Calendar) fills it; the palette (the M2-M4 switcher) opens over
+ * the page with the hotkey or ⌘K. The first show of a day lands on Today (A1). Esc on a page hides Waypoint.
  */
 export default function App() {
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
@@ -29,6 +31,10 @@ export default function App() {
   const pageNow = useRef<PageId>(DEFAULT_PAGE)
   // Set by a page's hand-off to Chrome (Original, Google Calendar): the next show returns to the page.
   const handoff = useRef(false)
+  // The local date of the last show: the first show of a new day (or after a load) lands on Today.
+  const lastDay = useRef<string | null>(null)
+  // Counts shows, so Today reloads its day on each one.
+  const [shown, setShown] = useState(0)
   const messageTimer = useRef<number | undefined>(undefined)
 
   const flash = useCallback((text: string) => {
@@ -112,16 +118,20 @@ export default function App() {
   // The shell calls waypointShown after each show.
   useEffect(() => {
     window.waypointShown = () => {
-      const next = onShow({ page: pageNow.current, handoff: handoff.current })
+      const today = isoDate(new Date())
+      const next = onShow({ page: pageNow.current, handoff: handoff.current, lastDay: lastDay.current, today })
+      lastDay.current = today
       handoff.current = false
+      if (next.page !== pageNow.current) goPage(next.page)
       if (next.palette) openPalette()
       else setPaletteOpen(false)
+      setShown((n) => n + 1)
       syncIfStale()
     }
     return () => {
       delete window.waypointShown
     }
-  }, [openPalette, syncIfStale])
+  }, [goPage, openPalette, syncIfStale])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
@@ -140,7 +150,9 @@ export default function App() {
         if (cmdK(false) === 'open-palette') openPalette()
       } else if (e.key === 'Escape') {
         e.preventDefault()
-        if (pageEsc(false, true, true) === 'hide') post({ type: 'hide' })
+        const what = pageEsc(false, true, true, inField(e))
+        if (what === 'blur') (e.target as HTMLElement).blur()
+        else if (what === 'hide') post({ type: 'hide' })
       }
     }
     window.addEventListener('keydown', onKey)
@@ -161,7 +173,10 @@ export default function App() {
       status={message ?? line.text}
       statusDown={message === null && line.down}
     >
-      {/* Both pages stay mounted (their lists warm, a page switch instant); the other one is hidden. */}
+      {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
+      <div className="pg" hidden={page !== 'today'}>
+        <Today active={page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
+      </div>
       <div className="pg" hidden={page !== 'inbox'}>
         <Inbox active={page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
       </div>

@@ -1,7 +1,8 @@
 // Providers and pages are made once, so they reach the app through one DOM event: open a palette view,
 // report a finished action (status, then refresh), finish a pushed view (status, back or home, refresh),
 // refuse, pick a theme, go to a page (K7; with a thread, the Inbox shows it), say the palette just opened, or
-// sync Google and start the Google sign-in (C5), record a hand-off to Chrome (C6, B4), or show a page status.
+// sync Google and start the Google sign-in (C5), record a hand-off to Chrome (C6, B4), show a page status, or
+// say a to do changed (D1: Today and the palette reload).
 
 import type { View } from './nav'
 import type { PageId } from './pages'
@@ -21,6 +22,7 @@ export type UiEvent =
   | { type: 'connect' }
   | { type: 'handoff'; status: string }
   | { type: 'status'; text: string }
+  | { type: 'tasks' }
 
 export function emit(detail: UiEvent): void {
   window.dispatchEvent(new CustomEvent<UiEvent>(UI_EVENT, { detail }))

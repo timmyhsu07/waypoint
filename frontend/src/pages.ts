@@ -4,30 +4,42 @@
 import type { GoogleStatus } from './api'
 import { clock } from './time'
 
-export type PageId = 'inbox' | 'calendar'
+export type PageId = 'today' | 'inbox' | 'calendar'
 
 /** Built pages only: every control drawn works (design-brief hard rule 2). */
 export const PAGES: { id: PageId; label: string }[] = [
+  { id: 'today', label: 'Today' },
   { id: 'inbox', label: 'Inbox' },
   { id: 'calendar', label: 'Calendar' },
 ]
 
-export const DEFAULT_PAGE: PageId = 'inbox'
+export const DEFAULT_PAGE: PageId = 'today'
 
 export function isPageId(v: unknown): v is PageId {
   return PAGES.some((p) => p.id === v)
 }
 
 /** The hotkey shows the palette at its root over the last page, unless the last hide was a hand-off from
- * a page (Original, Google Calendar): then the page comes back as it was. */
-export function onShow(state: { page: PageId; handoff: boolean }): { page: PageId; palette: boolean } {
-  return { page: state.page, palette: !state.handoff }
+ * a page (Original, Google Calendar): then the page comes back as it was. The first show of a day (or after
+ * Waypoint loads) is the morning digest: Today, without the palette (A1). */
+export function onShow(state: { page: PageId; handoff: boolean; lastDay: string | null; today: string }): {
+  page: PageId
+  palette: boolean
+} {
+  if (state.handoff) return { page: state.page, palette: false }
+  if (state.lastDay !== state.today) return { page: 'today', palette: false }
+  return { page: state.page, palette: true }
 }
 
 /** Esc with the palette open belongs to the palette (close actions, back, clear) until its empty root,
- * where it closes the palette; on a page it hides Waypoint. */
-export function pageEsc(paletteOpen: boolean, atRoot: boolean, queryEmpty: boolean): 'palette' | 'close-palette' | 'hide' {
-  if (!paletteOpen) return 'hide'
+ * where it closes the palette; in a page's field (Today's to do) it leaves the field; on a page it hides. */
+export function pageEsc(
+  paletteOpen: boolean,
+  atRoot: boolean,
+  queryEmpty: boolean,
+  inField = false,
+): 'palette' | 'close-palette' | 'hide' | 'blur' {
+  if (!paletteOpen) return inField ? 'blur' : 'hide'
   return atRoot && queryEmpty ? 'close-palette' : 'palette'
 }
 

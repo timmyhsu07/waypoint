@@ -100,3 +100,12 @@ test('Google Calendar shows the Calendar tab, when typed', async () => {
   // Calendar (the page) is still there.
   expect(p.search('calendar', null).map((i) => i.title)).toContain('Calendar')
 })
+
+test('Today goes to its page, when typed', async () => {
+  const { p, pages } = make()
+  expect(p.search('', null).map((i) => i.title)).not.toContain('Today')
+  const [today] = p.search('today', null)
+  expect([today.code, today.title]).toEqual(['COMMAND', 'Today'])
+  await p.actions(today)[0].run()
+  expect(pages).toEqual(['today'])
+})
