@@ -18,6 +18,7 @@ from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
 from waypoint.deps import Conn
 from waypoint.google_auth import GoogleAuth
+from waypoint.llm import accounts
 from waypoint.llm.backends.anthropic_api import AnthropicApi
 from waypoint.llm.backends.base import Backend
 from waypoint.llm.backends.claude_cli import ClaudeCli
@@ -144,6 +145,7 @@ def create_app(
     app.include_router(calendar.router)
     app.include_router(tasks.router)
     app.include_router(today.router)
+    app.include_router(accounts.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")

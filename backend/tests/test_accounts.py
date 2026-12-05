@@ -1,0 +1,145 @@
+from datetime import datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from google_fixtures import make_auth
+from llm_fakes import FakeBackend
+
+from waypoint.app import create_app
+from waypoint.db import connect
+from waypoint.llm import cooldowns
+from waypoint.llm.backends.anthropic_api import AnthropicApi
+from waypoint.llm.backends.base import BackendError
+from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, KeychainError, MemoryKeychain
+
+KEY = "sk-ant-api03-" + "A1b2_C3d4-" * 4
+LIMIT = "You've hit your session limit · resets 3pm"
+ORIGIN = {"Origin": "http://127.0.0.1:8787"}
+
+
+class BrokenKeychain(MemoryKeychain):
+    def write(self, account, secret):
+        raise KeychainError("Couldn't save the key in the Keychain")
+
+
+@pytest.fixture
+def kc():
+    return MemoryKeychain()
+
+
+@pytest.fixture
+def pro():
+    return FakeBackend("claude")
+
+
+@pytest.fixture
+def app_client(settings, tmp_path, kc, pro):
+    backends = {
+        "claude": pro,
+        "anthropic": AnthropicApi(lambda: kc.read(ANTHROPIC_ACCOUNT)),
+        "ollama": FakeBackend("ollama", connected=False),
+    }
+    app = create_app(
+        settings, google=make_auth(tmp_path / "g", client=False), llm_backends=backends, keychain=kc
+    )
+    with TestClient(app, base_url="http://127.0.0.1:8787") as c:
+        yield c
+
+
+def test_status_lists_the_accounts(app_client):
+    s = app_client.get("/api/models").json()
+    p = {x["id"]: x for x in s["providers"]}
+    assert [p[k]["name"] for k in p] == ["Claude Pro", "Anthropic API", "Ollama"]
+    assert (p["claude"]["connected"], p["anthropic"]["connected"], p["ollama"]["connected"]) == (
+        True,
+        False,
+        False,
+    )
+    assert s["choices"] == [
+        "claude:haiku",
+        "claude:sonnet",
+        "anthropic:claude-haiku-5-5",
+        "anthropic:claude-sonnet-5-5",
+    ]
+
+
+def test_save_and_remove_a_key(app_client, kc, settings):
+    c = connect(settings.db_path)
+    now = datetime.now().astimezone()
+    cooldowns.put(c, "anthropic", "auth", now + timedelta(minutes=10), "x")
+    r = app_client.put("/api/models/anthropic/key", json={"key": f"  {KEY}\n"}, headers=ORIGIN)
+    assert r.status_code == 200 and r.json() == {"connected": True}
+    assert kc.read(ANTHROPIC_ACCOUNT) == KEY
+    assert KEY not in r.text
+    assert cooldowns.active(c, now) == []
+    p = {x["id"]: x for x in app_client.get("/api/models").json()["providers"]}
+    assert p["anthropic"]["connected"] is True
+    r = app_client.delete("/api/models/anthropic/key", headers=ORIGIN)
+    assert r.json() == {"connected": False} and kc.read(ANTHROPIC_ACCOUNT) is None
+    c.close()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"key": "sk-bad-SECRET123"},
+        {"key": ["sk-ant-SECRET123" + "x" * 30]},
+        {"nope": "SECRET123"},
+        "SECRET123",
+    ],
+)
+def test_a_bad_key_is_never_echoed(app_client, kc, body):
+    r = app_client.put("/api/models/anthropic/key", json=body, headers=ORIGIN)
+    assert r.status_code == 422
+    assert r.json() == {"detail": "That isn't an Anthropic API key (it starts with sk-ant-)"}
+    assert "SECRET123" not in r.text and kc.items == {}
+
+
+def test_a_keychain_failure_is_503(settings, tmp_path):
+    app = create_app(
+        settings,
+        google=make_auth(tmp_path / "g", client=False),
+        keychain=BrokenKeychain(),
+        llm_backends={"claude": FakeBackend("claude")},
+    )
+    with TestClient(app, base_url="http://127.0.0.1:8787") as c:
+        r = c.put("/api/models/anthropic/key", json={"key": KEY}, headers=ORIGIN)
+    assert r.status_code == 503 and r.json() == {"detail": "Couldn't save the key in the Keychain"}
+    assert KEY not in r.text
+
+
+def test_test_reports_ok_and_failure(app_client, pro):
+    pro.answers = [{"ok": True}, BackendError(LIMIT)]
+    r = app_client.post("/api/models/claude/test", headers=ORIGIN).json()
+    assert r == {"ok": True, "model": "claude:haiku", "ms": 12, "tokens": 110}
+    r = app_client.post("/api/models/claude/test", headers=ORIGIN).json()
+    assert (r["ok"], r["kind"]) == (False, "limit")
+    assert r["message"].startswith("Claude Pro at its limit until ")
+    r = app_client.post("/api/models/anthropic/test", headers=ORIGIN).json()
+    assert r == {"ok": False, "kind": "unavailable", "message": "Anthropic API: no key"}
+    assert app_client.post("/api/models/openai/test", headers=ORIGIN).status_code == 404
+
+
+def test_get_changes_nothing(app_client, settings):
+    def counts():
+        c = connect(settings.db_path)
+        try:
+            return [
+                c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+                for t in ("runs", "cooldowns", "settings")
+            ]
+        finally:
+            c.close()
+
+    before = counts()
+    app_client.get("/api/models")
+    app_client.get("/api/models")
+    assert counts() == before
+
+
+def test_writes_need_the_page_origin(app_client, kc):
+    evil = {"Origin": "https://evil.example"}
+    assert app_client.put("/api/models/anthropic/key", json={"key": KEY}, headers=evil).status_code == 403
+    assert app_client.delete("/api/models/anthropic/key", headers=evil).status_code == 403
+    assert app_client.post("/api/models/claude/test", headers=evil).status_code == 403
+    assert kc.items == {}
