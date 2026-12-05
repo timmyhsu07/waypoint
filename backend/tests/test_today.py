@@ -97,11 +97,13 @@ def test_unread_count_and_newest_five(conn):
 def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypatch):
     import waypoint.llm.backends.claude_cli as claude_cli
     from waypoint.db import connect
+    from waypoint.llm.router import Router
 
     def boom(*args, **kwargs):
         raise AssertionError("Today must not call a model or Google")
 
     monkeypatch.setattr(claude_cli, "run_subprocess", boom)
+    monkeypatch.setattr(Router, "call", boom)
     client.app.state.api_factory = boom
     r = client.get("/api/today")
     assert r.status_code == 200
