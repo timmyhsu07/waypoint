@@ -53,6 +53,7 @@ def test_each_sync_is_a_run(conn, settings, tmp_path):
     ).run_once()
     assert runs(conn) == [
         {"job": "sync_gmail", "feature_id": "O1", "result": "1 threads changed", "error": None},
+        {"job": "sync_calendar", "feature_id": "O1", "result": "2 calendars, 0 events", "error": None},
     ]
     dump = " ".join(str(v) for r in conn.execute("SELECT * FROM runs") for v in tuple(r))
     assert "Secret subject" not in dump
@@ -82,6 +83,7 @@ def test_a_failed_sync_says_why_and_logs_no_content(conn, settings, tmp_path):
     assert get_state(conn, "last_error") == "Sync failed: backendError"
     got = runs(conn)
     assert got[0]["error"] == "GoogleError: 500 backendError"
+    assert got[1]["error"] is None  # the calendar still synced
 
 
 def test_network_errors_are_logged_by_name_only(conn, settings, tmp_path):
@@ -138,4 +140,4 @@ def test_one_sync_at_a_time(settings, tmp_path, conn):
     assert syncer.running is True
     release.set()
     wait_idle(syncer)
-    assert len(runs(conn)) == 1
+    assert len(runs(conn)) == 2
