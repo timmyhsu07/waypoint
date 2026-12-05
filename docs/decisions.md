@@ -100,6 +100,16 @@ Newest at the bottom. Each entry: date, decision, reason.
 - The consent screen's home and privacy links point at a two-page static site in `site/`, deployed on Vercel. Reason: the consent screen asks for them.
 - Visual checks run against the demo server (`python -m waypoint.demo`, port 8797) with synthetic mail and events, never the real inbox; the demo's own account is me@example.com. Reason: screenshots get shared.
 - Both pages stay mounted; the palette opens over them, and the last page is kept in settings (`page`). Esc on a page hides Waypoint. After a hand-off to Chrome, the next show returns to the page without the palette.
+- M6 changes from the spec (plan: docs/superpowers/plans/2026-12-05-m6-today.md):
+  - Today's email section shows unread mail, not "needs reply": needs-reply comes from triage (C1), which waits for the router (M7). Same call as the M5 Inbox filters.
+  - No Review problem or Stale sections yet: they need the LeetCode log (H1) and the tracker (G1-G3). No Plan buttons on free blocks (A3 needs calendar write access and isn't in v1) and no focus timer (O10 is in no milestone).
+  - To dos are typed as one line and parsed by code: Today's add field (D2's field, without its hotkey or `wp add`), a click on a to do's label to edit the same line, and in the palette a TO DO group and an Add to do fallback that always comes last.
+  - A to do's area is its box (D1's areas are the boxes made in M3). Deleting a box keeps its to dos, with no box.
+  - The first show of each local day, and the first after the UI loads, lands on Today with the palette closed (the morning digest). Later shows keep M5's rule: the palette over the last page.
+  - Top 3 is the three highest-scoring open to dos. A checked one leaves Top 3 and shows under To do as done today; its [X] reopens it.
+- Priority (D4) is a fixed formula in code, an integer: due points (no due 0; overdue 100 + 5 per day late, up to 10 days; else 100 - 12 per day left, not below 0), plus importance (low 0, normal 15, high 30), plus days since last touched (2 a day, up to 20). Ties: earlier due, then older, then lower id. Hot (drawn in the accent): overdue, due today or tomorrow, or high importance. Reason: predictable, testable and free.
+- The typed line reads trailing tokens only, at most one of each kind, so a title can hold words like "sat". A weekday is the next one, today included; M.D and M/D land within 60 days back to 305 ahead. An edit shows an overdue date as M.D, so saving keeps it. Reason: one field, no form, and the preview under it shows what was parsed before Enter.
+- M6 live check (2026-12-05, real data, no keys typed): the first show after a reload landed on Today with the palette closed, in 8.3 ms. Top 3, deadlines, mail rows and the unread count matched `GET /api/today`. `GET /api/today` took 3.3 ms median (7.2 ms max) over 20 calls. Page switches took 1-2 ms. During the check the only runs were one Gmail and one Calendar sync, so zero model calls.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.

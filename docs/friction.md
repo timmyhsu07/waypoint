@@ -29,3 +29,6 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-05 | The headless browser kept serving the old build after `make build` until the URL got a cache-buster (`?v=<time>`) | K7 |
 | 2026-12-05 | A `<button>` centers its content vertically, so long calendar blocks showed their label mid-block | B1 |
 | 2026-12-05 | The demo data showed the real account address as "Me" (it came from the account constant); caught in a screenshot | O1 |
+| 2026-12-05 | After Done on a TO DO row the palette keeps the query, so typing straight on appends to it: a check added a stray to do ("ablationCall TA") | D1 |
+| 2026-12-05 | `sqlite3 -readonly` can't open the real database from the sandboxed shell ("unable to open database file"); Python's `file:...?mode=ro` URI can | O4 |
+| 2026-12-05 | `ruff format --check .` fails on nodes.py, which M6 doesn't touch, so checks ran on the touched files only | D1 |
