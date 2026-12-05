@@ -21,7 +21,8 @@ Tick each line. Commands run in Terminal on the Mac.
 2. APIs & Services > Library: enable "Gmail API" and "Google Calendar API".
 3. OAuth consent screen: External, app name "Waypoint", your email as support and developer contact. Publishing status: In production, unverified (decided 2026-12-03: Testing signs you out every 7 days). The first sign-in shows "Google hasn't verified this app"; continue past it.
 4. Credentials > Create credentials > OAuth client ID > Application type "Desktop app".
-5. Download the JSON and save it as `~/Programming/waypoint/spikes/credentials.json` (git-ignored).
+5. Download the JSON and save it as `~/Library/Application Support/Waypoint/google-client.json` (outside the repo; the S4 spike read `spikes/credentials.json`, which is git-ignored).
+6. With the backend running, open Waypoint, press ⌘K and run Connect Google; click through the consent once. The refresh token goes to the login Keychain (item `Waypoint`, account `google`), and `curl -s http://127.0.0.1:8787/api/google/status` then says connected.
 Scopes used by the prototype: calendar.readonly, gmail.readonly. Drafts (gmail.compose) and calendar writes (calendar.events) come later.
 
 ## macOS settings worth checking

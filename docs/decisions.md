@@ -80,6 +80,27 @@ Newest at the bottom. Each entry: date, decision, reason.
 - With a query, result groups are ordered by how well their first row matches (P1); with no query they stay Boxes, Windows, Tabs, Commands. Reason: a tab or command that matches best should not sit below a long window list.
 - Tab actions in M4 are Focus (Enter), Close (C) and Copy link (U). Tabs show only at the root and only with a query, at most 50. Reason: an empty root stays short; moving tabs into boxes waits for tab boxes later.
 
+## 2026-12-05
+- M5 changes from the spec (plan: docs/superpowers/plans/2026-12-05-m5-google-and-the-app-frame.md):
+  - The app frame (K7) comes with M5: header, page nav, page, footer, and the M2-M4 switcher as a palette over the page (the hotkey or ⌘K). The done-when "Today shows real events" became "the Calendar page shows this week's real events with free time, today marked"; the Today page is M6.
+  - The nav shows built pages only (Inbox, Calendar). Control [+] and the footer timer wait for their milestones; themes stay palette commands.
+  - Inbox filters are All and Unread (Needs reply and FYI need triage, C1, after the router in M7), and there is no Reply column until drafts (C7).
+  - Calendar sync refetches a window, Monday of last week to 5 weeks ahead, instead of using a sync token: Google refuses a sync token together with a time range, and without a range recurring events expand without bound.
+  - The refresh token is in the login Keychain from the start (Python keyring); the Desktop client JSON is in the data dir. MF (Z5) still moves Keychain reads to `/usr/bin/security`.
+  - The Calendar page has no voice or typed add (B5, B6 later); its right column shows the free time left today and the next event.
+  - The reader shows a message's text/plain part when it has one, else its sanitized HTML.
+- M5 keeps the bodies of threads opened in the reader in SQLite, so a thread opens again in under 10 ms. This conflicts with MF's "bodies never stored" (Z12), which decides it then.
+- Original (C6) and Google Calendar (B4) go through the extension's show command. It finds the most recently used Gmail tab whose title names my account, keeps its /mail/u/N/ path (so the same account) and sets the hash to `#all/<thread id>`; with no such tab it opens /mail/u/<account>/#all/<thread id> in the last focused window. Google Calendar is found or opened the same way, without a hash. Then Hammerspoon activates Chrome. Live: O to Chrome on the thread in 454 ms; Google Calendar in 766 ms (it opened a tab). The Message-ID search link (`#search/rfc822msgid:`) stays as a fallback and wasn't needed. Reason: the signed-in tab keeps Gmail's own state, and a URL with the account picks the right account.
+- Mail is the most hostile input Waypoint shows:
+  - HTML parts go through DOMPurify with an allowlist: no scripts, handlers, forms, frames, SVG, styles, classes or ids; links only http, https and mailto.
+  - Remote images wait for Load images, and then load only over https.
+  - Links open in the default browser; the webview never navigates off its own origin.
+  - The UI is served with a CSP: `default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'`.
+- K1 sign-in uses Waypoint's own loopback receiver on 127.0.0.1 (a random port), which waits up to 10 minutes and ignores stray connections. Another account is refused and its new token revoked; a reconnect revokes the token it replaces. Reason: the library's receiver served a single connection and failed with "localhost refused to connect".
+- The consent screen's home and privacy links point at a two-page static site in `site/`, deployed on Vercel. Reason: the consent screen asks for them.
+- Visual checks run against the demo server (`python -m waypoint.demo`, port 8797) with synthetic mail and events, never the real inbox; the demo's own account is me@example.com. Reason: screenshots get shared.
+- Both pages stay mounted; the palette opens over them, and the last page is kept in settings (`page`). Esc on a page hides Waypoint. After a hand-off to Chrome, the next show returns to the page without the palette.
+
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?
