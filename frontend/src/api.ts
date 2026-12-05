@@ -123,3 +123,25 @@ export async function patchWindow(id: number, change: { node_id?: number | null;
 export async function forgetWindow(id: number): Promise<void> {
   await send('DELETE', `/api/windows/${id}`)
 }
+
+/** GET /api/google/status: sign-in and sync state (never a token). last_sync is ms since the epoch. */
+export type GoogleStatus = {
+  client: boolean
+  connected: boolean
+  connecting: boolean
+  email: string | null
+  error: string | null
+  syncing: boolean
+  last_sync: number | null
+  last_error: string | null
+}
+
+export async function getGoogleStatus(): Promise<GoogleStatus> {
+  return (await ok(await fetch('/api/google/status'))).json()
+}
+
+/** Starts a sync; with ifOlderThan (seconds) only if the last one is older. Resolves to whether it started. */
+export async function syncGoogle(ifOlderThan?: number): Promise<boolean> {
+  const q = ifOlderThan === undefined ? '' : `?if_older_than=${ifOlderThan}`
+  return (await (await send('POST', `/api/google/sync${q}`)).json()).started
+}

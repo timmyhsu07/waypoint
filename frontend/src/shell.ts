@@ -13,6 +13,8 @@ export type ShellMessage =
   | { type: 'activate'; bundle_id: string }
   /** Put text on the pasteboard; the HUD stays up. */
   | { type: 'copy'; text: string }
+  /** Open an http, https or mailto link in the default browser (links in mail); the shell refuses others. */
+  | { type: 'open_url'; url: string }
 
 declare global {
   interface Window {

@@ -30,21 +30,22 @@ export function scopeOf(view: View): Scope | null {
 }
 
 export type EscState = { stack: View[]; query: string; panelOpen: boolean }
-export type EscStep = 'close-panel' | 'back' | 'clear' | 'hide'
+export type EscStep = 'close-panel' | 'back' | 'clear' | 'close-palette'
 
-/** What Esc does now: close the action panel, else go back a view, else clear the query, else hide. */
+/** What Esc does now: close the action panel, else go back a view, else clear the query, else close the
+ * palette (the page under it stays). */
 export function escape({ stack, query, panelOpen }: EscState): EscStep {
   if (panelOpen) return 'close-panel'
   if (stack.length > 1) return 'back'
   if (query !== '') return 'clear'
-  return 'hide'
+  return 'close-palette'
 }
 
 const ESC_LABEL: Record<EscStep, string> = {
   'close-panel': 'Close actions',
   back: 'Back',
   clear: 'Clear',
-  hide: 'Hide',
+  'close-palette': 'Close',
 }
 
 export function escLabel(state: EscState): string {

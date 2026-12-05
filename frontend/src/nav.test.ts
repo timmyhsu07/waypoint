@@ -4,12 +4,12 @@ import { escape, escLabel, placeholder, pop, push, scopeOf, top, type View } fro
 const ROOT: View = { kind: 'root' }
 const REAL: View = { kind: 'node', node: 3, title: 'RealTorch' }
 
-test('escape follows panel, back, clear, hide', () => {
+test('escape follows panel, back, clear, close', () => {
   const inside = push([ROOT], REAL)
   expect(escape({ stack: inside, query: 'x', panelOpen: true })).toBe('close-panel')
   expect(escape({ stack: inside, query: 'x', panelOpen: false })).toBe('back')
   expect(escape({ stack: [ROOT], query: 'x', panelOpen: false })).toBe('clear')
-  expect(escape({ stack: [ROOT], query: '', panelOpen: false })).toBe('hide')
+  expect(escape({ stack: [ROOT], query: '', panelOpen: false })).toBe('close-palette')
   expect(top(inside)).toEqual(REAL)
   expect(pop(inside)).toEqual([ROOT])
   expect(pop([ROOT])).toEqual([ROOT])
@@ -31,5 +31,5 @@ test('placeholders and Esc labels per view', () => {
   expect(escLabel({ stack: [ROOT, REAL], query: '', panelOpen: true })).toBe('Close actions')
   expect(escLabel({ stack: [ROOT, REAL], query: '', panelOpen: false })).toBe('Back')
   expect(escLabel({ stack: [ROOT], query: 'a', panelOpen: false })).toBe('Clear')
-  expect(escLabel({ stack: [ROOT], query: '', panelOpen: false })).toBe('Hide')
+  expect(escLabel({ stack: [ROOT], query: '', panelOpen: false })).toBe('Close')
 })

@@ -1,0 +1,29 @@
+// Providers and pages are made once, so they reach the app through one DOM event: open a palette view,
+// report a finished action (status, then refresh), finish a pushed view (status, back or home, refresh),
+// refuse, pick a theme, go to a page (K7), or say the palette just opened.
+
+import type { View } from './nav'
+import type { PageId } from './pages'
+import type { ThemeId } from './themes'
+
+const UI_EVENT = 'waypoint:ui'
+
+export type UiEvent =
+  | { type: 'open'; view: View }
+  | { type: 'done'; status: string }
+  | { type: 'finish'; status: string; toRoot: boolean }
+  | { type: 'fail'; message: string }
+  | { type: 'theme'; id: ThemeId }
+  | { type: 'page'; page: PageId; thread?: string }
+  | { type: 'palette' }
+
+export function emit(detail: UiEvent): void {
+  window.dispatchEvent(new CustomEvent<UiEvent>(UI_EVENT, { detail }))
+}
+
+/** Listen for UI events; returns the unsubscribe function. */
+export function onUi(fn: (ev: UiEvent) => void): () => void {
+  const listener = (e: Event) => fn((e as CustomEvent<UiEvent>).detail)
+  window.addEventListener(UI_EVENT, listener)
+  return () => window.removeEventListener(UI_EVENT, listener)
+}
