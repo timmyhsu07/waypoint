@@ -45,3 +45,14 @@ def test_ui_served_when_built(settings):
 
 def test_ui_missing_says_how_to_build(client):
     assert "make build" in client.get("/").text
+
+
+CSP = (
+    "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; "
+    "connect-src 'self'; frame-ancestors 'none'"
+)
+
+
+def test_the_ui_is_served_with_a_csp(client):
+    assert client.get("/").headers["content-security-policy"] == CSP
+    assert client.get("/health").headers["content-security-policy"] == CSP

@@ -7,7 +7,9 @@ import {
   deleteNode,
   focusTab,
   forgetWindow,
+  getGoogleStatus,
   getHealth,
+  getMail,
   getNodes,
   getTabs,
   getWindows,
@@ -17,6 +19,7 @@ import {
 import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View } from './nav'
 import { commandsProvider } from './providers/commands'
+import { mailProvider } from './providers/mail'
 import { nodesProvider } from './providers/nodes'
 import { refreshAll, searchAll, type Group } from './providers/registry'
 import { tabsProvider } from './providers/tabs'
@@ -62,7 +65,7 @@ type Props = {
 }
 
 /**
- * The palette: the M2-M4 switcher (boxes, windows, tabs, commands), drawn over the page. It stays mounted
+ * The palette: the M2-M4 switcher (boxes, windows, tabs, mail, commands), drawn over the page. It stays mounted
  * while closed so its lists are warm; its keys work only while it is open.
  */
 export default function Palette({ open, onClose }: Props) {
@@ -108,14 +111,21 @@ export default function Palette({ open, onClose }: Props) {
       finish: (status, toRoot) => emit({ type: 'finish', status, toRoot }),
       fail: (text) => emit({ type: 'fail', message: text }),
     }
-    // Groups in this order: boxes, windows, tabs, commands (with a query, best match first).
+    const mail = mailProvider({
+      fetchMail: () => getMail(),
+      act: { read: (thread) => emit({ type: 'page', page: 'inbox', thread }) },
+    })
+    // Groups in this order: boxes, windows, tabs, mail, commands (with a query, best match first).
     const commands = commandsProvider({
       post,
       open: openView,
       pickTheme: (id) => emit({ type: 'theme', id }),
       goPage: (page) => emit({ type: 'page', page }),
+      sync: () => emit({ type: 'sync' }),
+      connectGoogle: () => emit({ type: 'connect' }),
+      googleConnected: async () => (await getGoogleStatus()).connected,
     })
-    const list: Provider[] = [nodes, windows, tabs, commands]
+    const list: Provider[] = [nodes, windows, tabs, mail, commands]
     return { list, views }
   }, [])
 

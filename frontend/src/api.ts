@@ -49,7 +49,7 @@ function detail(body: unknown): string | undefined {
 
 async function ok(res: Response): Promise<Response> {
   if (res.ok) return res
-  const body = res.status >= 400 && res.status < 500 ? await res.json().catch(() => null) : null
+  const body = await res.json().catch(() => null)
   throw new Error(detail(body) ?? `${res.status} ${res.statusText}`)
 }
 
@@ -144,4 +144,48 @@ export async function getGoogleStatus(): Promise<GoogleStatus> {
 export async function syncGoogle(ifOlderThan?: number): Promise<boolean> {
   const q = ifOlderThan === undefined ? '' : `?if_older_than=${ifOlderThan}`
   return (await (await send('POST', `/api/google/sync${q}`)).json()).started
+}
+
+/** Starts the Google sign-in in the browser. Throws the server's reason (the client JSON is missing). */
+export async function connectGoogle(): Promise<void> {
+  await send('POST', '/api/google/connect')
+}
+
+/** A row of GET /api/mail: one inbox thread, newest message first. */
+export type MailThread = {
+  thread_id: string
+  subject: string
+  from_name: string
+  from_addr: string
+  date_ms: number
+  snippet: string
+  unread: boolean
+  count: number
+}
+
+export type MailFilter = 'all' | 'unread'
+
+export async function getMail(filter: MailFilter = 'all'): Promise<MailThread[]> {
+  return (await (await ok(await fetch(`/api/mail?filter=${filter}`))).json()).threads
+}
+
+export type Attachment = { filename: string; mime: string; size: number }
+
+export type MailMessage = {
+  id: string
+  from_name: string
+  from_addr: string
+  to: string[]
+  date_ms: number
+  unread: boolean
+  text: string | null
+  html: string | null
+  attachments: Attachment[]
+}
+
+export type MailThreadFull = { thread_id: string; subject: string; messages: MailMessage[] }
+
+/** The thread's messages, oldest first. Throws "Google not connected" or "Gmail said ..." when not cached. */
+export async function getThread(id: string): Promise<MailThreadFull> {
+  return (await ok(await fetch(`/api/mail/threads/${encodeURIComponent(id)}`))).json()
 }

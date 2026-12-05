@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getGoogleStatus, getSettings, putSetting, syncGoogle, type GoogleStatus } from './api'
+import { connectGoogle, getGoogleStatus, getSettings, putSetting, syncGoogle, type GoogleStatus } from './api'
 import Frame from './Frame'
 import { isComposing } from './keys'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, pageEsc, syncLine, type PageId } from './pages'
+import Inbox from './pages/Inbox'
 import Palette from './Palette'
 import { post } from './shell'
 import { applyTheme, DEFAULT_THEME, isThemeId, THEMES, type ThemeId } from './themes'
@@ -14,7 +15,7 @@ const STATUS_MS = 4000
 const SHOW_SYNC_AGE_S = 60
 const SYNC_POLL_MS = 1500
 
-/** A page not built yet in this branch; Tasks 4 and 6 replace these. */
+/** A page not built yet in this branch; Task 6 replaces it. */
 function Placeholder({ ix, title }: { ix: string; title: string }) {
   return (
     <div className="pane" style={{ flex: 1 }}>
@@ -103,9 +104,19 @@ export default function App() {
           flash(`Theme: ${THEMES.find((t) => t.id === ev.id)?.label ?? ev.id}`)
         } else if (ev.type === 'page') {
           goPage(ev.page)
+        } else if (ev.type === 'sync') {
+          setPaletteOpen(false)
+          syncGoogle()
+            .catch((e: unknown) => flash(e instanceof Error ? e.message : String(e)))
+            .finally(refreshGoogle)
+        } else if (ev.type === 'connect') {
+          setPaletteOpen(false)
+          connectGoogle()
+            .catch((e: unknown) => flash(e instanceof Error ? e.message : String(e)))
+            .finally(refreshGoogle)
         }
       }),
-    [flash, goPage],
+    [flash, goPage, refreshGoogle],
   )
 
   // The shell calls waypointShown after each show.
@@ -160,7 +171,13 @@ export default function App() {
       status={message ?? line.text}
       statusDown={message === null && line.down}
     >
-      {page === 'inbox' ? <Placeholder ix="01" title="Inbox" /> : <Placeholder ix="01" title="Week" />}
+      {/* Both pages stay mounted (their lists warm, a page switch instant); the other one is hidden. */}
+      <div className="pg" hidden={page !== 'inbox'}>
+        <Inbox active={page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
+      </div>
+      <div className="pg" hidden={page !== 'calendar'}>
+        <Placeholder ix="01" title="Week" />
+      </div>
       <Palette open={paletteOpen} onClose={closePalette} />
     </Frame>
   )
