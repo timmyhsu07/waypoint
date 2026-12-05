@@ -11,10 +11,16 @@ a log or the run log. A new sign-in, and a disconnect, revoke the refresh token 
 # No `from __future__ import annotations` here: FastAPI resolves route annotations at runtime.
 
 import json
+import socketserver
 import threading
+import webbrowser
+import wsgiref.simple_server
+import wsgiref.util
 from collections.abc import Callable
 from pathlib import Path
+from time import monotonic
 from typing import Protocol
+from urllib.parse import parse_qs
 
 import keyring
 import keyring.errors
@@ -75,24 +81,86 @@ class KeychainStore:
             pass  # nothing stored
 
 
+SIGN_IN_TIMEOUT_S = 600
+SIGNED_IN_PAGE = (
+    b"<!doctype html><meta charset=utf-8><title>Waypoint</title>"
+    b"<p>Waypoint is signed in to Google. You can close this tab.</p>"
+)
+
+
+class _QuietHandler(wsgiref.simple_server.WSGIRequestHandler):
+    timeout = 10  # an idle spare connection gives up instead of holding a thread
+
+    def log_message(self, *args) -> None:
+        pass  # the redirect URL carries the one-time code
+
+
+class _LoopbackServer(socketserver.ThreadingMixIn, wsgiref.simple_server.WSGIServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address) -> None:
+        pass  # a spare connection that closes or idles out is not an error
+
+
+class LoopbackReceiver:
+    """Waits on 127.0.0.1 for Google's redirect after the consent page.
+
+    google-auth-oauthlib's run_local_server serves exactly one connection, so a spare connection opened
+    by the browser can end the sign-in before the real redirect arrives ("localhost refused to connect").
+    This one serves every connection, each on its own thread, until a request to / carries `code` or
+    `error`.
+    """
+
+    def __init__(self) -> None:
+        self.uri: str | None = None
+        self._server = wsgiref.simple_server.make_server(
+            "127.0.0.1", 0, self._app, server_class=_LoopbackServer, handler_class=_QuietHandler
+        )
+        self.port: int = self._server.server_port
+
+    def _app(self, environ, start_response):
+        query = parse_qs(environ.get("QUERY_STRING", ""))
+        if environ.get("PATH_INFO") == "/" and ("code" in query or "error" in query):
+            self.uri = wsgiref.util.request_uri(environ)
+            start_response("200 OK", [("Content-Type", "text/html; charset=utf-8")])
+            return [SIGNED_IN_PAGE]
+        start_response("404 Not Found", [("Content-Type", "text/plain")])
+        return [b"Not found"]
+
+    def wait(self, timeout_s: float) -> str:
+        """The redirect URI with Google's answer; TimeoutError if none comes in time."""
+        deadline = monotonic() + timeout_s
+        while self.uri is None:
+            left = deadline - monotonic()
+            if left <= 0:
+                raise TimeoutError("no answer from Google in time")
+            self._server.timeout = min(left, 0.5)
+            self._server.handle_request()
+        return self.uri
+
+    def close(self) -> None:
+        self._server.server_close()
+
+
 def run_flow(client_config: dict, scopes: list[str]) -> dict:
     """The consent page in the default browser, answered on a loopback port; returns the authorized-user
     JSON. Prints nothing: the sign-in URL would put the account in the backend log."""
     from google_auth_oauthlib.flow import InstalledAppFlow
 
     flow = InstalledAppFlow.from_client_config(client_config, scopes)
-    creds = flow.run_local_server(
-        host="localhost",
-        bind_addr="127.0.0.1",
-        port=0,
-        open_browser=True,
-        authorization_prompt_message="",
-        success_message="Waypoint is signed in to Google. You can close this tab.",
-        timeout_seconds=300,
-        login_hint=ACCOUNT,
-        prompt="consent",
-        access_type="offline",
-    )
+    rx = LoopbackReceiver()
+    try:
+        flow.redirect_uri = f"http://127.0.0.1:{rx.port}/"
+        url, _state = flow.authorization_url(login_hint=ACCOUNT, prompt="consent", access_type="offline")
+        webbrowser.open(url, new=1, autoraise=True)
+        answer = rx.wait(SIGN_IN_TIMEOUT_S)
+        # oauthlib insists on https even for the loopback redirect.
+        flow.fetch_token(authorization_response=answer.replace("http://", "https://", 1))
+    finally:
+        rx.close()
+    creds = flow.credentials
+    if not set(scopes) <= set(creds.granted_scopes or scopes):
+        raise RuntimeError("allow both Gmail and Calendar")
     return json.loads(creds.to_json())
 
 
