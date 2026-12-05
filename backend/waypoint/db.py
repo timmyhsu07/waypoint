@@ -108,6 +108,15 @@ MIGRATIONS: list[str] = [
     CREATE INDEX tasks_status_due ON tasks(status, due);
     CREATE INDEX tasks_node ON tasks(node_id);
     """,
+    # 6: the model router (K6, K9). Each attempt's error kind, the cooldown it set and its call; cooldowns
+    # keyed by provider (claude) or model spec (claude:sonnet), ends in epoch ms, kept across restarts.
+    """
+    ALTER TABLE runs ADD COLUMN error_kind TEXT;
+    ALTER TABLE runs ADD COLUMN cooldown_until_ms INTEGER;
+    ALTER TABLE runs ADD COLUMN call_id TEXT;
+    CREATE TABLE cooldowns (
+      key TEXT PRIMARY KEY, kind TEXT NOT NULL, until_ms INTEGER NOT NULL, reason TEXT NOT NULL);
+    """,
 ]
 
 

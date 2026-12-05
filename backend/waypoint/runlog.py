@@ -38,12 +38,16 @@ def log_run(
     result: str | None = None,
     error: str | None = None,
     now: datetime | None = None,
+    error_kind: str | None = None,
+    cooldown_until_ms: int | None = None,
+    call_id: str | None = None,
 ) -> int:
     ts = _utc_ts(now or datetime.now(UTC))
     cur = conn.execute(
         """INSERT INTO runs (ts, job, feature_id, backend, model, tokens_in, tokens_out, cache_read,
-                             cache_write, est_cost_usd, duration_ms, result, error)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                             cache_write, est_cost_usd, duration_ms, result, error, error_kind,
+                             cooldown_until_ms, call_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             ts,
             job,
@@ -58,22 +62,38 @@ def log_run(
             duration_ms,
             _clip(result),
             _clip(error),
+            error_kind,
+            cooldown_until_ms,
+            call_id,
         ),
     )
     conn.commit()
     return cur.lastrowid
 
 
+def _day_bounds(day: date) -> tuple[str, str]:
+    start = datetime.combine(day, time.min)
+    return _utc_ts(start), _utc_ts(start + timedelta(days=1))
+
+
 def tokens_on(conn: sqlite3.Connection, day: date) -> int:
     """All tokens (in, out, cache read, cache write) logged on this local calendar day."""
-    start = _utc_ts(datetime.combine(day, time.min))
-    end = _utc_ts(datetime.combine(day + timedelta(days=1), time.min))
     row = conn.execute(
         """SELECT COALESCE(SUM(tokens_in + tokens_out + cache_read + cache_write), 0)
            FROM runs WHERE ts >= ? AND ts < ?""",
-        (start, end),
+        _day_bounds(day),
     ).fetchone()
     return row[0]
+
+
+def api_spend_on(conn: sqlite3.Connection, day: date) -> float:
+    """Estimated Anthropic API dollars logged on this local calendar day (the Z16 spend cap)."""
+    row = conn.execute(
+        """SELECT COALESCE(SUM(est_cost_usd), 0) FROM runs
+           WHERE backend = 'anthropic' AND ts >= ? AND ts < ?""",
+        _day_bounds(day),
+    ).fetchone()
+    return float(row[0])
 
 
 @dataclass
