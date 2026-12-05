@@ -4,6 +4,7 @@ import { panelKey, type ActionDeps } from './actions'
 import {
   closeTab,
   createNode,
+  createTask,
   deleteNode,
   focusTab,
   forgetWindow,
@@ -12,12 +13,15 @@ import {
   getMail,
   getNodes,
   getTabs,
+  getTasks,
   getWindows,
   openGoogleCalendar,
   openOriginal,
   patchWindow,
   renameNode,
+  updateTask,
 } from './api'
+import { isoDate } from './calendar/week'
 import { handOff } from './handoff'
 import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View } from './nav'
@@ -26,6 +30,7 @@ import { mailProvider } from './providers/mail'
 import { nodesProvider } from './providers/nodes'
 import { refreshAll, searchAll, type Group } from './providers/registry'
 import { tabsProvider } from './providers/tabs'
+import { addTaskProvider, tasksProvider } from './providers/tasks'
 import type { Action, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
 import { post } from './shell'
@@ -121,7 +126,32 @@ export default function Palette({ open, onClose }: Props) {
         original: (thread) => handOff(() => openOriginal(thread), 'Gmail is open on this thread'),
       },
     })
-    // Groups in this order: boxes, windows, tabs, mail, commands (with a query, best match first).
+    // D1: to dos, and Add to do as the fallback row; a change tells Today to reload.
+    const today = () => isoDate(new Date())
+    const fail = (message: string) => emit({ type: 'fail', message })
+    const tasks = tasksProvider({
+      fetchTasks: () => getTasks(),
+      today,
+      markDone: (id) => updateTask(id, { status: 'done' }),
+      changed: (status) => {
+        emit({ type: 'tasks' })
+        emit({ type: 'done', status })
+      },
+      fail,
+      goToday: () => emit({ type: 'page', page: 'today' }),
+    })
+    const addTask = addTaskProvider({
+      fetchBoxes: getNodes,
+      today,
+      create: createTask,
+      added: (status) => {
+        emit({ type: 'tasks' })
+        emit({ type: 'finish', status, toRoot: true })
+      },
+      fail,
+    })
+    // Groups in this order: boxes, windows, tabs, to dos, mail, commands (with a query, best match first),
+    // then Add to do.
     const commands = commandsProvider({
       post,
       open: openView,
@@ -132,7 +162,7 @@ export default function Palette({ open, onClose }: Props) {
       googleConnected: async () => (await getGoogleStatus()).connected,
       googleCalendar: () => handOff(openGoogleCalendar, 'Google Calendar is open'),
     })
-    const list: Provider[] = [nodes, windows, tabs, mail, commands]
+    const list: Provider[] = [nodes, windows, tabs, tasks, mail, commands, addTask]
     return { list, views }
   }, [])
 

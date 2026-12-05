@@ -72,3 +72,11 @@ test('search over 2,000 windows stays under 20 ms', () => {
   runs.sort((a, b) => a - b)
   expect(runs[10]).toBeLessThan(20)
 })
+
+test('a last provider stays last', () => {
+  const windows = fake('windows', ['Ubuntu · map notes'])
+  const add = { ...fake('add', ['umap']), last: true }
+  const tabs = fake('tabs', ['UMAP paper'])
+  expect(searchAll([windows, add, tabs], 'umap', null).map((g) => g.provider.id)).toEqual(['tabs', 'windows', 'add'])
+  expect(searchAll([add, windows], 'u', null).map((g) => g.provider.id)).toEqual(['windows', 'add'])
+})
