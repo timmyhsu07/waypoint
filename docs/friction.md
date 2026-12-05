@@ -32,3 +32,6 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-05 | After Done on a TO DO row the palette keeps the query, so typing straight on appends to it: a check added a stray to do ("ablationCall TA") | D1 |
 | 2026-12-05 | `sqlite3 -readonly` can't open the real database from the sandboxed shell ("unable to open database file"); Python's `file:...?mode=ro` URI can | O4 |
 | 2026-12-05 | `ruff format --check .` fails on nodes.py, which M6 doesn't touch, so checks ran on the touched files only | D1 |
+| 2026-12-05 | `claude -p --json-schema` spends 50-130 output tokens on the tool call around the answer, so the Test job's 50-token cap failed on the first live Test, and the failure read as an outage | K6 |
+| 2026-12-05 | A Python script outside backend/ can't import `waypoint` (the package isn't installed); it needs `PYTHONPATH=backend` | K6 |
+| 2026-12-05 | The demo's Ollama never runs, so a Test on it adds no tokens; the over-cap check needed a fake API key instead | K2 |
