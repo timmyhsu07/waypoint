@@ -12,10 +12,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from waypoint import __version__, nodes, tabs, windows
+from waypoint import __version__, google_auth, nodes, tabs, windows
 from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
 from waypoint.deps import Conn
+from waypoint.google_auth import GoogleAuth
 
 ALLOWED_ORIGINS = {
     "http://127.0.0.1:8787",
@@ -35,7 +36,7 @@ class SettingValue(BaseModel):
     value: Any
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, google: GoogleAuth | None = None) -> FastAPI:
     s = settings or load_settings()
 
     @asynccontextmanager
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Waypoint", version=__version__, lifespan=lifespan)
     app.state.settings = s
     app.state.tabs = tabs.TabHub()
+    app.state.google = google or google_auth.default_auth(s.data_dir)
 
     @app.middleware("http")
     async def refuse_foreign_writes(request: Request, call_next):
@@ -90,6 +92,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(windows.router)
     app.include_router(nodes.router)
     app.include_router(tabs.router)
+    app.include_router(google_auth.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
