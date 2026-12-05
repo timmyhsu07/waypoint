@@ -75,6 +75,15 @@ test('an overdue date survives an edit', () => {
   expect(task(formatTask(t, TODAY)).due).toBe('2026-12-01')
 })
 
+test('Feb 29 is found in the leap year ahead, so an edit keeps it', () => {
+  const june = '2027-06-01' // 2027 isn't a leap year; 2028-02-29 is 273 days ahead
+  const t = { title: 'Leap day', box: null, due: '2028-02-29', minutes: null, importance: 2 as const, link: null }
+  expect(formatTask(t, june)).toBe('Leap day 02.29')
+  const r = parseTask(formatTask(t, june), BOXES, june)
+  expect(r).toMatchObject({ ok: true, task: { title: 'Leap day', due: '2028-02-29' } })
+  expect(parseTask('x 2.30', BOXES, june)).toMatchObject({ ok: true, task: { title: 'x 2.30', due: null } })
+})
+
 test('format round-trips', () => {
   const cases = [
     { title: 'Jane Street OA', box: 'Internships', due: '2026-12-06', minutes: 60, importance: 3 as const, link: null },
