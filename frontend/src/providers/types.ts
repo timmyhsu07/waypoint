@@ -2,8 +2,8 @@
 
 export type Item = {
   key: string
-  kind: 'window' | 'node' | 'command' | 'tab' | 'mail'
-  /** The row's kind column: BOX, UNSORTED, WINDOW, TAB, MAIL, COMMAND, NEW. */
+  kind: 'window' | 'node' | 'command' | 'tab' | 'mail' | 'task'
+  /** The row's kind column: BOX, UNSORTED, WINDOW, TAB, TO DO, MAIL, COMMAND, NEW. */
   code: string
   title: string
   sub?: string
@@ -27,6 +27,8 @@ export type Scope = { node: number | 'unsorted' }
 export interface Provider {
   readonly id: string
   readonly label: string
+  /** A fallback (Add to do): its group comes after every other, however well it matches. */
+  readonly last?: boolean
   /** Reload data from its source. A failure keeps the data it had. */
   refresh(): Promise<void>
   /** Synchronous, over data already in memory; best match first. scope null is the root. */

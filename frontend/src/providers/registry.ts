@@ -8,7 +8,8 @@ export type RefreshStatus = 'ok' | 'error' | 'timeout'
 
 /**
  * One group per provider with results. With a query, the group whose first (best) row matches best comes first,
- * so a weak match in one provider can't bury a strong one in the next; ties keep provider order.
+ * so a weak match in one provider can't bury a strong one in the next; ties keep provider order. A `last`
+ * provider (a fallback such as Add to do) always comes after the rest.
  */
 export function searchAll(providers: Provider[], query: string, scope: Scope | null): Group[] {
   const groups: Group[] = []
@@ -16,9 +17,10 @@ export function searchAll(providers: Provider[], query: string, scope: Scope | n
     const items = provider.search(query, scope)
     if (items.length > 0) groups.push({ provider, items })
   }
-  if (query.trim() === '') return groups
+  const lastOf = (g: Group) => (g.provider.last ? 1 : 0)
+  if (query.trim() === '') return groups.sort((a, b) => lastOf(a) - lastOf(b))
   const best = new Map(groups.map((g) => [g, score(query, g.items[0].title)]))
-  return groups.sort((a, b) => (best.get(b) ?? 0) - (best.get(a) ?? 0))
+  return groups.sort((a, b) => lastOf(a) - lastOf(b) || (best.get(b) ?? 0) - (best.get(a) ?? 0))
 }
 
 function settle(provider: Provider, timeoutMs: number): Promise<RefreshStatus> {
