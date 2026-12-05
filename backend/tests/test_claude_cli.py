@@ -144,6 +144,15 @@ def test_cli_output_token_maximum_is_an_output_failure():
     assert e.value.output is True
 
 
+def test_a_failed_exit_without_is_error_keeps_the_reply_out():
+    # A non-zero exit whose JSON isn't marked is_error: its `result` may be the reply, so it never becomes the
+    # error text (which goes to the run log and the cooldown reason).
+    with pytest.raises(BackendError) as e:
+        run(FakeRunner({**OK, "result": "SECRET-REPLY"}, returncode=1))
+    assert e.value.message == "claude -p exited 1"
+    assert "SECRET-REPLY" not in str(e.value)
+
+
 def test_no_schema_returns_text():
     r = FakeRunner({**OK, "result": "pong", "structured_output": None})
     raw = ClaudeCli(runner=r).run(HAIKU, "s", "ping", None, 50)
