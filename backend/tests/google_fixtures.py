@@ -7,6 +7,8 @@ import json
 import time
 from pathlib import Path
 
+from google.auth.exceptions import TransportError
+
 from waypoint.google_api import GoogleError
 from waypoint.google_auth import ACCOUNT, SCOPES, GoogleAuth
 
@@ -166,6 +168,16 @@ def event(eid: str, start: str, end: str, summary: str = "Lab sync", **extra) ->
         "htmlLink": f"https://www.google.com/calendar/event?eid={eid}",
         **extra,
     }
+
+
+def offline_auth(tmp_path: Path) -> GoogleAuth:
+    """Signed in, but the access token has expired and there is no network to refresh it."""
+    expired = dict(TOKEN, expiry="2020-01-01T00:00:00Z")
+
+    def refresh(creds):
+        raise TransportError("HTTPSConnectionPool(host='oauth2.googleapis.com'): Max retries exceeded")
+
+    return make_auth(tmp_path, store=MemoryStore(stored(expired)), refresh=refresh)
 
 
 class FakeApi:

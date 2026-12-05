@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
-from google.auth.exceptions import RefreshError
+from google.auth.exceptions import RefreshError, TransportError
 
 from waypoint.calendar import sync_calendar
 from waypoint.db import connect
@@ -98,7 +98,7 @@ class Syncer:
         except NotConnected:
             set_state(conn, "last_error", NOT_CONNECTED)
             return
-        except RefreshError:
+        except (RefreshError, TransportError):  # TransportError: offline while the token needs a refresh
             set_state(conn, "last_error", "Sync failed: Google did not answer")
             return
         errors = []

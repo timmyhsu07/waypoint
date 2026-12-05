@@ -26,7 +26,7 @@ import keyring
 import keyring.errors
 import requests
 from fastapi import APIRouter, HTTPException, Request
-from google.auth.exceptions import RefreshError
+from google.auth.exceptions import RefreshError, TransportError
 from google.auth.transport.requests import AuthorizedSession
 from google.auth.transport.requests import Request as AuthRequest
 from google.oauth2.credentials import Credentials
@@ -316,7 +316,7 @@ def api_for(app) -> GoogleApi:
         creds = app.state.google.credentials()
     except NotConnected:
         raise HTTPException(503, NOT_CONNECTED) from None
-    except RefreshError:
+    except (RefreshError, TransportError):  # TransportError: offline while the token needs a refresh
         raise HTTPException(503, "Google did not answer") from None
     return app.state.api_factory(creds)
 
