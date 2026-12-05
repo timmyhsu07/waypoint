@@ -227,3 +227,57 @@ export async function getWeek(start?: string): Promise<Week> {
   const q = start ? `?start=${start}` : ''
   return (await ok(await fetch(`/api/calendar/week${q}`))).json()
 }
+
+/** D1 + D4: a to do. score and hot come from the backend's priority (D4); box is its box's name. */
+export type Task = {
+  id: number
+  title: string
+  node_id: number | null
+  box: string | null
+  due: string | null
+  minutes: number | null
+  importance: 1 | 2 | 3
+  status: 'open' | 'done'
+  link: string | null
+  created_ms: number
+  touched_ms: number
+  done_ms: number | null
+  score: number
+  hot: boolean
+}
+
+export type TaskIn = Partial<Pick<Task, 'title' | 'node_id' | 'due' | 'minutes' | 'importance' | 'link' | 'status'>>
+
+/** Open to dos ranked by priority; done ones newest first; all is open, then done. */
+export async function getTasks(status: 'open' | 'done' | 'all' = 'open'): Promise<Task[]> {
+  return (await (await ok(await fetch(`/api/tasks?status=${status}`))).json()).tasks
+}
+
+export async function createTask(t: TaskIn): Promise<Task> {
+  return (await send('POST', '/api/tasks', t)).json()
+}
+
+/** Changes only the fields given; null clears one. */
+export async function updateTask(id: number, t: TaskIn): Promise<Task> {
+  return (await send('PATCH', `/api/tasks/${id}`, t)).json()
+}
+
+export async function deleteTask(id: number): Promise<void> {
+  await send('DELETE', `/api/tasks/${id}`)
+}
+
+/** A1 + O4: the Today digest, built by code from SQLite. */
+export type Today = {
+  date: string
+  tasks: Task[]
+  done_today: Task[]
+  deadlines: Task[]
+  day: CalDay
+  next_event: CalEvent | null
+  unread: number
+  mail: { thread_id: string; subject: string; from_name: string; from_addr: string; date_ms: number }[]
+}
+
+export async function getToday(): Promise<Today> {
+  return (await ok(await fetch('/api/today'))).json()
+}
