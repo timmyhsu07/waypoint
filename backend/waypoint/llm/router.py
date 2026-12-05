@@ -65,9 +65,10 @@ class TokenCapReached(RouterError):
 class NoModelAvailable(RouterError):
     kind = "unavailable"
 
-    def __init__(self, message: str, until: datetime | None = None):
+    def __init__(self, message: str, until: datetime | None = None, last_kind: str | None = None):
         super().__init__(message)
         self.until = until
+        self.last_kind = last_kind  # the last attempt's failure kind, when one was tried
 
 
 @dataclass
@@ -192,6 +193,7 @@ class Router:
         reasons: list[str] = []
         untils: list[datetime] = []
         attempts = outputs = 0
+        last_kind = None
         for m in order:
             b = self.backends.get(m.provider)
             if b is None or not b.connected():
@@ -242,6 +244,7 @@ class Router:
                 )
 
             f = classify(m, err, self.now())
+            last_kind = f.kind
             if f.until is not None and f.key is not None:
                 cooldowns.put(conn, f.key, f.kind, f.until, f.message)
             spent = {}
@@ -275,7 +278,7 @@ class Router:
         message = "; ".join(reasons) or none_reason
         if attempts == 0:
             log(error=message, error_kind="unavailable")
-        raise NoModelAvailable(message, until=min(untils) if untils else None)
+        raise NoModelAvailable(message, until=min(untils) if untils else None, last_kind=last_kind)
 
     # -- status ------------------------------------------------------------------------------------------
 
