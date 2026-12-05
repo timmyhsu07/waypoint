@@ -21,3 +21,9 @@ export function moveSelection(selected: number, delta: 1 | -1, count: number): n
 export function isComposing(e: { isComposing?: boolean; keyCode?: number }): boolean {
   return Boolean(e.isComposing) || e.keyCode === 229
 }
+
+/** Keys typed in a text field (Today's to do field) belong to the field, not to the page's keys. */
+export function inField(e: KeyboardEvent): boolean {
+  const t = e.target as { tagName?: string; isContentEditable?: boolean } | null
+  return t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA' || t?.isContentEditable === true
+}

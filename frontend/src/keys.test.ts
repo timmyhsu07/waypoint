@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
+import { inField, initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 
 test('blank query starts on the second window row', () => {
   expect(initialSelection('', 6, 9)).toBe(7)
@@ -25,4 +25,13 @@ test('keys during IME composition are ignored', () => {
   expect(isComposing({ isComposing: true })).toBe(true)
   expect(isComposing({ keyCode: 229 })).toBe(true)
   expect(isComposing({ isComposing: false, keyCode: 13 })).toBe(false)
+})
+
+test('keys typed in a text field belong to the field', () => {
+  const key = (target: unknown) => ({ target }) as unknown as KeyboardEvent
+  expect(inField(key({ tagName: 'INPUT' }))).toBe(true)
+  expect(inField(key({ tagName: 'TEXTAREA' }))).toBe(true)
+  expect(inField(key({ tagName: 'DIV', isContentEditable: true }))).toBe(true)
+  expect(inField(key({ tagName: 'BUTTON' }))).toBe(false)
+  expect(inField(key(null))).toBe(false)
 })

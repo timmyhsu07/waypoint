@@ -1,21 +1,19 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getWeek, openGoogleCalendar, type CalEvent, type FreeBlock, type Week } from '../api'
-import { layout, type Placed } from '../calendar/layout'
-import { addDays, dayLabel, eventTime, freeMinutes, isoDate, mondayOf, span } from '../calendar/week'
+import { layout } from '../calendar/layout'
+import { addDays, dayLabel, freeLeft, freeMinutes, isoDate, mondayOf, span } from '../calendar/week'
 import { handOff } from '../handoff'
 import { isComposing } from '../keys'
 import { clock } from '../time'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
+import { DayBlocks, HourLines } from './DayColumn'
+import { EventInfo } from './EventInfo'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
-import './calendar.css'
 
 const FROM = 8
 const TO = 22
-const HOURS = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i)
-/** A calendar's own color, used only when it is a plain hex color. */
-const HEX = /^#[0-9a-f]{3,8}$/i
 
 type Props = {
   /** The Calendar is the page shown and the palette is closed, so its keys are live. */
@@ -26,57 +24,6 @@ type Props = {
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
-}
-
-function blockClass(p: Placed, picked: string | null): string {
-  if (p.kind === 'free') return 'b ok'
-  const e = p.event as CalEvent
-  let cls = 'b ev'
-  if (e.declined) cls += ' declined'
-  else if (e.transparent || e.status === 'tentative') cls += ' maybe'
-  if (p.edge) cls += ' edge'
-  if (picked === `${e.calendar_id}/${e.id}`) cls += ' on'
-  return cls
-}
-
-function blockStyle(p: Placed): CSSProperties {
-  const color = p.event && HEX.test(p.event.color) ? p.event.color : undefined
-  return {
-    top: `${p.top}%`,
-    height: `${p.height}%`,
-    left: `calc(${(p.lane / p.lanes) * 100}% + 3px)`,
-    width: `calc(${100 / p.lanes}% - 6px)`,
-    borderLeftColor: color,
-  }
-}
-
-function EventInfo({ e }: { e: CalEvent }) {
-  return (
-    <>
-      <div className="v cal-title">{e.summary || '(no title)'}</div>
-      <div className="srow">
-        <span className="k">When</span>
-        <span>
-          {dayLabel(isoDate(new Date(e.start)))} · {eventTime(e)}
-        </span>
-      </div>
-      {e.location ? (
-        <div className="srow">
-          <span className="k">Where</span>
-          <span>{e.location}</span>
-        </div>
-      ) : null}
-      <div className="srow">
-        <span className="k">Calendar</span>
-        <span>{e.calendar}</span>
-      </div>
-      {e.declined || e.transparent || e.status === 'tentative' ? (
-        <div className="k" style={{ marginTop: 4 }}>
-          {e.declined ? 'Declined' : e.transparent ? 'Shown as free' : 'Tentative'}
-        </div>
-      ) : null}
-    </>
-  )
 }
 
 /**
@@ -117,13 +64,10 @@ export default function Calendar({ active, lastSync }: Props) {
   const empty = shown !== undefined && shown.days.every((d) => d.events.length === 0)
 
   // Free time left today: today's blocks from now on.
-  const freeLeft: FreeBlock[] = useMemo(() => {
-    const blocks = current?.days.find((d) => d.date === today)?.free ?? []
-    const t = now.getTime()
-    return blocks
-      .filter((b) => new Date(b.end).getTime() > t)
-      .map((b) => (new Date(b.start).getTime() < t ? { start: now.toISOString(), end: b.end } : b))
-  }, [current, today, now])
+  const left: FreeBlock[] = useMemo(
+    () => freeLeft(current?.days.find((d) => d.date === today)?.free ?? [], now),
+    [current, today, now],
+  )
   const next = current?.next_event ?? shown?.next_event ?? null
 
   const googleCalendar = useCallback(() => {
@@ -195,26 +139,10 @@ export default function Calendar({ active, lastSync }: Props) {
           </div>
         ) : null}
         <div className="cal-grid">
-          {HOURS.map((h) => (
-            <div key={h} className="cal-hour" style={{ top: `${((h - FROM) / (TO - FROM)) * 100}%` }}>
-              <span className="k">{String(h).padStart(2, '0')}</span>
-              <span className="cal-line" />
-            </div>
-          ))}
+          <HourLines from={FROM} to={TO} />
           {days.map(({ day, items }) => (
             <div key={day.date} className={day.date === today ? 'cal-col today' : 'cal-col'}>
-              {items.map((p, i) => (
-                <button
-                  key={p.event ? `${p.event.calendar_id}/${p.event.id}` : `free${i}`}
-                  className={blockClass(p, pickedKey)}
-                  style={blockStyle(p)}
-                  onClick={p.event ? () => setPicked(p.event as CalEvent) : undefined}
-                  tabIndex={p.event ? 0 : -1}
-                >
-                  <i>{p.event ? eventTime(p.event) : 'Free'}</i>
-                  {p.event ? p.event.summary || '(no title)' : eventTime({ start: p.start, end: p.end, all_day: false })}
-                </button>
-              ))}
+              <DayBlocks items={items} pickedKey={pickedKey} onPick={setPicked} />
             </div>
           ))}
           {error ? <div className="k cal-empty">{error}</div> : null}
@@ -229,9 +157,9 @@ export default function Calendar({ active, lastSync }: Props) {
         <SectionHead ix="02" title="Free time" meta="left today" />
         <div className="sb">
           <div className="big" style={{ fontSize: 34, margin: '2px 0 8px' }}>
-            {current ? span(freeMinutes(freeLeft)) : '—'}
+            {current ? span(freeMinutes(left)) : '—'}
           </div>
-          {freeLeft.map((b) => (
+          {left.map((b) => (
             <div key={b.end} className="srow">
               <span>
                 {clock(new Date(b.start))}–{clock(new Date(b.end))}
@@ -239,7 +167,7 @@ export default function Calendar({ active, lastSync }: Props) {
               <span className="k">{span(freeMinutes([b]))}</span>
             </div>
           ))}
-          {current && freeLeft.length === 0 ? <div className="k">No free block of 30 min left today</div> : null}
+          {current && left.length === 0 ? <div className="k">No free block of 30 min left today</div> : null}
         </div>
         <SectionHead ix="03" title="Next event" />
         <div className="sb">{next ? <EventInfo e={next} /> : <div className="k">Nothing coming up</div>}</div>

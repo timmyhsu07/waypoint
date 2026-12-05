@@ -2,23 +2,37 @@ import { expect, test } from 'vitest'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, PAGES, pageEsc, syncLine } from './pages'
 import { clock, footerDate, mailTime } from './time'
 
-test('the nav lists the built pages, Inbox first', () => {
+test('the nav lists the built pages, Today first', () => {
   expect(PAGES).toEqual([
+    { id: 'today', label: 'Today' },
     { id: 'inbox', label: 'Inbox' },
     { id: 'calendar', label: 'Calendar' },
   ])
-  expect(DEFAULT_PAGE).toBe('inbox')
+  expect(DEFAULT_PAGE).toBe('today')
   expect(isPageId('calendar')).toBe(true)
+  expect(isPageId('today')).toBe(true)
   expect(isPageId('map')).toBe(false)
   expect(isPageId(undefined)).toBe(false)
 })
 
-test('the hotkey opens the palette over the last page', () => {
-  expect(onShow({ page: 'calendar', handoff: false })).toEqual({ page: 'calendar', palette: true })
+test('a new day lands on Today without the palette', () => {
+  const day = { handoff: false, today: '2026-12-05' }
+  expect(onShow({ ...day, page: 'inbox', lastDay: '2026-12-04' })).toEqual({ page: 'today', palette: false })
+  expect(onShow({ ...day, page: 'calendar', lastDay: null })).toEqual({ page: 'today', palette: false })
 })
 
-test('after a hand-off the page comes back without the palette', () => {
-  expect(onShow({ page: 'inbox', handoff: true })).toEqual({ page: 'inbox', palette: false })
+test('the same day keeps the palette over the last page', () => {
+  expect(onShow({ page: 'calendar', handoff: false, lastDay: '2026-12-05', today: '2026-12-05' })).toEqual({
+    page: 'calendar',
+    palette: true,
+  })
+})
+
+test('a hand-off still returns to its page', () => {
+  expect(onShow({ page: 'inbox', handoff: true, lastDay: '2026-12-05', today: '2026-12-05' })).toEqual({
+    page: 'inbox',
+    palette: false,
+  })
 })
 
 test('Esc at the empty root closes the palette', () => {
@@ -29,6 +43,11 @@ test('Esc at the empty root closes the palette', () => {
 
 test('Esc on a page hides', () => {
   expect(pageEsc(false, true, true)).toBe('hide')
+})
+
+test('Esc in a field leaves the field', () => {
+  expect(pageEsc(false, true, true, true)).toBe('blur')
+  expect(pageEsc(true, true, true, true)).toBe('close-palette') // the palette's own field is the palette's
 })
 
 test('⌘K on a page opens the palette', () => {

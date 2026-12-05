@@ -52,3 +52,23 @@ export function eventTime(e: { start: string; end: string; all_day: boolean }): 
   const endDay = isoDate(s) === isoDate(t) ? '' : `${DOW[t.getDay()]} `
   return `${clock(s)}–${endDay}${clock(t)}`
 }
+
+/** Free blocks from now on: a block now is in starts now (the free time left today). */
+export function freeLeft(blocks: FreeBlock[], now: Date): FreeBlock[] {
+  const t = now.getTime()
+  return blocks
+    .filter((b) => new Date(b.end).getTime() > t)
+    .map((b) => (new Date(b.start).getTime() < t ? { start: now.toISOString(), end: b.end } : b))
+}
+
+/** How long until an event: "in 26 min", "in 2 h 26 min", "now"; on another day, "TUE 12.08 · 09:00". */
+export function untilLabel(now: Date, startIso: string): string {
+  const start = new Date(startIso)
+  if (isoDate(start) !== isoDate(now)) return `${dayLabel(isoDate(start))} · ${pad(start.getHours())}:${pad(start.getMinutes())}`
+  const minutes = Math.max(0, Math.round((start.getTime() - now.getTime()) / 60_000))
+  if (minutes === 0) return 'now'
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `in ${m} min`
+  return m === 0 ? `in ${h} h` : `in ${h} h ${m} min`
+}

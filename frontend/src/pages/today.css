@@ -1,0 +1,95 @@
+/* A1: the Today page, after proposed-designs/canvas/T-Today.dc.html: to dos on the left, the day's schedule in
+   the middle (the Calendar's blocks, one column), mail, free time and the next event on the right. */
+
+.pg .task {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 30px;
+  padding: 2px 4px;
+}
+.pg .task .label {
+  text-align: left;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .task .label:hover {
+  color: var(--bright);
+}
+.pg .task.done .label {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+.pg .task-edit,
+.pg .todo-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--bright);
+  font: 400 12px/1.4 'IBM Plex Mono', monospace;
+}
+.pg .task-edit {
+  border-bottom: 1px solid var(--bright);
+}
+.pg .dl {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+}
+.pg .dl-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .todo-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 12px 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line-hi);
+  cursor: text;
+}
+.pg .todo-add:focus-within {
+  border-color: var(--bright);
+}
+.pg .todo-preview {
+  min-height: 14px;
+  padding: 4px 12px 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .todo-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pg .today-allday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.pg .today-allday .b.all {
+  width: auto;
+  max-width: 100%;
+}
+.pg .today-grid {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 10px 16px 12px 70px;
+}
+.pg .today-mail {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 5px 4px;
+  text-align: left;
+}
+.pg .today-mail .v {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
