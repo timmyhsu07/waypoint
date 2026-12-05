@@ -3,6 +3,7 @@ import { connectGoogle, getGoogleStatus, getSettings, putSetting, syncGoogle, ty
 import Frame from './Frame'
 import { isComposing } from './keys'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, pageEsc, syncLine, type PageId } from './pages'
+import Calendar from './pages/Calendar'
 import Inbox from './pages/Inbox'
 import Palette from './Palette'
 import { post } from './shell'
@@ -14,22 +15,6 @@ const STATUS_MS = 4000
 /** On show, sync Google if the last sync is older than this (seconds). */
 const SHOW_SYNC_AGE_S = 60
 const SYNC_POLL_MS = 1500
-
-/** A page not built yet in this branch; Task 6 replaces it. */
-function Placeholder({ ix, title }: { ix: string; title: string }) {
-  return (
-    <div className="pane" style={{ flex: 1 }}>
-      <div className="sh">
-        <span className="rl" style={{ flex: '0 0 auto' }}>
-          ──
-        </span>
-        <span className="ix">{ix}</span>
-        <span>{title}</span>
-        <span className="rl">{'─'.repeat(200)}</span>
-      </div>
-    </div>
-  )
-}
 
 /**
  * K7: the app frame. The page (Inbox, Calendar) fills it; the palette (the M2-M4 switcher) opens over the
@@ -181,7 +166,7 @@ export default function App() {
         <Inbox active={page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
       </div>
       <div className="pg" hidden={page !== 'calendar'}>
-        <Placeholder ix="01" title="Week" />
+        <Calendar active={page === 'calendar' && !paletteOpen} lastSync={google?.last_sync ?? null} />
       </div>
       <Palette open={paletteOpen} onClose={closePalette} />
     </Frame>

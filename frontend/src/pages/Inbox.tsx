@@ -7,6 +7,8 @@ import { post } from '../shell'
 import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
+import { RULE, VRULE } from './rules'
+import { SectionHead } from './SectionHead'
 import './inbox.css'
 
 type Filter = 'all' | 'unread'
@@ -15,8 +17,6 @@ const FILTERS: [Filter, string][] = [
   ['unread', 'Unread'],
 ]
 const LINK = /^(?:https?:|mailto:)/i
-const RULE = '─'.repeat(200)
-const VRULE = `╦\n${'║\n'.repeat(200)}`
 
 type Props = {
   /** The Inbox is the page shown and the palette is closed, so its keys are live. */
@@ -27,23 +27,6 @@ type Props = {
 
 /** The reader's last answer, for one thread. */
 type Reader = { id: string; thread: MailThreadFull } | { id: string; error: string }
-
-function SectionHead({ ix, title, meta }: { ix: string; title: string; meta?: string }) {
-  return (
-    <div className="sh">
-      <span className="rl" style={{ flex: '0 0 auto' }}>
-        ──
-      </span>
-      <span className="ix">{ix}</span>
-      <span>{title}</span>
-      <span className="rl">{RULE}</span>
-      {meta ? <span className="meta">{meta}</span> : null}
-      <span className="rl" style={{ flex: '0 0 auto' }}>
-        ─
-      </span>
-    </div>
-  )
-}
 
 function size(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
