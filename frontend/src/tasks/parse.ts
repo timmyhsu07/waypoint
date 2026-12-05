@@ -46,8 +46,9 @@ function day(tok: string, today: string): string | null {
   if (!md) return null
   const year = Number(today.slice(0, 4))
   for (const y of [year, year + 1, year - 1]) {
+    // 2.29 isn't a date in every year: try the others.
     const date = validDate(y, Number(md[1]), Number(md[2]))
-    if (date === null) return null
+    if (date === null) continue
     const left = daysBetween(today, date)
     if (left >= -BACK && left <= AHEAD) return date
   }
