@@ -1,0 +1,149 @@
+/* B1: the week grid, after proposed-designs/canvas/T-Calendar.dc.html. Events are solid blocks in the event
+   color (dashed when shown as free or tentative, struck through when declined); free time is hatched. */
+
+.cal-head {
+  display: grid;
+  grid-template-columns: 50px repeat(7, minmax(0, 1fr));
+  margin: 4px 12px 0;
+  flex: none;
+}
+.cal-day {
+  padding: 4px 6px;
+  font: 700 10px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.1em;
+}
+.cal-allday {
+  margin-top: 2px;
+}
+.cal-allday > .k {
+  align-self: center;
+}
+.cal-allday-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 3px;
+  min-width: 0;
+}
+.cal-grid {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 10px 12px 12px 62px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-left: 1px solid var(--line);
+}
+.cal-hour {
+  position: absolute;
+  left: -50px;
+  right: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.cal-hour .k {
+  width: 44px;
+  text-align: right;
+}
+.cal-line {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.cal-col {
+  position: relative;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.cal-col.today {
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+.cal-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pg .b {
+  position: absolute;
+  box-sizing: border-box;
+  /* A button centers its content; labels belong at the block's top. */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 14px;
+  font: 500 11px/1.2 'IBM Plex Mono', monospace;
+  padding: 3px 5px;
+  overflow: hidden;
+  border: 1px solid var(--event);
+  border-left-width: 3px;
+  background: color-mix(in srgb, var(--event) 16%, var(--bg));
+  color: var(--bright);
+  text-align: left;
+  z-index: 2;
+}
+.pg .b i {
+  display: block;
+  font: 700 8px/1.4 'IBM Plex Mono', monospace;
+  font-style: normal;
+  letter-spacing: 0.1em;
+  color: var(--event);
+  white-space: nowrap;
+}
+.pg .b:hover,
+.pg .b.on {
+  border-color: var(--bright);
+}
+.pg .b.on {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--event) 45%, transparent);
+}
+.pg .b.maybe {
+  border-style: dashed;
+  background: transparent;
+}
+.pg .b.declined {
+  border-style: dashed;
+  background: transparent;
+  color: var(--dim);
+  text-decoration: line-through;
+}
+.pg .b.edge {
+  opacity: 0.8;
+}
+.pg .b.ok {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ok) 16%, transparent) 0 3px,
+    transparent 3px 7px
+  );
+  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+  border-left-width: 1px;
+  color: var(--bright);
+  z-index: 1;
+  cursor: default;
+}
+.pg .b.ok i {
+  color: var(--ok);
+}
+.pg .b.all {
+  position: static;
+  width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pg .srow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+}
+.cal-title {
+  font-size: 13px;
+  margin-bottom: 6px;
+}

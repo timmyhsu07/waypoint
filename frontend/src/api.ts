@@ -199,3 +199,31 @@ export async function openOriginal(threadId: string): Promise<void> {
 export async function openGoogleCalendar(): Promise<void> {
   await send('POST', '/api/calendar/open')
 }
+
+/** One event of GET /api/calendar/week. start and end are ISO times with the offset (all-day: dates). */
+export type CalEvent = {
+  id: string
+  calendar_id: string
+  calendar: string
+  color: string
+  summary: string
+  location: string
+  start: string
+  end: string
+  all_day: boolean
+  status: string
+  transparent: boolean
+  declined: boolean
+}
+
+export type FreeBlock = { start: string; end: string }
+
+export type CalDay = { date: string; events: CalEvent[]; free: FreeBlock[] }
+
+export type Week = { start: string; days: CalDay[]; next_event: CalEvent | null }
+
+/** The week from start (a Monday, YYYY-MM-DD); without it, this week. */
+export async function getWeek(start?: string): Promise<Week> {
+  const q = start ? `?start=${start}` : ''
+  return (await ok(await fetch(`/api/calendar/week${q}`))).json()
+}
