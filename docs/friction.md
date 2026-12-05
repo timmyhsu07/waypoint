@@ -24,3 +24,8 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-04 | `open -na "Google Chrome" --args --new-window a b` makes the first URL the active tab, not the last | L3 |
 | 2026-12-04 | A tab that is its window's active tab matches twice: the Chrome window row (its title holds the tab title) ties with the tab row and comes first | P1 |
 | 2026-12-04 | `hs.window.get(id)` finds only windows on the current Space, so a script can't return to a window on another Space by id; keep the window and app objects instead | K7 |
+| 2026-12-05 | The OAuth library's local server answered a single connection: a spare browser connection or a slow consent page left "localhost refused to connect". Waypoint's own receiver serves until the redirect, for up to 10 minutes | K1 |
+| 2026-12-05 | Sanitized mail HTML put into the page starts loading its images at once, even before it is shown; re-sanitizing on each render re-fetched them, so the reader sanitizes once per thread | C5 |
+| 2026-12-05 | The headless browser kept serving the old build after `make build` until the URL got a cache-buster (`?v=<time>`) | K7 |
+| 2026-12-05 | A `<button>` centers its content vertically, so long calendar blocks showed their label mid-block | B1 |
+| 2026-12-05 | The demo data showed the real account address as "Me" (it came from the account constant); caught in a screenshot | O1 |
