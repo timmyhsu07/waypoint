@@ -179,3 +179,37 @@ def test_a_failed_sign_in_says_why(tmp_path):
     assert status["error"] == "Google sign-in failed: access_denied"
     assert status["connected"] is True  # the old token still works
     assert store.data == stored()
+
+
+def test_the_loopback_waits_past_stray_connections():
+    import socket
+    import urllib.error
+    import urllib.request
+
+    from waypoint.google_auth import LoopbackReceiver
+
+    rx = LoopbackReceiver()
+    got = []
+    t = threading.Thread(target=lambda: got.append(rx.wait(3)))
+    t.start()
+    try:
+        socket.create_connection(("127.0.0.1", rx.port)).close()  # Chrome's speculative connection
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(f"http://127.0.0.1:{rx.port}/favicon.ico", timeout=2)
+        page = urllib.request.urlopen(f"http://127.0.0.1:{rx.port}/?state=s&code=abc", timeout=2).read()
+        t.join(3)
+    finally:
+        rx.close()
+    assert b"signed in" in page
+    assert got == [f"http://127.0.0.1:{rx.port}/?state=s&code=abc"]
+
+
+def test_the_loopback_gives_up_after_its_timeout():
+    from waypoint.google_auth import LoopbackReceiver
+
+    rx = LoopbackReceiver()
+    try:
+        with pytest.raises(TimeoutError):
+            rx.wait(0.3)
+    finally:
+        rx.close()
