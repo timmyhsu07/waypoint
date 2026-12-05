@@ -34,3 +34,15 @@ def test_order_is_checked(conn, job, specs, message):
         set_order(conn, job, specs)
     assert str(e.value) == message
     assert conn.execute("SELECT COUNT(*) FROM settings").fetchone()[0] == 0
+
+
+def test_set_daily_cap(conn):
+    from waypoint.llm.jobs import daily_cap, set_daily_cap
+
+    assert set_daily_cap(conn, 60_000) == 60_000
+    assert daily_cap(conn, 300_000) == 60_000
+    for bad in [5_000, 1_010_000, 55_000, True, "60000", 60_000.0]:
+        with pytest.raises(ValueError) as e:
+            set_daily_cap(conn, bad)
+        assert str(e.value) == "Pick 10,000 to 1,000,000 tokens, in steps of 10,000"
+    assert daily_cap(conn, 300_000) == 60_000

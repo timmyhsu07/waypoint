@@ -108,3 +108,20 @@ def daily_cap(conn: sqlite3.Connection, default: int) -> int:
     v = _setting(conn, CAP_KEY)
     ok = isinstance(v, int) and not isinstance(v, bool) and CAP_MIN <= v <= CAP_MAX
     return v if ok else default
+
+
+CAP_ERROR = f"Pick {CAP_MIN:,} to {CAP_MAX:,} tokens, in steps of {CAP_STEP:,}"
+
+
+def set_daily_cap(conn: sqlite3.Connection, tokens) -> int:
+    """K2: the daily token cap, over WAYPOINT_DAILY_TOKEN_CAP. It counts from the next call."""
+    ok = isinstance(tokens, int) and not isinstance(tokens, bool) and CAP_MIN <= tokens <= CAP_MAX
+    if not ok or tokens % CAP_STEP:
+        raise ValueError(CAP_ERROR)
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (CAP_KEY, json.dumps(tokens)),
+    )
+    conn.commit()
+    return tokens

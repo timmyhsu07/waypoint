@@ -11,7 +11,7 @@ from fastapi import APIRouter, Body, HTTPException, Request
 
 from waypoint.deps import Conn, Llm
 from waypoint.llm import cooldowns
-from waypoint.llm.jobs import JOBS, reset_order, set_order
+from waypoint.llm.jobs import JOBS, reset_order, set_daily_cap, set_order
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, KeychainError, valid_api_key
 from waypoint.llm.models import PROVIDERS
 from waypoint.llm.router import NoModelAvailable, RouterError
@@ -82,3 +82,13 @@ def default_order(job: str, conn: Conn, llm: Llm) -> dict:
         raise HTTPException(404, "No such job")
     reset_order(conn, job)
     return llm.job_status(job)
+
+
+@router.put("/cap")
+def save_cap(conn: Conn, llm: Llm, body: Annotated[Any, Body()] = None) -> dict:
+    """K2: the daily token cap, 10,000 to 1,000,000 in steps of 10,000 (the page's − and + buttons)."""
+    try:
+        set_daily_cap(conn, body.get("daily_token_cap") if isinstance(body, dict) else None)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    return llm.cap_status()

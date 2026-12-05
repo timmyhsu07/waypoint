@@ -172,3 +172,25 @@ def test_picker_routes(app_client):
         app_client.put("/api/models/jobs/triage", json={"order": ["claude:sonnet"]}, headers=evil).status_code
         == 403
     )
+
+
+def test_cap_route(app_client):
+    r = app_client.put("/api/models/cap", json={"daily_token_cap": 60_000}, headers=ORIGIN)
+    assert r.status_code == 200
+    assert r.json() == {
+        "tokens_today": 0,
+        "daily_token_cap": 60_000,
+        "api_usd_today": 0.0,
+        "api_daily_usd_cap": 0.25,
+    }
+    assert app_client.get("/api/models").json()["cap"]["daily_token_cap"] == 60_000
+    r = app_client.put("/api/models/cap", json={"daily_token_cap": 5_000}, headers=ORIGIN)
+    assert (r.status_code, r.json()) == (
+        422,
+        {"detail": "Pick 10,000 to 1,000,000 tokens, in steps of 10,000"},
+    )
+    assert app_client.put("/api/models/cap", json=[1], headers=ORIGIN).status_code == 422
+    evil = {"Origin": "https://evil.example"}
+    assert (
+        app_client.put("/api/models/cap", json={"daily_token_cap": 70_000}, headers=evil).status_code == 403
+    )

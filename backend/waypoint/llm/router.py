@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -320,6 +320,22 @@ class Router:
             "tokens_today": tokens,
         }
 
+    def cap_status(self) -> dict:
+        """Tokens today against the daily cap, and API dollars today against theirs."""
+        conn = self.connect()
+        try:
+            return self._cap(conn, self.now().date())
+        finally:
+            conn.close()
+
+    def _cap(self, conn: sqlite3.Connection, today: date) -> dict:
+        return {
+            "tokens_today": tokens_on(conn, today),
+            "daily_token_cap": daily_cap(conn, self.daily_token_cap),
+            "api_usd_today": api_spend_on(conn, today),
+            "api_daily_usd_cap": self.api_daily_usd_cap,
+        }
+
     def _status(self, conn: sqlite3.Connection, now: datetime) -> dict:
         today = now.date()
         start, end = _day_bounds(today)
@@ -384,11 +400,6 @@ class Router:
             "jobs": jobs,
             "choices": choices,
             "runs": runs,
-            "cap": {
-                "tokens_today": tokens_on(conn, today),
-                "daily_token_cap": daily_cap(conn, self.daily_token_cap),
-                "api_usd_today": api_spend_on(conn, today),
-                "api_daily_usd_cap": self.api_daily_usd_cap,
-            },
+            "cap": self._cap(conn, today),
             "cooldowns": [cooldown_json(c) for c in active],
         }

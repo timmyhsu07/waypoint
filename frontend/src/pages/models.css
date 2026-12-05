@@ -75,8 +75,16 @@
 .pg .models-run b.warn {
   color: var(--hot);
 }
-.pg .models-bar {
+.pg .models-cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 8px 0 10px;
+}
+.pg .models-cap .models-bar {
+  flex: 1;
+}
+.pg .models-bar {
   white-space: pre;
   letter-spacing: -0.04em;
   color: var(--fg);
