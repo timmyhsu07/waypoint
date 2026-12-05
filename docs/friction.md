@@ -19,3 +19,8 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-04 | Storing a full-screen window: the end of the exit animation un-minimized a window minimized during it; Store now waits 1.5 s after leaving full screen | N5 |
 | 2026-12-04 | Hiding the HUD (which reactivates the previous app) and showing it again at once: the late activation hides the HUD again | K7 |
 | 2026-12-04 | Accessibility can't find a window on another Space by its id, so a script can't refocus it there; activating its app works | N3 |
+| 2026-12-04 | Starlette's test client names WebSockets ws://testserver, which TrustedHostMiddleware refuses; tests open ws://127.0.0.1:8787/... | L2 |
+| 2026-12-04 | A relay test that waits on a socket hung the whole pytest run instead of failing; pytest-timeout (10 s) now fails it | L3 |
+| 2026-12-04 | `open -na "Google Chrome" --args --new-window a b` makes the first URL the active tab, not the last | L3 |
+| 2026-12-04 | A tab that is its window's active tab matches twice: the Chrome window row (its title holds the tab title) ties with the tab row and comes first | P1 |
+| 2026-12-04 | `hs.window.get(id)` finds only windows on the current Space, so a script can't return to a window on another Space by id; keep the window and app objects instead | K7 |
