@@ -1,0 +1,86 @@
+/* K8: the Models page, after proposed-designs/canvas/T-Models.dc.html: accounts, each job's models and the run
+   log on the left; the daily cap and cooldowns on the right. */
+
+.pg .tr.th {
+  font: 500 9px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding-bottom: 2px;
+}
+.pg .models-acct {
+  grid-template-columns: 130px 90px minmax(0, 1fr) 190px 64px;
+  align-items: center;
+}
+.pg .models-acct .chip {
+  justify-self: end;
+}
+.pg .chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pg .ready {
+  color: var(--ok);
+}
+.pg .warn {
+  color: var(--hot);
+}
+.pg .models-result {
+  padding: 0 4px 4px 142px;
+}
+.pg .models-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 6px 142px;
+}
+.pg .models-key input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--line-hi);
+  outline: none;
+  background: none;
+  color: var(--bright);
+  font: 400 12px/1.4 'IBM Plex Mono', monospace;
+}
+.pg .models-key input:focus {
+  border-color: var(--bright);
+}
+.pg .models-job {
+  grid-template-columns: 150px minmax(0, 1fr) 60px;
+  align-items: center;
+}
+.pg .models-order {
+  font: 500 10px/1.5 'IBM Plex Mono', monospace;
+  letter-spacing: 0.04em;
+  color: var(--bright);
+}
+.pg .models-order .blocked {
+  color: var(--dim);
+}
+.pg .models-log {
+  font: 400 10px/1.7 'IBM Plex Mono', monospace;
+  color: var(--dim);
+}
+.pg .models-run {
+  display: grid;
+  grid-template-columns: 44px 90px 150px 50px minmax(0, 1fr);
+  gap: 8px;
+}
+.pg .models-run b {
+  color: var(--fg);
+  font-weight: 500;
+}
+.pg .models-run b.warn {
+  color: var(--hot);
+}
+.pg .models-bar {
+  margin: 8px 0 10px;
+  white-space: pre;
+  letter-spacing: -0.04em;
+  color: var(--fg);
+}
+.pg .models-cool {
+  padding: 3px 0 5px;
+}

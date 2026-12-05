@@ -21,6 +21,11 @@ from waypoint.config import REPO_ROOT, Settings, ensure_dirs
 from waypoint.db import connect, migrate
 from waypoint.google_api import get_state, set_state
 from waypoint.google_auth import CLIENT_FILE, GoogleAuth
+from waypoint.llm import cooldowns
+from waypoint.llm.backends.base import Raw
+from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, MemoryKeychain
+from waypoint.llm.models import Model, estimate_cost
+from waypoint.runlog import log_run
 
 PORT = 8797
 # Not the real account: demo screenshots get shared.
@@ -258,6 +263,76 @@ class _NoSync:
         return False
 
 
+class DemoBackend:
+    """A model account for the demo: answers at once and never runs `claude` or reaches the network."""
+
+    def __init__(self, provider: str, connected) -> None:
+        self.provider = provider
+        self._connected = connected
+
+    def connected(self) -> bool:
+        return self._connected()
+
+    def models(self) -> list[str]:
+        return []
+
+    def run(self, model: Model, system: str, prompt: str, schema: dict | None, max_output_tokens: int) -> Raw:
+        return Raw(
+            text='{"ok": true}',
+            data={"ok": True},
+            model=model.id,
+            tokens_in=1480,
+            tokens_out=12,
+            cache_read=0,
+            cache_write=0,
+            est_cost_usd=estimate_cost(model, 1480, 12, 0, 0),
+            duration_ms=900,
+        )
+
+
+# (minutes ago, call, job, feature, spec, tokens in, tokens out, error kind): two calls fell back to the API.
+RUNS = [
+    (95, "d1", "triage", "C1", "claude:haiku", 1520, 40, None),
+    (80, "d2", "parse_event", "B5", "claude:haiku", 900, 60, None),
+    (60, "d3", "draft_reply", "C2", "claude:sonnet", 2100, 380, None),
+    (25, "d4", "triage", "C1", "claude:haiku", 0, 0, "limit"),
+    (25, "d4", "triage", "C1", "anthropic:claude-haiku-5-5", 1480, 35, None),
+    (5, "d5", "test", "K8", "anthropic:claude-haiku-5-5", 1460, 8, None),
+]
+LIMIT_TEXT = "You've hit your session limit · resets {}"
+
+
+def seed_runs(conn, now: datetime) -> None:
+    """Replaces the run log and cooldowns with six synthetic model calls and a Claude Pro limit."""
+    from waypoint.llm.models import parse_spec
+
+    conn.execute("DELETE FROM runs")
+    conn.execute("DELETE FROM cooldowns")
+    conn.commit()
+    until = now + timedelta(hours=2)
+    reason = LIMIT_TEXT.format(until.strftime("%-I:%M%p").lower())
+    for ago, call, job, feature, spec, t_in, t_out, kind in RUNS:
+        m = parse_spec(spec)
+        log_run(
+            conn,
+            job=job,
+            feature_id=feature,
+            backend=m.provider,
+            model=spec,
+            tokens_in=t_in,
+            tokens_out=t_out,
+            est_cost_usd=estimate_cost(m, t_in, t_out, 0, 0) if m.provider == "anthropic" else 0.0,
+            duration_ms=1400,
+            result=None if kind else "ok",
+            error=reason if kind else None,
+            error_kind=kind,
+            cooldown_until_ms=int(until.timestamp() * 1000) if kind else None,
+            call_id=call,
+            now=now - timedelta(minutes=ago),
+        )
+    cooldowns.put(conn, "claude", "limit", until, reason)
+
+
 def _no_flow(cfg: dict, scopes: list[str]) -> dict:
     raise RuntimeError("the demo server never signs in")
 
@@ -444,10 +519,18 @@ def demo_app(data_dir: Path) -> FastAPI:
     try:
         migrate(conn)
         seed(conn, date.today())
+        seed_runs(conn, datetime.now().astimezone())
     finally:
         conn.close()
     auth = _fake_auth(data_dir)
-    app = create_app(settings, google=auth)
+    # No real Keychain and no real model: a saved key lives in a dict, and every account answers at once.
+    keychain = MemoryKeychain()
+    backends = {
+        "claude": DemoBackend("claude", lambda: True),
+        "anthropic": DemoBackend("anthropic", lambda: keychain.read(ANTHROPIC_ACCOUNT) is not None),
+        "ollama": DemoBackend("ollama", lambda: False),
+    }
+    app = create_app(settings, google=auth, llm_backends=backends, keychain=keychain)
     app.state.syncer = _NoSync(auth)
     return app
 

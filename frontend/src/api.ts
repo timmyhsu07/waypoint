@@ -281,3 +281,72 @@ export type Today = {
 export async function getToday(): Promise<Today> {
   return (await ok(await fetch('/api/today'))).json()
 }
+
+// K8: the model accounts, jobs, run log, cap and cooldowns (GET /api/models).
+
+export type ProviderId = 'claude' | 'anthropic' | 'ollama'
+
+export type Cooldown = { key: string; kind: string; until: string; reason: string; text: string }
+
+export type ProviderStatus = {
+  id: ProviderId
+  name: string
+  kind: string
+  connected: boolean
+  cooldown: Cooldown | null
+  today: { calls: number; tokens: number; est_cost_usd: number }
+}
+
+export type JobModel = { spec: string; provider: string; model: string; blocked: string | null }
+
+export type JobStatus = {
+  job: string
+  feature_id: string
+  order: JobModel[]
+  /** No saved order: the built-in one. */
+  default: boolean
+  editable: boolean
+  tokens_today: number
+}
+
+export type RunRow = {
+  ts: string
+  job: string
+  provider: string
+  model: string
+  tokens: number
+  error_kind: string | null
+  fell_back: boolean
+}
+
+export type Cap = { tokens_today: number; daily_token_cap: number; api_usd_today: number; api_daily_usd_cap: number }
+
+export type ModelsStatus = {
+  providers: ProviderStatus[]
+  jobs: JobStatus[]
+  /** The specs the job picker offers. */
+  choices: string[]
+  runs: RunRow[]
+  cap: Cap
+  cooldowns: Cooldown[]
+}
+
+export type TestResult = { ok: true; model: string; ms: number; tokens: number } | { ok: false; kind: string; message: string }
+
+export async function getModels(): Promise<ModelsStatus> {
+  return (await ok(await fetch('/api/models'))).json()
+}
+
+/** One tiny call on the account (a few seconds on Claude Pro). */
+export async function testModel(provider: ProviderId): Promise<TestResult> {
+  return (await send('POST', `/api/models/${provider}/test`)).json()
+}
+
+/** Saves the key in the macOS Keychain; it is never sent back. */
+export async function saveApiKey(key: string): Promise<void> {
+  await send('PUT', '/api/models/anthropic/key', { key })
+}
+
+export async function removeApiKey(): Promise<void> {
+  await send('DELETE', '/api/models/anthropic/key')
+}
