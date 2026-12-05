@@ -1,0 +1,181 @@
+import threading
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from google.auth.exceptions import RefreshError
+from google_fixtures import SECRETS, TOKEN, MemoryStore, make_auth, settle, stored
+
+from waypoint.app import create_app
+from waypoint.google_auth import ACCOUNT, SCOPES, NotConnected
+
+
+def api(settings, auth):
+    return TestClient(create_app(settings, google=auth), base_url="http://127.0.0.1:8787")
+
+
+def test_scopes_are_read_only():
+    assert SCOPES == [
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/calendar.readonly",
+    ]
+
+
+def test_status_without_client_json(settings, tmp_path):
+    with api(settings, make_auth(tmp_path, client=False)) as c:
+        assert c.get("/api/google/status").json() == {
+            "client": False,
+            "connected": False,
+            "connecting": False,
+            "email": None,
+            "error": None,
+        }
+
+
+def test_connect_saves_the_token_and_reports_the_email(settings, tmp_path):
+    store = MemoryStore()
+    auth = make_auth(tmp_path, store=store)
+    with api(settings, auth) as c:
+        r = c.post("/api/google/connect")
+        assert r.status_code == 202
+        assert r.json() == {"started": True}
+        settle(auth)
+        body = c.get("/api/google/status").json()
+    assert body["connected"] is True
+    assert body["email"] == ACCOUNT
+    assert body["error"] is None
+    assert store.data == stored()
+
+
+def test_connect_needs_the_client_json(settings, tmp_path):
+    with api(settings, make_auth(tmp_path, client=False)) as c:
+        r = c.post("/api/google/connect")
+    assert r.status_code == 409
+    assert r.json() == {"detail": f"Put the Google client JSON at {tmp_path / 'google-client.json'}"}
+
+
+def test_token_never_appears_in_responses(settings, tmp_path):
+    auth = make_auth(tmp_path)
+    with api(settings, auth) as c:
+        texts = [c.post("/api/google/connect").text]
+        settle(auth)
+        texts.append(c.get("/api/google/status").text)
+        texts.append(c.post("/api/google/disconnect").text)
+    for text in texts:
+        for secret in SECRETS:
+            assert secret not in text
+
+
+def test_invalid_grant_disconnects(tmp_path):
+    expired = dict(TOKEN, expiry=(datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    store = MemoryStore(stored(expired))
+    calls = []
+
+    def refresh(creds):
+        calls.append(1)
+        raise RefreshError("invalid_grant: Token has been expired or revoked.", {"error": "invalid_grant"})
+
+    auth = make_auth(tmp_path, store=store, refresh=refresh)
+    with pytest.raises(NotConnected):
+        auth.credentials()
+    assert store.data is None
+    status = auth.status()
+    assert status["connected"] is False
+    assert status["error"] == "Google not connected"
+    with pytest.raises(NotConnected):
+        auth.credentials()
+    assert len(calls) == 1  # no retry loop once the grant is gone
+
+
+def test_a_transient_refresh_failure_keeps_the_token(tmp_path):
+    expired = dict(TOKEN, expiry=(datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    store = MemoryStore(stored(expired))
+
+    def refresh(creds):
+        raise RefreshError("Connection reset by peer")
+
+    auth = make_auth(tmp_path, store=store, refresh=refresh)
+    with pytest.raises(RefreshError):
+        auth.credentials()
+    assert store.data is not None
+    assert auth.status()["connected"] is True
+
+
+def test_access_tokens_refresh_in_memory_only(tmp_path):
+    expired = dict(TOKEN, expiry=(datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    store = MemoryStore(stored(expired))
+
+    def refresh(creds):
+        creds.token = "ya29.fresh"
+        creds.expiry = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=1)
+
+    auth = make_auth(tmp_path, store=store, refresh=refresh)
+    assert auth.credentials().token == "ya29.fresh"
+    assert store.saves == 0
+
+
+def test_one_flow_at_a_time(tmp_path):
+    release = threading.Event()
+    runs = []
+
+    def flow(cfg, scopes):
+        runs.append(1)
+        release.wait(3)
+        return dict(TOKEN)
+
+    auth = make_auth(tmp_path, flow=flow)
+    assert auth.connect() is True
+    assert auth.connect() is False
+    assert auth.status()["connecting"] is True
+    release.set()
+    assert settle(auth)["connected"] is True
+    assert len(runs) == 1
+
+
+def test_connect_refuses_another_account(tmp_path):
+    revoked = []
+    store = MemoryStore()
+    auth = make_auth(tmp_path, store=store, email="someone@example.edu", revoked=revoked)
+    auth.connect()
+    status = settle(auth)
+    assert status["connected"] is False
+    assert status["error"] == "Google sign-in failed: signed in as another account"
+    assert store.data is None
+    assert revoked == [TOKEN["refresh_token"]]
+
+
+def test_reconnect_revokes_the_replaced_token(tmp_path):
+    revoked = []
+    store = MemoryStore(stored(dict(TOKEN, refresh_token="1//old-refresh-token")))
+    auth = make_auth(tmp_path, store=store, revoked=revoked)
+    auth.connect()
+    settle(auth)
+    assert store.data == stored()
+    assert revoked == ["1//old-refresh-token"]
+
+
+def test_disconnect_clears_and_revokes(settings, tmp_path):
+    revoked = []
+    store = MemoryStore(stored())
+    auth = make_auth(tmp_path, store=store, revoked=revoked)
+    with api(settings, auth) as c:
+        assert c.post("/api/google/disconnect").json() == {"ok": True}
+        assert c.get("/api/google/status").json()["connected"] is False
+    assert store.data is None
+    assert revoked == [TOKEN["refresh_token"]]
+    with pytest.raises(NotConnected):
+        auth.credentials()
+
+
+def test_a_failed_sign_in_says_why(tmp_path):
+    store = MemoryStore(stored())
+
+    def flow(cfg, scopes):
+        raise RuntimeError("access_denied")
+
+    auth = make_auth(tmp_path, store=store, flow=flow)
+    auth.connect()
+    status = settle(auth)
+    assert status["error"] == "Google sign-in failed: access_denied"
+    assert status["connected"] is True  # the old token still works
+    assert store.data == stored()
