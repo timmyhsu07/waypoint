@@ -196,3 +196,23 @@ def test_next_event_skips_declined_and_all_day(conn):
     body = week(conn, DAY, now=at(12), tz=NY)
     assert body["next_event"]["id"] == "next"
     assert body["next_event"]["start"] == at(15).isoformat()
+
+
+def test_calendar_open_relays_a_show_command(client, settings):
+    from tab_fixtures import post_in_thread, sock
+
+    with sock(client, settings) as ws:
+        t, out = post_in_thread(client, "/api/calendar/open")
+        msg = ws.receive_json()
+        assert {k: v for k, v in msg.items() if k != "id"} == {
+            "type": "show",
+            "match": "https://calendar.google.com/*",
+            "title_hint": None,
+            "hash": None,
+            "url": "https://calendar.google.com/calendar/r?authuser=timmyhsu07%40gmail.com",
+        }
+        ws.send_json({"type": "result", "id": msg["id"], "ok": True, "created": False})
+        t.join(2)
+    assert (out["r"].status_code, out["r"].json()) == (200, {"ok": True, "created": False})
+    r = client.post("/api/calendar/open")
+    assert (r.status_code, r.json()["detail"]) == (503, "Chrome extension not connected")

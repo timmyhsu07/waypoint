@@ -6,7 +6,7 @@ import type { ThemeId } from '../themes'
 import { commandsProvider } from './commands'
 
 function make(connected = true) {
-  const google = { connected, syncs: 0, connects: 0 }
+  const google = { connected, syncs: 0, connects: 0, calendars: 0 }
   const sent: ShellMessage[] = []
   const opened: View[] = []
   const themes: ThemeId[] = []
@@ -19,6 +19,7 @@ function make(connected = true) {
     sync: () => google.syncs++,
     connectGoogle: () => google.connects++,
     googleConnected: async () => google.connected,
+    googleCalendar: async () => void google.calendars++,
   })
   return { p, sent, opened, themes, pages, google }
 }
@@ -85,4 +86,17 @@ test('Connect Google shows only while Google is not connected', async () => {
   expect([run.id, run.label, run.key]).toEqual(['connect', 'Run', '↵'])
   await run.run()
   expect(google.connects).toBe(1)
+})
+
+test('Google Calendar shows the Calendar tab, when typed', async () => {
+  const { p, google } = make()
+  expect(p.search('', null).map((i) => i.title)).not.toContain('Google Calendar')
+  const [cal] = p.search('google calendar', null)
+  expect([cal.code, cal.title]).toEqual(['COMMAND', 'Google Calendar'])
+  const [run] = p.actions(cal)
+  expect([run.id, run.label, run.key]).toEqual(['run', 'Open', '↵'])
+  await run.run()
+  expect(google.calendars).toBe(1)
+  // Calendar (the page) is still there.
+  expect(p.search('calendar', null).map((i) => i.title)).toContain('Calendar')
 })

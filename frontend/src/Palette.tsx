@@ -13,6 +13,7 @@ import {
   getNodes,
   getTabs,
   getWindows,
+  openGoogleCalendar,
   openOriginal,
   patchWindow,
   renameNode,
@@ -129,6 +130,7 @@ export default function Palette({ open, onClose }: Props) {
       sync: () => emit({ type: 'sync' }),
       connectGoogle: () => emit({ type: 'connect' }),
       googleConnected: async () => (await getGoogleStatus()).connected,
+      googleCalendar: () => handOff(openGoogleCalendar, 'Google Calendar is open'),
     })
     const list: Provider[] = [nodes, windows, tabs, mail, commands]
     return { list, views }
