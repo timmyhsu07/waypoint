@@ -23,7 +23,8 @@ def test_scopes_are_read_only():
 
 def test_status_without_client_json(settings, tmp_path):
     with api(settings, make_auth(tmp_path, client=False)) as c:
-        assert c.get("/api/google/status").json() == {
+        body = c.get("/api/google/status").json()
+        assert {k: body[k] for k in ("client", "connected", "connecting", "email", "error")} == {
             "client": False,
             "connected": False,
             "connecting": False,

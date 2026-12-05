@@ -67,6 +67,35 @@ MIGRATIONS: list[str] = [
     CREATE INDEX windows_focus ON windows(focused_ms);
     CREATE INDEX windows_node ON windows(node_id);
     """,
+    # 4: Gmail inbox and calendars (O1, B1), synced from Google. mail_threads holds the inbox threads only;
+    # message bodies are fetched when a thread is first opened (C5). Times are ms since the epoch.
+    """
+    CREATE TABLE mail_threads (
+      thread_id TEXT PRIMARY KEY, subject TEXT NOT NULL DEFAULT '',
+      from_name TEXT NOT NULL DEFAULT '', from_addr TEXT NOT NULL DEFAULT '',
+      date_ms INTEGER NOT NULL DEFAULT 0, snippet TEXT NOT NULL DEFAULT '',
+      unread INTEGER NOT NULL DEFAULT 0, count INTEGER NOT NULL DEFAULT 0,
+      message_id TEXT, history_id TEXT);
+    CREATE INDEX mail_threads_date ON mail_threads(date_ms);
+    CREATE TABLE mail_messages (
+      id TEXT PRIMARY KEY, thread_id TEXT NOT NULL,
+      from_name TEXT NOT NULL DEFAULT '', from_addr TEXT NOT NULL DEFAULT '',
+      to_addrs TEXT NOT NULL DEFAULT '[]', date_ms INTEGER NOT NULL DEFAULT 0,
+      labels TEXT NOT NULL DEFAULT '[]', message_id TEXT, text TEXT, html TEXT,
+      attachments TEXT NOT NULL DEFAULT '[]', fetched INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX mail_messages_thread ON mail_messages(thread_id, date_ms);
+    CREATE TABLE calendars (
+      id TEXT PRIMARY KEY, summary TEXT NOT NULL DEFAULT '', color TEXT,
+      is_primary INTEGER NOT NULL DEFAULT 0, selected INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE events (
+      calendar_id TEXT NOT NULL, id TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '', start TEXT NOT NULL, end TEXT NOT NULL,
+      start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, all_day INTEGER NOT NULL DEFAULT 0, status TEXT,
+      transparent INTEGER NOT NULL DEFAULT 0, declined INTEGER NOT NULL DEFAULT 0, html_link TEXT,
+      PRIMARY KEY (calendar_id, id));
+    CREATE INDEX events_start ON events(start_ms);
+    CREATE TABLE google_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    """,
 ]
 
 
