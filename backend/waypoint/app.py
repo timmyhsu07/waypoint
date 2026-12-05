@@ -18,6 +18,12 @@ from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
 from waypoint.deps import Conn
 from waypoint.google_auth import GoogleAuth
+from waypoint.llm.backends.anthropic_api import AnthropicApi
+from waypoint.llm.backends.base import Backend
+from waypoint.llm.backends.claude_cli import ClaudeCli
+from waypoint.llm.backends.ollama import Ollama
+from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, Keychain, MemoryKeychain
+from waypoint.llm.router import Router
 
 ALLOWED_ORIGINS = {
     "http://127.0.0.1:8787",
@@ -43,7 +49,12 @@ class SettingValue(BaseModel):
     value: Any
 
 
-def create_app(settings: Settings | None = None, google: GoogleAuth | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    google: GoogleAuth | None = None,
+    llm_backends: dict[str, Backend] | None = None,
+    keychain: Keychain | MemoryKeychain | None = None,
+) -> FastAPI:
     s = settings or load_settings()
 
     @asynccontextmanager
@@ -67,6 +78,19 @@ def create_app(settings: Settings | None = None, google: GoogleAuth | None = Non
     # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
     app.state.syncer = sync.Syncer(
         s.db_path, lambda: app.state.google, lambda creds: app.state.api_factory(creds)
+    )
+    # K8: the API key lives only in the Keychain, read for each call; tests and the demo pass a dict instead.
+    app.state.keychain = keychain if keychain is not None else Keychain()
+    backends = llm_backends or {
+        "claude": ClaudeCli(s.claude_bin),
+        "anthropic": AnthropicApi(lambda: app.state.keychain.read(ANTHROPIC_ACCOUNT)),
+        "ollama": Ollama(),
+    }
+    app.state.llm = Router(
+        lambda: connect(s.db_path),
+        backends,
+        daily_token_cap=s.daily_token_cap,
+        api_daily_usd_cap=s.api_daily_usd_cap,
     )
     allowed_origins = ALLOWED_ORIGINS | {f"http://127.0.0.1:{s.port}", f"http://localhost:{s.port}"}
 

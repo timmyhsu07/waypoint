@@ -18,6 +18,8 @@ class Settings:
     host: str = "127.0.0.1"
     port: int = 8787
     daily_token_cap: int = 300_000
+    # Z16: estimated Anthropic API dollars a day before the router stops using the API.
+    api_daily_usd_cap: float = 0.25
     claude_bin: str = "claude"
     # Where my projects live (N11); a VS Code window whose title names a folder here reopens it (N5).
     projects_dir: Path = Path.home() / "Programming"
@@ -41,6 +43,8 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         ui_dist=REPO_ROOT / "frontend" / "dist",
         port=int(env.get("WAYPOINT_PORT", 8787)),
         daily_token_cap=int(env.get("WAYPOINT_DAILY_TOKEN_CAP", 300_000)),
+        api_daily_usd_cap=float(env.get("WAYPOINT_API_DAILY_USD", 0.25)),
+        claude_bin=env.get("WAYPOINT_CLAUDE_BIN") or "claude",
         projects_dir=Path(projects) if projects else home / "Programming",
         sync=env.get("WAYPOINT_SYNC", "1") != "0",
     )
