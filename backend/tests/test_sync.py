@@ -10,6 +10,7 @@ from google_fixtures import (
     gmail_routes,
     make_auth,
     message,
+    offline_auth,
     stored,
     thread,
 )
@@ -108,6 +109,13 @@ def test_a_refused_grant_mid_sync_disconnects(conn, settings, tmp_path):
     assert auth.status()["connected"] is False
     assert get_state(conn, "last_error") == "Google not connected"
     assert not any(p.startswith("calendar/") for p in api.paths())
+
+
+def test_offline_says_google_did_not_answer(conn, settings, tmp_path):
+    auth = offline_auth(tmp_path)
+    Syncer(settings.db_path, auth, lambda creds: FakeApi({})).run_once()
+    assert get_state(conn, "last_error") == "Sync failed: Google did not answer"
+    assert auth.status()["connected"] is True
 
 
 def test_if_older_than_skips_a_fresh_sync(client, settings, tmp_path):
