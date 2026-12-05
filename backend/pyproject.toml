@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Waypoint backend: local API, SQLite store, run log and LLM module"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.17.0",
     "fastapi",
     "google-auth>=2.63.3",
     "google-auth-oauthlib>=1.5.0",
