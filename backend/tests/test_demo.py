@@ -1,0 +1,49 @@
+from datetime import date
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from waypoint.db import connect, migrate
+from waypoint.demo import demo_app, main, seed
+
+
+def test_seed_fills_the_inbox_and_this_week(tmp_path):
+    conn = connect(tmp_path / "waypoint.db")
+    migrate(conn)
+    seed(conn, date(2026, 12, 5))
+    seed(conn, date(2026, 12, 5))  # idempotent
+    assert conn.execute("SELECT COUNT(*) FROM mail_threads").fetchone()[0] >= 8
+    assert conn.execute("SELECT COUNT(*) FROM mail_threads WHERE unread = 1").fetchone()[0] >= 2
+    assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] >= 10
+    uncached = conn.execute(
+        "SELECT COUNT(*) FROM mail_threads t WHERE t.count !="
+        " (SELECT COUNT(*) FROM mail_messages m WHERE m.thread_id = t.thread_id AND m.fetched = 1)"
+    ).fetchone()[0]
+    assert uncached == 0  # every thread opens without Google
+    conn.close()
+
+
+def test_the_demo_server_is_connected_and_never_syncs(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:8797") as c:
+        status = c.get("/api/google/status").json()
+        assert status["connected"] is True
+        assert c.post("/api/google/sync").json() == {"started": False}
+        first = c.get("/api/mail").json()["threads"][0]
+        assert c.get(f"/api/mail/threads/{first['thread_id']}").status_code == 200
+        assert c.post("/api/google/connect").status_code == 409
+
+
+def test_it_refuses_the_real_data_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    real = tmp_path / "Library" / "Application Support" / "Waypoint"
+    assert main([str(real), "--seed-only"]) == 2
+    assert not real.exists()
+
+
+def test_it_refuses_a_database_that_is_not_a_demo(tmp_path):
+    conn = connect(tmp_path / "waypoint.db")
+    migrate(conn)
+    conn.close()
+    assert main([str(tmp_path), "--seed-only"]) == 2
+    assert main([str(Path(tmp_path) / "fresh"), "--seed-only"]) == 0

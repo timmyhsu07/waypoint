@@ -1,0 +1,434 @@
+"""Synthetic mail and calendar for visual checks, so screenshots never show my real inbox.
+
+`uv run python -m waypoint.demo <data_dir>` seeds that dir and serves Waypoint on http://127.0.0.1:8797
+with a fake, signed-in Google that never syncs. `--seed-only` seeds and exits. It refuses the real data
+dir, and any database it didn't seed itself.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from fastapi import FastAPI
+
+from waypoint.app import create_app
+from waypoint.calendar import local_at, monday_of
+from waypoint.config import REPO_ROOT, Settings, ensure_dirs
+from waypoint.db import connect, migrate
+from waypoint.google_api import get_state, set_state
+from waypoint.google_auth import ACCOUNT, CLIENT_FILE, GoogleAuth
+
+PORT = 8797
+ME = f"Me <{ACCOUNT}>"
+
+HOSTILE_HTML = """<html><head><style>body{background:#fff;color:#000;font-family:Georgia}</style></head>
+<body><div style="font-size:22px;color:red">Your online assessment is ready</div>
+<p>Hi there, you have <b>3 days</b> left to finish the assessment.</p>
+<p><a href="https://careers.acme.example.com/oa/start">Start the assessment</a></p>
+<p><img src="https://track.acme.example.com/pixel.gif" width="1" height="1">
+<img src="https://cdn.acme.example.com/banner.png" alt="Acme banner"></p>
+<script>alert('x')</script><img src="x" onerror="alert('y')">
+<p><a href="javascript:alert('z')">Unsubscribe</a></p>
+<form action="https://acme.example.com/collect"><input name="email"><button>Confirm</button></form>
+</body></html>"""
+
+RECEIPT_HTML = """<table style="width:100%"><tr><td>1 x Algorithms Illuminated</td><td>$24.00</td></tr>
+<tr><td>Shipping</td><td>$0.00</td></tr><tr><td><b>Total</b></td><td><b>$24.00</b></td></tr></table>
+<p>Questions? <a href="mailto:orders@bookshop.example.com">orders@bookshop.example.com</a></p>"""
+
+# (thread id, [(sender, subject, minutes ago, text, html, labels, attachments)])
+THREADS = [
+    (
+        "demo01",
+        [
+            (
+                "Dr. Elena Ruiz <eruiz@lab.example.edu>",
+                "Lab sync moved to 13:00",
+                12,
+                "Hi all,\n\nLab sync moves to 13:00 today, same room (Hill 114).\n"
+                "Agenda: https://lab.example.edu/agenda\n\nElena",
+                None,
+                ("INBOX", "UNREAD"),
+                [],
+            )
+        ],
+    ),
+    (
+        "demo02",
+        [
+            (
+                "Acme Recruiting <jobs@acme.example.com>",
+                "Your online assessment: 3 days left",
+                47,
+                None,
+                HOSTILE_HTML,
+                ("INBOX", "UNREAD"),
+                [],
+            )
+        ],
+    ),
+    (
+        "demo03",
+        [
+            (
+                "Priya Natarajan <priya@cs.example.edu>",
+                "GLIMPSE draft comments",
+                60 * 26,
+                "Left comments on sections 3 and 4. The UMAP figure needs a legend.",
+                None,
+                ("INBOX",),
+                [],
+            ),
+            (
+                ME,
+                "Re: GLIMPSE draft comments",
+                60 * 20,
+                "Thanks, fixing the legend tonight.\n\nOn Wed, Priya wrote:\n"
+                "> Left comments on sections 3 and 4.",
+                None,
+                ("SENT",),
+                [],
+            ),
+            (
+                "Priya Natarajan <priya@cs.example.edu>",
+                "Re: GLIMPSE draft comments",
+                95,
+                "Looks good now. One more pass on the abstract?\n\nOn Thu, you wrote:\n"
+                "> Thanks, fixing the legend"
+                " tonight.\n>\n> On Wed, Priya wrote:\n>> Left comments on sections 3 and 4.",
+                None,
+                ("INBOX", "UNREAD"),
+                [],
+            ),
+        ],
+    ),
+    (
+        "demo04",
+        [
+            (
+                "Sam Okafor <sam@lab.example.edu>",
+                "UMAP ablation results (90M)",
+                60 * 5,
+                "Runs finished. n_neighbors 15 beats 50 on all three sets; numbers in the sheet.",
+                None,
+                ("INBOX",),
+                [],
+            )
+        ],
+    ),
+    (
+        "demo05",
+        [
+            (
+                "Reading Group <rg@cs.example.edu>",
+                "This week: interval scheduling",
+                60 * 9,
+                "We meet Friday 15:00. Read chapter 4.1 before.",
+                None,
+                ("INBOX",),
+                [],
+            )
+        ],
+    ),
+    (
+        "demo06",
+        [
+            (
+                "Bookshop <orders@bookshop.example.com>",
+                "Receipt for your order",
+                60 * 30,
+                None,
+                RECEIPT_HTML,
+                ("INBOX",),
+                [],
+            )
+        ],
+    ),
+    (
+        "demo07",
+        [
+            (
+                "Prof. Wei Chen <wchen@cs.example.edu>",
+                "Office hours this Friday",
+                60 * 50,
+                "Office hours move to Friday 15:00-16:00 this week.",
+                None,
+                ("INBOX",),
+                [],
+            )
+        ],
+    ),
+    (
+        "demo08",
+        [
+            (
+                "Alex Kim <alex@example.com>",
+                "Dinner on Sunday?",
+                60 * 70,
+                "Are you free Sunday evening? Thinking 19:00.",
+                None,
+                ("INBOX",),
+                [],
+            )
+        ],
+    ),
+    (
+        "demo09",
+        [
+            (
+                "Department Admin <admin@cs.example.edu>",
+                "Conference travel form",
+                60 * 96,
+                "Please fill in the attached form by next Wednesday.",
+                None,
+                ("INBOX",),
+                [{"filename": "travel-form.pdf", "mime": "application/pdf", "size": 88_412}],
+            )
+        ],
+    ),
+    (
+        "demo10",
+        [
+            (
+                "Example Accounts <no-reply@accounts.example.com>",
+                "New sign-in on Mac",
+                60 * 120,
+                "We noticed a new sign-in to your account on a Mac. If this was you, nothing to do.",
+                None,
+                ("INBOX",),
+                [],
+            )
+        ],
+    ),
+]
+
+CALENDARS = [
+    ("demo-me", "Me", "#4a90d9", 1),
+    ("demo-classes", "Classes", "#e8a33a", 0),
+    ("demo-lab", "Lab", "#47ffa9", 0),
+]
+
+# (calendar, summary, location, weekday 0-6, start h:m, end h:m or None for all-day, flags)
+WEEK = [
+    ("demo-classes", "CS 514 Algorithms", "Hill 114", 0, (10, 20), (11, 40), {}),
+    ("demo-classes", "CS 514 Algorithms", "Hill 114", 2, (10, 20), (11, 40), {}),
+    ("demo-me", "Gym", "", 0, (7, 30), (8, 30), {}),
+    ("demo-lab", "Lab sync", "Room 202", 1, (13, 0), (14, 0), {}),
+    ("demo-lab", "Lab sync", "Room 202", 3, (13, 0), (14, 0), {}),
+    ("demo-me", "Advisor 1:1", "Hill 260", 3, (13, 30), (14, 30), {}),
+    ("demo-me", "Paper deadline", "", 1, None, None, {}),
+    ("demo-me", "Department talk", "CoRE A", 2, (16, 0), (17, 0), {"declined": 1}),
+    ("demo-me", "Focus time", "", 3, (9, 0), (9, 30), {"transparent": 1}),
+    ("demo-me", "Office hours", "Hill 262", 4, (15, 0), (16, 0), {}),
+    ("demo-me", "Hackathon kickoff", "Student center", 4, (21, 0), (24, 30), {}),
+    ("demo-me", "Groceries", "", 5, (11, 0), (12, 30), {}),
+    ("demo-me", "Dinner with Alex", "", 6, (19, 0), (21, 0), {}),
+]
+
+
+class _Store:
+    def __init__(self, data: dict | None) -> None:
+        self.data = data
+
+    def load(self) -> dict | None:
+        return self.data
+
+    def save(self, token: dict) -> None:
+        self.data = token
+
+    def clear(self) -> None:
+        self.data = None
+
+
+class _NoSync:
+    """The demo's stand-in for the Syncer: connected, never syncing."""
+
+    running = False
+
+    def __init__(self, auth: GoogleAuth) -> None:
+        self.auth = auth
+
+    def trigger(self, if_older_than: float | None = None) -> bool:
+        return False
+
+
+def _no_flow(cfg: dict, scopes: list[str]) -> dict:
+    raise RuntimeError("the demo server never signs in")
+
+
+def _fake_auth(data_dir: Path) -> GoogleAuth:
+    token = {
+        "token": "demo",
+        "refresh_token": "demo",
+        "client_id": "demo",
+        "client_secret": "demo",
+        "token_uri": "https://oauth2.googleapis.com/token",
+    }
+    return GoogleAuth(
+        data_dir / CLIENT_FILE,
+        _Store({"creds": token, "email": ACCOUNT}),
+        _no_flow,
+        fetch_email=lambda creds: ACCOUNT,
+        refresh=lambda creds: None,
+        revoke=lambda token: None,
+    )
+
+
+def _addr(sender: str) -> tuple[str, str]:
+    name, _, rest = sender.partition(" <")
+    return name, rest.rstrip(">")
+
+
+def seed(conn, today: date, now: datetime | None = None) -> None:
+    """Replaces all mail and calendar rows with the synthetic set, around `today`."""
+    now_ms = int((now or datetime.now()).timestamp() * 1000)
+    with conn:
+        for table in ("mail_threads", "mail_messages", "calendars", "events"):
+            conn.execute(f"DELETE FROM {table}")
+        for tid, msgs in THREADS:
+            for i, (sender, _subject, ago, text, html, labels, attachments) in enumerate(msgs):
+                name, addr = _addr(sender)
+                conn.execute(
+                    "INSERT INTO mail_messages (id, thread_id, from_name, from_addr, to_addrs, date_ms,"
+                    " labels, message_id, text, html, attachments, fetched)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)",
+                    (
+                        f"{tid}m{i}",
+                        tid,
+                        name,
+                        addr,
+                        json.dumps([ACCOUNT]),
+                        now_ms - ago * 60_000,
+                        json.dumps(sorted(labels)),
+                        f"<{tid}m{i}@mail.example.com>",
+                        text,
+                        html,
+                        json.dumps(attachments),
+                    ),
+                )
+            theirs = [m for m in msgs if "SENT" not in m[5]]
+            name, addr = _addr(theirs[-1][0])
+            last = msgs[-1]
+            snippet = (last[3] or "Your online assessment is ready. Hi there, you have 3 days left")[:90]
+            conn.execute(
+                "INSERT INTO mail_threads (thread_id, subject, from_name, from_addr, date_ms, snippet,"
+                " unread,"
+                " count, message_id, history_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'demo')",
+                (
+                    tid,
+                    msgs[0][1],
+                    name,
+                    addr,
+                    now_ms - last[2] * 60_000,
+                    " ".join(snippet.split()),
+                    int(any("UNREAD" in m[5] for m in msgs)),
+                    len(msgs),
+                    f"<{tid}m{len(msgs) - 1}@mail.example.com>",
+                ),
+            )
+        conn.executemany(
+            "INSERT INTO calendars (id, summary, color, is_primary, selected) VALUES (?, ?, ?, ?, 1)",
+            CALENDARS,
+        )
+        monday = monday_of(today)
+        n = 0
+        for week_offset in (-7, 0, 7):
+            for cal, summary, place, wd, start, end, flags in WEEK:
+                day = monday + timedelta(days=week_offset + wd)
+                n += 1
+                if start is None:
+                    s_ms = int(local_at(day).timestamp() * 1000)
+                    e_ms = int(local_at(day + timedelta(days=1)).timestamp() * 1000)
+                    s_txt, e_txt, all_day = day.isoformat(), (day + timedelta(days=1)).isoformat(), 1
+                else:
+                    s_dt = local_at(day, start[0], minute=start[1])
+                    e_dt = local_at(day + timedelta(days=end[0] // 24), end[0] % 24, minute=end[1])
+                    s_ms, e_ms = int(s_dt.timestamp() * 1000), int(e_dt.timestamp() * 1000)
+                    s_txt, e_txt, all_day = s_dt.isoformat(), e_dt.isoformat(), 0
+                conn.execute(
+                    "INSERT INTO events (calendar_id, id, summary, location, start, end, start_ms, end_ms,"
+                    " all_day, status, transparent, declined, html_link)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed',"
+                    " ?, ?, NULL)",
+                    (
+                        cal,
+                        f"demo-event-{n}",
+                        summary,
+                        place,
+                        s_txt,
+                        e_txt,
+                        s_ms,
+                        e_ms,
+                        all_day,
+                        flags.get("transparent", 0),
+                        flags.get("declined", 0),
+                    ),
+                )
+        set_state(conn, "demo", "1", commit=False)
+        set_state(conn, "last_sync", str(now_ms), commit=False)
+
+
+def _real_data_dir() -> Path:
+    return Path(os.environ.get("HOME") or Path.home()) / "Library" / "Application Support" / "Waypoint"
+
+
+def refusal(data_dir: Path) -> str | None:
+    if data_dir.resolve() == _real_data_dir().resolve():
+        return "Refusing: that is Waypoint's real data dir."
+    db = data_dir / "waypoint.db"
+    if db.exists():
+        conn = connect(db)
+        try:
+            migrate(conn)
+            if get_state(conn, "demo") != "1":
+                return "Refusing: that database was not made by waypoint.demo."
+        finally:
+            conn.close()
+    return None
+
+
+def demo_app(data_dir: Path) -> FastAPI:
+    settings = Settings(
+        data_dir=data_dir,
+        db_path=data_dir / "waypoint.db",
+        ui_dist=REPO_ROOT / "frontend" / "dist",
+        port=PORT,
+        sync=False,
+    )
+    ensure_dirs(settings)
+    conn = connect(settings.db_path)
+    try:
+        migrate(conn)
+        seed(conn, date.today())
+    finally:
+        conn.close()
+    auth = _fake_auth(data_dir)
+    app = create_app(settings, google=auth)
+    app.state.syncer = _NoSync(auth)
+    return app
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print("usage: python -m waypoint.demo <data_dir> [--seed-only]", file=sys.stderr)
+        return 2
+    data_dir = Path(argv[0])
+    reason = refusal(data_dir)
+    if reason:
+        print(reason, file=sys.stderr)
+        return 2
+    app = demo_app(data_dir)
+    if "--seed-only" in argv:
+        return 0
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
