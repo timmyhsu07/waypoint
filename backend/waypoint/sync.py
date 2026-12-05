@@ -1,4 +1,4 @@
-"""O1: the sync loop. Gmail every 180 s, on demand, and when Waypoint is shown if the last
+"""O1: the sync loop. Gmail, then calendars, every 180 s, on demand, and when Waypoint is shown if the last
 sync is over a minute old. One sync at a time, on a thread with its own SQLite connection.
 
 Each service's sync is one K2 run (jobs sync_gmail and sync_calendar, feature O1) whose error text is a
@@ -20,6 +20,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from google.auth.exceptions import RefreshError
 
+from waypoint.calendar import sync_calendar
 from waypoint.db import connect
 from waypoint.deps import Conn
 from waypoint.google_api import GoogleApi, GoogleError, get_state, set_state
@@ -101,7 +102,7 @@ class Syncer:
             set_state(conn, "last_error", "Sync failed: Google did not answer")
             return
         errors = []
-        for job, step in (("sync_gmail", self._gmail),):
+        for job, step in (("sync_gmail", self._gmail), ("sync_calendar", self._calendar)):
             try:
                 with job_run(conn, job, FEATURE) as rec:
                     rec.result = _safely(step, conn, api)
@@ -119,6 +120,10 @@ class Syncer:
     @staticmethod
     def _gmail(conn: sqlite3.Connection, api: GoogleApi) -> str:
         return f"{sync_gmail(conn, api)} threads changed"
+
+    def _calendar(self, conn: sqlite3.Connection, api: GoogleApi) -> str:
+        cals, events = sync_calendar(conn, api, self._today())
+        return f"{cals} calendars, {events} events"
 
 
 def _safely(step: Callable, conn: sqlite3.Connection, api: GoogleApi) -> str:
