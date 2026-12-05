@@ -26,6 +26,12 @@ ALLOWED_ORIGINS = {
     "http://localhost:5173",
 }
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# C5: mail HTML is sanitized in the UI; this backs it up. No script but the app's own, no inline handlers,
+# images over https only (Load images), nothing fetched or posted anywhere but this server, no framing.
+CSP = (
+    "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; "
+    "connect-src 'self'; frame-ancestors 'none'"
+)
 MAX_SETTING_BYTES = 10_000
 SettingKey = Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
 
@@ -71,6 +77,12 @@ def create_app(settings: Settings | None = None, google: GoogleAuth | None = Non
         if request.method not in SAFE_METHODS and origin is not None and origin not in allowed_origins:
             return JSONResponse({"error": "origin not allowed"}, status_code=403)
         return await call_next(request)
+
+    @app.middleware("http")
+    async def content_security_policy(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CSP
+        return response
 
     # Added last so it runs first: anything not addressed to this machine by name is refused.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])

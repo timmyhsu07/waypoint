@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, PAGES, pageEsc, syncLine } from './pages'
-import { clock, footerDate } from './time'
+import { clock, footerDate, mailTime } from './time'
 
 test('the nav lists the built pages, Inbox first', () => {
   expect(PAGES).toEqual([
@@ -71,4 +71,14 @@ test('the footer says how Google is doing', () => {
   })
   expect(syncLine(base)).toEqual({ text: 'Synced 14:02', down: false })
   expect(syncLine({ ...base, last_sync: null })).toEqual({ text: '', down: false })
+})
+
+test('mail times: HH:MM today, the weekday this week, then the date', () => {
+  const now = new Date(2026, 11, 5, 12, 0) // Sat
+  expect(mailTime(new Date(2026, 11, 5, 0, 30).getTime(), now)).toBe('00:30')
+  expect(mailTime(new Date(2026, 11, 4, 23, 59).getTime(), now)).toBe('FRI')
+  expect(mailTime(new Date(2026, 10, 30, 9, 0).getTime(), now)).toBe('MON')
+  expect(mailTime(new Date(2026, 10, 29, 0, 0).getTime(), now)).toBe('SUN')
+  expect(mailTime(new Date(2026, 10, 28, 23, 59).getTime(), now)).toBe('11.28')
+  expect(mailTime(new Date(2025, 11, 31, 9, 0).getTime(), now)).toBe('2025.12.31')
 })

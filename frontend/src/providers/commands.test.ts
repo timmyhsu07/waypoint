@@ -5,7 +5,8 @@ import type { ShellMessage } from '../shell'
 import type { ThemeId } from '../themes'
 import { commandsProvider } from './commands'
 
-function make() {
+function make(connected = true) {
+  const google = { connected, syncs: 0, connects: 0 }
   const sent: ShellMessage[] = []
   const opened: View[] = []
   const themes: ThemeId[] = []
@@ -15,8 +16,11 @@ function make() {
     open: (v) => opened.push(v),
     pickTheme: (id) => themes.push(id),
     goPage: (id) => pages.push(id),
+    sync: () => google.syncs++,
+    connectGoogle: () => google.connects++,
+    googleConnected: async () => google.connected,
   })
-  return { p, sent, opened, themes, pages }
+  return { p, sent, opened, themes, pages, google }
 }
 
 test('commands say box and use the COMMAND code', () => {
@@ -56,4 +60,29 @@ test('Inbox and Calendar go to their page, when typed', async () => {
   await p.actions(cal)[0].run()
   expect(pages).toEqual(['inbox', 'calendar'])
   expect(p.search('inbox', { node: 1 })).toEqual([])
+})
+
+test('Sync mail and calendar, when typed', async () => {
+  const { p, google } = make()
+  expect(p.search('', null).map((i) => i.title)).not.toContain('Sync mail and calendar')
+  const [sync] = p.search('sync mail', null)
+  expect([sync.code, sync.title]).toEqual(['COMMAND', 'Sync mail and calendar'])
+  const [run] = p.actions(sync)
+  expect([run.id, run.label, run.key]).toEqual(['sync', 'Run', '↵'])
+  await run.run()
+  expect(google.syncs).toBe(1)
+})
+
+test('Connect Google shows only while Google is not connected', async () => {
+  const signedIn = make(true).p
+  await signedIn.refresh()
+  expect(signedIn.search('connect google', null).map((i) => i.title)).not.toContain('Connect Google')
+  const { p, google } = make(false)
+  await p.refresh()
+  const [connect] = p.search('connect google', null)
+  expect(connect.title).toBe('Connect Google')
+  const [run] = p.actions(connect)
+  expect([run.id, run.label, run.key]).toEqual(['connect', 'Run', '↵'])
+  await run.run()
+  expect(google.connects).toBe(1)
 })

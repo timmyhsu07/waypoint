@@ -1,0 +1,258 @@
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { getMail, getThread, type MailThread, type MailThreadFull } from '../api'
+import { isComposing } from '../keys'
+import { messageBody } from '../mail/render'
+import { post } from '../shell'
+import { mailTime } from '../time'
+import { onUi } from '../ui'
+import { useNow } from '../useNow'
+import './inbox.css'
+
+type Filter = 'all' | 'unread'
+const FILTERS: [Filter, string][] = [
+  ['all', 'All'],
+  ['unread', 'Unread'],
+]
+const LINK = /^(?:https?:|mailto:)/i
+const RULE = '─'.repeat(200)
+const VRULE = `╦\n${'║\n'.repeat(200)}`
+
+type Props = {
+  /** The Inbox is the page shown and the palette is closed, so its keys are live. */
+  active: boolean
+  /** Changes after each sync, so the list and the open thread reload. */
+  lastSync: number | null
+}
+
+/** The reader's last answer, for one thread. */
+type Reader = { id: string; thread: MailThreadFull } | { id: string; error: string }
+
+function SectionHead({ ix, title, meta }: { ix: string; title: string; meta?: string }) {
+  return (
+    <div className="sh">
+      <span className="rl" style={{ flex: '0 0 auto' }}>
+        ──
+      </span>
+      <span className="ix">{ix}</span>
+      <span>{title}</span>
+      <span className="rl">{RULE}</span>
+      {meta ? <span className="meta">{meta}</span> : null}
+      <span className="rl" style={{ flex: '0 0 auto' }}>
+        ─
+      </span>
+    </div>
+  )
+}
+
+function size(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/**
+ * C5: the Inbox. The list (newest first; All or Unread; ↑↓ moves) and the HUD reader: the thread oldest to
+ * newest, each body from its text part or its sanitized HTML (mail/render.ts), images off until Load images,
+ * links opened in the default browser by the shell.
+ */
+export default function Inbox({ active, lastSync }: Props) {
+  const [threads, setThreads] = useState<MailThread[] | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [reader, setReader] = useState<Reader | null>(null)
+  // The thread whose remote images are on (Load images); another thread starts with them off.
+  const [imagesFor, setImagesFor] = useState<string | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const now = useNow()
+
+  // The list: on load and after each sync.
+  useEffect(() => {
+    let live = true
+    getMail()
+      .then((rows) => {
+        if (!live) return
+        setThreads(rows)
+        setListError(null)
+      })
+      .catch((e: unknown) => live && setListError(e instanceof Error ? e.message : String(e)))
+    return () => {
+      live = false
+    }
+  }, [lastSync])
+
+  // The palette's Read: show that thread, under All so it is in the list.
+  useEffect(
+    () =>
+      onUi((ev) => {
+        if (ev.type === 'page' && ev.page === 'inbox' && ev.thread) {
+          setFilter('all')
+          setSelected(ev.thread)
+        }
+      }),
+    [],
+  )
+
+  const rows = useMemo(() => (threads ?? []).filter((t) => filter === 'all' || t.unread), [threads, filter])
+  const unread = useMemo(() => (threads ?? []).filter((t) => t.unread).length, [threads])
+  // The selected row, or the newest when none is (or it left the list).
+  const current = rows.some((t) => t.thread_id === selected) ? selected : (rows[0]?.thread_id ?? null)
+
+  // The reader follows the selection and reloads after a sync; a late reply for another row is dropped.
+  useEffect(() => {
+    if (current === null) return
+    let live = true
+    getThread(current)
+      .then((thread) => live && setReader({ id: current, thread }))
+      .catch((e: unknown) => live && setReader({ id: current, error: e instanceof Error ? e.message : String(e) }))
+    return () => {
+      live = false
+    }
+  }, [current, lastSync])
+
+  const move = useCallback(
+    (by: number) => {
+      if (rows.length === 0) return
+      const at = rows.findIndex((t) => t.thread_id === current)
+      const next = rows[Math.max(0, Math.min(rows.length - 1, (at < 0 ? 0 : at) + by))]
+      setSelected(next.thread_id)
+      listRef.current?.querySelector(`[data-id="${next.thread_id}"]`)?.scrollIntoView({ block: 'nearest' })
+    },
+    [rows, current],
+  )
+
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent) => {
+      if (isComposing(e) || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        move(e.key === 'ArrowDown' ? 1 : -1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active, move])
+
+  // Links in a mail open in the default browser (http, https, mailto); the webview never follows them.
+  const onReaderClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    const a = (e.target as Element).closest('a')
+    if (!a) return
+    e.preventDefault()
+    const href = a.getAttribute('href') ?? ''
+    if (LINK.test(href)) post({ type: 'open_url', url: href })
+  }, [])
+
+  const shown = reader !== null && reader.id === current ? reader : null
+  const thread = shown && 'thread' in shown ? shown.thread : null
+  const images = current !== null && imagesFor === current
+  // Sanitized once per thread and images setting, not on every render (the clock ticks each minute).
+  const bodies = useMemo(
+    () => (thread ? thread.messages.map((m) => ({ m, body: messageBody(m, images) })) : []),
+    [thread, images],
+  )
+  const remote = bodies.some((b) => b.body.remoteImages)
+  const last = thread ? thread.messages[thread.messages.length - 1] : undefined
+
+  return (
+    <>
+      <div className="pane" style={{ flex: '0 0 360px' }}>
+        <SectionHead ix="01" title="Inbox" meta={threads ? `${unread} unread` : undefined} />
+        <div className="sb" style={{ display: 'flex', gap: 6 }}>
+          {FILTERS.map(([id, label]) => (
+            <button key={id} className={filter === id ? 'chip on' : 'chip'} onClick={() => setFilter(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="sb mail-list" ref={listRef} role="listbox" aria-label="Inbox">
+          {rows.map((t) => (
+            <button
+              key={t.thread_id}
+              data-id={t.thread_id}
+              role="option"
+              aria-selected={t.thread_id === current}
+              className={t.thread_id === current ? 'tr on' : 'tr'}
+              onClick={() => setSelected(t.thread_id)}
+            >
+              <span className="v">{t.unread ? '●' : ' '}</span>
+              <span className="mail-row">
+                <span className="mail-subj">{t.subject || '(no subject)'}</span>
+                <span className="k">
+                  {t.from_name || t.from_addr}
+                  {t.count > 1 ? ` · ${t.count}` : ''}
+                </span>
+              </span>
+              <span className="k">{mailTime(t.date_ms, now)}</span>
+            </button>
+          ))}
+          {threads && rows.length === 0 ? (
+            <div className="note" style={{ padding: '6px 4px' }}>
+              {filter === 'unread' ? 'No unread mail' : 'No mail in the inbox'}
+            </div>
+          ) : null}
+          {listError ? (
+            <div className="note" style={{ padding: '6px 4px' }}>
+              {listError}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="asc vr" aria-hidden="true">
+        {VRULE}
+        <span className="end">╩</span>
+      </div>
+      <div className="pane" style={{ flex: 1 }}>
+        <SectionHead ix="02" title="Read" meta="in Waypoint" />
+        <div className="sb" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <button className="chip on" aria-pressed="true">
+            HUD
+          </button>
+          {last ? (
+            <span className="k" style={{ marginLeft: 'auto' }}>
+              {last.from_name || last.from_addr} · {mailTime(last.date_ms, now)}
+            </span>
+          ) : null}
+        </div>
+        <div className="reader" onClick={onReaderClick}>
+          {thread ? (
+            <>
+              <div className="big" style={{ fontSize: 34, marginBottom: 10 }}>
+                {thread.subject || '(no subject)'}
+              </div>
+              {bodies.map(({ m, body }, i) => (
+                <Fragment key={m.id}>
+                  {i > 0 ? <div className="asc hr msg-rule">{RULE}</div> : null}
+                  <div className="k msg-head">
+                    {m.from_name ? `${m.from_name} <${m.from_addr}>` : m.from_addr} · {mailTime(m.date_ms, now)}
+                  </div>
+                  {/* Sanitized by mail/render.ts (DOMPurify allowlist); the page's CSP backs it up. */}
+                  <div className="mail-body" dangerouslySetInnerHTML={{ __html: body.html }} />
+                  {m.attachments.map((a) => (
+                    <div key={`${a.filename}-${a.size}`} className="k">
+                      Attachment · {a.filename} · {size(a.size)}
+                    </div>
+                  ))}
+                </Fragment>
+              ))}
+              <div className="k" style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '10px 0 16px' }}>
+                <span>
+                  Images {images ? 'on' : 'off'} · sanitized · thread of {thread.messages.length}
+                </span>
+                {remote && !images ? (
+                  <button className="chip" onClick={() => setImagesFor(current)}>
+                    Load images
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : shown && 'error' in shown ? (
+            <div className="v">{shown.error}</div>
+          ) : current !== null ? (
+            <div className="k">Loading</div>
+          ) : null}
+        </div>
+      </div>
+    </>
+  )
+}

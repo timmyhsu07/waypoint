@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { PAGES, type PageId } from './pages'
 import { clock, footerDate } from './time'
+import { useNow } from './useNow'
 import './frame.css'
 
 // The wordmark from the T-* drafts' header (ASCII style).
@@ -15,22 +16,6 @@ const LOGO = [
 ].join('\n')
 const VSEP = '│\n'.repeat(6)
 const RULE = '═'.repeat(400)
-
-/** The clock, ticking on the minute. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    let timer: number | undefined
-    const tick = () => {
-      const d = new Date()
-      setNow(d)
-      timer = window.setTimeout(tick, 60_000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50)
-    }
-    tick()
-    return () => window.clearTimeout(timer)
-  }, [])
-  return now
-}
 
 type Props = {
   page: PageId
