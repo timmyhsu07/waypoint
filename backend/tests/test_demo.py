@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -20,6 +20,23 @@ def test_seed_fills_the_inbox_and_this_week(tmp_path):
         " (SELECT COUNT(*) FROM mail_messages m WHERE m.thread_id = t.thread_id AND m.fetched = 1)"
     ).fetchone()[0]
     assert uncached == 0  # every thread opens without Google
+    conn.close()
+
+
+def test_the_demo_has_a_day_of_tasks(tmp_path):
+    from waypoint.today import digest
+
+    conn = connect(tmp_path / "waypoint.db")
+    migrate(conn)
+    seed(conn, date(2026, 12, 5), datetime(2026, 12, 5, 10, 0))
+    seed(conn, date(2026, 12, 5), datetime(2026, 12, 5, 10, 0))  # idempotent
+    d = digest(conn, datetime(2026, 12, 5, 10, 0).astimezone())
+    assert len(d["tasks"]) >= 3
+    assert len(d["deadlines"]) >= 1
+    assert any(t["due"] and t["due"] < "2026-12-05" for t in d["deadlines"])  # one overdue
+    assert d["unread"] > 0
+    assert len(d["done_today"]) == 1
+    assert {t["box"] for t in d["tasks"]} >= {"Research", "Internships", "Prep"}
     conn.close()
 
 

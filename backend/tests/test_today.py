@@ -1,0 +1,115 @@
+"""O4 + A1: the Today digest, built by code from SQLite with zero model calls."""
+
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from google_fixtures import FakeApi, calendar_item, event, gmail_routes, message, thread
+
+from waypoint.calendar import sync_calendar, week
+from waypoint.mail import sync_gmail
+from waypoint.today import digest
+
+NY = ZoneInfo("America/New_York")
+TODAY = date(2026, 12, 5)  # a Saturday
+NOW = datetime(2026, 12, 5, 10, 0, tzinfo=NY)
+
+
+def ms(dt: datetime) -> int:
+    return int(dt.timestamp() * 1000)
+
+
+def add_task(conn, title: str, due: str | None = None, *, done_at: datetime | None = None) -> int:
+    t = ms(NOW)
+    cur = conn.execute(
+        "INSERT INTO tasks (title, due, importance, status, created_ms, touched_ms, done_ms)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (title, due, 2, "done" if done_at else "open", t, t, ms(done_at) if done_at else None),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
+def test_digest_ranks_tasks_and_lists_deadlines(conn):
+    late = add_task(conn, "late", "2026-12-03")
+    today = add_task(conn, "today", "2026-12-05")
+    d11 = add_task(conn, "in six days", "2026-12-11")
+    d12 = add_task(conn, "in seven days", "2026-12-12")
+    none = add_task(conn, "no due date")
+    d = digest(conn, NOW, NY)
+    assert d["date"] == "2026-12-05"
+    assert [t["id"] for t in d["deadlines"]] == [late, today, d11]
+    assert [(t["id"], t["score"]) for t in d["tasks"]] == [
+        (late, 125),
+        (today, 115),
+        (d11, 43),
+        (d12, 31),
+        (none, 15),
+    ]
+
+
+def test_done_today_counts_local_midnight_to_midnight(conn):
+    add_task(conn, "yesterday", done_at=datetime(2026, 12, 4, 23, 59, tzinfo=NY))
+    early = add_task(conn, "just after midnight", done_at=datetime(2026, 12, 5, 0, 1, tzinfo=NY))
+    later = add_task(conn, "this morning", done_at=datetime(2026, 12, 5, 9, 0, tzinfo=NY))
+    open_one = add_task(conn, "still open")
+    d = digest(conn, NOW, NY)
+    assert [t["id"] for t in d["done_today"]] == [later, early]
+    assert [t["id"] for t in d["tasks"]] == [open_one]
+
+
+def calendar_routes(items: list) -> dict:
+    return {
+        "calendar/v3/users/me/calendarList": {"items": [calendar_item("me@example.com", "Me", primary=True)]},
+        "calendar/v3/calendars/me%40example.com/events": {"items": items},
+    }
+
+
+def test_digest_has_today_and_the_next_event(conn):
+    items = [
+        event("morning", "2026-12-05T09:00:00-05:00", "2026-12-05T10:00:00-05:00"),
+        event("lab", "2026-12-05T13:00:00-05:00", "2026-12-05T14:00:00-05:00", summary="Lab sync"),
+        event("monday", "2026-12-07T09:00:00-05:00", "2026-12-07T10:00:00-05:00"),
+    ]
+    sync_calendar(conn, FakeApi(calendar_routes(items)), TODAY, tz=NY)
+    d = digest(conn, NOW, NY)
+    assert d["day"]["date"] == "2026-12-05"
+    assert [e["id"] for e in d["day"]["events"]] == ["morning", "lab"]
+    assert d["day"]["free"] == week(conn, date(2026, 11, 30), now=NOW, tz=NY)["days"][5]["free"]
+    assert d["next_event"]["id"] == "lab"
+
+
+def test_unread_count_and_newest_five(conn):
+    unread = [
+        thread(f"u{i}", message(f"mu{i}", f"u{i}", labels=("INBOX", "UNREAD"), date_ms=1000 + i))
+        for i in range(7)
+    ]
+    read = [
+        thread(f"r{i}", message(f"mr{i}", f"r{i}", labels=("INBOX",), date_ms=5000 + i)) for i in range(2)
+    ]
+    threads = unread + read
+    sync_gmail(conn, FakeApi(gmail_routes(*threads)))
+    d = digest(conn, NOW, NY)
+    assert d["unread"] == 7
+    assert [m["thread_id"] for m in d["mail"]] == ["u6", "u5", "u4", "u3", "u2"]
+    assert set(d["mail"][0]) == {"thread_id", "subject", "from_name", "from_addr", "date_ms"}
+
+
+def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypatch):
+    import waypoint.llm as llm
+    from waypoint.db import connect
+
+    def boom(*args, **kwargs):
+        raise AssertionError("Today must not call a model or Google")
+
+    monkeypatch.setattr(llm, "call", boom)
+    monkeypatch.setattr(llm, "run_subprocess", boom)
+    client.app.state.api_factory = boom
+    r = client.get("/api/today")
+    assert r.status_code == 200
+    keys = {"date", "tasks", "done_today", "deadlines", "day", "next_event", "unread", "mail"}
+    assert set(r.json()) == keys
+    c = connect(settings.db_path)
+    try:
+        assert c.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
+    finally:
+        c.close()

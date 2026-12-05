@@ -177,39 +177,46 @@ def _event_out(e: sqlite3.Row, cals: dict, tz: tzinfo | None) -> dict:
     }
 
 
+def calendars_by_id(conn: sqlite3.Connection) -> dict:
+    return {r["id"]: r for r in conn.execute("SELECT * FROM calendars")}
+
+
+def day_view(conn: sqlite3.Connection, day: date, cals: dict, tz: tzinfo | None = None) -> dict:
+    """One day: its events (all-day first) and its free blocks between 08:00 and 22:00."""
+    lo, hi = _ms(local_at(day, 0, tz)), _ms(local_at(day + timedelta(days=1), 0, tz))
+    rows = conn.execute(
+        "SELECT * FROM events WHERE start_ms < ? AND end_ms > ? ORDER BY all_day DESC, start_ms, id",
+        (hi, lo),
+    ).fetchall()
+    return {
+        "date": day.isoformat(),
+        "events": [_event_out(e, cals, tz) for e in rows],
+        "free": [
+            {"start": a.isoformat(), "end": b.isoformat()}
+            for a, b in free_blocks([dict(r) for r in rows], day, tz)
+        ],
+    }
+
+
+def next_event(conn: sqlite3.Connection, now: datetime, cals: dict, tz: tzinfo | None = None) -> dict | None:
+    """The first timed event from now that I haven't declined."""
+    nxt = conn.execute(
+        "SELECT * FROM events WHERE all_day = 0 AND status != 'cancelled' AND declined = 0 AND start_ms >= ?"
+        " ORDER BY start_ms, id LIMIT 1",
+        (_ms(now),),
+    ).fetchone()
+    return _event_out(nxt, cals, tz) if nxt else None
+
+
 def week(
     conn: sqlite3.Connection, start: date, *, now: datetime | None = None, tz: tzinfo | None = None
 ) -> dict:
     """Seven days from start: each day's events and free blocks, and the next event from now."""
-    cals = {r["id"]: r for r in conn.execute("SELECT * FROM calendars")}
-    days = []
-    for i in range(7):
-        day = start + timedelta(days=i)
-        lo, hi = _ms(local_at(day, 0, tz)), _ms(local_at(day + timedelta(days=1), 0, tz))
-        rows = conn.execute(
-            "SELECT * FROM events WHERE start_ms < ? AND end_ms > ? ORDER BY all_day DESC, start_ms, id",
-            (hi, lo),
-        ).fetchall()
-        days.append(
-            {
-                "date": day.isoformat(),
-                "events": [_event_out(e, cals, tz) for e in rows],
-                "free": [
-                    {"start": a.isoformat(), "end": b.isoformat()}
-                    for a, b in free_blocks([dict(r) for r in rows], day, tz)
-                ],
-            }
-        )
-    now_ms = _ms(now or datetime.now().astimezone())
-    nxt = conn.execute(
-        "SELECT * FROM events WHERE all_day = 0 AND status != 'cancelled' AND declined = 0 AND start_ms >= ?"
-        " ORDER BY start_ms, id LIMIT 1",
-        (now_ms,),
-    ).fetchone()
+    cals = calendars_by_id(conn)
     return {
         "start": start.isoformat(),
-        "days": days,
-        "next_event": _event_out(nxt, cals, tz) if nxt else None,
+        "days": [day_view(conn, start + timedelta(days=i), cals, tz) for i in range(7)],
+        "next_event": next_event(conn, now or datetime.now().astimezone(), cals, tz),
     }
 
 

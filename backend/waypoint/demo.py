@@ -280,13 +280,29 @@ def _fake_auth(data_dir: Path) -> GoogleAuth:
     )
 
 
+# Boxes and to dos from docs/design-brief.md section 10 and the T-Today draft (synthetic). Each is
+# (title, box, minutes, days from today or None, importance); the last one is done today.
+BOXES = ["Research", "Internships", "Prep", "Classes"]
+TASKS = [
+    ("GLIMPSE · UMAP ablation", "Research", 90, 2, 2),
+    ("Jane Street OA", "Internships", 60, 4, 3),
+    ("LeetCode review · intervals", "Prep", 30, 0, 2),
+    ("Pset 9 · linear algebra", "Classes", 120, 1, 2),
+    ("Startup interview prep", "Internships", 45, 6, 2),
+    ("Final exam · algorithms", "Classes", 180, 13, 3),
+    ("Lab notebook backfill", "Research", 30, -2, 1),
+    ("Fig drafts for lab sync", "Research", 45, None, 2),
+]
+DONE_TODAY = ("Seg QC batch 3", "Research", 30, None, 2)
+
+
 def _addr(sender: str) -> tuple[str, str]:
     name, _, rest = sender.partition(" <")
     return name, rest.rstrip(">")
 
 
 def seed(conn, today: date, now: datetime | None = None) -> None:
-    """Replaces all mail and calendar rows with the synthetic set, around `today`."""
+    """Replaces all mail, calendar and task rows with the synthetic set, around `today`; adds its boxes."""
     now_ms = int((now or datetime.now()).timestamp() * 1000)
     with conn:
         for table in ("mail_threads", "mail_messages", "calendars", "events"):
@@ -370,6 +386,28 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                         flags.get("declined", 0),
                     ),
                 )
+        conn.execute("DELETE FROM tasks")
+        for name in BOXES:
+            conn.execute("INSERT OR IGNORE INTO nodes (name, created_ms) VALUES (?, ?)", (name, now_ms))
+        boxes = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM nodes")}
+        for n, (title, box, minutes, days, importance) in enumerate([*TASKS, DONE_TODAY]):
+            due = (today + timedelta(days=days)).isoformat() if days is not None else None
+            done = (title, box, minutes, days, importance) == DONE_TODAY
+            conn.execute(
+                "INSERT INTO tasks (title, node_id, due, minutes, importance, status, created_ms, touched_ms,"
+                " done_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    title,
+                    boxes[box],
+                    due,
+                    minutes,
+                    importance,
+                    "done" if done else "open",
+                    now_ms - n * 60_000,
+                    now_ms,
+                    now_ms if done else None,
+                ),
+            )
         set_state(conn, "demo", "1", commit=False)
         set_state(conn, "last_sync", str(now_ms), commit=False)
 
