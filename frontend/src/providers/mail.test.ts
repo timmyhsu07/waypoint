@@ -14,8 +14,11 @@ const thread = (id: string, subject: string, from: string, over: Partial<MailThr
   ...over,
 })
 
-async function provider(threads: MailThread[], read: string[] = []) {
-  const p = mailProvider({ fetchMail: async () => threads, act: { read: (id) => read.push(id) } })
+async function provider(threads: MailThread[], read: string[] = [], originals: string[] = []) {
+  const p = mailProvider({
+    fetchMail: async () => threads,
+    act: { read: (id) => read.push(id), original: async (id) => void originals.push(id) },
+  })
   await p.refresh()
   return p
 }
@@ -47,4 +50,14 @@ test('Read opens the Inbox on that thread', async () => {
   expect([r.id, r.label, r.key]).toEqual(['read', 'Read', '↵'])
   await r.run()
   expect(read).toEqual(['t1'])
+})
+
+test('Original shows the thread in Gmail', async () => {
+  const originals: string[] = []
+  const p = await provider([thread('t1', 'Lab sync notes', 'Ada')], [], originals)
+  const [row] = p.search('lab', null)
+  const [, o] = p.actions(row)
+  expect([o.id, o.label, o.key]).toEqual(['original', 'Original', 'O'])
+  await o.run()
+  expect(originals).toEqual(['t1'])
 })

@@ -20,8 +20,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 
 from waypoint.deps import Conn
+from waypoint.gmail_links import thread_url
 from waypoint.google_api import GoogleApi, GoogleError, get_state, set_state
-from waypoint.google_auth import api_for
+from waypoint.google_auth import ACCOUNT, api_for
 
 INBOX_LIMIT = 100
 META_HEADERS = ["From", "To", "Subject", "Message-ID"]
@@ -295,3 +296,14 @@ def get_thread(thread_id: ThreadId, request: Request, conn: Conn) -> dict:
         return fetch_thread(conn, api, thread_id)
     except GoogleError as e:
         raise HTTPException(502, f"Gmail said {e.reason}") from None
+
+
+@router.post("/threads/{thread_id}/original")
+async def original(thread_id: ThreadId, request: Request, conn: Conn) -> dict:
+    """C6: shows the thread in Gmail, in the account's Gmail tab or a new one (the extension's show)."""
+    row = conn.execute("SELECT message_id FROM mail_threads WHERE thread_id = ?", (thread_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "No such thread in the inbox")
+    match, hint, hash_, url = thread_url(ACCOUNT, thread_id, row["message_id"] or "")
+    answer = await request.app.state.tabs.request("show", match=match, title_hint=hint, hash=hash_, url=url)
+    return {"ok": True, "created": bool(answer.get("created"))}

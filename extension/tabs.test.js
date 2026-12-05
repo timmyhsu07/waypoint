@@ -69,3 +69,98 @@ test('an unknown command is refused', async () => {
   expect(await runCommand({ type: 'paint', id: 5, tab_id: 7 }, api)).toEqual({ type: 'result', id: 5, ok: false, error: 'Unknown command' })
   expect(calls).toEqual([])
 })
+
+const GMAIL = {
+  type: 'show',
+  id: 10,
+  match: 'https://mail.google.com/*',
+  title_hint: 'me@example.com',
+  hash: '#all/abc',
+  url: 'https://mail.google.com/mail/u/me@example.com/#all/abc',
+}
+
+/** A stand-in for the chrome API with tabs to find, recording each call. */
+function showApi(tabs, { focused = { id: 9 } } = {}) {
+  const calls = []
+  const api = {
+    tabs: {
+      query: async (q) => {
+        calls.push(['tabs.query', q])
+        return tabs
+      },
+      update: async (id, props) => void calls.push(['tabs.update', id, props]),
+      create: async (props) => {
+        calls.push(['tabs.create', props])
+        return { id: 99, windowId: props.windowId }
+      },
+    },
+    windows: {
+      update: async (id, props) => void calls.push(['windows.update', id, props]),
+      getLastFocused: async (opts) => {
+        calls.push(['windows.getLastFocused', opts])
+        if (!focused) throw new Error('No window')
+        return focused
+      },
+      create: async (props) => void calls.push(['windows.create', props]),
+    },
+  }
+  return { api, calls }
+}
+
+const gmailTab = (id, windowId, url, title, lastAccessed, extra = {}) => ({ id, windowId, url, title, lastAccessed, ...extra })
+
+test('show picks the tab whose title names the account', async () => {
+  const { api, calls } = showApi([
+    gmailTab(1, 2, 'https://mail.google.com/mail/u/0/#inbox', 'Inbox - other@example.com - Gmail', 30),
+    gmailTab(2, 3, 'https://mail.google.com/mail/u/1/#inbox', 'Inbox (2) - me@example.com - Gmail', 10),
+    gmailTab(3, 4, 'https://mail.google.com/mail/u/1/#sent', 'Sent - me@example.com - Gmail', 20),
+    gmailTab(4, 5, 'https://mail.google.com/mail/u/1/#inbox', 'Inbox - me@example.com - Gmail', 40, { incognito: true }),
+  ])
+  expect(await runCommand(GMAIL, api)).toEqual({ type: 'result', id: 10, ok: true, created: false })
+  expect(calls).toEqual([
+    ['tabs.query', { url: 'https://mail.google.com/*' }],
+    ['tabs.update', 3, { url: 'https://mail.google.com/mail/u/1/#all/abc', active: true }],
+    ['windows.update', 4, { focused: true }],
+  ])
+})
+
+test("show keeps the tab's path and changes only the hash", async () => {
+  const { api, calls } = showApi([gmailTab(1, 2, 'https://mail.google.com/mail/u/1/?zx=q#inbox/FMfc', 'x me@example.com', 1)])
+  await runCommand(GMAIL, api)
+  expect(calls[1]).toEqual(['tabs.update', 1, { url: 'https://mail.google.com/mail/u/1/?zx=q#all/abc', active: true }])
+  // Without a hash (Google Calendar) the tab is only shown, as it is.
+  const cal = showApi([gmailTab(5, 6, 'https://calendar.google.com/calendar/r/week', 'Google Calendar', 1)])
+  const open = { type: 'show', id: 11, match: 'https://calendar.google.com/*', title_hint: null, hash: null,
+    url: 'https://calendar.google.com/calendar/r' }
+  expect(await runCommand(open, cal.api)).toEqual({ type: 'result', id: 11, ok: true, created: false })
+  expect(cal.calls.slice(1)).toEqual([['tabs.update', 5, { active: true }], ['windows.update', 6, { focused: true }]])
+})
+
+test('show opens a tab when none matches', async () => {
+  const { api, calls } = showApi([gmailTab(1, 2, 'https://mail.google.com/mail/u/0/#inbox', 'Inbox - other@example.com - Gmail', 30)])
+  expect(await runCommand(GMAIL, api)).toEqual({ type: 'result', id: 10, ok: true, created: true })
+  expect(calls.slice(1)).toEqual([
+    ['windows.getLastFocused', { windowTypes: ['normal'] }],
+    ['tabs.create', { url: GMAIL.url, windowId: 9, active: true }],
+    ['windows.update', 9, { focused: true }],
+  ])
+  // No Chrome window at all: a new one.
+  const none = showApi([], { focused: null })
+  expect(await runCommand(GMAIL, none.api)).toEqual({ type: 'result', id: 10, ok: true, created: true })
+  expect(none.calls.at(-1)).toEqual(['windows.create', { url: GMAIL.url, focused: true }])
+})
+
+test('show refuses other hosts', async () => {
+  const refused = { type: 'result', id: 10, ok: false, error: 'Refused: not a Google page' }
+  for (const bad of [
+    { match: 'https://evil.example/*' },
+    { url: 'https://evil.example/mail' },
+    { url: 'https://mail.google.com.evil.example/' },
+    { url: 'javascript:alert(1)' },
+    { hash: '/elsewhere' },
+  ]) {
+    const { api, calls } = showApi([])
+    expect(await runCommand({ ...GMAIL, ...bad }, api)).toEqual(refused)
+    expect(calls).toEqual([])
+  }
+})
