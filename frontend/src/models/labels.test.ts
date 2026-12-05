@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { blockBar, choicesFor, orderAfter, runLabel, specLabel, stateLabel } from './labels'
+import { blockBar, capAfter, choicesFor, orderAfter, runLabel, specLabel, stateLabel, tokens } from './labels'
 
 test('specLabel names the account and the model', () => {
   expect(specLabel('claude:haiku')).toBe('PRO · HAIKU')
@@ -58,4 +58,23 @@ test('orderAfter: what the picker sends for change, remove, up and + backup', ()
 test('choicesFor: the picker offers what the job does not already use', () => {
   const choices = ['claude:haiku', 'claude:sonnet', 'anthropic:claude-haiku-5-5', 'ollama:qwen3:8b']
   expect(choicesFor(choices, ['claude:haiku', 'claude:sonnet'])).toEqual(['anthropic:claude-haiku-5-5', 'ollama:qwen3:8b'])
+})
+
+test('capAfter steps the daily cap by 10K, within 10K and 1M, from any starting value', () => {
+  expect(capAfter(300_000, -1)).toBe(290_000)
+  expect(capAfter(300_000, 1)).toBe(310_000)
+  expect(capAfter(123_456, -1)).toBe(120_000)
+  expect(capAfter(123_456, 1)).toBe(130_000)
+  expect(capAfter(10_000, -1)).toBeNull()
+  expect(capAfter(1_000_000, 1)).toBeNull()
+  expect(capAfter(5_000, 1)).toBe(10_000)
+})
+
+test('tokens shortens counts to K and M', () => {
+  expect(tokens(950)).toBe('950')
+  expect(tokens(1_520)).toBe('1.5K')
+  expect(tokens(300_000)).toBe('300K')
+  expect(tokens(999_999)).toBe('1M')
+  expect(tokens(1_000_000)).toBe('1M')
+  expect(tokens(1_250_000)).toBe('1.3M')
 })

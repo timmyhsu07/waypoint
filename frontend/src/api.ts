@@ -360,3 +360,8 @@ export async function setJobOrder(job: string, order: string[]): Promise<JobStat
 export async function resetJobOrder(job: string): Promise<JobStatus> {
   return (await send('DELETE', `/api/models/jobs/${encodeURIComponent(job)}`)).json()
 }
+
+/** K2: the daily token cap (10K to 1M, in steps of 10K); returns the cap line. */
+export async function setDailyCap(tokens: number): Promise<Cap> {
+  return (await send('PUT', '/api/models/cap', { daily_token_cap: tokens })).json()
+}

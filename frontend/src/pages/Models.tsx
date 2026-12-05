@@ -4,6 +4,7 @@ import {
   removeApiKey,
   resetJobOrder,
   saveApiKey,
+  setDailyCap,
   setJobOrder,
   testModel,
   type JobStatus,
@@ -15,6 +16,7 @@ import {
 import { isComposing } from '../keys'
 import {
   blockBar,
+  capAfter,
   choicesFor,
   dollars,
   kindLabel,
@@ -77,6 +79,7 @@ export default function Models({ active, shown }: Props) {
   // The open picker: which job, and which of its models (null: adding a backup).
   const [menu, setMenu] = useState<{ job: string; at: number | null } | null>(null)
   const [jobErrors, setJobErrors] = useState<Record<string, string>>({})
+  const [capError, setCapError] = useState<string | null>(null)
 
   // Esc closes the picker before anything else (the page's Esc hides Waypoint).
   useEffect(() => {
@@ -296,6 +299,16 @@ export default function Models({ active, shown }: Props) {
     )
   }
 
+  // K2: the daily cap, one 10K step at a time; it counts from the next call.
+  const stepCap = (dir: -1 | 1) => {
+    const next = data ? capAfter(data.cap.daily_token_cap, dir) : null
+    if (next === null) return
+    setDailyCap(next)
+      .then(() => setCapError(null))
+      .catch((e: unknown) => setCapError(errorText(e)))
+      .finally(load)
+  }
+
   const cap = data?.cap
   return (
     <>
@@ -346,7 +359,19 @@ export default function Models({ active, shown }: Props) {
             {cap ? `${tokens(cap.tokens_today)} / ${tokens(cap.daily_token_cap)}` : '—'}
           </div>
           <div className="k">tokens today, every account</div>
-          <div className="models-bar">{cap ? blockBar(cap.tokens_today / cap.daily_token_cap, BAR) : ''}</div>
+          <div className="models-cap">
+            <span className="models-bar">{cap ? blockBar(cap.tokens_today / cap.daily_token_cap, BAR) : ''}</span>
+            <button className="chip" disabled={!cap || capAfter(cap.daily_token_cap, -1) === null} onClick={() => stepCap(-1)}>
+              − 10K
+            </button>
+            <button className="chip" disabled={!cap || capAfter(cap.daily_token_cap, 1) === null} onClick={() => stepCap(1)}>
+              + 10K
+            </button>
+          </div>
+          {cap && cap.tokens_today >= cap.daily_token_cap ? (
+            <div className="k warn">Over cap · the next call waits for tomorrow</div>
+          ) : null}
+          {capError ? <div className="note warn">{capError}</div> : null}
           <div className="srow">
             <span className="k">API spend today</span>
             <span>{cap ? `${dollars(cap.api_usd_today)} of ${dollars(cap.api_daily_usd_cap)}` : '—'}</span>

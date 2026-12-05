@@ -58,9 +58,13 @@ export function blockBar(fraction: number, width: number): string {
   return '█'.repeat(full) + '░'.repeat(width - full)
 }
 
-/** 1,520 tokens → 1.5K; 300,000 → 300K. */
+/** 1,520 tokens → 1.5K; 300,000 → 300K; 1,000,000 → 1M. */
 export function tokens(n: number): string {
   if (n < 1000) return String(n)
+  if (Math.round(n / 1000) >= 1000) {
+    const m = Math.round(n / 100_000) / 10
+    return `${Number.isInteger(m) ? m : m.toFixed(1)}M`
+  }
   const k = n / 1000
   return `${k >= 100 || Number.isInteger(k) ? Math.round(k) : k.toFixed(1)}K`
 }
@@ -96,4 +100,15 @@ export function orderAfter(order: string[], op: OrderChange): string[] | null {
 /** The models the picker offers for a job: the choices it doesn't already use. */
 export function choicesFor(choices: string[], order: string[]): string[] {
   return choices.filter((c) => !order.includes(c))
+}
+
+export const CAP_STEP = 10_000
+export const CAP_MIN = 10_000
+export const CAP_MAX = 1_000_000
+
+/** K2: the daily cap one step down (-1) or up (+1), on a 10K boundary; null past either end. */
+export function capAfter(cap: number, dir: -1 | 1): number | null {
+  const next = dir < 0 ? Math.ceil(cap / CAP_STEP) * CAP_STEP - CAP_STEP : Math.floor(cap / CAP_STEP) * CAP_STEP + CAP_STEP
+  const clamped = Math.min(Math.max(next, CAP_MIN), CAP_MAX)
+  return clamped === cap || (dir < 0 ? clamped > cap : clamped < cap) ? null : clamped
 }
