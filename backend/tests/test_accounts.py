@@ -143,3 +143,32 @@ def test_writes_need_the_page_origin(app_client, kc):
     assert app_client.delete("/api/models/anthropic/key", headers=evil).status_code == 403
     assert app_client.post("/api/models/claude/test", headers=evil).status_code == 403
     assert kc.items == {}
+
+
+def test_picker_routes(app_client):
+    r = app_client.put(
+        "/api/models/jobs/triage", json={"order": ["claude:sonnet", "claude:haiku"]}, headers=ORIGIN
+    )
+    assert r.status_code == 200
+    row = r.json()
+    assert (row["job"], row["default"]) == ("triage", False)
+    assert [m["spec"] for m in row["order"]] == ["claude:sonnet", "claude:haiku"]
+    r = app_client.put("/api/models/jobs/triage", json={"order": ["claude:opus"]}, headers=ORIGIN)
+    assert (r.status_code, r.json()) == (422, {"detail": "Unknown model claude:opus"})
+    r = app_client.put("/api/models/jobs/triage", json={"nope": 1}, headers=ORIGIN)
+    assert (r.status_code, r.json()) == (422, {"detail": "Pick at least one model"})
+    r = app_client.put("/api/models/jobs/test", json={"order": ["claude:haiku"]}, headers=ORIGIN)
+    assert r.status_code == 422
+    assert (
+        app_client.put("/api/models/jobs/nope", json={"order": ["claude:haiku"]}, headers=ORIGIN).status_code
+        == 404
+    )
+    r = app_client.delete("/api/models/jobs/triage", headers=ORIGIN)
+    assert r.json()["default"] is True
+    assert [m["spec"] for m in r.json()["order"]] == ["claude:haiku", "anthropic:claude-haiku-5-5"]
+    assert app_client.delete("/api/models/jobs/nope", headers=ORIGIN).status_code == 404
+    evil = {"Origin": "https://evil.example"}
+    assert (
+        app_client.put("/api/models/jobs/triage", json={"order": ["claude:sonnet"]}, headers=evil).status_code
+        == 403
+    )

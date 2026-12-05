@@ -289,6 +289,37 @@ class Router:
         finally:
             conn.close()
 
+    def job_status(self, name: str) -> dict:
+        """One job's row of the status: its order, each model's cooldown, whether it is the built-in one."""
+        conn = self.connect()
+        try:
+            return self._job_row(conn, name, self.now())
+        finally:
+            conn.close()
+
+    def _job_row(self, conn: sqlite3.Connection, name: str, now: datetime) -> dict:
+        start, end = _day_bounds(now.date())
+        order = []
+        for spec in order_for(conn, name):
+            m = parse_spec(spec)
+            c = cooldowns.blocking(conn, m, now)
+            order.append(
+                {"spec": spec, "provider": m.provider, "model": m.id, "blocked": c.kind if c else None}
+            )
+        tokens = conn.execute(
+            """SELECT COALESCE(SUM(tokens_in + tokens_out + cache_read + cache_write), 0)
+               FROM runs WHERE call_id IS NOT NULL AND job = ? AND ts >= ? AND ts < ?""",
+            (name, start, end),
+        ).fetchone()[0]
+        return {
+            "job": name,
+            "feature_id": JOBS[name].feature_id,
+            "order": order,
+            "default": saved_order(conn, name) is None,
+            "editable": name != "test",
+            "tokens_today": tokens,
+        }
+
     def _status(self, conn: sqlite3.Connection, now: datetime) -> dict:
         today = now.date()
         start, end = _day_bounds(today)
@@ -324,30 +355,7 @@ class Router:
                 }
             )
 
-        jobs = []
-        for name, j in JOBS.items():
-            order = []
-            for spec in order_for(conn, name):
-                m = parse_spec(spec)
-                c = cooldowns.blocking(conn, m, now)
-                order.append(
-                    {"spec": spec, "provider": m.provider, "model": m.id, "blocked": c.kind if c else None}
-                )
-            tokens = conn.execute(
-                """SELECT COALESCE(SUM(tokens_in + tokens_out + cache_read + cache_write), 0)
-                   FROM runs WHERE call_id IS NOT NULL AND job = ? AND ts >= ? AND ts < ?""",
-                (name, start, end),
-            ).fetchone()[0]
-            jobs.append(
-                {
-                    "job": name,
-                    "feature_id": j.feature_id,
-                    "order": order,
-                    "default": saved_order(conn, name) is None,
-                    "editable": name != "test",
-                    "tokens_today": tokens,
-                }
-            )
+        jobs = [self._job_row(conn, name, now) for name in JOBS]
 
         local = self.backends.get("ollama")
         local_names = local.models() if local is not None and hasattr(local, "models") else []

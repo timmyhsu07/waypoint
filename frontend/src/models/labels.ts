@@ -70,3 +70,30 @@ export function dollars(n: number): string {
   if (n === 0) return '$0'
   return n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`
 }
+
+export type OrderChange =
+  | { action: 'change'; i: number; spec: string }
+  | { action: 'remove'; i: number }
+  | { action: 'up'; i: number }
+  | { action: 'add'; spec: string }
+
+/** K10: a job's order after one picker action, or null when the action can't apply (the last model stays). */
+export function orderAfter(order: string[], op: OrderChange): string[] | null {
+  const next = [...order]
+  if (op.action === 'add') return [...next, op.spec]
+  if (op.i < 0 || op.i >= next.length) return null
+  if (op.action === 'change') next[op.i] = op.spec
+  else if (op.action === 'remove') {
+    if (next.length === 1) return null
+    next.splice(op.i, 1)
+  } else {
+    if (op.i === 0) return null
+    next.splice(op.i - 1, 2, next[op.i], next[op.i - 1])
+  }
+  return next
+}
+
+/** The models the picker offers for a job: the choices it doesn't already use. */
+export function choicesFor(choices: string[], order: string[]): string[] {
+  return choices.filter((c) => !order.includes(c))
+}

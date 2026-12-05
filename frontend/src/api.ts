@@ -350,3 +350,13 @@ export async function saveApiKey(key: string): Promise<void> {
 export async function removeApiKey(): Promise<void> {
   await send('DELETE', '/api/models/anthropic/key')
 }
+
+/** K10: save a job's models, in order; returns the job's row. Throws the server's reason. */
+export async function setJobOrder(job: string, order: string[]): Promise<JobStatus> {
+  return (await send('PUT', `/api/models/jobs/${encodeURIComponent(job)}`, { order })).json()
+}
+
+/** K10: back to the job's built-in models. */
+export async function resetJobOrder(job: string): Promise<JobStatus> {
+  return (await send('DELETE', `/api/models/jobs/${encodeURIComponent(job)}`)).json()
+}
