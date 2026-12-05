@@ -20,10 +20,12 @@ from waypoint.calendar import local_at, monday_of
 from waypoint.config import REPO_ROOT, Settings, ensure_dirs
 from waypoint.db import connect, migrate
 from waypoint.google_api import get_state, set_state
-from waypoint.google_auth import ACCOUNT, CLIENT_FILE, GoogleAuth
+from waypoint.google_auth import CLIENT_FILE, GoogleAuth
 
 PORT = 8797
-ME = f"Me <{ACCOUNT}>"
+# Not the real account: demo screenshots get shared.
+DEMO_ACCOUNT = "me@example.com"
+ME = f"Me <{DEMO_ACCOUNT}>"
 
 HOSTILE_HTML = """<html><head><style>body{background:#fff;color:#000;font-family:Georgia}</style></head>
 <body><div style="font-size:22px;color:red">Your online assessment is ready</div>
@@ -270,9 +272,9 @@ def _fake_auth(data_dir: Path) -> GoogleAuth:
     }
     return GoogleAuth(
         data_dir / CLIENT_FILE,
-        _Store({"creds": token, "email": ACCOUNT}),
+        _Store({"creds": token, "email": DEMO_ACCOUNT}),
         _no_flow,
-        fetch_email=lambda creds: ACCOUNT,
+        fetch_email=lambda creds: DEMO_ACCOUNT,
         refresh=lambda creds: None,
         revoke=lambda token: None,
     )
@@ -301,7 +303,7 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                         tid,
                         name,
                         addr,
-                        json.dumps([ACCOUNT]),
+                        json.dumps([DEMO_ACCOUNT]),
                         now_ms - ago * 60_000,
                         json.dumps(sorted(labels)),
                         f"<{tid}m{i}@mail.example.com>",
