@@ -95,7 +95,16 @@ def test_pro_call_never_passes_api_key(monkeypatch):
     r = FakeRunner()
     run(r)
     assert "ANTHROPIC_API_KEY" not in r.env
-    assert r.env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "1000"
+
+
+def test_schema_call_gets_room_for_the_tool_call():
+    # claude -p wraps a structured answer in a tool call: 52 to 131 output tokens for {"ok": true} (Dec 5).
+    r = FakeRunner()
+    run(r, max_output_tokens=50)
+    assert r.env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "306"
+    plain = FakeRunner({**OK, "result": "pong", "structured_output": None})
+    ClaudeCli(runner=plain).run(HAIKU, "s", "ping", None, 50)
+    assert plain.env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "50"
 
 
 @pytest.mark.parametrize("failure", ["missing", "timeout", "exit1", "garbage", "is_error"])
@@ -119,6 +128,19 @@ def test_cli_budget_and_missing_schema_are_output_failures():
     no_data = {**OK, "structured_output": None}
     with pytest.raises(BackendError) as e:
         run(FakeRunner(no_data))
+    assert e.value.output is True
+
+
+def test_cli_output_token_maximum_is_an_output_failure():
+    cut = {
+        **OK,
+        "is_error": True,
+        "subtype": "success",
+        "result": "API Error: Claude's response exceeded the 50 output token maximum. To configure this "
+        "behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable.",
+    }
+    with pytest.raises(BackendError) as e:
+        run(FakeRunner(cut, returncode=1))
     assert e.value.output is True
 
 

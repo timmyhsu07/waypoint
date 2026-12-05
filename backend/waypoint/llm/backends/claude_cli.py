@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -21,6 +22,11 @@ from waypoint.llm.models import Model
 
 TIMEOUT_S = 120
 MAX_ERROR = 300
+# claude -p wraps a structured answer in a tool call, which costs output tokens of its own (52 to 131 for
+# {"ok": true}, Dec 5). The job's cap is for the answer, so a schema call gets this much more room.
+SCHEMA_HEADROOM = 256
+# Claude Code's message when a reply hits CLAUDE_CODE_MAX_OUTPUT_TOKENS: a cut-off answer, not an outage.
+CUT_OFF = re.compile(r"exceeded the \d+ output token maximum", re.I)
 
 PRO_FLAGS = [
     "--output-format", "json",
@@ -75,7 +81,8 @@ class ClaudeCli:
         if schema is not None:
             cmd += ["--json-schema", json.dumps(schema)]
         env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
-        env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max_output_tokens)
+        headroom = SCHEMA_HEADROOM if schema is not None else 0
+        env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max_output_tokens + headroom)
 
         started = monotonic()
 
@@ -105,8 +112,8 @@ class ClaudeCli:
         if out.get("is_error") or proc.returncode != 0:
             subtype = str(out.get("subtype") or "error")
             text = str(out.get("result") or "").strip()[:MAX_ERROR]
-            # error_max_budget_usd, error_max_turns, ...: the call ran out, the provider is fine.
-            output = subtype.startswith("error_max")
+            # error_max_budget_usd, error_max_turns, a cut-off reply: the call ran out, the provider is fine.
+            output = subtype.startswith("error_max") or bool(CUT_OFF.search(text))
             raise BackendError(text or f"claude -p {subtype}", output=output, duration_ms=duration_ms)
 
         data = out.get("structured_output")
