@@ -1,16 +1,29 @@
-import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   getModels,
   removeApiKey,
+  resetJobOrder,
   saveApiKey,
+  setJobOrder,
   testModel,
+  type JobStatus,
   type ModelsStatus,
   type ProviderId,
   type ProviderStatus,
   type TestResult,
 } from '../api'
 import { isComposing } from '../keys'
-import { blockBar, dollars, kindLabel, runLabel, specLabel, stateLabel, tokens } from '../models/labels'
+import {
+  blockBar,
+  choicesFor,
+  dollars,
+  kindLabel,
+  orderAfter,
+  runLabel,
+  specLabel,
+  stateLabel,
+  tokens,
+} from '../models/labels'
 import { clock } from '../time'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
@@ -34,6 +47,7 @@ const JOB_NAMES: Record<string, string> = {
   test: 'Test',
 }
 const BAR = 24
+const MAX_ORDER = 4
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -60,6 +74,29 @@ export default function Models({ active, shown }: Props) {
   // The key is held only while typed: cleared on Save, never kept after.
   const [key, setKey] = useState('')
   const [keyError, setKeyError] = useState<string | null>(null)
+  // The open picker: which job, and which of its models (null: adding a backup).
+  const [menu, setMenu] = useState<{ job: string; at: number | null } | null>(null)
+  const [jobErrors, setJobErrors] = useState<Record<string, string>>({})
+
+  // Esc closes the picker before anything else (the page's Esc hides Waypoint).
+  useEffect(() => {
+    if (menu === null) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || isComposing(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+      setMenu(null)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [menu])
+
+  // Leaving the page (the palette opens, another page) closes the picker.
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (!active) setMenu(null)
+  }
 
   const load = useCallback(() => {
     getModels()
@@ -161,6 +198,104 @@ export default function Models({ active, shown }: Props) {
     </div>
   )
 
+  // K10: change, move up, remove or add a job's models; Reset goes back to the built-in order.
+  const applyOrder = (job: string, next: string[] | null) => {
+    setMenu(null)
+    if (next === null) return
+    setJobOrder(job, next)
+      .then(() => setJobErrors((x) => ({ ...x, [job]: '' })))
+      .catch((e: unknown) => setJobErrors((x) => ({ ...x, [job]: errorText(e) })))
+      .finally(load)
+  }
+
+  const resetOrder = (job: string) => {
+    setMenu(null)
+    resetJobOrder(job)
+      .then(() => setJobErrors((x) => ({ ...x, [job]: '' })))
+      .catch((e: unknown) => setJobErrors((x) => ({ ...x, [job]: errorText(e) })))
+      .finally(load)
+  }
+
+  const jobMenu = (j: JobStatus, at: number | null) => {
+    const order = j.order.map((m) => m.spec)
+    const offered = choicesFor(data?.choices ?? [], order)
+    const pick = (spec: string) =>
+      applyOrder(j.job, at === null ? orderAfter(order, { action: 'add', spec }) : orderAfter(order, { action: 'change', i: at, spec }))
+    return (
+      <div className="models-menu">
+        <span className="k">{at === null ? 'Add a backup:' : `Use instead of ${specLabel(order[at])}:`}</span>
+        {offered.map((spec) => (
+          <button key={spec} className="chip" onClick={() => pick(spec)}>
+            {specLabel(spec)}
+          </button>
+        ))}
+        {at !== null && at > 0 ? (
+          <button className="chip" onClick={() => applyOrder(j.job, orderAfter(order, { action: 'up', i: at }))}>
+            Up
+          </button>
+        ) : null}
+        {at !== null && order.length > 1 ? (
+          <button className="chip" onClick={() => applyOrder(j.job, orderAfter(order, { action: 'remove', i: at }))}>
+            Remove
+          </button>
+        ) : null}
+        <button className="chip" onClick={() => setMenu(null)}>
+          Cancel
+        </button>
+      </div>
+    )
+  }
+
+  const jobRow = (j: JobStatus) => {
+    const open = menu !== null && menu.job === j.job
+    const room = j.order.length < MAX_ORDER && choicesFor(data?.choices ?? [], j.order.map((m) => m.spec)).length > 0
+    return (
+      <div key={j.job}>
+        <div className="tr models-job">
+          <span className="v">
+            {JOB_NAMES[j.job] ?? j.job} <span className="k">{j.feature_id}</span>
+          </span>
+          <span className="models-order">
+            {j.order.map((m, i) => {
+              const label = (
+                <>
+                  {specLabel(m.spec)}
+                  {m.blocked ? <span className="k"> ({kindLabel(m.blocked)})</span> : null}
+                </>
+              )
+              const cls = `spec${m.blocked ? ' blocked' : ''}${open && menu.at === i ? ' on' : ''}`
+              return (
+                <Fragment key={m.spec}>
+                  {i > 0 ? <span className="k"> → </span> : null}
+                  {j.editable ? (
+                    <button className={cls} onClick={() => setMenu(open && menu.at === i ? null : { job: j.job, at: i })}>
+                      {label}
+                    </button>
+                  ) : (
+                    <span className={cls}>{label}</span>
+                  )}
+                </Fragment>
+              )
+            })}
+            {j.editable && room ? (
+              <button className="chip" onClick={() => setMenu({ job: j.job, at: null })}>
+                + Backup
+              </button>
+            ) : null}
+            {j.editable && !j.default ? (
+              <button className="chip" onClick={() => resetOrder(j.job)}>
+                Reset
+              </button>
+            ) : null}
+          </span>
+          <span className="k">{tokens(j.tokens_today)}</span>
+        </div>
+        {open ? jobMenu(j, menu.at) : null}
+        {jobErrors[j.job] ? <div className="note models-result warn">{jobErrors[j.job]}</div> : null}
+      </div>
+    )
+  }
+
   const cap = data?.cap
   return (
     <>
@@ -184,23 +319,7 @@ export default function Models({ active, shown }: Props) {
             <span>Models</span>
             <span>Today</span>
           </div>
-          {(data?.jobs ?? []).map((j) => (
-            <div key={j.job} className="tr models-job">
-              <span className="v">
-                {JOB_NAMES[j.job] ?? j.job} <span className="k">{j.feature_id}</span>
-              </span>
-              <span className="models-order">
-                {j.order.map((m, i) => (
-                  <span key={m.spec} className={m.blocked ? 'spec blocked' : 'spec'}>
-                    {i > 0 ? <span className="k"> → </span> : null}
-                    {specLabel(m.spec)}
-                    {m.blocked ? <span className="k"> ({kindLabel(m.blocked)})</span> : null}
-                  </span>
-                ))}
-              </span>
-              <span className="k">{tokens(j.tokens_today)}</span>
-            </div>
-          ))}
+          {(data?.jobs ?? []).map(jobRow)}
         </div>
         <SectionHead ix="03" title="Run log" meta="last 8 · every attempt" />
         <div className="sb models-log">

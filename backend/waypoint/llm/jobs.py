@@ -48,25 +48,56 @@ def _setting(conn: sqlite3.Connection, key: str):
         return None
 
 
-def _valid_order(specs) -> bool:
-    if (
-        not isinstance(specs, list)
-        or not 1 <= len(specs) <= MAX_ORDER
-        or len(set(map(str, specs))) != len(specs)
-    ):
-        return False
-    try:
-        for s in specs:
-            parse_spec(s)
-    except (ValueError, TypeError):
-        return False
-    return True
+def check_order(specs) -> tuple[str, ...]:
+    """A job's order as the picker may save it: 1-4 known specs, none twice. ValueError says what's wrong."""
+    if not isinstance(specs, list) or not specs:
+        raise ValueError("Pick at least one model")
+    if len(specs) > MAX_ORDER:
+        raise ValueError(f"At most {MAX_ORDER} models")
+    seen: set[str] = set()
+    for spec in specs:
+        try:
+            if not isinstance(spec, str):
+                raise ValueError
+            parse_spec(spec)
+        except ValueError:
+            raise ValueError(f"Unknown model {str(spec)[:60]}") from None
+        if spec in seen:
+            raise ValueError(f"{spec} is in the list twice")
+        seen.add(spec)
+    return tuple(specs)
 
 
 def saved_order(conn: sqlite3.Connection, name: str) -> tuple[str, ...] | None:
     """The job's saved order when there is a valid one; the test job never has one."""
-    specs = _setting(conn, ORDER_KEY + name)
-    return tuple(specs) if name != "test" and _valid_order(specs) else None
+    if name == "test":
+        return None
+    try:
+        return check_order(_setting(conn, ORDER_KEY + name))
+    except ValueError:
+        return None
+
+
+def set_order(conn: sqlite3.Connection, name: str, specs) -> tuple[str, ...]:
+    """K10: save a job's order over its built-in one."""
+    if name not in JOBS:
+        raise ValueError("No such job")
+    if name == "test":
+        raise ValueError("The Test job's models can't be changed")
+    order = check_order(specs)
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (ORDER_KEY + name, json.dumps(list(order))),
+    )
+    conn.commit()
+    return order
+
+
+def reset_order(conn: sqlite3.Connection, name: str) -> None:
+    """K10: back to the built-in order."""
+    conn.execute("DELETE FROM settings WHERE key = ?", (ORDER_KEY + name,))
+    conn.commit()
 
 
 def order_for(conn: sqlite3.Connection, name: str) -> tuple[str, ...]:

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { blockBar, runLabel, specLabel, stateLabel } from './labels'
+import { blockBar, choicesFor, orderAfter, runLabel, specLabel, stateLabel } from './labels'
 
 test('specLabel names the account and the model', () => {
   expect(specLabel('claude:haiku')).toBe('PRO · HAIKU')
@@ -39,4 +39,23 @@ test('blockBar fills a fraction of its width, at least one block once anything i
   expect(blockBar(0.5, 10)).toBe('█████░░░░░')
   expect(blockBar(0.001, 10)).toBe('█░░░░░░░░░')
   expect(blockBar(1.7, 10)).toBe('██████████')
+})
+
+test('orderAfter: what the picker sends for change, remove, up and + backup', () => {
+  const order = ['claude:haiku', 'anthropic:claude-haiku-5-5']
+  expect(orderAfter(order, { action: 'change', i: 0, spec: 'claude:sonnet' })).toEqual([
+    'claude:sonnet',
+    'anthropic:claude-haiku-5-5',
+  ])
+  expect(orderAfter(order, { action: 'remove', i: 1 })).toEqual(['claude:haiku'])
+  expect(orderAfter(order, { action: 'up', i: 1 })).toEqual(['anthropic:claude-haiku-5-5', 'claude:haiku'])
+  expect(orderAfter(order, { action: 'add', spec: 'ollama:qwen3:8b' })).toEqual([...order, 'ollama:qwen3:8b'])
+  expect(orderAfter(['claude:haiku'], { action: 'remove', i: 0 })).toBeNull() // the last one stays
+  expect(orderAfter(order, { action: 'up', i: 0 })).toBeNull()
+  expect(order).toEqual(['claude:haiku', 'anthropic:claude-haiku-5-5']) // unchanged
+})
+
+test('choicesFor: the picker offers what the job does not already use', () => {
+  const choices = ['claude:haiku', 'claude:sonnet', 'anthropic:claude-haiku-5-5', 'ollama:qwen3:8b']
+  expect(choicesFor(choices, ['claude:haiku', 'claude:sonnet'])).toEqual(['anthropic:claude-haiku-5-5', 'ollama:qwen3:8b'])
 })

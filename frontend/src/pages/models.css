@@ -84,3 +84,40 @@
 .pg .models-cool {
   padding: 3px 0 5px;
 }
+/* K10: the job picker. Each model is a button; the menu under the row offers the others. */
+.pg .models-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+.pg .models-order .spec {
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--bright);
+  padding: 3px 2px;
+}
+.pg .models-order button.spec:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+.pg .models-order .spec.blocked {
+  color: var(--dim);
+}
+.pg .models-order .spec.on {
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+}
+.pg .models-order .chip {
+  margin-left: 6px;
+}
+.pg .models-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 8px 162px;
+}
+.pg .models-order .spec.on .k {
+  color: var(--inv-fg);
+}
