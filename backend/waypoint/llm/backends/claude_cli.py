@@ -110,6 +110,9 @@ class ClaudeCli:
             raise BackendError("claude -p returned non-JSON output", duration_ms=duration_ms)
 
         if out.get("is_error") or proc.returncode != 0:
+            if not out.get("is_error"):
+                # Not marked as an error: `result` may be the reply, which never goes in an error.
+                raise BackendError(f"claude -p exited {proc.returncode}", duration_ms=duration_ms)
             subtype = str(out.get("subtype") or "error")
             text = str(out.get("result") or "").strip()[:MAX_ERROR]
             # error_max_budget_usd, error_max_turns, a cut-off reply: the call ran out, the provider is fine.
