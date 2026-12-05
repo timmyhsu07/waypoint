@@ -75,3 +75,24 @@ def test_the_demo_never_shows_the_real_account(tmp_path):
         threads = c.get("/api/mail").json()["threads"]
         bodies = [c.get(f"/api/mail/threads/{t['thread_id']}").text for t in threads]
     assert ACCOUNT not in repr(threads) + "".join(bodies)
+
+
+def test_the_demo_has_runs_and_a_cooldown(tmp_path):
+    from waypoint.llm.keychain import MemoryKeychain
+
+    app = demo_app(tmp_path)
+    assert isinstance(app.state.keychain, MemoryKeychain)
+    assert {type(b).__name__ for b in app.state.llm.backends.values()} == {"DemoBackend"}
+    with TestClient(app, base_url="http://127.0.0.1:8797") as c:
+        s = c.get("/api/models").json()
+        assert len(s["runs"]) == 6
+        assert [x["kind"] for x in s["cooldowns"]] == ["limit"]
+        p = {x["id"]: x for x in s["providers"]}
+        assert p["claude"]["cooldown"]["kind"] == "limit"
+        assert (p["anthropic"]["connected"], p["ollama"]["connected"]) == (False, False)
+        origin = {"Origin": "http://127.0.0.1:8797"}
+        assert c.post("/api/models/claude/test", headers=origin).json()["ok"] is True
+        key = "sk-ant-demo-" + "x" * 30
+        saved = c.put("/api/models/anthropic/key", json={"key": key}, headers=origin)
+        assert saved.json() == {"connected": True}
+        assert c.post("/api/models/anthropic/test", headers=origin).json()["ok"] is True

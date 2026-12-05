@@ -6,6 +6,7 @@ import { inField, isComposing } from './keys'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, pageEsc, syncLine, type PageId } from './pages'
 import Calendar from './pages/Calendar'
 import Inbox from './pages/Inbox'
+import Models from './pages/Models'
 import Today from './pages/Today'
 import Palette from './Palette'
 import { post } from './shell'
@@ -182,6 +183,9 @@ export default function App() {
       </div>
       <div className="pg" hidden={page !== 'calendar'}>
         <Calendar active={page === 'calendar' && !paletteOpen} lastSync={google?.last_sync ?? null} />
+      </div>
+      <div className="pg" hidden={page !== 'models'}>
+        <Models active={page === 'models' && !paletteOpen} shown={shown} />
       </div>
       <Palette open={paletteOpen} onClose={closePalette} />
     </Frame>

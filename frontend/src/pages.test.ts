@@ -7,8 +7,10 @@ test('the nav lists the built pages, Today first', () => {
     { id: 'today', label: 'Today' },
     { id: 'inbox', label: 'Inbox' },
     { id: 'calendar', label: 'Calendar' },
+    { id: 'models', label: 'Models' },
   ])
   expect(DEFAULT_PAGE).toBe('today')
+  expect(isPageId('models')).toBe(true)
   expect(isPageId('calendar')).toBe(true)
   expect(isPageId('today')).toBe(true)
   expect(isPageId('map')).toBe(false)

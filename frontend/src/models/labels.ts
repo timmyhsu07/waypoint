@@ -1,0 +1,72 @@
+// K8: how the Models page names models, account states and run results. Specs are provider:model, as the
+// router uses them: claude:haiku is Claude Pro through claude -p, anthropic:claude-haiku-5-5 the API.
+
+import { clock } from '../time'
+
+const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+const SHORT: Record<string, string> = { claude: 'PRO', anthropic: 'API', ollama: 'LOCAL' }
+const NOT_CONNECTED: Record<string, string> = { claude: 'CLI NOT FOUND', anthropic: 'NO KEY', ollama: 'NOT RUNNING' }
+const KIND: Record<string, string> = {
+  limit: 'LIMIT',
+  credit: 'NO CREDIT',
+  auth: 'SIGNED OUT',
+  down: 'DOWN',
+  busy: 'BUSY',
+  missing: 'MISSING',
+}
+
+/** claude:haiku → PRO · HAIKU; anthropic:claude-sonnet-5-5 → API · SONNET 5.5; ollama:qwen3:8b → LOCAL · QWEN3:8B */
+export function specLabel(spec: string): string {
+  const i = spec.indexOf(':')
+  const provider = spec.slice(0, i)
+  let model = spec.slice(i + 1)
+  const api = /^claude-([a-z]+)-(\d+)-(\d+)$/.exec(model)
+  if (provider === 'anthropic' && api) model = `${api[1]} ${api[2]}.${api[3]}`
+  return `${SHORT[provider] ?? provider.toUpperCase()} · ${model.toUpperCase()}`
+}
+
+/** 15:00 today, TUE 10:00 on another day. */
+export function untilLabel(iso: string, now: Date): string {
+  const d = new Date(iso)
+  const sameDay = d.toDateString() === now.toDateString()
+  return sameDay ? clock(d) : `${DOW[d.getDay()]} ${clock(d)}`
+}
+
+/** The word for a cooldown's kind: LIMIT, NO CREDIT, SIGNED OUT, DOWN, BUSY, MISSING. */
+export function kindLabel(kind: string): string {
+  return KIND[kind] ?? kind.replace(/_/g, ' ').toUpperCase()
+}
+
+type Cool = { kind: string; until: string }
+
+export function stateLabel(p: { id: string; connected: boolean; cooldown: Cool | null }, now: Date): string {
+  if (!p.connected) return NOT_CONNECTED[p.id] ?? 'NOT CONNECTED'
+  if (p.cooldown) return `${kindLabel(p.cooldown.kind)} · UNTIL ${untilLabel(p.cooldown.until, now)}`
+  return 'READY'
+}
+
+/** OK, or the error kind in capitals; → FALLBACK when the call went on to the next model. */
+export function runLabel(r: { error_kind: string | null; fell_back: boolean }): string {
+  const base = r.error_kind === null ? 'OK' : r.error_kind.replace(/_/g, ' ').toUpperCase()
+  return r.fell_back ? `${base} → FALLBACK` : base
+}
+
+/** A block bar: █ for the used fraction (at least one once anything is used), ░ for the rest. */
+export function blockBar(fraction: number, width: number): string {
+  const f = Math.min(Math.max(fraction, 0), 1)
+  const full = f === 0 ? 0 : Math.max(1, Math.round(f * width))
+  return '█'.repeat(full) + '░'.repeat(width - full)
+}
+
+/** 1,520 tokens → 1.5K; 300,000 → 300K. */
+export function tokens(n: number): string {
+  if (n < 1000) return String(n)
+  const k = n / 1000
+  return `${k >= 100 || Number.isInteger(k) ? Math.round(k) : k.toFixed(1)}K`
+}
+
+/** $0, $0.0004 under a cent, else $0.25. */
+export function dollars(n: number): string {
+  if (n === 0) return '$0'
+  return n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`
+}

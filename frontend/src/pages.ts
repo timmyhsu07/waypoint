@@ -4,13 +4,14 @@
 import type { GoogleStatus } from './api'
 import { clock } from './time'
 
-export type PageId = 'today' | 'inbox' | 'calendar'
+export type PageId = 'today' | 'inbox' | 'calendar' | 'models'
 
 /** Built pages only: every control drawn works (design-brief hard rule 2). */
 export const PAGES: { id: PageId; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'inbox', label: 'Inbox' },
   { id: 'calendar', label: 'Calendar' },
+  { id: 'models', label: 'Models' },
 ]
 
 export const DEFAULT_PAGE: PageId = 'today'
