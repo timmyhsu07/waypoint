@@ -1,0 +1,227 @@
+/* K7: the app frame in the Terminal look, after the header, page and footer of
+   proposed-designs/canvas/T-Inbox.dc.html (docs/design-brief.md sections 4, 5, 8). The values are the draft's;
+   the frame fills the webview (the screen inset 16 px, at most 1440 x 980) instead of a fixed 980 px. Page
+   styles shared by the pages live here too, under the drafts' class names. */
+
+.wp {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 12px/1.35 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+.grain {
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 7%, transparent) 1px, transparent 1.3px);
+  background-size: 3px 3px;
+}
+:where(.wp) button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* ASCII rules and separators. */
+.asc {
+  white-space: pre;
+  overflow: hidden;
+  color: var(--rule);
+  user-select: none;
+  pointer-events: none;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.hr {
+  height: 12px;
+  font-size: 12px;
+  line-height: 12px;
+  flex: none;
+}
+.vsep {
+  flex: 0 0 9px;
+  font-size: 12px;
+  line-height: 12px;
+  color: var(--line-hi);
+  overflow: hidden;
+  white-space: pre;
+  text-align: center;
+  user-select: none;
+}
+
+/* Labels and values. */
+.k {
+  font: 500 9px/1.3 'IBM Plex Mono', monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.v {
+  color: var(--bright);
+  font-weight: 700;
+}
+.note {
+  font: 400 10px/1.4 'IBM Plex Mono', monospace;
+  color: var(--dim);
+  letter-spacing: 0.04em;
+}
+.big {
+  font-family: 'VT323', monospace;
+  line-height: 0.85;
+  color: var(--bright);
+}
+.inv {
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+}
+.fc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+/* Header: logo, build and user, page nav. */
+.hdr {
+  height: 66px;
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  position: relative;
+  z-index: 30;
+}
+.logo {
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  line-height: 8px;
+  white-space: pre;
+  color: var(--bright);
+  text-align: left;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+}
+.nav button {
+  font: 700 10px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 7px 8px;
+}
+.nav button:hover {
+  color: var(--bright);
+}
+.nav button.on {
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+}
+
+/* The page, between the two rules. */
+.page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Section header: ── 01 NAME ──────── meta */
+.sh {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px 4px;
+  font: 700 11px/12px 'IBM Plex Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bright);
+}
+.sh .ix {
+  font-weight: 400;
+  color: var(--dim);
+}
+.sh .rl {
+  flex: 1;
+  min-width: 8px;
+  overflow: hidden;
+  white-space: pre;
+  color: var(--line-hi);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.sh .meta {
+  font-weight: 400;
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.sb {
+  padding: 0 12px 6px;
+}
+
+/* Footer: TIME (inverted, VT323), DATE, and the page status at the right. */
+.foot2 {
+  height: 48px;
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  font: 500 11px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.foot2 .status {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+.foot2 .status.down {
+  color: var(--hot);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Effects (on by default, as in the drafts; their toggles come with Control [+]). */
+.fx-glow .sh,
+.fx-glow .big,
+.fx-glow .logo,
+.fx-glow .asc {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--glow) 55%, transparent);
+}
+.fx-glow .inv {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--inv-bg) 35%, transparent);
+}
+.scan {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.22) 3px, transparent 4px);
+}

@@ -4,15 +4,18 @@
 -- window), {type = "store", wid} and {type = "close", wid} (the HUD stays up), {type = "reopen",
 -- bundle_id, pointer} (a Closed window), {type = "sweep"}, {type = "activate", bundle_id} (after the
 -- extension focused a Chrome tab: hide and activate Chrome, which moves to that window's Space) and
--- {type = "copy", text} (Copy link; the HUD stays up). Lua calls window.waypointShown() after
--- each show, and window.waypointChanged() when the window list changed while the HUD is up.
--- Clicking anywhere outside the HUD hides it.
+-- {type = "copy", text} (Copy link; the HUD stays up) and {type = "open_url", url} (a link in mail: http,
+-- https or mailto only, opened in the default browser). Lua calls window.waypointShown() after each show,
+-- and window.waypointChanged() when the window list changed while the HUD is up.
+-- K7: the webview is the app frame, the screen's usable area inset 16 px, at most 1440 x 980. It never
+-- navigates off the app's own origin (a link in mail can't replace Waypoint). Clicking anywhere outside
+-- it hides it.
 --   waypoint.shell.show() / hide() / toggle() / visible() / reload()
 --   waypoint.shell.useDev(true)   -- load the Vite dev server (localhost:5173) instead of 8787
 
 local M = {}
 
-local W, H = 760, 560
+local INSET, MAX_W, MAX_H = 16, 1440, 980
 local DEFAULT_URL = "http://127.0.0.1:8787/"
 local DEV_URL = "http://localhost:5173/"
 local log = hs.logger.new("waypoint", "info")
@@ -41,10 +44,44 @@ local function screenUnderMouse()
   return hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
 end
 
--- Centered horizontally, top edge at 18% of the screen's usable height.
+-- The screen's usable frame (no menu bar or Dock) inset 16 px, at most 1440 x 980, centered.
 local function frameOn(screen)
   local f = screen:frame()
-  return { x = f.x + (f.w - W) / 2, y = f.y + f.h * 0.18, w = W, h = H }
+  local w = math.min(f.w - 2 * INSET, MAX_W)
+  local h = math.min(f.h - 2 * INSET, MAX_H)
+  return { x = f.x + (f.w - w) / 2, y = f.y + (f.h - h) / 2, w = w, h = h }
+end
+
+local function originOf(url)
+  return type(url) == "string" and url:match("^(https?://[^/?#]+)") or nil
+end
+
+-- Only the app's own pages load in the webview; about:blank is the fallback page (wv:html).
+function M.allowNavigation(url)
+  if url == "about:blank" then return true end
+  local origin = originOf(url)
+  return origin ~= nil and origin == originOf(M.url)
+end
+
+-- A URL from a navigation table: request.URL is a string or a table with the URL in it.
+local function urlOf(nav)
+  local req = type(nav) == "table" and nav.request or nil
+  local u = type(req) == "table" and req.URL or nil
+  if type(u) == "table" then u = u.url or u.absoluteString end
+  return u
+end
+
+local function onPolicy(action, _, nav)
+  if action == "navigationAction" then
+    local u = urlOf(nav)
+    local ok = M.allowNavigation(u)
+    if not ok then note("refused navigation") end
+    return ok
+  elseif action == "newWindow" then
+    note("refused new window")
+    return false
+  end
+  return true
 end
 
 local function onMessage(msg)
@@ -87,6 +124,12 @@ local function onMessage(msg)
     end)
   elseif body.type == "copy" then
     if type(body.text) == "string" then hs.pasteboard.setContents(body.text) end
+  elseif body.type == "open_url" then
+    local url = body.url
+    if type(url) ~= "string" or not (url:match("^https?://") or url:match("^mailto:")) then return end
+    hs.timer.doAfter(0, function()
+      hs.urlevent.openURL(url)
+    end)
   elseif body.type == "sweep" then
     M.hide() -- back to the window I came from, so the sweep returns there too
     hs.timer.doAfter(0.3, function()
@@ -130,6 +173,7 @@ function M.start()
     :behavior(hs.drawing.windowBehaviors.canJoinAllSpaces + hs.drawing.windowBehaviors.fullScreenAuxiliary)
     :transparent(true)
     :navigationCallback(onNavigation)
+    :policyCallback(onPolicy)
     :windowCallback(onWindowEvent)
   M.reload()
   return M

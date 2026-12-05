@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import type { View } from '../nav'
+import type { PageId } from '../pages'
 import type { ShellMessage } from '../shell'
 import type { ThemeId } from '../themes'
 import { commandsProvider } from './commands'
@@ -8,8 +9,14 @@ function make() {
   const sent: ShellMessage[] = []
   const opened: View[] = []
   const themes: ThemeId[] = []
-  const p = commandsProvider({ post: (m) => sent.push(m), open: (v) => opened.push(v), pickTheme: (id) => themes.push(id) })
-  return { p, sent, opened, themes }
+  const pages: PageId[] = []
+  const p = commandsProvider({
+    post: (m) => sent.push(m),
+    open: (v) => opened.push(v),
+    pickTheme: (id) => themes.push(id),
+    goPage: (id) => pages.push(id),
+  })
+  return { p, sent, opened, themes, pages }
 }
 
 test('commands say box and use the COMMAND code', () => {
@@ -35,4 +42,18 @@ test('a theme command asks the page to apply it', async () => {
   expect([apply.id, apply.label, apply.key]).toEqual(['theme', 'Apply', '↵'])
   await apply.run()
   expect(themes).toEqual(['ice'])
+})
+
+test('Inbox and Calendar go to their page, when typed', async () => {
+  const { p, pages } = make()
+  expect(p.search('', null).map((i) => i.title)).not.toContain('Inbox')
+  const [inbox] = p.search('inbox', null)
+  expect([inbox.code, inbox.title]).toEqual(['COMMAND', 'Inbox'])
+  const [open] = p.actions(inbox)
+  expect([open.id, open.label, open.key]).toEqual(['page', 'Open', '↵'])
+  await open.run()
+  const [cal] = p.search('calendar', null)
+  await p.actions(cal)[0].run()
+  expect(pages).toEqual(['inbox', 'calendar'])
+  expect(p.search('inbox', { node: 1 })).toEqual([])
 })

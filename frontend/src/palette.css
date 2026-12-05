@@ -1,51 +1,67 @@
-/* The HUD palette in the Terminal look, after the palette in proposed-designs/canvas/T-Switcher.dc.html
-   (docs/design-brief.md sections 3, 7, 8). Square geometry: no rounded corners, no shadows but the glow.
-   Selected things are inverted cells (--inv-bg / --inv-fg). */
+/* The palette (the M2-M4 switcher) in the Terminal look, after the palette in
+   proposed-designs/canvas/T-Switcher.dc.html (docs/design-brief.md sections 3, 7, 8): 760 px wide over a hatched
+   backdrop on the page. Square geometry. Selected things are inverted cells (--inv-bg / --inv-fg). Every rule
+   is scoped to .shell, so the page styles in frame.css (same class names, as in the drafts) don't mix in. */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 70px;
+  background:
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--fg) 4%, transparent) 0 2px, transparent 2px 8px),
+    color-mix(in srgb, var(--bg) 78%, transparent);
+}
 
 .shell {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  width: 760px;
+  height: min(560px, calc(100% - 100px));
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   border: 1px solid var(--rule);
   background: var(--panel);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
   color: var(--fg);
   font: 400 12px/1.35 'IBM Plex Mono', monospace;
   font-variant-numeric: tabular-nums;
 }
 
 /* Small uppercase labels: kind column, tags, hints, footer. */
-.k {
+.shell .k {
   font: 500 9px/1.3 'IBM Plex Mono', monospace;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--dim);
 }
 
-.note {
+.shell .note {
   font: 400 10px/1.4 'IBM Plex Mono', monospace;
   letter-spacing: 0.04em;
   color: var(--dim);
 }
 
 /* Search row: > prompt, breadcrumb, input, hotkey. */
-.field {
+.shell .field {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--line-hi);
 }
-.prompt {
+.shell .prompt {
   font: 700 18px/1 'IBM Plex Mono', monospace;
   color: var(--bright);
 }
-.crumb {
+.shell .crumb {
   white-space: nowrap;
   color: var(--fg);
 }
-.search {
+.shell .search {
   flex: 1;
   min-width: 0;
   padding: 0;
@@ -56,7 +72,7 @@
   font: 400 18px/1.2 'IBM Plex Mono', monospace;
 }
 
-.body {
+.shell .body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -64,7 +80,7 @@
 }
 
 /* Group header: NAME ──────── n */
-.sh {
+.shell .sh {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -74,7 +90,7 @@
   text-transform: uppercase;
   color: var(--bright);
 }
-.sh .rl {
+.shell .sh .rl {
   flex: 1;
   min-width: 8px;
   overflow: hidden;
@@ -84,14 +100,14 @@
   color: var(--line-hi);
   user-select: none;
 }
-.sh .meta {
+.shell .sh .meta {
   font: 400 10px/12px 'IBM Plex Mono', monospace;
   letter-spacing: 0.06em;
   color: var(--dim);
 }
 
 /* Result rows: kind | title and sub | tag | hint */
-.hit {
+.shell .hit {
   display: grid;
   grid-template-columns: 70px 1fr auto auto;
   align-items: center;
@@ -106,33 +122,33 @@
   text-align: left;
   cursor: pointer;
 }
-.hit:hover {
+.shell .hit:hover {
   background: color-mix(in srgb, var(--fg) 7%, transparent);
 }
-.hit .title {
+.shell .hit .title {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.hit .sub {
+.shell .hit .sub {
   color: var(--dim);
 }
-.hit .k {
+.shell .hit .k {
   white-space: nowrap;
 }
-.hit.on,
-.hit.on .sub,
-.hit.on .k {
+.shell .hit.on,
+.shell .hit.on .sub,
+.shell .hit.on .k {
   background: var(--inv-bg);
   color: var(--inv-fg);
 }
 
-.empty {
+.shell .empty {
   padding: 10px 16px;
 }
 
 /* P2 action panel (Cmd-K): a chip row under the results. */
-.chips {
+.shell .chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -141,14 +157,14 @@
   border-top: 1px solid var(--line-hi);
   outline: none;
 }
-.chips-head {
+.shell .chips-head {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   margin-right: 4px;
 }
-.chip {
+.shell .chip {
   padding: 5px 7px;
   border: 1px solid var(--line-hi);
   background: none;
@@ -158,31 +174,31 @@
   text-transform: uppercase;
   cursor: pointer;
 }
-.chip:hover {
+.shell .chip:hover {
   color: var(--bright);
 }
-.chip.on {
+.shell .chip.on {
   border-color: var(--inv-bg);
   background: var(--inv-bg);
   color: var(--inv-fg);
 }
-.chip.off {
+.shell .chip.off {
   opacity: 0.45;
   text-decoration: line-through;
 }
-.chip-key {
+.shell .chip-key {
   margin-left: 6px;
 }
 
 /* Footer: keys, then the status at the right. */
-.foot {
+.shell .foot {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 8px 16px;
   border-top: 1px solid var(--line-hi);
 }
-.status {
+.shell .status {
   margin-left: auto;
   min-width: 0;
   overflow: hidden;
@@ -190,37 +206,15 @@
   text-overflow: ellipsis;
   color: var(--fg);
 }
-.status.down {
+.shell .status.down {
   color: var(--hot);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 2px;
-}
 /* The search field and the chip row hold focus all the time: the caret and the inverted chip show it. */
-.search:focus-visible,
-.chips:focus-visible {
+.shell .search:focus-visible,
+.shell .chips:focus-visible {
   outline: none;
 }
-
-/* Effects (on by default, as in the draft; their toggles come with Control [+]). */
-.fx-glow .sh,
-.fx-glow .prompt {
+.fx-glow .shell .prompt {
   text-shadow: 0 0 8px color-mix(in srgb, var(--glow) 55%, transparent);
-}
-.scan {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  pointer-events: none;
-  background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.22) 3px, transparent 4px);
 }
