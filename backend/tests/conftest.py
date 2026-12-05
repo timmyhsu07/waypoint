@@ -13,6 +13,7 @@ def settings(tmp_path):
         data_dir=tmp_path / "data",
         db_path=tmp_path / "data" / "waypoint.db",
         ui_dist=tmp_path / "dist",
+        sync=False,
     )
 
 

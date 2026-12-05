@@ -2,6 +2,7 @@
 
 # No `from __future__ import annotations` here: FastAPI resolves dependency annotations at runtime.
 
+import asyncio
 import json
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
@@ -12,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from waypoint import __version__, google_auth, nodes, tabs, windows
+from waypoint import __version__, google_auth, mail, nodes, sync, tabs, windows
 from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
 from waypoint.deps import Conn
@@ -47,18 +48,27 @@ def create_app(settings: Settings | None = None, google: GoogleAuth | None = Non
             migrate(conn)
         finally:
             conn.close()
+        task = asyncio.create_task(sync.loop(app.state.syncer)) if s.sync else None
         yield
+        if task is not None:
+            task.cancel()
 
     app = FastAPI(title="Waypoint", version=__version__, lifespan=lifespan)
     app.state.settings = s
     app.state.tabs = tabs.TabHub()
     app.state.google = google or google_auth.default_auth(s.data_dir)
+    app.state.api_factory = google_auth.session_api
+    # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
+    app.state.syncer = sync.Syncer(
+        s.db_path, lambda: app.state.google, lambda creds: app.state.api_factory(creds)
+    )
+    allowed_origins = ALLOWED_ORIGINS | {f"http://127.0.0.1:{s.port}", f"http://localhost:{s.port}"}
 
     @app.middleware("http")
     async def refuse_foreign_writes(request: Request, call_next):
         # Browsers send Origin on cross-site writes; Hammerspoon and curl send none.
         origin = request.headers.get("origin")
-        if request.method not in SAFE_METHODS and origin is not None and origin not in ALLOWED_ORIGINS:
+        if request.method not in SAFE_METHODS and origin is not None and origin not in allowed_origins:
             return JSONResponse({"error": "origin not allowed"}, status_code=403)
         return await call_next(request)
 
@@ -93,6 +103,8 @@ def create_app(settings: Settings | None = None, google: GoogleAuth | None = Non
     app.include_router(nodes.router)
     app.include_router(tabs.router)
     app.include_router(google_auth.router)
+    app.include_router(sync.router)
+    app.include_router(mail.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")

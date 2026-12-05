@@ -306,16 +306,26 @@ def default_auth(data_dir: Path) -> GoogleAuth:
     return GoogleAuth(data_dir / CLIENT_FILE, KeychainStore(), run_flow)
 
 
+def session_api(creds: Credentials) -> GoogleApi:
+    return GoogleApi(AuthorizedSession(creds))
+
+
+def api_for(app) -> GoogleApi:
+    """The Google client for a request; 503 when signed out or Google can't refresh the token."""
+    try:
+        creds = app.state.google.credentials()
+    except NotConnected:
+        raise HTTPException(503, NOT_CONNECTED) from None
+    except RefreshError:
+        raise HTTPException(503, "Google did not answer") from None
+    return app.state.api_factory(creds)
+
+
 router = APIRouter(prefix="/api/google")
 
 
 def _auth(request: Request) -> GoogleAuth:
     return request.app.state.google
-
-
-@router.get("/status")
-def google_status(request: Request) -> dict:
-    return _auth(request).status()
 
 
 @router.post("/connect", status_code=202)

@@ -24,6 +24,8 @@ class Settings:
     # The Chrome extension's ID, pinned by the "key" in extension/manifest.json; only it may open the tab
     # socket (L2).
     extension_id: str = "mllefkbpcjkionhanmkmmhkijcglmhkj"
+    # The Google sync loop (O1); WAYPOINT_SYNC=0 turns it off (tests, the demo server).
+    sync: bool = True
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -40,6 +42,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         port=int(env.get("WAYPOINT_PORT", 8787)),
         daily_token_cap=int(env.get("WAYPOINT_DAILY_TOKEN_CAP", 300_000)),
         projects_dir=Path(projects) if projects else home / "Programming",
+        sync=env.get("WAYPOINT_SYNC", "1") != "0",
     )
 
 
