@@ -1,16 +1,13 @@
 import base64
 import hashlib
 import json
-import threading
 
 import pytest
 from starlette.websockets import WebSocketDisconnect
+from tab_fixtures import WS_URL, post_in_thread, sock
 
 from waypoint.config import REPO_ROOT
 from waypoint.tabs import TabIn
-
-# The test client names sockets ws://testserver, which TrustedHostMiddleware refuses.
-WS_URL = "ws://127.0.0.1:8787/api/tabs/ws"
 
 
 def tab(i: int, **kw) -> dict:
@@ -26,11 +23,6 @@ def tab(i: int, **kw) -> dict:
         "last_accessed": None,
         **kw,
     }
-
-
-def sock(client, settings):
-    """The tab socket, opened the way the extension opens it."""
-    return client.websocket_connect(WS_URL, headers={"origin": f"chrome-extension://{settings.extension_id}"})
 
 
 def test_snapshot_from_the_extension_is_listed(client, settings):
@@ -107,14 +99,6 @@ def test_extension_id_matches_the_manifest_key(settings):
     der = base64.b64decode(json.loads((REPO_ROOT / "extension" / "manifest.json").read_text())["key"])
     digits = hashlib.sha256(der).hexdigest()[:32]
     assert settings.extension_id == "".join(chr(ord("a") + int(c, 16)) for c in digits)
-
-
-def post_in_thread(client, path):
-    """POST from another thread: the request waits for the extension's answer on the socket."""
-    out = {}
-    t = threading.Thread(target=lambda: out.update(r=client.post(path)))
-    t.start()
-    return t, out
 
 
 def listed(ws, *ids):

@@ -189,3 +189,8 @@ export type MailThreadFull = { thread_id: string; subject: string; messages: Mai
 export async function getThread(id: string): Promise<MailThreadFull> {
   return (await ok(await fetch(`/api/mail/threads/${encodeURIComponent(id)}`))).json()
 }
+
+/** C6: shows the thread in Gmail, in Chrome (the extension finds the account's Gmail tab or opens one). */
+export async function openOriginal(threadId: string): Promise<void> {
+  await send('POST', `/api/mail/threads/${encodeURIComponent(threadId)}/original`)
+}

@@ -3,7 +3,8 @@
 The extension sends the whole tab list each time a tab changes; the backend keeps it in memory only
 (never in SQLite, never in a log) and the extension resends it on every connect. Only the extension
 may open the socket: its Origin must be chrome-extension://<Settings.extension_id>. The switcher's focus
-and close requests are relayed over the same socket, and each waits for the extension's answer.
+and close requests, and the pages' show requests (Gmail for Original, C6; Google Calendar, B4), are relayed
+over the same socket, and each waits for the extension's answer.
 """
 
 import asyncio
@@ -96,13 +97,14 @@ class TabHub:
             raise HTTPException(503, NOT_CONNECTED)
         await self._ws.send_json(msg)
 
-    async def request(self, kind: str, tab_id: int) -> None:
-        """Asks the extension to focus or close a tab; raises HTTPException 503, 504 or 404 (its reason)."""
+    async def request(self, kind: str, **payload: Any) -> dict:
+        """Asks the extension to focus or close a tab, or to show a Google page; returns its answer. Raises
+        HTTPException 503 (not connected), 504 (no answer) or 404 (its reason)."""
         n = next(self._ids)
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._waiting[n] = fut
         try:
-            await self.send({"type": kind, "id": n, "tab_id": tab_id})
+            await self.send({"type": kind, "id": n, **payload})
             try:
                 answer = await asyncio.wait_for(fut, self.timeout_s)
             except TimeoutError:
@@ -112,7 +114,8 @@ class TabHub:
         if not answer.get("ok"):
             raise HTTPException(404, str(answer.get("error") or "Tab is gone"))
         if kind == "close":
-            self._tabs = [t for t in self._tabs if t.id != tab_id]
+            self._tabs = [t for t in self._tabs if t.id != payload.get("tab_id")]
+        return answer
 
     def answer(self, msg: dict) -> None:
         n = msg.get("id")
@@ -144,13 +147,13 @@ async def reload_extension(request: Request) -> dict:
 @router.post("/{tab_id}/focus")
 async def focus_tab(tab_id: int, request: Request) -> dict:
     """Makes the tab active and its window key in Chrome; the page then has Hammerspoon activate Chrome."""
-    await _hub(request.app).request("focus", tab_id)
+    await _hub(request.app).request("focus", tab_id=tab_id)
     return {"ok": True}
 
 
 @router.post("/{tab_id}/close")
 async def close_tab(tab_id: int, request: Request) -> dict:
-    await _hub(request.app).request("close", tab_id)
+    await _hub(request.app).request("close", tab_id=tab_id)
     return {"ok": True}
 
 

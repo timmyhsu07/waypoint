@@ -109,6 +109,11 @@ export default function App() {
           syncGoogle()
             .catch((e: unknown) => flash(e instanceof Error ? e.message : String(e)))
             .finally(refreshGoogle)
+        } else if (ev.type === 'handoff') {
+          handoff.current = true
+          flash(ev.status)
+        } else if (ev.type === 'status') {
+          flash(ev.text)
         } else if (ev.type === 'connect') {
           setPaletteOpen(false)
           connectGoogle()

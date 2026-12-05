@@ -13,9 +13,11 @@ import {
   getNodes,
   getTabs,
   getWindows,
+  openOriginal,
   patchWindow,
   renameNode,
 } from './api'
+import { handOff } from './handoff'
 import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View } from './nav'
 import { commandsProvider } from './providers/commands'
@@ -36,7 +38,7 @@ const REFRESH_TIMEOUT_MS = 300
 const STATUS_MS = 4000
 
 /** Actions that finish in the shell, which hides Waypoint: the palette goes back to the root. */
-const LEAVES = new Set(['focus', 'reopen', 'run'])
+const LEAVES = new Set(['focus', 'reopen', 'run', 'original'])
 /** Keys that never close the action panel by themselves. */
 const MODIFIERS = new Set(['Shift', 'Meta', 'Control', 'Alt', 'CapsLock', 'Fn'])
 
@@ -113,7 +115,10 @@ export default function Palette({ open, onClose }: Props) {
     }
     const mail = mailProvider({
       fetchMail: () => getMail(),
-      act: { read: (thread) => emit({ type: 'page', page: 'inbox', thread }) },
+      act: {
+        read: (thread) => emit({ type: 'page', page: 'inbox', thread }),
+        original: (thread) => handOff(() => openOriginal(thread), 'Gmail is open on this thread'),
+      },
     })
     // Groups in this order: boxes, windows, tabs, mail, commands (with a query, best match first).
     const commands = commandsProvider({

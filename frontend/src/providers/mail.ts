@@ -1,11 +1,14 @@
 // C5: inbox threads in the palette. Like tabs, they show only when typing at the root; Read opens the Inbox
-// on that thread. Original (Gmail in Chrome) comes with C6.
+// on that thread, and Original (C6) shows it in Gmail, in Chrome.
 
 import type { MailThread } from '../api'
 import { score } from '../search/fuzzy'
 import type { Action, Item, Provider } from './types'
 
-export type MailActionDeps = { read: (threadId: string) => void }
+export type MailActionDeps = {
+  read: (threadId: string) => void
+  original: (threadId: string) => Promise<void>
+}
 
 type Deps = {
   fetchMail: () => Promise<MailThread[]>
@@ -50,7 +53,10 @@ export function mailProvider(deps: Deps): Provider {
     actions(item): Action[] {
       if (!item.key.startsWith('mail:')) return []
       const id = item.key.slice('mail:'.length)
-      return [{ id: 'read', label: 'Read', key: '↵', run: () => deps.act.read(id) }]
+      return [
+        { id: 'read', label: 'Read', key: '↵', run: () => deps.act.read(id) },
+        { id: 'original', label: 'Original', key: 'O', run: () => deps.act.original(id) },
+      ]
     },
   }
 }

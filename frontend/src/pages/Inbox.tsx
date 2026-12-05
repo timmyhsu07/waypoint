@@ -1,10 +1,11 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { getMail, getThread, type MailThread, type MailThreadFull } from '../api'
+import { getMail, getThread, openOriginal, type MailThread, type MailThreadFull } from '../api'
+import { handOff } from '../handoff'
 import { isComposing } from '../keys'
 import { messageBody } from '../mail/render'
 import { post } from '../shell'
 import { mailTime } from '../time'
-import { onUi } from '../ui'
+import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import './inbox.css'
 
@@ -53,7 +54,7 @@ function size(bytes: number): string {
 /**
  * C5: the Inbox. The list (newest first; All or Unread; ↑↓ moves) and the HUD reader: the thread oldest to
  * newest, each body from its text part or its sanitized HTML (mail/render.ts), images off until Load images,
- * links opened in the default browser by the shell.
+ * links opened in the default browser by the shell. C6: Original (or O) shows the thread in Gmail, in Chrome.
  */
 export default function Inbox({ active, lastSync }: Props) {
   const [threads, setThreads] = useState<MailThread[] | null>(null)
@@ -121,6 +122,13 @@ export default function Inbox({ active, lastSync }: Props) {
     [rows, current],
   )
 
+  const original = useCallback(() => {
+    if (current === null) return
+    handOff(() => openOriginal(current), 'Gmail is open on this thread').catch((e: unknown) =>
+      emit({ type: 'status', text: e instanceof Error ? e.message : String(e) }),
+    )
+  }, [current])
+
   useEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent) => {
@@ -128,11 +136,14 @@ export default function Inbox({ active, lastSync }: Props) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         move(e.key === 'ArrowDown' ? 1 : -1)
+      } else if (e.key === 'o' || e.key === 'O') {
+        e.preventDefault()
+        original()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active, move])
+  }, [active, move, original])
 
   // Links in a mail open in the default browser (http, https, mailto); the webview never follows them.
   const onReaderClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
@@ -207,6 +218,9 @@ export default function Inbox({ active, lastSync }: Props) {
         <div className="sb" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <button className="chip on" aria-pressed="true">
             HUD
+          </button>
+          <button className="chip" onClick={original} disabled={current === null} title="O">
+            Original
           </button>
           {last ? (
             <span className="k" style={{ marginLeft: 'auto' }}>

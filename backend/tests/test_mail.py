@@ -1,7 +1,10 @@
 import pytest
 from google_fixtures import FakeApi, b64, gmail_routes, message, part, thread
+from tab_fixtures import post_in_thread, sock
 
+from waypoint.gmail_links import thread_url
 from waypoint.google_api import GoogleError, get_state, set_state
+from waypoint.google_auth import ACCOUNT
 from waypoint.mail import fetch_thread, parse_message, sync_gmail
 
 T1 = thread("t1", message("m1", "t1", subject="Lab sync notes", labels=("INBOX", "UNREAD"), date_ms=2000))
@@ -236,3 +239,51 @@ def connected_auth(settings):
     from google_fixtures import MemoryStore, make_auth, stored
 
     return make_auth(settings.data_dir, store=MemoryStore(stored()))
+
+
+def synced(settings, *threads):
+    from waypoint.db import connect
+
+    c = connect(settings.db_path)
+    try:
+        sync_gmail(c, FakeApi(gmail_routes(*threads)))
+    finally:
+        c.close()
+
+
+def test_thread_link_goes_to_the_thread_or_its_message_id():
+    assert thread_url("me@example.com", "18c2f0a1", "<abc+1@mail.example.com>") == (
+        "https://mail.google.com/*",
+        "me@example.com",
+        "#all/18c2f0a1",
+        "https://mail.google.com/mail/u/me@example.com/#all/18c2f0a1",
+    )
+    _, _, hash_, url = thread_url(
+        "me@example.com", "18c2f0a1", "<abc+1@mail.example.com>", by_message_id=True
+    )
+    assert hash_ == "#search/rfc822msgid%3Aabc%2B1%40mail.example.com"
+    assert url.endswith("/mail/u/me@example.com/" + hash_)
+
+
+def test_original_relays_a_show_command(client, settings):
+    synced(settings, T1)
+    assert client.post("/api/mail/threads/nope/original").status_code == 404
+    with sock(client, settings) as ws:
+        t, out = post_in_thread(client, "/api/mail/threads/t1/original")
+        msg = ws.receive_json()
+        assert {k: v for k, v in msg.items() if k != "id"} == {
+            "type": "show",
+            "match": "https://mail.google.com/*",
+            "title_hint": ACCOUNT,
+            "hash": "#all/t1",
+            "url": f"https://mail.google.com/mail/u/{ACCOUNT}/#all/t1",
+        }
+        ws.send_json({"type": "result", "id": msg["id"], "ok": True, "created": True})
+        t.join(2)
+    assert (out["r"].status_code, out["r"].json()) == (200, {"ok": True, "created": True})
+
+
+def test_original_without_the_extension_says_so(client, settings):
+    synced(settings, T1)
+    r = client.post("/api/mail/threads/t1/original")
+    assert (r.status_code, r.json()["detail"]) == (503, "Chrome extension not connected")
