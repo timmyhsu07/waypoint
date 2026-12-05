@@ -43,3 +43,31 @@ def test_job_run_logs_error_and_reraises(conn):
 def test_long_result_is_truncated(conn):
     rid = log_run(conn, job="x", feature_id="K2", result="a" * 5000)
     assert len(conn.execute("SELECT result FROM runs WHERE id=?", (rid,)).fetchone()[0]) == 2000
+
+
+def test_attempt_columns_and_api_spend(conn):
+    from waypoint.runlog import api_spend_on
+
+    tz = datetime.now().astimezone().tzinfo
+    noon = datetime(2026, 12, 3, 12, 0, tzinfo=tz)
+    rid = log_run(
+        conn,
+        job="triage",
+        feature_id="C1",
+        backend="claude",
+        error="limit",
+        error_kind="limit",
+        cooldown_until_ms=1_765_000_000_000,
+        call_id="c1",
+        now=noon,
+    )
+    cols = "SELECT error_kind, cooldown_until_ms, call_id FROM runs WHERE id=?"
+    row = conn.execute(cols, (rid,)).fetchone()
+    assert tuple(row) == ("limit", 1_765_000_000_000, "c1")
+    log_run(conn, job="triage", feature_id="C1", backend="anthropic", est_cost_usd=0.002, now=noon)
+    log_run(conn, job="triage", feature_id="C1", backend="anthropic", est_cost_usd=0.003, now=noon)
+    log_run(conn, job="triage", feature_id="C1", backend="claude", est_cost_usd=0.5, now=noon)
+    yesterday = noon - timedelta(days=1)
+    log_run(conn, job="t", feature_id="C1", backend="anthropic", est_cost_usd=1.0, now=yesterday)
+    assert api_spend_on(conn, date(2026, 12, 3)) == pytest.approx(0.005)
+    assert api_spend_on(conn, date(2026, 12, 4)) == 0
