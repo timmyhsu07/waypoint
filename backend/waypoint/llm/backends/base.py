@@ -1,0 +1,55 @@
+"""What every backend gives the router: one answer (Raw) or one failure (BackendError)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol
+
+from waypoint.llm.models import Model
+
+
+@dataclass
+class Raw:
+    text: str
+    data: dict | None
+    model: str
+    tokens_in: int
+    tokens_out: int
+    cache_read: int
+    cache_write: int
+    est_cost_usd: float
+    duration_ms: int
+
+
+class BackendError(Exception):
+    """A failed attempt. `output` means the reply failed (refusal, cut off, bad JSON), not the provider."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        error_type: str | None = None,
+        error_code: str | None = None,
+        retry_after_s: float | None = None,
+        output: bool = False,
+        duration_ms: int = 0,
+    ):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+        self.error_type = error_type
+        self.error_code = error_code
+        self.retry_after_s = retry_after_s
+        self.output = output
+        self.duration_ms = duration_ms
+
+
+class Backend(Protocol):
+    provider: str
+
+    def connected(self) -> bool: ...
+
+    def run(
+        self, model: Model, system: str, prompt: str, schema: dict | None, max_output_tokens: int
+    ) -> Raw: ...
