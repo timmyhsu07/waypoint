@@ -276,6 +276,8 @@ export type Today = {
   next_event: CalEvent | null
   unread: number
   mail: { thread_id: string; subject: string; from_name: string; from_addr: string; date_ms: number }[]
+  /** H1: reviews due today or earlier, and the oldest of them. */
+  prep: { due: number; first: { slug: string; title: string; url: string } | null }
 }
 
 export async function getToday(): Promise<Today> {

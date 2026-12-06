@@ -9,7 +9,7 @@ export type Group = { provider: Provider; items: Item[] }
  * The palette's group order: on a tie, the earlier group wins. A Chrome tab comes before its Chrome window,
  * whose title holds the active tab's title (P1 friction).
  */
-export const GROUP_ORDER = ['nodes', 'tabs', 'windows', 'tasks', 'mail', 'commands', 'add']
+export const GROUP_ORDER = ['nodes', 'tabs', 'windows', 'tasks', 'prep', 'mail', 'commands', 'add']
 
 /** Providers in GROUP_ORDER; ids not in it go last, in their given order. */
 export function inGroupOrder(ps: Provider[]): Provider[] {
@@ -23,8 +23,8 @@ export type RefreshStatus = 'ok' | 'error' | 'timeout'
 
 /**
  * One group per provider with results. With a query, the group whose first (best) row matches best comes first,
- * so a weak match in one provider can't bury a strong one in the next; ties keep provider order. A `last`
- * provider (a fallback such as Add to do) always comes after the rest.
+ * so a weak match in one provider can't bury a strong one in the next; ties keep provider order. A provider that
+ * leads the query (`lc ...`) comes first, and a `last` one (a fallback such as Add to do) after the rest.
  */
 export function searchAll(providers: Provider[], query: string, scope: Scope | null): Group[] {
   const groups: Group[] = []
@@ -34,8 +34,11 @@ export function searchAll(providers: Provider[], query: string, scope: Scope | n
   }
   const lastOf = (g: Group) => (g.provider.last ? 1 : 0)
   if (query.trim() === '') return groups.sort((a, b) => lastOf(a) - lastOf(b))
+  const leadOf = (g: Group) => (g.provider.leads?.(query) ? 0 : 1)
   const best = new Map(groups.map((g) => [g, score(query, g.items[0].title)]))
-  return groups.sort((a, b) => lastOf(a) - lastOf(b) || (best.get(b) ?? 0) - (best.get(a) ?? 0))
+  return groups.sort(
+    (a, b) => lastOf(a) - lastOf(b) || leadOf(a) - leadOf(b) || (best.get(b) ?? 0) - (best.get(a) ?? 0),
+  )
 }
 
 function settle(provider: Provider, timeoutMs: number): Promise<RefreshStatus> {

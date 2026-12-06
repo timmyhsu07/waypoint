@@ -2,8 +2,8 @@
 
 export type Item = {
   key: string
-  kind: 'window' | 'node' | 'command' | 'tab' | 'mail' | 'task'
-  /** The row's kind column: BOX, UNSORTED, WINDOW, TAB, TO DO, MAIL, COMMAND, NEW. */
+  kind: 'window' | 'node' | 'command' | 'tab' | 'mail' | 'task' | 'prep'
+  /** The row's kind column: BOX, UNSORTED, WINDOW, TAB, TO DO, MAIL, COMMAND, NEW, REVIEW, LOG. */
   code: string
   title: string
   sub?: string
@@ -29,6 +29,8 @@ export interface Provider {
   readonly label: string
   /** A fallback (Add to do): its group comes after every other, however well it matches. */
   readonly last?: boolean
+  /** A typed prefix this provider answers (`lc ...`): its group then comes before the others. */
+  leads?(query: string): boolean
   /** Reload data from its source. A failure keeps the data it had. */
   refresh(): Promise<void>
   /** Synchronous, over data already in memory; best match first. scope null is the root. */

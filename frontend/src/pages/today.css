@@ -93,3 +93,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pg .today-review {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.pg .today-review .v {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

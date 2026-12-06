@@ -15,7 +15,7 @@ import { inField, isComposing } from '../keys'
 import { coverageBar, hoursBar, hoursLine, parsePatterns, reviewLabel, slugFrom, verdictCode } from '../prep/labels'
 import { openUrl } from '../shell'
 import { mailTime } from '../time'
-import { emit } from '../ui'
+import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
@@ -280,6 +280,18 @@ export default function Prep({ active, shown }: Props) {
         .catch((e: unknown) => say(errorText(e)))
     },
     [editing, known],
+  )
+
+  // `lc <slug>` in the switcher lands here with the add row filled in.
+  useEffect(
+    () =>
+      onUi((ev) => {
+        if (ev.type === 'page' && ev.page === 'prep' && ev.prefill) {
+          setAdd({ ...EMPTY_ADD, problem: ev.prefill })
+          setTimeout(() => addRef.current?.focus(), 0)
+        }
+      }),
+    [],
   )
 
   // A focuses the add field (not while typing in a field).

@@ -13,6 +13,7 @@ import {
 import { layout } from '../calendar/layout'
 import { freeLeft, freeMinutes, isoDate, span, untilLabel } from '../calendar/week'
 import { inField, isComposing } from '../keys'
+import { openUrl } from '../shell'
 import { boxCode, leftLabel, taskMeta, weekday } from '../tasks/labels'
 import { formatTask, parseTask } from '../tasks/parse'
 import { clock } from '../time'
@@ -268,6 +269,23 @@ export default function Today({ active, lastSync, shown }: Props) {
           ))}
           {data && data.deadlines.length === 0 ? <div className="k">No deadlines this week</div> : null}
         </div>
+        {data && data.prep.due > 0 ? (
+          <>
+            {/* H1: LeetCode reviews due; LC is the Prep block code, so the numbered sections keep their numbers. */}
+            <SectionHead ix="LC" title="Review" meta={`${data.prep.due} due`} />
+            <div className="sb">
+              {data.prep.first ? (
+                <button className="tr today-review" onClick={() => data.prep.first && openUrl(data.prep.first.url)}>
+                  <span className="v">{data.prep.first.title}</span>
+                  <span className="k">Open ↗</span>
+                </button>
+              ) : null}
+              <button className="chip" onClick={() => emit({ type: 'page', page: 'prep' })}>
+                Prep ›
+              </button>
+            </div>
+          </>
+        ) : null}
         <SectionHead ix="03" title="To do" meta={data ? `${tasks.length} open` : undefined} />
         <label className="todo-add">
           <span className="v">+</span>
