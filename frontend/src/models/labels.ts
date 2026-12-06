@@ -1,6 +1,6 @@
 // K8: how the Models page names models, account states and run results. Specs are provider:model, as the
 // router uses them: claude:haiku is Claude Pro through claude -p, anthropic:claude-haiku-5-5 the API,
-// chatgpt:default ChatGPT through the Codex CLI (K11).
+// chatgpt:default ChatGPT through the Codex CLI (K12).
 
 import { clock } from '../time'
 

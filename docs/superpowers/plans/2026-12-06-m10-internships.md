@@ -104,6 +104,8 @@ Not built in M10. Kept as the starting point once the Google Sheet question is d
 
 ### Task 5: K11 ChatGPT through the Codex CLI
 
+(Built as K12: K11 was already the token usage chart in docs/features.md. Commit e2f49e5 keeps the title K11.)
+
 **Files:** Create `backend/waypoint/llm/backends/codex_cli.py`. Modify `backend/waypoint/llm/backends/base.py` (`run(..., images: tuple[Path, ...] = ())`), the three existing backends (refuse images with `BackendError("This model can't read images")`, so the router moves on), `backend/waypoint/llm/router.py` (`call(job, input, schema=None, *, system, images=())`), `backend/waypoint/llm/models.py` (`PROVIDERS["chatgpt"] = "ChatGPT"`, model `default`), `backend/waypoint/llm/jobs.py` (`Job("story_internships", "G7", ("chatgpt:default",), 1500)`), `backend/waypoint/app.py`, `backend/waypoint/config.py` (`codex_bin`). Test `backend/tests/test_codex_cli.py`.
 
 **Interfaces:**

@@ -2,7 +2,7 @@
 
 A spec is `provider:id`: `claude:haiku` runs on Claude Pro through `claude -p`, `anthropic:claude-haiku-5-5`
 on the Anthropic API, `ollama:<name>` on a local Ollama, `chatgpt:default` on ChatGPT through the Codex CLI
-(K11). Nothing else, and no Opus.
+(K12). Nothing else, and no Opus.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ MODELS: dict[str, Model] = {
         _model("claude:sonnet", "sonnet", SONNET_PRICES),
         _model("anthropic:claude-haiku-5-5", "haiku", HAIKU_PRICES),
         _model("anthropic:claude-sonnet-5-5", "sonnet", SONNET_PRICES),
-        # K11: ChatGPT through the Codex CLI on my ChatGPT plan; `default` is the CLI's own model choice.
+        # K12: ChatGPT through the Codex CLI on my ChatGPT plan; `default` is the CLI's own model choice.
         Model("chatgpt:default", "chatgpt", "default", "chatgpt", 0.0, 0.0, 0.0, 0.0),
     )
 }

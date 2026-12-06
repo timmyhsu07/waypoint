@@ -1,4 +1,4 @@
-"""K11: ChatGPT through the Codex CLI. A fake runner stands in for `codex`: no process, no network."""
+"""K12: ChatGPT through the Codex CLI. A fake runner stands in for `codex`: no process, no network."""
 
 import json
 import subprocess

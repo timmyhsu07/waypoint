@@ -21,7 +21,7 @@ class Settings:
     # Z16: estimated Anthropic API dollars a day before the router stops using the API.
     api_daily_usd_cap: float = 0.25
     claude_bin: str = "claude"
-    # K11: the Codex CLI, for ChatGPT; found on PATH or where npm and Homebrew put it.
+    # K12: the Codex CLI, for ChatGPT; found on PATH or where npm and Homebrew put it.
     codex_bin: str = "codex"
     # Where my projects live (N11); a VS Code window whose title names a folder here reopens it (N5).
     projects_dir: Path = Path.home() / "Programming"

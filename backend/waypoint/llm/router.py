@@ -134,7 +134,7 @@ class Router:
         system: str,
         images: tuple[Path, ...] = (),
     ) -> Reply:
-        """One call. `images` (K11) go only to a model that reads them; the others are skipped, not tried."""
+        """One call. `images` (K12) go only to a model that reads them; the others are skipped, not tried."""
         if job not in JOBS:
             raise ValueError(f"No such job: {job}")
         conn = self.connect()

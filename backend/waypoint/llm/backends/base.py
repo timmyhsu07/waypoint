@@ -54,7 +54,7 @@ def no_images(images: tuple[Path, ...]) -> None:
 
 class Backend(Protocol):
     provider: str
-    # Whether run() takes images (K11): only ChatGPT through Codex does. The router reads it with getattr.
+    # Whether run() takes images (K12): only ChatGPT through Codex does. The router reads it with getattr.
     reads_images: bool
 
     def connected(self) -> bool: ...
