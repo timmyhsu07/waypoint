@@ -28,6 +28,7 @@ node_modules/
 
 # build and tool caches
 frontend/dist/
+app/build.noindex/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/

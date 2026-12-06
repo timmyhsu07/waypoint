@@ -1,0 +1,94 @@
+// M11: checks for Waypoint.app's rules (app/Sources/Link.swift). SwiftPM can't link with the command line tools
+// on this Mac, so `make app-test` builds this file and Link.swift with swiftc and runs them: it prints the count
+// and exits 1 on any failure.
+
+import Foundation
+
+@main
+struct LinkTests {
+    static func main() {
+        var passed = 0
+        var failed: [String] = []
+        func check(_ ok: Bool, _ name: String) {
+            if ok { passed += 1 } else { failed.append(name) }
+        }
+        func url(_ s: String) -> URL { URL(string: s)! }
+        typealias T = Link.Target
+
+        // Deep links: only waypoint://open, only known pages, ids checked.
+        check(Link.target(url("waypoint://open?page=inbox&id=18c2f")) == T(page: "inbox", id: "18c2f"), "inbox link")
+        check(Link.target(url("waypoint://open")) == T(page: nil, id: nil), "bare link shows the app")
+        check(Link.target(url("waypoint://open?id=7")) == T(page: nil, id: nil), "an id without a page is dropped")
+        check(Link.target(url("waypoint://open?page=nope&id=7")) == T(page: "map", id: nil), "unknown page opens Map")
+        check(Link.target(url("waypoint://open?page=inbox&id=a%22b")) == T(page: "inbox", id: nil), "bad id dropped")
+        check(Link.target(url("waypoint://open?page=prep&id=two-sum")) == T(page: "prep", id: "two-sum"), "prep slug")
+        check(Link.target(url("waypoint://open?page=inbox&id=\(String(repeating: "a", count: 101))"))?.id == nil, "long id")
+        check(Link.target(url("waypoint://open?page=inbox&id=%C3%A9")) == T(page: "inbox", id: nil), "non-ASCII id")
+        check(Link.target(url("https://open?page=inbox")) == nil, "other scheme")
+        check(Link.target(url("waypoint://other?page=inbox")) == nil, "other host")
+
+        // The call into the page after each activation.
+        check(Link.shownScript(nil) == "window.waypointShown && window.waypointShown()", "plain show")
+        check(Link.shownScript(T(page: nil, id: nil)) == "window.waypointShown && window.waypointShown()", "bare link")
+        check(
+            Link.shownScript(T(page: "inbox", id: "x")) == #"window.waypointShown && window.waypointShown({"id":"x","page":"inbox"})"#,
+            "link with id")
+        check(
+            Link.shownScript(T(page: "today", id: nil)) == #"window.waypointShown && window.waypointShown({"page":"today"})"#,
+            "link without id")
+
+        // Where the window loads from.
+        check(Link.base(override: nil).absoluteString == "http://127.0.0.1:8787/?shell=app", "default base")
+        check(Link.base(override: "http://localhost:5173/").absoluteString == "http://localhost:5173/?shell=app", "dev")
+        check(Link.base(override: "http://evil.com/").absoluteString == "http://127.0.0.1:8787/?shell=app", "only dev")
+
+        // Navigation: the app's own origin stays; links leave only as http, https or mailto.
+        let base = Link.base(override: nil)
+        check(Link.allowed(url("http://127.0.0.1:8787/api/x?y=1"), base: base), "same origin")
+        check(Link.allowed(url("about:blank"), base: base), "about:blank")
+        check(!Link.allowed(url("http://127.0.0.1:8788/"), base: base), "other port")
+        check(!Link.allowed(url("http://localhost:8787/"), base: base), "other host")
+        check(!Link.allowed(url("https://127.0.0.1:8787/"), base: base), "other scheme")
+        check(Link.external(url("https://mail.google.com/")) && Link.external(url("http://a.b/")), "web links")
+        check(Link.external(url("mailto:a@b.c")), "mailto")
+        check(!Link.external(url("file:///etc/hosts")), "file")
+        check(!Link.external(url("javascript:alert(1)")), "javascript")
+        check(!Link.external(url("waypoint://open")), "waypoint")
+
+        // A load that failed, not one the app cancelled itself.
+        check(Link.isLoadFailure(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost), "refused")
+        check(!Link.isLoadFailure(domain: NSURLErrorDomain, code: NSURLErrorCancelled), "cancelled")
+        check(!Link.isLoadFailure(domain: "WebKitErrorDomain", code: 102), "cancelled by policy")
+
+        // Messages from the page.
+        typealias M = Link.PageMessage
+        check(Link.classify(["type": "ready"]) == M.ready, "ready")
+        check(Link.classify(["type": "hide"]) == M.ignore, "hide does nothing in the app")
+        check(Link.classify(["type": "copy", "text": "hi"]) == M.copy("hi"), "copy")
+        check(Link.classify(["type": "copy"]) == M.ignore, "copy without text")
+        check(Link.classify(["type": "open_url", "url": "https://a.b/"]) == M.openURL(url("https://a.b/")), "open_url")
+        check(Link.classify(["type": "open_url", "url": "javascript:x"]) == M.ignore, "open_url refuses others")
+        check(Link.classify(["type": "activate", "bundle_id": "com.google.Chrome"]) == M.activate("com.google.Chrome"), "Chrome")
+        check(Link.classify(["type": "activate", "bundle_id": "com.apple.Terminal"]) == M.ignore, "only Chrome")
+        check(Link.classify(["type": "focus", "wid": 7, "space": 3]) == M.relay(#"{"space":3,"type":"focus","wid":7}"#), "focus")
+        check(Link.classify(["type": "focus", "wid": 7, "space": NSNull()]) == M.relay(#"{"type":"focus","wid":7}"#), "no space")
+        check(Link.classify(["type": "close", "wid": 9]) == M.relay(#"{"type":"close","wid":9}"#), "close")
+        check(Link.classify(["type": "store", "wid": 9, "extra": "x"]) == M.relay(#"{"type":"store","wid":9}"#), "store, fields kept")
+        check(Link.classify(["type": "close"]) == M.ignore, "close without wid")
+        check(Link.classify(["type": "close", "wid": "9"]) == M.ignore, "wid must be a number")
+        check(Link.classify(["type": "close", "wid": true]) == M.ignore, "wid must not be a bool")
+        check(Link.classify(["type": "close", "wid": 9.5]) == M.ignore, "wid must be whole")
+        check(
+            Link.classify(["type": "reopen", "bundle_id": "com.apple.TextEdit", "pointer": "file:///tmp/a.txt", "x": 1])
+                == M.relay(#"{"bundle_id":"com.apple.TextEdit","pointer":"file:\/\/\/tmp\/a.txt","type":"reopen"}"#),
+            "reopen keeps bundle and pointer only")
+        check(Link.classify(["type": "reopen", "bundle_id": NSNull(), "pointer": NSNull()]) == M.relay(#"{"type":"reopen"}"#), "reopen nulls")
+        check(Link.classify(["type": "sweep"]) == M.relay(#"{"type":"sweep"}"#), "sweep")
+        check(Link.classify(["type": "evil"]) == M.ignore, "unknown type")
+        check(Link.classify("not a dictionary") == M.ignore, "not a dictionary")
+
+        print("\(passed) passed, \(failed.count) failed")
+        for name in failed { print("FAIL: \(name)") }
+        exit(failed.isEmpty ? 0 : 1)
+    }
+}
