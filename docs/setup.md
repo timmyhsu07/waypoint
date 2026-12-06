@@ -19,7 +19,7 @@ Tick each line. Commands run in Terminal on the Mac.
 0. Since 2026-01-29 Google Cloud requires 2-Step Verification on the account (myaccount.google.com > Security > 2-Step Verification), and the first visit asks you to accept the Cloud Terms of Service. Account: timmyhsu07@gmail.com.
 1. console.cloud.google.com > New project "Waypoint".
 2. APIs & Services > Library: enable "Gmail API" and "Google Calendar API".
-3. OAuth consent screen: External, app name "Waypoint", your email as support and developer contact. Publishing status: In production, unverified (decided 2026-12-03: Testing signs you out every 7 days). The first sign-in shows "Google hasn't verified this app"; continue past it.
+3. OAuth consent screen: External, app name "Waypoint", your email as support and developer contact. Publishing status: In production, unverified (decided 2026-12-03: Testing signs you out every 7 days). The first sign-in shows "Google hasn't verified this app"; continue past it. If the app was ever in Testing, delete the stored token and sign in again after publishing: tokens issued in Testing keep their 7-day expiry. Don't link a billing account to this project (nothing can be charged; Gmail and Calendar are free within quota).
 4. Credentials > Create credentials > OAuth client ID > Application type "Desktop app".
 5. Download the JSON and save it as `~/Library/Application Support/Waypoint/google-client.json` (outside the repo; the S4 spike read `spikes/credentials.json`, which is git-ignored).
 6. With the backend running, open Waypoint, press ⌘K and run Connect Google; click through the consent once. The refresh token goes to the login Keychain (item `Waypoint`, account `google`), and `curl -s http://127.0.0.1:8787/api/google/status` then says connected.
@@ -28,8 +28,17 @@ Scopes used by the prototype: calendar.readonly, gmail.readonly. Drafts (gmail.c
 ## macOS settings worth checking
 - System Settings > Desktop & Dock > Mission Control: "When switching to an application, switch to a Space with open windows" on.
 - Accessibility > Display > Reduce motion: makes Space switches near-instant (optional).
+- Privacy & Security > FileVault: On (the data dir holds mail headers and the Google client). Encrypt the Time Machine disk too.
+- Waypoint never needs Screen Recording; don't grant it to Hammerspoon. macOS 15 re-asks apps that hold it every month.
 
 ## Later (next week)
-- Free Apple Development certificate for signing Waypoint.app (no paid developer program): install Xcode from the App Store, then Xcode > Settings > Accounts > add your Apple ID > Manage Certificates > + > Apple Development. Check with `security find-identity -v -p codesigning`.
+- Signing certificate for Waypoint.app (changed 2026-12-05; no Apple ID or Xcode needed):
+  1. Keychain Access > Certificate Assistant > Create a Certificate. Name: Waypoint Local Signing. Identity Type: Self-Signed Root. Certificate Type: Code Signing.
+  2. Tick "Let me override defaults" and set the validity to 3650 days.
+  3. In the certificate's Trust settings, set Code Signing to Always Trust.
+  4. Export a .p12 with a passphrase into your password manager.
+  5. Check with `security find-identity -v -p codesigning`.
+
+  Details: docs/hardening.md Z11.
 - Rust toolchain for Tauri: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`, then `cargo --version`.
 - whisper.cpp for voice add: `brew install whisper-cpp` and a small English model.

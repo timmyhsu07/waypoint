@@ -11,7 +11,7 @@ Decided 2026-12-02: the quickest stack, meaning the one already used in Scarlet 
 | Browser extension | Chrome Manifest V3, TypeScript | Tabs, windows, tab groups, discard; talks to the backend on localhost |
 | App window | The frontend installed as a Chrome app window | Lives in Chrome next to the tabs it manages; one hotkey to focus it |
 | Google | google-api-python-client, google-auth-oauthlib (installed-app flow, token stored locally, git-ignored) | Gmail, Calendar |
-| Claude | `claude -p` subprocess on the Pro login (K6) | $0 extra; API key fallback |
+| Models | `backend/llm/` router (K6, K8-K10, docs/model-routing.md): `claude -p` on the Pro login by default, Anthropic API key and optional Ollama as backups; keys in the macOS Keychain via `keyring` | $0 extra by default; fallbacks when Pro is at its limit |
 | Speech to text | whisper.cpp on the Mac, called as a subprocess | Free, on-device, no tokens |
 | Dates | dateparser (Python) | Parses most spoken event phrases with zero tokens |
 | HTML email | DOMPurify in the frontend | Strips sender styles and scripts before the HUD renders it |
@@ -41,7 +41,8 @@ Decided 2026-12-02: the quickest stack, meaning the one already used in Scarlet 
 - `workspace_items` (workspace id, kind: tab, folder, file, app, terminal; url or path, title, tab group, pinned, park_mode, scroll_y)
 - `snapshots` (workspace id, taken_at, json) for history (L7)
 - `runs` (K2 log: ts, job, feature id, backend, model, tokens in/out, est cost, result, error)
-- `settings` (colorway, hotkeys, caps)
+- `settings` (colorway, hotkeys, caps, default model, one `provider:model` spec per job, backups per job)
+- `cooldowns` (provider or provider:model, kind, until) so fallbacks survive a restart
 - Notes stay as markdown files, not rows.
 
 ## Repo layout (proposed)

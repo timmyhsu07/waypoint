@@ -4,7 +4,7 @@ Copy of the Claude project doc `claude/token-budget-plan.md`, saved 2026-12-03.
 
 Source of truth: ~/Programming/waypoint/docs/token-budget.md (with docs/features.md and docs/decisions.md). This is a copy for reference across Claude chats; updated 2026-12-03 (project renamed from hsu-board to Waypoint). Since 2026-12-02 the morning digest is a zero-token code template by default (feature O4).
 
-## Backend (decided 2026-12-02)
+## Backend (decided 2026-12-02; routing design in docs/model-routing.md)
 - Default: `claude -p` with Tim's Claude Pro login. $0 extra. Counts against Pro limits, shared with chat and Claude Code. Personal use only: no other people signing in through it, and no pulling the login token out to call the API directly.
 - Fallback: API key, only if Pro limits get in the way. The API is prepaid: credits expire one year after purchase and are non-refundable. Buy the smallest amount, auto-reload off. An empty balance stops calls, which caps the damage from a bug.
 - `--bare` (lean mode) only works with an API key. On Pro, run `claude -p` from an empty folder with `--model haiku --system-prompt "..." --output-format json --json-schema '...' --permission-prompts none`. Keep ~/.claude skills and plugins small, since they load into every call.

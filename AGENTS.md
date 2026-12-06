@@ -7,13 +7,22 @@ Waypoint: single-user personal hub on my Mac. Raycast-style switcher over window
 - Stack, data model, layout: docs/stack.md. Switcher keys and window handling: docs/plan-windows-switcher.md.
 - Gmail and Calendar behavior: docs/plan-email-calendar.md. Look and colorways: docs/design.md.
 - Spike results (what works on this Mac): docs/spikes.md. Read before touching windows, hotkeys, tabs, Google or claude -p.
+- Security, 24/7 running and cost guards: docs/hardening.md (final milestone MF, items Z1-Z17). LeetCode prep: docs/plan-prep.md.
 
 ## Rules
 - Reference feature IDs in commit messages: `N10: push window events`. One feature per commit.
-- All model calls go through the LLM module (K6) and are logged (K2). Default Haiku 5.5, output capped, no extended thinking. Prefer code over a model call. Read docs/token-budget.md before adding one.
+- All model calls go through the LLM router (K6, docs/model-routing.md): `router.call(job, ...)`, never a provider directly. Every attempt is logged (K2). API keys come from the macOS Keychain, never from files or env. Default Haiku 5.5, output capped, no extended thinking. Prefer code over a model call. Read docs/token-budget.md before adding one.
 - Never put ANTHROPIC_API_KEY in a shell profile; it overrides the Pro login.
 - Never send email. Google scopes stay read-only unless a feature ID says otherwise.
 - Never commit secrets or local data: .env, credentials.json, token.json, *.db.
+- Rules that hold now (docs/hardening.md section 0):
+  - Every listening socket binds 127.0.0.1; `hs.httpserver` needs `setInterface("localhost")`.
+  - No GET or HEAD route changes state.
+  - Gmail goes only through the allowlisted client, and nothing calls send.
+  - Secrets go only in the Keychain: never in files, env, logs, URLs or the clipboard.
+  - Never log email subjects or bodies, tab titles or URLs, window titles or tokens.
+  - The data dir stays outside iCloud Drive, Dropbox and Google Drive.
+  - A reconnect revokes the Google refresh token it replaces.
 - Tests for parsers, sync, priority scoring and window mode logic. Keep test output short (`pytest -q`).
 - Record decisions in docs/decisions.md with the date. Add annoyances to docs/friction.md.
 

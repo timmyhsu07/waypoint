@@ -5,7 +5,7 @@ Edit this file to add or cut features. Once an ID is assigned it stays fixed, so
 Legend: **v1** = weekend build. (planned) = in the original plan. A model name means the feature calls Claude through the LLM backend (K6); no model means plain code and zero tokens.
 
 ## v1 scope
-A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, L1, L2, L3, L4, L10, N1, N3, N4, N5, N9, N10, K7, O1, O4, P1, P2
+A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, L10, N1, N3, N4, N5, N9, N10, N11, K7, O1, O4, O12, P1, P2
 
 ## A. Today
 - [ ] A1 Morning digest: schedule with free blocks, deadlines this week, emails needing a reply, top 3 tasks, one review problem (planned) · code template, no tokens (O4) · **v1**
@@ -33,7 +33,7 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, L1, L2, L3, L4, L10, N1,
 
 ## D. Tasks (core list everything feeds)
 - [ ] D1 Tasks with area (Research, Classes, Internships, Prep, Projects, Clubs), due date, status, link (planned) · **v1**
-- [ ] D2 Quick capture from a hotkey or a `wp add "..."` command
+- [ ] D2 Quick capture: add field at the top of the To do list (pick the box), a hotkey, or a `wp add "..."` command
 - [ ] D3 Recurring tasks (weekly lab meeting, problem sets)
 - [ ] D4 Priority score from due date, importance and days since last touched · **v1**
 
@@ -57,7 +57,10 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, L1, L2, L3, L4, L10, N1,
 - [ ] G6 Paste a job posting, extract role, deadline and requirements · Haiku
 
 ## H. Prep
-- [ ] H1 LeetCode log with pattern tags and spaced-repetition review dates (planned) · **v1**
+- [ ] H1 LeetCode log with pattern tags and spaced-repetition review dates · **v1**. Plan: docs/plan-prep.md:
+  - attempts come from an extension watcher on leetcode.com/problems, a daily public GraphQL sync and manual add;
+  - review steps at 1, 3, 7, 14 and 30 days;
+  - read-only, and the LeetCode session cookie is never stored.
 - [ ] H2 Pattern coverage view showing weak patterns
 - [ ] H3 Quant prep track: probability, brainteasers, mental math
 - [ ] H4 Weekly prep hours against the 12-15 hour target
@@ -76,8 +79,12 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, L1, L2, L3, L4, L10, N1,
 - [ ] K3 Scheduled morning job on the Mac · **v1**
 - [ ] K4 Digest emailed to myself; push notifications later · **v1**
 - [ ] K5 Phone access or hosting
-- [ ] K7 App shell: phase 1 Chrome app window + launchd backend + Hammerspoon hotkey, all starting at login; phase 2 Tauri Waypoint.app in /Applications with menu bar icon, autostart and Python sidecar, signed with the free Apple Development certificate (docs/packaging.md) · **v1** (phase 1)
-- [ ] K6 LLM backend module: one function every feature calls, with two backends: `claude -p` on my Pro login (default) and an API key (fallback), chosen per call · **v1**
+- [ ] K7 App shell: phase 1 Chrome app window + launchd backend + Hammerspoon hotkey, all starting at login; phase 2 Tauri Waypoint.app in /Applications with menu bar icon, autostart and Python sidecar, signed with a self-signed local certificate (docs/packaging.md, docs/hardening.md Z11) · **v1** (phase 1)
+- [ ] K6 LLM router: one `call(job, input, schema)` every feature uses; picks the model for the job, falls back, logs every attempt (docs/model-routing.md) · **v1**
+- [ ] K8 Connected accounts: Claude Pro via Claude Code (default), Anthropic API key, Ollama (optional local); keys in the macOS Keychain; Models page with connected state, test button and usage · **v1** (Claude + Anthropic only)
+- [ ] K9 Fallbacks and cooldowns: classify model errors (limit, credit, busy, auth, missing, down), read reset times, move to the next model, return when free; status shown in O6 · **v1**
+- [ ] K11 Token usage chart: tokens per day over 7, 14 or 30 days from the K2 log, click a day for its split by job and Pro or API cost, per-job totals, daily cap and API spend
+- [ ] K10 Model picker: a default plus one `provider:model` per job (triage, parse_event, shutdown, draft_reply, chat), backups per job, "use sonnet" in chat
 
 ## L. Workspaces (central hub for windows and tabs)
 - [ ] L1 Workspace definitions: named groups (e.g. GLIMPSE, Imaging lab, Recruiting, a class) holding browser tabs and tab groups, folders and files to open in apps, a terminal directory, and linked tasks and notes · **v1**
@@ -87,7 +94,7 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, L1, L2, L3, L4, L10, N1,
 - [ ] L5 Window layout: save and restore window positions and sizes per workspace (needs macOS Accessibility permission)
 - [ ] L6 Switcher: global hotkey with fuzzy search; switching saves and closes the current workspace and opens the next
 - [ ] L7 Snapshot history: every save is versioned, so a tab closed last week can be restored
-- [ ] L8 Memory view: RAM used per open app and workspace, with suggestions for what to close
+- [ ] L8 Memory view: RAM per category on the overview (live vs asleep, RAM bar, Sleep idle / Wake all) and per window on each category board (LIVE / SLEEP / CLOSED, Park all)
 - [ ] L9 Auto-save: snapshot on a timer and before sleep so a crash or restart loses nothing
 - [ ] L10 Per-tab park mode: Close (frees memory, reloads, still signed in), Sleep (discarded in a collapsed tab group), Keep live (parked minimized window, no reload) · **v1**
 - [ ] L11 Scroll restore: save scroll position before closing a tab and restore it after reopening
@@ -98,7 +105,7 @@ Implementation notes:
 - VS Code: one .code-workspace file per workspace; VS Code restores its own editors and unsaved changes (hot exit).
 
 ## N. Nodes and windows (organize, don't replace, macOS windows and Spaces)
-- [ ] N1 Edit nodes: add, rename, remove and move districts (e.g. add RealTorch; Research and Internships stay separate). Positions snap to the grid and stay fixed. Removing a node moves its items to the Parking lot · **v1**
+- [ ] N1 Edit boxes on the map: add, rename, delete, drag to move (25 px snap) and resize; lines to each box redraw live; Research always exists; positions and sizes saved (nodes table x, y, w, h). Removing a box moves its windows to Unsorted · **v1**
 - [ ] N2 Sub-nodes: nest a node inside another (e.g. RealTorch under Projects) or promote it to its own district
 - [ ] N3 Window inventory: every open window on the Mac (app, title, Space) plus Chrome windows and tabs · **v1**
 - [ ] N4 Parking lot: unassigned and newly opened windows land in a tray at the city edge; drag a window onto a node to file it there · **v1**
@@ -107,6 +114,8 @@ Implementation notes:
 - [ ] N7 Space mapping: pin a node to a macOS Space. Needs private macOS APIs (Hammerspoon hs.spaces or yabai) or Raycast's Move to Space; may break on macOS updates; later and optional
 - [ ] N8 Import my Spaces: first-run step that proposes one node per current Space from its windows, for me to confirm or merge
 - [ ] N9 Switcher: global hotkey shows Waypoint, fuzzy search over nodes, windows, tabs, tasks and emails; Enter focuses the target (macOS moves to its Space); Waypoint hides after · **v1**
+- [ ] N11 New project in VS Code: name → `~/Programming/<name>` with README, AGENTS.md template and `git init`, opened with `code`, new category, VS Code window filed into it · **v1**
+- [ ] N12 Category board: each category opens its own mind map (groups and items, 90-degree connectors) and to-do list, with that category's windows and memory on the right; Internships uses the pipeline (Open, Applied, OA, Interview, Offer) as its map and applications that need action as its to-do list
 - [ ] N10 Event-driven window tracking: Hammerspoon window events push changes to the backend; no polling · **v1**
 
 Implementation notes:
@@ -134,15 +143,38 @@ Implementation notes:
 - [ ] O6 Status panel: sync freshness, helper and extension connected, tokens today, last errors from K2
 - [ ] O7 Focus session: pick a node, Store everything else not locked or On bar, timer, restore when done
 - [ ] O8 Nightly backup of the SQLite file; notes already in git
+- [ ] O10 Timer in the status bar (bottom right): 25-minute default, Start/Pause/Reset, notification when done, optional link to a To do item
+- [ ] O11 Wordmark: ASCII art logo (default) or LED text; older drafts also offer Marker, Scrawl, Brush, Serif, Pixel, Wide; click the logo to switch; saved in settings
+- [ ] O12 Control [+] menu at the top right: toggles for the right panels (Stats, Tokens, Search, Status, Log) and settings (theme Orbital, Ice, Scarlet, Tokyo; wordmark; timer; scanlines; glow) · **v1**
 - [ ] O9 Performance budgets, checked in tests: hotkey to visible under 100 ms, search under 20 ms, switch under 300 ms plus the macOS Space animation
+
+## Z. Hardening and 24/7 readiness (final milestone MF; spec, reasons and checks in docs/hardening.md)
+- [ ] Z1 No re-verification: Google in production with a one-click Reconnect on `invalid_grant`; no Apple profiles; no Screen Recording; no Keychain prompts
+- [ ] Z2 Local API token on every `/api` route and the UI socket; the UI gets it from Hammerspoon through a URL fragment
+- [ ] Z3 Hammerspoon helper 8788 on localhost only, token required, fixed actions; hs.ipc decision
+- [ ] Z4 Extension pairing approved in the UI; manifest permissions pinned by a test
+- [ ] Z5 Google refresh token and API key in the login Keychain through `/usr/bin/security`; no token files
+- [ ] Z6 umask 077, folders 0700, refuse cloud-synced data dirs, FileVault on
+- [ ] Z7 Google least privilege: incremental scopes, Gmail client allowlist with no send, loopback sign-in with PKCE, no billing account
+- [ ] Z8 Untrusted content: sanitized sandboxed email frame, remote images blocked, UI CSP, model output as text, actions need a click
+- [ ] Z9 Body, message and content-type limits on every write
+- [ ] Z10 LaunchAgent template (`SuccessfulExit`, `ThrottleInterval`, `Umask`), memory ceiling, Hammerspoon watchdog
+- [ ] Z11 Self-signed local signing certificate for Waypoint.app (stage 2)
+- [ ] Z12 SQLite `synchronous=NORMAL`, WAL size limit, retention and rollup, weekly maintenance, nightly backups and a restore drill
+- [ ] Z13 Rotating logs capped at 30 MB, stderr trimming, redaction filter with a canary test
+- [ ] Z14 gitleaks history scan and pre-commit hook, lockfiles, `make audit`, ruff S rules
+- [ ] Z15 Resource budget: memory, CPU, disk writes, sleep, battery-aware polling, sync on wake
+- [ ] Z16 Cost guards: daily token cap, per-job caps, circuit breaker, API spend cap, Console limit with auto-reload off
+- [ ] Z17 8-day soak and sign-off, then tag v1.0
 
 ## Cut / parking lot
 Move features here instead of deleting them.
+- [ ] O13 (cut 2026-12-03 with design G) Command line: a terminal in the hub (help, ls, open, park, todo, done, start, pause, reset, theme, new, map, today, mail, clear); unknown text from Search runs here
 
 ## Decisions
 - Notes are markdown files, not a block editor. Every coding agent can read them and git keeps the history.
 - Email access is drafts only. The app never sends.
 - Workspaces save pointers (URLs, file paths, folders, terminal directory, your note), not in-app state. Unsaved work inside other apps relies on that app's own restore.
 - Workspace features are plain code and use zero tokens.
-- Districts are user-editable nodes (N1), not a fixed list. Windows are organized into nodes; macOS Spaces and the window bar stay as they are.
+- Categories (called nodes or districts in older docs) are user-editable (N1), not a fixed list. The interface uses plain words; see the vocabulary table in docs/design.md. Windows are organized into nodes; macOS Spaces and the window bar stay as they are.
 - Full decision log with dates: docs/decisions.md. Stack and data model: docs/stack.md. Gmail and Calendar details: docs/plan-email-calendar.md.

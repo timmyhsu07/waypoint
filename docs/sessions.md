@@ -9,8 +9,11 @@ Scaffold the repo per stack.md: backend/ (FastAPI, SQLite in WAL mode, uv, pytes
 frontend/ (Vite React TypeScript, strict), extension/ (MV3, start from spikes/s3_extension),
 hammerspoon/ (init module the user dofile()s).
 Create the tables from stack.md's data model (nodes, windows, tasks, events_cache, emails, runs, settings).
-Implement K2 (runs table + a log_run helper) and K6 (llm.call() with a Pro backend using claude -p
-as in spikes/s5_claude.py and an API-key backend stub; every call logged to runs, output capped).
+Implement K2 (runs table + a log_run helper) and the LLM router from docs/model-routing.md:
+K6 router.call(job, input, schema), K8 accounts (claude via claude -p as in spikes/s5_claude.py,
+anthropic API key read from the macOS Keychain with keyring), K9 error classification and cooldowns
+with tests on real error strings, job specs and backups in settings. Every attempt logged to runs,
+output capped. No Ollama yet.
 Add /health. Copy the four colorway CSS variable blocks from proposed-designs/canvas/Main.dc.html
 into frontend/src/theme.css. Add a launchd plist template for the backend.
 Update AGENTS.md with the real build, run and test commands.
