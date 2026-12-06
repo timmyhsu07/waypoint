@@ -405,7 +405,8 @@ export default function Models({ active, shown }: Props) {
           {data && data.cooldowns.length === 0 ? <div className="k">None</div> : null}
         </div>
         <div className="note" style={{ padding: '8px 12px 10px' }}>
-          Claude Pro first; the API key is used only when Pro is at its limit or down
+          Each job tries its models in order. A model is skipped while its account is cooling down, not connected, or
+          over the API spend cap.
         </div>
       </div>
     </>
