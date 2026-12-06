@@ -47,3 +47,4 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-06 | After `make restart-agent` the extension reload was sent before the extension reconnected and failed ("Chrome extension not connected"); wait for `/api/tabs` to say connected, then reload | G7 |
 | 2026-12-06 | The plan gave the ChatGPT backend K11, already the token usage chart's ID; caught at the docs step, after the commit | K12 |
 | 2026-12-06 | The Internships pipeline made the Workspaces middle pane taller than the page, and the pane clipped instead of scrolling, so Tabs and Windows shrank to nothing | G1 |
+| 2026-12-06 | The Workspaces live check found no TextEdit windows: from a full-screen Space new windows open on the desktop Space, which the window list doesn't see until it's on screen. The rerun switched to the desktop Space and back. Also `hs -t 5` doesn't bound the wait when the reply never comes | L2 |
