@@ -17,11 +17,24 @@ let ping
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let pending
 
+/**
+ * An id for this Chrome session: chrome.storage.session forgets it when Chrome quits (or the extension
+ * reloads), so the backend never takes a window id from an earlier session for the same window.
+ * @returns {Promise<string>}
+ */
+async function sessionId() {
+  const got = await chrome.storage.session.get('session')
+  if (typeof got.session === 'string') return got.session
+  const session = crypto.randomUUID()
+  await chrome.storage.session.set({ session })
+  return session
+}
+
 async function sendTabs() {
   if (!ws || ws.readyState !== WebSocket.OPEN) return
-  const [all, groups] = await Promise.all([chrome.tabs.query({}), chrome.tabGroups.query({})])
+  const [all, groups, session] = await Promise.all([chrome.tabs.query({}), chrome.tabGroups.query({}), sessionId()])
   const tabs = snapshot(all)
-  ws.send(JSON.stringify({ type: 'tabs', tabs, groups: groupsOut(groups, tabs) }))
+  ws.send(JSON.stringify({ type: 'tabs', tabs, groups: groupsOut(groups, tabs), session }))
 }
 
 function schedule() {

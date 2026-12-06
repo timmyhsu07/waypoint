@@ -162,8 +162,10 @@ def tab(i: int, window_id: int = 1, **kw) -> dict:
     }
 
 
-def send_tabs(ws, tabs: list[dict], groups: list[dict] | None = None) -> None:
-    msg = {"type": "tabs", "tabs": tabs} | ({"groups": groups} if groups is not None else {})
+def send_tabs(ws, tabs: list[dict], groups: list[dict] | None = None, session: str = "s1") -> None:
+    msg = {"type": "tabs", "tabs": tabs, "session": session} | (
+        {"groups": groups} if groups is not None else {}
+    )
     ws.send_json(msg)
     assert ws.receive_json()["type"] == "ack"
 
@@ -303,7 +305,10 @@ def test_open_reuses_tabs_already_open(client, settings, conn):
     b, other = box(client, "Research"), box(client, "Other")
     add_items(conn, b, "https://a.example/1", "https://a.example/2", "https://a.example/3")
     with conn:
-        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 4)", (other,))
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, 4, 's1')",
+            (other,),
+        )
     with sock(client, settings) as ws:
         send_tabs(
             ws,
@@ -321,7 +326,10 @@ def test_open_with_its_window_open_focuses_it(client, settings, conn):
     b = box(client, "Research")
     add_items(conn, b, "https://a.example/1")
     with conn:
-        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 2)", (b,))
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, 2, 's1')",
+            (b,),
+        )
     with sock(client, settings) as ws:
         send_tabs(
             ws, [tab(10, window_id=2), tab(11, window_id=2, active=True), tab(12, window_id=3, active=True)]
@@ -361,7 +369,10 @@ def test_close_saves_first_then_parks_by_mode(client, settings, conn):
     add_items(conn, b, "https://a.example/1", mode="sleep")
     add_items(conn, b, "https://a.example/4", mode="live")
     with conn:
-        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 2)", (b,))
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, 2, 's1')",
+            (b,),
+        )
     with sock(client, settings) as ws:
         send_tabs(
             ws,
@@ -419,7 +430,10 @@ def test_close_with_its_window_gone_only_saves_the_note(client, settings, conn):
     b = box(client, "Research")
     add_items(conn, b, "https://a.example/1", mode="sleep")
     with conn:
-        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 2)", (b,))
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, 2, 's1')",
+            (b,),
+        )
     with sock(client, settings) as ws:
         send_tabs(ws, [tab(9, window_id=7)])
         r = client.post(f"/api/workspaces/{b}/close", json={"note": "Halfway"})
@@ -444,3 +458,34 @@ def test_open_returns_the_note(client):
     client.post(f"/api/workspaces/{b}/close", json={"note": "Left off at the proof"})
     assert client.post(f"/api/workspaces/{b}/open").json()["note"] == "Left off at the proof"
     assert client.get("/api/workspaces").json()[0]["note"] == "Left off at the proof"
+
+
+def test_a_window_id_from_another_chrome_session_is_not_the_workspaces(client, settings, conn):
+    # Chrome numbers windows again after it restarts: an old id may now be some other window.
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1", mode="sleep")
+    with conn:
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, 2, 'old')",
+            (b,),
+        )
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(5, window_id=2, url="https://unrelated.example/")], session="new")
+        assert client.get("/api/workspaces").json()[0]["window_open"] is False
+        r = client.post(f"/api/workspaces/{b}/close", json={"note": "Later"})
+        assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "close_wids": []}
+        assert [(i[0], i[4]) for i in saved(client, b)] == [("https://a.example/1", "sleep")]
+        msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 9})
+    assert msg["type"] == "open_tabs" and body["window_id"] == 9
+    assert state(conn, b)["chrome_session"] == "new"
+
+
+def test_snapshot_of_a_window_without_web_pages_keeps_the_saved_tabs(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1")
+    before = dump(conn)
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(1, url="chrome://newtab/")])
+        r = client.post(f"/api/workspaces/{b}/snapshot", json={})
+    assert (r.status_code, r.json()["detail"]) == (409, "No web pages in that window")
+    assert dump(conn) == before

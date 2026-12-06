@@ -437,6 +437,7 @@ class DemoTabs(TabHub):
                 for i, (u, t) in enumerate(tabs)
             ],
             [],
+            "demo",
         )
 
     @property
@@ -452,11 +453,11 @@ class DemoTabs(TabHub):
                 TabIn(id=window_id * 100 + i, window_id=window_id, index=i, title=t["url"], url=t["url"])
                 for i, t in enumerate(payload["tabs"])
             ]
-            self.store([t for t in tabs if t.id not in moved] + opened, [])
+            self.store([t for t in tabs if t.id not in moved] + opened, [], "demo")
             return {"ok": True, "window_id": window_id}
         if kind == "park":
             parked = {t["tab_id"]: t["mode"] for t in payload["tabs"]}
-            self.store([t for t in tabs if t.id not in parked], [GroupIn(id=1, title="Asleep")])
+            self.store([t for t in tabs if t.id not in parked], [GroupIn(id=1, title="Asleep")], "demo")
             modes = list(parked.values())
             return {
                 "ok": True,

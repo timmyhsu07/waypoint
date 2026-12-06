@@ -22,6 +22,7 @@ WAYPOINT_APPS = ("Hammerspoon",)
 WAYPOINT_BUNDLES = ("org.hammerspoon.Hammerspoon",)
 WEB = ("http://", "https://")
 NO_WINDOW = "No Chrome window"
+NO_PAGES = "No web pages in that window"
 OPEN_TIMEOUT_S = 10.0
 MAX_NOTE = 200
 
@@ -49,16 +50,25 @@ SELECT n.id, n.name,
   (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id AND w.wid IS NULL) AS closed,
   (SELECT COUNT(*) FROM tasks t WHERE t.node_id = n.id AND t.status = 'open') AS todos,
   (SELECT COUNT(*) FROM workspace_items i WHERE i.node_id = n.id) AS tabs,
-  s.note, s.chrome_window_id, s.last_opened_ms, s.last_closed_ms
+  s.note, s.chrome_window_id, s.chrome_session, s.last_opened_ms, s.last_closed_ms
 FROM nodes n LEFT JOIN workspace_state s ON s.node_id = n.id
 """
 
 _ITEM = "SELECT id, url, title, tab_group, pinned, park_mode, position FROM workspace_items"
 
 
-def _shape(row: sqlite3.Row, chrome_windows: set[int]) -> dict:
+def its_window(st: dict, hub: TabHub) -> int | None:
+    """The box's Chrome window when it is open now: the same id, seen in this Chrome session."""
+    wid, session = st.get("chrome_window_id"), st.get("chrome_session")
+    if wid is None or session is None or session != hub.session or wid not in hub.window_ids():
+        return None
+    return wid
+
+
+def _shape(row: sqlite3.Row, hub: TabHub) -> dict:
     d = dict(row)
-    d["window_open"] = d.pop("chrome_window_id") in chrome_windows
+    d["window_open"] = its_window(d, hub) is not None
+    del d["chrome_window_id"], d["chrome_session"]
     d["state"] = state_of(d["open"], d["closed"], d["tabs"], d["window_open"])
     return d
 
@@ -69,9 +79,9 @@ def _item(row: sqlite3.Row) -> dict:
     return d
 
 
-def list_workspaces(conn: sqlite3.Connection, chrome_windows: set[int]) -> list[dict]:
+def list_workspaces(conn: sqlite3.Connection, hub: TabHub) -> list[dict]:
     rows = conn.execute(_LIST + " ORDER BY n.name COLLATE NOCASE, n.id")
-    return [_shape(r, chrome_windows) for r in rows]
+    return [_shape(r, hub) for r in rows]
 
 
 def check_box(conn: sqlite3.Connection, node_id: int) -> None:
@@ -107,11 +117,12 @@ def file_front(conn: sqlite3.Connection, node_id: int) -> dict:
     return windows._get(conn, row["id"])
 
 
-def _set_window(conn: sqlite3.Connection, node_id: int, window_id: int) -> None:
+def _set_window(conn: sqlite3.Connection, node_id: int, window_id: int, session: str | None) -> None:
     conn.execute(
-        "INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, ?)"
-        " ON CONFLICT(node_id) DO UPDATE SET chrome_window_id = excluded.chrome_window_id",
-        (node_id, window_id),
+        "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, ?, ?)"
+        " ON CONFLICT(node_id) DO UPDATE SET chrome_window_id = excluded.chrome_window_id,"
+        " chrome_session = excluded.chrome_session",
+        (node_id, window_id, session),
     )
 
 
@@ -139,6 +150,8 @@ def snapshot(conn: sqlite3.Connection, hub: TabHub, node_id: int, window_id: int
         seen.add(url)
         group = groups.get(t["group_id"]) if t["group_id"] != -1 else None
         keep.append((node_id, url, t["title"], group, int(t["pinned"]), modes.get(url, "close"), len(keep)))
+    if not keep:
+        raise HTTPException(409, NO_PAGES)  # a window of new-tab pages never wipes the saved tabs
     with conn:
         conn.execute("DELETE FROM workspace_items WHERE node_id = ?", (node_id,))
         conn.executemany(
@@ -146,7 +159,7 @@ def snapshot(conn: sqlite3.Connection, hub: TabHub, node_id: int, window_id: int
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
             keep,
         )
-        _set_window(conn, node_id, window_id)
+        _set_window(conn, node_id, window_id, hub.session)
     return {"saved": len(keep), "skipped": len(strip) - len(keep)}
 
 
@@ -182,8 +195,8 @@ async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) ->
         if not hub.connected:
             raise HTTPException(503, NOT_CONNECTED)
         tabs = hub.tabs()  # most recently used first
-        mine = st.get("chrome_window_id")
-        if mine is not None and mine in hub.window_ids():
+        mine = its_window(st, hub)
+        if mine is not None:
             in_window = [t for t in tabs if t["window_id"] == mine]
             front = next((t for t in in_window if t["active"]), in_window[0])
             await hub.request("focus", tab_id=front["id"])
@@ -193,8 +206,8 @@ async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) ->
                 r[0]
                 for r in conn.execute(
                     "SELECT chrome_window_id FROM workspace_state WHERE node_id != ?"
-                    " AND chrome_window_id IS NOT NULL",
-                    (node_id,),
+                    " AND chrome_window_id IS NOT NULL AND chrome_session = ?",
+                    (node_id, hub.session),
                 )
             }
             open_by_url: dict[str, int] = {}
@@ -213,11 +226,12 @@ async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) ->
             opened = len(out) - reused
     with conn:
         conn.execute(
-            "INSERT INTO workspace_state (node_id, last_opened_ms, chrome_window_id) VALUES (?, ?, ?)"
-            " ON CONFLICT(node_id) DO UPDATE SET last_opened_ms = excluded.last_opened_ms,"
-            " chrome_window_id = COALESCE(excluded.chrome_window_id, chrome_window_id)",
-            (node_id, _now_ms(), window_id),
+            "INSERT INTO workspace_state (node_id, last_opened_ms) VALUES (?, ?)"
+            " ON CONFLICT(node_id) DO UPDATE SET last_opened_ms = excluded.last_opened_ms",
+            (node_id, _now_ms()),
         )
+        if window_id is not None:
+            _set_window(conn, node_id, window_id, hub.session)
     return {
         "opened": opened,
         "reused": reused,
@@ -243,11 +257,11 @@ async def close_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int, n
     """L4, L10: saves the box's Chrome window (when it is open), stores the note, then parks that window's
     tabs by their saved park modes (a tab with none closes). Returns the windows for the page to close."""
     check_box(conn, node_id)
-    mine = _state(conn, node_id).get("chrome_window_id")
+    mine = its_window(_state(conn, node_id), hub)
     strip = []
-    if hub.connected and mine is not None:
+    if mine is not None:
         strip = sorted((t for t in hub.tabs() if t["window_id"] == mine), key=lambda t: t["index"])
-    saved = snapshot(conn, hub, node_id, mine)["saved"] if strip else 0
+    saved = snapshot(conn, hub, node_id, mine)["saved"] if any(is_web(t["url"]) for t in strip) else 0
     with conn:
         conn.execute(
             "INSERT INTO workspace_state (node_id, note, last_closed_ms) VALUES (?, ?, ?)"
@@ -294,7 +308,7 @@ def _hub(request: Request) -> TabHub:
 
 @router.get("")
 def get_workspaces(conn: Conn, request: Request) -> list[dict]:
-    return list_workspaces(conn, _hub(request).window_ids())
+    return list_workspaces(conn, _hub(request))
 
 
 @router.get("/{node_id}/items")
