@@ -11,6 +11,7 @@ from fastapi import APIRouter
 
 from waypoint.calendar import calendars_by_id, day_view, local_at, next_event
 from waypoint.deps import Conn
+from waypoint.prep import store as prep
 from waypoint.priority import rank, scored
 from waypoint.tasks import task_rows
 
@@ -48,6 +49,8 @@ def digest(conn, now: datetime, tz: tzinfo | None = None) -> dict:
         )
     ]
     cals = calendars_by_id(conn)
+    due = prep.due(conn, today)
+    first = due["items"][0] if due["items"] else None
     return {
         "date": today.isoformat(),
         "tasks": tasks,
@@ -57,6 +60,10 @@ def digest(conn, now: datetime, tz: tzinfo | None = None) -> dict:
         "next_event": next_event(conn, now, cals, tz),
         "unread": unread,
         "mail": mail,
+        "prep": {
+            "due": len(due["items"]) + due["more"],
+            "first": {k: first[k] for k in ("slug", "title", "url")} if first else None,
+        },
     }
 
 

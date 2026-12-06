@@ -25,6 +25,8 @@ from waypoint.llm.backends.claude_cli import ClaudeCli
 from waypoint.llm.backends.ollama import Ollama
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, Keychain, MemoryKeychain
 from waypoint.llm.router import Router
+from waypoint.prep import routes as prep
+from waypoint.prep.leetcode import LeetCode
 
 ALLOWED_ORIGINS = {
     "http://127.0.0.1:8787",
@@ -80,6 +82,8 @@ def create_app(
     app.state.syncer = sync.Syncer(
         s.db_path, lambda: app.state.google, lambda creds: app.state.api_factory(creds)
     )
+    # H1: a new problem's details come from LeetCode's public API; off with the sync (tests, the demo).
+    app.state.leetcode = LeetCode() if s.sync else None
     # K8: the API key lives only in the Keychain, read for each call; tests and the demo pass a dict instead.
     app.state.keychain = keychain if keychain is not None else Keychain()
     backends = llm_backends or {
@@ -146,6 +150,7 @@ def create_app(
     app.include_router(tasks.router)
     app.include_router(today.router)
     app.include_router(accounts.router)
+    app.include_router(prep.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")

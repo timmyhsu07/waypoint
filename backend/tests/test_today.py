@@ -107,7 +107,7 @@ def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypa
     client.app.state.api_factory = boom
     r = client.get("/api/today")
     assert r.status_code == 200
-    keys = {"date", "tasks", "done_today", "deadlines", "day", "next_event", "unread", "mail"}
+    keys = {"date", "tasks", "done_today", "deadlines", "day", "next_event", "unread", "mail", "prep"}
     assert set(r.json()) == keys
     c = connect(settings.db_path)
     try:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
 from datetime import date
@@ -12,6 +13,16 @@ from waypoint.prep.schedule import next_review
 
 DUE_ROWS = 5
 DOUBLE_SUBMIT_MS = 60_000
+SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,99}")
+PROBLEM_URL = re.compile(r"(?:https?://)?(?:www\.)?leetcode\.com/problems/([^/?#]+)(?:[/?#].*)?")
+
+
+def slug_from(text: str) -> str | None:
+    """A problem slug from a bare slug or any leetcode.com/problems/<slug>/... URL; None otherwise."""
+    text = text.strip().lower()
+    m = PROBLEM_URL.fullmatch(text)
+    slug = m.group(1) if m else text
+    return slug if SLUG.fullmatch(slug) else None
 
 
 def url_for(slug: str) -> str:
@@ -30,6 +41,10 @@ def _problem_dict(row: sqlite3.Row) -> dict:
     d["patterns"] = json.loads(override) if override is not None else patterns_for(tags, d["title"])
     d["patterns_set"] = override is not None
     return d
+
+
+def all_problems(conn: sqlite3.Connection) -> list[dict]:
+    return [_problem_dict(r) for r in conn.execute("SELECT * FROM problems ORDER BY slug")]
 
 
 def problem(conn: sqlite3.Connection, slug: str) -> dict | None:
@@ -96,7 +111,9 @@ def add_attempt(conn: sqlite3.Connection, attempt: dict, today: date) -> dict | 
             (slug, nxt["step"], nxt["due_date"], nxt["last_result"]),
         )
     conn.commit()
-    return dict(conn.execute("SELECT * FROM attempts WHERE id = ?", (cur.lastrowid,)).fetchone())
+    saved = dict(conn.execute("SELECT * FROM attempts WHERE id = ?", (cur.lastrowid,)).fetchone())
+    saved["hint"] = bool(saved["hint"])
+    return saved
 
 
 def due(conn: sqlite3.Connection, today: date) -> dict:
