@@ -291,7 +291,7 @@ export async function getToday(): Promise<Today> {
 
 // K8: the model accounts, jobs, run log, cap and cooldowns (GET /api/models).
 
-export type ProviderId = 'claude' | 'anthropic' | 'ollama'
+export type ProviderId = 'claude' | 'anthropic' | 'ollama' | 'chatgpt'
 
 export type Cooldown = { key: string; kind: string; until: string; reason: string; text: string }
 

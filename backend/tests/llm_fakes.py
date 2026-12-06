@@ -11,6 +11,7 @@ class FakeBackend:
         self.model_names = models
         self.tokens = tokens
         self.calls = []
+        self.reads_images = provider == "chatgpt"
 
     def connected(self):
         return self.is_connected
@@ -18,7 +19,7 @@ class FakeBackend:
     def models(self):
         return list(self.model_names or [])
 
-    def run(self, model, system, prompt, schema, max_output_tokens):
+    def run(self, model, system, prompt, schema, max_output_tokens, images=()):
         self.calls.append(
             {
                 "model": model.spec,
@@ -26,6 +27,7 @@ class FakeBackend:
                 "prompt": prompt,
                 "schema": schema,
                 "max_output_tokens": max_output_tokens,
+                "images": images,
             }
         )
         if not self.answers:

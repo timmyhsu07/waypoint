@@ -15,6 +15,7 @@ def test_specs():
         "claude:sonnet",
         "anthropic:claude-haiku-5-5",
         "anthropic:claude-sonnet-5-5",
+        "chatgpt:default",
     }
     assert parse_spec("ollama:qwen3:8b") == Model(
         spec="ollama:qwen3:8b",
@@ -29,7 +30,12 @@ def test_specs():
     for bad in ["claude:opus", "openai:gpt", "ollama:", "ollama:a b", "anthropic:claude-opus-5-5", ""]:
         with pytest.raises(ValueError):
             parse_spec(bad)
-    assert PROVIDERS == {"claude": "Claude Pro", "anthropic": "Anthropic API", "ollama": "Ollama"}
+    assert PROVIDERS == {
+        "claude": "Claude Pro",
+        "anthropic": "Anthropic API",
+        "ollama": "Ollama",
+        "chatgpt": "ChatGPT",
+    }
 
 
 def test_estimate_cost():

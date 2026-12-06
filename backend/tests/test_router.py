@@ -228,15 +228,23 @@ def test_status_shape(conn, make):
     s = router.status()
     assert set(s) == {"providers", "jobs", "choices", "runs", "cap", "cooldowns"}
     p = {x["id"]: x for x in s["providers"]}
-    assert list(p) == ["claude", "anthropic", "ollama"]
-    assert [p[k]["kind"] for k in p] == ["subscription", "api key", "local"]
+    assert list(p) == ["claude", "anthropic", "ollama", "chatgpt"]
+    assert [p[k]["kind"] for k in p] == ["subscription", "api key", "local", "subscription"]
     assert p["claude"]["cooldown"]["kind"] == "limit"
     assert p["claude"]["cooldown"]["text"] == "Claude Pro at its limit until 15:00"
     assert p["anthropic"]["cooldown"] is None and p["anthropic"]["connected"] is True
     assert p["anthropic"]["today"]["calls"] == 2 and p["anthropic"]["today"]["tokens"] == 220
     assert p["anthropic"]["today"]["est_cost_usd"] == pytest.approx(0.0004)
     jobs = {j["job"]: j for j in s["jobs"]}
-    assert list(jobs) == ["triage", "parse_event", "shutdown", "draft_reply", "chat", "test"]
+    assert list(jobs) == [
+        "triage",
+        "parse_event",
+        "shutdown",
+        "draft_reply",
+        "chat",
+        "story_internships",
+        "test",
+    ]
     t = jobs["triage"]
     assert (t["feature_id"], t["default"], t["editable"], t["tokens_today"]) == ("C1", True, True, 110)
     assert t["order"][0] == {
@@ -252,6 +260,7 @@ def test_status_shape(conn, make):
         "claude:sonnet",
         "anthropic:claude-haiku-5-5",
         "anthropic:claude-sonnet-5-5",
+        "chatgpt:default",
         "ollama:qwen3:8b",
     ]
     assert [r["error_kind"] for r in s["runs"]] == [None, None, "limit"]  # newest first

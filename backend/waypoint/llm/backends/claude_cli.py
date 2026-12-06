@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from time import monotonic
 
-from waypoint.llm.backends.base import BackendError, Raw
+from waypoint.llm.backends.base import BackendError, Raw, no_images
 from waypoint.llm.models import Model
 
 TIMEOUT_S = 120
@@ -72,7 +72,16 @@ class ClaudeCli:
     def connected(self) -> bool:
         return self.resolve() is not None
 
-    def run(self, model: Model, system: str, prompt: str, schema: dict | None, max_output_tokens: int) -> Raw:
+    def run(
+        self,
+        model: Model,
+        system: str,
+        prompt: str,
+        schema: dict | None,
+        max_output_tokens: int,
+        images: tuple[Path, ...] = (),
+    ) -> Raw:
+        no_images(images)
         claude = self.resolve() if self.runner is None else self.claude_bin
         if claude is None:
             raise BackendError(f"claude CLI not found: {self.claude_bin}")

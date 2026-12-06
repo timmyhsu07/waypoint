@@ -35,6 +35,7 @@ from waypoint.llm import accounts
 from waypoint.llm.backends.anthropic_api import AnthropicApi
 from waypoint.llm.backends.base import Backend
 from waypoint.llm.backends.claude_cli import ClaudeCli
+from waypoint.llm.backends.codex_cli import CodexCli
 from waypoint.llm.backends.ollama import Ollama
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, Keychain, MemoryKeychain
 from waypoint.llm.router import Router
@@ -103,6 +104,7 @@ def create_app(
         "claude": ClaudeCli(s.claude_bin),
         "anthropic": AnthropicApi(lambda: app.state.keychain.read(ANTHROPIC_ACCOUNT)),
         "ollama": Ollama(),
+        "chatgpt": CodexCli(s.codex_bin),
     }
     app.state.llm = Router(
         lambda: connect(s.db_path),

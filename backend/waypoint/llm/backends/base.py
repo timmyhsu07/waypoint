@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from waypoint.llm.models import Model
@@ -45,11 +46,25 @@ class BackendError(Exception):
         self.duration_ms = duration_ms
 
 
+def no_images(images: tuple[Path, ...]) -> None:
+    """A backend that can't read images refuses them; the router doesn't send it any (reads_images)."""
+    if images:
+        raise BackendError("This model can't read images")
+
+
 class Backend(Protocol):
     provider: str
+    # Whether run() takes images (K11): only ChatGPT through Codex does. The router reads it with getattr.
+    reads_images: bool
 
     def connected(self) -> bool: ...
 
     def run(
-        self, model: Model, system: str, prompt: str, schema: dict | None, max_output_tokens: int
+        self,
+        model: Model,
+        system: str,
+        prompt: str,
+        schema: dict | None,
+        max_output_tokens: int,
+        images: tuple[Path, ...] = (),
     ) -> Raw: ...

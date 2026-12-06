@@ -12,6 +12,7 @@ import sqlite3
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from pathlib import Path
 from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -26,11 +27,12 @@ from waypoint.runlog import _day_bounds, api_spend_on, log_run, tokens_on
 
 MAX_PROMPT_TOKENS = 90_000  # Haiku's rates go up 5x above 100K tokens
 MAX_OUTPUT_FAILURES = 2  # Z16: no third try at a schema
-KINDS = {"claude": "subscription", "anthropic": "api key", "ollama": "local"}
+KINDS = {"claude": "subscription", "anthropic": "api key", "ollama": "local", "chatgpt": "subscription"}
 NOT_CONNECTED = {
     "claude": "Claude Pro: CLI not found",
     "anthropic": "Anthropic API: no key",
     "ollama": "Ollama: not running",
+    "chatgpt": "ChatGPT: not signed in",
 }
 PHRASES = {
     "limit": "at its limit",
@@ -123,13 +125,24 @@ class Router:
 
     # -- calls -------------------------------------------------------------------------------------------
 
-    def call(self, job: str, input: str, schema: type[BaseModel] | None = None, *, system: str) -> Reply:
+    def call(
+        self,
+        job: str,
+        input: str,
+        schema: type[BaseModel] | None = None,
+        *,
+        system: str,
+        images: tuple[Path, ...] = (),
+    ) -> Reply:
+        """One call. `images` (K11) go only to a model that reads them; the others are skipped, not tried."""
         if job not in JOBS:
             raise ValueError(f"No such job: {job}")
         conn = self.connect()
         try:
             order = [parse_spec(s) for s in order_for(conn, job)]
-            return self._run(conn, JOBS[job], order, input, schema, system, ignore_cooldowns=False)
+            return self._run(
+                conn, JOBS[job], order, input, schema, system, ignore_cooldowns=False, images=images
+            )
         finally:
             conn.close()
 
@@ -170,6 +183,7 @@ class Router:
         *,
         ignore_cooldowns: bool,
         none_reason: str = "No model to try",
+        images: tuple[Path, ...] = (),
     ) -> Reply:
         call_id = uuid4().hex[:16]
         now = self.now()
@@ -196,6 +210,9 @@ class Router:
         last_kind = None
         for m in order:
             b = self.backends.get(m.provider)
+            if images and not getattr(b, "reads_images", False):
+                reasons.append(f"{PROVIDERS[m.provider]}: can't read images")
+                continue
             if b is None or not b.connected():
                 reasons.append(NOT_CONNECTED[m.provider])
                 continue
@@ -209,7 +226,10 @@ class Router:
             attempts += 1
             raw = None
             try:
-                raw = b.run(m, system, input, wire_schema, job.max_output_tokens)
+                if images:
+                    raw = b.run(m, system, input, wire_schema, job.max_output_tokens, images=images)
+                else:
+                    raw = b.run(m, system, input, wire_schema, job.max_output_tokens)
                 data = schema.model_validate(raw.data) if schema is not None else None
             except BackendError as e:
                 err = e

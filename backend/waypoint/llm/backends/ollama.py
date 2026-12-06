@@ -7,12 +7,13 @@ No `think` flag (models without thinking refuse it in some versions); the schema
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from time import monotonic
 from typing import Any
 
 import requests
 
-from waypoint.llm.backends.base import BackendError, Raw
+from waypoint.llm.backends.base import BackendError, Raw, no_images
 from waypoint.llm.models import Model
 
 BASE_URL = "http://127.0.0.1:11434"
@@ -43,7 +44,16 @@ class Ollama:
     def models(self) -> list[str]:
         return self._tags() or []
 
-    def run(self, model: Model, system: str, prompt: str, schema: dict | None, max_output_tokens: int) -> Raw:
+    def run(
+        self,
+        model: Model,
+        system: str,
+        prompt: str,
+        schema: dict | None,
+        max_output_tokens: int,
+        images: tuple[Path, ...] = (),
+    ) -> Raw:
+        no_images(images)
         body: dict[str, Any] = {
             "model": model.id,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],

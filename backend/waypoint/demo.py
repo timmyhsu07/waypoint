@@ -277,7 +277,15 @@ class DemoBackend:
     def models(self) -> list[str]:
         return []
 
-    def run(self, model: Model, system: str, prompt: str, schema: dict | None, max_output_tokens: int) -> Raw:
+    def run(
+        self,
+        model: Model,
+        system: str,
+        prompt: str,
+        schema: dict | None,
+        max_output_tokens: int,
+        images: tuple[Path, ...] = (),
+    ) -> Raw:
         return Raw(
             text='{"ok": true}',
             data={"ok": True},
@@ -823,6 +831,7 @@ def demo_app(data_dir: Path) -> FastAPI:
         "claude": DemoBackend("claude", lambda: True),
         "anthropic": DemoBackend("anthropic", lambda: keychain.read(ANTHROPIC_ACCOUNT) is not None),
         "ollama": DemoBackend("ollama", lambda: False),
+        "chatgpt": DemoBackend("chatgpt", lambda: True),
     }
     app = create_app(settings, google=auth, llm_backends=backends, keychain=keychain)
     app.state.syncer = _NoSync(auth)
