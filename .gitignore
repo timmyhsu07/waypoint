@@ -3,12 +3,17 @@
 credentials.json
 client_secret*.json
 token.json
+api-token
+.env.*
+*.p12
 
 # local data
 *.db
 *.sqlite
 *.sqlite3
 data/
+backups/
+*.log
 
 # python
 __pycache__/
