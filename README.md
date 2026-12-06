@@ -8,6 +8,7 @@ Status: ready to build. Prototype target: Sunday Dec 6 (docs/dev-plan.md). Start
 - `docs/features.md`: full feature list with IDs. Add, cut or move features there.
 - `docs/token-budget.md`: LLM backend choice, cost estimates and the rules for keeping token use low.
 - `docs/design.md`: visual design and navigation ("Grid City").
+- `docs/design-brief.md`: self-contained design brief to hand to external design tools (current direction G · Code hub, themes, components, rules, history).
 - `proposed-designs/proposed-designs.md`: design drafts, colorways and open design choices, with the canvas source files.
 - `docs/plan-email-calendar.md`: Gmail HUD reader/composer with Original toggle, Calendar tab and voice add.
 - `docs/stack.md`: stack, data model, repo layout, and how pages are kept without reloading.
@@ -21,13 +22,16 @@ Status: ready to build. Prototype target: Sunday Dec 6 (docs/dev-plan.md). Start
 - `docs/switcher-spec.md`: one-page switcher key map and behavior (copy of the Claude project doc).
 - `docs/token-budget-plan.md`: token budget summary (copy of the Claude project doc; docs/token-budget.md is the source of truth).
 - `docs/packaging.md`: running Waypoint 24/7 as a private Mac app (login items, launchd, Tauri .app, signing).
+- `docs/hardening.md`: final milestone MF. Threat model; no weekly re-verification; local tokens; Keychain; logs, retention and backups; resource and cost limits; the 8-day soak.
+- `docs/plan-prep.md`: LeetCode log (H1): extension watcher, public sync, manual add, review schedule.
+- `docs/model-routing.md`: connected accounts, model per job, fallbacks and cooldowns (modeled on Roamies).
 - `docs/decisions.md`: dated log of every decision. Add to it whenever something changes.
 
 ## Prototype scope (this weekend)
-K7, N3, N10, N5, N9, P1, P2, P3, N1, N4, L2, L3, K1, B1, B4, C5, C6, D1, D4, A1, O4, O1, K2, K6 (cut lines in docs/dev-plan.md)
+K7, N3, N10, N5, N9, P1, P2, P3, N1, N4, L2, L3, K1, B1, B4, C5, C6, D1, D4, A1, O4, O1, K2, K6, K8, K9 (cut lines in docs/dev-plan.md)
 
 ## v1 scope
-A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, L1, L2, L3, L4, L10, N1, N3, N4, N5, N9, N10, K7, O1, O4, P1, P2
+A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, L10, N1, N3, N4, N5, N9, N10, N11, K7, O1, O4, O12, P1, P2
 
 ## Layout
 - `docs/` plans and decisions

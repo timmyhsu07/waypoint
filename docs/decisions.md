@@ -65,6 +65,16 @@ Newest at the bottom. Each entry: date, decision, reason.
 - Hotkey stays Ctrl-Option-Space. macOS binds the same keys to "Select next source in Input menu" (on here, U.S. + Pinyin); Hammerspoon gets the key first and the input source does not change (10 of 10 presses). Ctrl-Space and the Globe key still switch sources. Keys pressed while Pinyin is composing belong to the input method: Enter commits the text into the box, and Waypoint neither jumps nor hides.
 - K7 shell is a non-activating panel (like Spotlight) and no longer calls `hs.focus()`; this replaces the M1 entry above. Reason (M2 check): activating Hammerspoon pulled me off a full-screen Space to the Space where the HUD was last shown. The panel takes keyboard focus without activating any app and opens on whatever Space I'm on in 15-48 ms. Clicking outside hides it. Enter focuses the window from a timer, outside WebKit's message callback, where focusing raised the window without moving to its Space.
 
+- Model usage follows Roamies' design (docs/model-routing.md): connected accounts (Claude Pro via Claude Code by default, Anthropic API key, optional Ollama), one `provider:model` per job with backups, error classification with cooldowns and automatic fallback, per-call usage log. Own Python implementation; Roamies is AGPL-3.0, so no code is copied. K8, K9 join v1; K10 picker UI after.
+
+- Interface uses plain words (Categories, To do, Stats, Unsorted…; table in docs/design.md). Themes cut to Orbital (default), Arasaka, Tokyo; Scarlet dropped. Freeform wordmark font with four choices (default Permanent Marker). Timer in the bottom-right of the status bar (O10). New project in VS Code (N11, v1). Applied to every board on the design canvas (2026-12-03).
+
+- Two dense, serious Ice drafts (Terminal, Poster) on the same layout as the Overview; their colors become themes Ice · Terminal and Ice · Poster on every board. Theme moved from the top bar to a Settings panel under Search (theme, wordmark, timer, scanlines). More design work waits until core features run (2026-12-03).
+- Ice drafts rebuilt as brutalist data sheets: hard ruled grid, numbered sections, dense tables, map rulers, Log panel, bracket toggles, IBM Plex Mono body with VT323 / Archivo numerals. Dropped pixel tags, check chips, starburst and soft panels as too playful (2026-12-03).
+- Alternate direction G · Code hub: a code-editor hub like timothyhsu.dev with an ASCII map, terminal and status bar; Gasoek One display font; barcodes removed; density reduced; left bar kept; five themes rebuilt on the portfolio's tokens; every control works. Full spec for external tools in docs/design-brief.md (2026-12-03).
+- Current direction is Terminal: draft E rebuilt with ASCII rules and logo, boxes on the map, Stats as a list, a token usage chart instead of the wave graph, a memory chart for all categories, a board per category (Internships board = pipeline, to-do = applications) with per-window memory, and four themes: Orbital (default), Ice (Ice Poster colors), Scarlet, Tokyo. G (code hub) removed and archived; barcodes removed (2026-12-03).
+- Terminal revised: modular map (drag, resize, add, rename, delete boxes; live connectors; Research always exists; Clubs and Workspaces removed), To do on the left with an add field, Control [+] at the top right with icon panel toggles and settings, footer with time, date and timer only, header without next event or Chinese text, Today hub in plain type linking to the Today page. Drafted 8 more pages in the same style: Today, Inbox, Calendar, Tracker, Prep, Notes, Models, Switcher (2026-12-03).
+
 ## 2026-12-04
 - M3 changes from the spec. Unsorted is the view of windows with no category, not a stored category. A window that closes keeps its row (Closed, with its category, lock and pointer) only when it is filed or locked; an unfiled, unlocked one is forgotten. A Closed row comes back, same row and category, when a window of the same app opens with the same pointer or title, which is how filing survives quitting an app, a backend restart and a Hammerspoon relaunch. Reason: filing is the state worth keeping, and unfiled Closed rows would crowd search.
 - Pointers (what reopens a Closed window): the window's AXDocument when it is a file, http or https URL (Chrome's front tab, native document apps); a VS Code window points at the ~/Programming folder its title names; anything else gets no pointer. Reason: Electron apps expose an empty AXDocument.
@@ -73,6 +83,7 @@ Newest at the bottom. Each entry: date, decision, reason.
 - Switcher root lists categories (then Unsorted), windows, then commands; a blank query still starts on the second window. Enter opens a category (P3); Esc goes back, then clears, then hides. Cmd-K (or Ctrl-K) opens the selected row's actions (P2), and while it is open letters run actions, so an input method such as Pinyin never starts composing them. Locked windows refuse Store, Close and Forget.
 - Milestones after M3. M4 adds the Terminal look for the switcher to Chrome tabs. The model router (K6 router, K8, K9) is its own milestone, M7, after Today, and Finish becomes M8. Reason: no prototype feature calls a model before Today, and the Terminal look replaces the M1 look the switcher still has.
 - The app says Box, not Category (Boxes, Move to box, New box), as the Terminal drafts do; design.md's plain-words table matches. Code, tables and API paths keep the name node. Reason: the newest drafts use box everywhere.
+- Top bar is Map, Workspaces, Inbox, Calendar, Prep, Notes, Models. Tracker page removed; the pipeline lives in the Internships workspace. New Workspaces page lists every workspace (the non-map view). Notes opens on this week's page with a week to-do list. Reason: a separate Tracker duplicated the Internships workspace.
 - Chrome tabs (L2) stay in memory only, never in SQLite or a log. The extension sends the whole list on every connect and after each change (200 ms debounce), so a backend restart loses nothing it can't resend. Reason: titles and URLs are personal, and the list is cheap to resend.
 - The extension's ID is pinned by a `key` in its manifest, and the tab socket accepts only the Origin chrome-extension://<that ID>; a new connection replaces the old one. Reason: any local web page could otherwise open the socket and read or steer tabs.
 - Jumping to a tab is two steps: the backend asks the extension to make the tab active and its window focused (waiting up to 2 s for the answer), then the page has Hammerspoon hide the HUD and activate Chrome. Reason: Chrome focuses its own window but does not switch Spaces; activating the app does (M3 friction). Live: 474 ms from Enter to a background tab in a full-screen window, 460 ms to a desktop window, each including the Space switch.
@@ -81,6 +92,39 @@ Newest at the bottom. Each entry: date, decision, reason.
 - Tab actions in M4 are Focus (Enter), Close (C) and Copy link (U). Tabs show only at the root and only with a query, at most 50. Reason: an empty root stays short; moving tabs into boxes waits for tab boxes later.
 
 ## 2026-12-05
+- Hardening is the final milestone, MF. It comes after M8 and after every later feature, and is specified in docs/hardening.md with feature IDs Z1-Z17. Each item has a reason, the change and a check. MF ends with an 8-day soak, then the `v1.0` tag. Reason: it hardens the finished app once instead of a moving target. A few rules that cost little now and a lot to retrofit hold from today (AGENTS.md, hardening.md section 0). M8 writes the LaunchAgent from the Z10 template.
+- No weekly re-verification:
+  - Google stays In production (unverified), and `invalid_grant` shows a one-click Reconnect instead of retrying.
+  - No Apple provisioning profiles.
+  - Waypoint never needs Screen Recording (macOS 15 re-asks monthly).
+  - Keychain items are read through `/usr/bin/security`, so Python upgrades don't prompt.
+
+  Reason: Testing status expires refresh tokens after 7 days, free Personal Team profiles expire after 7 days, and Python `keyring` ties Keychain access to the Python binary.
+- Signing for Waypoint.app: a self-signed local code-signing certificate ("Waypoint Local Signing", 10 years). It replaces the free Apple Development certificate. Reason: same cost, but no Apple ID or Xcode, no yearly renewal, no 7-day profiles. The Accessibility grant survives rebuilds because the designated requirement names the certificate.
+- Local access control:
+  - a per-install API token on every `/api` route and on the UI socket; the UI gets it from Hammerspoon through a URL fragment;
+  - the extension is paired once, approved in the UI;
+  - the 8788 helper listens on localhost only and requires the token.
+
+  Reason: requests with no Origin are allowed for Hammerspoon and curl, which also admits sandboxed apps and other accounts. Any client can forge an Origin header. `hs.httpserver` listens on every interface by default.
+- Secrets: the Google refresh token and the Anthropic API key live in the login Keychain; `token.json` is migrated, then removed. The Desktop client file stays at 0600. Reason: it keeps the token out of file copies (Time Machine, backups, git, sync). Unsandboxed malware running as me is out of scope, as hardening.md states.
+- Gmail access goes through one client with a method allowlist, and scopes are added incrementally. Reason: `gmail.compose` also allows sending, and Google has no drafts-only scope.
+- Disk and memory limits:
+  - logs: rotating, 30 MB in total, with redaction;
+  - SQLite: `synchronous=NORMAL` with a WAL size limit; run_log kept 180 days, then rolled up by day; Gmail headers kept 90 days and bodies never stored;
+  - backups: nightly `VACUUM INTO`, 7 daily and 4 weekly copies;
+  - the backend exits above 1 GB of memory, and launchd restarts it.
+
+  Reason: SQLite writes are tiny for an SSD (about 30 GB a year); unbounded logs and tables were the real risk.
+- Cost guards:
+  - Claude Pro first, with the daily token cap, per-job caps and a circuit breaker;
+  - API fallback limited by a Console spend limit with auto-reload off, an app-side daily spend cap and `--max-budget-usd`;
+  - no billing account on the Google Cloud project.
+- LeetCode prep (H1), planned in docs/plan-prep.md:
+  - attempts from an extension content script on leetcode.com/problems, a daily public GraphQL sync (`recentAcSubmissionList`, no cookie) and manual add;
+  - SQLite problems, attempts and reviews; review steps at 1, 3, 7, 14 and 30 days, at most 5 due a day.
+
+  Reason: read-only, zero tokens, and the session cookie is never stored. The extension gains one content-script match and the `storage` permission, both pinned by a manifest test.
 - M5 changes from the spec (plan: docs/superpowers/plans/2026-12-05-m5-google-and-the-app-frame.md):
   - The app frame (K7) comes with M5: header, page nav, page, footer, and the M2-M4 switcher as a palette over the page (the hotkey or ⌘K). The done-when "Today shows real events" became "the Calendar page shows this week's real events with free time, today marked"; the Today page is M6.
   - The nav shows built pages only (Inbox, Calendar). Control [+] and the footer timer wait for their milestones; themes stay palette commands.
@@ -121,9 +165,19 @@ Newest at the bottom. Each entry: date, decision, reason.
   - No feature calls the router yet, apart from Test. Test runs even during a cooldown, and a pass clears its account's cooldowns.
 - `claude -p` gets 256 output tokens over a job's cap when it returns JSON, because it wraps the answer in a tool call: 52 and 131 output tokens for `{"ok": true}`. Its "exceeded the N output token maximum" error is an `output` failure, not an outage. Reason: the first live Test failed at the Test job's 50-token cap and put Claude Pro in a 2-minute cooldown.
 - M7 live check (2026-12-05, real data, no keys typed): migration 6 ran; the database from before it is kept as `waypoint.pre-m7.db` in the data dir. The Claude Pro Test passed in 1.9 s: 2 tokens in, 52 out, 734 read from cache and 739 written, $0 extra. The API Test said no key; Ollama said not running. With a fake `claude` at its session limit and no key, a call raised NoModelAvailable naming both ("Claude Pro at its limit until 19:22; Anthropic API: no key"), and a new process still saw the cooldown. Triage's order was swapped, read back and reset; the cap went +10K and back; no setting was left behind. The only new runs were 4 Test rows and syncs.
+- Orbital keeps amber as the main frame (text, rules, box headers, bars, logo with no gradient). Green, red and orange from the Orbital HUD portfolio are accents only: some stats (free time green, tokens orange, inbox red), Start green and Sleep red buttons, red section numbers, urgent rows, the orange route. The background is the portfolio's violet-black. The other themes are unchanged. Reason: the first pass made orange the frame and gradient-filled the logo; I want the yellow frame with color accents.
+- Boxes have their own colors, like the project belts on timmyhsu07.github.io (Research red, Internships green, Prep orange, Classes cyan, Projects blue, then magenta). The color shows on the box header, border, hub line, board, the left column lists and the Workspaces list. It's stored as a slot (`--c1`…`--c6`) that each theme defines, and `◐` cycles it. Urgent rows switch from a red fill to `!`, a red left bar and red text, and boxes no longer turn red. Reason: red boxes read as alarms, and a color per box makes a box recognizable everywhere.
+- Final themes: four, one color family each. Mono (white, gray, black, with no other color) is the default. Ice is blue and navy. Arasaka (renamed from Scarlet) is red, with navy and teal only in charts and numbers. Orbital is amber with color accents. Tokyo is dropped. Reason: one default that stays calm, and alternatives that look clearly different from each other. The intermediate passes (multicolor Arasaka, grayscale-navy Arasaka, Mono with neon red) were tried and replaced the same day.
+- Arasaka accents: navy is the accent color, and the capacity and load bars (Boxes, Memory, RAM, done, jobs) are navy instead of red. Teal is reserved for graphs (the token chart) and urgent text (urgent marks, inbox replies). Red stays the main color.
+- Arasaka is now one red (`#e34c52`), one navy (`#4f6dcc`, a step darker than `#5f7fd6`) and neutral grays and white. Teal, pinks and warm grays are gone. Each color has one job everywhere: red for the frame, selection and urgent stats; navy for charts, bars, events and the secondary button; grays for text, lines and the remaining boxes. Box strips can set their own text color (`--cN-fg`), so the navy and dark-gray boxes get white text. Reason: the multi-tint version looked inconsistent.
+- Stat numbers use one color in every theme (`--bright`: white in Mono, Ice and Arasaka, bright amber in Orbital). The per-stat tokens (`--st-good`, `--st-warn`, `--st-hot`) are gone, including Orbital's green free time, orange tokens and red inbox. Reason: I want the numbers consistent; the label says what each one is.
+- Orbital shows box colors only on the map and boards. The left column and the Workspaces list use amber for box marks. Reason: the colors belong to the map; the rest of the frame stays amber.
+- Ice uses the same black background as Mono (`#0a0a0a`, sides `#050505`) instead of navy-black. Panels, lines and rules stay navy. Reason: Mono, Ice and Arasaka share one dark base.
+- Arasaka is shades of red only again: main red `#e34c52`, light red `#ff8a8f`, mid and deep reds for bars, the chart, Sleep and Park, and five reds for the boxes. Navy is removed. The black background, neutral text and white stat numbers stay. Reason: I want Arasaka to read as one red theme.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?
 - Send email from the HUD (needs gmail.send) or keep sending in Gmail only?
 - Design: default layout (map or console), fixed vs moving districts, one map vs per-district maps, default colorway.
+- Design: should groups on a board be draggable too? Should box positions sync across devices or stay local?

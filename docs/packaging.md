@@ -1,14 +1,20 @@
 # Running Waypoint 24/7 as a private Mac app
 
-Written 2026-12-03. Decided: free route only (free Apple Development certificate, no paid developer program, no App Store). Goal: an app in /Applications that starts at login, lives in the menu bar, restarts itself if it crashes, and is never published.
+Written 2026-12-03. Decided: free route only (no paid developer program, no App Store). Signing uses a self-signed local code-signing certificate (changed 2026-12-05 from the free Apple Development certificate; see Signing). Hardening for running 24/7 is the final milestone: docs/hardening.md. Goal: an app in /Applications that starts at login, lives in the menu bar, restarts itself if it crashes, and is never published.
 
 ## Stage 1 (this weekend): three pieces that start at login
 | Piece | How it stays running |
 |---|---|
-| Backend (FastAPI) | launchd LaunchAgent in `~/Library/LaunchAgents/com.timhsu.waypoint.plist` with `RunAtLoad` and `KeepAlive`, logs to `~/Library/Logs/Waypoint/`. launchd restarts it if it crashes. |
+| Backend (FastAPI) | launchd LaunchAgent in `~/Library/LaunchAgents/com.timhsu.waypoint.plist` from the template in docs/hardening.md Z10: the venv's Python directly (not `uv run`), `RunAtLoad`, `KeepAlive` with `SuccessfulExit` false (restart after a crash, not after a clean exit), `ThrottleInterval` 30, `Umask` 077. Logs go to `~/Library/Logs/Waypoint/` with rotation (Z13). Hammerspoon checks `/health` every minute and says so if the backend is gone. |
 | Window helper | Hammerspoon set to "Launch at login" in its preferences; it loads `hammerspoon/init.lua` from the repo. |
 | UI | A Hammerspoon webview that joins every Space, full-screen apps included, loading the backend at http://127.0.0.1:8787 (decided 2026-12-03 after spike S2; replaces the Chrome "Install page as app" window, which could only live on the desktop Space). Starts with Hammerspoon. |
-Commands (added by the scaffold): `launchctl load -w ~/Library/LaunchAgents/com.timhsu.waypoint.plist`, `launchctl unload ...` to stop.
+Commands (`make install-agent` fills the template and starts it; `load -w` and `unload` are the old forms):
+- start: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.timhsu.waypoint.plist`
+- stop: `launchctl bootout gui/$(id -u)/com.timhsu.waypoint`
+- restart: `launchctl kickstart -k gui/$(id -u)/com.timhsu.waypoint`
+- state and last exit code: `launchctl print gui/$(id -u)/com.timhsu.waypoint`
+
+macOS lists the agent under System Settings > General > Login Items & Extensions > Allow in the Background, shown as the Python executable. Leave it on.
 
 ## Stage 2 (after the prototype): one real Waypoint.app with Tauri
 - `npm run tauri build` produces `Waypoint.app` (and a .dmg) under `src-tauri/target/release/bundle/macos/`. Drag it to /Applications.
@@ -19,8 +25,10 @@ Commands (added by the scaffold): `launchctl load -w ~/Library/LaunchAgents/com.
 
 ## Signing (private use, no App Store)
 - Nothing needs to be published or reviewed. A build you make yourself runs on your own Mac.
-- Unsigned or ad-hoc signed builds work, but macOS ties the Accessibility permission to the app's signature, so every rebuild can ask for permission again.
-- Fix: sign every build with the same free "Apple Development" certificate from a free Apple ID in Xcode (Settings > Accounts > Manage Certificates), and set it as Tauri's signing identity. The identity stays the same across builds, so permissions stick.
+- Unsigned or ad-hoc signed builds work, but macOS ties the Accessibility permission to the app's signature. Ad-hoc signing changes it on every build, so every rebuild asks for permission again.
+- Decided 2026-12-05: sign every build with a self-signed code-signing certificate, "Waypoint Local Signing", made in Keychain Access, valid 10 years, and set it as Tauri's `signingIdentity`. The designated requirement names the certificate, so the Accessibility grant survives rebuilds. Steps and checks are in docs/hardening.md Z11.
+- Why not the free Apple Development certificate (the earlier plan): it needs an Apple ID and Xcode, expires after about a year, and the free Personal Team's provisioning profiles expire every 7 days. Waypoint needs no provisioning profile, entitlements or notarization, because a build made on this Mac isn't quarantined.
+- If stage 2 keeps Hammerspoon for window control, Waypoint.app needs no Accessibility grant at all; Hammerspoon keeps the one it has.
 - The paid Apple Developer Program ($99/year) is only needed to notarize or share the app with other people. Not needed here.
 
 ## 24/7 behavior
@@ -28,6 +36,10 @@ Commands (added by the scaffold): `launchctl load -w ~/Library/LaunchAgents/com.
 - Scheduled jobs (morning digest) use launchd calendar intervals; a job missed during sleep runs once on wake.
 - Idle cost should be near zero: event-driven window tracking (N10), no polling loops, sync every few minutes.
 - Health: the status panel (O6) shows whether the backend, Hammerspoon and the extension are connected.
+- On wake, Hammerspoon tells the backend to sync at once; the backend's timers stop counting during sleep.
+- Pollers run every 5 minutes on power and every 15 on battery, and back off to 30 minutes on errors.
+- Nothing grows without a limit. Logs are capped at 30 MB in total. The database has retention rules and weekly maintenance. Nightly `VACUUM INTO` backups keep 7 daily and 4 weekly copies (docs/hardening.md Z12, Z13).
+- Resource targets (backend under 150 MB and under 0.5% CPU idle, under 200 MB of disk writes a day, never blocks sleep) are checked in the MF soak (Z15, Z17).
 
 ## Updating
 - `git pull` (or edit), then `make install`: rebuild, copy Waypoint.app to /Applications, restart it. The scaffold adds the Makefile target.

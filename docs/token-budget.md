@@ -1,6 +1,6 @@
 # Token budget and minimization plan
 
-## Backend (decided 2026-12-02)
+## Backend (decided 2026-12-02; routing design in docs/model-routing.md)
 - Default: `claude -p` with my Claude Pro login. $0 extra. Counts against my Pro limits, which are shared with chat and Claude Code. Personal use only: never let other people sign in through it, and never pull the login token out to call the API directly.
 - Fallback: API key, only if Pro limits get in the way. The API is prepaid: credits expire one year after purchase and are non-refundable. Buy the smallest amount and leave auto-reload off. An empty balance stops calls, which caps the damage from a bug.
 - `--bare` (lean mode) only works with an API key. On Pro, run `claude -p` from an empty folder with `--model haiku --system-prompt "..." --output-format json --json-schema '...' --permission-prompts none`. Keep ~/.claude skills and plugins small, since they load into every call.
