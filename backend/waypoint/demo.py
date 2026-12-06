@@ -419,6 +419,22 @@ WORKSPACE_TABS = [
 WORKSPACE_NOTE = ("Research", "Stopped at section 3.2 of the attention paper; rerun the ablation")
 
 
+# Made-up internship applications (G1): (company, role, track, stage, deadline in days, days since the stage
+# moved, verified, referral). Two are stale (16 and 21 days), one Open one is due in 3 days.
+APPLICATIONS = [
+    ("Orbital Capital", "Quant Research Intern", "quant", "open", 3, 1, True, None),
+    ("Northwind Trading", "Trader Intern", "quant", "open", 18, 2, False, None),
+    ("Lumen Labs", "ML Intern", "ml", "open", None, 0, True, None),
+    ("Cobalt Systems", "SWE Intern", "swe", "applied", None, 16, True, "Priya"),
+    ("Harbor Analytics", "Data Intern", "other", "applied", None, 4, True, None),
+    ("Vertex Markets", "SWE Intern", "swe", "oa", None, 21, True, None),
+    ("Kestrel AI", "Research Intern", "ml", "oa", None, 2, True, None),
+    ("Meridian Quant", "QR Intern", "quant", "interview", None, 5, True, "Sam"),
+    ("Atlas Robotics", "SWE Intern", "swe", "rejected", None, 30, True, None),
+    ("Pinecrest", "Analyst Intern", "other", "withdrawn", None, 12, False, None),
+]
+
+
 class DemoTabs(TabHub):
     """A stand-in for the Chrome extension: always connected, with one window of tabs, and it answers open,
     park and focus itself, so the Workspaces page works in the demo without Chrome."""
@@ -742,6 +758,25 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
             "INSERT INTO workspace_state (node_id, note, last_opened_ms, last_closed_ms) VALUES (?, ?, ?, ?)",
             (boxes[WORKSPACE_NOTE[0]], WORKSPACE_NOTE[1], now_ms - 26 * 3_600_000, now_ms - 20 * 3_600_000),
         )
+        conn.execute("DELETE FROM applications")
+        for company, role, track, stage, due_in, since, verified, referral in APPLICATIONS:
+            deadline = (today + timedelta(days=due_in)).isoformat() if due_in is not None else None
+            conn.execute(
+                "INSERT INTO applications (company, role, track, stage, deadline, verified, referral,"
+                " source_url, created_ms, stage_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    company,
+                    role,
+                    track,
+                    stage,
+                    deadline,
+                    int(verified),
+                    referral,
+                    "https://example.com/careers",
+                    now_ms - (since + 5) * 86_400_000,
+                    now_ms - since * 86_400_000,
+                ),
+            )
         set_state(conn, "demo", "1", commit=False)
         set_state(conn, "last_sync", str(now_ms), commit=False)
 
