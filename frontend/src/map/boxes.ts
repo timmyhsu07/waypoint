@@ -24,3 +24,9 @@ export function boxViews(d: { nodes: NodeRow[]; windows: WindowRow[]; tasks: Tas
   if (unsorted.length > 0) boxes.push({ id: 'unsorted', name: 'Unsorted', windows: unsorted, todos: todos(null) })
   return boxes
 }
+
+/** N4: the node_id a window dropped on a box gets (null for Unsorted), or undefined when it's already there. */
+export function dropTarget(box: BoxId, current: number | null): number | null | undefined {
+  const target = box === 'unsorted' ? null : box
+  return target === current ? undefined : target
+}
