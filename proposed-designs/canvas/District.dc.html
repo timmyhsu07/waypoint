@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Research district, driving</title>
+<title>Research category</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Saira+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Saira+Condensed:wght@400;500;600&family=Permanent+Marker&family=Rock+Salt&family=Caveat+Brush&family=VT323&family=Silkscreen&family=DotGothic16&family=Space+Mono:wght@400;700&family=Archivo:wdth,wght@125,800&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#0a0a0a}
 .pn{position:relative;border:1px solid var(--line);background:var(--panel-a)}
@@ -22,43 +22,52 @@ body{margin:0;background:#0a0a0a}
 .mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;font:500 12px/1 'Saira Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--fg);background:color-mix(in srgb, var(--panel) 70%, transparent);border:1px solid var(--line-hi);padding:9px 12px;cursor:pointer;min-height:40px}
 .k{font-size:11px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
-.th-scarlet{--bg:var(--bg);--side:var(--on-accent);--panel:#0d1018;--panel-a:var(--panel-a);--line:var(--line);--line-hi:var(--line-hi);--border:var(--border);--fg:var(--fg);--bright:var(--bright);--dim:var(--dim);--accent:var(--accent);--on-accent:var(--on-accent);--block:var(--accent);--hot:var(--hot);--road:var(--ok);--route:var(--route);--you:var(--ok);--ok:var(--ok);--alert:var(--alert);--event:var(--event);--brand1:var(--brand1);--brand2:var(--brand2)}
 .th-orbital{--bg:#0a0a0a;--side:#050505;--panel:#141414;--panel-a:rgba(20,20,20,.82);--line:#3a3020;--line-hi:#7a5a14;--border:#1c1c1c;--fg:#f0b32a;--bright:#ffd060;--dim:#a07e28;--accent:#47ffa9;--on-accent:#05040a;--block:#f0b32a;--hot:var(--hot);--road:#39d6c8;--route:#ff6a1f;--you:#47ffa9;--ok:#47ffa9;--alert:#ff5fd2;--event:#8a9fff;--brand1:#ffd060;--brand2:#f0b32a}
 .th-arasaka{--bg:#090d14;--side:#06090f;--panel:#10151e;--panel-a:rgba(16,21,30,.82);--line:#3a1110;--line-hi:#4a5568;--border:#10151e;--fg:#e35d4d;--bright:#e3eaf2;--dim:#d4665c;--accent:#f63a4c;--on-accent:#090d14;--block:#f63a4c;--hot:#ff5c66;--road:#00d0e0;--route:#fcee0a;--you:#5ff0ff;--ok:#8fc7a0;--alert:#ff4f84;--event:#6f9fd8;--brand1:#ff5c66;--brand2:#c42a32}
 .th-tokyo{--bg:#0b0c0d;--side:#070808;--panel:#121516;--panel-a:rgba(18,21,22,.82);--line:#22272a;--line-hi:#3a4043;--border:#1a1d1f;--fg:#d6d3cd;--bright:#f2efe9;--dim:#8a8884;--accent:#1abc9c;--on-accent:#0b0c0d;--block:#cd8ae7;--hot:#ff5370;--road:#64c5bd;--route:#bfe037;--you:#f2efe9;--ok:#1abc9c;--alert:#fdbc4b;--event:#82aaff;--brand1:#cd8ae7;--brand2:#bfe037}
 .seg{font:500 11px/1 'Saira Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);background:none;border:0;padding:8px 10px;cursor:pointer;min-height:30px}
 .seg.on{color:var(--on-accent);background:var(--accent)}
+.th-ice-terminal{--bg:#04070b;--side:#020407;--panel:#07111a;--panel-a:rgba(7,17,26,.88);--line:#123a52;--line-hi:#1e6c8f;--border:#0a1f2d;--fg:#a9e6ff;--bright:#ecfbff;--dim:#6db3d1;--accent:#2fd2ff;--on-accent:#00111a;--block:#3fc1ff;--hot:#ffffff;--road:#2bc4c4;--route:#ecfbff;--you:#00e5ff;--ok:#2bc4c4;--alert:#ffffff;--event:#7fb2ff;--brand1:#ecfbff;--brand2:#2fd2ff}
+.th-ice-poster{--bg:#060608;--side:#000000;--panel:#0b0b12;--panel-a:rgba(11,11,18,.92);--line:#262a44;--line-hi:#4b5a9a;--border:#14162a;--fg:#d9d2ff;--bright:#f6f3ff;--dim:#9a94c4;--accent:#3d82ff;--on-accent:#05050a;--block:#0f67f5;--hot:#f6f3ff;--road:#9a94c4;--route:#f6f3ff;--you:#3d82ff;--ok:#7aa7ff;--alert:#f6f3ff;--event:#7aa7ff;--brand1:#f6f3ff;--brand2:#3d82ff}
+.opt{font:500 11px/1.1 'Saira Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--fg);background:none;border:1px solid var(--line-hi);padding:6px 4px;cursor:pointer;min-height:30px}
+.opt.on{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.k2{font-size:11px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.bf-pixel{--brand-font:'Silkscreen',monospace;--brand-size:24px}
+.bf-wide{--brand-font:'Archivo',sans-serif;--brand-size:24px}
+.bf-marker{--brand-font:'Permanent Marker',cursive;--brand-size:27px}
+.bf-scrawl{--brand-font:'Rock Salt',cursive;--brand-size:19px}
+.bf-brush{--brand-font:'Caveat Brush',cursive;--brand-size:32px}
+.bf-serif{--brand-font:'Instrument Serif',serif;--brand-size:30px}
+.tbtn{font:500 11px/1 'Saira Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--fg);background:none;border:1px solid var(--line-hi);padding:6px 9px;cursor:pointer;min-height:28px}
+.tbtn.on{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
 </style>
 </helmet>
-<div class="th-{{theme}}" style="position: relative; min-height: 900px; background: var(--bg); color: var(--fg); font-family: 'Saira Condensed', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div class="th-{{theme}} bf-{{brandFont}}" style="position: relative; min-height: 900px; background: var(--bg); color: var(--fg); font-family: 'Saira Condensed', sans-serif; display: flex; flex-direction: column; overflow: hidden">
 <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(color-mix(in srgb, var(--accent) 4.5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 4.5%, transparent) 1px, transparent 1px); background-size: 46px 46px"></div>
 <header style="position: relative; height: 58px; display: flex; align-items: center; gap: 22px; padding: 0 36px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--side) 95%, transparent)">
-<span style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 30px; line-height: 1; text-transform: uppercase; background: repeating-linear-gradient(180deg, var(--brand1) 0 2px, color-mix(in srgb, var(--accent) 85%, transparent) 2px 3px, var(--brand2) 3px 4px); -webkit-background-clip: text; background-clip: text; color: transparent">Waypoint</span>
-<span style="font-size: 12px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase">City <span style="color: var(--line-hi)">/</span> Research <span style="color: var(--line-hi)">/</span> <span style="color: var(--fg)">Main St</span></span>
+<button title="Change the Waypoint font" onClick="{{cycleFont}}" style="border: 0; padding: 0 2px; cursor: pointer; font-family: var(--brand-font); font-size: var(--brand-size); line-height: 1.15; background: repeating-linear-gradient(180deg, var(--brand1) 0 2px, color-mix(in srgb, var(--accent) 85%, transparent) 2px 3px, var(--brand2) 3px 4px); -webkit-background-clip: text; background-clip: text; color: transparent">Waypoint</button>
+<span style="font-size: 12px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase">Home <span style="color: var(--line-hi)">/</span> <span style="color: var(--fg)">Research</span></span>
 <span style="flex: 1"></span>
-<span style="display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--route); border: 1px solid var(--route); padding: 6px 10px"><span style="width: 7px; height: 7px; background: var(--route); box-shadow: 0 0 8px var(--route)"></span>Driving · route 1 of 3</span>
-<span style="font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Zoom <b style="color: var(--bright); font-weight: 600">District</b></span>
-<div role="group" aria-label="Colorway" style="display: flex; border: 1px solid var(--line-hi)"><sc-for list="{{themes}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--route); border: 1px solid var(--route); padding: 6px 10px"><span style="width: 7px; height: 7px; background: var(--route); box-shadow: 0 0 8px var(--route)"></span>To do · 1 of 3</span>
+<span style="font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">View <b style="color: var(--bright); font-weight: 600">Category</b></span>
 <span class="mono" style="font-size: 12px; color: var(--bright)">THU 03 DEC · 09:12</span>
 </header>
 <main style="position: relative; flex: 1; display: flex; gap: 22px; padding: 24px 36px 0">
 <section class="pn" style="flex: 1; min-width: 0; padding: 18px 10px 10px; display: flex; justify-content: center">
-<span class="pl">Research district</span>
+<span class="pl">Research</span>
 <div style="position: relative; width: 960px; height: 470px; flex: none">
 <div style="position: absolute; left: 0; top: 226px; width: 960px; height: 12px; background: color-mix(in srgb, var(--road) 14%, transparent); border-top: 1px solid color-mix(in srgb, var(--road) 60%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--road) 60%, transparent); box-sizing: border-box"></div>
 <div style="position: absolute; left: 0; top: 231px; width: 960px; height: 0; border-top: 1px dashed color-mix(in srgb, var(--road) 45%, transparent)"></div>
 <div style="position: absolute; left: 304px; top: 0; width: 8px; height: 470px; background: color-mix(in srgb, var(--road) 12%, transparent); border-left: 1px solid color-mix(in srgb, var(--road) 50%, transparent); border-right: 1px solid color-mix(in srgb, var(--road) 50%, transparent); box-sizing: border-box"></div>
 <div style="position: absolute; left: 642px; top: 0; width: 8px; height: 470px; background: color-mix(in srgb, var(--road) 12%, transparent); border-left: 1px solid color-mix(in srgb, var(--road) 50%, transparent); border-right: 1px solid color-mix(in srgb, var(--road) 50%, transparent); box-sizing: border-box"></div>
-<span style="position: absolute; left: 470px; top: 244px; font-size: 10px; letter-spacing: .26em; color: var(--road)">MAIN ST</span>
-<span style="position: absolute; left: 160px; top: 206px; font-size: 10px; letter-spacing: .26em; color: var(--road)">GLIMPSE AVE</span>
-<span style="position: absolute; left: 656px; top: 206px; font-size: 10px; letter-spacing: .26em; color: var(--road)">IMAGING AVE</span>
 
-<div class="b" style="left: 30px; top: 30px; width: 250px; height: 160px; border-color: var(--hot); box-shadow: 0 0 16px color-mix(in srgb, var(--hot) 45%, transparent), inset 0 0 12px color-mix(in srgb, var(--hot) 12%, transparent)"><i>TSK · DESTINATION</i><span style="font-size: 18px">GLIMPSE · UMAP ablation</span><small>DUE FRI 12/04 · EST 90 MIN</small><small>LINKED · WS GLIMPSE · 1 NOTE</small><small style="color: var(--route)">PRIORITY 0.82</small></div>
-<div class="b" style="left: 330px; top: 30px; width: 140px; height: 80px; border-color: var(--event); background: color-mix(in srgb, var(--event) 10%, transparent)"><i style="color: var(--event)">EVT</i>Lab sync<small>10:00 · 45 MIN</small></div>
+<div class="b" style="left: 30px; top: 30px; width: 250px; height: 160px; border-color: var(--hot); box-shadow: 0 0 16px color-mix(in srgb, var(--hot) 45%, transparent), inset 0 0 12px color-mix(in srgb, var(--hot) 12%, transparent)"><i>TASK · NEXT UP</i><span style="font-size: 18px">GLIMPSE · UMAP ablation</span><small>DUE FRI 12/04 · EST 90 MIN</small><small>LINKED · GLIMPSE WORKSPACE · 1 NOTE</small><small style="color: var(--route)">PRIORITY 0.82</small></div>
+<div class="b" style="left: 330px; top: 30px; width: 140px; height: 80px; border-color: var(--event); background: color-mix(in srgb, var(--event) 10%, transparent)"><i style="color: var(--event)">EVENT</i>Lab sync<small>10:00 · 45 MIN</small></div>
 <div class="b" style="left: 486px; top: 30px; width: 136px; height: 80px"><i>NOTE</i>Read 2 papers<small>NO DUE DATE</small></div>
-<div class="b" style="left: 330px; top: 126px; width: 292px; height: 64px; opacity: .65"><i>TSK</i>Figure drafts for lab update<small>DUE NEXT WEEK</small></div>
-<div class="b" style="left: 672px; top: 30px; width: 260px; height: 160px"><i>TSK</i><span style="font-size: 18px">Imaging · segmentation QC</span><small>DUE MON 12/07 · EST 2 H</small><small>LINKED · WS IMAGING LAB</small></div>
-<div class="b" style="left: 30px; top: 270px; width: 130px; height: 90px"><i>TSK</i>Log run 14<small>EST 10 MIN</small></div>
+<div class="b" style="left: 330px; top: 126px; width: 292px; height: 64px; opacity: .65"><i>TASK</i>Figure drafts for lab update<small>DUE NEXT WEEK</small></div>
+<div class="b" style="left: 672px; top: 30px; width: 260px; height: 160px"><i>TASK</i><span style="font-size: 18px">Imaging · segmentation QC</span><small>DUE MON 12/07 · EST 2 H</small><small>LINKED · IMAGING WORKSPACE</small></div>
+<div class="b" style="left: 30px; top: 270px; width: 130px; height: 90px"><i>TASK</i>Log run 14<small>EST 10 MIN</small></div>
 <div class="b" style="left: 176px; top: 270px; width: 104px; height: 90px; opacity: .7"><i>LOG</i>Experiment log<small>12 ENTRIES</small></div>
 <div class="b" style="left: 330px; top: 270px; width: 292px; height: 170px; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent)"><i style="color: var(--ok)">WORKSPACE · OPEN</i><span style="font-size: 18px">GLIMPSE</span><small>14 TABS · 2 GROUPS · VS CODE · TERMINAL</small><small style="color: var(--fg)">"Sweep n_neighbors next; compare run 14."</small></div>
 <div class="b" style="left: 672px; top: 270px; width: 260px; height: 80px"><i>NOTE</i>PI meeting notes<small>3 ACTION ITEMS</small></div>
@@ -67,15 +76,15 @@ body{margin:0;background:#0a0a0a}
 <div style="position: absolute; left: 154px; top: 230px; width: 470px; height: 4px; background: var(--route); box-shadow: 0 0 10px color-mix(in srgb, var(--route) 60%, transparent)"></div>
 <div style="position: absolute; left: 154px; top: 190px; width: 4px; height: 44px; background: var(--route); box-shadow: 0 0 10px color-mix(in srgb, var(--route) 60%, transparent)"></div>
 <div style="position: absolute; left: 150px; top: 178px; width: 12px; height: 12px; background: var(--route)"></div>
-<div aria-label="You, heading west" role="img" style="position: absolute; left: 612px; top: 218px; width: 28px; height: 28px; box-sizing: border-box; background: var(--you); box-shadow: 0 0 14px var(--you); border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M9 1 L3 6 L9 11" fill="none" stroke="var(--bg)" stroke-width="2"></path></svg></div>
-<div class="pn" style="position: absolute; left: 470px; top: 160px; padding: 8px 12px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--route); white-space: nowrap">Right on Glimpse Ave · 2 blocks</div>
+<div aria-label="You are here" role="img" style="position: absolute; left: 612px; top: 218px; width: 28px; height: 28px; box-sizing: border-box; background: var(--you); box-shadow: 0 0 14px var(--you); border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M9 1 L3 6 L9 11" fill="none" stroke="var(--bg)" stroke-width="2"></path></svg></div>
+<div class="pn" style="position: absolute; left: 470px; top: 160px; padding: 8px 12px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--route); white-space: nowrap">Next: UMAP ablation</div>
 </div>
 </section>
 <aside class="pn" style="width: 330px; flex: none; padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 14px">
-<span class="pl">Destination</span>
+<span class="pl">Selected</span>
 <div style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 30px; line-height: 1.05; color: var(--bright)">GLIMPSE · UMAP ablation</div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-<div><div class="k">District</div><div style="color: var(--bright)">Research</div></div>
+<div><div class="k">Category</div><div style="color: var(--bright)">Research</div></div>
 <div><div class="k">Due</div><div class="mono" style="color: var(--route)">FRI 12/04</div></div>
 <div><div class="k">Estimate</div><div class="mono" style="color: var(--bright)">90 MIN</div></div>
 <div><div class="k">Priority</div><div class="mono" style="color: var(--bright)">0.82</div></div>
@@ -85,25 +94,25 @@ body{margin:0;background:#0a0a0a}
 <div class="mono" style="font-size: 12px; line-height: 1.5; color: var(--fg)">Sweep n_neighbors next; compare run 14.</div>
 </div>
 <div><div class="k" style="margin-bottom: 6px">Linked</div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase"><span style="border: 1px solid var(--ok); color: var(--ok); padding: 4px 8px">WS GLIMPSE</span><span style="border: 1px solid var(--line-hi); padding: 4px 8px">Note · ablation plan</span><span style="border: 1px solid var(--line-hi); padding: 4px 8px">Repo</span></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase"><span style="border: 1px solid var(--ok); color: var(--ok); padding: 4px 8px">GLIMPSE WORKSPACE</span><span style="border: 1px solid var(--line-hi); padding: 4px 8px">Note · ablation plan</span><span style="border: 1px solid var(--line-hi); padding: 4px 8px">Repo</span></div></div>
 <div style="flex: 1"></div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-<button class="btn" style="background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600">Park here</button>
+<button class="btn" style="background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600">Open</button>
 <button class="btn">Open workspace</button>
 <button class="btn">Mark done</button>
-<button class="btn">Reroute</button>
+<button class="btn">Reschedule</button>
 </div>
 </aside>
 </main>
 <section style="position: relative; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 22px; padding: 24px 36px 16px">
 <div class="pn" style="padding: 20px 14px 12px; display: flex; flex-direction: column; gap: 8px">
-<span class="pl">Turn by turn</span>
-<div style="display: flex; gap: 12px; align-items: baseline; color: var(--route)"><span class="mono" style="width: 44px">NOW</span><span style="font-size: 15px">West on Main St, 2 blocks</span></div>
-<div style="display: flex; gap: 12px; align-items: baseline"><span class="mono" style="width: 44px; color: var(--dim)">THEN</span><span style="font-size: 15px; color: var(--bright)">Right on Glimpse Ave</span></div>
-<div style="display: flex; gap: 12px; align-items: baseline"><span class="mono" style="width: 44px; color: var(--dim)">ARR</span><span style="font-size: 15px; color: var(--bright)">UMAP ablation · then OA, then LC review</span></div>
+<span class="pl">Next steps</span>
+<div style="display: flex; gap: 12px; align-items: baseline; color: var(--route)"><span class="mono" style="width: 44px">NOW</span><span style="font-size: 15px">UMAP ablation · Research · 90 min</span></div>
+<div style="display: flex; gap: 12px; align-items: baseline"><span class="mono" style="width: 44px; color: var(--dim)">NEXT</span><span style="font-size: 15px; color: var(--bright)">OA due in 3 days · Internships</span></div>
+<div style="display: flex; gap: 12px; align-items: baseline"><span class="mono" style="width: 44px; color: var(--dim)">LATER</span><span style="font-size: 15px; color: var(--bright)">LeetCode review · intervals · Prep</span></div>
 </div>
 <div class="pn" style="padding: 20px 14px 12px; display: flex; gap: 14px; align-items: center">
-<span class="pl">Minimap</span>
+<span class="pl">Mini map</span>
 <div aria-hidden="true" style="position: relative; width: 132px; height: 84px; flex: none; border: 1px solid var(--line)">
 <div style="position: absolute; left: 6px; top: 6px; width: 40px; height: 30px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 25%, transparent)"></div>
 <div style="position: absolute; left: 86px; top: 6px; width: 40px; height: 26px; border: 1px solid var(--line-hi)"></div>
@@ -114,38 +123,69 @@ body{margin:0;background:#0a0a0a}
 <div style="position: absolute; left: 65px; top: 0; width: 1px; height: 84px; background: color-mix(in srgb, var(--road) 50%, transparent)"></div>
 <div style="position: absolute; left: 40px; top: 38px; width: 7px; height: 7px; background: var(--you); box-shadow: 0 0 6px var(--you)"></div>
 </div>
-<div class="mono" style="font-size: 11px; line-height: 1.7; color: var(--dim)">ARROWS · DRIVE<br>ENTER · PARK<br>ESC · PULL OUT<br>⌘K · DESTINATION</div>
+<div class="mono" style="font-size: 11px; line-height: 1.7; color: var(--dim)">ARROWS · MOVE<br>ENTER · OPEN<br>ESC · BACK<br>⌘K · SEARCH</div>
 </div>
 <div class="pn" style="padding: 20px 14px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: center">
-<span class="pl">Readouts</span>
-<div><div class="k">ETA lab sync</div><div class="mono" style="font-size: 22px; color: var(--bright)">00:48</div></div>
-<div><div class="k">Fuel</div><div class="mono" style="font-size: 22px; color: var(--ok)">4.5h</div></div>
-<div><div class="k">Odometer</div><div class="mono" style="font-size: 22px; color: var(--bright)">0/9</div></div>
+<span class="pl">Stats</span>
+<div><div class="k">Next event</div><div class="mono" style="font-size: 22px; color: var(--bright)">00:48</div></div>
+<div><div class="k">Free time</div><div class="mono" style="font-size: 22px; color: var(--ok)">4.5h</div></div>
+<div><div class="k">Done</div><div class="mono" style="font-size: 22px; color: var(--bright)">0/9</div></div>
 </div>
 </section>
 <footer style="position: relative; height: 46px; display: flex; align-items: center; gap: 18px; padding: 0 36px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--side) 95%, transparent); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden">
-<span style="color: var(--accent)">Mission time</span>
-<span class="mono" style="color: var(--bright); letter-spacing: .04em">T+00:12:41</span>
+<span style="color: var(--accent)">Today</span>
+<span class="mono" style="color: var(--bright); letter-spacing: .04em">09:12</span>
+<span style="flex: 1; min-width: 0; overflow: hidden; display: flex; gap: 18px">
 <span>Lab sync in 48 min</span><span style="color: var(--line-hi)">//</span>
 <span>Workspace GLIMPSE restored · 14 tabs</span><span style="color: var(--line-hi)">//</span>
-<span>K2 · tokens today 0.4k of 50k</span>
+<span>tokens today 0.4k of 50k</span>
+</span>
+<sc-if value="{{timerShown}}" hint-placeholder-val="{{ true }}"><span style="color: var(--accent)">Timer</span>
+<span class="mono" style="color: var(--bright); letter-spacing: .04em; font-size: 13px">{{timerText}}</span>
+<button class="{{timerCls}}" onClick="{{toggleTimer}}">{{timerLabel}}</button>
+<button class="tbtn" onClick="{{resetTimer}}">Reset</button></sc-if>
 </footer>
-<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,.16) 3px, transparent 4px); opacity: .5"></div>
+<sc-if value="{{scan}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,.16) 3px, transparent 4px); opacity: .5"></div></sc-if>
 <div aria-hidden="true" style="position: absolute; top: 10px; left: 10px; width: 22px; height: 22px; border-top: 1px solid var(--accent); border-left: 1px solid var(--accent)"></div>
 <div aria-hidden="true" style="position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-top: 1px solid var(--accent); border-right: 1px solid var(--accent)"></div>
 <div aria-hidden="true" style="position: absolute; bottom: 10px; left: 10px; width: 22px; height: 22px; border-bottom: 1px solid var(--accent); border-left: 1px solid var(--accent)"></div>
 <div aria-hidden="true" style="position: absolute; bottom: 10px; right: 10px; width: 22px; height: 22px; border-bottom: 1px solid var(--accent); border-right: 1px solid var(--accent)"></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["orbital","arasaka","tokyo","scarlet"],"default":"scarlet"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["orbital","arasaka","tokyo","ice-terminal","ice-poster"],"default":"orbital"},"brandFont":{"editor":"enum","options":["pixel","wide","marker","scrawl","brush","serif"],"default":"marker"},"$preview":{"width":1440,"height":900}}'>
+const FONTS = [['pixel', 'Pixel'], ['wide', 'Wide'], ['marker', 'Marker'], ['scrawl', 'Scrawl'], ['brush', 'Brush'], ['serif', 'Serif']];
+const THEMES = [['orbital', 'Orbital'], ['arasaka', 'Arasaka'], ['tokyo', 'Tokyo'], ['ice-terminal', 'Ice · Terminal'], ['ice-poster', 'Ice · Poster']];
+const FOCUS_SECS = 25 * 60;
 class Component extends DCLogic {
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      const s = this.state || {};
+      if (!s.timerOn) return;
+      const left = (s.timerLeft == null ? FOCUS_SECS : s.timerLeft) - 1;
+      this.setState(left <= 0 ? { timerLeft: FOCUS_SECS, timerOn: false } : { timerLeft: left });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
   renderVals() {
-    const picked = this.state && this.state.theme;
-    const theme = picked || this.props.theme || 'scarlet';
-    const names = [['orbital', 'Orbital'], ['arasaka', 'Arasaka'], ['tokyo', 'Tokyo'], ['scarlet', 'Scarlet']];
+    const s = this.state || {};
+    const theme = s.theme || this.props.theme || 'orbital';
+    const brandFont = s.brandFont || this.props.brandFont || 'marker';
+    const left = s.timerLeft == null ? FOCUS_SECS : s.timerLeft;
+    const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+    const scan = s.scan === undefined ? true : s.scan;
+    const timerShown = s.timerShown === undefined ? true : s.timerShown;
+    const fi = FONTS.findIndex((f) => f[0] === brandFont);
     return {
-      theme,
-      themes: names.map(([id, label]) => ({ label, cls: id === theme ? 'seg on' : 'seg', pick: () => this.setState({ theme: id }) }))
+      theme, brandFont, scan, timerShown,
+      themes: THEMES.map(([id, label]) => ({ label, cls: id === theme ? 'opt on' : 'opt', pick: () => this.setState({ theme: id }) })),
+      fontName: (FONTS[fi] || FONTS[0])[1],
+      cycleFont: () => this.setState({ brandFont: FONTS[(fi + 1) % FONTS.length][0] }),
+      scanLabel: scan ? 'On' : 'Off', scanCls: scan ? 'opt on' : 'opt', toggleScan: () => this.setState({ scan: !scan }),
+      timerShownLabel: timerShown ? 'Shown' : 'Hidden', timerShownCls: timerShown ? 'opt on' : 'opt', toggleTimerShown: () => this.setState({ timerShown: !timerShown }),
+      timerText: mm + ':' + ss, timerLabel: s.timerOn ? 'Pause' : 'Start', timerCls: s.timerOn ? 'tbtn on' : 'tbtn',
+      toggleTimer: () => this.setState({ timerOn: !s.timerOn, timerLeft: left }),
+      resetTimer: () => this.setState({ timerOn: false, timerLeft: FOCUS_SECS }),
+      sync: (left % 7) + 82
     };
   }
 }

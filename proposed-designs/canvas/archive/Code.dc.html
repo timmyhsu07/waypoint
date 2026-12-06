@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Waypoint code hub</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+.th-orbital{--bg:#0a0a0a;--side:#060606;--panel:#111111;--hover:#1c1810;--fg:#e9b54a;--bright:#ffd060;--dim:#a07e28;--mute:#4a3c1c;--border:#211b10;--accent:#47ffa9;--accent-fg:#05040a;--hot:#ff5fd2;--route:#ff6a1f;--road:#39d6c8;--event:#8a9fff;--mail:#ffd060;--ws:#47ffa9;--kw:#47ffa9;--str:#ffd060;--num:#ff6a1f;--com:#6b5a30}
+.th-arasaka{--bg:#0a0c13;--side:#07090e;--panel:#0d1018;--hover:#161b26;--fg:#b9c2cf;--bright:#e4eaf1;--dim:#798395;--mute:#3b4354;--border:#141923;--accent:#e34c52;--accent-fg:#07090e;--hot:#ff5c66;--route:#fcee0a;--road:#00d0e0;--event:#82aaff;--mail:#ffcb6b;--ws:#7fdbca;--kw:#82aaff;--str:#7fdbca;--num:#f78c6c;--com:#4c5567}
+.th-tokyo{--bg:#0b0c0d;--side:#070808;--panel:#121516;--hover:#1a1e20;--fg:#d6d3cd;--bright:#f2efe9;--dim:#8a8884;--mute:#3a4043;--border:#1a1d1f;--accent:#cd8ae7;--accent-fg:#0b0c0d;--hot:#ff5370;--route:#bfe037;--road:#64c5bd;--event:#82aaff;--mail:#fdbc4b;--ws:#1abc9c;--kw:#cd8ae7;--str:#bfe037;--num:#fdbc4b;--com:#545b5e}
+.th-ice-terminal{--bg:#04070b;--side:#020407;--panel:#07111a;--hover:#0b1a26;--fg:#a9e6ff;--bright:#ecfbff;--dim:#6db3d1;--mute:#1e4a62;--border:#0f2a3b;--accent:#2fd2ff;--accent-fg:#00111a;--hot:#ffffff;--route:#ecfbff;--road:#2bc4c4;--event:#7fb2ff;--mail:#ecfbff;--ws:#2bc4c4;--kw:#2fd2ff;--str:#ecfbff;--num:#7fb2ff;--com:#2d6280}
+.th-ice-poster{--bg:#060608;--side:#000000;--panel:#0b0b12;--panel-b:#0f67f5;--hover:#14162a;--fg:#d9d2ff;--bright:#f6f3ff;--dim:#9a94c4;--mute:#3a3d5c;--border:#1c1f36;--accent:#0f67f5;--accent-fg:#f6f3ff;--hot:#5b95ff;--route:#f6f3ff;--road:#9a94c4;--event:#7aa7ff;--mail:#d9d2ff;--ws:#7aa7ff;--kw:#3d82ff;--str:#f6f3ff;--num:#7aa7ff;--com:#4b4f75}
+body{margin:0;background:#000}
+.wp{--fs:13px;--lh:20px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:var(--fs);line-height:var(--lh);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+.fs-12{--fs:12px;--lh:18px}.fs-13{--fs:13px;--lh:20px}.fs-14{--fs:14px;--lh:21px}
+:where(.wp) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.wp button:focus-visible,.wp input:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+:where(.wp) input{font:inherit;color:var(--bright);background:none;border:0;outline:none;padding:0;min-width:0}
+.wp input::placeholder{color:var(--dim)}
+.gs{font-family:'Gasoek One','JetBrains Mono',sans-serif;font-weight:400;letter-spacing:.01em}
+.bf-mono .brand{font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:-.02em}
+.side{background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;flex:0 0 250px;min-width:0}
+.rail{background:var(--side);border-left:1px solid var(--border);display:flex;flex-direction:column;flex:0 0 316px;min-width:0}
+.cm{color:var(--com)}
+.hd{padding:14px 14px 4px;color:var(--com)}
+.row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:2px 14px;min-height:24px}
+.row:hover{background:var(--hover)}
+.row.on{background:var(--accent);color:var(--accent-fg)}
+.row.on .dim,.row.on .bar{color:var(--accent-fg)}
+.dim{color:var(--dim)}
+.br{color:var(--bright)}
+.ac{color:var(--accent)}
+.bar{color:var(--dim);letter-spacing:-.05em}
+.pill{padding:0 6px;border:1px solid var(--mute);line-height:20px}
+.pill.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.pill:hover{border-color:var(--fg)}
+.chk{color:var(--accent)}
+.tabs{display:flex;align-items:stretch;height:34px;background:var(--side);border-bottom:1px solid var(--border)}
+.tab{display:flex;align-items:center;gap:8px;padding:0 16px;color:var(--dim);border-right:1px solid var(--border)}
+.tab.on{color:var(--bright);background:var(--bg);box-shadow:inset 0 2px 0 var(--accent)}
+.crumbs{height:24px;display:flex;align-items:center;gap:8px;padding:0 16px;color:var(--dim);border-bottom:1px solid var(--border)}
+.buf{flex:1;overflow:auto;padding:10px 0;position:relative}
+.ln{display:flex;white-space:pre;height:var(--lh)}
+.buf.map .ln{height:1.32em;line-height:1.32em}
+.gn{flex:0 0 52px;text-align:right;padding-right:18px;color:var(--mute);user-select:none}
+.k-sp{}
+.k-in{}
+.k-road{color:var(--road);opacity:.45}
+.k-route{color:var(--route);font-weight:700}
+.k-num{color:var(--bg);background:var(--route);font-weight:700}
+.k-box{color:var(--dim)}
+.k-hotbox{color:var(--hot)}
+.k-title{color:var(--bright);font-weight:700}
+.k-qty{color:var(--dim)}
+.k-item{color:var(--fg)}
+.k-todo{color:var(--bright)}
+.k-urgent{color:var(--hot);font-weight:700}
+.k-event{color:var(--event)}
+.k-mail{color:var(--mail)}
+.k-ws{color:var(--ws)}
+.k-you{color:var(--accent);font-weight:700}
+.k-youl,.k-free{color:var(--dim)}
+.k-md-h{color:var(--accent);font-weight:700}
+.k-md-com{color:var(--com)}
+.k-md-kw{color:var(--kw)}
+.k-md-str{color:var(--str)}
+.k-md-num{color:var(--num)}
+.k-md-txt{color:var(--fg)}
+.k-md-hot{color:var(--hot);font-weight:700}
+.k-md-br{color:var(--bright)}
+.c{cursor:pointer}
+.c:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.sel{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sel.k-box,.sel.k-hotbox,.sel.k-title{color:var(--accent)}
+.off{color:var(--mute)!important;background:none!important;font-weight:400!important}
+.done{text-decoration:line-through;color:var(--dim)!important}
+.fx-glow .buf{text-shadow:0 0 6px color-mix(in srgb,currentColor 45%,transparent)}
+.term{border-top:1px solid var(--border);background:var(--bg);display:flex;flex-direction:column}
+.th{display:flex;align-items:center;gap:16px;height:26px;padding:0 16px;color:var(--dim);border-bottom:1px solid var(--border)}
+.out{padding:6px 16px;height:calc(var(--lh) * 5);overflow:hidden;white-space:pre-wrap}
+.prompt{display:flex;align-items:center;gap:8px;padding:0 16px;height:36px;border-top:1px solid var(--border);box-shadow:inset 2px 0 0 var(--accent)}
+.status{height:24px;display:flex;align-items:stretch;background:var(--side);border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+.sb{display:flex;align-items:center;gap:6px;padding:0 10px}
+.sb.brandcell{background:var(--accent);color:var(--accent-fg);font-weight:700}
+.sb:hover{color:var(--bright)}
+.ttl{font-size:17px;color:var(--bright);line-height:1}
+.sec{padding:14px 16px;border-bottom:1px solid var(--border)}
+.cp{background:var(--panel);border:1px solid var(--border);margin:0 12px 12px;padding:10px 12px}
+.cpr{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;min-height:24px}
+.big{font-size:28px;line-height:1;color:var(--bright)}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(transparent 60%,rgba(0,0,0,.4) 100%)}
+.th-ice-poster .rail .sec.blue{background:var(--panel-b);color:#05050a}
+.th-ice-poster .rail .sec.blue .dim,.th-ice-poster .rail .sec.blue .ttl,.th-ice-poster .rail .sec.blue .br,.th-ice-poster .rail .sec.blue .chk,.th-ice-poster .rail .sec.blue .ac{color:#05050a}
+.th-ice-poster .rail .sec.blue .row:hover{background:rgba(0,0,0,.12)}
+.th-ice-poster .rail .sec.blue .k-urgent{color:#05050a;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div class="wp {{rootCls}}" style="position: relative; min-height: 900px; height: 900px; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: 1; display: flex; min-height: 0">
+
+<aside class="side" aria-label="Explorer">
+<div style="padding: 16px 14px 6px">
+<button class="brand gs" title="Change the wordmark font" onClick="{{cycleFont}}" style="font-size: 30px; line-height: 1; color: var(--bright)">Waypoint</button>
+<div class="ac" style="margin-top: 6px">~/waypoint</div>
+</div>
+<div class="hd">// layers</div>
+<sc-for list="{{layerRows}}" as="l" hint-placeholder-count="5">
+<button class="row" onClick="{{l.pick}}"><span class="chk">{{l.box}}</span><span style="flex: 1">{{l.label}}</span><span class="dim">{{l.n}}</span></button>
+</sc-for>
+<div class="hd">// categories</div>
+<sc-for list="{{catRows}}" as="c" hint-placeholder-count="8">
+<button class="{{c.cls}}" onClick="{{c.pick}}"><span class="dim">{{c.caret}}</span><span style="flex: 1">{{c.label}}</span><span class="dim">{{c.n}}</span><span class="bar">{{c.bar}}</span></button>
+</sc-for>
+<button class="row ac" onClick="{{newProject}}" style="margin-top: 4px">+ new project in VS Code</button>
+<div class="hd">// status</div>
+<sc-for list="{{statusRows}}" as="s" hint-placeholder-count="4">
+<button class="row" onClick="{{s.pick}}" title="{{s.tip}}"><span style="flex: 1">{{s.label}}</span><span class="dim">{{s.val}}</span></button>
+</sc-for>
+<div style="flex: 1"></div>
+<div class="row dim" style="padding-bottom: 12px">{{clock}} · wed dec 2</div>
+</aside>
+
+<main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="tabs" role="tablist">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button class="{{t.cls}}" role="tab" onClick="{{t.pick}}"><span class="ac">{{t.icon}}</span>{{t.label}}</button>
+</sc-for>
+<div style="flex: 1"></div>
+</div>
+<div class="crumbs"><span>waypoint</span><span class="cm">›</span><span>{{tabName}}</span><span class="cm">›</span><span class="br">{{crumb}}</span></div>
+<div class="{{bufCls}}">
+<sc-for list="{{lines}}" as="ln" hint-placeholder-count="28">
+<div class="ln"><span class="gn">{{ln.n}}</span><sc-for list="{{ln.segs}}" as="s" hint-placeholder-count="3"><span class="{{s.cls}}" onClick="{{s.pick}}">{{s.t}}</span></sc-for></div>
+</sc-for>
+</div>
+<sc-if value="{{termShown}}" hint-placeholder-val="{{ true }}">
+<section class="term" aria-label="Terminal">
+<div class="th"><span class="br">terminal</span><span>output</span><div style="flex: 1"></div><button onClick="{{clearOut}}">clear ✕</button><button onClick="{{toggleTerm}}">hide ⌄</button></div>
+<div class="out" aria-live="polite"><sc-for list="{{out}}" as="o" hint-placeholder-count="4"><div class="{{o.cls}}">{{o.t}}</div></sc-for></div>
+<div class="prompt"><label for="wp-cmd" class="ac" style="white-space: nowrap">tim@waypoint <span class="dim">~</span> ❯</label><input id="wp-cmd" autoComplete="off" spellCheck="false" style="flex: 1" value="{{cmd}}" onChange="{{onCmd}}" onKeyDown="{{onCmdKey}}" placeholder="type a command: help · open research · new my-app · start 1"><button class="dim" onClick="{{runCmd}}">↵ run</button></div>
+</section>
+</sc-if>
+</main>
+
+<aside class="rail" aria-label="Search, settings and today">
+<div class="sec" style="padding-bottom: 10px">
+<div style="display: flex; align-items: center; gap: 8px; border: 1px solid var(--mute); padding: 6px 10px"><label for="wp-q" class="ac">⌕</label><input id="wp-q" autoComplete="off" spellCheck="false" style="flex: 1" value="{{q}}" onChange="{{onQ}}" onKeyDown="{{onQKey}}" placeholder="search windows, tasks, mail"><span class="dim">⌘K</span></div>
+<sc-if value="{{hasResults}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 6px; border: 1px solid var(--border)">
+<sc-for list="{{results}}" as="r" hint-placeholder-count="3">
+<button class="{{r.cls}}" onClick="{{r.pick}}" style="padding: 2px 10px"><span class="dim" style="width: 56px">{{r.kind}}</span><span style="flex: 1">{{r.label}}</span><span class="dim">{{r.hint}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}"><div class="dim" style="margin-top: 6px">No match. Press ↵ to run "{{q}}" in the terminal.</div></sc-if>
+<button class="dim" onClick="{{toggleSettings}}" style="margin-top: 10px; display: flex; gap: 8px; width: 100%"><span class="br">Settings</span><span>{{settingsMark}}</span><span style="flex: 1"></span><span>{{themeLabel}}</span></button>
+</div>
+<sc-if value="{{settingsOpen}}" hint-placeholder-val="{{ false }}">
+<div class="cp" style="margin-top: 12px">
+<div class="cm" style="margin-bottom: 4px">// display</div>
+<div class="cpr" style="align-items: start"><span class="dim" style="padding-top: 2px">theme</span><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{themes}}" as="t" hint-placeholder-count="5"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div></div>
+<div class="cpr"><span class="dim">font size</span><div style="display: flex; gap: 4px"><sc-for list="{{sizes}}" as="z" hint-placeholder-count="3"><button class="{{z.cls}}" onClick="{{z.pick}}">{{z.label}}</button></sc-for></div></div>
+<div class="cpr"><span class="dim">wordmark</span><div style="display: flex; gap: 4px"><sc-for list="{{fonts}}" as="f" hint-placeholder-count="2"><button class="{{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for></div></div>
+<div class="cpr"><span class="dim">crt scanlines</span><button class="ac" onClick="{{toggleCrt}}">{{crtLabel}}</button></div>
+<div class="cpr"><span class="dim">glow</span><button class="ac" onClick="{{toggleGlow}}">{{glowLabel}}</button></div>
+<div class="cm" style="margin: 8px 0 4px">// timer</div>
+<div class="cpr"><span class="dim">length</span><div style="display: flex; gap: 4px"><sc-for list="{{lengths}}" as="m" hint-placeholder-count="3"><button class="{{m.cls}}" onClick="{{m.pick}}">{{m.label}}</button></sc-for></div></div>
+<div class="cpr"><span class="dim">status bar</span><button class="ac" onClick="{{toggleTimerShown}}">{{timerShownLabel}}</button></div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px" class="dim"><span>saved on this Mac</span><button onClick="{{resetSettings}}">reset</button></div>
+</div>
+</sc-if>
+<section class="sec blue">
+<div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px"><h2 class="gs ttl" style="margin: 0">To do</h2><span class="dim">{{doneText}}</span></div>
+<sc-for list="{{todos}}" as="t" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 26px">
+<button class="chk" onClick="{{t.toggle}}" aria-label="{{t.aria}}">{{t.box}}</button>
+<button class="{{t.cls}}" onClick="{{t.open}}" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{t.title}}</button>
+<span class="dim">{{t.meta}}</span>
+<button class="ac" onClick="{{t.start}}" aria-label="{{t.startAria}}">▶</button>
+</div>
+</sc-for>
+</section>
+<section class="sec">
+<div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px"><h2 class="gs ttl" style="margin: 0">{{selName}}</h2><span class="dim">{{selPath}}</span></div>
+<sc-for list="{{selWins}}" as="w" hint-placeholder-count="3">
+<div style="display: flex; gap: 8px"><span class="dim">{{w.app}}</span><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{w.title}}</span></div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">
+<button class="pill on" onClick="{{openSel}}">open all</button>
+<button class="pill" onClick="{{parkSel}}">park: {{parkMode}}</button>
+<button class="pill" onClick="{{cyclePark}}" aria-label="Change park mode">⇄</button>
+<button class="pill" onClick="{{fileHere}}">file front window here</button>
+</div>
+</section>
+<section class="sec" style="border-bottom: 0">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<div><div class="dim">{{s.k}}</div><div class="gs big">{{s.v}}</div><div class="bar">{{s.bar}}</div></div>
+</sc-for>
+</div>
+</section>
+</aside>
+</div>
+
+<footer class="status">
+<button class="sb brandcell" onClick="{{goHome}}">⚑ Waypoint</button>
+<span class="sb">⎇ main</span>
+<button class="sb" onClick="{{showProblems}}">⊗ 0 ⚠ {{warnCount}}</button>
+<button class="sb" onClick="{{toggleTerm}}">▣ terminal</button>
+<span class="sb">{{lastSync}}</span>
+<div style="flex: 1"></div>
+<span class="sb">{{selStatus}}</span>
+<span class="sb">16 windows</span>
+<button class="sb" onClick="{{cycleTheme}}">◐ {{themeLabel}}</button>
+<sc-if value="{{timerShown}}" hint-placeholder-val="{{ true }}">
+<button class="sb" onClick="{{toggleTimer}}" style="color: var(--bright); background: var(--hover)">⏱ {{timerText}} {{timerIcon}}</button>
+<button class="sb" onClick="{{resetTimer}}" aria-label="Reset timer">↺</button>
+</sc-if>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["orbital","arasaka","tokyo","ice-terminal","ice-poster"],"default":"arasaka"},"$preview":{"width":1440,"height":900}}'>
+const MAP = [[["                                  ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["                                  ","sp","","",0]],[["  ","sp","","",0],["┌─","box","research","",0],[" research ","title","research","",0],["────────────","box","research","",0],[" 04 ","qty","research","",0],["─┐","box","research","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["┌─","box","classes","",0],[" classes ","title","classes","",0],["─────────","box","classes","",0],[" 03 ","qty","classes","",0],["─┐","box","classes","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["┌─","hotbox","internships","",0],[" internships ","title","internships","",0],["─────────","hotbox","internships","",0],[" 04 ","qty","internships","",0],["─┐","hotbox","internships","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","research","",0],[" ","in","research","",0],["◆ GLIMPSE · UMAP ablation","todo","research","tasks",1],["  ","in","research","",0],["│","box","research","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","classes","",0],[" ","in","classes","",0],["▪ lin alg pset 9","item","classes","tasks",0],["       ","in","classes","",0],["│","box","classes","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","hotbox","internships","",0],[" ","in","internships","",0],["! OA due in 3 days","urgent","internships","tasks",2],["         ","in","internships","",0],["│","hotbox","internships","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","research","",0],[" ","in","research","",0],["▪ microscopy batch 3","item","research","tasks",0],["       ","in","research","",0],["│","box","research","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","classes","",0],[" ","in","classes","",0],["◇ CS 344 · 15:20","event","classes","events",0],["       ","in","classes","",0],["│","box","classes","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","hotbox","internships","",0],[" ","in","internships","",0],["▪ 2 apps stale > 14 d","item","internships","tasks",0],["      ","in","internships","",0],["│","hotbox","internships","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","research","",0],[" ","in","research","",0],["◇ lab sync 13:43","event","research","events",0],["           ","in","research","",0],["│","box","research","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","classes","",0],[" ","in","classes","",0],["✉ office hours moved","mail","classes","mail",0],["   ","in","classes","",0],["│","box","classes","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","hotbox","internships","",0],[" ","in","internships","",0],["✉ recruiter replied","mail","internships","mail",0],["        ","in","internships","",0],["│","hotbox","internships","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","research","",0],[" ","in","research","",0],["▤ research · 5 tabs","ws","research","ws",0],["        ","in","research","",0],["│","box","research","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","classes","",0],["                        ","in","classes","",0],["│","box","classes","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","hotbox","internships","",0],[" ","in","internships","",0],["▤ recruiting · 3 windows","ws","internships","ws",0],["   ","in","internships","",0],["│","hotbox","internships","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","research","",0],["                            ","in","research","",0],["│","box","research","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["└────────────────────────┘","box","classes","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","hotbox","internships","",0],["                            ","in","internships","",0],["│","hotbox","internships","",0],["  ","sp","","",0]],[["  ","sp","","",0],["└────────────────────────────┘","box","research","",0],["  ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["└────────────────────────────┘","hotbox","internships","",0],["  ","sp","","",0]],[["                ","sp","","",0],["▲","route","","route",0],[" ","sp","","",0],["1","num","","route",0],["               ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["                 ","sp","","",0],["▲","route","","route",0],[" ","sp","","",0],["2","num","","route",0],["              ","sp","","",0]],[["────────────────","road","","",0],["┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛","route","","route",0],["────────────────","road","","",0]],[["                                  ","sp","","",0],["│","road","","",0],["               ","sp","","",0],["┃","route","","route",0],["              ","sp","","",0],["│","road","","",0],["                                  ","sp","","",0]],[["                                  ","sp","","",0],["│","road","","",0],["               ","sp","","",0],["┃","route","","route",0],["              ","sp","","",0],["│","road","","",0],["                                  ","sp","","",0]],[["  ","sp","","",0],["┌─","box","prep","",0],[" prep ","title","prep","",0],["──────────────","box","prep","",0],[" 03 ","qty","prep","",0],["─┐","box","prep","",0],["    ","sp","","",0],["│","road","","",0],["               ","sp","","",0],["┃","route","","route",0],["              ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["┌─","box","projects","",0],[" projects ","title","projects","",0],["────────────","box","projects","",0],[" 03 ","qty","projects","",0],["─┐","box","projects","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","prep","",0],[" ","in","prep","",0],["◆ LeetCode · intervals","todo","prep","tasks",3],["   ","in","prep","",0],["│","box","prep","",0],[" ","sp","","",0],["3","num","","route",0],["  ","sp","","",0],["│","road","","",0],["               ","sp","","",0],["┃","route","","route",0],["              ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","projects","",0],[" ","in","projects","",0],["▤ waypoint · VS Code","ws","projects","ws",0],["       ","in","projects","",0],["│","box","projects","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","prep","",0],[" ","in","prep","",0],["▪ system design ch. 4","item","prep","tasks",0],["    ","in","prep","",0],["│","box","prep","",0],["◀━━━━━━━━━━━━━━━━━━━","route","","route",0],["◉","you","","",0],[" ","sp","","",0],["you","youl","","",0],["          ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","projects","",0],[" ","in","projects","",0],["▪ portfolio themes","item","projects","tasks",0],["         ","in","projects","",0],["│","box","projects","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","prep","",0],[" ","in","prep","",0],["◇ mock interview sat","event","prep","events",0],["     ","in","prep","",0],["│","box","prep","",0],["    ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","projects","",0],[" ","in","projects","",0],["▪ courtsense backtest","item","projects","tasks",0],["      ","in","projects","",0],["│","box","projects","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","prep","",0],["                          ","in","prep","",0],["│","box","prep","",0],["    ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","projects","",0],["                            ","in","projects","",0],["│","box","projects","",0],["  ","sp","","",0]],[["  ","sp","","",0],["└──────────────────────────┘","box","prep","",0],["    ","sp","","",0],["│","road","","",0],["        ","sp","","",0],["free 13:00–15:00","free","","",0],["      ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["└────────────────────────────┘","box","projects","",0],["  ","sp","","",0]],[["                                  ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["                                  ","sp","","",0]],[["──────────────────────────────────┼──────────────────────────────┼──────────────────────────────────","road","","",0]],[["                                  ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["                                  ","sp","","",0]],[["                                  ","sp","","",0],["│","road","","",0],["                              ","sp","","",0],["│","road","","",0],["                                  ","sp","","",0]],[["  ","sp","","",0],["┌─","box","clubs","",0],[" clubs ","title","clubs","",0],["─────────────","box","clubs","",0],[" 02 ","qty","clubs","",0],["─┐","box","clubs","",0],["    ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["┌─","box","workspaces","",0],[" workspaces ","title","workspaces","",0],["──────","box","workspaces","",0],[" 03 ","qty","workspaces","",0],["─┐","box","workspaces","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["┌─","box","unsorted","",0],[" unsorted ","title","unsorted","",0],["────────────","box","unsorted","",0],[" 02 ","qty","unsorted","",0],["─┐","box","unsorted","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","clubs","",0],[" ","in","clubs","",0],["▪ RCSO e-board notes","item","clubs","tasks",0],["     ","in","clubs","",0],["│","box","clubs","",0],["    ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","workspaces","",0],[" ","in","workspaces","",0],["▤ research · live","ws","workspaces","ws",0],["      ","in","workspaces","",0],["│","box","workspaces","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","unsorted","",0],[" ","in","unsorted","",0],["▪ 3 windows to file","item","unsorted","tasks",0],["        ","in","unsorted","",0],["│","box","unsorted","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","clubs","",0],[" ","in","clubs","",0],["◇ DivHacks sync fri","event","clubs","events",0],["      ","in","clubs","",0],["│","box","clubs","",0],["    ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","workspaces","",0],[" ","in","workspaces","",0],["▤ recruiting · sleep","ws","workspaces","ws",0],["   ","in","workspaces","",0],["│","box","workspaces","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","unsorted","",0],[" ","in","unsorted","",0],["✉ 1 email to sort","mail","unsorted","mail",0],["          ","in","unsorted","",0],["│","box","unsorted","",0],["  ","sp","","",0]],[["  ","sp","","",0],["│","box","clubs","",0],["                          ","in","clubs","",0],["│","box","clubs","",0],["    ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","workspaces","",0],[" ","in","workspaces","",0],["▤ classes · closed","ws","workspaces","ws",0],["     ","in","workspaces","",0],["│","box","workspaces","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","unsorted","",0],["                            ","in","unsorted","",0],["│","box","unsorted","",0],["  ","sp","","",0]],[["  ","sp","","",0],["└──────────────────────────┘","box","clubs","",0],["    ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["│","box","workspaces","",0],["                        ","in","workspaces","",0],["│","box","workspaces","",0],["  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["└────────────────────────────┘","box","unsorted","",0],["  ","sp","","",0]],[["                                  ","sp","","",0],["│","road","","",0],["  ","sp","","",0],["└────────────────────────┘","box","workspaces","",0],["  ","sp","","",0],["│","road","","",0],["                                  ","sp","","",0]]];
+const THEMES = [['orbital', 'Orbital'], ['arasaka', 'Arasaka'], ['tokyo', 'Tokyo'], ['ice-terminal', 'Ice Terminal'], ['ice-poster', 'Ice Poster']];
+const CATS = [
+  ['research', 'research', 4, 5], ['classes', 'classes', 3, 3], ['internships', 'internships', 4, 5], ['prep', 'prep', 3, 2],
+  ['projects', 'projects', 3, 2], ['clubs', 'clubs', 2, 1], ['workspaces', 'workspaces', 3, 3], ['unsorted', 'unsorted', 2, 1]
+];
+const WINS = {
+  research: [['Chrome', 'GLIMPSE notebook · colab'], ['Chrome', 'UMAP paper · arxiv'], ['VS Code', 'glimpse/pipeline.py']],
+  classes: [['Chrome', 'Canvas · Linear Algebra'], ['Preview', 'pset9.pdf']],
+  internships: [['Chrome', 'Online assessment portal'], ['Chrome', 'Applications tracker'], ['Gmail', 'Recruiter thread']],
+  prep: [['Chrome', 'LeetCode · merge intervals'], ['Notes', 'patterns.md']],
+  projects: [['VS Code', 'waypoint'], ['Chrome', 'localhost:5173']],
+  clubs: [['Chrome', 'RCSO drive'], ['Slack', 'DivHacks']],
+  workspaces: [['Waypoint', 'research · live'], ['Waypoint', 'recruiting · sleep']],
+  unsorted: [['Chrome', 'untitled tab'], ['Finder', 'Downloads'], ['Chrome', 'docs.python.org']]
+};
+const LAYERS = [['tasks', 'tasks', 14], ['events', 'events', 6], ['mail', 'email', 4], ['ws', 'workspaces', 7], ['route', 'to do route', 3]];
+const TODOS = [
+  { id: 1, title: 'GLIMPSE · UMAP ablation', cat: 'research', est: '90m', due: 'fri' },
+  { id: 2, title: 'OA due in 3 days', cat: 'internships', est: '60m', due: 'sun', hot: true },
+  { id: 3, title: 'LeetCode · intervals', cat: 'prep', est: '30m', due: 'today' }
+];
+const MAIL = [
+  { id: 1, from: 'Recruiting', subj: 'Next steps for your application', cat: 'internships', body: ['Thanks for completing the first round.', 'Please finish the online assessment by Sunday 11:59 pm.', 'Reply with your availability for a 30 minute call next week.'] },
+  { id: 2, from: 'CS 344 TA', subj: 'Office hours moved to Thursday', cat: 'classes', body: ['Office hours move to Thursday 4 to 6 pm this week only.', 'Same room.'] },
+  { id: 3, from: 'TRACE AI Lab', subj: 'Lab sync agenda', cat: 'research', body: ['Agenda: UMAP ablation results, figure drafts, next sprint.', 'Bring two slides.'] },
+  { id: 4, from: 'GitHub', subj: 'Dependabot alert in waypoint', cat: 'unsorted', body: ['A moderate severity alert was found in a dev dependency.'] }
+];
+const PARK = ['sleep', 'close', 'keep live'];
+const DEFAULTS = { fs: 13, brand: 'gasoek', crt: false, glow: false, focusMin: 25, timerShown: true };
+const HELP = ['help · ls · open <category> · park <category> · todo · done <n>', 'start [n] · pause · reset · theme <name> · new <name> · mail · today · map · clear'];
+class Component extends DCLogic {
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      const s = this.state || {};
+      const now = new Date();
+      const patch = { clock: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') };
+      if (s.timerOn) {
+        const total = (s.focusMin || 25) * 60;
+        const left = (s.timerLeft == null ? total : s.timerLeft) - 1;
+        if (left <= 0) { patch.timerLeft = total; patch.timerOn = false; patch.out = this.log(['Focus block finished' + (s.timerTask ? ': ' + s.timerTask : '') + '. Take a break.'], 'ok'); }
+        else patch.timerLeft = left;
+      }
+      this.setState(patch);
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
+  st() { return Object.assign({ tab: 'map', sel: 'research', layers: { tasks: true, events: true, mail: true, ws: true, route: true }, done: {}, q: '', cmd: '', settingsOpen: false, termShown: true, parkIdx: 0, mailSel: 0, mailView: 'hud', read: {}, extraCats: [], filed: 0, syncs: {}, out: [{ t: 'waypoint ready · 16 windows tracked · type help', cls: 'dim' }] }, DEFAULTS, this.state || {}); }
+  log(lines, kind) {
+    const s = this.st();
+    const add = lines.map((t) => ({ t, cls: kind === 'cmd' ? 'ac' : kind === 'err' ? 'k-md-hot' : kind === 'ok' ? 'br' : '' }));
+    return s.out.concat(add).slice(-5);
+  }
+  say(lines, kind, patch) { this.setState(Object.assign({}, patch || {}, { out: this.log(lines, kind) })); }
+  catName(id) { const c = CATS.find((x) => x[0] === id); return c ? c[1] : id; }
+  select(id, extra) { this.setState(Object.assign({ sel: id }, extra || {})); }
+  openCat(id) {
+    const w = WINS[id] || [];
+    this.say(['Opened ' + this.catName(id) + ': ' + w.length + ' windows brought to the front.'], 'ok', { sel: id });
+  }
+  startTimer(t) {
+    const s = this.st();
+    this.say(['Focus ' + s.focusMin + ' min on ' + t.title + '.'], 'ok', { timerOn: true, timerTask: t.title, timerLeft: s.focusMin * 60, sel: t.cat });
+  }
+  run(raw) {
+    const s = this.st();
+    const line = (raw || '').trim();
+    if (!line) return;
+    const [c, ...rest] = line.split(/\s+/);
+    const arg = rest.join(' ').toLowerCase();
+    const echo = this.log(['❯ ' + line], 'cmd');
+    const done = (lines, kind, patch) => this.setState(Object.assign({}, patch || {}, { cmd: '', out: echo.concat(lines.map((t) => ({ t, cls: kind === 'err' ? 'k-md-hot' : kind === 'ok' ? 'br' : '' }))).slice(-5) }));
+    const findCat = (a) => CATS.concat(s.extraCats.map((n) => [n, n, 0, 0])).find((x) => x[0].startsWith(a) || x[1].startsWith(a));
+    switch (c.toLowerCase()) {
+      case 'help': return done(HELP);
+      case 'ls': return done([CATS.map((x) => x[1] + ' ' + x[2]).join(' · ')]);
+      case 'clear': return this.setState({ out: [], cmd: '' });
+      case 'todo': return done(TODOS.map((t) => (s.done[t.id] ? '[x] ' : '[ ] ') + t.id + ' ' + t.title + ' · ' + t.est + ' · ' + t.due));
+      case 'map': return done(['Showing overview.map'], '', { tab: 'map' });
+      case 'today': return done(['Showing today.md'], '', { tab: 'today' });
+      case 'mail': return done(['Showing inbox · ' + MAIL.filter((m) => !s.read[m.id]).length + ' unread'], '', { tab: 'mail' });
+      case 'open': case 'park': {
+        const cat = findCat(arg);
+        if (!cat) return done(['No category called "' + arg + '". Try ls.'], 'err');
+        if (c === 'open') return done(['Opened ' + cat[1] + ': ' + (WINS[cat[0]] || []).length + ' windows brought to the front.'], 'ok', { sel: cat[0] });
+        return done(['Parked ' + cat[1] + ' (' + PARK[s.parkIdx] + '). Tabs and scroll positions saved.'], 'ok', { sel: cat[0] });
+      }
+      case 'done': {
+        const t = TODOS.find((x) => String(x.id) === arg);
+        if (!t) return done(['Use done 1, done 2 or done 3.'], 'err');
+        const d = Object.assign({}, s.done, { [t.id]: !s.done[t.id] });
+        return done([(d[t.id] ? 'Done: ' : 'Not done: ') + t.title], 'ok', { done: d });
+      }
+      case 'start': {
+        const t = TODOS.find((x) => String(x.id) === arg) || TODOS.find((x) => !s.done[x.id]) || TODOS[0];
+        return done(['Focus ' + s.focusMin + ' min on ' + t.title + '.'], 'ok', { timerOn: true, timerTask: t.title, timerLeft: s.focusMin * 60, sel: t.cat });
+      }
+      case 'pause': return done(['Timer paused.'], '', { timerOn: false });
+      case 'reset': return done(['Timer reset to ' + s.focusMin + ':00.'], '', { timerOn: false, timerLeft: s.focusMin * 60 });
+      case 'theme': {
+        const th = THEMES.find((x) => x[0].startsWith(arg.replace(/\s+/g, '-')) || x[1].toLowerCase().startsWith(arg));
+        if (!th) return done(['Themes: ' + THEMES.map((x) => x[1].toLowerCase()).join(', ')], 'err');
+        return done(['Theme set to ' + th[1] + '.'], 'ok', { theme: th[0] });
+      }
+      case 'new': {
+        const name = rest.join('-').toLowerCase().replace(/[^a-z0-9-_]/g, '');
+        if (!name) return done(['Give the project a name: new my-app'], 'err');
+        return done(['Created ~/Programming/' + name + ' with README.md, AGENTS.md and git.', 'Opened it in VS Code and added the category ' + name + '.'], 'ok', { extraCats: s.extraCats.concat([name]), sel: name });
+      }
+      default: return done(['waypoint: command not found: ' + c + ' · type help'], 'err');
+    }
+  }
+  renderVals() {
+    const s = this.st();
+    const theme = s.theme || this.props.theme || 'arasaka';
+    const total = s.focusMin * 60;
+    const left = s.timerLeft == null ? total : s.timerLeft;
+    const timerText = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+    const allCats = CATS.concat(s.extraCats.map((n) => [n, n, 0, 0]));
+    const doneN = TODOS.filter((t) => s.done[t.id]).length;
+    const unread = MAIL.filter((m) => !s.read[m.id]).length;
+    const seg = (t, kind, pick) => ({ t, cls: 'k-' + kind + (pick ? ' c' : ''), pick });
+    let rows;
+    if (s.tab === 'map') {
+      rows = MAP.map((r) => r.map(([t, kind, cat, layer, todo]) => {
+        let cls = 'k-' + kind;
+        if (cat) cls += ' c' + (cat === s.sel ? ' sel' : '');
+        if (layer && !s.layers[layer]) cls += ' off';
+        if (todo && s.done[todo]) cls += ' done';
+        return { t, cls, pick: cat ? () => this.select(cat) : undefined };
+      }));
+    } else if (s.tab === 'today') {
+      rows = [
+        [seg('# Today · Wednesday, December 2', 'md-h')],
+        [seg('<!-- built from your calendar, inbox and to do list; no model call -->', 'md-com')],
+        [],
+        [seg('## Next event', 'md-kw')],
+        [seg('- ', 'md-txt'), seg('13:43', 'md-num'), seg('  lab sync · research', 'md-txt')],
+        [seg('- ', 'md-txt'), seg('15:20', 'md-num'), seg('  CS 344 lecture · classes', 'md-txt')],
+        [],
+        [seg('## To do', 'md-kw'), seg('  ' + doneN + '/3 done', 'md-com')]
+      ].concat(TODOS.map((t) => [seg('- [' + (s.done[t.id] ? 'x' : ' ') + '] ', 'md-num', () => this.setState({ done: Object.assign({}, s.done, { [t.id]: !s.done[t.id] }) })), seg(t.title, t.hot ? 'md-hot' : 'md-br'), seg('  ' + t.est + ' · due ' + t.due, 'md-com')])).concat([
+        [],
+        [seg('## Email', 'md-kw'), seg('  ' + unread + ' unread', 'md-com')]
+      ]).concat(MAIL.map((m) => [seg('- ', 'md-txt'), seg('"' + m.subj + '"', 'md-str', () => this.setState({ tab: 'mail', mailSel: MAIL.indexOf(m), read: Object.assign({}, s.read, { [m.id]: true }) })), seg('  ' + m.from, 'md-com')])).concat([
+        [],
+        [seg('## Free time', 'md-kw')],
+        [seg('- ', 'md-txt'), seg('13:00–15:00', 'md-num'), seg('  2 h · good for the OA', 'md-txt')],
+        [seg('- ', 'md-txt'), seg('19:00–21:30', 'md-num'), seg('  2.5 h', 'md-txt')],
+        [],
+        [seg('## Stale', 'md-kw')],
+        [seg('- 2 applications with no reply in 14 days', 'md-txt')],
+        [seg('- 3 LeetCode problems due for review', 'md-txt')]
+      ]);
+    } else {
+      const m = MAIL[s.mailSel] || MAIL[0];
+      rows = [[seg('# Inbox', 'md-h'), seg('  ' + unread + ' unread · click a line to read', 'md-com')], []].concat(MAIL.map((x, i) => [
+        seg(i === s.mailSel ? '❯ ' : '  ', 'md-kw'), seg(s.read[x.id] ? '  ' : '● ', 'md-num'),
+        seg(x.from.padEnd(14), s.read[x.id] ? 'md-com' : 'md-br', () => this.setState({ mailSel: i, read: Object.assign({}, s.read, { [x.id]: true }) })),
+        seg(x.subj, 'md-txt', () => this.setState({ mailSel: i, read: Object.assign({}, s.read, { [x.id]: true }) })), seg('  ' + x.cat, 'md-com')
+      ])).concat([[], [seg('── ' + m.subj + ' ', 'md-kw'), seg('view: ', 'md-com'),
+        seg('[hud]', s.mailView === 'hud' ? 'md-h' : 'md-com', () => this.setState({ mailView: 'hud' })), seg(' ', 'md-txt'),
+        seg('[original]', s.mailView === 'original' ? 'md-h' : 'md-com', () => this.say(['Switched to the Gmail tab in Chrome: ' + m.subj], 'ok', { mailView: 'original' }))], []])
+        .concat(s.mailView === 'hud' ? m.body.map((b) => [seg(b, 'md-txt')]) : [[seg('Showing this email in the Gmail tab. Click [hud] to read it here.', 'md-com')]])
+        .concat([[], [seg('[reply in hud]', 'md-str', () => this.say(['Draft reply opened for "' + m.subj + '". Waypoint saves drafts; you send from Gmail.'], 'ok')), seg('  ', 'md-txt'), seg('[file to ' + m.cat + ']', 'md-str', () => this.say(['Filed "' + m.subj + '" under ' + m.cat + '.'], 'ok', { sel: m.cat }))]]);
+    }
+    const N = 30;
+    const lines = [];
+    for (let i = 0; i < N; i++) lines.push({ n: i < rows.length ? String(i + 1) : '~', segs: rows[i] || [] });
+    const q = s.q.trim().toLowerCase();
+    let results = [];
+    if (q) {
+      const idx = [];
+      allCats.forEach((c) => idx.push({ kind: 'category', label: c[1], hint: '↵ open', go: () => { this.openCat(c[0]); this.setState({ q: '' }); } }));
+      TODOS.forEach((t) => idx.push({ kind: 'to do', label: t.title, hint: '↵ start', go: () => { this.startTimer(t); this.setState({ q: '' }); } }));
+      Object.keys(WINS).forEach((k) => WINS[k].forEach((w) => idx.push({ kind: 'window', label: w[1], hint: w[0], go: () => this.say(['Focused ' + w[0] + ': ' + w[1]], 'ok', { sel: k, q: '' }) })));
+      MAIL.forEach((m, i) => idx.push({ kind: 'mail', label: m.subj, hint: m.from, go: () => this.setState({ tab: 'mail', mailSel: i, q: '', read: Object.assign({}, s.read, { [m.id]: true }) }) }));
+      results = idx.filter((r) => r.label.toLowerCase().includes(q) || r.kind.includes(q)).slice(0, 6).map((r, i) => ({ kind: r.kind, label: r.label, hint: r.hint, cls: i === 0 ? 'row on' : 'row', pick: r.go }));
+    }
+    const sel = allCats.find((c) => c[0] === s.sel) || allCats[0];
+    const bar = (n, max) => '▮'.repeat(n) + '▯'.repeat(Math.max(0, max - n));
+    const tokensK = 3.1;
+    const sync = (k) => s.syncs[k] ? 'just now' : '2m ago';
+    const tl = THEMES.find((x) => x[0] === theme) || THEMES[1];
+    return {
+      rootCls: 'th-' + theme + ' fs-' + s.fs + ' bf-' + s.brand + (s.glow ? ' fx-glow' : '') + (s.crt ? ' crt' : ''),
+      clock: s.clock || '20:17',
+      cycleFont: () => this.setState({ brand: s.brand === 'gasoek' ? 'mono' : 'gasoek' }),
+      layerRows: LAYERS.map(([id, label, n]) => ({ label, n: String(n).padStart(2, '0'), box: s.layers[id] ? '[x]' : '[ ]', pick: () => this.setState({ layers: Object.assign({}, s.layers, { [id]: !s.layers[id] }) }) })),
+      catRows: allCats.map(([id, label, n, load]) => ({ label, n: String(n).padStart(2, '0'), bar: bar(load, 5), caret: id === s.sel ? '▾' : '▸', cls: id === s.sel ? 'row on' : 'row', pick: () => this.select(id) })),
+      newProject: () => this.say(['New project: type  new <name>  below and press ↵.'], 'ok', { cmd: 'new ', termShown: true }),
+      statusRows: [['gmail', 'gmail', sync('gmail')], ['calendar', 'calendar', sync('calendar')], ['windows', 'windows', (16 + s.filed) + ' tracked'], ['model', 'model', 'pro · ready']].map(([k, label, val]) => ({ label, val, tip: k === 'model' ? 'Check the model router' : 'Sync now', pick: () => k === 'model' ? this.say(['Router: claude -p (Pro) ready · API key fallback ready · 3.1k of 50k tokens today.'], 'ok') : k === 'windows' ? this.say(['Hammerspoon: 16 windows tracked, ' + (3 - s.filed > 0 ? 3 - s.filed : 0) + ' unsorted.'], 'ok') : this.say([label + ' synced. No changes.'], 'ok', { syncs: Object.assign({}, s.syncs, { [k]: true }), lastSync: 'synced ' + label + ' just now' }) })),
+      tabs: [['map', 'overview.map', '⌗'], ['today', 'today.md', '#'], ['mail', 'inbox', '✉']].map(([id, label, icon]) => ({ label, icon, cls: id === s.tab ? 'tab on' : 'tab', pick: () => this.setState({ tab: id }) })),
+      tabName: s.tab === 'map' ? 'overview.map' : s.tab === 'today' ? 'today.md' : 'inbox',
+      crumb: s.tab === 'mail' ? (MAIL[s.mailSel] || MAIL[0]).subj.toLowerCase() : sel[1],
+      lines, bufCls: s.tab === 'map' ? 'buf map' : 'buf',
+      termShown: s.termShown,
+      toggleTerm: () => this.setState({ termShown: !s.termShown }),
+      clearOut: () => this.setState({ out: [] }),
+      out: s.out,
+      cmd: s.cmd,
+      onCmd: (e) => this.setState({ cmd: e.target.value }),
+      onCmdKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.run(e.target.value); } },
+      runCmd: () => this.run(s.cmd),
+      q: s.q,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      onQKey: (e) => {
+        if (e.key === 'Escape') { this.setState({ q: '' }); return; }
+        if (e.key === 'Enter') { e.preventDefault(); if (results.length) results[0].pick(); else { this.run(s.q); this.setState({ q: '' }); } }
+      },
+      results, hasResults: results.length > 0, noResults: !!q && results.length === 0,
+      settingsOpen: s.settingsOpen, settingsMark: s.settingsOpen ? '[-]' : '[+]',
+      toggleSettings: () => this.setState({ settingsOpen: !s.settingsOpen }),
+      themeLabel: tl[1],
+      themes: THEMES.map(([id, label]) => ({ label, cls: id === theme ? 'pill on' : 'pill', pick: () => this.setState({ theme: id }) })),
+      cycleTheme: () => { const i = THEMES.findIndex((x) => x[0] === theme); this.setState({ theme: THEMES[(i + 1) % THEMES.length][0] }); },
+      sizes: [12, 13, 14].map((n) => ({ label: String(n), cls: n === s.fs ? 'pill on' : 'pill', pick: () => this.setState({ fs: n }) })),
+      fonts: [['gasoek', 'Gasoek One'], ['mono', 'mono']].map(([id, label]) => ({ label, cls: id === s.brand ? 'pill on' : 'pill', pick: () => this.setState({ brand: id }) })),
+      crtLabel: s.crt ? '[x] on' : '[ ] off', toggleCrt: () => this.setState({ crt: !s.crt }),
+      glowLabel: s.glow ? '[x] on' : '[ ] off', toggleGlow: () => this.setState({ glow: !s.glow }),
+      lengths: [25, 50, 90].map((n) => ({ label: n + 'm', cls: n === s.focusMin ? 'pill on' : 'pill', pick: () => this.setState({ focusMin: n, timerLeft: s.timerOn ? s.timerLeft : n * 60 }) })),
+      timerShownLabel: s.timerShown ? '[x] shown' : '[ ] hidden', toggleTimerShown: () => this.setState({ timerShown: !s.timerShown }),
+      resetSettings: () => this.say(['Settings reset.'], '', Object.assign({ theme: this.props.theme || 'arasaka' }, DEFAULTS, { timerLeft: null })),
+      doneText: doneN + '/3 done',
+      todos: TODOS.map((t) => ({
+        box: s.done[t.id] ? '[x]' : '[ ]', aria: (s.done[t.id] ? 'Mark not done: ' : 'Mark done: ') + t.title, title: t.title, meta: t.est + ' · ' + t.due,
+        cls: s.done[t.id] ? 'done' : t.hot ? 'k-urgent' : 'br', startAria: 'Start a focus block on ' + t.title,
+        toggle: () => this.setState({ done: Object.assign({}, s.done, { [t.id]: !s.done[t.id] }) }),
+        open: () => this.select(t.cat, { tab: 'map' }),
+        start: () => this.startTimer(t)
+      })),
+      selName: sel[1].charAt(0).toUpperCase() + sel[1].slice(1),
+      selPath: (WINS[sel[0]] || []).length + ' windows',
+      selWins: (WINS[sel[0]] || [['—', 'No windows yet. File one here.']]).map(([app, title]) => ({ app: app.padEnd(8), title })),
+      openSel: () => this.openCat(sel[0]),
+      parkMode: PARK[s.parkIdx],
+      cyclePark: () => this.setState({ parkIdx: (s.parkIdx + 1) % PARK.length }),
+      parkSel: () => this.say(['Parked ' + sel[1] + ' (' + PARK[s.parkIdx] + '). Tabs and scroll positions saved.'], 'ok'),
+      fileHere: () => this.say(['Filed the front window (Chrome · docs.python.org) under ' + sel[1] + '.'], 'ok', { filed: s.filed + 1 }),
+      stats: [
+        { k: 'free time', v: '4.5h', bar: bar(4, 8) },
+        { k: 'done', v: doneN + '/3', bar: bar(doneN, 3) },
+        { k: 'unread', v: String(unread).padStart(2, '0'), bar: bar(unread, 4) },
+        { k: 'tokens', v: tokensK + 'k', bar: bar(1, 8) + ' of 50k' }
+      ],
+      goHome: () => this.setState({ tab: 'map', sel: 'research', q: '' }),
+      warnCount: String(2),
+      showProblems: () => this.say(['⚠ 2 applications have had no reply in 14 days.', '⚠ 3 windows are not filed in a category.'], 'ok', { termShown: true }),
+      lastSync: s.lastSync || 'synced 2m ago',
+      selStatus: s.tab === 'map' ? 'selected: ' + sel[1] : s.tab === 'today' ? 'today.md' : 'inbox',
+      timerShown: s.timerShown, timerText, timerIcon: s.timerOn ? '❚❚' : '▶',
+      toggleTimer: () => this.setState({ timerOn: !s.timerOn, timerLeft: left }),
+      resetTimer: () => this.setState({ timerOn: false, timerLeft: total })
+    };
+  }
+}
+</script>
+</body>
+</html>

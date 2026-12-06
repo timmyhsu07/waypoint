@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Waypoint workspaces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+.th-orbital{--bg:#05040a;--side:#0a0713;--panel:#0b0814;--line:#3a3020;--line-hi:#7a5a14;--border:#1c1708;--fg:#f0b32a;--bright:#ffd060;--dim:#a07e28;--accent:#47ffa9;--on-accent:#05040a;--block:#f0b32a;--hot:#ff4747;--hot-bg:#ff4747;--hot-fg:#05040a;--road:#39d6c8;--route:#ff6a1f;--you:#47ffa9;--ok:#47ffa9;--alert:#ff5fd2;--event:#5f7bff;--rule:#c08a1e;--inv-bg:#f0b32a;--inv-fg:#05040a;--glow:#f0b32a;--kick:#ff4747;--today:#ff6a1f;--go-bg:#47ffa9;--stop-bg:#ff4747;--c1:#ff3b2f;--c2:#54ff8a;--c3:#ff6a1f;--c4:#39d6c8;--c5:#5f7bff;--c6:#ff5fd2;--listc:#f0b32a}
+.th-ice{--bg:#0a0a0a;--side:#050505;--panel:#0a1226;--line:#132042;--line-hi:#22397a;--border:#0e1833;--fg:#c9d6f2;--bright:#ffffff;--dim:#6f84b5;--accent:#3d82ff;--on-accent:#ffffff;--block:#0f67f5;--hot:#ffffff;--hot-bg:#ffffff;--hot-fg:#0a0a0a;--road:#22397a;--route:#5b95ff;--you:#ffffff;--ok:#7aa7ff;--alert:#7aa7ff;--event:#a8c4ff;--rule:#2c4fa3;--inv-bg:#0f67f5;--inv-fg:#ffffff;--glow:#3d82ff;--head:#a8c4ff;--kick:#3d82ff;--today:#ffffff;--chart:#2c4fa3;--barc:#3d82ff;--go-bg:#3d82ff;--go-fg:#ffffff;--stop-bg:#1d3b8f;--stop-fg:#ffffff;--c1:#ffffff;--c2:#3d82ff;--c3:#a8c4ff;--c4:#5b95ff;--c5:#7aa7ff;--c6:#c9d6f2}
+.th-arasaka{--bg:#0a0a0b;--side:#060607;--panel:#130f10;--line:#24161a;--line-hi:#4d1f26;--border:#1a1013;--fg:#c8c8cc;--bright:#ffffff;--dim:#7c7c82;--accent:#e34c52;--on-accent:#0a0a0b;--block:#e34c52;--hot:#ffffff;--hot-bg:#ffffff;--hot-fg:#0a0a0b;--road:#4d1f26;--route:#e34c52;--you:#e34c52;--ok:#ff8a8f;--alert:#e34c52;--event:#ff8a8f;--rule:#e34c52;--inv-bg:#e34c52;--inv-fg:#0a0a0b;--glow:#e34c52;--head:#e34c52;--kick:#ff8a8f;--today:#ffffff;--chart:#9e2a33;--barc:#b3313b;--loadc:#b3313b;--go-bg:#e34c52;--go-fg:#0a0a0b;--stop-bg:#7a1f27;--stop-fg:#ffffff;--c1:#e34c52;--c2:#ff8a8f;--c3:#9e2a33;--c3-fg:#ffffff;--c4:#ffb8bb;--c5:#c43a44;--c5-fg:#ffffff;--c6:#6e1d24;--c6-fg:#ffffff}
+.th-mono{--bg:#0a0a0a;--side:#050505;--panel:#121212;--line:#1e1e1e;--line-hi:#3d3d3d;--border:#171717;--fg:#c8c8c8;--bright:#ffffff;--dim:#7c7c7c;--accent:#ffffff;--on-accent:#0a0a0a;--block:#ffffff;--hot:#ffffff;--hot-bg:#ffffff;--hot-fg:#0a0a0a;--road:#3d3d3d;--route:#a3a3a3;--you:#ffffff;--ok:#d0d0d0;--alert:#ffffff;--event:#a3a3a3;--rule:#5a5a5a;--inv-bg:#ffffff;--inv-fg:#0a0a0a;--glow:#ffffff;--kick:#7c7c7c;--today:#ffffff;--barc:#a3a3a3;--go-bg:#ffffff;--go-fg:#0a0a0a;--stop-bg:#3d3d3d;--stop-fg:#ffffff;--c1:#ffffff;--c2:#bdbdbd;--c3:#8c8c8c;--c4:#e0e0e0;--c5:#a3a3a3;--c6:#707070}
+body{margin:0;background:#000}
+.wp{font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.35;color:var(--fg);background:var(--bg);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+:where(.wp) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:where(.wp) input{font:inherit;color:var(--bright);background:none;border:0;outline:none;padding:0;min-width:0}
+.wp button:focus-visible,.wp input:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+.asc{white-space:pre;overflow:hidden;color:var(--rule);user-select:none;pointer-events:none;font-family:'IBM Plex Mono',monospace}
+.hr{height:12px;font-size:12px;line-height:12px;flex:none}
+.vr{position:relative;flex:0 0 10px;font-size:12px;line-height:12px;text-align:center}
+.vr .end{position:absolute;left:0;right:0;bottom:0;background:var(--bg)}
+.vt{position:relative;flex:0 0 8px;font-size:12px;line-height:12px;color:var(--line-hi);text-align:center}
+.grid{display:flex;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.sh{display:flex;align-items:center;gap:7px;padding:8px 12px 4px;font:700 11px/12px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--head,var(--bright))}
+.sh .ix{font-weight:400;color:var(--kick,var(--dim))}
+.sh .rl{flex:1;min-width:8px;overflow:hidden;white-space:pre;color:var(--line-hi);font-weight:400;letter-spacing:0}
+.sh .meta{font-weight:400;color:var(--dim);font-size:10px;letter-spacing:.06em}
+.sb{padding:0 12px 6px}
+.tr{display:grid;align-items:center;gap:8px;padding:2px 0;min-height:18px;width:100%;box-sizing:border-box}
+button.tr:hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.tr.on{background:var(--inv-bg);color:var(--inv-fg)}
+.tr.on .k,.tr.on .v,.tr.on .bar{color:var(--inv-fg)}
+.th{font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.k{font:500 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.v{color:var(--bright);font-weight:700}
+.bar{white-space:pre;letter-spacing:-.04em;color:var(--barc,var(--fg))}
+.inv{background:var(--inv-bg);color:var(--inv-fg)}
+.btnx{display:block;width:calc(100% - 24px);margin:4px 12px 8px;font:700 11px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:10px;min-height:34px;box-sizing:border-box}
+.btnx:hover{filter:brightness(1.12)}
+.inv.go{background:var(--go-bg,var(--inv-bg));color:var(--go-fg,var(--inv-fg))}
+.inv.open{background:var(--open-bg,var(--inv-bg));color:var(--inv-fg)}
+.inv.stop{background:var(--stop-bg,var(--inv-bg));color:var(--stop-fg,var(--inv-fg))}
+.inv.clk{background:var(--clk-bg,var(--inv-bg));color:var(--inv-fg)}
+.fx-glow .inv.go{box-shadow:0 0 16px color-mix(in srgb,var(--go-bg,var(--inv-bg)) 35%,transparent)}
+.fx-glow .inv.open,.fx-glow .inv.clk{box-shadow:0 0 16px color-mix(in srgb,var(--open-bg,var(--inv-bg)) 35%,transparent)}
+.fx-glow .inv.stop{box-shadow:0 0 16px color-mix(in srgb,var(--stop-bg,var(--inv-bg)) 35%,transparent)}
+.opt{font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);padding:6px 2px;min-height:26px}
+.opt.on{color:var(--bright);font-weight:700}
+.opt:hover{color:var(--fg)}
+.srow{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:6px;padding:1px 0}
+.big{font-family:'VT323',monospace;line-height:.85;color:var(--bright)}
+.logo{font-family:'IBM Plex Mono',monospace;font-size:8px;line-height:8px;white-space:pre;color:var(--bright);text-align:left}
+.leader{flex:1;overflow:hidden;white-space:pre;color:var(--line-hi);min-width:10px}
+.log{font:400 10px/1.6 'IBM Plex Mono',monospace;color:var(--dim)}
+.log b{color:var(--fg);font-weight:500}
+.foot{height:50px;display:flex;align-items:stretch;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.fc{display:flex;align-items:center;gap:10px;padding:0 14px}
+.tbtn{font:700 10px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;border:1px solid currentColor;padding:6px 8px;min-height:28px}
+.tbtn:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+.tick{position:absolute;background:var(--line-hi)}
+.tlab{position:absolute;font:500 8px/1 'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.06em;pointer-events:none}
+.node{position:absolute;width:13px;height:13px;background:linear-gradient(var(--fg),var(--fg)) center/13px 1px no-repeat,linear-gradient(var(--fg),var(--fg)) center/1px 13px no-repeat;opacity:.5;pointer-events:none}
+.rd{position:absolute;background:var(--line-hi)}
+.rt{position:absolute;background:var(--route);box-shadow:0 0 10px color-mix(in srgb,var(--route) 70%,transparent)}
+.no-route .rt{opacity:.08;box-shadow:none}
+.no-internships .t-alert{opacity:.08}
+.cf{position:absolute;box-sizing:border-box;border:1px solid var(--line-hi);background:color-mix(in srgb,var(--panel) 85%,transparent);cursor:pointer}
+.cf:hover{border-color:var(--fg)}
+.cf.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),0 0 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.pl{position:absolute;top:-1px;left:-1px;font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--tag-fg,var(--bg));background:var(--tag,var(--fg));padding:3px 6px;white-space:nowrap}
+.cf.sel .pl{background:var(--accent);color:var(--on-accent)}
+.mailtag{position:absolute;top:-1px;right:-1px;font:700 9px/1 'IBM Plex Mono',monospace;color:var(--bg);background:var(--event);padding:3px 5px}
+.mailtag.off{opacity:.08}
+.b{position:absolute;box-sizing:border-box;font:500 11px/1.2 'IBM Plex Mono',monospace;padding:3px 5px;overflow:hidden;border:1px solid var(--line-hi);background:var(--bg);color:var(--fg);text-align:left;z-index:2}
+.b i{display:block;font:700 8px/1.4 'IBM Plex Mono',monospace;font-style:normal;letter-spacing:.1em;color:var(--dim)}
+.b:hover{border-color:var(--bright);color:var(--bright)}
+.b.hot{background:var(--hot-bg);color:var(--hot-fg);border-color:var(--hot-bg);box-shadow:0 0 14px color-mix(in srgb,var(--hot-bg) 45%,transparent)}
+.b.hot i{color:var(--hot-fg)}
+.b.ev{border-style:dashed;border-color:var(--event);background:transparent}
+.b.ev i{color:var(--event)}
+.b.ok{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--ok) 26%,transparent) 0 3px,transparent 3px 7px);border-color:var(--ok);color:var(--bright)}
+.b.ok i{color:var(--ok)}
+.b.dim{opacity:.68}
+.b.cur{outline:1px solid var(--accent);outline-offset:2px}
+.b.done{background:transparent;box-shadow:none;color:var(--dim);border-color:var(--line-hi);text-decoration:line-through;opacity:.55}
+.b.done i{color:var(--dim)}
+.b.off{opacity:.07;pointer-events:none}
+.plaza{position:absolute;box-sizing:border-box;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;z-index:1}
+.gb{position:absolute;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--bc,var(--line-hi)) 60%,transparent);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:0 0 6px;z-index:2}
+.gh{display:flex;justify-content:space-between;align-items:center;font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--bfg,var(--tag-fg,var(--bg)));background:var(--bc,var(--tag,var(--fg)));padding:5px 7px;margin:-1px -1px 4px}
+.gh .k{color:inherit;opacity:.75}
+.lf{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;width:100%;height:28px;padding:0 8px;box-sizing:border-box;font:500 11px/1.2 'IBM Plex Mono',monospace;color:var(--fg)}
+.lf .ll{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.lf.todo .ll{color:var(--bright)}
+.lf.hot{box-shadow:inset 3px 0 0 var(--hot)}
+.lf.hot .ll,.lf.hot .v{color:var(--hot);font-weight:700}
+.lf.done{background:transparent;color:var(--dim)}
+.lf.done .ll{text-decoration:line-through;color:var(--dim)}
+.lf.done .k,.lf.done .v{color:var(--dim)}
+.lf.cur{outline:1px solid var(--accent);outline-offset:-1px}
+.lf.off{opacity:.08;pointer-events:none}
+.mrow{display:grid;grid-template-columns:84px 1fr 38px;gap:6px;align-items:center;font:400 10px/14px 'IBM Plex Mono',monospace}
+.mrow .bar{font-size:10px}
+.mrow:hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.mrow.on{background:var(--inv-bg);color:var(--inv-fg)}
+.mrow.on .k,.mrow.on .bar{color:var(--inv-fg)}
+.wrow{display:grid;grid-template-columns:54px 1fr 38px 52px;gap:6px;align-items:center;min-height:22px}
+.mode{font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;border:1px solid var(--line-hi);padding:4px 0;text-align:center}
+.mode.live{border-color:var(--ok);color:var(--ok)}
+.mode.sleep{border-color:var(--dim);color:var(--dim)}
+.mode.closed{border-style:dashed;color:var(--dim)}
+.mode:hover{border-color:var(--bright);color:var(--bright)}
+.tchart{display:flex;align-items:flex-end;gap:0}
+.tcol{display:flex;flex-direction:column;font:12px/9px 'IBM Plex Mono',monospace;white-space:pre;color:var(--chart,var(--dim));padding:0}
+.tcol:hover{color:var(--fg)}
+.tcol.today{color:var(--today,var(--bright))}
+.tcol.sel{color:var(--accent)}
+.fx-glow .sh,.fx-glow .big,.fx-glow .logo,.fx-glow .asc,.fx-glow .tcol.sel{text-shadow:0 0 8px color-mix(in srgb,var(--glow) 55%,transparent)}
+.fx-glow .inv{box-shadow:0 0 16px color-mix(in srgb,var(--inv-bg) 35%,transparent)}
+.grain{background-image:radial-gradient(color-mix(in srgb,var(--fg) 7%,transparent) 1px,transparent 1.3px);background-size:3px 3px}
+.hit{display:grid;grid-template-columns:62px 1fr auto;gap:8px;width:100%;padding:3px 6px;box-sizing:border-box}
+.hit.on{background:var(--inv-bg);color:var(--inv-fg)}
+.hit.on .k{color:var(--inv-fg)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.hdr{height:66px;display:flex;align-items:stretch;flex:none;position:relative;z-index:30}
+.vsep{flex:0 0 9px;font-size:12px;line-height:12px;color:var(--line-hi);overflow:hidden;white-space:pre;text-align:center;user-select:none}
+.nav{display:flex;align-items:center;gap:2px;padding:0 10px}
+.nav a{font:700 10px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:7px 8px}
+.nav a:hover{color:var(--bright)}
+.nav a.on{background:var(--inv-bg);color:var(--inv-fg)}
+.ctlbtn{display:flex;align-items:center;gap:8px;padding:0 16px;font:700 11px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--bright)}
+.ctlbtn:hover,.ctlbtn.on{background:var(--inv-bg);color:var(--inv-fg)}
+.ctl{position:absolute;top:66px;right:0;width:330px;z-index:40;background:var(--panel);border:1px solid var(--rule);box-shadow:0 12px 40px rgba(0,0,0,.6);padding:10px 14px 12px}
+.ctl .cm{font:400 10px/1 'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.06em;margin:8px 0 6px;display:flex;align-items:center;gap:6px}
+.crow{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:8px;width:100%;min-height:26px;padding:0 4px;box-sizing:border-box;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.crow:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.crow.on{color:var(--bright)}
+.crow .ic{color:var(--fg)}
+.ic{display:block}
+.foot2{height:48px;display:flex;align-items:stretch;flex:none;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.foot2 .fc{gap:10px}
+.page{flex:1;min-height:0;display:flex}
+.pane{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.note{font:400 10px/1.4 'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.04em}
+.chip{font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line-hi);padding:5px 7px;color:var(--dim)}
+.chip.on{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
+.chip:hover{color:var(--bright)}
+.field2{display:flex;align-items:center;gap:8px;border:1px solid var(--line-hi);padding:7px 9px}
+.field2:focus-within{border-color:var(--accent)}
+.field2 input,.field2 textarea{flex:1;text-transform:none}
+textarea.ta{width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--line-hi);color:var(--bright);font:400 12px/1.6 'IBM Plex Mono',monospace;padding:10px;resize:none;outline:none}
+textarea.ta:focus{border-color:var(--accent)}
+
+
+</style>
+</helmet>
+<div class="wp grain {{rootCls}}" style="position: relative; min-height: 980px; height: 980px; display: flex; flex-direction: column; overflow: hidden">
+<header class="hdr">
+<div class="fc" style="flex: 0 0 250px; box-sizing: border-box; padding: 0 12px">
+<sc-if value="{{logoAscii}}" hint-placeholder-val="{{ true }}"><button class="logo" onClick="{{cycleBrand}}" aria-label="Waypoint. Change the wordmark style">█   █  ███  █   █ ████   ███  ███ █   █ █████
+█░  █░█ ░░█ █░  █░█░░░█ █ ░░█  █░░██  █░ ░█░░░
+█░█ █░█░  █░ █ █ ░████ ░█░  █░ █░ █░█ █░  █░
+█░█░█░█████░  █ ░ █░░░░ █░  █░ █░ █░ ██░  █░
+██ ██░█░░░█░  █░  █░    █░  █░ █░ █░  █░  █░
+█░░ █░█░  █░  █░  █░     ███ ░███ █░  █░  █░
+ ░   ░ ░   ░   ░   ░      ░░░  ░░░ ░   ░   ░</button></sc-if>
+<sc-if value="{{logoLed}}" hint-placeholder-val="{{ false }}"><button class="big" onClick="{{cycleBrand}}" style="font-size: 50px; text-transform: uppercase">Waypoint</button></sc-if>
+</div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<div class="fc" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; min-width: 120px"><span class="k">Build <b class="v" style="font-weight: 700">0.1</b></span><span class="k">User <b class="v" style="font-weight: 700">T. Hsu</b></span></div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<nav class="nav" aria-label="Pages"><a href="Terminal.dc.html" class="">Map</a><a href="T-Workspaces.dc.html" class="on">Workspaces</a><a href="T-Inbox.dc.html" class="">Inbox</a><a href="T-Calendar.dc.html" class="">Calendar</a><a href="T-Prep.dc.html" class="">Prep</a><a href="T-Notes.dc.html" class="">Notes</a><a href="T-Models.dc.html" class="">Models</a></nav>
+<div style="flex: 1"></div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<button class="{{ctlCls}}" onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}"><span>Control</span><span>{{menuMark}}</span></button>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div class="ctl" role="dialog" aria-label="Control panel">
+
+<div class="cm"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2M3.4 3.4l1.6 1.6M11 11l1.6 1.6M3.4 12.6L5 11M11 5l1.6-1.6"/></svg><span>// settings</span></div>
+<div class="srow" style="align-items: start"><span class="k" style="padding-top: 7px">Theme</span><div style="display: grid; grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 10px"><sc-for list="{{themes}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div></div>
+<div class="srow"><span class="k">Wordmark</span><div style="display: flex; gap: 10px"><sc-for list="{{brands}}" as="b" hint-placeholder-count="2"><button class="{{b.cls}}" onClick="{{b.pick}}">{{b.label}}</button></sc-for></div></div>
+<div class="srow"><span class="k">Timer</span><button class="{{timerShownCls}}" onClick="{{toggleTimerShown}}">{{timerShownLabel}}</button></div>
+<div class="srow"><span class="k">Scanlines</span><button class="{{scanCls}}" onClick="{{toggleScan}}">{{scanLabel}}</button></div>
+<div class="srow"><span class="k">Glow</span><button class="{{glowCls}}" onClick="{{toggleGlow}}">{{glowLabel}}</button></div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px" class="note"><span>saved on this Mac</span><button class="note" onClick="{{resetSettings}}">reset</button></div>
+</div>
+</sc-if>
+</header>
+<div class="asc hr" aria-hidden="true">════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════</div>
+<div class="page">
+<div class="pane" style="flex: 0 0 340px">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">01</span><span>Workspaces</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{wsN}}</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb"><div class="field2"><span class="v">&gt;</span><input value="{{filt}}" onChange="{{onFilt}}" aria-label="Filter workspaces" placeholder="Filter"></div></div>
+<div class="sb">
+<div class="tr th" style="grid-template-columns: 1fr 34px 34px 46px 58px"><span>Name</span><span style="text-align: right">Win</span><span style="text-align: right">To do</span><span style="text-align: right">Mem</span><span style="text-align: right">State</span></div>
+<sc-for list="{{list}}" as="w" hint-placeholder-count="5"><button class="{{w.cls}}" onClick="{{w.pick}}" style="grid-template-columns: 1fr 34px 34px 46px 58px; min-height: 30px"><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="v" style="font-weight: 500"><span style="color: {{w.c}}">■</span> {{w.name}}</span><span class="k">{{w.sub}}</span></span><span style="text-align: right">{{w.win}}</span><span style="text-align: right">{{w.todo}}</span><span style="text-align: right">{{w.mem}}</span><span class="k" style="text-align: right">{{w.state}}</span></button></sc-for>
+</div>
+<div class="sb"><div class="field2"><span class="v">+</span><input value="{{newWs}}" onChange="{{onNewWs}}" onKeyDown="{{onNewWsKey}}" aria-label="New workspace name" placeholder="New workspace, then Enter"></div></div>
+<div style="flex: 1"></div>
+<div class="note" style="padding: 8px 12px 10px">Same workspaces as the boxes on the Map · <a href="Terminal.dc.html" style="color: var(--bright)">Open map ›</a></div>
+</div>
+<div class="asc vr" aria-hidden="true">╦
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+<span class="end">╩</span></div>
+<div class="pane" style="flex: 1; overflow-y: auto">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">02</span><span>{{cur.name}}</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{cur.sub}}</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center"><span style="width: 12px; height: 26px; background: {{curC}}" aria-hidden="true"></span><button class="chip on" onClick="{{openAll}}">Open all</button><button class="chip" onClick="{{park}}">{{parkLabel}}</button><button class="chip" onClick="{{cyclePark}}" aria-label="Change park mode">⇄ {{parkMode}}</button><button class="chip" onClick="{{fileFront}}">File front window here</button></div>
+<sc-if value="{{isPipe}}" hint-placeholder-val="{{ false }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">03</span><span>Pipeline</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">Summer 2027 · click a stage to filter</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{stages}}" as="g" hint-placeholder-count="6"><button class="{{g.cls}}" onClick="{{g.pick}}" style="border: 1px solid var(--line-hi); padding: 8px 10px; text-align: left"><div class="k">{{g.name}}</div><div class="big" style="font-size: 32px; color: inherit">{{g.n}}</div></button></sc-for></div>
+<div class="sb">
+<div class="tr th" style="grid-template-columns: 1.2fr 1.2fr 110px 80px 70px"><span>Company</span><span>Role</span><span>Stage</span><span>Deadline</span><span>Referral</span></div>
+<sc-for list="{{apps}}" as="r" hint-placeholder-count="8"><div class="tr" style="grid-template-columns: 1.2fr 1.2fr 110px 80px 70px; min-height: 24px"><span class="v" style="font-weight: 500">{{r.co}}</span><span>{{r.role}}</span><button class="{{r.scls}}" onClick="{{r.cycle}}" title="Move to the next stage">{{r.stage}}</button><span class="{{r.dcls}}">{{r.due}}</span><span class="k">{{r.ref}}</span></div></sc-for>
+</div>
+</sc-if>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">{{ixTodo}}</span><span>To do</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{todoMeta}}</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb"><div class="field2" style="margin-bottom: 6px"><span class="v">+</span><input value="{{tdText}}" onChange="{{onTd}}" onKeyDown="{{onTdKey}}" aria-label="Add a to do to this workspace" placeholder="Add a to do to this workspace"></div>
+<sc-for list="{{todos}}" as="t" hint-placeholder-count="4"><div class="tr" style="grid-template-columns: 26px 1fr auto; min-height: 22px"><button class="v" onClick="{{t.toggle}}" aria-label="{{t.aria}}">{{t.box}}</button><span class="{{t.cls}}">{{t.label}}</span><span class="k">{{t.meta}}</span></div></sc-for></div>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">{{ixWin}}</span><span>Windows</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{winMeta}}</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb"><sc-for list="{{wins}}" as="w" hint-placeholder-count="5"><div class="wrow" style="grid-template-columns: 70px 1fr 50px 62px; min-height: 24px"><span class="k">{{w.app}}</span><span>{{w.title}}</span><span style="text-align: right">{{w.mb}}</span><button class="{{w.cls}}" onClick="{{w.pick}}" aria-label="{{w.aria}}">{{w.mode}}</button></div></sc-for>
+<sc-if value="{{noWins}}" hint-placeholder-val="{{ false }}"><div class="k">No windows filed here yet · use File front window here</div></sc-if></div>
+</div>
+<div class="asc vr" aria-hidden="true">╦
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+<span class="end">╩</span></div>
+<div class="pane" style="flex: 0 0 300px">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">{{ixMem}}</span><span>Memory</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">this workspace</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb"><div style="display: flex; align-items: baseline; gap: 8px"><span class="big" style="font-size: 40px">{{memText}}</span><span class="k">{{memSub}}</span></div><div class="bar">{{memBar}}</div></div>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">{{ixGroups}}</span><span>Groups</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{groupN}}</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb"><sc-for list="{{groups}}" as="g" hint-placeholder-count="4"><div class="tr" style="grid-template-columns: 1fr auto"><span>{{g.name}}</span><span class="k">{{g.n}}</span></div></sc-for></div>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">{{ixLog}}</span><span>Recent</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span></div>
+<div class="sb log"><sc-for list="{{log}}" as="g" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 38px 50px 1fr; gap: 6px; white-space: nowrap"><span>{{g.t}}</span><b>{{g.a}}</b><span style="overflow: hidden; text-overflow: ellipsis">{{g.m}}</span></div></sc-for></div>
+</div>
+</div>
+<div class="asc hr" aria-hidden="true">════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════</div>
+<footer class="foot2">
+<div class="fc inv clk"><span style="font-weight: 700">Time</span><span class="big" style="font-size: 30px; color: inherit; text-shadow: none">{{clockShort}}</span></div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<div class="fc"><span>Date</span><span class="v" style="font-size: 12px">{{dateText}}</span></div>
+<div style="flex: 1"></div>
+<sc-if value="{{timerShown}}" hint-placeholder-val="{{ true }}">
+<div class="fc inv" style="gap: 12px"><span style="font-weight: 700">Timer</span><span class="big" style="font-size: 36px; color: inherit; text-shadow: none">{{timerText}}</span><span style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{timerTask}}</span><button class="tbtn" onClick="{{toggleTimer}}">{{timerLabel}}</button><button class="tbtn" onClick="{{resetTimer}}">Reset</button></div>
+</sc-if>
+</footer>
+<sc-if value="{{scan}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,.22) 3px, transparent 4px)"></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["mono","ice","arasaka","orbital"],"default":"mono"},"$preview":{"width":1440,"height":980}}'>
+const BOXCOL = { research: 1, classes: 4, internships: 2, prep: 3, projects: 5 };
+const WS0 = {"research": {"name": "Research", "sub": "GLIMPSE + imaging lab", "groups": [["GLIMPSE", [["t1", "task", "UMAP ablation", "FRI", true, false], ["r2", "task", "Fig drafts", "—", false, false], ["r3", "task", "Log run", "—", false, false]]], ["Imaging lab", [["r4", "task", "Seg QC · batch 3", "MON", true, false], ["r5", "task", "Microscopy export", "—", false, false]]], ["Meetings", [["r6", "event", "Lab sync", "13:43", false, false]]], ["Reading", [["r7", "task", "UMAP paper", "—", false, false], ["r8", "task", "Imaging review", "—", false, false]]]]}, "classes": {"name": "Classes", "sub": "Fall 2026 · 4 courses", "groups": [["Linear algebra", [["c1", "task", "Pset 9", "FRI", true, false], ["c2", "task", "Read ch. 6", "—", false, false]]], ["Algorithms", [["c3", "task", "Final exam", "12/15", true, true], ["c4", "task", "Notes · DP", "—", false, false]]], ["CS 344", [["c5", "event", "Lecture", "15:20", false, false]]], ["Office hours", [["c6", "event", "Moved to Thursday", "THU", false, false]]]]}, "internships": {"name": "Internships", "sub": "Pipeline · Summer 2027", "groups": [["Open · verified", [["i1", "app", "DE Shaw · SWE", "CLOSES 12/10", true, false], ["i2", "app", "IMC · quant trader", "OPEN", false, false], ["i3", "app", "Optiver · SWE", "OPEN", false, false]]], ["Applied", [["i4", "app", "Two Sigma · SWE", "14 D STALE", true, true], ["i5", "app", "Citadel · SWE", "9 D", false, false], ["i6", "app", "Pharma · IT program", "3 D", false, false]]], ["OA", [["t2", "app", "Jane Street · OA", "DUE SUN", true, true], ["i7", "app", "HRT · algo OA", "SENT", false, false]]], ["Interview", [["i8", "app", "Startup · winter role", "TUE 14:00", true, false]]], ["Offer", [["i9", "note", "None yet", "—", false, false]]]]}, "prep": {"name": "Prep", "sub": "LeetCode · quant · design", "groups": [["LeetCode", [["t3", "task", "Review · intervals", "TODAY", true, false], ["p2", "task", "Graphs · 2 problems", "SAT", true, false], ["p3", "task", "DP · 1 problem", "—", false, false]]], ["Quant", [["p4", "task", "Brainteasers", "—", false, false], ["p5", "task", "Mental math · 10 min", "DAILY", true, false]]], ["System design", [["p6", "task", "Ch. 4 · caching", "—", false, false]]], ["Mock interviews", [["p7", "event", "Mock interview", "SAT 11:00", false, false]]]]}, "projects": {"name": "Projects", "sub": "Side projects · 4 active", "groups": [["Waypoint", [["w1", "task", "Scaffold v1", "FRI", true, false], ["w2", "task", "Chrome extension", "SAT", true, false], ["w3", "task", "Hammerspoon helper", "SAT", false, false]]], ["Portfolio", [["w4", "task", "Theme polish", "—", false, false]]], ["Scarlet Market", [["w5", "task", "Bug triage", "—", false, false]]], ["Courtsense", [["w6", "task", "Backtest run", "—", false, false]]]]}};
+const WIN = {"research": [{"id": "rw1", "app": "Chrome", "title": "GLIMPSE notebook · colab", "mb": 612, "idle": false}, {"id": "rw2", "app": "Chrome", "title": "UMAP paper · arxiv", "mb": 184, "idle": true}, {"id": "rw3", "app": "VS Code", "title": "glimpse/pipeline.py", "mb": 418, "idle": false}, {"id": "rw4", "app": "Zotero", "title": "Library", "mb": 236, "idle": true}, {"id": "rw5", "app": "Terminal", "title": "glimpse · ssh", "mb": 38, "idle": false}], "classes": [{"id": "cw1", "app": "Chrome", "title": "Canvas · Linear Algebra", "mb": 224, "idle": false}, {"id": "cw2", "app": "Preview", "title": "pset9.pdf", "mb": 92, "idle": false}, {"id": "cw3", "app": "Chrome", "title": "Lecture recording", "mb": 410, "idle": true}, {"id": "cw4", "app": "Notes", "title": "Algorithms", "mb": 64, "idle": true}], "internships": [{"id": "iw1", "app": "Chrome", "title": "Jane Street OA portal", "mb": 388, "idle": false}, {"id": "iw2", "app": "Chrome", "title": "Applications tracker", "mb": 256, "idle": false}, {"id": "iw3", "app": "Chrome", "title": "LinkedIn · messages", "mb": 342, "idle": true}, {"id": "iw4", "app": "Gmail", "title": "Recruiter thread", "mb": 198, "idle": true}, {"id": "iw5", "app": "Chrome", "title": "Two Sigma careers", "mb": 164, "idle": true}], "prep": [{"id": "pw1", "app": "Chrome", "title": "LeetCode · intervals", "mb": 296, "idle": false}, {"id": "pw2", "app": "Notes", "title": "patterns.md", "mb": 48, "idle": false}, {"id": "pw3", "app": "Chrome", "title": "Zetamac", "mb": 120, "idle": true}], "projects": [{"id": "ww1", "app": "VS Code", "title": "waypoint", "mb": 820, "idle": false}, {"id": "ww2", "app": "Chrome", "title": "localhost:5173", "mb": 262, "idle": false}, {"id": "ww3", "app": "Terminal", "title": "uv run backend", "mb": 54, "idle": false}, {"id": "ww4", "app": "Chrome", "title": "GitHub · issues", "mb": 148, "idle": true}, {"id": "ww5", "app": "Figma", "title": "Portfolio themes", "mb": 512, "idle": true}]};
+const STAGES = ['OPEN', 'APPLIED', 'OA', 'INTERVIEW', 'OFFER', 'CLOSED'];
+const APPS0 = [['Jane Street', 'SWE intern', 'OA', '12.06', 'NO', 1], ['Two Sigma', 'SWE intern', 'APPLIED', 'ROLLING', 'NO', 1], ['DE Shaw', 'SWE intern', 'OPEN', '12.10', 'NO', 1],
+  ['Citadel', 'SWE intern', 'APPLIED', 'ROLLING', 'NO'], ['HRT', 'Algo dev', 'OA', 'DONE', 'NO'], ['IMC', 'Quant trader', 'OPEN', '01.15', 'NO'], ['Optiver', 'SWE intern', 'OPEN', '01.31', 'NO'],
+  ['Startup', 'Winter role', 'INTERVIEW', '12.08', 'YES', 1], ['Pharma', 'IT program', 'APPLIED', '12.20', 'ASKED'], ['Big tech', 'ML intern', 'APPLIED', 'ROLLING', 'NO']];
+const PARK = ['sleep', 'close', 'keep live'];
+const fmtM = (mb) => mb >= 1000 ? (mb / 1024).toFixed(1) + 'G' : mb + 'M';
+
+
+const THEMES = [['mono', 'Mono'], ['ice', 'Ice'], ['arasaka', 'Arasaka'], ['orbital', 'Orbital']];
+const FOCUS = 25 * 60;
+const pad = (n) => String(n).padStart(2, '0');
+const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const bar = (frac, w) => { const n = Math.max(0, Math.min(w, Math.round(frac * w))); return '█'.repeat(n) + '░'.repeat(w - n); };
+const fmtK = (k) => k.toFixed(1) + 'K';
+const SETDEF = { brand: 'ascii', scan: true, glow: true, timerShown: true };
+class Component extends DCLogic {
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      const s = this.state || {};
+      const minute = Math.floor(Date.now() / 60000);
+      if (!s.timerOn && minute === this.lastMinute) return;
+      this.lastMinute = minute;
+      const patch = { now: Date.now() };
+      if (s.timerOn) {
+        const left = (s.timerLeft == null ? FOCUS : s.timerLeft) - 1;
+        if (left <= 0) Object.assign(patch, { timerOn: false, timerLeft: FOCUS, log: this.addLog('TIMER', 'FOCUS BLOCK DONE') });
+        else patch.timerLeft = left;
+      }
+      this.setState(patch);
+    }, 1000);
+    if (this.mount) this.mount();
+  }
+  componentWillUnmount() { clearInterval(this.iv); if (this.unmount) this.unmount(); }
+  st() { return Object.assign({ menu: false, log: [] }, SETDEF, this.defaults(), this.state || {}); }
+  stamp() { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  addLog(a, m) { return [[this.stamp(), a, m]].concat(this.st().log).slice(0, 6); }
+  act(a, m, patch) { this.setState(Object.assign({}, patch || {}, { log: this.addLog(a, m) })); }
+  startTimer(task) { this.act('TIMER', '25 MIN · ' + String(task).toUpperCase(), { timerOn: true, timerLeft: FOCUS, timerTask: task }); }
+  common(s) {
+    const theme = s.theme || this.props.theme || 'mono';
+    const now = new Date(s.now || Date.now());
+    const left = s.timerLeft == null ? FOCUS : s.timerLeft;
+    return {
+      rootCls: 'th-' + theme + (s.glow ? ' fx-glow' : ''),
+      logoAscii: s.brand === 'ascii', logoLed: s.brand !== 'ascii',
+      cycleBrand: () => this.setState({ brand: s.brand === 'ascii' ? 'led' : 'ascii' }),
+      brands: [['ascii', 'ASCII'], ['led', 'LED']].map(([id, l]) => ({ label: '[' + l + ']', cls: id === s.brand ? 'opt on' : 'opt', pick: () => this.setState({ brand: id }) })),
+      menuOpen: !!s.menu, menuMark: s.menu ? '[-]' : '[+]', ctlCls: s.menu ? 'ctlbtn on' : 'ctlbtn', toggleMenu: () => this.setState({ menu: !s.menu }),
+      themes: THEMES.map(([id, l]) => ({ label: '[' + l + ']', cls: id === theme ? 'opt on' : 'opt', pick: () => this.setState({ theme: id }) })),
+      timerShownLabel: s.timerShown ? '[SHOWN]' : '[HIDDEN]', timerShownCls: s.timerShown ? 'opt on' : 'opt', toggleTimerShown: () => this.setState({ timerShown: !s.timerShown }),
+      scan: s.scan, scanLabel: s.scan ? '[ON]' : '[OFF]', scanCls: s.scan ? 'opt on' : 'opt', toggleScan: () => this.setState({ scan: !s.scan }),
+      glowLabel: s.glow ? '[ON]' : '[OFF]', glowCls: s.glow ? 'opt on' : 'opt', toggleGlow: () => this.setState({ glow: !s.glow }),
+      resetSettings: () => this.setState(Object.assign({ theme: this.props.theme || 'mono' }, SETDEF)),
+      clockShort: pad(now.getHours()) + ':' + pad(now.getMinutes()),
+      dateText: now.getFullYear() + '.' + pad(now.getMonth() + 1) + '.' + pad(now.getDate()) + ' ' + DOW[now.getDay()],
+      timerShown: s.timerShown, timerText: pad(Math.floor(left / 60)) + ':' + pad(left % 60), timerTask: s.timerTask ? String(s.timerTask).toUpperCase() : 'FOCUS',
+      timerLabel: s.timerOn ? 'Pause' : 'Start', toggleTimer: () => this.setState({ timerOn: !s.timerOn, timerLeft: left }),
+      resetTimer: () => this.setState({ timerOn: false, timerLeft: FOCUS }),
+      log: s.log.map(([t, a, m]) => ({ t, a, m })), lastLog: s.log.length ? s.log[0][0] + ' · ' + s.log[0][1] + ' · ' + s.log[0][2] : 'no actions yet'
+    };
+  }
+  renderVals() { const s = this.st(); return Object.assign(this.common(s), this.page(s)); }
+
+  defaults() { return { ws: JSON.parse(JSON.stringify(WS0)), sel: 'internships', mem: {}, done: {}, filt: '', newWs: '', tdText: '', parkIdx: 0, filed: {}, apps: APPS0.map((a) => a.slice()), stage: null, log: [['20:14', 'SYNC', 'GMAIL · 3 NEW'], ['19:47', 'FILE', 'CHROME → RESEARCH'], ['19:12', 'FILE', 'VS CODE → PROJECTS']] }; }
+
+  modeOf(w) { return this.st().mem[w.id] || 'live'; }
+  mbOf(w) { const m = this.modeOf(w); return m === 'live' ? w.mb : m === 'sleep' ? Math.round(w.mb * 0.06) : 0; }
+  page(s) {
+    const ids = Object.keys(s.ws);
+    const id = s.ws[s.sel] ? s.sel : ids[0];
+    const w = s.ws[id];
+    const wins = (WIN[id] || []).concat(s.filed[id] || []);
+    const items = [].concat.apply([], w.groups.map((g) => g[1]));
+    const todos = items.filter((i) => i[4]);
+    const used = wins.reduce((a, x) => a + this.mbOf(x), 0), full = wins.reduce((a, x) => a + x.mb, 0);
+    const MODES = ['live', 'sleep', 'closed'];
+    const pipe = id === 'internships';
+    const n0 = pipe ? 4 : 3;
+    const ix = (k) => pad(n0 + k);
+    const stateOf = (k) => { const ws = (WIN[k] || []).concat(s.filed[k] || []); if (!ws.length) return 'EMPTY'; const live = ws.filter((x) => this.modeOf(x) === 'live').length; return live === ws.length ? 'LIVE' : live ? 'MIXED' : 'ASLEEP'; };
+    const f = s.filt.trim().toLowerCase();
+    let apps = s.apps.filter((a) => !s.stage || a[2] === s.stage);
+    const cnt = {}; STAGES.forEach((g) => { cnt[g] = s.apps.filter((a) => a[2] === g).length; });
+    return {
+      wsN: pad(ids.length), filt: s.filt, onFilt: (e) => this.setState({ filt: e.target.value }),
+      list: ids.filter((k) => !f || s.ws[k].name.toLowerCase().includes(f)).map((k) => { const x = s.ws[k]; const xw = (WIN[k] || []).concat(s.filed[k] || []); const xi = [].concat.apply([], x.groups.map((g) => g[1]));
+        return { name: x.name, sub: x.sub, c: 'var(--listc, var(--c' + ((BOXCOL[k] || (ids.indexOf(k) % 6 + 1))) + '))', win: pad(xw.length), todo: pad(xi.filter((i) => i[4] && !s.done[i[0]]).length), mem: fmtM(xw.reduce((a, y) => a + this.mbOf(y), 0)), state: stateOf(k), cls: 'tr' + (k === id ? ' on' : ''), pick: () => this.setState({ sel: k }) }; }),
+      curC: 'var(--listc, var(--c' + ((BOXCOL[id] || (ids.indexOf(id) % 6 + 1))) + '))',
+      newWs: s.newWs, onNewWs: (e) => this.setState({ newWs: e.target.value }),
+      onNewWsKey: (e) => { if (e.key === 'Enter' && s.newWs.trim()) { e.preventDefault(); const k = 'ws' + ids.length; const nm = s.newWs.trim(); this.act('NEW', 'WORKSPACE · ' + nm.toUpperCase(), { ws: Object.assign({}, s.ws, { [k]: { name: nm, sub: 'New workspace', groups: [['Added', []]] } }), sel: k, newWs: '' }); } },
+      cur: { name: w.name, sub: w.sub }, isPipe: pipe,
+      openAll: () => this.act('OPEN', w.name.toUpperCase() + ' · ' + wins.length + ' WINDOWS'),
+      parkMode: PARK[s.parkIdx], cyclePark: () => this.setState({ parkIdx: (s.parkIdx + 1) % PARK.length }),
+      parkLabel: 'Park: ' + PARK[s.parkIdx],
+      park: () => { const m = Object.assign({}, s.mem); const md = s.parkIdx === 0 ? 'sleep' : s.parkIdx === 1 ? 'closed' : 'live'; wins.forEach((x) => { m[x.id] = md; }); this.act('PARK', w.name.toUpperCase() + ' · ' + PARK[s.parkIdx].toUpperCase(), { mem: m }); },
+      fileFront: () => { const x = { id: 'f' + Date.now(), app: 'Chrome', title: 'docs.python.org', mb: 140 }; this.act('FILE', 'CHROME → ' + w.name.toUpperCase(), { filed: Object.assign({}, s.filed, { [id]: (s.filed[id] || []).concat([x]) }) }); },
+      stages: STAGES.map((g) => ({ name: g, n: pad(cnt[g]), cls: s.stage === g ? 'inv' : '', pick: () => this.setState({ stage: s.stage === g ? null : g }) })),
+      apps: apps.map((a) => ({ co: a[0], role: a[1], stage: '[' + a[2] + ']', due: a[3], ref: a[4], dcls: a[5] ? 'v' : 'k', scls: 'opt' + (a[5] ? ' on' : ''),
+        cycle: () => { const nx = STAGES[(STAGES.indexOf(a[2]) + 1) % STAGES.length]; this.act('STAGE', a[0].toUpperCase() + ' → ' + nx, { apps: s.apps.map((y) => (y === a ? [y[0], y[1], nx].concat(y.slice(3)) : y)) }); } })),
+      ixTodo: ix(0), ixWin: ix(1), ixMem: ix(2), ixGroups: ix(3), ixLog: ix(4),
+      todoMeta: todos.filter((i) => !s.done[i[0]]).length + ' open', tdText: s.tdText, onTd: (e) => this.setState({ tdText: e.target.value }),
+      onTdKey: (e) => { if (e.key === 'Enter' && s.tdText.trim()) { e.preventDefault(); const it = ['n' + Date.now(), 'task', s.tdText.trim(), 'NEW', true, false]; const gs = w.groups.map((g) => g.slice()); const gi = gs.findIndex((g) => g[0] === 'Added'); if (gi >= 0) gs[gi] = ['Added', gs[gi][1].concat([it])]; else gs.push(['Added', [it]]);
+        this.act('ADD', s.tdText.trim().toUpperCase() + ' → ' + w.name.toUpperCase(), { ws: Object.assign({}, s.ws, { [id]: Object.assign({}, w, { groups: gs }) }), tdText: '' }); } },
+      todos: todos.map((i) => ({ label: i[2], meta: i[3], box: s.done[i[0]] ? '[X]' : '[ ]', aria: 'Toggle ' + i[2], cls: s.done[i[0]] ? 'k' : i[5] ? 'v' : '',
+        toggle: () => this.act(s.done[i[0]] ? 'UNDO' : 'DONE', i[2].toUpperCase(), { done: Object.assign({}, s.done, { [i[0]]: !s.done[i[0]] }) }) })),
+      winMeta: wins.length + ' windows', noWins: wins.length === 0,
+      wins: wins.map((x) => { const m = this.modeOf(x); return { app: x.app.toUpperCase(), title: x.title, mb: fmtM(this.mbOf(x)), mode: m.toUpperCase(), cls: 'mode ' + m, aria: 'Change mode for ' + x.title + ', now ' + m,
+        pick: () => { const nx = MODES[(MODES.indexOf(m) + 1) % 3]; this.act(nx.toUpperCase(), x.title.toUpperCase(), { mem: Object.assign({}, s.mem, { [x.id]: nx }) }); } }; }),
+      memText: fmtM(used), memSub: 'of ' + fmtM(full) + ' · ' + (used / 16384 * 100).toFixed(1) + '% RAM', memBar: bar(full ? used / full : 0, 30),
+      groupN: pad(w.groups.length), groups: w.groups.map((g) => ({ name: g[0], n: pad(g[1].length) }))
+    };
+  }
+
+}
+</script>
+</body>
+</html>
