@@ -282,7 +282,7 @@ export default function Workspaces({ active, shown }: Props) {
         {VRULE}
         <span className="end">╩</span>
       </div>
-      <div className="pane" style={{ flex: 1 }}>
+      <div className="pane ws-mid" style={{ flex: 1 }}>
         <SectionHead ix="02" title={cur?.name ?? 'No workspace'} meta={cur?.state} />
         {cur ? (
           <div className="sb">
