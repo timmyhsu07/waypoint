@@ -33,7 +33,9 @@ JOBS: dict[str, Job] = {
         Job("shutdown", "A2", HAIKU_FIRST, 400),
         Job("draft_reply", "C2", (*SONNET_FIRST, "claude:haiku"), 600),
         Job("chat", "J1", SONNET_FIRST, 1500),
-        Job("test", "K8", HAIKU_FIRST, 50),
+        # G7: reading zero2sudo's story frames needs a model that reads images.
+        Job("story_internships", "G7", ("chatgpt:default",), 1500),
+        Job("test", "K8", (*HAIKU_FIRST, "chatgpt:default"), 50),
     )
 }
 

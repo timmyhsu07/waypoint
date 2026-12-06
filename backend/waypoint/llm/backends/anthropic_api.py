@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from pathlib import Path
 from time import monotonic
 from typing import Any
 
 import anthropic
 
-from waypoint.llm.backends.base import BackendError, Raw
+from waypoint.llm.backends.base import BackendError, Raw, no_images
 from waypoint.llm.models import Model, estimate_cost
 
 BASE_URL = "https://api.anthropic.com"
@@ -36,7 +37,16 @@ class AnthropicApi:
     def connected(self) -> bool:
         return self.key() is not None
 
-    def run(self, model: Model, system: str, prompt: str, schema: dict | None, max_output_tokens: int) -> Raw:
+    def run(
+        self,
+        model: Model,
+        system: str,
+        prompt: str,
+        schema: dict | None,
+        max_output_tokens: int,
+        images: tuple[Path, ...] = (),
+    ) -> Raw:
+        no_images(images)
         key = self.key()
         if key is None:
             raise BackendError("Anthropic API: no key", status=401)

@@ -49,7 +49,7 @@ def app_client(settings, tmp_path, kc, pro):
 def test_status_lists_the_accounts(app_client):
     s = app_client.get("/api/models").json()
     p = {x["id"]: x for x in s["providers"]}
-    assert [p[k]["name"] for k in p] == ["Claude Pro", "Anthropic API", "Ollama"]
+    assert [p[k]["name"] for k in p] == ["Claude Pro", "Anthropic API", "Ollama", "ChatGPT"]
     assert (p["claude"]["connected"], p["anthropic"]["connected"], p["ollama"]["connected"]) == (
         True,
         False,
@@ -60,6 +60,7 @@ def test_status_lists_the_accounts(app_client):
         "claude:sonnet",
         "anthropic:claude-haiku-5-5",
         "anthropic:claude-sonnet-5-5",
+        "chatgpt:default",
     ]
 
 

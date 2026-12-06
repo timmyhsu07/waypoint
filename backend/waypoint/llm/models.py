@@ -1,7 +1,8 @@
 """K6 model registry: the models a job may name, their prices, and schema trimming.
 
 A spec is `provider:id`: `claude:haiku` runs on Claude Pro through `claude -p`, `anthropic:claude-haiku-5-5`
-on the Anthropic API, `ollama:<name>` on a local Ollama. Nothing else, and no Opus.
+on the Anthropic API, `ollama:<name>` on a local Ollama, `chatgpt:default` on ChatGPT through the Codex CLI
+(K11). Nothing else, and no Opus.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-PROVIDERS = {"claude": "Claude Pro", "anthropic": "Anthropic API", "ollama": "Ollama"}
+PROVIDERS = {"claude": "Claude Pro", "anthropic": "Anthropic API", "ollama": "Ollama", "chatgpt": "ChatGPT"}
 
 # USD per million tokens: in, out, cache read, cache write (docs/token-budget.md).
 HAIKU_PRICES = (0.10, 0.50, 0.01, 0.125)
@@ -27,7 +28,7 @@ class Model:
     spec: str
     provider: str
     id: str
-    family: Literal["haiku", "sonnet", "local"]
+    family: Literal["haiku", "sonnet", "local", "chatgpt"]
     price_in: float
     price_out: float
     price_cache_read: float
@@ -46,6 +47,8 @@ MODELS: dict[str, Model] = {
         _model("claude:sonnet", "sonnet", SONNET_PRICES),
         _model("anthropic:claude-haiku-5-5", "haiku", HAIKU_PRICES),
         _model("anthropic:claude-sonnet-5-5", "sonnet", SONNET_PRICES),
+        # K11: ChatGPT through the Codex CLI on my ChatGPT plan; `default` is the CLI's own model choice.
+        Model("chatgpt:default", "chatgpt", "default", "chatgpt", 0.0, 0.0, 0.0, 0.0),
     )
 }
 

@@ -56,10 +56,10 @@ function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-/** Money only for the API key: Claude Pro calls are part of the plan, local ones free. */
+/** Money only for the API key: Claude Pro and ChatGPT calls are part of their plans, local ones free. */
 function spend(p: ProviderStatus): string {
   if (p.id === 'anthropic') return dollars(p.today.est_cost_usd)
-  return p.id === 'claude' ? 'in plan' : 'free'
+  return p.id === 'claude' || p.id === 'chatgpt' ? 'in plan' : 'free'
 }
 
 function testLine(r: TestResult): string {
@@ -201,6 +201,9 @@ export default function Models({ active, shown }: Props) {
       {p.id === 'anthropic' && keyError ? <div className="note models-result">{keyError}</div> : null}
       {p.id === 'ollama' && !p.connected ? (
         <div className="note models-result">Install Ollama and run ollama serve; its models then show in the job list.</div>
+      ) : null}
+      {p.id === 'chatgpt' && !p.connected ? (
+        <div className="note models-result">Install the Codex CLI and run codex login with your ChatGPT account.</div>
       ) : null}
     </div>
   )
