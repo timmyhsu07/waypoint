@@ -39,3 +39,5 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-06 | One show of 20 took 137 ms from hotkey to painted (median 55 ms), over the 100 ms budget | O9 |
 | 2026-12-06 | Ice's route color is near white, so box names on route headers vanished until the headers used dark text | N1 |
 | 2026-12-06 | A backend change now needs `make restart-agent`; `make run` and `make dev` need the agent stopped first | Z10 |
+| 2026-12-06 | The repo has no formatter config, so `npx prettier --write` used its defaults and rewrote api.ts and shell.ts with double quotes and semicolons; the house style (single quotes, no semicolons, 120 columns) is kept by hand | H1 |
+| 2026-12-06 | The demo put today's practice attempts at 08:00 and 09:00, so before 9 a.m. they sorted above one logged a moment ago | H1 |

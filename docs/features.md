@@ -57,13 +57,13 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, 
 - [ ] G6 Paste a job posting, extract role, deadline and requirements · Haiku
 
 ## H. Prep
-- [ ] H1 LeetCode log with pattern tags and spaced-repetition review dates · **v1**. Plan: docs/plan-prep.md:
+- [x] H1 LeetCode log with pattern tags and spaced-repetition review dates · **v1**. Plan: docs/plan-prep.md. Built in M9 with manual add and the public details lookup; the extension watcher and the daily sync are left for later (no LeetCode account):
   - attempts come from an extension watcher on leetcode.com/problems, a daily public GraphQL sync and manual add;
   - review steps at 1, 3, 7, 14 and 30 days;
   - read-only, and the LeetCode session cookie is never stored.
-- [ ] H2 Pattern coverage view showing weak patterns
+- [x] H2 Pattern coverage view showing weak patterns (M9)
 - [ ] H3 Quant prep track: probability, brainteasers, mental math
-- [ ] H4 Weekly prep hours against the 12-15 hour target
+- [x] H4 Weekly prep hours against the 12-15 hour target (M9)
 
 ## I. Notes
 - [ ] I1 Markdown pages with a plain editor and preview

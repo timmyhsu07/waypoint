@@ -186,6 +186,17 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Hotkey to visible, 20 shows: `shell.show()` median 4.6 ms, max 8.7 ms; the page's paint median 50.5 ms, max 130 ms; show to painted median 55 ms, max 137 ms. Budget 100 ms: the median holds, the slowest show doesn't (left for MF or a follow-up: find which show it is).
   - Switch, TextEdit test windows: same Space median 20.3 ms, max 22.2 ms (10 jumps); another Space 19.7 ms until the window is frontmost (2 jumps; the Space animation runs after). Budget 300 ms. No jump missed.
 - Recovery (2026-12-06): `kill -9` of the agent's backend: `/health` answered again after 8.5 s with a new pid. `make restart-agent`: one failed watchdog check, then fine, no notification. `launchctl bootout`: two failed checks, then down, one notification and the fallback page; after `make install-agent` the next check reloaded the UI. Under launchd the Claude Pro Test passed (54 tokens, 2.4 s), Google stayed connected and a sync succeeded.
+- M9 changes from the spec (plan: docs/superpowers/plans/2026-12-06-m9-prep.md; H1, H2, H4):
+  - No LeetCode sync for now: I have no LeetCode account. The submissions sync, its loop, the username setting and Sync now are left for later. A problem added by hand gets its title, difficulty and tags once from LeetCode's public `question(titleSlug)` query, signed out and with no cookie; a failed lookup keeps the problem as typed. The lookup runs after the attempt is saved, and only when the sync setting is on (off in tests and the demo).
+  - The extension watcher (source 1) is left for later; its selector has to be checked against a live result page.
+  - With no sync, dedup only stops a double submit: the same problem and verdict logged by hand within 60 s gets "Already logged".
+  - A due problem solved with no confidence moves to the next step, like confidence 3. On the page, a review's Save needs a confidence; Not accepted logs Wrong Answer and Hint logs Accepted with a hint (both start the steps over).
+  - `dynamic-programming` maps to DP 1D. A problem's patterns can be changed on the page as a comma list; a blank list goes back to the ones from its tags.
+  - Weak pattern: fewer than 3 solved, an average confidence under 2.5 (every attempt with a confidence counts), or no practice in 21 days. A Wrong Answer counts as practice but not as solved.
+  - No quant track (H3) on the page, since it isn't built.
+  - `lc <slug or URL>` in the switcher opens Prep with the add field filled instead of logging from the switcher, so the verdict and confidence are still asked. A provider that answers a typed prefix (`lc`) now puts its group first; any other query keeps the usual order.
+  - Today shows an "LC Review" section (the count, the oldest due problem, Prep ›) only when something is due. It uses the Prep block code LC instead of a number, so Today's numbered sections keep their numbers.
+- M9 live check (2026-12-06): backup `waypoint.pre-m9.db`, then `make restart-agent`. Migration 7 ran (user_version 7). Prep: 0 problems, 0 attempts, 0 due, 16 patterns. To dos, mail, events, boxes and windows counted the same before and after.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
