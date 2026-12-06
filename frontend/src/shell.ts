@@ -21,6 +21,10 @@ declare global {
     webkit?: { messageHandlers?: { waypoint?: { postMessage(msg: unknown): void } } }
     /** Called by the shell after each show. */
     waypointShown?: () => void
+    /** O9: ms from the last waypointShown call to the second animation frame after it (painted). */
+    waypointPaintMs?: number
+    /** O9: the wall clock (ms) at that frame, so a timing script can measure from its own show(). */
+    waypointPaintedAt?: number
     /** Called by the shell when the window list changed while the HUD is up. */
     waypointChanged?: () => void
   }
