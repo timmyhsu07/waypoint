@@ -20,6 +20,7 @@ ui-dev:  ## Vite dev server on http://localhost:5173 (proxies /api and /health t
 
 lint:
 	cd backend && uv run ruff check .
+	cd backend && uv run ruff format --check .
 	cd frontend && npm run lint
 
 install-agent:  ## run the backend at login as a LaunchAgent (com.timhsu.waypoint), restarted after a crash
