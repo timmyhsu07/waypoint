@@ -10,7 +10,7 @@ import time
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from waypoint import windows
 from waypoint.deps import Conn
@@ -23,6 +23,7 @@ WAYPOINT_BUNDLES = ("org.hammerspoon.Hammerspoon",)
 WEB = ("http://", "https://")
 NO_WINDOW = "No Chrome window"
 OPEN_TIMEOUT_S = 10.0
+MAX_NOTE = 200
 
 
 def is_web(url: str) -> bool:
@@ -226,6 +227,56 @@ async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) ->
     }
 
 
+def to_close(conn: sqlite3.Connection, node_id: int) -> list[int]:
+    """The box's open windows a close may shut: not locked, and not Chrome (its tabs go through the
+    extension)."""
+    rows = conn.execute(
+        "SELECT wid FROM windows WHERE node_id = ? AND wid IS NOT NULL AND locked = 0"
+        " AND COALESCE(bundle_id, '') NOT LIKE 'com.google.Chrome%' AND app NOT LIKE 'Google Chrome%'"
+        " ORDER BY focused_ms IS NULL, focused_ms DESC, id",
+        (node_id,),
+    )
+    return [r["wid"] for r in rows]
+
+
+async def close_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int, note: str) -> dict:
+    """L4, L10: saves the box's Chrome window (when it is open), stores the note, then parks that window's
+    tabs by their saved park modes (a tab with none closes). Returns the windows for the page to close."""
+    check_box(conn, node_id)
+    mine = _state(conn, node_id).get("chrome_window_id")
+    strip = []
+    if hub.connected and mine is not None:
+        strip = sorted((t for t in hub.tabs() if t["window_id"] == mine), key=lambda t: t["index"])
+    saved = snapshot(conn, hub, node_id, mine)["saved"] if strip else 0
+    with conn:
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, note, last_closed_ms) VALUES (?, ?, ?)"
+            " ON CONFLICT(node_id) DO UPDATE SET note = excluded.note,"
+            " last_closed_ms = excluded.last_closed_ms",
+            (node_id, note or None, _now_ms()),
+        )
+    counts = {"closed": 0, "slept": 0, "live": 0}
+    if strip:
+        modes = {i["url"]: i["park_mode"] for i in items(conn, node_id)}
+        park = [{"tab_id": t["id"], "mode": modes.get(t["url"], "close")} for t in strip]
+        label = conn.execute("SELECT name FROM nodes WHERE id = ?", (node_id,)).fetchone()["name"]
+        answer = await hub.request("park", timeout_s=OPEN_TIMEOUT_S, label=label, window_id=mine, tabs=park)
+        counts = {k: int(answer.get(k) or 0) for k in counts}
+    return {"saved": saved, **counts, "close_wids": to_close(conn, node_id)}
+
+
+class CloseIn(BaseModel):
+    note: str = ""
+
+    @field_validator("note")
+    @classmethod
+    def _one_line(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) > MAX_NOTE:
+            raise ValueError(f"Keep the note under {MAX_NOTE + 1} characters")
+        return v
+
+
 class SnapshotIn(BaseModel):
     window_id: int | None = None
 
@@ -281,3 +332,8 @@ def post_snapshot(node_id: int, body: SnapshotIn, conn: Conn, request: Request) 
 @router.post("/{node_id}/open")
 async def post_open(node_id: int, conn: Conn, request: Request) -> dict:
     return await open_workspace(conn, _hub(request), node_id)
+
+
+@router.post("/{node_id}/close")
+async def post_close(node_id: int, body: CloseIn, conn: Conn, request: Request) -> dict:
+    return await close_workspace(conn, _hub(request), node_id, body.note)

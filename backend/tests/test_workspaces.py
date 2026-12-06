@@ -263,9 +263,9 @@ def state(conn, node_id: int) -> dict:
     return dict(row) if row else {}
 
 
-def opened(client, ws, path: str, answer: dict) -> tuple[dict, dict]:
+def opened(client, ws, path: str, answer: dict, body: dict | None = None) -> tuple[dict, dict]:
     """POSTs path, takes the command it sends the extension, answers it; returns (command, response)."""
-    t, out = post_in_thread(client, path)
+    t, out = post_in_thread(client, path, body)
     msg = ws.receive_json()
     ws.send_json({"type": "result", "id": msg["id"], "ok": True, **answer})
     t.join(2)
@@ -354,3 +354,93 @@ def test_open_with_tabs_and_no_extension_changes_nothing(client, conn):
     r = client.post(f"/api/workspaces/{b}/open")
     assert (r.status_code, r.json()["detail"]) == (503, "Chrome extension not connected")
     assert dump(conn) == before
+
+
+def test_close_saves_first_then_parks_by_mode(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1", mode="sleep")
+    add_items(conn, b, "https://a.example/4", mode="live")
+    with conn:
+        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 2)", (b,))
+    with sock(client, settings) as ws:
+        send_tabs(
+            ws,
+            [
+                tab(1, window_id=2),
+                tab(2, window_id=2),  # not saved before: saved now, and closes
+                tab(3, window_id=2, url="chrome://settings"),  # never saved: closes
+                tab(4, window_id=2),
+                tab(9, window_id=7),  # another window: untouched
+            ],
+        )
+        msg, body = opened(
+            client,
+            ws,
+            f"/api/workspaces/{b}/close",
+            {"closed": 2, "slept": 1, "live": 1},
+            {"note": "Stopped at section 3"},
+        )
+    assert (msg["type"], msg["label"], msg["window_id"]) == ("park", "Research", 2)
+    assert msg["tabs"] == [
+        {"tab_id": 1, "mode": "sleep"},
+        {"tab_id": 2, "mode": "close"},
+        {"tab_id": 3, "mode": "close"},
+        {"tab_id": 4, "mode": "live"},
+    ]
+    assert body == {"saved": 3, "closed": 2, "slept": 1, "live": 1, "close_wids": []}
+    assert [(i[0], i[4]) for i in saved(client, b)] == [
+        ("https://a.example/1", "sleep"),
+        ("https://a.example/2", "close"),
+        ("https://a.example/4", "live"),
+    ]
+    st = state(conn, b)
+    assert st["note"] == "Stopped at section 3" and st["last_closed_ms"] > 0
+
+
+def test_close_spares_locked_windows_and_chrome(client, conn):
+    b = box(client, "Research")
+    rows = push(
+        client,
+        {"wid": 1, "app": "TextEdit", "bundle_id": "com.apple.TextEdit"},
+        {"wid": 2, "app": "Preview", "bundle_id": "com.apple.Preview"},
+        {"wid": 3, "app": "Google Chrome", "bundle_id": "com.google.Chrome"},
+        {"wid": 4, "app": "TextEdit", "bundle_id": "com.apple.TextEdit"},
+    )
+    for wid in (1, 2, 3):
+        file(client, rows[wid], b)
+    client.patch(f"/api/windows/{rows[2]}", json={"locked": True})
+    closed_window(conn, b, "file:///Users/me/notes.txt")
+    r = client.post(f"/api/workspaces/{b}/close", json={"note": ""})
+    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "close_wids": [1]}
+    assert state(conn, b)["note"] is None
+
+
+def test_close_with_its_window_gone_only_saves_the_note(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1", mode="sleep")
+    with conn:
+        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 2)", (b,))
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(9, window_id=7)])
+        r = client.post(f"/api/workspaces/{b}/close", json={"note": "Halfway"})
+    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "close_wids": []}
+    assert state(conn, b)["note"] == "Halfway"
+    assert [(i[0], i[4]) for i in saved(client, b)] == [("https://a.example/1", "sleep")]
+    r = client.post(f"/api/workspaces/{b}/close", json={"note": "Again"})  # no extension at all
+    assert r.status_code == 200 and state(conn, b)["note"] == "Again"
+    assert client.post("/api/workspaces/999/close", json={"note": ""}).status_code == 404
+
+
+def test_the_note_is_one_line(client, conn):
+    b = box(client, "Research")
+    client.post(f"/api/workspaces/{b}/close", json={"note": "  line one\nline two\r\n "})
+    assert state(conn, b)["note"] == "line one line two"
+    assert client.post(f"/api/workspaces/{b}/close", json={"note": "x" * 201}).status_code == 422
+    assert client.post(f"/api/workspaces/{b}/close", json={"note": "x" * 200}).status_code == 200
+
+
+def test_open_returns_the_note(client):
+    b = box(client, "Research")
+    client.post(f"/api/workspaces/{b}/close", json={"note": "Left off at the proof"})
+    assert client.post(f"/api/workspaces/{b}/open").json()["note"] == "Left off at the proof"
+    assert client.get("/api/workspaces").json()[0]["note"] == "Left off at the proof"

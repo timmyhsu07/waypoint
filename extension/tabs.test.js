@@ -293,3 +293,92 @@ test('open_tabs refuses anything but http and https', async () => {
   const { api } = openApi()
   expect(await runCommand({ type: 'open_tabs', id: 7, tabs: [] }, api)).toMatchObject({ ok: false })
 })
+
+/** A stand-in for what park uses; tabs lists the open tabs Chrome would report. */
+function parkApi(tabs) {
+  const calls = []
+  const api = {
+    tabs: {
+      query: async (q) => {
+        calls.push(['tabs.query', q])
+        return tabs
+      },
+      move: async (ids, props) => void calls.push(['tabs.move', ids, props]),
+      group: async (opts) => {
+        calls.push(['tabs.group', opts])
+        return 60
+      },
+      discard: async (id) => void calls.push(['tabs.discard', id]),
+      remove: async (id) => void calls.push(['tabs.remove', id]),
+    },
+    tabGroups: {
+      query: async (q) => {
+        calls.push(['tabGroups.query', q])
+        return []
+      },
+      update: async (id, props) => void calls.push(['tabGroups.update', id, props]),
+    },
+    windows: {
+      create: async (props) => {
+        calls.push(['windows.create', props])
+        return { id: 77 }
+      },
+      update: async (id, props) => void calls.push(['windows.update', id, props]),
+    },
+  }
+  return { api, calls }
+}
+
+test('park closes, sleeps in a collapsed group and keeps live in a minimized window', async () => {
+  const open = [
+    { id: 1, windowId: 2, lastAccessed: 900 },
+    { id: 20, windowId: 5, lastAccessed: 100 },
+    { id: 30, windowId: 6, lastAccessed: 500 },
+    { id: 40, windowId: 8, lastAccessed: 950, incognito: true },
+  ]
+  const { api, calls } = parkApi(open)
+  const msg = {
+    type: 'park',
+    id: 8,
+    label: 'Research',
+    window_id: 2,
+    tabs: [
+      { tab_id: 1, mode: 'sleep' },
+      { tab_id: 2, mode: 'close' },
+      { tab_id: 3, mode: 'live' },
+      { tab_id: 4, mode: 'sleep' },
+      { tab_id: 5, mode: 'live' },
+    ],
+  }
+  expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 8, ok: true, closed: 1, slept: 2, live: 2 })
+  expect(calls).toEqual([
+    ['tabs.query', {}],
+    ['tabs.move', [1, 4], { windowId: 6, index: -1 }],
+    ['tabGroups.query', { windowId: 6, title: 'Asleep · Research' }],
+    ['tabs.group', { tabIds: [1, 4], createProperties: { windowId: 6 } }],
+    ['tabGroups.update', 60, { title: 'Asleep · Research', collapsed: true }],
+    ['tabs.discard', 1],
+    ['tabs.discard', 4],
+    ['windows.create', { tabId: 3, focused: false }],
+    ['tabs.move', [5], { windowId: 77, index: -1 }],
+    ['windows.update', 77, { state: 'minimized' }],
+    ['tabs.remove', 2],
+  ])
+})
+
+test('park sleeps into a new window when there is no other', async () => {
+  const { api, calls } = parkApi([{ id: 1, windowId: 2, lastAccessed: 900 }])
+  const msg = { type: 'park', id: 9, label: 'Research', window_id: 2, tabs: [{ tab_id: 1, mode: 'sleep' }] }
+  expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 9, ok: true, closed: 0, slept: 1, live: 0 })
+  expect(calls.slice(1, 3)).toEqual([
+    ['windows.create', { url: 'about:blank', focused: false, state: 'minimized' }],
+    ['tabs.move', [1], { windowId: 77, index: -1 }],
+  ])
+})
+
+test('park refuses a mode it does not know', async () => {
+  const { api, calls } = parkApi([])
+  const msg = { type: 'park', id: 10, label: 'R', window_id: 2, tabs: [{ tab_id: 1, mode: 'nap' }] }
+  expect(await runCommand(msg, api)).toMatchObject({ ok: false })
+  expect(calls).toEqual([])
+})
