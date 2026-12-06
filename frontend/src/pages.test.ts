@@ -1,5 +1,16 @@
 import { expect, test } from 'vitest'
-import { cmdK, DEFAULT_PAGE, isPageId, onShow, PAGES, pageEsc, syncLine } from './pages'
+import {
+  appTarget,
+  cmdK,
+  DEFAULT_PAGE,
+  isPageId,
+  onAppShow,
+  onShow,
+  PAGES,
+  pageEsc,
+  syncLine,
+  targetEvent,
+} from './pages'
 import { clock, footerDate, mailTime } from './time'
 
 test('the nav lists the built pages, Map first; Today stays the default', () => {
@@ -108,4 +119,34 @@ test('mail times: HH:MM today, the weekday this week, then the date', () => {
   expect(mailTime(new Date(2026, 10, 29, 0, 0).getTime(), now)).toBe('SUN')
   expect(mailTime(new Date(2026, 10, 28, 23, 59).getTime(), now)).toBe('11.28')
   expect(mailTime(new Date(2025, 11, 31, 9, 0).getTime(), now)).toBe('2025.12.31')
+})
+
+test('appTarget: a page event as the deep link fields Waypoint.app opens on', () => {
+  expect(appTarget({ type: 'page', page: 'inbox', thread: 't1' })).toEqual({ page: 'inbox', id: 't1' })
+  expect(appTarget({ type: 'page', page: 'prep', prefill: 'two-sum' })).toEqual({ page: 'prep', id: 'two-sum' })
+  expect(appTarget({ type: 'page', page: 'workspaces', box: 4 })).toEqual({ page: 'workspaces', id: '4' })
+  expect(appTarget({ type: 'page', page: 'today' })).toEqual({ page: 'today' })
+})
+
+test('targetEvent: a deep link opens only known pages, each id checked for its page', () => {
+  expect(targetEvent(null)).toBeNull()
+  expect(targetEvent(undefined)).toBeNull()
+  expect(targetEvent({})).toBeNull()
+  expect(targetEvent({ page: 'inbox', id: '18c2f' })).toEqual({ type: 'page', page: 'inbox', thread: '18c2f' })
+  expect(targetEvent({ page: 'prep', id: 'two-sum' })).toEqual({ type: 'page', page: 'prep', prefill: 'two-sum' })
+  expect(targetEvent({ page: 'workspaces', id: '4' })).toEqual({ type: 'page', page: 'workspaces', box: 4 })
+  expect(targetEvent({ page: 'workspaces', id: 'x' })).toEqual({ type: 'page', page: 'workspaces' })
+  expect(targetEvent({ page: 'inbox', id: 'a"b' })).toEqual({ type: 'page', page: 'inbox' })
+  expect(targetEvent({ page: 'prep', id: 'Two Sum' })).toEqual({ type: 'page', page: 'prep' })
+  expect(targetEvent({ page: 'calendar', id: '9' })).toEqual({ type: 'page', page: 'calendar' })
+  expect(targetEvent({ page: 'nope' })).toEqual({ type: 'page', page: 'map' })
+  expect(targetEvent({ page: 3 })).toEqual({ type: 'page', page: 'map' })
+})
+
+test('onAppShow: a deep link wins, then the first show of a day lands on Today', () => {
+  const link = { type: 'page', page: 'inbox' } as const
+  expect(onAppShow({ page: 'prep', lastDay: '2026-12-05', today: '2026-12-06', target: link })).toBe('inbox')
+  expect(onAppShow({ page: 'prep', lastDay: '2026-12-05', today: '2026-12-06', target: null })).toBe('today')
+  expect(onAppShow({ page: 'prep', lastDay: null, today: '2026-12-06', target: null })).toBe('today')
+  expect(onAppShow({ page: 'prep', lastDay: '2026-12-06', today: '2026-12-06', target: null })).toBe('prep')
 })

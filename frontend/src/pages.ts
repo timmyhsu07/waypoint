@@ -3,6 +3,7 @@
 
 import type { GoogleStatus } from './api'
 import { clock } from './time'
+import type { UiEvent } from './ui'
 
 export type PageId = 'map' | 'today' | 'workspaces' | 'inbox' | 'calendar' | 'prep' | 'models'
 
@@ -33,6 +34,44 @@ export function onShow(state: { page: PageId; handoff: boolean; lastDay: string 
   if (state.handoff) return { page: state.page, palette: false }
   if (state.lastDay !== state.today) return { page: 'today', palette: false }
   return { page: state.page, palette: true }
+}
+
+/** A request to show a page, with what it should open there (a mail thread, a Prep slug, a box). */
+export type PageEvent = Extract<UiEvent, { type: 'page' }>
+
+/** M11, the popup: the page a palette action asked for, as the fields of Waypoint.app's deep link. */
+export function appTarget(ev: PageEvent): { page: PageId; id?: string } {
+  const id = ev.thread ?? ev.prefill ?? (ev.box !== undefined ? String(ev.box) : undefined)
+  return id === undefined ? { page: ev.page } : { page: ev.page, id }
+}
+
+const THREAD_ID = /^[A-Za-z0-9_-]{1,64}$/
+const SLUG = /^[a-z0-9-]{1,100}$/
+const BOX_ID = /^\d{1,9}$/
+
+/** M11, Waypoint.app: a deep link's fields as the page event to run, or null (just show the app). An unknown
+ * page opens the Map; an id that isn't right for its page is dropped. */
+export function targetEvent(t: { page?: unknown; id?: unknown } | null | undefined): PageEvent | null {
+  if (!t || t.page === undefined || t.page === null) return null
+  if (!isPageId(t.page)) return { type: 'page', page: 'map' }
+  const id = typeof t.id === 'string' ? t.id : ''
+  if (t.page === 'inbox' && THREAD_ID.test(id)) return { type: 'page', page: 'inbox', thread: id }
+  if (t.page === 'prep' && SLUG.test(id)) return { type: 'page', page: 'prep', prefill: id }
+  if (t.page === 'workspaces' && BOX_ID.test(id)) return { type: 'page', page: 'workspaces', box: Number(id) }
+  return { type: 'page', page: t.page }
+}
+
+/** M11, Waypoint.app: where a show lands. A deep link wins; else the first show of a day (or after a load) is
+ * the morning digest on Today (A1); else the page stays. The app never opens the palette by itself. */
+export function onAppShow(state: {
+  page: PageId
+  lastDay: string | null
+  today: string
+  target: PageEvent | null
+}): PageId {
+  if (state.target) return state.target.page
+  if (state.lastDay !== state.today) return 'today'
+  return state.page
 }
 
 /** Esc with the palette open belongs to the palette (close actions, back, clear) until its empty root,
