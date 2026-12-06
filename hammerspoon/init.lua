@@ -9,6 +9,7 @@ waypoint = waypoint or {}
 waypoint.backend = require("waypoint.backend")
 waypoint.windows = require("waypoint.windows")
 waypoint.shell = require("waypoint.shell")
+waypoint.app = require("waypoint.app") -- M11: opens Waypoint.app; runs its window actions
 
 waypoint.watchdog = require("waypoint.watchdog")
 waypoint.perf = require("waypoint.perf") -- O9 timings, run by hand in a hands-off window
@@ -17,8 +18,10 @@ waypoint.perf = require("waypoint.perf") -- O9 timings, run by hand in a hands-o
 waypoint.shell.start()
 -- Z10: checks /health every minute and says so when the backend is gone (it never restarts it).
 waypoint.watchdog.start()
+-- M11: window actions from Waypoint.app's page, checked against the backend's rows.
+waypoint.app.start()
 
--- K7: Ctrl-Option-Space shows or hides Waypoint on whatever Space I'm on, full-screen apps included.
+-- K7: Ctrl-Option-Space shows or hides the switcher on whatever Space I'm on, full-screen apps included.
 -- It replaces macOS's "Select next source in Input menu" while Hammerspoon runs; Ctrl-Space and the
 -- Globe key still switch input sources.
 waypoint.hotkey = hs.hotkey.bind({ "ctrl", "alt" }, "space", function()

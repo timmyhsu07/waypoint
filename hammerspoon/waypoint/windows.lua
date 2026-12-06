@@ -8,6 +8,8 @@
 local M = {}
 
 local HS_BUNDLE = "org.hammerspoon.Hammerspoon"
+-- M11: Waypoint.app's own window stays out of the list; the switcher's Open Waypoint row stands for it.
+local APP_BUNDLE, APP_NAME = "com.timhsu.waypoint.app", "Waypoint"
 local MAX_TITLE = 300
 local MAX_DOCUMENT = 2000
 local EVENT_DELAY, SPACE_DELAY, MAX_WAIT = 0.15, 0.3, 1.0
@@ -184,7 +186,8 @@ function M.scan()
   local ctx = spaceContext()
   local list, seen, slow = {}, {}, {}
   for _, app in ipairs(hs.application.runningApplications()) do
-    if app:kind() == 1 and app:bundleID() ~= HS_BUNDLE then
+    local bundle = app:bundleID()
+    if app:kind() == 1 and bundle ~= HS_BUNDLE and bundle ~= APP_BUNDLE then
       local t0 = hs.timer.absoluteTime()
       local ok, wins = pcall(app.allWindows, app)
       slow[app:pid()] = hs.timer.absoluteTime() - t0 > SLOW_LIST_NS or nil
@@ -277,7 +280,7 @@ local function schedule(delay)
 end
 
 local function onWindowEvent(win, appName, event)
-  if M.sweeping or appName == "Hammerspoon" then
+  if M.sweeping or appName == "Hammerspoon" or appName == APP_NAME then
     return
   end
   if event == "windowFocused" and win then

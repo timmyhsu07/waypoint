@@ -134,6 +134,18 @@ def test_file_front_files_the_last_focused_window(client):
     assert client.post(f"/api/workspaces/{b}/file-front").json()["wid"] == 2  # again: no change
 
 
+def test_file_front_skips_waypoint_app(client):
+    # M11: Waypoint.app's own window is never the window "used before Waypoint".
+    b = box(client, "Research")
+    push(
+        client,
+        {"wid": 1, "app": "Preview", "focused_ms": 100},
+        {"wid": 2, "app": "TextEdit", "focused_ms": 200},
+        {"wid": 4, "app": "Waypoint", "bundle_id": "com.timhsu.waypoint.app", "focused_ms": 400},
+    )
+    assert client.post(f"/api/workspaces/{b}/file-front").json()["wid"] == 2
+
+
 def test_file_front_with_only_waypoint_open_says_so(client):
     b = box(client, "Research")
     hs = {"wid": 3, "app": "Hammerspoon", "bundle_id": "org.hammerspoon.Hammerspoon", "focused_ms": 300}
