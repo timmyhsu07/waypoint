@@ -34,6 +34,7 @@ class TabIn(BaseModel):
     pinned: bool = False
     audible: bool = False
     last_accessed: float | None = None  # ms since the epoch (Chrome's tab.lastAccessed)
+    group_id: int = -1  # Chrome's tab group, -1 for none (an extension from before groups sends none)
 
     @field_validator("title", mode="before")
     @classmethod
@@ -46,9 +47,22 @@ class TabIn(BaseModel):
         return v[:MAX_URL] if isinstance(v, str) else v
 
 
+class GroupIn(BaseModel):
+    id: int
+    title: str = ""
+    color: str = ""
+    collapsed: bool = False
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def _clip_title(cls, v: Any) -> Any:
+        return v[:MAX_TITLE] if isinstance(v, str) else v
+
+
 class TabList(BaseModel):
     type: Literal["tabs"]
     tabs: list[TabIn] = Field(max_length=MAX_TABS)
+    groups: list[GroupIn] = Field(default=[], max_length=MAX_TABS)
 
 
 def _order(t: TabIn) -> tuple:
@@ -63,6 +77,7 @@ class TabHub:
         self.timeout_s = timeout_s
         self._ws: WebSocket | None = None
         self._tabs: list[TabIn] = []
+        self._groups: list[GroupIn] = []
         self._ids = itertools.count(1)
         self._waiting: dict[int, asyncio.Future] = {}
 
@@ -73,12 +88,15 @@ class TabHub:
     def tabs(self) -> list[dict]:
         return [t.model_dump() for t in sorted(self._tabs, key=_order)]
 
+    def groups(self) -> list[dict]:
+        return [g.model_dump() for g in self._groups]
+
     def window_ids(self) -> set[int]:
         """The Chrome windows that have tabs, as last reported."""
         return {t.window_id for t in self._tabs}
 
     async def attach(self, ws: WebSocket) -> None:
-        old, self._ws, self._tabs = self._ws, ws, []
+        old, self._ws, self._tabs, self._groups = self._ws, ws, [], []
         if old is not None:
             try:
                 await old.close(code=REPLACED)
@@ -87,14 +105,14 @@ class TabHub:
 
     def detach(self, ws: WebSocket) -> None:
         if self._ws is ws:
-            self._ws, self._tabs = None, []
+            self._ws, self._tabs, self._groups = None, [], []
             for fut in self._waiting.values():
                 if not fut.done():
                     fut.set_exception(HTTPException(503, NOT_CONNECTED))
             self._waiting.clear()
 
-    def store(self, tabs: list[TabIn]) -> None:
-        self._tabs = tabs
+    def store(self, tabs: list[TabIn], groups: list[GroupIn] | None = None) -> None:
+        self._tabs, self._groups = tabs, groups or []
 
     async def send(self, msg: dict) -> None:
         if self._ws is None:
@@ -180,10 +198,11 @@ async def extension_socket(ws: WebSocket) -> None:
                 continue
             if msg.get("type") == "tabs":
                 try:
-                    tabs = TabList.model_validate(msg).tabs
+                    tab_list = TabList.model_validate(msg)
                 except ValidationError:
                     continue
-                hub.store(tabs)
+                tabs = tab_list.tabs
+                hub.store(tabs, tab_list.groups)
                 await ws.send_json({"type": "ack", "tabs": len(tabs)})
             elif msg.get("type") == "result":
                 hub.answer(msg)
