@@ -28,7 +28,7 @@ import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View
 import { commandsProvider } from './providers/commands'
 import { mailProvider } from './providers/mail'
 import { nodesProvider } from './providers/nodes'
-import { refreshAll, searchAll, type Group } from './providers/registry'
+import { inGroupOrder, refreshAll, searchAll, type Group } from './providers/registry'
 import { tabsProvider } from './providers/tabs'
 import { addTaskProvider, tasksProvider } from './providers/tasks'
 import type { Action, Provider } from './providers/types'
@@ -150,8 +150,8 @@ export default function Palette({ open, onClose }: Props) {
       },
       fail,
     })
-    // Groups in this order: boxes, windows, tabs, to dos, mail, commands (with a query, best match first),
-    // then Add to do.
+    // Groups in GROUP_ORDER: boxes, tabs, windows, to dos, mail, commands (with a query, best match first,
+    // a tie to the earlier group), then Add to do.
     const commands = commandsProvider({
       post,
       open: openView,
@@ -162,7 +162,7 @@ export default function Palette({ open, onClose }: Props) {
       googleConnected: async () => (await getGoogleStatus()).connected,
       googleCalendar: () => handOff(openGoogleCalendar, 'Google Calendar is open'),
     })
-    const list: Provider[] = [nodes, windows, tabs, tasks, mail, commands, addTask]
+    const list: Provider[] = inGroupOrder([nodes, windows, tabs, tasks, mail, commands, addTask])
     return { list, views }
   }, [])
 

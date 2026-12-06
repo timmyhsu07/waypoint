@@ -4,6 +4,21 @@ import { score } from '../search/fuzzy'
 import type { Item, Provider, Scope } from './types'
 
 export type Group = { provider: Provider; items: Item[] }
+
+/**
+ * The palette's group order: on a tie, the earlier group wins. A Chrome tab comes before its Chrome window,
+ * whose title holds the active tab's title (P1 friction).
+ */
+export const GROUP_ORDER = ['nodes', 'tabs', 'windows', 'tasks', 'mail', 'commands', 'add']
+
+/** Providers in GROUP_ORDER; ids not in it go last, in their given order. */
+export function inGroupOrder(ps: Provider[]): Provider[] {
+  const rank = (p: Provider) => {
+    const i = GROUP_ORDER.indexOf(p.id)
+    return i === -1 ? GROUP_ORDER.length : i
+  }
+  return [...ps].sort((a, b) => rank(a) - rank(b))
+}
 export type RefreshStatus = 'ok' | 'error' | 'timeout'
 
 /**
