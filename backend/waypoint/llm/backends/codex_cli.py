@@ -177,11 +177,13 @@ class CodexCli:
         duration_ms = elapsed_ms()
 
         usage, error = _events(proc.stdout)
-        if proc.returncode != 0 or error is not None:
+        answered = text is not None and bool(text.strip())
+        # An error event before a finished answer is a retry notice ("Reconnecting... 1/5"): the call worked.
+        if proc.returncode != 0 or (error is not None and not answered):
             # Only error events: never stdout's messages, which may hold the reply.
             msg = error or f"codex exec exited {proc.returncode}"
             raise BackendError(msg[:MAX_ERROR], duration_ms=duration_ms)
-        if text is None or not text.strip():
+        if not answered:
             raise BackendError("codex exec returned no answer", output=True, duration_ms=duration_ms)
         data = None
         if schema is not None:
