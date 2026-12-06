@@ -524,3 +524,43 @@ export async function closeWorkspace(id: number, note: string): Promise<CloseRes
 export async function fileFrontWindow(id: number): Promise<WindowRow> {
   return (await send('POST', `/api/workspaces/${id}/file-front`)).json()
 }
+
+/** G1: one internship application (GET /api/applications). Dates are YYYY-MM-DD; stage_ms is the stale clock. */
+export type Application = {
+  id: number
+  company: string
+  role: string
+  track: 'quant' | 'swe' | 'ml' | 'other' | null
+  stage: 'open' | 'applied' | 'oa' | 'interview' | 'offer' | 'rejected' | 'withdrawn'
+  open_date: string | null
+  verified: boolean
+  source_url: string | null
+  deadline: string | null
+  referral: string | null
+  note: string | null
+  created_ms: number
+  stage_ms: number
+}
+
+export type ApplicationIn = Partial<Omit<Application, 'id' | 'created_ms' | 'stage_ms'>>
+
+export async function getApplications(): Promise<{
+  applications: Application[]
+  counts: Record<Application['stage'], number>
+}> {
+  return (await ok(await fetch('/api/applications'))).json()
+}
+
+/** Refused with "Already tracked" for the same company and role. */
+export async function addApplication(a: ApplicationIn): Promise<Application> {
+  return (await send('POST', '/api/applications', a)).json()
+}
+
+export async function updateApplication(id: number, a: ApplicationIn): Promise<Application> {
+  return (await send('PATCH', `/api/applications/${id}`, a)).json()
+}
+
+/** Moves an application to its next stage (Offer and closed stages stay). */
+export async function advanceApplication(id: number): Promise<Application> {
+  return (await send('POST', `/api/applications/${id}/advance`)).json()
+}

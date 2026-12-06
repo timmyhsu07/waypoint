@@ -27,6 +27,7 @@ import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import { afterClose, afterOpen, groups, host, nextPark, parkLabel } from '../workspaces/labels'
+import { Pipeline } from './Pipeline'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './workspaces.css'
@@ -218,6 +219,9 @@ export default function Workspaces({ active, shown }: Props) {
   }, [cur, spaces, draft, today, act])
 
   const items = detail?.items ?? []
+  // G1: the box named Internships shows the application pipeline first; the sections after it move down one.
+  const pipeline = cur !== null && cur.name.trim().toLowerCase() === 'internships'
+  const ix = (n: number) => String(n + (pipeline ? 1 : 0)).padStart(2, '0')
   const lastOpened = cur?.last_opened_ms ?? null
   const lastClosed = cur?.last_closed_ms ?? null
 
@@ -327,7 +331,8 @@ export default function Workspaces({ active, shown }: Props) {
             ) : null}
           </div>
         ) : null}
-        <SectionHead ix="03" title="Tabs" meta={cur ? `${items.length} saved` : undefined} />
+        {pipeline ? <Pipeline ix="03" shown={shown + version} /> : null}
+        <SectionHead ix={ix(3)} title="Tabs" meta={cur ? `${items.length} saved` : undefined} />
         <div className="sb ws-scroll">
           {items.map((i) => (
             <div key={i.id} className="tr ws-tab">
@@ -360,7 +365,7 @@ export default function Workspaces({ active, shown }: Props) {
             <div className="k">No tabs saved. Save tabs takes the Chrome window you used last.</div>
           ) : null}
         </div>
-        <SectionHead ix="04" title="To do" meta={detail ? `${detail.tasks.length} open` : undefined} />
+        <SectionHead ix={ix(4)} title="To do" meta={detail ? `${detail.tasks.length} open` : undefined} />
         <div className="sb">
           {(detail?.tasks ?? []).map((t) => (
             <div key={t.id} className="tr ws-todo">
@@ -394,7 +399,7 @@ export default function Workspaces({ active, shown }: Props) {
             />
           </label>
         ) : null}
-        <SectionHead ix="05" title="Windows" meta={detail ? `${detail.windows.length} filed` : undefined} />
+        <SectionHead ix={ix(5)} title="Windows" meta={detail ? `${detail.windows.length} filed` : undefined} />
         <div className="sb ws-scroll">
           {(detail?.windows ?? []).map((w) => (
             <button
@@ -422,7 +427,7 @@ export default function Workspaces({ active, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane" style={{ flex: '0 0 280px' }}>
-        <SectionHead ix="06" title="Groups" meta={String(groups(items).length)} />
+        <SectionHead ix={ix(6)} title="Groups" meta={String(groups(items).length)} />
         <div className="sb">
           {groups(items).map((g) => (
             <div key={g.name} className="tr ws-group">
@@ -431,7 +436,7 @@ export default function Workspaces({ active, shown }: Props) {
             </div>
           ))}
         </div>
-        <SectionHead ix="07" title="Last" />
+        <SectionHead ix={ix(7)} title="Last" />
         <div className="sb">
           <div className="tr ws-group">
             <span className="k">OPENED</span>
