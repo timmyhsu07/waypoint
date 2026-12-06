@@ -14,6 +14,7 @@ import html
 import json
 import re
 import sqlite3
+import time
 from email.utils import getaddresses, parseaddr
 from typing import Annotated, Literal
 
@@ -25,6 +26,7 @@ from waypoint.deps import Conn
 from waypoint.gmail_links import thread_url
 from waypoint.google_api import GoogleApi, GoogleError, get_state, set_state
 from waypoint.google_auth import ACCOUNT, api_for
+from waypoint.triage import shown
 
 INBOX_LIMIT = 100
 META_HEADERS = ["From", "To", "Subject", "Message-ID"]
@@ -64,6 +66,10 @@ def thread_row(t: dict) -> dict | None:
         "count": len(msgs),
         "message_id": _headers(last["payload"]).get("message-id"),
         "history_id": t.get("historyId"),
+        # For triage (C1, O2): every label on the thread, the newest message, and whether I sent it.
+        "labels": json.dumps(sorted(set().union(*(_labels(m) for m in msgs)))),
+        "last_id": last["id"],
+        "mine_last": int("SENT" in _labels(last)),
     }
 
 
@@ -274,6 +280,7 @@ def fetch_thread(conn: sqlite3.Connection, api: GoogleApi | None, thread_id: str
 
 router = APIRouter(prefix="/api/mail")
 LIST_COLUMNS = "thread_id, subject, from_name, from_addr, date_ms, snippet, unread, count"
+TRIAGE_COLUMNS = "last_id, triage, triage_by, triage_id"
 
 
 @router.get("")
@@ -284,9 +291,17 @@ def list_mail(
 ) -> dict:
     where = "WHERE unread = 1" if filter == "unread" else ""
     rows = conn.execute(
-        f"SELECT {LIST_COLUMNS} FROM mail_threads {where} ORDER BY date_ms DESC, thread_id LIMIT ?", (limit,)
+        f"SELECT {LIST_COLUMNS}, {TRIAGE_COLUMNS} FROM mail_threads {where}"
+        " ORDER BY date_ms DESC, thread_id LIMIT ?",
+        (limit,),
     ).fetchall()
-    return {"threads": [dict(r, unread=bool(r["unread"])) for r in rows]}
+    now = int(time.time() * 1000)
+    keep = LIST_COLUMNS.split(", ")
+    out = []
+    for r in rows:
+        label, by = shown(r, now)
+        out.append({**{k: r[k] for k in keep}, "unread": bool(r["unread"]), "triage": label, "triage_by": by})
+    return {"threads": out}
 
 
 @router.get("/threads/{thread_id}")

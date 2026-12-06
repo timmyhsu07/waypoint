@@ -1,3 +1,6 @@
+import json
+import time
+
 import pytest
 import requests
 from google_fixtures import FakeApi, b64, gmail_routes, message, part, thread
@@ -213,6 +216,8 @@ def test_mail_list_filters_unread(client, settings):
         "snippet",
         "unread",
         "count",
+        "triage",
+        "triage_by",
     }
     unread = client.get("/api/mail", params={"filter": "unread"}).json()["threads"]
     assert [t["thread_id"] for t in unread] == ["t1"]
@@ -302,3 +307,50 @@ def test_original_without_the_extension_says_so(client, settings):
     synced(settings, T1)
     r = client.post("/api/mail/threads/t1/original")
     assert (r.status_code, r.json()["detail"]) == (503, "Chrome extension not connected")
+
+
+def test_thread_row_keeps_labels_last_id_and_mine_last(conn):
+    sync_gmail(conn, FakeApi(gmail_routes(T1, T2)))
+    got = rows(conn)
+    assert json.loads(got["t1"]["labels"]) == ["INBOX", "UNREAD"]
+    assert (got["t1"]["last_id"], got["t1"]["mine_last"]) == ("m1", 0)
+    # The newest message in t2 is mine (SENT): the labels are every message's.
+    assert json.loads(got["t2"]["labels"]) == ["INBOX", "SENT"]
+    assert (got["t2"]["last_id"], got["t2"]["mine_last"]) == ("m2b", 1)
+
+
+def test_a_sync_keeps_the_triage_label(conn):
+    sync_gmail(conn, FakeApi(gmail_routes(T1)))
+    conn.execute("UPDATE mail_threads SET triage = 'fyi', triage_by = 'model', triage_id = 'm1'")
+    conn.commit()
+    conn.execute("DELETE FROM google_state WHERE key = 'history_id'")
+    conn.commit()
+    t1 = thread("t1", message("m1", "t1", labels=("INBOX",), date_ms=2000), history_id="11")
+    assert sync_gmail(conn, FakeApi(gmail_routes(t1))) == 1
+    got = rows(conn)["t1"]
+    assert (got["triage"], got["triage_by"], got["triage_id"], got["unread"]) == ("fyi", "model", "m1", 0)
+
+
+def test_list_shows_triage(client, settings):
+    from waypoint.db import connect
+
+    hour_ago = int(time.time() * 1000) - 3_600_000
+    t3 = thread("t3", message("m3", "t3", subject="Lab sync agenda", date_ms=hour_ago))
+    c = connect(settings.db_path)
+    try:
+        sync_gmail(c, FakeApi(gmail_routes(T1, T2, t3)))
+        # t2: labeled for its newest message. t3: labeled for an older one, so its newest waits (new).
+        c.execute(
+            "UPDATE mail_threads SET triage = 'reply', triage_by = 'model', triage_id = 'm2b'"
+            " WHERE thread_id = 't2'"
+        )
+        c.execute(
+            "UPDATE mail_threads SET triage = 'fyi', triage_by = 'rule', triage_id = 'older'"
+            " WHERE thread_id = 't3'"
+        )
+        c.commit()
+    finally:
+        c.close()
+    got = {t["thread_id"]: (t["triage"], t["triage_by"]) for t in client.get("/api/mail").json()["threads"]}
+    # t1 was never triaged and is older than 7 days: no label.
+    assert got == {"t1": (None, None), "t2": ("reply", "model"), "t3": ("new", None)}
