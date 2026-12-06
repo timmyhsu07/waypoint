@@ -1,0 +1,13 @@
+{
+  "data": {
+    "question": {
+      "title": "Pair Sum Finder",
+      "titleSlug": "pair-sum-finder",
+      "difficulty": "Medium",
+      "topicTags": [
+        {"name": "Array", "slug": "array"},
+        {"name": "Two Pointers", "slug": "two-pointers"}
+      ]
+    }
+  }
+}
