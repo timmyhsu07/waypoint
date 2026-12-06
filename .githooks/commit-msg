@@ -1,0 +1,29 @@
+#!/bin/sh
+# Reject a commit message without a real body.
+# Rules: title under 73 characters, a blank second line, then a body of at
+# least 2 lines and 120 characters, not counting trailers (Co-Authored-By,
+# Claude-Session, Signed-off-by) or comment lines. Merge, revert, fixup and
+# squash commits are let through.
+msg="$1"
+title=$(grep -v '^#' "$msg" | sed -n '1p')
+case "$title" in
+  Merge*|Revert*|fixup!*|squash!*|amend!*) exit 0 ;;
+esac
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "  Format: '<ID>: <what changed>' (under 73 characters), a blank line," >&2
+  echo "  then a body: what changed and why, how it was tested, what is left." >&2
+  echo "  Template: .gitmessage. Rules: AGENTS.md. Bypass once: git commit --no-verify" >&2
+  exit 1
+}
+[ -n "$title" ] || fail "empty title"
+[ "${#title}" -le 72 ] || fail "title is ${#title} characters; keep it to 72"
+second=$(grep -v '^#' "$msg" | sed -n '2p')
+[ -z "$second" ] || fail "line 2 must be blank (title, blank line, body)"
+body=$(grep -v '^#' "$msg" | sed -n '3,$p' \
+  | grep -v -i -E '^(Co-Authored-By|Claude-Session|Signed-off-by):' \
+  | grep -v '^[[:space:]]*$')
+lines=$(printf '%s\n' "$body" | grep -c .)
+chars=$(printf '%s' "$body" | wc -c | tr -d ' ')
+[ "$lines" -ge 2 ] && [ "$chars" -ge 120 ] || fail "body too short ($lines lines, $chars characters; need 2 lines and 120)"
+exit 0

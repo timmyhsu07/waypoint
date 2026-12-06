@@ -14,6 +14,7 @@ Tick each line. Commands run in Terminal on the Mac.
 ## Repo
 - [ ] `cd ~/Programming/waypoint && git init && git add -A && git commit -m "docs: plan, design, spikes"`
 - [ ] Optional: create a private GitHub repo and push.
+- [ ] `make hooks`: commits need a title and a body (`.githooks/commit-msg`); `git commit` opens the `.gitmessage` template.
 
 ## Google Cloud (for S4 and K1), about 10 minutes
 0. Since 2026-01-29 Google Cloud requires 2-Step Verification on the account (myaccount.google.com > Security > 2-Step Verification), and the first visit asks you to accept the Cloud Terms of Service. Account: timmyhsu07@gmail.com.
