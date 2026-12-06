@@ -10,8 +10,12 @@ waypoint.backend = require("waypoint.backend")
 waypoint.windows = require("waypoint.windows")
 waypoint.shell = require("waypoint.shell")
 
+waypoint.watchdog = require("waypoint.watchdog")
+
 -- The shell starts first: a window-tracking error at load must not take the HUD down with it.
 waypoint.shell.start()
+-- Z10: checks /health every minute and says so when the backend is gone (it never restarts it).
+waypoint.watchdog.start()
 
 -- K7: Ctrl-Option-Space shows or hides Waypoint on whatever Space I'm on, full-screen apps included.
 -- It replaces macOS's "Select next source in Input menu" while Hammerspoon runs; Ctrl-Space and the

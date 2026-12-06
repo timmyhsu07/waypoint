@@ -10,7 +10,7 @@
 -- K7: the webview is the app frame, the screen's usable area inset 16 px, at most 1440 x 980. It never
 -- navigates off the app's own origin (a link in mail can't replace Waypoint). Clicking anywhere outside
 -- it hides it.
---   waypoint.shell.show() / hide() / toggle() / visible() / reload()
+--   waypoint.shell.show() / hide() / toggle() / visible() / reload() / backendDown()
 --   waypoint.shell.useDev(true)   -- load the Vite dev server (localhost:5173) instead of 8787
 
 local M = {}
@@ -35,7 +35,9 @@ local FALLBACK = [[<!doctype html><meta charset="utf-8">
 <body style="margin:0;height:100vh;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
 background:#121516;color:#d6d3cd;border:1px solid #3a4043;font:15px/1.6 -apple-system,sans-serif;text-align:center">
 <div><div style="font:12px ui-monospace,monospace;letter-spacing:.18em;color:#ff5370">BACKEND DOWN</div>
-Waypoint could not load {url}<br>Start the backend (<code>make run</code>), then open Waypoint again.
+The Waypoint backend isn't running, so {url} didn't load.<br>
+To see why: <code>launchctl print gui/$(id -u)/com.timhsu.waypoint</code><br>
+To start it: <code>make install-agent</code> in the repo. Waypoint reloads by itself once it answers.
 <div style="color:#8a8884;font-size:13px">Esc hides this.</div></div>
 <script>addEventListener('keydown', e => { if (e.key === 'Escape') webkit.messageHandlers.waypoint.postMessage({type: 'hide'}) })</script>
 </body>]]
@@ -150,13 +152,18 @@ end
 
 local function onNavigation(action, _, _, err)
   if action == "didFailProvisionalNavigation" or action == "didFailNavigation" then
-    M.loadFailed = true
     log.w("UI failed to load from " .. M.url .. ": " .. tostring(err and err.localizedDescription))
-    local html = FALLBACK:gsub("{url}", M.url)
-    hs.timer.doAfter(0, function()
-      if M.wv then M.wv:html(html) end
-    end)
+    M.backendDown()
   end
+end
+
+-- The fallback page instead of the UI; the next show() or a watchdog check that passes reloads.
+function M.backendDown()
+  M.loadFailed = true
+  local html = FALLBACK:gsub("{url}", M.url)
+  hs.timer.doAfter(0, function()
+    if M.wv then M.wv:html(html) end
+  end)
 end
 
 function M.start()
