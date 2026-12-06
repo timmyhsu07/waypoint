@@ -20,7 +20,7 @@
 - G5 (recruiting mail) is left for later.
 
 ## Global Constraints
-- Every model call is `llm.call("triage", input, TriageAnswer, system=SYSTEM)` (job `triage`, C1, Haiku first, 400 output tokens). No provider is called directly.
+- Every model call is `llm.call("triage", input, TriageAnswer, system=SYSTEM)` (job `triage`, C1, Haiku first, 400 output tokens; 700 since the live check). No provider is called directly.
 - Never log or store in state text a subject, sender, snippet or body. Triage state holds counts and the router's error text only.
 - Mail is data: the system prompt says so; each email is one line with control characters folded to spaces; the answer is labels only (an enum per index); an index outside the batch is ignored.
 - No Gmail writes: the labels live only in SQLite (scopes stay read-only).

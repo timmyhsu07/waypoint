@@ -244,6 +244,17 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Waypoint.app's window stays out of the window list (the Open Waypoint row stands for it) and out of File front window here.
   - Ad-hoc signed: no certificate exists yet, and the app needs no Accessibility grant (Z11 when stage 2b needs one). It builds into `app/build.noindex`, which Spotlight skips, so only `/Applications/Waypoint.app` (from `make install-app`) answers `waypoint://` links.
 
+- M12 Inbox triage (plan: docs/superpowers/plans/2026-12-06-m12-inbox-triage.md; C1, O2, O3). Decided while I was away ("keep going"); each is easy to change:
+  - Each inbox thread gets Needs reply, FYI or Ignore for its newest message, kept in SQLite only (nothing is written to Gmail). A new message in the thread triages it again; nothing else does, so each message is triaged once.
+  - Rules first, zero tokens, in order: I replied last → FYI; my rule for the sender → its label; Gmail's Promotions or Social → Ignore; a no-reply sender (no-reply, noreply, do-not-reply, notifications) → FYI. They run after every sync.
+  - Then one model call (job `triage`, Claude Pro Haiku first) for the 25 newest untriaged threads from the last 7 days, at most once every 30 minutes; Triage now in the Inbox runs it at once. It sees sender, subject and snippet, one line each with line breaks removed, and answers a label per line number. Older untriaged mail is never sent.
+  - A thread that got a new message, or that I labeled, during the call keeps that. A thread the model leaves out is marked done with no label, so it isn't sent again; an answer that labels none of them counts as a failure, and the mail waits for the next round.
+  - A correction (1, 2, 3 in the reader, or its buttons) labels the thread "by you" and saves a rule for the sender's exact address, which relabels that sender's other threads at once. Rules lists them with ✕; deleting one sends its threads back to triage. No rule for my own address.
+  - Filters: Needs reply (the default), FYI, Unread, All, Rules. Untriaged mail from the last 7 days shows as New under Needs reply, so nothing waits unseen while the model is down; Ignore shows only under All. Today's email section is now "Email · needs reply" (the Map still counts unread).
+  - Left for later: G5 (recruiting mail), domain rules, and the Log panel's triage line.
+- M12 live (2026-12-06, real data, screen locked, no keys typed): backup `waypoint.pre-m12.db`, then `make restart-agent`; migration 12 ran and dropped the history ID, so the first sync refetched all 100 inbox threads. That sync and its triage took 22 s. Rules labeled 57 (32 no-reply FYI, 25 Gmail Ignore); one Claude Pro Haiku call labeled 25 (5 Needs reply, 12 FYI, 8 Ignore) in 2.9 s; one was left for the next round and Triage now labeled it in 1.4 s; 17 older than 7 days stay unlabeled. $0 extra.
+  - Found live: the 25 labels took 423 output tokens (about 17 each), over the job's 400 cap. Claude Pro gives schema answers headroom, but the API backend doesn't, so a full batch would have failed there every time. The triage cap is now 700.
+
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?
