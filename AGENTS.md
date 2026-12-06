@@ -13,7 +13,7 @@ Waypoint: single-user personal hub on my Mac. Raycast-style switcher over window
 - One feature per commit. Commit messages have a short title and a real body:
   - Title: `<ID>: <what changed>` under 73 characters, e.g. `N10: push window events`. No period.
   - A blank line, then a body of 3 to 8 lines wrapped at 72: what changed and why; how it was tested (command and result, e.g. `make test: 41 passed`); anything left undone or risky, with its feature ID.
-  - Trailers (Co-Authored-By and the like) go after the body.
+  - No AI attribution: no Co-Authored-By, Claude-Session or "Generated with" lines. Commits are mine only. The hook rejects them.
   - `.githooks/commit-msg` rejects a commit without a body. `make hooks` turns it on and sets `.gitmessage` as the template. Use `git commit -F <file>` or a heredoc, never `-m` with only a title.
 - All model calls go through the LLM router (K6, docs/model-routing.md): `router.call(job, ...)`, never a provider directly. Every attempt is logged (K2). API keys come from the macOS Keychain, never from files or env. Default Haiku 5.5, output capped, no extended thinking. Prefer code over a model call. Read docs/token-budget.md before adding one.
 - Never put ANTHROPIC_API_KEY in a shell profile; it overrides the Pro login.
