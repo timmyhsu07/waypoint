@@ -133,9 +133,9 @@ export default function Palette({ open, onClose }: Props) {
       fetchTasks: () => getTasks(),
       today,
       markDone: (id) => updateTask(id, { status: 'done' }),
-      changed: (status) => {
+      finished: (status) => {
         emit({ type: 'tasks' })
-        emit({ type: 'done', status })
+        emit({ type: 'finish', status, toRoot: true })
       },
       fail,
       goToday: () => emit({ type: 'page', page: 'today' }),
