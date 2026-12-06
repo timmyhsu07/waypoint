@@ -1,0 +1,158 @@
+// N1: the static map (design.md "Grid City", Terminal look). Boxes around the Today hub, each with its
+// windows and open to dos, joined to the hub by roads. Read-only: no drag, resize, rename or build mode.
+// A window row jumps to that window; the hub opens Today; a box's header opens the palette inside the box.
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { getNodes, getTasks, getToday, getWindows, type NodeRow, type Task, type Today, type WindowRow } from '../api'
+import { boxViews } from '../map/boxes'
+import { mapLayout, type Road } from '../map/layout'
+import type { View } from '../nav'
+import { post } from '../shell'
+import { emit, onUi } from '../ui'
+import { useNow } from '../useNow'
+import { SectionHead } from './SectionHead'
+import './map.css'
+
+const ROWS = 5
+const FALLBACK_WIDTH = 1100
+
+type Props = {
+  /** The Map is the page shown and the palette is closed. */
+  active: boolean
+  /** Changes on each show of Waypoint, so the map reloads. */
+  shown: number
+  /** Open the palette inside a box (the same view Enter on a box pushes). */
+  onOpenBox: (view: View) => void
+}
+
+type Data = { nodes: NodeRow[]; windows: WindowRow[]; tasks: Task[]; today: Today | null }
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
+
+function RoadPiece({ s, route }: { s: Road; route: boolean }) {
+  // Each piece runs half its thickness past both ends, so the corners join; boxes sit on top of the ends.
+  const t = route ? 3 : 2
+  const half = Math.floor(t / 2)
+  const style =
+    s.y1 === s.y2
+      ? { left: Math.min(s.x1, s.x2) - half, top: s.y1 - half, width: Math.abs(s.x2 - s.x1) + t, height: t }
+      : { left: s.x1 - half, top: Math.min(s.y1, s.y2) - half, width: t, height: Math.abs(s.y2 - s.y1) + t }
+  return <div className={route ? 'road route' : 'road'} style={style} aria-hidden="true" />
+}
+
+export function MapPage({ active, shown, onOpenBox }: Props) {
+  const [data, setData] = useState<Data | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [version, setVersion] = useState(0)
+  const [width, setWidth] = useState(FALLBACK_WIDTH)
+  const area = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!active) return
+    let live = true
+    Promise.all([getNodes(), getWindows(), getTasks(), getToday().catch(() => null)])
+      .then(([nodes, windows, tasks, today]) => {
+        if (!live) return
+        setData({ nodes, windows, tasks, today })
+        setError(null)
+      })
+      .catch((e: unknown) => live && setError(errorText(e)))
+    return () => {
+      live = false
+    }
+  }, [active, shown, version])
+
+  useEffect(() => onUi((ev) => ev.type === 'tasks' && setVersion((v) => v + 1)), [])
+
+  useLayoutEffect(() => {
+    const el = area.current
+    if (!el) return
+    const measure = () => setWidth(el.clientWidth || FALLBACK_WIDTH)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const boxes = useMemo(() => (data ? boxViews(data) : []), [data])
+  const plan = useMemo(() => mapLayout(boxes, width), [boxes, width])
+  const byId = new Map(boxes.map((b) => [b.id, b]))
+
+  const today = data?.today
+  const now = useNow().getTime()
+  const eventsLeft = today ? today.day.events.filter((e) => !e.all_day && Date.parse(e.end) > now).length : null
+  const windowCount = boxes.reduce((n, b) => n + b.windows.length, 0)
+  const hubSub = [
+    `${data?.tasks.filter((t) => t.status === 'open').length ?? '–'} to do`,
+    eventsLeft === null ? null : `${eventsLeft} events left`,
+    today ? `${today.unread} unread` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <div className="pane map-pane" style={{ flex: 1 }}>
+      <SectionHead ix="05" title="Map" meta={data ? `${boxes.length} boxes · ${windowCount} windows` : undefined} />
+      {error ? <div className="v map-error">{error}</div> : null}
+      <div className="map-area" ref={area}>
+        <div className="map-ground" style={{ width: plan.width, height: plan.height }}>
+          {plan.roads.map((s, i) => (
+            <RoadPiece key={i} s={s} route={(byId.get(s.to)?.todos ?? 0) > 0} />
+          ))}
+          <button
+            className="map-hub"
+            style={{ left: plan.hub.x, top: plan.hub.y, width: plan.hub.w, height: plan.hub.h }}
+            onClick={() => emit({ type: 'page', page: 'today' })}
+          >
+            <span className="map-head">Today</span>
+            <span className="map-hub-title">Today</span>
+            <span className="k map-hub-sub">{hubSub}</span>
+            <span className="map-hub-go">Open today ›</span>
+          </button>
+          {plan.boxes.map((r) => {
+            const b = byId.get(r.id)
+            if (!b) return null
+            const more = b.windows.length - ROWS
+            return (
+              <div
+                key={String(r.id)}
+                className={b.todos > 0 ? 'map-box route' : 'map-box'}
+                style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+              >
+                <button
+                  className="map-head"
+                  onClick={() => onOpenBox({ kind: 'node', node: b.id, title: b.name })}
+                  title="Open this box in the switcher"
+                >
+                  <span className="nm">{b.name}</span>
+                  <span>{b.windows.length} win</span>
+                  {b.todos > 0 ? <span>{b.todos} to do</span> : null}
+                </button>
+                <div className="map-rows">
+                  {b.windows.slice(0, ROWS).map((w) => (
+                    <button
+                      key={w.id}
+                      className={w.mode === 'stored' ? 'map-win stored' : 'map-win'}
+                      disabled={w.wid === null}
+                      onClick={() => w.wid !== null && post({ type: 'focus', wid: w.wid, space: w.space })}
+                    >
+                      <span className="l">
+                        {w.app}
+                        {w.title.trim() ? ` · ${w.title}` : ''}
+                      </span>
+                      <span className="k">{w.mode === 'stored' ? 'STORED' : w.space_index != null ? `S${w.space_index}` : ''}</span>
+                    </button>
+                  ))}
+                  {b.windows.length === 0 ? <div className="k map-empty">No windows</div> : null}
+                  {more > 0 ? <div className="k map-more">+{more} more</div> : null}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}

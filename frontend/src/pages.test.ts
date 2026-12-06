@@ -2,8 +2,9 @@ import { expect, test } from 'vitest'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, PAGES, pageEsc, syncLine } from './pages'
 import { clock, footerDate, mailTime } from './time'
 
-test('the nav lists the built pages, Today first', () => {
+test('the nav lists the built pages, Map first; Today stays the default', () => {
   expect(PAGES).toEqual([
+    { id: 'map', label: 'Map' },
     { id: 'today', label: 'Today' },
     { id: 'inbox', label: 'Inbox' },
     { id: 'calendar', label: 'Calendar' },
@@ -13,7 +14,8 @@ test('the nav lists the built pages, Today first', () => {
   expect(isPageId('models')).toBe(true)
   expect(isPageId('calendar')).toBe(true)
   expect(isPageId('today')).toBe(true)
-  expect(isPageId('map')).toBe(false)
+  expect(isPageId('map')).toBe(true)
+  expect(isPageId('workspaces')).toBe(false)
   expect(isPageId(undefined)).toBe(false)
 })
 

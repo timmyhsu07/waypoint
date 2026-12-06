@@ -358,6 +358,25 @@ def _fake_auth(data_dir: Path) -> GoogleAuth:
 # Boxes and to dos from docs/design-brief.md section 10 and the T-Today draft (synthetic). Each is
 # (title, box, minutes, days from today or None, importance); the last one is done today.
 BOXES = ["Research", "Internships", "Prep", "Classes"]
+# Synthetic windows for the Map and the switcher: (app, title, box or None for Unsorted, stored, Space).
+WINDOWS = [
+    ("Google Chrome", "GLIMPSE notebook · colab", "Research", False, 1),
+    ("Google Chrome", "UMAP paper · arxiv", "Research", True, 1),
+    ("Code", "glimpse/pipeline.py", "Research", False, 2),
+    ("Zotero", "Library", "Research", True, 2),
+    ("Terminal", "glimpse · ssh", "Research", False, 2),
+    ("Preview", "umap-figures.pdf", "Research", False, 1),
+    ("Notes", "Lab sync agenda", "Research", True, 1),
+    ("Google Chrome", "Jane Street OA portal", "Internships", False, 3),
+    ("Google Chrome", "Applications tracker", "Internships", False, 3),
+    ("Mail", "Recruiter thread", "Internships", True, 3),
+    ("Google Chrome", "LeetCode · intervals", "Prep", False, 4),
+    ("Notes", "patterns.md", "Prep", False, 4),
+    ("Google Chrome", "Canvas · Linear Algebra", "Classes", False, 1),
+    ("Preview", "pset9.pdf", "Classes", False, 1),
+    ("Finder", "Downloads", None, False, 1),
+    ("Spotify", "", None, True, 1),
+]
 TASKS = [
     ("GLIMPSE · UMAP ablation", "Research", 90, 2, 2),
     ("Jane Street OA", "Internships", 60, 4, 3),
@@ -465,6 +484,23 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
         for name in BOXES:
             conn.execute("INSERT OR IGNORE INTO nodes (name, created_ms) VALUES (?, ?)", (name, now_ms))
         boxes = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM nodes")}
+        conn.execute("DELETE FROM windows")
+        for n, (app, title, box, stored, space) in enumerate(WINDOWS):
+            conn.execute(
+                "INSERT INTO windows (wid, app, title, space, space_index, minimized, node_id, focused_ms,"
+                " seen_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    9000 + n,
+                    app,
+                    title,
+                    100 + space,
+                    space,
+                    int(stored),
+                    boxes.get(box),
+                    now_ms - n * 90_000,
+                    now_ms,
+                ),
+            )
         for n, (title, box, minutes, days, importance) in enumerate([*TASKS, DONE_TODAY]):
             due = (today + timedelta(days=days)).isoformat() if days is not None else None
             done = (title, box, minutes, days, importance) == DONE_TODAY
