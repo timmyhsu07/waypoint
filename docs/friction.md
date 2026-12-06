@@ -42,3 +42,8 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-06 | The repo has no formatter config, so `npx prettier --write` used its defaults and rewrote api.ts and shell.ts with double quotes and semicolons; the house style (single quotes, no semicolons, 120 columns) is kept by hand | H1 |
 | 2026-12-06 | The demo put today's practice attempts at 08:00 and 09:00, so before 9 a.m. they sorted above one logged a moment ago | H1 |
 | 2026-12-06 | Open and Close of a workspace couldn't be tried in the demo, which has no Chrome; the demo now has a stand-in extension | L3 |
+| 2026-12-06 | The Codex CLI loads its skills, plugins, browser and computer-use tools even with `--ignore-user-config`: a ping cost 16,866 input tokens until they were turned off and our instructions replaced Codex's | K12 |
+| 2026-12-06 | `codex` is a node script and node lives in /usr/local/bin, which the LaunchAgent's PATH leaves out; the backend adds it | K12 |
+| 2026-12-06 | After `make restart-agent` the extension reload was sent before the extension reconnected and failed ("Chrome extension not connected"); wait for `/api/tabs` to say connected, then reload | G7 |
+| 2026-12-06 | The plan gave the ChatGPT backend K11, already the token usage chart's ID; caught at the docs step, after the commit | K12 |
+| 2026-12-06 | The Internships pipeline made the Workspaces middle pane taller than the page, and the pane clipped instead of scrolling, so Tabs and Windows shrank to nothing | G1 |

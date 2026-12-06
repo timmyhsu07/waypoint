@@ -3,7 +3,7 @@
 The Chrome extension opens the story in a background tab of my Chrome (where I'm signed in to Instagram),
 collects each frame's image URL and closes the tab. This module downloads the frames from Instagram's
 image hosts only, into a temporary folder removed afterwards, and sends them through the router to ChatGPT
-(`story_internships`, K11). What comes back is data: each internship not already tracked or suggested waits
+(`story_internships`, K12). What comes back is data: each internship not already tracked or suggested waits
 as a suggestion until I click Add or Skip. Never on a timer. Frame URLs, images, companies and roles are
 never logged.
 """

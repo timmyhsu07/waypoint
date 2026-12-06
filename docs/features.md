@@ -5,7 +5,7 @@ Edit this file to add or cut features. Once an ID is assigned it stays fixed, so
 Legend: **v1** = weekend build. (planned) = in the original plan. A model name means the feature calls Claude through the LLM backend (K6); no model means plain code and zero tokens.
 
 ## v1 scope
-A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, L10, N1, N3, N4, N5, N9, N10, N11, K7, O1, O4, O12, P1, P2
+A1, B1, C1, D1, D4, G1, G2, G3, G7, H1, K1, K2, K3, K4, K6, K8, K9, K12, L1, L2, L3, L4, L10, N1, N3, N4, N5, N9, N10, N11, K7, O1, O4, O12, P1, P2
 
 ## A. Today
 - [ ] A1 Morning digest: schedule with free blocks, deadlines this week, emails needing a reply, top 3 tasks, one review problem (planned) · code template, no tokens (O4) · **v1**
@@ -49,12 +49,13 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, 
 - [ ] F4 Reading list with notes
 
 ## G. Internships
-- [ ] G1 Application tracker: company, role, track (quant/SWE/ML), status, open date with verified flag and source link, deadline, referral · **v1**
-- [ ] G2 Import the existing 31-program Excel tracker · **v1**
-- [ ] G3 Deadline and stale-application reminders in the digest · **v1**
+- [x] G1 Application tracker: company, role, track (quant/SWE/ML), status, open date with verified flag and source link, deadline, referral · **v1** Built in M10 as the pipeline in the Internships workspace (stage counters, click a stage to move it on, inline edit).
+- [ ] G2 Import the existing 31-program Excel tracker · **v1** Waits: the tracker is a Google Sheet; how to read it (a CSV export or the Sheets API, read-only) is decided later.
+- [x] G3 Deadline and stale-application reminders in the digest · **v1** Built in M10: Today's AP section (Open ones due within 6 days, overdue included; Applied, OA or Interview with no stage change in 14 days).
 - [ ] G4 Contacts: name, company, last contact, next follow-up date
 - [ ] G5 Recruiting email detection (OA invites, interview scheduling, rejections) suggests a status change to confirm · Haiku (runs inside C1)
 - [ ] G6 Paste a job posting, extract role, deadline and requirements · Haiku
+- [x] G7 Check zero2sudo's Instagram story for internships: one click; the extension reads the story in my Chrome, ChatGPT reads the frames (K12), new ones wait as suggestions to Add or Skip · ChatGPT · **v1** Built in M10.
 
 ## H. Prep
 - [x] H1 LeetCode log with pattern tags and spaced-repetition review dates · **v1**. Plan: docs/plan-prep.md. Built in M9 with manual add and the public details lookup; the extension watcher and the daily sync are left for later (no LeetCode account):
@@ -85,6 +86,7 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, 
 - [ ] K9 Fallbacks and cooldowns: classify model errors (limit, credit, busy, auth, missing, down), read reset times, move to the next model, return when free; status shown in O6 · **v1**
 - [ ] K11 Token usage chart: tokens per day over 7, 14 or 30 days from the K2 log, click a day for its split by job and Pro or API cost, per-job totals, daily cap and API spend
 - [ ] K10 Model picker: a default plus one `provider:model` per job (triage, parse_event, shutdown, draft_reply, chat), backups per job, "use sonnet" in chat
+- [x] K12 ChatGPT as a connected account: `codex exec` on my ChatGPT login (the Codex CLI), read-only, every agent tool off; the one model that reads images (G7) · **v1** Built in M10.
 
 ## L. Workspaces (central hub for windows and tabs)
 - [x] L1 Workspace definitions: named groups (e.g. GLIMPSE, Imaging lab, Recruiting, a class) holding browser tabs and tab groups, folders and files to open in apps, a terminal directory, and linked tasks and notes · **v1** Built in M10: each box is a workspace (its filed windows, saved tabs, to dos and a note); the terminal directory and linked notes are left for later.

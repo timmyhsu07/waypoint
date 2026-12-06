@@ -1,4 +1,4 @@
-"""K11: the ChatGPT backend, `codex exec` on my ChatGPT login (the Codex CLI).
+"""K12: the ChatGPT backend, `codex exec` on my ChatGPT login (the Codex CLI).
 
 Lean and read-only, measured Dec 6: no user config, no rules, no session file, an empty temporary folder,
 a read-only sandbox, every agent tool off (shell, browser, computer use, plugins, apps, memories, web
