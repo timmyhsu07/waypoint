@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { relevantChange, runCommand, snapshot } from './tabs.js'
+import { groupsOut, relevantChange, runCommand, snapshot } from './tabs.js'
 
 test('snapshot keeps the fields Waypoint uses and leaves out incognito tabs', () => {
   const tabs = [
@@ -8,7 +8,32 @@ test('snapshot keeps the fields Waypoint uses and leaves out incognito tabs', ()
     { id: 8, windowId: 3, index: 0, title: 'Private', url: 'https://b.dev', active: true, pinned: false, incognito: true },
   ]
   expect(snapshot(tabs)).toEqual([{ id: 7, window_id: 2, index: 0, title: 'Docs', url: 'https://a.dev/x',
-    active: true, pinned: false, audible: false, last_accessed: 1733300000000 }])
+    active: true, pinned: false, audible: false, last_accessed: 1733300000000, group_id: -1 }])
+})
+
+test('snapshot carries the tab group', () => {
+  const tabs = [
+    { id: 1, windowId: 2, index: 0, url: 'https://a.dev', active: false, pinned: false, groupId: 4 },
+    { id: 2, windowId: 2, index: 1, url: 'https://b.dev', active: false, pinned: false, groupId: -1 },
+  ]
+  expect(snapshot(tabs).map((t) => t.group_id)).toEqual([4, -1])
+})
+
+test('groupsOut keeps title, color and collapsed, and only groups of tabs it reports', () => {
+  const groups = [
+    { id: 4, windowId: 2, title: 'Docs', color: 'blue', collapsed: true },
+    { id: 9, windowId: 3, title: 'Private', color: 'red', collapsed: false },
+    { id: 5, windowId: 2, color: 'grey', collapsed: false },
+  ]
+  const tabs = snapshot([
+    { id: 1, windowId: 2, index: 0, url: 'https://a.dev', active: false, pinned: false, groupId: 4 },
+    { id: 2, windowId: 2, index: 1, url: 'https://b.dev', active: false, pinned: false, groupId: 5 },
+    { id: 3, windowId: 3, index: 0, url: 'https://c.dev', active: false, pinned: false, groupId: 9, incognito: true },
+  ])
+  expect(groupsOut(groups, tabs)).toEqual([
+    { id: 4, title: 'Docs', color: 'blue', collapsed: true },
+    { id: 5, title: '', color: 'grey', collapsed: false },
+  ])
 })
 
 test('a loading tab reports its pending URL and an empty title', () => {
@@ -20,8 +45,8 @@ test('a tab without an id is left out', () => {
   expect(snapshot([{ windowId: 1, index: 0, title: 'x', url: 'https://d.dev', active: false, pinned: false }])).toEqual([])
 })
 
-test('relevantChange: title, url, pinned and audible count; status and favicon do not', () => {
-  expect([{ title: 'a' }, { url: 'b' }, { pinned: true }, { audible: true }].every(relevantChange)).toBe(true)
+test('relevantChange: title, url, pinned, audible and group count; status and favicon do not', () => {
+  expect([{ title: 'a' }, { url: 'b' }, { pinned: true }, { audible: true }, { groupId: 3 }].every(relevantChange)).toBe(true)
   expect([{ status: 'loading' }, { favIconUrl: 'x' }].some(relevantChange)).toBe(false)
 })
 

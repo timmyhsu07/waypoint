@@ -4,9 +4,12 @@
 
 /**
  * @typedef {{ id?: number, windowId: number, index: number, title?: string, url?: string, pendingUrl?: string,
- *   active: boolean, pinned: boolean, audible?: boolean, lastAccessed?: number, incognito?: boolean }} ChromeTab
+ *   active: boolean, pinned: boolean, audible?: boolean, lastAccessed?: number, incognito?: boolean,
+ *   groupId?: number }} ChromeTab
  * @typedef {{ id: number, window_id: number, index: number, title: string, url: string, active: boolean,
- *   pinned: boolean, audible: boolean, last_accessed: number | null }} TabOut
+ *   pinned: boolean, audible: boolean, last_accessed: number | null, group_id: number }} TabOut
+ * @typedef {{ id: number, windowId?: number, title?: string, color?: string, collapsed?: boolean }} ChromeGroup
+ * @typedef {{ id: number, title: string, color: string, collapsed: boolean }} GroupOut
  */
 
 /**
@@ -29,12 +32,26 @@ export function snapshot(tabs) {
       pinned: t.pinned,
       audible: Boolean(t.audible),
       last_accessed: t.lastAccessed ?? null,
+      group_id: t.groupId ?? -1,
     })
   }
   return out
 }
 
-const RELEVANT = ['title', 'url', 'pinned', 'audible']
+/**
+ * L2: the tab groups of the tabs snapshot reported, so incognito groups stay in Chrome with their tabs.
+ * @param {ChromeGroup[]} groups
+ * @param {TabOut[]} tabs
+ * @returns {GroupOut[]}
+ */
+export function groupsOut(groups, tabs) {
+  const used = new Set(tabs.map((t) => t.group_id))
+  return groups
+    .filter((g) => used.has(g.id))
+    .map((g) => ({ id: g.id, title: g.title ?? '', color: g.color ?? '', collapsed: Boolean(g.collapsed) }))
+}
+
+const RELEVANT = ['title', 'url', 'pinned', 'audible', 'groupId']
 
 /**
  * Whether a tabs.onUpdated change alters what the switcher shows (loading status and favicons don't).

@@ -6,18 +6,26 @@ and URLs stay in SQLite: never in a log or an error message.
 """
 
 import sqlite3
-from typing import Any, Literal
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from waypoint import windows
 from waypoint.deps import Conn
+from waypoint.tabs import NOT_CONNECTED, TabHub
 
 ParkMode = Literal["close", "sleep", "live"]
 State = Literal["LIVE", "MIXED", "ASLEEP", "EMPTY"]
 WAYPOINT_APPS = ("Hammerspoon",)
 WAYPOINT_BUNDLES = ("org.hammerspoon.Hammerspoon",)
+WEB = ("http://", "https://")
+NO_WINDOW = "No Chrome window"
+
+
+def is_web(url: str) -> bool:
+    """Only web pages are saved or opened: never chrome://, file://, javascript: or data:."""
+    return url.lower().startswith(WEB)
 
 
 def state_of(open_windows: int, closed_windows: int, tabs: int, window_open: bool) -> State:
@@ -96,6 +104,53 @@ def file_front(conn: sqlite3.Connection, node_id: int) -> dict:
     return windows._get(conn, row["id"])
 
 
+def _set_window(conn: sqlite3.Connection, node_id: int, window_id: int) -> None:
+    conn.execute(
+        "INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, ?)"
+        " ON CONFLICT(node_id) DO UPDATE SET chrome_window_id = excluded.chrome_window_id",
+        (node_id, window_id),
+    )
+
+
+def snapshot(conn: sqlite3.Connection, hub: TabHub, node_id: int, window_id: int | None = None) -> dict:
+    """L2: replaces the box's saved tabs with a Chrome window's web pages, in strip order. With no window_id,
+    the window of the most recently used tab. A page saved before keeps its park mode."""
+    check_box(conn, node_id)
+    if not hub.connected:
+        raise HTTPException(503, NOT_CONNECTED)
+    tabs = hub.tabs()  # most recently used first
+    if window_id is None and tabs:
+        window_id = tabs[0]["window_id"]
+    strip = sorted((t for t in tabs if t["window_id"] == window_id), key=lambda t: t["index"])
+    if window_id is None or not strip:
+        raise HTTPException(409, NO_WINDOW)
+    groups = {g["id"]: g["title"] or None for g in hub.groups()}
+    rows = conn.execute("SELECT url, park_mode FROM workspace_items WHERE node_id = ?", (node_id,))
+    modes = {r["url"]: r["park_mode"] for r in rows}
+    keep: list[tuple] = []
+    seen: set[str] = set()
+    for t in strip:
+        url = t["url"]
+        if not is_web(url) or url in seen:
+            continue
+        seen.add(url)
+        group = groups.get(t["group_id"]) if t["group_id"] != -1 else None
+        keep.append((node_id, url, t["title"], group, int(t["pinned"]), modes.get(url, "close"), len(keep)))
+    with conn:
+        conn.execute("DELETE FROM workspace_items WHERE node_id = ?", (node_id,))
+        conn.executemany(
+            "INSERT INTO workspace_items (node_id, url, title, tab_group, pinned, park_mode, position)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            keep,
+        )
+        _set_window(conn, node_id, window_id)
+    return {"saved": len(keep), "skipped": len(strip) - len(keep)}
+
+
+class SnapshotIn(BaseModel):
+    window_id: int | None = None
+
+
 class ItemPatch(BaseModel):
     park_mode: ParkMode
 
@@ -103,7 +158,7 @@ class ItemPatch(BaseModel):
 router = APIRouter(prefix="/api/workspaces")
 
 
-def _hub(request: Request) -> Any:
+def _hub(request: Request) -> TabHub:
     return request.app.state.tabs
 
 
@@ -137,3 +192,8 @@ def delete_item(node_id: int, item_id: int, conn: Conn) -> Response:
 @router.post("/{node_id}/file-front")
 def post_file_front(node_id: int, conn: Conn) -> dict:
     return file_front(conn, node_id)
+
+
+@router.post("/{node_id}/snapshot")
+def post_snapshot(node_id: int, body: SnapshotIn, conn: Conn, request: Request) -> dict:
+    return snapshot(conn, _hub(request), node_id, body.window_id)

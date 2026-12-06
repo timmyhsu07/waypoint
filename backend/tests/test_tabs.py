@@ -21,6 +21,7 @@ def tab(i: int, **kw) -> dict:
         "pinned": False,
         "audible": False,
         "last_accessed": None,
+        "group_id": -1,
         **kw,
     }
 
@@ -166,3 +167,16 @@ def test_a_disconnect_fails_the_request_waiting_on_it(client, settings):
         ws.receive_json()
     t.join(2)
     assert (out["r"].status_code, out["r"].json()["detail"]) == (503, "Chrome extension not connected")
+
+
+def test_tab_list_accepts_groups(client, settings):
+    old = {k: v for k, v in tab(1).items() if k != "group_id"}
+    with sock(client, settings) as ws:
+        ws.send_json({"type": "tabs", "tabs": [old]})  # an extension from before tab groups
+        assert ws.receive_json() == {"type": "ack", "tabs": 1}
+        assert client.get("/api/tabs").json()["tabs"][0]["group_id"] == -1
+        group = {"id": 3, "title": "Docs", "color": "blue", "collapsed": True}
+        ws.send_json({"type": "tabs", "tabs": [tab(1, group_id=3)], "groups": [group]})
+        assert ws.receive_json() == {"type": "ack", "tabs": 1}
+        assert client.app.state.tabs.groups() == [group]
+    assert client.app.state.tabs.groups() == []

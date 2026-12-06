@@ -1,6 +1,7 @@
 """L1-L4, L10: a box as a workspace (saved tabs, a note, open and close)."""
 
 import pytest
+from tab_fixtures import sock
 
 from waypoint.workspaces import state_of
 
@@ -147,4 +148,102 @@ def test_get_workspaces_changes_nothing(client, conn):
     before = dump(conn)
     client.get("/api/workspaces")
     client.get(f"/api/workspaces/{b}/items")
+    assert dump(conn) == before
+
+
+def tab(i: int, window_id: int = 1, **kw) -> dict:
+    return {
+        "id": i,
+        "window_id": window_id,
+        "index": i,
+        "title": f"Tab {i}",
+        "url": f"https://a.example/{i}",
+        **kw,
+    }
+
+
+def send_tabs(ws, tabs: list[dict], groups: list[dict] | None = None) -> None:
+    msg = {"type": "tabs", "tabs": tabs} | ({"groups": groups} if groups is not None else {})
+    ws.send_json(msg)
+    assert ws.receive_json()["type"] == "ack"
+
+
+def saved(client, node_id: int) -> list[tuple]:
+    got = client.get(f"/api/workspaces/{node_id}/items").json()
+    return [(i["url"], i["title"], i["tab_group"], i["pinned"], i["park_mode"]) for i in got]
+
+
+def test_snapshot_saves_the_front_window(client, settings):
+    b = box(client, "Research")
+    with sock(client, settings) as ws:
+        send_tabs(
+            ws,
+            [
+                tab(1, window_id=1, last_accessed=50.0),
+                tab(3, window_id=2, index=1, group_id=7, last_accessed=90.0),
+                tab(2, window_id=2, index=0, pinned=True),
+                tab(4, window_id=2, index=2, group_id=7),
+            ],
+            [{"id": 7, "title": "Docs", "color": "blue", "collapsed": False}],
+        )
+        r = client.post(f"/api/workspaces/{b}/snapshot", json={})
+        assert (r.status_code, r.json()) == (200, {"saved": 3, "skipped": 0})
+        assert saved(client, b) == [
+            ("https://a.example/2", "Tab 2", None, True, "close"),
+            ("https://a.example/3", "Tab 3", "Docs", False, "close"),
+            ("https://a.example/4", "Tab 4", "Docs", False, "close"),
+        ]
+        (w,) = client.get("/api/workspaces").json()
+        assert (w["window_open"], w["state"]) == (True, "LIVE")
+        r = client.post(f"/api/workspaces/{b}/snapshot", json={"window_id": 1})
+        assert r.json() == {"saved": 1, "skipped": 0}
+        assert [i[0] for i in saved(client, b)] == ["https://a.example/1"]
+    (w,) = client.get("/api/workspaces").json()
+    assert (w["window_open"], w["state"]) == (False, "ASLEEP")  # Chrome gone: the tabs are parked
+
+
+def test_snapshot_keeps_only_web_pages(client, settings):
+    b = box(client, "Research")
+    urls = [
+        "chrome://settings",
+        "file:///Users/me/a.pdf",
+        "javascript:alert(1)",
+        "data:text/html,x",
+        "",
+        "http://ok.example/",
+    ]
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(i, url=u) for i, u in enumerate(urls)] + [tab(9, url="http://ok.example/")])
+        r = client.post(f"/api/workspaces/{b}/snapshot", json={"window_id": 1})
+    assert r.json() == {"saved": 1, "skipped": 6}  # five not web pages, one repeat
+    assert [i[0] for i in saved(client, b)] == ["http://ok.example/"]
+
+
+def test_snapshot_keeps_park_modes(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1", mode="sleep")
+    add_items(conn, b, "https://gone.example/", mode="live")
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(1), tab(2)])
+        client.post(f"/api/workspaces/{b}/snapshot", json={})
+    assert [(i[0], i[4]) for i in saved(client, b)] == [
+        ("https://a.example/1", "sleep"),
+        ("https://a.example/2", "close"),
+    ]
+
+
+def test_snapshot_without_the_extension_changes_nothing(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1")
+    before = dump(conn)
+    r = client.post(f"/api/workspaces/{b}/snapshot", json={})
+    assert (r.status_code, r.json()["detail"]) == (503, "Chrome extension not connected")
+    with sock(client, settings) as ws:
+        send_tabs(ws, [])
+        r = client.post(f"/api/workspaces/{b}/snapshot", json={})
+        assert (r.status_code, r.json()["detail"]) == (409, "No Chrome window")
+        send_tabs(ws, [tab(1)])
+        r = client.post(f"/api/workspaces/{b}/snapshot", json={"window_id": 5})
+        assert (r.status_code, r.json()["detail"]) == (409, "No Chrome window")
+        assert client.post("/api/workspaces/999/snapshot", json={}).status_code == 404
     assert dump(conn) == before
