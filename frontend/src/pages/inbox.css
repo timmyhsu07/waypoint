@@ -17,6 +17,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* C1: a row's triage label; Needs reply in the accent. */
+.tri-reply {
+  color: var(--accent);
+}
+.rule-row {
+  cursor: default;
+}
+.triage-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 10px;
+}
 .reader {
   flex: 1;
   min-height: 0;

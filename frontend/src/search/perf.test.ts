@@ -64,6 +64,8 @@ function fixtures() {
     snippet: w(10),
     unread: i % 4 === 0,
     count: 1 + (i % 3),
+    triage: i % 3 === 0 ? 'reply' : 'fyi',
+    triage_by: 'model',
   }))
   const tasks: Task[] = Array.from({ length: 100 }, (_, i) => ({
     id: i + 1,

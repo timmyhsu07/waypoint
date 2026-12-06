@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, tzinfo
 
 from fastapi import APIRouter
 
+from waypoint import triage
 from waypoint.calendar import calendars_by_id, day_view, local_at, next_event
 from waypoint.deps import Conn
 from waypoint.prep import store as prep
@@ -68,14 +69,8 @@ def digest(conn, now: datetime, tz: tzinfo | None = None) -> dict:
     # sorted() is stable: tasks due the same day keep their priority order.
     deadlines = sorted((t for t in tasks if t["due"] and t["due"] <= last), key=lambda t: t["due"])
     unread = conn.execute("SELECT COUNT(*) FROM mail_threads WHERE unread = 1").fetchone()[0]
-    mail = [
-        dict(r)
-        for r in conn.execute(
-            "SELECT thread_id, subject, from_name, from_addr, date_ms FROM mail_threads WHERE unread = 1"
-            " ORDER BY date_ms DESC, thread_id LIMIT ?",
-            (MAIL_ROWS,),
-        )
-    ]
+    # C1: mail that needs a reply, including new mail triage hasn't reached yet.
+    reply_count, mail = triage.needs_reply(conn, _ms(now), MAIL_ROWS)
     cals = calendars_by_id(conn)
     due = prep.due(conn, today)
     first = due["items"][0] if due["items"] else None
@@ -87,6 +82,7 @@ def digest(conn, now: datetime, tz: tzinfo | None = None) -> dict:
         "day": day_view(conn, today, cals, tz),
         "next_event": next_event(conn, now, cals, tz),
         "unread": unread,
+        "needs_reply": reply_count,
         "mail": mail,
         "prep": {
             "due": len(due["items"]) + due["more"],

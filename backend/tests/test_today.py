@@ -78,20 +78,36 @@ def test_digest_has_today_and_the_next_event(conn):
     assert d["next_event"]["id"] == "lab"
 
 
-def test_unread_count_and_newest_five(conn):
-    unread = [
-        thread(f"u{i}", message(f"mu{i}", f"u{i}", labels=("INBOX", "UNREAD"), date_ms=1000 + i))
+def test_mail_that_needs_a_reply_newest_five(conn):
+    now = ms(NOW)
+    recent = [
+        thread(
+            f"n{i}", message(f"mn{i}", f"n{i}", labels=("INBOX", "UNREAD"), date_ms=now - (10 - i) * 60_000)
+        )
         for i in range(7)
     ]
-    read = [
-        thread(f"r{i}", message(f"mr{i}", f"r{i}", labels=("INBOX",), date_ms=5000 + i)) for i in range(2)
-    ]
-    threads = unread + read
-    sync_gmail(conn, FakeApi(gmail_routes(*threads)))
+    old = thread("old", message("mold", "old", labels=("INBOX", "UNREAD"), date_ms=now - 8 * DAY_MS))
+    read = thread("r0", message("mr0", "r0", labels=("INBOX",), date_ms=now - 60_000))
+    sync_gmail(conn, FakeApi(gmail_routes(*recent, old, read)))
+    for tid, label in (("n0", "reply"), ("n1", "fyi"), ("n2", "ignore"), ("r0", "fyi")):
+        conn.execute(
+            "UPDATE mail_threads SET triage = ?, triage_by = 'model', triage_id = last_id"
+            " WHERE thread_id = ?",
+            (label, tid),
+        )
+    conn.commit()
     d = digest(conn, NOW, NY)
-    assert d["unread"] == 7
-    assert [m["thread_id"] for m in d["mail"]] == ["u6", "u5", "u4", "u3", "u2"]
-    assert set(d["mail"][0]) == {"thread_id", "subject", "from_name", "from_addr", "date_ms"}
+    assert d["unread"] == 8
+    # Labeled Needs reply, or not triaged yet and under 7 days old (new); never Ignore, FYI or old mail.
+    assert d["needs_reply"] == 5
+    assert [(m["thread_id"], m["triage"]) for m in d["mail"]] == [
+        ("n6", "new"),
+        ("n5", "new"),
+        ("n4", "new"),
+        ("n3", "new"),
+        ("n0", "reply"),
+    ]
+    assert set(d["mail"][0]) == {"thread_id", "subject", "from_name", "from_addr", "date_ms", "triage"}
 
 
 def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypatch):
@@ -107,7 +123,19 @@ def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypa
     client.app.state.api_factory = boom
     r = client.get("/api/today")
     assert r.status_code == 200
-    keys = {"date", "tasks", "done_today", "deadlines", "day", "next_event", "unread", "mail", "prep", "apps"}
+    keys = {
+        "date",
+        "tasks",
+        "done_today",
+        "deadlines",
+        "day",
+        "next_event",
+        "unread",
+        "needs_reply",
+        "mail",
+        "prep",
+        "apps",
+    }
     assert set(r.json()) == keys
     c = connect(settings.db_path)
     try:

@@ -161,7 +161,14 @@ export type MailThread = {
   snippet: string
   unread: boolean
   count: number
+  /** C1: the label for the newest message; new while it waits for triage (under 7 days old). */
+  triage: Triage | null
+  /** Who set it: me, rule, replied, gmail, noreply or model. */
+  triage_by: string | null
 }
+
+export type Triage = 'reply' | 'fyi' | 'ignore' | 'new'
+export type TriageLabel = Exclude<Triage, 'new'>
 
 export type MailFilter = 'all' | 'unread'
 
@@ -193,6 +200,48 @@ export async function getThread(id: string): Promise<MailThreadFull> {
 /** C6: shows the thread in Gmail, in Chrome (the extension finds the account's Gmail tab or opens one). */
 export async function openOriginal(threadId: string): Promise<void> {
   await send('POST', `/api/mail/threads/${encodeURIComponent(threadId)}/original`)
+}
+
+/** O2: my label for the thread; it also saves a rule for the sender (none for my own address). */
+export type TriageCorrection = {
+  triage: TriageLabel
+  triage_by: 'me'
+  rule: { id: number; sender: string; label: TriageLabel } | null
+  relabeled: number
+}
+
+export async function setTriage(threadId: string, label: TriageLabel): Promise<TriageCorrection> {
+  return (await send('POST', `/api/mail/threads/${encodeURIComponent(threadId)}/triage`, { label })).json()
+}
+
+export type MailRule = { id: number; sender: string; label: TriageLabel; created_ms: number }
+
+export async function getMailRules(): Promise<MailRule[]> {
+  return (await (await ok(await fetch('/api/mail/rules'))).json()).rules
+}
+
+export async function deleteMailRule(id: number): Promise<void> {
+  await send('DELETE', `/api/mail/rules/${id}`)
+}
+
+/** C1, O3: the last model call (time, how many it labeled, its error), what waits, and the rule count. */
+export type TriageState = {
+  last_ms: number | null
+  labeled: number
+  error: string | null
+  waiting: number
+  rules: number
+  running: boolean
+  every_s: number
+}
+
+export async function getTriageState(): Promise<TriageState> {
+  return (await ok(await fetch('/api/mail/triage'))).json()
+}
+
+/** Triage now: rules, then one model call for whatever waits. */
+export async function triageNow(): Promise<TriageState> {
+  return (await send('POST', '/api/mail/triage')).json()
 }
 
 /** B4: shows Google Calendar in Chrome, in its tab or a new one. */
@@ -275,7 +324,16 @@ export type Today = {
   day: CalDay
   next_event: CalEvent | null
   unread: number
-  mail: { thread_id: string; subject: string; from_name: string; from_addr: string; date_ms: number }[]
+  /** C1: threads labeled Needs reply, plus new mail waiting for triage; `mail` is the newest five. */
+  needs_reply: number
+  mail: {
+    thread_id: string
+    subject: string
+    from_name: string
+    from_addr: string
+    date_ms: number
+    triage: 'reply' | 'new'
+  }[]
   /** H1: reviews due today or earlier, and the oldest of them. */
   prep: { due: number; first: { slug: string; title: string; url: string } | null }
   /** G3: Open applications due within 6 days (overdue included) and ones with no stage change in 14 days. */
