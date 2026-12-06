@@ -310,6 +310,7 @@ function parkApi(tabs) {
       },
       discard: async (id) => void calls.push(['tabs.discard', id]),
       remove: async (id) => void calls.push(['tabs.remove', id]),
+      update: async (id, props) => void calls.push(['tabs.update', id, props]),
     },
     tabGroups: {
       query: async (q) => {
@@ -353,6 +354,8 @@ test('park closes, sleeps in a collapsed group and keeps live in a minimized win
   expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 8, ok: true, closed: 1, slept: 2, live: 2 })
   expect(calls).toEqual([
     ['tabs.query', {}],
+    ['tabs.update', 1, { pinned: false }],
+    ['tabs.update', 4, { pinned: false }],
     ['tabs.move', [1, 4], { windowId: 6, index: -1 }],
     ['tabGroups.query', { windowId: 6, title: 'Asleep · Research' }],
     ['tabs.group', { tabIds: [1, 4], createProperties: { windowId: 6 } }],
@@ -370,8 +373,9 @@ test('park sleeps into a new window when there is no other', async () => {
   const { api, calls } = parkApi([{ id: 1, windowId: 2, lastAccessed: 900 }])
   const msg = { type: 'park', id: 9, label: 'Research', window_id: 2, tabs: [{ tab_id: 1, mode: 'sleep' }] }
   expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 9, ok: true, closed: 0, slept: 1, live: 0 })
-  expect(calls.slice(1, 3)).toEqual([
+  expect(calls.slice(1, 4)).toEqual([
     ['windows.create', { url: 'about:blank', focused: false, state: 'minimized' }],
+    ['tabs.update', 1, { pinned: false }],
     ['tabs.move', [1], { windowId: 77, index: -1 }],
   ])
 })
