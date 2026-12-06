@@ -189,3 +189,107 @@ test('show refuses other hosts', async () => {
     expect(calls).toEqual([])
   }
 })
+
+/** A stand-in for the chrome API that open_tabs uses: new tabs get ids from 100 up. */
+function openApi({ moveFails = false } = {}) {
+  const calls = []
+  let next = 100
+  const api = {
+    windows: {
+      create: async (props) => {
+        calls.push(['windows.create', props])
+        return { id: 9, tabs: [{ id: props.tabId ?? next++ }] }
+      },
+    },
+    tabs: {
+      create: async (props) => {
+        calls.push(['tabs.create', props])
+        return { id: next++ }
+      },
+      move: async (id, props) => {
+        calls.push(['tabs.move', id, props])
+        if (moveFails) throw new Error(`No tab with id: ${id}.`)
+      },
+      update: async (id, props) => void calls.push(['tabs.update', id, props]),
+      ungroup: async (ids) => void calls.push(['tabs.ungroup', ids]),
+      group: async (opts) => {
+        calls.push(['tabs.group', opts])
+        return 50
+      },
+    },
+    tabGroups: { update: async (id, props) => void calls.push(['tabGroups.update', id, props]) },
+  }
+  return { api, calls }
+}
+
+test('open_tabs makes one window and groups by title', async () => {
+  const { api, calls } = openApi()
+  const msg = {
+    type: 'open_tabs',
+    id: 3,
+    tabs: [
+      { url: 'https://a.dev/', pinned: true, group: null },
+      { url: 'https://b.dev/', pinned: false, group: 'Docs' },
+      { url: 'https://c.dev/', pinned: false, group: 'Docs' },
+    ],
+  }
+  expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 3, ok: true, window_id: 9 })
+  expect(calls).toEqual([
+    ['windows.create', { url: 'https://a.dev/', focused: true }],
+    ['tabs.create', { windowId: 9, url: 'https://b.dev/', active: false }],
+    ['tabs.create', { windowId: 9, url: 'https://c.dev/', active: false }],
+    ['tabs.update', 100, { pinned: true }],
+    ['tabs.group', { tabIds: [101, 102], createProperties: { windowId: 9 } }],
+    ['tabGroups.update', 50, { title: 'Docs', collapsed: false }],
+  ])
+})
+
+test('open_tabs moves reused tabs instead of opening them again', async () => {
+  const { api, calls } = openApi()
+  const msg = {
+    type: 'open_tabs',
+    id: 4,
+    tabs: [
+      { url: 'https://a.dev/', pinned: false, group: null, tab_id: 7 },
+      { url: 'https://b.dev/', pinned: false, group: null },
+      { url: 'https://c.dev/', pinned: false, group: 'Docs', tab_id: 8 },
+    ],
+  }
+  expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 4, ok: true, window_id: 9 })
+  expect(calls).toEqual([
+    ['tabs.ungroup', [7, 8]],
+    ['windows.create', { tabId: 7, focused: true }],
+    ['tabs.create', { windowId: 9, url: 'https://b.dev/', active: false }],
+    ['tabs.move', 8, { windowId: 9, index: -1 }],
+    ['tabs.group', { tabIds: [8], createProperties: { windowId: 9 } }],
+    ['tabGroups.update', 50, { title: 'Docs', collapsed: false }],
+  ])
+})
+
+test('open_tabs opens a reused tab that has gone since', async () => {
+  const { api, calls } = openApi({ moveFails: true })
+  const msg = {
+    type: 'open_tabs',
+    id: 5,
+    tabs: [
+      { url: 'https://a.dev/', pinned: false, group: null },
+      { url: 'https://b.dev/', pinned: false, group: null, tab_id: 8 },
+    ],
+  }
+  expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 5, ok: true, window_id: 9 })
+  expect(calls.slice(-2)).toEqual([
+    ['tabs.move', 8, { windowId: 9, index: -1 }],
+    ['tabs.create', { windowId: 9, url: 'https://b.dev/', active: false }],
+  ])
+})
+
+test('open_tabs refuses anything but http and https', async () => {
+  for (const url of ['chrome://settings', 'file:///etc/hosts', 'javascript:alert(1)', 'data:text/html,x']) {
+    const { api, calls } = openApi()
+    const msg = { type: 'open_tabs', id: 6, tabs: [{ url: 'https://a.dev/', pinned: false, group: null }, { url }] }
+    expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 6, ok: false, error: 'Refused: not a web page' })
+    expect(calls).toEqual([])
+  }
+  const { api } = openApi()
+  expect(await runCommand({ type: 'open_tabs', id: 7, tabs: [] }, api)).toMatchObject({ ok: false })
+})

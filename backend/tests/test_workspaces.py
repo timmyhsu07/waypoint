@@ -1,7 +1,7 @@
 """L1-L4, L10: a box as a workspace (saved tabs, a note, open and close)."""
 
 import pytest
-from tab_fixtures import sock
+from tab_fixtures import post_in_thread, sock
 
 from waypoint.workspaces import state_of
 
@@ -246,4 +246,111 @@ def test_snapshot_without_the_extension_changes_nothing(client, settings, conn):
         r = client.post(f"/api/workspaces/{b}/snapshot", json={"window_id": 5})
         assert (r.status_code, r.json()["detail"]) == (409, "No Chrome window")
         assert client.post("/api/workspaces/999/snapshot", json={}).status_code == 404
+    assert dump(conn) == before
+
+
+def closed_window(conn, node_id: int, pointer: str | None, bundle_id: str = "com.apple.TextEdit") -> None:
+    with conn:
+        conn.execute(
+            "INSERT INTO windows (wid, app, bundle_id, pointer, node_id, seen_ms, closed_ms)"
+            " VALUES (NULL, 'TextEdit', ?, ?, ?, 1, 2)",
+            (bundle_id, pointer, node_id),
+        )
+
+
+def state(conn, node_id: int) -> dict:
+    row = conn.execute("SELECT * FROM workspace_state WHERE node_id = ?", (node_id,)).fetchone()
+    return dict(row) if row else {}
+
+
+def opened(client, ws, path: str, answer: dict) -> tuple[dict, dict]:
+    """POSTs path, takes the command it sends the extension, answers it; returns (command, response)."""
+    t, out = post_in_thread(client, path)
+    msg = ws.receive_json()
+    ws.send_json({"type": "result", "id": msg["id"], "ok": True, **answer})
+    t.join(2)
+    assert out["r"].status_code == 200, out["r"].json()
+    return msg, out["r"].json()
+
+
+def test_open_sends_saved_tabs_and_lists_closed_windows(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1", "https://a.example/2")
+    with conn:
+        conn.execute("UPDATE workspace_items SET tab_group = 'Docs', pinned = 1 WHERE url LIKE '%/2'")
+    closed_window(conn, b, "file:///Users/me/notes.txt")
+    closed_window(conn, b, None)  # nothing to reopen it with
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(9, url="https://elsewhere.example/")])
+        msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 42})
+    assert msg["type"] == "open_tabs"
+    assert msg["tabs"] == [
+        {"url": "https://a.example/1", "pinned": False, "group": None},
+        {"url": "https://a.example/2", "pinned": True, "group": "Docs"},
+    ]
+    assert body == {
+        "opened": 2,
+        "reused": 0,
+        "window_id": 42,
+        "note": None,
+        "reopen": [{"bundle_id": "com.apple.TextEdit", "pointer": "file:///Users/me/notes.txt"}],
+    }
+    st = state(conn, b)
+    assert st["chrome_window_id"] == 42 and st["last_opened_ms"] > 0
+
+
+def test_open_reuses_tabs_already_open(client, settings, conn):
+    b, other = box(client, "Research"), box(client, "Other")
+    add_items(conn, b, "https://a.example/1", "https://a.example/2", "https://a.example/3")
+    with conn:
+        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 4)", (other,))
+    with sock(client, settings) as ws:
+        send_tabs(
+            ws,
+            [
+                tab(5, window_id=3, url="https://a.example/2"),  # asleep somewhere: moved in
+                tab(6, window_id=4, url="https://a.example/3"),  # in Other's open window: left there
+            ],
+        )
+        msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 42})
+    assert [t.get("tab_id") for t in msg["tabs"]] == [None, 5, None]
+    assert (body["opened"], body["reused"]) == (2, 1)
+
+
+def test_open_with_its_window_open_focuses_it(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1")
+    with conn:
+        conn.execute("INSERT INTO workspace_state (node_id, chrome_window_id) VALUES (?, 2)", (b,))
+    with sock(client, settings) as ws:
+        send_tabs(
+            ws, [tab(10, window_id=2), tab(11, window_id=2, active=True), tab(12, window_id=3, active=True)]
+        )
+        msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {})
+    assert (msg["type"], msg["tab_id"]) == ("focus", 11)
+    assert (body["opened"], body["reused"], body["window_id"]) == (0, 0, 2)
+
+
+def test_open_without_tabs_needs_no_extension(client, conn):
+    b = box(client, "Research")
+    closed_window(conn, b, "file:///Users/me/notes.txt")
+    r = client.post(f"/api/workspaces/{b}/open")
+    assert r.status_code == 200
+    assert r.json() == {
+        "opened": 0,
+        "reused": 0,
+        "window_id": None,
+        "note": None,
+        "reopen": [{"bundle_id": "com.apple.TextEdit", "pointer": "file:///Users/me/notes.txt"}],
+    }
+    assert state(conn, b)["last_opened_ms"] > 0
+    assert client.post("/api/workspaces/999/open").status_code == 404
+
+
+def test_open_with_tabs_and_no_extension_changes_nothing(client, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1")
+    before = dump(conn)
+    r = client.post(f"/api/workspaces/{b}/open")
+    assert (r.status_code, r.json()["detail"]) == (503, "Chrome extension not connected")
     assert dump(conn) == before
