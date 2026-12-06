@@ -47,6 +47,15 @@ Phase 2, once v1 is used daily:
 - Optional later: move the window helper from Hammerspoon into Tauri's Rust side to drop the Hammerspoon dependency.
 Not chosen: Electron (memory), full Swift rewrite (slowest to build, though fastest at runtime).
 
+Decided 2026-12-06 (M9 decision, built in M11): the hotkey shows only the switcher, and Waypoint is an app.
+| | Switcher popup (Ctrl-Option-Space) | Waypoint.app |
+|---|---|---|
+| What | Search, jump, Cmd-K actions, add a to do | Every page: Map, Today, Inbox, Calendar, Prep, Notes, Models, Workspaces |
+| Window | Non-activating panel on the current Space, every Space and full-screen app included | Normal window: Dock icon, Cmd-Tab, resize, minimize, close |
+| Built with | Hammerspoon webview (as now, made smaller) | Tauri window loading 127.0.0.1:8787 |
+| Hides | After a jump, or Esc | Only when I close or minimize it |
+| Opens the other | Open Waypoint (Cmd-O), or Enter on a page row: opens the app on that page, reopening or unminimizing it | The switcher stays on the hotkey |
+
 ## How to build experimental apps like this
 1. Spike the riskiest pieces first, each as a throwaway script in `spikes/`, before any real code: hotkey shows a window; list all windows with titles; focus a window on another Space; focus a Chrome tab from outside Chrome; speech to text with whisper.cpp. If a spike fails, the design changes before it costs anything.
 2. Build thin vertical slices: one feature end to end (data, backend, UI) before the next. First slice: window inventory to switcher to focus.

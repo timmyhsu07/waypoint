@@ -197,6 +197,14 @@ Newest at the bottom. Each entry: date, decision, reason.
   - `lc <slug or URL>` in the switcher opens Prep with the add field filled instead of logging from the switcher, so the verdict and confidence are still asked. A provider that answers a typed prefix (`lc`) now puts its group first; any other query keeps the usual order.
   - Today shows an "LC Review" section (the count, the oldest due problem, Prep ›) only when something is due. It uses the Prep block code LC instead of a number, so Today's numbered sections keep their numbers.
 - M9 live check (2026-12-06): backup `waypoint.pre-m9.db`, then `make restart-agent`. Migration 7 ran (user_version 7). Prep: 0 problems, 0 attempts, 0 due, 16 patterns. To dos, mail, events, boxes and windows counted the same before and after.
+- M9 decision (2026-12-06): Waypoint becomes a real app, and the hotkey becomes only the switcher popup. Built in M11 (docs/dev-plan.md), after M10 Workspaces, as the first part of K7 phase 2.
+  - Now: Ctrl-Option-Space shows the whole UI (Map, Today, Inbox and the other pages) as a popup panel over every Space, and it hides after every jump.
+  - Change: the popup is only the switcher. It keeps search, jump, Cmd-K actions and adding a to do, at about Raycast's size, on whatever Space I'm on, and still hides after a jump or Esc.
+  - Waypoint itself is a normal Mac app window: Dock icon, in Cmd-Tab, can be resized, minimized and closed. It holds every page.
+  - The popup opens the app. An "Open Waypoint" row is always at the root (Cmd-O from anywhere in the popup), and Enter on a row that is a page or lives on one (Today, a mail thread, an event, a box's board, Prep, Models) opens the app on that page. A closed window is reopened, a minimized one restored, then focused.
+  - Closing the app window (or Cmd-Q) never stops the backend, the hotkey or the popup.
+  - Pieces: a thin Tauri app (window only) that loads the backend at 127.0.0.1:8787. The LaunchAgent keeps running the backend, and Hammerspoon keeps the hotkey, the popup and window control. The Python sidecar, menu bar icon and autostart stay in the rest of K7 phase 2.
+  - Reason: a popup that vanishes on every jump is the right shape for switching and the wrong one for pages I read and work in for a while.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.

@@ -16,7 +16,17 @@ Commands (`make install-agent` fills the template and starts it; `load -w` and `
 
 macOS lists the agent under System Settings > General > Login Items & Extensions > Allow in the Background, shown as the Python executable. Leave it on.
 
-## Stage 2 (after the prototype): one real Waypoint.app with Tauri
+## Stage 2a (M11, decided 2026-12-06): Waypoint.app as the main window, the hotkey as the switcher
+- A thin Tauri app whose one window loads the backend at http://127.0.0.1:8787: the same React UI, every page. The LaunchAgent still runs the backend, and Hammerspoon still owns the hotkey, the switcher popup and window control.
+- A normal window: title bar, Dock icon, Cmd-Tab, resize and minimize. It remembers its size and position.
+- Close (red button or Cmd-W) hides the window; Cmd-Q quits the app. Neither stops the backend, the hotkey or the popup.
+- The popup opens it with `open "waypoint://open?page=today"` (Tauri deep-link plugin, URL scheme `waypoint`). The single-instance plugin hands a second open to the running app, which shows a hidden window, unminimizes it, focuses it and goes to the page. If the app isn't running, `open` launches it.
+- The deep link carries only a page name from a fixed list and an optional id; anything else opens the app on Map. The window loads only the app's own pages on 127.0.0.1:8787, the same rule as the webview.
+- Spaces: the window lives on one Space like any app, and macOS switches there when it opens. Following me to the current Space is an option for later.
+- The Hammerspoon webview shrinks to the switcher only (palette at about 760 x 480, design board T-Switcher). It stays non-activating and on every Space.
+- No Accessibility permission for Waypoint.app: Hammerspoon keeps that grant.
+
+## Stage 2b (after M11): the rest of Waypoint.app
 - `npm run tauri build` produces `Waypoint.app` (and a .dmg) under `src-tauri/target/release/bundle/macos/`. Drag it to /Applications.
 - Menu bar app: a tray icon, no Dock icon (accessory activation policy, or `LSUIElement` in Info.plist), the window shown and hidden by a global shortcut.
 - Starts at login: Tauri's autostart plugin, or System Settings > General > Login Items.

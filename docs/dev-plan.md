@@ -39,7 +39,7 @@ By Sunday night, on my Mac, every day from Monday:
 | Internships and prep | G1-G6, H1-H4 |
 | Map interactions: driving, build mode, drag to file | N4 drag, design.md driving |
 | Park modes and scroll restore | L10, L11 |
-| Tauri Waypoint.app, menu bar, autostart, Python sidecar, signed with a self-signed local certificate (docs/packaging.md stage 2, docs/hardening.md Z11) | K7 phase 2 |
+| Rest of K7 phase 2 after M11: Python sidecar, menu bar icon, autostart, signed with a self-signed local certificate (docs/packaging.md stage 2b, docs/hardening.md Z11) | K7 phase 2 |
 | Hardening and 24/7 readiness: always the last milestone (MF below) | Z1-Z17 |
 
 ## Milestones (decided 2026-12-03; replaces the day-by-day schedule, dates stay as targets)
@@ -56,6 +56,8 @@ Claude builds every milestone; I answer questions and do the steps only I can do
 | M6 | Today | D1, D4, A1, O4 | Opening Waypoint shows today: agenda with free blocks, top tasks by priority, unread count, zero model calls | | Sun afternoon |
 | M7 | Model router | K6, K8, K9 | `router.call(job, input, schema)` runs the job's model on Claude Pro, falls back to the API key from the Keychain when Pro is at its limit or down, keeps cooldowns across a restart, and logs every attempt | Optional: an Anthropic API key in the Keychain | Sun afternoon |
 | M8 | Finish | packaging stage 1, O9 | After a restart and login the hotkey works without starting anything; O9 numbers recorded; top friction fixed; `v0.1-prototype` tagged; static Grid City map if time | One restart | Sun evening (cut line 5 PM: map stays static) |
+| M9 | Prep | H1, H2, H4 | The Prep page logs attempts by hand with a review queue, pattern coverage and hours this week; Today shows due reviews; `lc` in the switcher lists them; zero model calls | | Sun Dec 6 (done) |
+| M11 | Waypoint app and switcher popup (decided 2026-12-06, decisions.md) | K7 phase 2, window part | Ctrl-Option-Space shows only the switcher on the current Space and Enter on a window still jumps and hides it; Open Waypoint (Cmd-O) or Enter on a page row opens Waypoint.app on that page, reopening a closed window and restoring a minimized one; Waypoint.app has a Dock icon, is in Cmd-Tab and remembers its size; closing or quitting it leaves the hotkey, popup and backend running; switcher timings stay inside the O9 budgets | Install the Rust toolchain once if missing; drag Waypoint.app to /Applications | after M10 |
 
 What the spikes changed:
 - K7 phase 1 shell: the React UI runs in a Hammerspoon webview that joins every Space (S2), served by the backend at http://127.0.0.1:8787. No Chrome "Install page as app" step.
