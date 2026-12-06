@@ -1,8 +1,8 @@
 // Providers and pages are made once, so they reach the app through one DOM event: open a palette view,
 // report a finished action (status, then refresh), finish a pushed view (status, back or home, refresh),
-// refuse, pick a theme, go to a page (K7; with a thread, the Inbox shows it), say the palette just opened, or
-// sync Google and start the Google sign-in (C5), record a hand-off to Chrome (C6, B4), show a page status, or
-// say a to do changed (D1: Today and the palette reload).
+// refuse, pick a theme, go to a page (K7; with a thread, the Inbox shows it; with a prefill, Prep fills its add
+// row), say the palette just opened, or sync Google and start the Google sign-in (C5), record a hand-off to
+// Chrome (C6, B4), show a page status, or say a to do changed (D1: Today and the palette reload).
 
 import type { View } from './nav'
 import type { PageId } from './pages'
@@ -16,7 +16,7 @@ export type UiEvent =
   | { type: 'finish'; status: string; toRoot: boolean }
   | { type: 'fail'; message: string }
   | { type: 'theme'; id: ThemeId }
-  | { type: 'page'; page: PageId; thread?: string }
+  | { type: 'page'; page: PageId; thread?: string; prefill?: string }
   | { type: 'palette' }
   | { type: 'sync' }
   | { type: 'connect' }

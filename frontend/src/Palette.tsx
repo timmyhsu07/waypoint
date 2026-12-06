@@ -12,6 +12,7 @@ import {
   getHealth,
   getMail,
   getNodes,
+  getPrep,
   getTabs,
   getTasks,
   getWindows,
@@ -28,12 +29,13 @@ import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View
 import { commandsProvider } from './providers/commands'
 import { mailProvider } from './providers/mail'
 import { nodesProvider } from './providers/nodes'
+import { prepProvider } from './providers/prep'
 import { inGroupOrder, refreshAll, searchAll, type Group } from './providers/registry'
 import { tabsProvider } from './providers/tabs'
 import { addTaskProvider, tasksProvider } from './providers/tasks'
 import type { Action, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
-import { post } from './shell'
+import { openUrl, post } from './shell'
 import Switcher from './Switcher'
 import { emit, onUi } from './ui'
 import { viewProvider, type ViewDeps } from './views'
@@ -150,8 +152,15 @@ export default function Palette({ open, onClose }: Props) {
       },
       fail,
     })
-    // Groups in GROUP_ORDER: boxes, tabs, windows, to dos, mail, commands (with a query, best match first,
-    // a tie to the earlier group), then Add to do.
+    // H1: `lc` lists due reviews; logging one goes to the Prep page with the add row filled.
+    const prep = prepProvider({
+      fetchPrep: getPrep,
+      openUrl,
+      goPrep: (prefill) => emit({ type: 'page', page: 'prep', prefill }),
+      today,
+    })
+    // Groups in GROUP_ORDER: boxes, tabs, windows, to dos, prep (only for `lc`, and then first), mail, commands
+    // (with a query, best match first, a tie to the earlier group), then Add to do.
     const commands = commandsProvider({
       post,
       open: openView,
@@ -162,7 +171,7 @@ export default function Palette({ open, onClose }: Props) {
       googleConnected: async () => (await getGoogleStatus()).connected,
       googleCalendar: () => handOff(openGoogleCalendar, 'Google Calendar is open'),
     })
-    const list: Provider[] = inGroupOrder([nodes, windows, tabs, tasks, mail, commands, addTask])
+    const list: Provider[] = inGroupOrder([nodes, windows, tabs, tasks, prep, mail, commands, addTask])
     return { list, views }
   }, [])
 

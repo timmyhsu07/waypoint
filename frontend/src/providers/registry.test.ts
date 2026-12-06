@@ -97,3 +97,15 @@ test('a last provider stays last', () => {
   expect(searchAll([windows, add, tabs], 'umap', null).map((g) => g.provider.id)).toEqual(['tabs', 'windows', 'add'])
   expect(searchAll([add, windows], 'u', null).map((g) => g.provider.id)).toEqual(['windows', 'add'])
 })
+
+test('a provider that leads a query (lc ...) comes first', () => {
+  const windows = fake('windows', ['LeetCode · lc two-sum'])
+  const row: Item = { key: 'lc-log:two-sum', kind: 'prep', code: 'LOG', title: 'Log an attempt: two-sum' }
+  const lc = (q: string) => q.startsWith('lc')
+  const prep: Provider = { ...fake('prep', []), search: (q) => (lc(q) ? [row] : []), leads: lc }
+  expect(searchAll([windows, prep], 'lc two-sum', null).map((g) => g.provider.id)).toEqual(['prep', 'windows'])
+  // Any other query keeps the usual order.
+  const tabs = fake('tabs', ['two-sum notes'])
+  const ids = (ps: Provider[]) => searchAll(ps, 'two-sum', null).map((g) => g.provider.id)
+  expect(ids([windows, { ...tabs, leads: lc }])).toEqual(ids([windows, tabs]))
+})
