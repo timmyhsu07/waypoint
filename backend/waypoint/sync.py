@@ -52,11 +52,13 @@ class Syncer:
         api_factory: Callable,
         *,
         today: Callable[[], date] = date.today,
+        after: Callable[[sqlite3.Connection], object] | None = None,
     ) -> None:
         self.db_path = db_path
         self._auth = auth
         self._api_factory = api_factory
         self._today = today
+        self._after = after  # C1: triage, once the mail is stored and before last_sync moves
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
 
@@ -114,6 +116,11 @@ class Syncer:
                 errors.append(e.reason)
             except SyncFailed as e:
                 errors.append(str(e))
+        if self._after is not None:
+            try:
+                self._after(conn)
+            except Exception:  # triage keeps its own error state; it never fails the sync
+                pass
         set_state(conn, "last_sync", str(now_ms()), commit=False)
         set_state(conn, "last_error", f"Sync failed: {errors[0]}" if errors else None)
 

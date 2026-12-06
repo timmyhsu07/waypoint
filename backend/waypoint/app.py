@@ -98,8 +98,13 @@ def create_app(
     app.state.google = google or google_auth.default_auth(s.data_dir)
     app.state.api_factory = google_auth.session_api
     # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
+    # C1: triage after each sync, through the router (looked up per round, like the two above).
+    app.state.triage = triage.Triager(lambda: app.state.llm)
     app.state.syncer = sync.Syncer(
-        s.db_path, lambda: app.state.google, lambda creds: app.state.api_factory(creds)
+        s.db_path,
+        lambda: app.state.google,
+        lambda creds: app.state.api_factory(creds),
+        after=lambda conn: app.state.triage.round(conn),
     )
     # H1: a new problem's details come from LeetCode's public API; off with the sync (tests, the demo).
     app.state.leetcode = LeetCode() if s.sync else None

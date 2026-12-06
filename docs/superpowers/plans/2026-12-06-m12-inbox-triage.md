@@ -12,7 +12,7 @@
 
 ## Decisions made for the user (2026-12-06; the user said "keep going" while away; recorded in decisions.md)
 - When: rules run after every sync (zero tokens). The model runs after a sync only when untriaged mail from the last 7 days remains and its last call was 30 or more minutes ago; Triage now in the Inbox runs it at once.
-- Batch: the 30 newest untriaged threads from the last 7 days, one call. Older untriaged threads are never sent.
+- Batch: the 25 newest untriaged threads from the last 7 days, one call (25 answers stay well under the triage job's 400 output tokens). Older untriaged threads are never sent.
 - Built-in rules, in order: I replied last → FYI; a sender rule (from my corrections) → its label; Gmail's Promotions or Social category → Ignore; a no-reply sender → FYI. A thread is labeled per its newest message, and a new message triages it again.
 - A correction labels that thread "by you" and saves a rule for its sender's exact address, applied at once to that sender's other threads. The Rules view lists rules with ✕.
 - Filters: Needs reply (the default), FYI, Unread, All, then Rules. Untriaged mail from the last 7 days shows as New under Needs reply, so nothing waits unseen while the model is down. Ignore shows only under All.

@@ -149,3 +149,26 @@ def test_one_sync_at_a_time(settings, tmp_path, conn):
     release.set()
     wait_idle(syncer)
     assert len(runs(conn)) == 2
+
+
+def test_sync_runs_triage_before_last_sync(conn, settings, tmp_path):
+    seen = []
+
+    def after(c):
+        seen.append((get_state(c, "last_sync"), c.execute("SELECT COUNT(*) FROM mail_threads").fetchone()[0]))
+
+    api = FakeApi({**gmail_routes(T1), **CAL})
+    Syncer(settings.db_path, connected(tmp_path), lambda creds: api, after=after).run_once()
+    # After the mail is stored, and before last_sync moves (the UI reloads when it does).
+    assert seen == [(None, 1)]
+    assert get_state(conn, "last_sync") is not None
+
+
+def test_a_triage_failure_does_not_fail_the_sync(conn, settings, tmp_path):
+    def after(c):
+        raise RuntimeError("boom")
+
+    api = FakeApi({**gmail_routes(T1), **CAL})
+    Syncer(settings.db_path, connected(tmp_path), lambda creds: api, after=after).run_once()
+    assert get_state(conn, "last_sync") is not None
+    assert get_state(conn, "last_error") is None
