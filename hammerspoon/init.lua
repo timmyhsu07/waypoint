@@ -11,6 +11,7 @@ waypoint.windows = require("waypoint.windows")
 waypoint.shell = require("waypoint.shell")
 
 waypoint.watchdog = require("waypoint.watchdog")
+waypoint.perf = require("waypoint.perf") -- O9 timings, run by hand in a hands-off window
 
 -- The shell starts first: a window-tracking error at load must not take the HUD down with it.
 waypoint.shell.start()

@@ -119,6 +119,14 @@ export default function App() {
   // The shell calls waypointShown after each show.
   useEffect(() => {
     window.waypointShown = () => {
+      // O9: the second frame after a show is the first one painted with this show's state.
+      const t0 = performance.now()
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          window.waypointPaintMs = performance.now() - t0
+          window.waypointPaintedAt = Date.now()
+        }),
+      )
       const today = isoDate(new Date())
       const next = onShow({ page: pageNow.current, handoff: handoff.current, lastDay: lastDay.current, today })
       lastDay.current = today
