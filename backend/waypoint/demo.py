@@ -390,6 +390,142 @@ TASKS = [
 DONE_TODAY = ("Seg QC batch 3", "Research", 30, None, 2)
 
 
+# H1: practice problems for the Prep page: (slug, title, difficulty, tags, attempts, review). An attempt
+# is (days ago, hour, verdict, minutes, confidence, hint); a review is (step, due in days), 6 due by today.
+PROBLEMS = [
+    (
+        "valid-palindrome",
+        "Valid Palindrome",
+        "Easy",
+        ["two-pointers", "string"],
+        [(19, 20, "Accepted", 15, 4, False), (4, 21, "Accepted", 8, 4, False)],
+        (3, 10),
+    ),
+    (
+        "container-with-most-water",
+        "Container With Most Water",
+        "Medium",
+        ["array", "two-pointers", "greedy"],
+        [(9, 19, "Wrong Answer", 35, 2, False), (9, 20, "Accepted", 20, 2, False)],
+        (2, -3),
+    ),
+    (
+        "longest-substring-without-repeating-characters",
+        "Longest Substring Without Repeating Characters",
+        "Medium",
+        ["hash-table", "string", "sliding-window"],
+        [(6, 22, "Accepted", 40, 3, False)],
+        (1, -2),
+    ),
+    (
+        "binary-search",
+        "Binary Search",
+        "Easy",
+        ["array", "binary-search"],
+        [(25, 18, "Accepted", 10, 4, False)],
+        (4, 5),
+    ),
+    (
+        "search-in-rotated-sorted-array",
+        "Search in Rotated Sorted Array",
+        "Medium",
+        ["array", "binary-search"],
+        [(3, 21, "Time Limit Exceeded", 45, 1, False), (3, 22, "Accepted", 25, 2, True)],
+        (0, -1),
+    ),
+    (
+        "number-of-islands",
+        "Number of Islands",
+        "Medium",
+        ["depth-first-search", "breadth-first-search", "union-find"],
+        [(2, 20, "Accepted", 30, 3, False)],
+        (0, 0),
+    ),
+    (
+        "course-schedule",
+        "Course Schedule",
+        "Medium",
+        ["depth-first-search", "graph", "topological-sort"],
+        [(8, 19, "Runtime Error", 50, 2, False), (1, 20, "Accepted", 45, 2, False)],
+        (0, 0),
+    ),
+    (
+        "kth-largest-element-in-an-array",
+        "Kth Largest Element in an Array",
+        "Medium",
+        ["array", "sorting", "heap-priority-queue"],
+        [(1, 22, "Accepted", 20, 4, False)],
+        (1, 2),
+    ),
+    (
+        "daily-temperatures",
+        "Daily Temperatures",
+        "Medium",
+        ["array", "stack", "monotonic-stack"],
+        [(14, 21, "Accepted", 35, 3, False)],
+        (2, 0),
+    ),
+    (
+        "merge-intervals",
+        "Merge Intervals",
+        "Medium",
+        ["array", "sorting"],
+        [(0, 9, "Accepted", 25, 3, False)],
+        (0, 1),
+    ),
+    (
+        "climbing-stairs",
+        "Climbing Stairs",
+        "Easy",
+        ["math", "dynamic-programming", "memoization"],
+        [(30, 17, "Accepted", 10, 4, False), (16, 18, "Accepted", 5, 4, False)],
+        (3, 12),
+    ),
+    (
+        "subsets",
+        "Subsets",
+        "Medium",
+        ["array", "backtracking", "bit-manipulation"],
+        [(5, 20, "Wrong Answer", 30, 1, False)],
+        None,
+    ),
+    (
+        "implement-trie-prefix-tree",
+        "Implement Trie (Prefix Tree)",
+        "Medium",
+        ["hash-table", "design", "trie"],
+        [(0, 8, "Accepted", 55, 3, False)],
+        (0, 1),
+    ),
+]
+
+
+def _seed_prep(conn, today: date, now: datetime) -> None:
+    for table in ("reviews", "attempts", "problems"):
+        conn.execute(f"DELETE FROM {table}")
+    added = int(now.timestamp() * 1000)
+    for slug, title, difficulty, tags, attempts, review in PROBLEMS:
+        conn.execute(
+            "INSERT INTO problems (slug, title, difficulty, lc_tags, url, added_ms)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (slug, title, difficulty, json.dumps(tags), f"https://leetcode.com/problems/{slug}/", added),
+        )
+        for ago, hour, verdict, minutes, confidence, hint in attempts:
+            day = today - timedelta(days=ago)
+            at = min(datetime(day.year, day.month, day.day, hour, 10), now - timedelta(hours=1))
+            conn.execute(
+                "INSERT INTO attempts (slug, at_ms, verdict, lang, source, minutes, confidence, hint)"
+                " VALUES (?, ?, ?, 'python3', 'manual', ?, ?, ?)",
+                (slug, int(at.timestamp() * 1000), verdict, minutes, confidence, int(hint)),
+            )
+        if review is not None:
+            step, due_in = review
+            conn.execute(
+                "INSERT INTO reviews (slug, step, due_date, last_result) VALUES (?, ?, ?, 'pass')",
+                (slug, step, (today + timedelta(days=due_in)).isoformat()),
+            )
+
+
 def _addr(sender: str) -> tuple[str, str]:
     name, _, rest = sender.partition(" <")
     return name, rest.rstrip(">")
@@ -519,6 +655,7 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                     now_ms if done else None,
                 ),
             )
+        _seed_prep(conn, today, now or datetime.now())
         set_state(conn, "demo", "1", commit=False)
         set_state(conn, "last_sync", str(now_ms), commit=False)
 

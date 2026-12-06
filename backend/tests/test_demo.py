@@ -59,6 +59,29 @@ def test_the_demo_has_windows_in_its_boxes(tmp_path):
     conn.close()
 
 
+def test_the_demo_has_practice_problems_and_due_reviews(tmp_path):
+    from waypoint.prep import store
+
+    conn = connect(tmp_path / "waypoint.db")
+    migrate(conn)
+    seed(conn, date(2026, 12, 6), datetime(2026, 12, 6, 10, 0))
+    seed(conn, date(2026, 12, 6), datetime(2026, 12, 6, 10, 0))  # idempotent
+    due = store.due(conn, date(2026, 12, 6))
+    assert len(due["items"]) + due["more"] == 6
+    assert len(store.recent(conn, 100)) >= 10
+    assert all(p["difficulty"] for p in store.all_problems(conn))
+
+
+def test_the_demo_logs_no_attempt_after_now(tmp_path):
+    from waypoint.prep import store
+
+    conn = connect(tmp_path / "waypoint.db")
+    migrate(conn)
+    seed(conn, date(2026, 12, 6), datetime(2026, 12, 6, 2, 30))
+    assert all(a["at_ms"] < datetime(2026, 12, 6, 2, 30).timestamp() * 1000 for a in store.recent(conn, 100))
+    conn.close()
+
+
 def test_the_demo_server_is_connected_and_never_syncs(tmp_path):
     app = demo_app(tmp_path)
     with TestClient(app, base_url="http://127.0.0.1:8797") as c:
