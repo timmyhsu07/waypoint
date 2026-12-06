@@ -28,7 +28,8 @@ class Job:
 JOBS: dict[str, Job] = {
     j.name: j
     for j in (
-        Job("triage", "C1", HAIKU_FIRST, 400),
+        # C1: ~17 tokens a label (423 for a batch of 25, live); the API gets no headroom over this cap.
+        Job("triage", "C1", HAIKU_FIRST, 700),
         Job("parse_event", "B5", HAIKU_FIRST, 200),
         Job("shutdown", "A2", HAIKU_FIRST, 400),
         Job("draft_reply", "C2", (*SONNET_FIRST, "claude:haiku"), 600),
