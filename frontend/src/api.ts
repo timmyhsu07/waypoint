@@ -564,3 +564,45 @@ export async function updateApplication(id: number, a: ApplicationIn): Promise<A
 export async function advanceApplication(id: number): Promise<Application> {
   return (await send('POST', `/api/applications/${id}/advance`)).json()
 }
+
+/** G7: the zero2sudo story check's last counts (never what the story showed). */
+export type StoryCheck = {
+  running: boolean
+  last_ms: number | null
+  last_error: string | null
+  frames: number
+  found: number
+  new: number
+}
+
+export type Suggestion = {
+  id: number
+  company: string
+  role: string
+  track: Application['track']
+  deadline: string | null
+  link: string | null
+  seen_ms: number
+}
+
+/** Starts a check: the extension reads the story in Chrome, then ChatGPT reads the frames. */
+export async function startStoryCheck(): Promise<void> {
+  await send('POST', '/api/applications/story-check')
+}
+
+export async function getStoryCheck(): Promise<StoryCheck> {
+  return (await ok(await fetch('/api/applications/story-check'))).json()
+}
+
+export async function getSuggestions(): Promise<Suggestion[]> {
+  return (await ok(await fetch('/api/applications/suggestions'))).json().then((b) => b.suggestions)
+}
+
+/** Becomes an Open, unverified application; refused with "Already tracked". */
+export async function addSuggestion(id: number): Promise<Application> {
+  return (await send('POST', `/api/applications/suggestions/${id}/add`)).json()
+}
+
+export async function skipSuggestion(id: number): Promise<void> {
+  await send('POST', `/api/applications/suggestions/${id}/skip`)
+}

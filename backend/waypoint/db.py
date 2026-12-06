@@ -166,6 +166,15 @@ MIGRATIONS: list[str] = [
     CREATE UNIQUE INDEX applications_company_role
       ON applications(company COLLATE NOCASE, role COLLATE NOCASE);
     """,
+    # 11: internships read from zero2sudo's Instagram story (G7), waiting until I add or skip each one. A
+    # skipped one stays, so the next check doesn't suggest it again.
+    """
+    CREATE TABLE story_suggestions (
+      id INTEGER PRIMARY KEY, company TEXT NOT NULL, role TEXT NOT NULL DEFAULT '', track TEXT, deadline TEXT,
+      link TEXT, seen_ms INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','added','skipped')),
+      UNIQUE(company COLLATE NOCASE, role COLLATE NOCASE));
+    """,
 ]
 
 

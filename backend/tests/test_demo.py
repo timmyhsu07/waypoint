@@ -163,3 +163,12 @@ def test_the_demo_has_applications(tmp_path):
         assert sum(1 for n in body["counts"].values() if n) >= 5  # spread across the stages
         apps = c.get("/api/today").json()["apps"]
         assert (len(apps["stale"]), len(apps["due"])) == (2, 1)
+
+
+def test_the_demo_story_check_suggests_made_up_internships(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:8797") as c:
+        assert c.post("/api/applications/story-check").status_code == 202
+        s = c.get("/api/applications/story-check").json()
+        assert (s["last_error"], s["frames"], s["found"], s["new"]) == (None, 3, 3, 2)  # one is tracked
+        assert len(c.get("/api/applications/suggestions").json()["suggestions"]) == 2

@@ -1,5 +1,7 @@
 // G1: labels for the internship pipeline. Pure, so they can be tested without a page.
 
+import type { StoryCheck } from '../api'
+
 export type Stage = 'open' | 'applied' | 'oa' | 'interview' | 'offer' | 'rejected' | 'withdrawn'
 export type StageFilter = Exclude<Stage, 'rejected' | 'withdrawn'> | 'closed'
 
@@ -46,4 +48,13 @@ export function checkDeadline(text: string): string | null {
   const d = new Date(`${t}T00:00:00Z`)
   const ok = /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t
   return ok ? null : 'Deadline: use yyyy-mm-dd'
+}
+
+/** G7: the line beside Check zero2sudo: Checking…, the error, no story, or "3 new from 12 frames". */
+export function storyLine(s: StoryCheck): string {
+  if (s.running) return 'Checking…'
+  if (s.last_error) return s.last_error
+  if (s.last_ms === null) return ''
+  if (s.frames === 0) return 'No story up right now'
+  return `${s.new} new from ${s.frames} frame${s.frames === 1 ? '' : 's'}`
 }

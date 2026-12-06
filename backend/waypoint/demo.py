@@ -270,6 +270,7 @@ class DemoBackend:
     def __init__(self, provider: str, connected) -> None:
         self.provider = provider
         self._connected = connected
+        self.reads_images = provider == "chatgpt"
 
     def connected(self) -> bool:
         return self._connected()
@@ -286,9 +287,10 @@ class DemoBackend:
         max_output_tokens: int,
         images: tuple[Path, ...] = (),
     ) -> Raw:
+        story = schema is not None and "internships" in schema.get("properties", {})
         return Raw(
             text='{"ok": true}',
-            data={"ok": True},
+            data={"internships": STORY_INTERNSHIPS} if story else {"ok": True},
             model=model.id,
             tokens_in=1480,
             tokens_out=12,
@@ -487,7 +489,27 @@ class DemoTabs(TabHub):
                 "ok": True,
                 **{k: modes.count(m) for k, m in (("closed", "close"), ("slept", "sleep"), ("live", "live"))},
             }
+        if kind == "story_frames":  # G7: three made-up frames, read by the demo's ChatGPT below
+            return {
+                "ok": True,
+                "frames": [f"https://scontent.cdninstagram.com/demo/{i}.jpg" for i in (1, 2, 3)],
+            }
         return {"ok": True}
+
+
+# G7: what the demo's ChatGPT "reads" in the story; Orbital Capital is already tracked, so two are new.
+STORY_INTERNSHIPS = [
+    {"company": "Quillon Systems", "role": "SWE Intern", "track": "swe", "deadline": None, "link": None},
+    {
+        "company": "Ferrow Capital",
+        "role": "Quant Trader Intern",
+        "track": "quant",
+        "deadline": "2026-12-31",
+        "link": "https://example.com/ferrow",
+    },
+    {"company": "Orbital Capital", "role": "", "track": "quant", "deadline": None, "link": None},
+]
+DEMO_JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64
 
 
 PROBLEMS = [
@@ -836,6 +858,7 @@ def demo_app(data_dir: Path) -> FastAPI:
     app = create_app(settings, google=auth, llm_backends=backends, keychain=keychain)
     app.state.syncer = _NoSync(auth)
     app.state.tabs = DemoTabs()
+    app.state.story_fetch = lambda url: DEMO_JPEG
     return app
 
 

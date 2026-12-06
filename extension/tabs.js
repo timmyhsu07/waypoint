@@ -2,6 +2,8 @@
 // L2: what the Waypoint extension tells the backend about Chrome's tabs. Pure functions, tested by
 // vitest from frontend/ (no build step: Chrome loads this folder as it is).
 
+import { runStoryFrames } from './story.js'
+
 /**
  * @typedef {{ id?: number, windowId: number, index: number, title?: string, url?: string, pendingUrl?: string,
  *   active: boolean, pinned: boolean, audible?: boolean, lastAccessed?: number, incognito?: boolean,
@@ -275,6 +277,7 @@ export async function runCommand(msg, api) {
   if (msg.type === 'show') return runShow(/** @type {ShowCommand} */ (msg), api)
   if (msg.type === 'open_tabs') return runOpenTabs(/** @type {OpenCommand} */ (msg), api)
   if (msg.type === 'park') return runPark(/** @type {ParkCommand} */ (msg), api)
+  if (msg.type === 'story_frames') return runStoryFrames(/** @type {any} */ (msg), api)
   const cmd = /** @type {Command} */ (msg)
   const done = (/** @type {boolean} */ ok, /** @type {string=} */ error) =>
     /** @type {Result} */ (error ? { type: 'result', id: cmd.id, ok, error } : { type: 'result', id: cmd.id, ok })

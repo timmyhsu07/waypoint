@@ -163,3 +163,24 @@
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 72px minmax(0, 1fr) 84px auto;
   margin-top: 4px;
 }
+.pg .pl-story {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 6px;
+  font-size: 11px;
+}
+.pg .pl-sugs {
+  border: 1px solid var(--line-hi);
+  margin: 2px 4px 8px;
+  padding: 4px 0;
+}
+.pg .pl-sugs .pl-head {
+  padding: 2px 4px 4px;
+}
+.pg .pl-sug {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 56px 60px auto auto;
+  align-items: center;
+  font-size: 12px;
+  padding: 4px;
+}
