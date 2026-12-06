@@ -18,6 +18,9 @@ fail() {
 }
 [ -n "$title" ] || fail "empty title"
 [ "${#title}" -le 72 ] || fail "title is ${#title} characters; keep it to 72"
+if grep -v '^#' "$msg" | grep -q -i -E '^(Co-Authored-By:.*(claude|anthropic|copilot|openai|gpt)|Claude-Session:)|Generated with \[?Claude'; then
+  fail "remove the AI attribution lines (Co-Authored-By, Claude-Session); commits are mine only"
+fi
 second=$(grep -v '^#' "$msg" | sed -n '2p')
 [ -z "$second" ] || fail "line 2 must be blank (title, blank line, body)"
 body=$(grep -v '^#' "$msg" | sed -n '3,$p' \

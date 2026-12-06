@@ -5,4 +5,4 @@
 # Tested: the command you ran and its result (e.g. "make test: 41 passed").
 # Left: anything not done, a known risk, or a follow-up feature ID.
 #
-# Lines starting with # are dropped. Trailers (Co-Authored-By) go last.
+# Lines starting with # are dropped. No Co-Authored-By or other AI attribution lines.
