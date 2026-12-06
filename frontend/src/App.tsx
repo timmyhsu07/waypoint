@@ -11,6 +11,7 @@ import { MapPage } from './pages/Map'
 import Models from './pages/Models'
 import Prep from './pages/Prep'
 import Today from './pages/Today'
+import Workspaces from './pages/Workspaces'
 import Palette from './Palette'
 import { post } from './shell'
 import { applyTheme, DEFAULT_THEME, isThemeId, THEMES, type ThemeId } from './themes'
@@ -200,6 +201,9 @@ export default function App() {
       </div>
       <div className="pg" hidden={page !== 'today'}>
         <Today active={page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
+      </div>
+      <div className="pg" hidden={page !== 'workspaces'}>
+        <Workspaces active={page === 'workspaces' && !paletteOpen} shown={shown} />
       </div>
       <div className="pg" hidden={page !== 'inbox'}>
         <Inbox active={page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
