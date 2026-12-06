@@ -153,6 +153,19 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE workspace_state ADD COLUMN chrome_session TEXT;
     """,
+    # 10: internship applications (G1). One row per company and role; stage_ms moves on every stage change
+    # (G3's stale clock). Dates are YYYY-MM-DD.
+    """
+    CREATE TABLE applications (
+      id INTEGER PRIMARY KEY, company TEXT NOT NULL, role TEXT NOT NULL DEFAULT '',
+      track TEXT CHECK(track IN ('quant','swe','ml','other')),
+      stage TEXT NOT NULL DEFAULT 'open'
+        CHECK(stage IN ('open','applied','oa','interview','offer','rejected','withdrawn')),
+      open_date TEXT, verified INTEGER NOT NULL DEFAULT 0, source_url TEXT, deadline TEXT, referral TEXT,
+      note TEXT, created_ms INTEGER NOT NULL, stage_ms INTEGER NOT NULL);
+    CREATE UNIQUE INDEX applications_company_role
+      ON applications(company COLLATE NOCASE, role COLLATE NOCASE);
+    """,
 ]
 
 

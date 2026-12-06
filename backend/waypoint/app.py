@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from waypoint import (
     __version__,
+    applications,
     calendar,
     google_auth,
     mail,
@@ -164,6 +165,7 @@ def create_app(
     app.include_router(accounts.router)
     app.include_router(prep.router)
     app.include_router(workspaces.router)
+    app.include_router(applications.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
