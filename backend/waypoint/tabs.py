@@ -119,16 +119,17 @@ class TabHub:
             raise HTTPException(503, NOT_CONNECTED)
         await self._ws.send_json(msg)
 
-    async def request(self, kind: str, **payload: Any) -> dict:
-        """Asks the extension to focus or close a tab, or to show a Google page; returns its answer. Raises
-        HTTPException 503 (not connected), 504 (no answer) or 404 (its reason)."""
+    async def request(self, kind: str, timeout_s: float | None = None, **payload: Any) -> dict:
+        """Asks the extension to focus or close a tab, show a Google page, or open or park a workspace's tabs;
+        returns its answer. Waits timeout_s (default self.timeout_s). Raises HTTPException 503 (not
+        connected), 504 (no answer) or 404 (its reason)."""
         n = next(self._ids)
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._waiting[n] = fut
         try:
             await self.send({"type": kind, "id": n, **payload})
             try:
-                answer = await asyncio.wait_for(fut, self.timeout_s)
+                answer = await asyncio.wait_for(fut, timeout_s or self.timeout_s)
             except TimeoutError:
                 raise HTTPException(504, NO_ANSWER) from None
         finally:

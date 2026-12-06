@@ -131,15 +131,87 @@ async function runShow(msg, api) {
 }
 
 /**
+ * @typedef {{ url: string, pinned?: boolean, group?: string | null, tab_id?: number }} OpenTab
+ * @typedef {{ type: 'open_tabs', id: number, tabs: OpenTab[] }} OpenCommand
+ * @typedef {{ windows: { create(props: { url?: string, tabId?: number, focused: boolean }):
+ *   Promise<{ id?: number, tabs?: { id?: number }[] }> },
+ *   tabs: { create(props: { windowId: number, url: string, active: boolean }): Promise<{ id?: number }>,
+ *   move(id: number, props: { windowId: number, index: number }): Promise<unknown>,
+ *   update(id: number, props: { pinned: boolean }): Promise<unknown>, ungroup(ids: number[]): Promise<unknown>,
+ *   group(opts: { tabIds: number[], createProperties: { windowId: number } }): Promise<number> },
+ *   tabGroups: { update(id: number, props: { title: string, collapsed: boolean }): Promise<unknown> } }} OpenApi
+ */
+
+/** @param {unknown} url */
+export function isWeb(url) {
+  return typeof url === 'string' && /^https?:\/\//i.test(url)
+}
+
+/**
+ * L3: opens a workspace's tabs in one new focused window, in order. A tab with a tab_id (already open, e.g.
+ * asleep or kept live) is ungrouped and moved in instead of opened again; if it has gone since, it opens.
+ * Then tabs sharing a group title are grouped under it. Only http and https pages, or nothing at all.
+ * @param {OpenCommand} msg
+ * @param {OpenApi} api
+ * @returns {Promise<Result & { window_id?: number }>}
+ */
+async function runOpenTabs(msg, api) {
+  const tabs = Array.isArray(msg.tabs) ? msg.tabs : []
+  if (!tabs.length) return { type: 'result', id: msg.id, ok: false, error: 'Nothing to open' }
+  if (!tabs.every((t) => isWeb(t?.url))) return { type: 'result', id: msg.id, ok: false, error: 'Refused: not a web page' }
+  try {
+    const reused = tabs.map((t) => t.tab_id).filter((id) => typeof id === 'number')
+    if (reused.length) await api.tabs.ungroup(reused).catch(() => {})
+    const [first, ...rest] = tabs
+    let win
+    if (typeof first.tab_id === 'number') {
+      win = await api.windows.create({ tabId: first.tab_id, focused: true }).catch(() => undefined)
+    }
+    win ??= await api.windows.create({ url: first.url, focused: true })
+    const windowId = /** @type {number} */ (win.id)
+    const ids = [win.tabs?.[0]?.id]
+    for (const t of rest) {
+      let id
+      if (typeof t.tab_id === 'number') {
+        try {
+          await api.tabs.move(t.tab_id, { windowId, index: -1 })
+          id = t.tab_id
+        } catch {
+          id = undefined
+        }
+      }
+      if (id === undefined) id = (await api.tabs.create({ windowId, url: t.url, active: false })).id
+      ids.push(id)
+    }
+    /** @type {Map<string, number[]>} */
+    const groups = new Map()
+    for (const [i, t] of tabs.entries()) {
+      const id = ids[i]
+      if (typeof id !== 'number') continue
+      if (t.pinned) await api.tabs.update(id, { pinned: true })
+      else if (t.group) groups.set(t.group, [...(groups.get(t.group) ?? []), id])
+    }
+    for (const [title, tabIds] of groups) {
+      const group = await api.tabs.group({ tabIds, createProperties: { windowId } })
+      await api.tabGroups.update(group, { title, collapsed: false })
+    }
+    return { type: 'result', id: msg.id, ok: true, window_id: windowId }
+  } catch {
+    return { type: 'result', id: msg.id, ok: false, error: 'Chrome could not open them' }
+  }
+}
+
+/**
  * L3: runs a command the backend relayed from the switcher. Focus makes the tab active and its window
  * focused (Hammerspoon then activates Chrome, which moves macOS to that window's Space). Show finds or opens
  * a Gmail or Google Calendar tab (runShow).
- * @param {Command | ShowCommand} msg
- * @param {Api} api chrome, or a stand-in in tests
+ * @param {Command | ShowCommand | OpenCommand} msg
+ * @param {any} api chrome, or a stand-in in tests
  * @returns {Promise<Result>}
  */
 export async function runCommand(msg, api) {
   if (msg.type === 'show') return runShow(/** @type {ShowCommand} */ (msg), api)
+  if (msg.type === 'open_tabs') return runOpenTabs(/** @type {OpenCommand} */ (msg), api)
   const cmd = /** @type {Command} */ (msg)
   const done = (/** @type {boolean} */ ok, /** @type {string=} */ error) =>
     /** @type {Result} */ (error ? { type: 'result', id: cmd.id, ok, error } : { type: 'result', id: cmd.id, ok })

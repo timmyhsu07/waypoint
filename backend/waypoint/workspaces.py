@@ -6,6 +6,7 @@ and URLs stay in SQLite: never in a log or an error message.
 """
 
 import sqlite3
+import time
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -21,6 +22,7 @@ WAYPOINT_APPS = ("Hammerspoon",)
 WAYPOINT_BUNDLES = ("org.hammerspoon.Hammerspoon",)
 WEB = ("http://", "https://")
 NO_WINDOW = "No Chrome window"
+OPEN_TIMEOUT_S = 10.0
 
 
 def is_web(url: str) -> bool:
@@ -147,6 +149,83 @@ def snapshot(conn: sqlite3.Connection, hub: TabHub, node_id: int, window_id: int
     return {"saved": len(keep), "skipped": len(strip) - len(keep)}
 
 
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _state(conn: sqlite3.Connection, node_id: int) -> dict:
+    row = conn.execute("SELECT * FROM workspace_state WHERE node_id = ?", (node_id,)).fetchone()
+    return dict(row) if row else {}
+
+
+def to_reopen(conn: sqlite3.Connection, node_id: int) -> list[dict]:
+    """The box's Closed windows that have a pointer, for the page to send to the shell's reopen."""
+    rows = conn.execute(
+        "SELECT bundle_id, pointer FROM windows WHERE node_id = ? AND wid IS NULL AND pointer IS NOT NULL"
+        " ORDER BY closed_ms DESC, id",
+        (node_id,),
+    )
+    return [dict(r) for r in rows]
+
+
+async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) -> dict:
+    """L3: opens the box's saved tabs in one new Chrome window, moving in the ones already open (but not out
+    of another box's open window), or focuses the box's window when it is still open. Lists the Closed
+    windows to reopen. With saved tabs and no extension, nothing changes."""
+    check_box(conn, node_id)
+    saved = [i for i in items(conn, node_id) if is_web(i["url"])]
+    st = _state(conn, node_id)
+    opened = reused = 0
+    window_id = None
+    if saved:
+        if not hub.connected:
+            raise HTTPException(503, NOT_CONNECTED)
+        tabs = hub.tabs()  # most recently used first
+        mine = st.get("chrome_window_id")
+        if mine is not None and mine in hub.window_ids():
+            in_window = [t for t in tabs if t["window_id"] == mine]
+            front = next((t for t in in_window if t["active"]), in_window[0])
+            await hub.request("focus", tab_id=front["id"])
+            window_id = mine
+        else:
+            others = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT chrome_window_id FROM workspace_state WHERE node_id != ?"
+                    " AND chrome_window_id IS NOT NULL",
+                    (node_id,),
+                )
+            }
+            open_by_url: dict[str, int] = {}
+            for t in tabs:
+                if t["window_id"] not in others:
+                    open_by_url.setdefault(t["url"], t["id"])
+            out = []
+            for i in saved:
+                t = {"url": i["url"], "pinned": i["pinned"], "group": i["tab_group"]}
+                if i["url"] in open_by_url:
+                    t["tab_id"] = open_by_url[i["url"]]
+                    reused += 1
+                out.append(t)
+            answer = await hub.request("open_tabs", timeout_s=OPEN_TIMEOUT_S, tabs=out)
+            window_id = answer.get("window_id")
+            opened = len(out) - reused
+    with conn:
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, last_opened_ms, chrome_window_id) VALUES (?, ?, ?)"
+            " ON CONFLICT(node_id) DO UPDATE SET last_opened_ms = excluded.last_opened_ms,"
+            " chrome_window_id = COALESCE(excluded.chrome_window_id, chrome_window_id)",
+            (node_id, _now_ms(), window_id),
+        )
+    return {
+        "opened": opened,
+        "reused": reused,
+        "window_id": window_id,
+        "note": st.get("note"),
+        "reopen": to_reopen(conn, node_id),
+    }
+
+
 class SnapshotIn(BaseModel):
     window_id: int | None = None
 
@@ -197,3 +276,8 @@ def post_file_front(node_id: int, conn: Conn) -> dict:
 @router.post("/{node_id}/snapshot")
 def post_snapshot(node_id: int, body: SnapshotIn, conn: Conn, request: Request) -> dict:
     return snapshot(conn, _hub(request), node_id, body.window_id)
+
+
+@router.post("/{node_id}/open")
+async def post_open(node_id: int, conn: Conn, request: Request) -> dict:
+    return await open_workspace(conn, _hub(request), node_id)
