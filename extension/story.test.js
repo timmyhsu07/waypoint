@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addFrame, isFrameHost, isStoryUrl, MAX_FRAMES, runStoryFrames, storyUrl } from './story.js'
+import { addFrame, isFrameHost, isStoryUrl, MAX_FRAMES, runStoryFrames, stepBudget, storyUrl } from './story.js'
 
 const CDN = 'https://scontent-lga3-1.cdninstagram.com/v/t51/123_n.jpg?stp=x&oh=1'
 const FB = 'https://video.xx.fbcdn.net/v/t42/abc.jpg'
@@ -99,4 +99,10 @@ test('story_frames refuses a bad handle without opening anything', async () => {
   const out = await runStoryFrames({ type: 'story_frames', id: 7, handle: '../../evil' }, api)
   expect(out).toEqual({ type: 'result', id: 7, ok: false, error: 'Bad Instagram handle' })
   expect(calls.created).toEqual([])
+})
+
+test('stepBudget: the stepping gets what the page load left, so the answer beats the backend’s 60 s', () => {
+  expect(stepBudget(1000, 1000)).toBe(45000)
+  expect(stepBudget(0, 15000)).toBe(35000) // a 15 s load leaves 35 s: 50 s in all
+  expect(stepBudget(0, 48000)).toBe(5000) // never less than 5 s, to read at least the first frame
 })

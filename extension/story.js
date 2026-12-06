@@ -7,7 +7,14 @@
 export const MAX_FRAMES = 30
 const HANDLE = /^[a-z0-9._]{1,30}$/
 const LOAD_MS = 20000
-const STEP_BUDGET_MS = 45000 // the backend waits 60 s for the answer
+const STEP_BUDGET_MS = 45000
+const TOTAL_MS = 50000 // the backend waits 60 s for the answer
+const MIN_STEP_MS = 5000
+
+/** How long the stepping may take after the page loaded at `nowMs`: what's left of 50 s, 5 to 45 s. */
+export function stepBudget(/** @type {number} */ startedMs, /** @type {number} */ nowMs) {
+  return Math.max(MIN_STEP_MS, Math.min(STEP_BUDGET_MS, TOTAL_MS - (nowMs - startedMs)))
+}
 
 /** @param {string} handle @returns {string | null} */
 export function storyUrl(handle) {
@@ -144,6 +151,7 @@ export async function runStoryFrames(msg, api) {
   })
   const url = storyUrl(msg.handle)
   if (url === null) return done({ ok: false, error: 'Bad Instagram handle' })
+  const started = Date.now()
   /** @type {number | null} */
   let tabId = null
   try {
@@ -154,7 +162,7 @@ export async function runStoryFrames(msg, api) {
     const [run] = await api.scripting.executeScript({
       target: { tabId: tab.id },
       func: collectStory,
-      args: [msg.handle, MAX_FRAMES, STEP_BUDGET_MS],
+      args: [msg.handle, MAX_FRAMES, stepBudget(started, Date.now())],
     })
     const out = run?.result ?? {}
     if (out.signed_out) return done({ ok: true, frames: [], signed_out: true })
