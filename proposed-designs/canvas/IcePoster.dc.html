@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview, Ice Poster (dense)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=VT323&family=DotGothic16&family=Archivo:wdth,wght@125,800;125,900&family=Instrument+Serif:ital@0;1&family=Permanent+Marker&family=Rock+Salt&family=Caveat+Brush&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+.th-orbital{--bg:#0a0a0a;--side:#050505;--panel:#141414;--panel-a:rgba(20,20,20,.82);--line:#3a3020;--line-hi:#7a5a14;--border:#1c1c1c;--fg:#f0b32a;--bright:#ffd060;--dim:#a07e28;--accent:#47ffa9;--on-accent:#05040a;--block:#f0b32a;--hot:var(--hot);--road:#39d6c8;--route:#ff6a1f;--you:#47ffa9;--ok:#47ffa9;--alert:#ff5fd2;--event:#8a9fff;--brand1:#ffd060;--brand2:#f0b32a}
+.th-arasaka{--bg:#090d14;--side:#06090f;--panel:#10151e;--panel-a:rgba(16,21,30,.82);--line:#3a1110;--line-hi:#4a5568;--border:#10151e;--fg:#e35d4d;--bright:#e3eaf2;--dim:#d4665c;--accent:#f63a4c;--on-accent:#090d14;--block:#f63a4c;--hot:#ff5c66;--road:#00d0e0;--route:#fcee0a;--you:#5ff0ff;--ok:#8fc7a0;--alert:#ff4f84;--event:#6f9fd8;--brand1:#ff5c66;--brand2:#c42a32}
+.th-tokyo{--bg:#0b0c0d;--side:#070808;--panel:#121516;--panel-a:rgba(18,21,22,.82);--line:#22272a;--line-hi:#3a4043;--border:#1a1d1f;--fg:#d6d3cd;--bright:#f2efe9;--dim:#8a8884;--accent:#1abc9c;--on-accent:#0b0c0d;--block:#cd8ae7;--hot:#ff5370;--road:#64c5bd;--route:#bfe037;--you:#f2efe9;--ok:#1abc9c;--alert:#fdbc4b;--event:#82aaff;--brand1:#cd8ae7;--brand2:#bfe037}
+.th-ice-terminal{--bg:#04070b;--side:#020407;--panel:#07111a;--panel-a:rgba(7,17,26,.88);--line:#123a52;--line-hi:#1e6c8f;--border:#0a1f2d;--fg:#a9e6ff;--bright:#ecfbff;--dim:#6db3d1;--accent:#2fd2ff;--on-accent:#00111a;--block:#3fc1ff;--hot:#ffffff;--road:#2bc4c4;--route:#ecfbff;--you:#00e5ff;--ok:#2bc4c4;--alert:#ffffff;--event:#7fb2ff;--brand1:#ecfbff;--brand2:#2fd2ff}
+.th-ice-poster{--bg:#060608;--side:#000000;--panel:#0b0b12;--panel-a:rgba(11,11,18,.92);--line:#262a44;--line-hi:#4b5a9a;--border:#14162a;--fg:#d9d2ff;--bright:#f6f3ff;--dim:#9a94c4;--accent:#3d82ff;--on-accent:#05050a;--block:#0f67f5;--hot:#f6f3ff;--road:#9a94c4;--route:#f6f3ff;--you:#3d82ff;--ok:#7aa7ff;--alert:#f6f3ff;--event:#7aa7ff;--brand1:#f6f3ff;--brand2:#3d82ff}
+.bf-led{--brand-font:'VT323',monospace;--brand-size:44px}
+.bf-wide{--brand-font:'Archivo',sans-serif;--brand-size:30px}
+.bf-mono{--brand-font:'IBM Plex Mono',monospace;--brand-size:24px}
+.bf-marker{--brand-font:'Permanent Marker',cursive;--brand-size:27px}
+.bf-scrawl{--brand-font:'Rock Salt',cursive;--brand-size:19px}
+.bf-brush{--brand-font:'Caveat Brush',cursive;--brand-size:32px}
+.bf-serif{--brand-font:'Instrument Serif',serif;--brand-size:30px}
+.bf-pixel{--brand-font:'Silkscreen',monospace;--brand-size:24px}
+body{margin:0;background:#000}
+.ice{text-transform:none}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:240px minmax(0,1fr) 310px;flex:1;border-top:var(--rule);border-bottom:var(--rule)}
+.col{display:flex;flex-direction:column;min-width:0}
+.col+.col{border-left:var(--rule)}
+.sec{border-bottom:var(--rule)}
+.sec:last-child{border-bottom:0}
+.sh{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font:700 11px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--bright)}
+.sh .ix{font-weight:400;color:var(--dim)}
+.sh .meta{margin-left:auto;font-weight:400;color:var(--dim);font-size:10px}
+.sb{padding:6px 10px}
+.tr{display:grid;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font:400 12px/1.25 'IBM Plex Mono',monospace;color:var(--fg)}
+.tr:last-child{border-bottom:0}
+.th{font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.k{font:500 9px/1.2 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.v{color:var(--bright);font-weight:700}
+.bar{height:7px;background:repeating-linear-gradient(90deg,var(--fg) 0 3px,transparent 3px 4px)}
+.barbg{height:7px;background:repeating-linear-gradient(90deg,var(--line) 0 3px,transparent 3px 4px);position:relative}
+.inv{background:var(--bright);color:var(--bg)}
+.btnx{display:block;width:100%;font:700 11px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;border:0;padding:11px 10px;cursor:pointer;text-align:left;min-height:36px}
+.opt{font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);background:none;border:0;padding:6px 2px;cursor:pointer;min-height:26px;text-align:left}
+.opt.on{color:var(--bright);font-weight:700}
+.srow{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.field{width:100%;box-sizing:border-box;background:none;border:0;color:var(--bright);font:500 13px/1 'IBM Plex Mono',monospace;padding:4px 0;outline:none}
+.field::placeholder{color:var(--dim)}
+.tick{position:absolute;background:var(--line-hi)}
+.tlab{position:absolute;font:500 8px/1 'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.06em;pointer-events:none}
+.node{position:absolute;width:13px;height:13px;background:linear-gradient(var(--fg),var(--fg)) center/13px 1px no-repeat,linear-gradient(var(--fg),var(--fg)) center/1px 13px no-repeat;opacity:.55;pointer-events:none}
+.rd{position:absolute;background:var(--line-hi)}
+.rt{position:absolute;background:var(--route)}
+.pl{position:absolute;top:-1px;left:-1px;z-index:3;font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--bg);background:var(--fg);padding:3px 6px;white-space:nowrap}
+.b{position:absolute;box-sizing:border-box;font:500 11px/1.2 'IBM Plex Mono',monospace;padding:3px 5px;overflow:hidden}
+.b i{display:block;font:700 8px/1.4 'IBM Plex Mono',monospace;font-style:normal;letter-spacing:.1em}
+.b[style*="--event"]{border-style:dashed!important;background:transparent!important}
+.leg{display:flex;align-items:center;gap:6px}
+.sw{width:14px;height:9px;display:inline-block}
+.foot{height:52px;display:flex;align-items:stretch;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.fc{display:flex;align-items:center;gap:10px;padding:0 14px;border-right:var(--rule)}
+.tbtn{font:700 10px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;color:inherit;background:none;border:1px solid currentColor;padding:6px 8px;cursor:pointer;min-height:28px}
+.tbtn.on{background:currentColor}
+.tbtn.on span{color:var(--bright)}
+.code{height:30px;background:repeating-linear-gradient(90deg,var(--fg) 0 2px,transparent 2px 3px,var(--fg) 3px 4px,transparent 4px 7px,var(--fg) 7px 10px,transparent 10px 11px,var(--fg) 11px 12px,transparent 12px 15px)}
+.log{font:400 10px/1.5 'IBM Plex Mono',monospace;color:var(--dim)}
+.log b{color:var(--fg);font-weight:500}
+.ice{--rule:2px solid var(--fg);font-family:'IBM Plex Mono',monospace;color:var(--fg)}
+.big{font-family:'Archivo',sans-serif;font-stretch:125%;font-weight:900;line-height:.82;letter-spacing:-.03em;color:var(--bright);text-transform:uppercase}
+.inv{background:var(--block);color:#05050a}
+.b{border:1.5px solid var(--fg);background:var(--bg);color:var(--fg)}
+.b i{color:var(--dim)}
+.b[style*="--hot"]{background:var(--block)!important;color:#05050a!important;border-color:var(--block)!important;box-shadow:none!important}
+.b[style*="--hot"] i{color:#05050a}
+.b[style*="--ok"]{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--fg) 30%,transparent) 0 2px,transparent 2px 6px)!important;border-color:var(--fg)!important}
+.blue{background:var(--block);color:#05050a}
+.blue .sh,.blue .k,.blue .th,.blue .tr,.blue .opt,.blue .field,.blue .log{color:#05050a;border-color:color-mix(in srgb,#05050a 35%,transparent)}
+.blue .sh .ix,.blue .sh .meta{color:#05050a;opacity:.7}
+.blue .v,.blue .opt.on,.blue .big{color:#05050a}
+.blue .bar{background:repeating-linear-gradient(90deg,#05050a 0 3px,transparent 3px 4px)}
+.blue .barbg{background:repeating-linear-gradient(90deg,color-mix(in srgb,#05050a 25%,transparent) 0 3px,transparent 3px 4px)}
+.blue .field::placeholder{color:color-mix(in srgb,#05050a 65%,transparent)}
+.blue .inv{background:#05050a;color:var(--bright)}
+.grain{background-image:radial-gradient(color-mix(in srgb,var(--fg) 8%,transparent) 1px,transparent 1.4px);background-size:3px 3px}
+</style>
+</helmet>
+<div class="ice grain th-{{theme}} bf-{{brandFont}}" style="position: relative; min-height: 980px; background-color: var(--bg); display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 66px; display: flex; align-items: stretch">
+<div class="fc" style="gap: 14px; padding: 0 18px"><button title="Change the Waypoint font" onClick="{{cycleFont}}" style="border: 0; padding: 0; cursor: pointer; background: none; color: var(--bright); font-family: var(--brand-font); font-size: var(--brand-size); font-stretch: 125%; font-weight: 900; line-height: 1; text-transform: uppercase; letter-spacing: -.01em">Waypoint</button></div>
+<div class="fc" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px"><span class="k">Personal system</span><span class="k">Build 0.1 · Operator T. Hsu</span></div>
+<div class="fc"><span class="k">Home</span><span class="k">/</span><span class="v mono" style="font-size: 12px">OVERVIEW</span></div>
+<div class="fc" style="flex: 1; border-right: var(--rule)"><span class="code" aria-hidden="true" style="width: 100%; max-width: 220px; height: 24px; opacity: .8"></span></div>
+<div class="fc" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px"><span class="k">View</span><span class="v mono" style="font-size: 12px">OVERVIEW</span></div><div class="fc" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px"><span class="k">Next event</span><span class="v mono" style="font-size: 12px">LAB SYNC · 13:43</span></div><div class="fc" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px"><span class="k">Date</span><span class="v mono" style="font-size: 12px">2026.12.02 WED</span></div><div class="fc" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px"><span class="k">Time</span><span class="v mono" style="font-size: 12px">20:17:06</span></div>
+</header>
+<div class="grid">
+<div class="col">
+<section class="sec"><div class="sh"><span class="ix">01</span>Layers<span class="meta">5 · 4 on</span></div>
+<div class="sb" style="padding-top: 2px">
+<div class="tr th" style="grid-template-columns: 26px 1fr 30px 30px"><span></span><span>Layer</span><span style="text-align: right">Qty</span><span style="text-align: right">State</span></div>
+<div class="tr" style="grid-template-columns: 26px 1fr 30px 30px"><span class="v">[X]</span><span>TASKS</span><span class="mono" style="text-align: right">14</span><span class="k" style="text-align: right">ON</span></div>
+<div class="tr" style="grid-template-columns: 26px 1fr 30px 30px"><span class="v">[X]</span><span>CALENDAR</span><span class="mono" style="text-align: right">06</span><span class="k" style="text-align: right">ON</span></div>
+<div class="tr" style="grid-template-columns: 26px 1fr 30px 30px"><span class="v">[X]</span><span>EMAIL</span><span class="mono" style="text-align: right">04</span><span class="k" style="text-align: right">ON</span></div>
+<div class="tr" style="grid-template-columns: 26px 1fr 30px 30px"><span class="v">[X]</span><span>INTERNSHIPS</span><span class="mono" style="text-align: right">09</span><span class="k" style="text-align: right">ON</span></div>
+<div class="tr" style="grid-template-columns: 26px 1fr 30px 30px"><span class="v">[ ]</span><span>WORKSPACES</span><span class="mono" style="text-align: right">03</span><span class="k" style="text-align: right">OFF</span></div>
+</div></section>
+<section class="sec"><div class="sh"><span class="ix">02</span>Categories<span class="meta">07 · 25 items</span></div>
+<div class="sb" style="padding-top: 2px">
+<div class="tr th" style="grid-template-columns: 20px 1fr 22px 54px"><span>#</span><span>Name</span><span style="text-align: right">Qty</span><span>Load</span></div>
+<div class="tr" style="grid-template-columns: 20px 1fr 22px 54px"><span class="k">01</span><span>RESEARCH</span><span class="mono" style="text-align: right">06</span><span class="barbg"><span class="bar" style="display: block; width: 72%"></span></span></div>
+<div class="tr" style="grid-template-columns: 20px 1fr 22px 54px"><span class="k">02</span><span>CLASSES</span><span class="mono" style="text-align: right">04</span><span class="barbg"><span class="bar" style="display: block; width: 55%"></span></span></div>
+<div class="tr" style="grid-template-columns: 20px 1fr 22px 54px"><span class="k">03</span><span class="v">INTERNSHIPS</span><span class="mono" style="text-align: right">04</span><span class="barbg"><span class="bar" style="display: block; width: 90%"></span></span></div>
+<div class="tr" style="grid-template-columns: 20px 1fr 22px 54px"><span class="k">04</span><span>PREP</span><span class="mono" style="text-align: right">03</span><span class="barbg"><span class="bar" style="display: block; width: 40%"></span></span></div>
+<div class="tr" style="grid-template-columns: 20px 1fr 22px 54px"><span class="k">05</span><span>PROJECTS</span><span class="mono" style="text-align: right">03</span><span class="barbg"><span class="bar" style="display: block; width: 35%"></span></span></div>
+<div class="tr" style="grid-template-columns: 20px 1fr 22px 54px"><span class="k">06</span><span>CLUBS</span><span class="mono" style="text-align: right">02</span><span class="barbg"><span class="bar" style="display: block; width: 15%"></span></span></div>
+<div class="tr" style="grid-template-columns: 20px 1fr 22px 54px"><span class="k">07</span><span>WORKSPACES</span><span class="mono" style="text-align: right">03</span><span class="barbg"><span class="bar" style="display: block; width: 50%"></span></span></div>
+</div>
+<button class="btnx inv">+ New project → VS Code</button></section>
+<section class="sec"><div class="sh"><span class="ix">03</span>Status<span class="meta">All OK</span></div>
+<div class="sb">
+<div class="tr" style="grid-template-columns: 1fr auto"><span>GMAIL</span><span class="v">SYNC 2M</span></div>
+<div class="tr" style="grid-template-columns: 1fr auto"><span>CALENDAR</span><span class="v">SYNC 2M</span></div>
+<div class="tr" style="grid-template-columns: 1fr auto"><span>WINDOWS</span><span class="v">16 TRACKED</span></div>
+<div class="tr" style="grid-template-columns: 1fr auto"><span>MODEL</span><span class="v">PRO · READY</span></div>
+</div></section>
+<section class="sec" style="flex: 1"><div class="sh"><span class="ix">04</span>Log<span class="meta">Last 6</span></div>
+<div class="sb log"><div style="display: grid; grid-template-columns: 38px 52px 1fr 40px; gap: 6px"><span>20:14</span><b>SYNC</b><span>GMAIL · 3 NEW</span><span style="text-align: right">OK</span></div>
+<div style="display: grid; grid-template-columns: 38px 52px 1fr 40px; gap: 6px"><span>20:14</span><b>SYNC</b><span>CALENDAR · 0 CHANGED</span><span style="text-align: right">OK</span></div>
+<div style="display: grid; grid-template-columns: 38px 52px 1fr 40px; gap: 6px"><span>20:02</span><b>TRIAGE</b><span>HAIKU · 1.2K TOK</span><span style="text-align: right">OK</span></div>
+<div style="display: grid; grid-template-columns: 38px 52px 1fr 40px; gap: 6px"><span>19:47</span><b>WINDOW</b><span>CHROME → RESEARCH</span><span style="text-align: right">FILED</span></div>
+<div style="display: grid; grid-template-columns: 38px 52px 1fr 40px; gap: 6px"><span>19:30</span><b>MODEL</b><span>PRO LIMIT · NONE</span><span style="text-align: right">OK</span></div>
+<div style="display: grid; grid-template-columns: 38px 52px 1fr 40px; gap: 6px"><span>19:12</span><b>WINDOW</b><span>VS CODE → WAYPOINT</span><span style="text-align: right">FILED</span></div></div>
+<div class="code" aria-hidden="true" style="margin: 8px 10px 10px; opacity: .6"></div></section>
+</div>
+<div class="col">
+<div class="sh" style="border-bottom: var(--rule)"><span class="ix">05</span>Map · Overview<span class="meta">07 categories · 25 items · 3 on to do · grid 800×712</span></div>
+<div style="position: relative; flex: 1; display: flex; justify-content: center; padding: 14px 0">
+<div style="position: relative; width: 800px; height: 712px; flex: none">
+<span class="tick" style="left: 0px; top: 0; width: 1px; height: 9px"></span>
+<span class="tick" style="left: 25px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 50px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 75px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 100px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 103px; top: 1px">100</span>
+<span class="tick" style="left: 125px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 150px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 175px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 200px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 203px; top: 1px">200</span>
+<span class="tick" style="left: 225px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 250px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 275px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 300px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 303px; top: 1px">300</span>
+<span class="tick" style="left: 325px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 350px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 375px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 400px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 403px; top: 1px">400</span>
+<span class="tick" style="left: 425px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 450px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 475px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 500px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 503px; top: 1px">500</span>
+<span class="tick" style="left: 525px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 550px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 575px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 600px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 603px; top: 1px">600</span>
+<span class="tick" style="left: 625px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 650px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 675px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 700px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 703px; top: 1px">700</span>
+<span class="tick" style="left: 725px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 750px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 775px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 800px; top: 0; width: 1px; height: 9px"></span>
+<span class="tick" style="left: 0; top: 0px; width: 9px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 25px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 50px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 75px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 100px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 95px">100</span>
+<span class="tick" style="left: 0; top: 125px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 150px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 175px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 200px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 195px">200</span>
+<span class="tick" style="left: 0; top: 225px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 250px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 275px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 300px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 295px">300</span>
+<span class="tick" style="left: 0; top: 325px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 350px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 375px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 400px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 395px">400</span>
+<span class="tick" style="left: 0; top: 425px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 450px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 475px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 500px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 495px">500</span>
+<span class="tick" style="left: 0; top: 525px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 550px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 575px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 600px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 595px">600</span>
+<span class="tick" style="left: 0; top: 625px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 650px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 675px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 700px; width: 9px; height: 1px"></span>
+<span class="node" style="left: 194px; top: 194px"></span><span class="tlab" style="left: 205px; top: 204px">A1</span>
+<span class="node" style="left: 194px; top: 394px"></span><span class="tlab" style="left: 205px; top: 404px">A2</span>
+<span class="node" style="left: 194px; top: 594px"></span><span class="tlab" style="left: 205px; top: 604px">A3</span>
+<span class="node" style="left: 394px; top: 194px"></span><span class="tlab" style="left: 405px; top: 204px">B1</span>
+<span class="node" style="left: 394px; top: 394px"></span><span class="tlab" style="left: 405px; top: 404px">B2</span>
+<span class="node" style="left: 394px; top: 594px"></span><span class="tlab" style="left: 405px; top: 604px">B3</span>
+<span class="node" style="left: 594px; top: 194px"></span><span class="tlab" style="left: 605px; top: 204px">C1</span>
+<span class="node" style="left: 594px; top: 394px"></span><span class="tlab" style="left: 605px; top: 404px">C2</span>
+<span class="node" style="left: 594px; top: 594px"></span><span class="tlab" style="left: 605px; top: 604px">C3</span>
+<div class="big" aria-hidden="true" style="position: absolute; right: 18px; bottom: 26px; font-size: 120px; color: transparent; -webkit-text-stroke: 1.5px var(--line-hi); pointer-events: none">03</div>
+
+<div class="rd" style="left: 399px; top: 0; width: 2px; height: 712px"></div>
+<div class="rd" style="left: 0; top: 349px; width: 800px; height: 2px"></div>
+<div class="rd" style="left: 100px; top: 239px; width: 600px; height: 1px"></div>
+<div class="rd" style="left: 100px; top: 469px; width: 600px; height: 1px"></div>
+<div class="rd" style="left: 149px; top: 218px; width: 1px; height: 22px"></div>
+<div class="rd" style="left: 649px; top: 198px; width: 1px; height: 42px"></div>
+<div class="rd" style="left: 149px; top: 469px; width: 1px; height: 12px"></div>
+<div class="rd" style="left: 649px; top: 469px; width: 1px; height: 42px"></div>
+
+<div style="position: absolute; left: 24px; top: 28px; width: 250px; height: 190px; border: 1px solid var(--line-hi); background: transparent"><span class="pl" style="left: 8px">Research</span></div>
+<div style="position: absolute; left: 520px; top: 28px; width: 256px; height: 170px; border: 1px solid var(--line-hi); background: transparent"><span class="pl" style="left: 8px">Classes</span></div>
+<div style="position: absolute; left: 24px; top: 262px; width: 200px; height: 170px; border: 1px solid var(--line-hi); background: transparent"><span class="pl" style="left: 8px">Workspaces</span></div>
+<div style="position: absolute; left: 556px; top: 262px; width: 220px; height: 190px; border: 1px solid var(--line-hi); background: transparent"><span class="pl" style="left: 8px">Internships</span></div>
+<div style="position: absolute; left: 24px; top: 480px; width: 250px; height: 220px; border: 1px solid var(--line-hi); background: transparent"><span class="pl" style="left: 8px">Projects</span></div>
+<div style="position: absolute; left: 520px; top: 510px; width: 256px; height: 190px; border: 1px solid var(--line-hi); background: transparent"><span class="pl" style="left: 8px">Prep</span></div>
+<div style="position: absolute; left: 318px; top: 560px; width: 170px; height: 140px; border: 1px solid var(--line-hi); background: transparent"><span class="pl" style="left: 8px">Clubs</span></div>
+
+<div class="rt" style="left: 398px; top: 238px; width: 3px; height: 62px"></div>
+<div class="rt" style="left: 98px; top: 238px; width: 303px; height: 3px"></div>
+<div class="rt" style="left: 98px; top: 100px; width: 3px; height: 141px"></div>
+<div class="rt" style="left: 470px; top: 348px; width: 130px; height: 3px"></div>
+<div class="rt" style="left: 698px; top: 370px; width: 3px; height: 190px"></div>
+
+<div class="b" style="left: 44px; top: 58px; width: 112px; height: 42px; border-color: var(--hot); box-shadow: 0 0 10px color-mix(in srgb, var(--hot) 45%, transparent)"><i>TASK · 1</i>GLIMPSE · UMAP ablation</div>
+<div class="b" style="left: 166px; top: 58px; width: 92px; height: 42px"><i>TASK</i>Imaging · seg QC</div>
+<div class="b" style="left: 44px; top: 112px; width: 72px; height: 36px"><i>NOTE</i>Read 2 papers</div>
+<div class="b" style="left: 126px; top: 112px; width: 132px; height: 36px; border-color: var(--event); background: color-mix(in srgb, var(--event) 10%, transparent)"><i style="color: var(--event)">EVENT</i>Lab sync · 10:00</div>
+<div class="b" style="left: 44px; top: 160px; width: 54px; height: 30px; opacity: .6"><i>TASK</i>Log run</div>
+<div class="b" style="left: 108px; top: 160px; width: 70px; height: 30px; opacity: .6"><i>TASK</i>Fig drafts</div>
+
+<div class="b" style="left: 540px; top: 58px; width: 110px; height: 40px; border-color: var(--event); background: color-mix(in srgb, var(--event) 10%, transparent)"><i style="color: var(--event)">EVENT</i>Lecture · 09:40</div>
+<div class="b" style="left: 660px; top: 58px; width: 100px; height: 40px"><i>TASK</i>Pset 9 · Lin alg</div>
+<div class="b" style="left: 540px; top: 110px; width: 150px; height: 40px; border-color: var(--hot)"><i>EXAM</i>Final · algorithms 12/15</div>
+<div class="b" style="left: 700px; top: 110px; width: 60px; height: 40px; opacity: .6"><i>TASK</i>Notes</div>
+
+<div class="b" style="left: 44px; top: 292px; width: 160px; height: 36px; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent)"><i style="color: var(--ok)">WORKSPACE · OPEN</i>GLIMPSE · 14 tabs</div>
+<div class="b" style="left: 44px; top: 340px; width: 160px; height: 30px; opacity: .7"><i>WORKSPACE</i>Recruiting · 9 tabs</div>
+<div class="b" style="left: 44px; top: 382px; width: 160px; height: 30px; opacity: .7"><i>WORKSPACE</i>Classes · 6 tabs</div>
+
+<div class="b" style="left: 600px; top: 330px; width: 156px; height: 40px; border-color: var(--hot); box-shadow: 0 0 10px color-mix(in srgb, var(--hot) 45%, transparent)"><i>APPLICATION · 2</i>OA due · 3 days</div>
+<div style="position: absolute; left: 748px; top: 326px; width: 8px; height: 8px; background: var(--alert); box-shadow: 0 0 8px var(--alert)"></div>
+<div class="b" style="left: 576px; top: 290px; width: 84px; height: 30px"><i>APPLICATION</i>Follow-up</div>
+<div class="b" style="left: 576px; top: 384px; width: 84px; height: 54px; opacity: .7"><i>APPLICATION</i>Applied · 14</div>
+<div class="b" style="left: 670px; top: 384px; width: 86px; height: 54px; opacity: .7"><i>OPEN</i>6 verified</div>
+
+<div class="b" style="left: 600px; top: 560px; width: 156px; height: 40px; border-color: var(--hot)"><i>PREP · 3</i>Review · intervals</div>
+<div class="b" style="left: 540px; top: 616px; width: 104px; height: 40px"><i>QUANT</i>Brainteasers</div>
+<div class="b" style="left: 656px; top: 616px; width: 100px; height: 40px; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent)"><i style="color: var(--ok)">HOURS</i>9.5 / 12 wk</div>
+
+<div class="b" style="left: 44px; top: 510px; width: 104px; height: 40px"><i>PROJECT</i>Waypoint · v1</div>
+<div class="b" style="left: 158px; top: 510px; width: 96px; height: 40px; opacity: .7"><i>PROJECT</i>Portfolio HUD</div>
+<div class="b" style="left: 44px; top: 562px; width: 104px; height: 40px; opacity: .7"><i>PROJECT</i>Scarlet Market</div>
+
+<div class="b" style="left: 338px; top: 592px; width: 130px; height: 34px; opacity: .8"><i>CLUB</i>CSO e-board</div>
+<div class="b" style="left: 338px; top: 638px; width: 130px; height: 34px; opacity: .8"><i>CLUB</i>DivHacks</div>
+
+<div style="position: absolute; left: 330px; top: 300px; width: 140px; height: 100px; box-sizing: border-box; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px">
+<span style="font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 900; font-size: 22px; letter-spacing: -.02em; text-transform: uppercase; color: var(--bright); line-height: 1">Today</span>
+<span class="mono" style="font-size: 9px; letter-spacing: .12em; color: var(--fg)">3 TO DO · 2 EVENTS</span>
+</div>
+<div aria-label="You are here" role="img" style="position: absolute; left: 390px; top: 289px; width: 20px; height: 20px; box-sizing: border-box; background: var(--you); box-shadow: 0 0 12px var(--you); border: 2px solid var(--bg)"></div>
+</div>
+</div>
+<div style="display: flex; gap: 18px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line)"><span class="leg"><span class="sw" style="background: var(--bright)"></span><span class="k">Urgent</span></span><span class="leg"><span class="sw" style="background: transparent; border: 1px dashed var(--fg)"></span><span class="k">Event</span></span><span class="leg"><span class="sw" style="background: repeating-linear-gradient(-45deg, var(--fg) 0 2px, transparent 2px 5px)"></span><span class="k">Workspace</span></span><span class="leg"><span class="sw" style="background: var(--route)"></span><span class="k">To do route</span></span><span class="leg"><span class="sw" style="background: transparent; border: 1px solid var(--line-hi)"></span><span class="k">Item</span></span><span class="k" style="margin-left: auto">Scale 1:1 · North up</span></div>
+</div>
+<div class="col blue">
+<section class="sec"><div class="big" style="font-size: 64px; padding: 10px 10px 4px">To<br>do</div><div class="sh"><span class="ix">06</span>To do<span class="meta">03 items · 3 h · 82% synced</span></div>
+<div class="sb" style="padding-top: 2px">
+<div class="tr th" style="grid-template-columns: 22px 1fr 34px 34px 40px"><span>#</span><span>Task</span><span>Cat</span><span>Est</span><span style="text-align: right">Due</span></div>
+<div class="tr" style="grid-template-columns: 22px 1fr 34px 34px 40px"><span class="k">01</span><span class="v" style="font-weight: 500">GLIMPSE · UMAP ablation</span><span class="k">RES</span><span class="mono">90M</span><span class="k" style="text-align: right">FRI</span></div>
+<div class="tr" style="grid-template-columns: 22px 1fr 34px 34px 40px"><span class="k">02</span><span class="v" style="font-weight: 500">OA due in 3 days</span><span class="k">INT</span><span class="mono">60M</span><span class="k" style="text-align: right">SUN</span></div>
+<div class="tr" style="grid-template-columns: 22px 1fr 34px 34px 40px"><span class="k">03</span><span class="v" style="font-weight: 500">LeetCode review · intervals</span><span class="k">PREP</span><span class="mono">30M</span><span class="k" style="text-align: right">TODAY</span></div>
+<div class="barbg" style="margin: 8px 0 4px"><span class="bar" style="display: block; width: 82%"></span></div>
+</div>
+<button class="btnx inv">Start → 01</button></section>
+<section class="sec"><div class="sh"><span class="ix">07</span>Stats<span class="meta">Today</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))"><div style="padding: 8px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);"><div class="k">Free time</div><div style="display: flex; align-items: baseline; gap: 4px; margin-top: 6px"><span class="big" style="font-size: 30px">4.5</span><span class="k">H</span></div></div><div style="padding: 8px 10px; border-bottom: 1px solid var(--line);"><div class="k">Done</div><div style="display: flex; align-items: baseline; gap: 4px; margin-top: 6px"><span class="big" style="font-size: 30px">3/9</span><span class="k"></span></div></div><div style="padding: 8px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);"><div class="k">Inbox</div><div style="display: flex; align-items: baseline; gap: 4px; margin-top: 6px"><span class="big" style="font-size: 30px">04</span><span class="k">REPLY</span></div></div><div style="padding: 8px 10px; border-bottom: 1px solid var(--line);"><div class="k">Tokens</div><div style="display: flex; align-items: baseline; gap: 4px; margin-top: 6px"><span class="big" style="font-size: 30px">3.1</span><span class="k">K / 50K</span></div></div></div>
+<div style="position: relative; height: 46px; margin: 8px 10px; border: 1px solid var(--line); background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 100% 11.5px, 27px 100%">
+<svg width="100%" height="46" viewBox="0 0 270 46" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0"><polyline fill="none" stroke="currentColor" stroke-width="1.4" points="0.0,23.0 3.0,19.0 6.0,15.1 9.0,11.7 12.0,9.2 15.0,8.0 18.0,8.3 21.0,10.1 24.0,13.4 27.0,17.9 30.0,23.0 33.0,28.3 36.0,33.2 39.0,37.1 42.0,39.6 45.0,40.5 48.0,39.5 51.0,36.9 54.0,33.0 57.0,28.2 60.0,23.0 63.0,18.0 66.0,13.8 69.0,10.8 72.0,9.1 75.0,8.9 78.0,10.1 81.0,12.5 84.0,15.7 87.0,19.3 90.0,23.0 93.0,26.3 96.0,29.0 99.0,30.8 102.0,31.7 105.0,31.7 108.0,30.9 111.0,29.4 114.0,27.5 117.0,25.3 120.0,23.0 123.0,20.8 126.0,18.9 129.0,17.3 132.0,16.3 135.0,15.8 138.0,16.0 141.0,16.8 144.0,18.3 147.0,20.4 150.0,23.0 153.0,25.8 156.0,28.7 159.0,31.3 162.0,33.2 165.0,34.3 168.0,34.3 171.0,33.1 174.0,30.7 177.0,27.2 180.0,23.0 183.0,18.4 186.0,14.1 189.0,10.3 192.0,7.7 195.0,6.5 198.0,7.0 201.0,9.2 204.0,12.9 207.0,17.6 210.0,23.0 213.0,28.4 216.0,33.2 219.0,37.0 222.0,39.3 225.0,39.9 228.0,38.8 231.0,36.1 234.0,32.3 237.0,27.8 240.0,23.0 243.0,18.6 246.0,14.9 249.0,12.2 252.0,10.9 255.0,10.9 258.0,12.0 261.0,14.1 264.0,16.9 267.0,19.9 270.0,23.0"></polyline></svg>
+<span class="k" style="position: absolute; right: 4px; top: 3px">Focus · 7 d</span></div></section>
+<section class="sec"><div class="sh"><span class="ix">08</span>Search<span class="meta">⌘K</span></div>
+<div class="sb" style="display: flex; align-items: center; gap: 6px"><label for="q-poster" class="v mono">&gt;</label><input id="q-poster" class="field" placeholder="WINDOWS, TASKS, MAIL_"></div></section>
+<section class="sec"><div class="sh"><span class="ix">09</span>Settings<span class="meta">Saved</span></div>
+<div class="sb">
+<div class="srow" style="align-items: start"><span class="k" style="padding-top: 7px">Theme</span><div style="display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 8px"><sc-for list="{{themes}}" as="t" hint-placeholder-count="5"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div></div>
+<div class="srow"><span class="k">Wordmark</span><button class="opt on" onClick="{{cycleFont}}">{{fontName}}</button></div>
+<div class="srow"><span class="k">Timer</span><button class="{{timerShownCls}}" onClick="{{toggleTimerShown}}">{{timerShownLabel}}</button></div>
+<div class="srow"><span class="k">Scanlines</span><button class="{{scanCls}}" onClick="{{toggleScan}}">{{scanLabel}}</button></div>
+</div></section>
+</div>
+</div>
+<footer class="foot">
+<div class="fc inv" style="border-right: 0"><span style="font-weight: 700">TODAY</span><span class="mono" style="font-weight: 700">20:17</span></div>
+<div class="fc" style="flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; gap: 0">
+<span>04 emails need a reply</span><span style="padding: 0 12px; color: var(--line-hi)">/</span><span>02 applications stale &gt; 14 d</span><span style="padding: 0 12px; color: var(--line-hi)">/</span><span>03 problems due for review</span><span style="padding: 0 12px; color: var(--line-hi)">/</span><span>tokens 3.1k of 50k</span></div>
+<sc-if value="{{timerShown}}" hint-placeholder-val="{{ true }}">
+<div class="fc inv" style="border-right: 0; gap: 12px"><span style="font-weight: 700">TIMER</span><span class="big" style="font-size: 26px; color: inherit; text-shadow: none">{{timerText}}</span><button class="{{timerCls}}" onClick="{{toggleTimer}}">{{timerLabel}}</button><button class="tbtn" onClick="{{resetTimer}}">RESET</button></div>
+</sc-if>
+</footer>
+<sc-if value="{{scan}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,.12) 3px, transparent 4px)"></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["orbital","arasaka","tokyo","ice-terminal","ice-poster"],"default":"ice-poster"},"brandFont":{"editor":"enum","options":["led","wide","mono","marker","scrawl","brush","serif","pixel"],"default":"wide"},"$preview":{"width":1440,"height":980}}'>
+const FONTS = [['led', 'LED'], ['wide', 'Wide'], ['mono', 'Mono'], ['marker', 'Marker'], ['scrawl', 'Scrawl'], ['brush', 'Brush'], ['serif', 'Serif'], ['pixel', 'Pixel']];
+const THEMES = [['orbital', 'Orbital'], ['arasaka', 'Arasaka'], ['tokyo', 'Tokyo'], ['ice-terminal', 'Ice·T'], ['ice-poster', 'Ice·P']];
+const FOCUS_SECS = 25 * 60;
+class Component extends DCLogic {
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      const s = this.state || {};
+      if (!s.timerOn) return;
+      const left = (s.timerLeft == null ? FOCUS_SECS : s.timerLeft) - 1;
+      this.setState(left <= 0 ? { timerLeft: FOCUS_SECS, timerOn: false } : { timerLeft: left });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
+  renderVals() {
+    const s = this.state || {};
+    const theme = s.theme || this.props.theme || 'ice-poster';
+    const brandFont = s.brandFont || this.props.brandFont || 'wide';
+    const left = s.timerLeft == null ? FOCUS_SECS : s.timerLeft;
+    const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+    const scan = s.scan === undefined ? true : s.scan;
+    const timerShown = s.timerShown === undefined ? true : s.timerShown;
+    const fi = Math.max(0, FONTS.findIndex((f) => f[0] === brandFont));
+    return {
+      theme, brandFont, scan, timerShown,
+      themes: THEMES.map(([id, label]) => ({ label: '[' + label + ']', cls: id === theme ? 'opt on' : 'opt', pick: () => this.setState({ theme: id }) })),
+      fontName: '[' + FONTS[fi][1] + ' ›]',
+      cycleFont: () => this.setState({ brandFont: FONTS[(fi + 1) % FONTS.length][0] }),
+      scanLabel: scan ? '[ON]' : '[OFF]', scanCls: scan ? 'opt on' : 'opt', toggleScan: () => this.setState({ scan: !scan }),
+      timerShownLabel: timerShown ? '[SHOWN]' : '[HIDDEN]', timerShownCls: timerShown ? 'opt on' : 'opt', toggleTimerShown: () => this.setState({ timerShown: !timerShown }),
+      timerText: mm + ':' + ss, timerLabel: s.timerOn ? 'PAUSE' : 'START', timerCls: s.timerOn ? 'tbtn on' : 'tbtn',
+      toggleTimer: () => this.setState({ timerOn: !s.timerOn, timerLeft: left }),
+      resetTimer: () => this.setState({ timerOn: false, timerLeft: FOCUS_SECS })
+    };
+  }
+}
+</script>
+</body>
+</html>

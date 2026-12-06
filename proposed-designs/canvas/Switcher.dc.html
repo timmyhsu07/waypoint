@@ -11,10 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Saira+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#0a0a0a}
-.th-scarlet{--bg:var(--bg);--side:var(--on-accent);--panel:#0d1018;--panel-a:var(--panel-a);--line:var(--line);--line-hi:var(--line-hi);--border:var(--border);--fg:var(--fg);--bright:var(--bright);--dim:var(--dim);--accent:var(--accent);--on-accent:var(--on-accent);--block:var(--accent);--hot:var(--hot);--road:var(--ok);--route:var(--route);--you:var(--ok);--ok:var(--ok);--alert:var(--alert);--event:var(--event);--brand1:var(--brand1);--brand2:var(--brand2)}
 .th-orbital{--bg:#0a0a0a;--side:#050505;--panel:#141414;--panel-a:rgba(20,20,20,.82);--line:#3a3020;--line-hi:#7a5a14;--border:#1c1c1c;--fg:#f0b32a;--bright:#ffd060;--dim:#a07e28;--accent:#47ffa9;--on-accent:#05040a;--block:#f0b32a;--hot:var(--hot);--road:#39d6c8;--route:#ff6a1f;--you:#47ffa9;--ok:#47ffa9;--alert:#ff5fd2;--event:#8a9fff;--brand1:#ffd060;--brand2:#f0b32a}
 .th-arasaka{--bg:#090d14;--side:#06090f;--panel:#10151e;--panel-a:rgba(16,21,30,.82);--line:#3a1110;--line-hi:#4a5568;--border:#10151e;--fg:#e35d4d;--bright:#e3eaf2;--dim:#d4665c;--accent:#f63a4c;--on-accent:#090d14;--block:#f63a4c;--hot:#ff5c66;--road:#00d0e0;--route:#fcee0a;--you:#5ff0ff;--ok:#8fc7a0;--alert:#ff4f84;--event:#6f9fd8;--brand1:#ff5c66;--brand2:#c42a32}
 .th-tokyo{--bg:#0b0c0d;--side:#070808;--panel:#121516;--panel-a:rgba(18,21,22,.82);--line:#22272a;--line-hi:#3a4043;--border:#1a1d1f;--fg:#d6d3cd;--bright:#f2efe9;--dim:#8a8884;--accent:#1abc9c;--on-accent:#0b0c0d;--block:#cd8ae7;--hot:#ff5370;--road:#64c5bd;--route:#bfe037;--you:#f2efe9;--ok:#1abc9c;--alert:#fdbc4b;--event:#82aaff;--brand1:#cd8ae7;--brand2:#bfe037}
+.th-ice-terminal{--bg:#04070b;--side:#020407;--panel:#07111a;--panel-a:rgba(7,17,26,.88);--line:#123a52;--line-hi:#1e6c8f;--border:#0a1f2d;--fg:#a9e6ff;--bright:#ecfbff;--dim:#6db3d1;--accent:#2fd2ff;--on-accent:#00111a;--block:#3fc1ff;--hot:#ffffff;--road:#2bc4c4;--route:#ecfbff;--you:#00e5ff;--ok:#2bc4c4;--alert:#ffffff;--event:#7fb2ff;--brand1:#ecfbff;--brand2:#2fd2ff}
+.th-ice-poster{--bg:#060608;--side:#000000;--panel:#0b0b12;--panel-a:rgba(11,11,18,.92);--line:#262a44;--line-hi:#4b5a9a;--border:#14162a;--fg:#d9d2ff;--bright:#f6f3ff;--dim:#9a94c4;--accent:#3d82ff;--on-accent:#05050a;--block:#0f67f5;--hot:#f6f3ff;--road:#9a94c4;--route:#f6f3ff;--you:#3d82ff;--ok:#7aa7ff;--alert:#f6f3ff;--event:#7aa7ff;--brand1:#f6f3ff;--brand2:#3d82ff}
 .pn{position:relative;border:1px solid var(--line);background:var(--panel-a)}
 .pn::before,.pn::after{content:"";position:absolute;width:8px;height:8px;border:1px solid var(--accent);pointer-events:none}
 .pn::before{top:-1px;right:-1px;border-left:0;border-bottom:0}
@@ -22,7 +23,7 @@ body{margin:0;background:#0a0a0a}
 .mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
 .row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;border:0;border-left:2px solid transparent;background:none;color:var(--fg);font:500 15px/1.2 'Saira Condensed',sans-serif;letter-spacing:.03em;text-align:left;cursor:pointer;min-height:40px}
 .row.on{background:color-mix(in srgb,var(--accent) 14%,transparent);border-left-color:var(--accent);color:var(--bright)}
-.code{font:500 10px/1 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--block);border:1px solid color-mix(in srgb,var(--block) 60%,transparent);padding:3px 5px;min-width:44px;text-align:center}
+.code{font:500 10px/1 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--block);border:1px solid color-mix(in srgb,var(--block) 60%,transparent);padding:3px 5px;min-width:64px;text-align:center}
 .tag{font:500 10px/1 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--dim);border:1px solid var(--line-hi);padding:3px 6px}
 .act{display:flex;justify-content:space-between;width:100%;padding:8px 12px;border:0;background:none;color:var(--fg);font:500 14px/1 'Saira Condensed',sans-serif;letter-spacing:.06em;cursor:pointer;min-height:34px}
 .act.on{background:var(--accent);color:var(--on-accent)}
@@ -46,8 +47,8 @@ input::placeholder{color:var(--dim)}
 <sc-for list="{{crumbs}}" as="c" hint-placeholder-count="0"><span class="mono" style="font-size: 11px; letter-spacing: .1em; color: var(--on-accent); background: var(--accent); padding: 5px 8px; white-space: nowrap">{{c.title}} ›</span></sc-for>
 <label for="sw-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search</label>
 <input id="sw-q" autoFocus="{{ true }}" autoComplete="off" value="{{q}}" onChange="{{onChange}}" onKeyDown="{{onKey}}" placeholder="{{placeholder}}" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--bright); font: 500 20px/1.2 'Saira Condensed', sans-serif; letter-spacing: .03em; padding: 6px 2px">
-<div role="group" aria-label="Colorway" style="display: flex; border: 1px solid var(--line-hi)"><sc-for list="{{themes}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
 </div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 1px solid var(--line)"><span class="mono" style="font-size: 10px; letter-spacing: .16em; color: var(--dim)">SETTINGS · THEME</span><div role="group" aria-label="Colorway" style="display: flex; border: 1px solid var(--line-hi)"><sc-for list="{{themes}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div></div>
 <div style="position: relative; flex: 1; overflow-y: auto; padding: 6px 0">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
 <div class="mono" style="padding: 10px 16px 4px; font-size: 10px; letter-spacing: .18em; color: var(--dim)">{{g.title}}</div>
@@ -71,15 +72,15 @@ input::placeholder{color:var(--dim)}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["orbital","arasaka","tokyo","scarlet"],"default":"tokyo"},"$preview":{"width":960,"height":680}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["orbital","arasaka","tokyo","ice-terminal","ice-poster"],"default":"tokyo"},"$preview":{"width":960,"height":680}}'>
 const W = (id, title, sub, node, mode, lock) => ({ id, kind: 'window', code: 'WIN', title, sub, node, mode, lock: !!lock });
 const ITEMS = [
-  { id: 'n-research', kind: 'node', code: 'NODE', title: 'Research', sub: 'GLIMPSE, imaging lab', alias: 'res' },
-  { id: 'n-realtorch', kind: 'node', code: 'NODE', title: 'RealTorch', sub: 'Tide project', alias: 'rt' },
-  { id: 'n-hsu', kind: 'node', code: 'NODE', title: 'Waypoint', sub: 'this app', alias: 'wp' },
-  { id: 'n-intern', kind: 'node', code: 'NODE', title: 'Internships', sub: 'applications, OAs', alias: 'int' },
-  { id: 'n-classes', kind: 'node', code: 'NODE', title: 'Classes', sub: 'finals, psets', alias: 'cls' },
-  { id: 'n-lot', kind: 'node', code: 'LOT', title: 'Parking lot', sub: 'unfiled windows', alias: 'lot' },
+  { id: 'n-research', kind: 'node', code: 'CATEGORY', title: 'Research', sub: 'GLIMPSE, imaging lab', alias: 'res' },
+  { id: 'n-realtorch', kind: 'node', code: 'CATEGORY', title: 'RealTorch', sub: 'Tide project', alias: 'rt' },
+  { id: 'n-hsu', kind: 'node', code: 'CATEGORY', title: 'Waypoint', sub: 'this app', alias: 'wp' },
+  { id: 'n-intern', kind: 'node', code: 'CATEGORY', title: 'Internships', sub: 'applications, OAs', alias: 'int' },
+  { id: 'n-classes', kind: 'node', code: 'CATEGORY', title: 'Classes', sub: 'finals, psets', alias: 'cls' },
+  { id: 'n-lot', kind: 'node', code: 'UNSORTED', title: 'Unsorted', sub: 'windows not in a category yet', alias: 'un' },
   W('w-glimpse', 'Chrome · GLIMPSE, Verified', 'Research', 'n-research', 'BAR'),
   W('w-glimpse-code', 'VS Code · glimpse', 'Research', 'n-research', 'STORED'),
   W('w-rt1', 'Chrome · RealTorch Tide: start here', 'RealTorch', 'n-realtorch', 'BAR'),
@@ -88,8 +89,8 @@ const ITEMS = [
   W('w-features', 'VS Code · features.md — waypoint', 'Waypoint', 'n-hsu', 'BAR', true),
   W('w-claude', 'Claude', 'Waypoint', 'n-hsu', 'BAR'),
   W('w-apps', 'Chrome · Applications (6 tabs)', 'Internships', 'n-intern', 'STORED'),
-  W('w-obsidian', 'Obsidian', 'Parking lot', 'n-lot', 'BAR'),
-  W('w-spotify', 'Spotify', 'Parking lot', 'n-lot', 'BAR', true),
+  W('w-obsidian', 'Obsidian', 'Unsorted', 'n-lot', 'BAR'),
+  W('w-spotify', 'Spotify', 'Unsorted', 'n-lot', 'BAR', true),
   { id: 't-gmail', kind: 'tab', code: 'TAB', title: 'Gmail · Inbox', sub: 'Chrome', node: 'n-lot' },
   { id: 't-cal', kind: 'tab', code: 'TAB', title: 'Google Calendar', sub: 'Chrome', node: 'n-lot' },
   { id: 'k-umap', kind: 'task', code: 'TASK', title: 'GLIMPSE · UMAP ablation', sub: 'due Fri', node: 'n-research' },
@@ -99,17 +100,18 @@ const ITEMS = [
   { id: 'c-task', kind: 'command', code: 'CMD', title: 'Add task', sub: 'type it after', alias: 'at' },
   { id: 'c-event', kind: 'command', code: 'CMD', title: 'Add event by voice', sub: 'hold ⌥V', alias: 'ae' },
   { id: 'c-focus', kind: 'command', code: 'CMD', title: 'Start focus session', sub: 'store everything else', alias: 'fs' },
-  { id: 'c-build', kind: 'command', code: 'CMD', title: 'Build mode', sub: 'add or remove nodes', alias: 'bm' }
+  { id: 'c-build', kind: 'command', code: 'CMD', title: 'Edit categories', sub: 'add, rename or remove', alias: 'ec' },
+  { id: 'c-proj', kind: 'command', code: 'CMD', title: 'New project in VS Code', sub: 'folder, git, opens VS Code, adds a category', alias: 'np' }
 ];
 const ACTIONS = {
   node: [['Open', '↵'], ['Store all', 'S'], ['Close all', 'C'], ['Rename', 'R']],
-  window: [['Focus', '↵'], ['Store', 'S'], ['Close', 'C'], ['Lock', 'L'], ['Move to node', 'M']],
-  tab: [['Open', '↵'], ['Sleep', 'S'], ['Close', 'C'], ['Move to node', 'M']],
+  window: [['Focus', '↵'], ['Store', 'S'], ['Close', 'C'], ['Lock', 'L'], ['Move to category', 'M']],
+  tab: [['Open', '↵'], ['Sleep', 'S'], ['Close', 'C'], ['Move to category', 'M']],
   task: [['Open', '↵'], ['Mark done', 'D'], ['Snooze', 'Z']],
   mail: [['Read in HUD', '↵'], ['Original', 'O'], ['Reply', 'R']],
   command: [['Run', '↵']]
 };
-const SECTIONS = [['node', 'NODES'], ['window', 'WINDOWS'], ['tab', 'TABS'], ['task', 'TASKS'], ['mail', 'MAIL'], ['command', 'COMMANDS']];
+const SECTIONS = [['node', 'CATEGORIES'], ['window', 'WINDOWS'], ['tab', 'TABS'], ['task', 'TASKS'], ['mail', 'MAIL'], ['command', 'COMMANDS']];
 function score(it, q) {
   if (!q) return 1;
   const t = it.title.toLowerCase();
@@ -122,7 +124,7 @@ function score(it, q) {
   return 0;
 }
 class Component extends DCLogic {
-  st() { return Object.assign({ q: '', sel: 0, stack: [], actionsOpen: false, actSel: 0, status: 'Press ⌥Space anywhere to open · 16 windows · 6 nodes', hidden: false, lastAction: '', modes: {} }, this.state || {}); }
+  st() { return Object.assign({ q: '', sel: 0, stack: [], actionsOpen: false, actSel: 0, status: 'Press ⌥Space anywhere to open · 16 windows · 6 categories', hidden: false, lastAction: '', modes: {} }, this.state || {}); }
   items() {
     const s = this.st();
     const q = s.q.trim().toLowerCase();
@@ -137,6 +139,7 @@ class Component extends DCLogic {
       list.push({ id: 'f-task', kind: 'command', code: 'NEW', title: 'Add task: ' + s.q, sub: '' });
       list.push({ id: 'f-event', kind: 'command', code: 'NEW', title: 'Add event: ' + s.q, sub: '' });
       list.push({ id: 'f-mail', kind: 'command', code: 'FIND', title: 'Search Gmail for ' + s.q, sub: '' });
+      list.push({ id: 'f-proj', kind: 'command', code: 'NEW', title: 'New project: ' + s.q, sub: '~/Programming/' + s.q.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') });
     }
     return list;
   }
@@ -150,6 +153,8 @@ class Component extends DCLogic {
       this.setState({ hidden: true, modes, actionsOpen: false, lastAction: 'Focused ' + it.title + '. macOS moved you to its Space.' });
       return;
     }
+    if (it.id === 'c-proj') { this.setState({ q: '', sel: 0, actionsOpen: false, status: 'Type the project name, then Enter on "New project: …"' }); return; }
+    if (it.id === 'f-proj') { this.setState({ q: '', sel: 0, actionsOpen: false, status: 'Created ' + it.sub + ' with README, AGENTS.md and git, opened it in VS Code, added the category ' + it.title.slice(13) }); return; }
     this.setState({ actionsOpen: false, status: (it.kind === 'command' ? 'Ran: ' : 'Opened: ') + it.title });
   }
   runAction(it, label) {
@@ -186,12 +191,12 @@ class Component extends DCLogic {
     const acts = selIt ? (ACTIONS[selIt.kind] || ACTIONS.command) : [];
     const actSel = Math.min(s.actSel, Math.max(0, acts.length - 1));
     const crumbs = s.stack.map((id) => ({ title: ITEMS.find((x) => x.id === id).title.toUpperCase() }));
-    const names = [['orbital', 'Orbital'], ['arasaka', 'Arasaka'], ['tokyo', 'Tokyo'], ['scarlet', 'Scarlet']];
+    const names = [['orbital', 'Orbital'], ['arasaka', 'Arasaka'], ['tokyo', 'Tokyo'], ['ice-terminal', 'Ice · Terminal'], ['ice-poster', 'Ice · Poster']];
     return {
       theme, hidden: s.hidden, visible: !s.hidden, lastAction: s.lastAction, q: s.q, crumbs, groups,
       empty: list.length === 0, status: s.status, actionsOpen: s.actionsOpen && !!selIt,
       selTitle: selIt ? selIt.title : '',
-      placeholder: s.stack.length ? 'Filter this node…' : 'Search nodes, windows, tabs, tasks, mail, commands…',
+      placeholder: s.stack.length ? 'Filter this category…' : 'Search categories, windows, tabs, tasks, mail, commands…',
       enterLabel: selIt ? (ACTIONS[selIt.kind] || [['Open']])[0][0] : 'Open',
       escLabel: s.actionsOpen ? 'Close actions' : s.stack.length ? 'Back' : s.q ? 'Clear' : 'Hide',
       actions: acts.map(([label, key], i) => ({ label, key, cls: i === actSel ? 'act on' : 'act', run: () => this.runAction(selIt, label) })),
@@ -216,7 +221,7 @@ class Component extends DCLogic {
         if (k === 'Enter') { e.preventDefault(); this.activate(selIt); return; }
         if (k === 'Escape') {
           e.preventDefault();
-          if (s.stack.length) this.setState({ stack: s.stack.slice(0, -1), q: '', sel: 0, status: 'Back to ' + (s.stack.length > 1 ? 'node' : 'root') });
+          if (s.stack.length) this.setState({ stack: s.stack.slice(0, -1), q: '', sel: 0, status: 'Back to ' + (s.stack.length > 1 ? 'category' : 'the top') });
           else if (s.q) this.setState({ q: '', sel: 0 });
           else this.setState({ hidden: true, lastAction: 'Hidden. Nothing was switched.' });
         }

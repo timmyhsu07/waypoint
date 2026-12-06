@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Waypoint map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+.th-orbital{--bg:#05040a;--side:#0a0713;--panel:#0b0814;--line:#3a3020;--line-hi:#7a5a14;--border:#1c1708;--fg:#f0b32a;--bright:#ffd060;--dim:#a07e28;--accent:#47ffa9;--on-accent:#05040a;--block:#f0b32a;--hot:#ff4747;--hot-bg:#ff4747;--hot-fg:#05040a;--road:#39d6c8;--route:#ff6a1f;--you:#47ffa9;--ok:#47ffa9;--alert:#ff5fd2;--event:#5f7bff;--rule:#c08a1e;--inv-bg:#f0b32a;--inv-fg:#05040a;--glow:#f0b32a;--kick:#ff4747;--today:#ff6a1f;--go-bg:#47ffa9;--stop-bg:#ff4747;--c1:#ff3b2f;--c2:#54ff8a;--c3:#ff6a1f;--c4:#39d6c8;--c5:#5f7bff;--c6:#ff5fd2;--listc:#f0b32a}
+.th-ice{--bg:#0a0a0a;--side:#050505;--panel:#0a1226;--line:#132042;--line-hi:#22397a;--border:#0e1833;--fg:#c9d6f2;--bright:#ffffff;--dim:#6f84b5;--accent:#3d82ff;--on-accent:#ffffff;--block:#0f67f5;--hot:#ffffff;--hot-bg:#ffffff;--hot-fg:#0a0a0a;--road:#22397a;--route:#5b95ff;--you:#ffffff;--ok:#7aa7ff;--alert:#7aa7ff;--event:#a8c4ff;--rule:#2c4fa3;--inv-bg:#0f67f5;--inv-fg:#ffffff;--glow:#3d82ff;--head:#a8c4ff;--kick:#3d82ff;--today:#ffffff;--chart:#2c4fa3;--barc:#3d82ff;--go-bg:#3d82ff;--go-fg:#ffffff;--stop-bg:#1d3b8f;--stop-fg:#ffffff;--c1:#ffffff;--c2:#3d82ff;--c3:#a8c4ff;--c4:#5b95ff;--c5:#7aa7ff;--c6:#c9d6f2}
+.th-arasaka{--bg:#0a0a0b;--side:#060607;--panel:#130f10;--line:#24161a;--line-hi:#4d1f26;--border:#1a1013;--fg:#c8c8cc;--bright:#ffffff;--dim:#7c7c82;--accent:#e34c52;--on-accent:#0a0a0b;--block:#e34c52;--hot:#ffffff;--hot-bg:#ffffff;--hot-fg:#0a0a0b;--road:#4d1f26;--route:#e34c52;--you:#e34c52;--ok:#ff8a8f;--alert:#e34c52;--event:#ff8a8f;--rule:#e34c52;--inv-bg:#e34c52;--inv-fg:#0a0a0b;--glow:#e34c52;--head:#e34c52;--kick:#ff8a8f;--today:#ffffff;--chart:#9e2a33;--barc:#b3313b;--loadc:#b3313b;--go-bg:#e34c52;--go-fg:#0a0a0b;--stop-bg:#7a1f27;--stop-fg:#ffffff;--c1:#e34c52;--c2:#ff8a8f;--c3:#9e2a33;--c3-fg:#ffffff;--c4:#ffb8bb;--c5:#c43a44;--c5-fg:#ffffff;--c6:#6e1d24;--c6-fg:#ffffff}
+.th-mono{--bg:#0a0a0a;--side:#050505;--panel:#121212;--line:#1e1e1e;--line-hi:#3d3d3d;--border:#171717;--fg:#c8c8c8;--bright:#ffffff;--dim:#7c7c7c;--accent:#ffffff;--on-accent:#0a0a0a;--block:#ffffff;--hot:#ffffff;--hot-bg:#ffffff;--hot-fg:#0a0a0a;--road:#3d3d3d;--route:#a3a3a3;--you:#ffffff;--ok:#d0d0d0;--alert:#ffffff;--event:#a3a3a3;--rule:#5a5a5a;--inv-bg:#ffffff;--inv-fg:#0a0a0a;--glow:#ffffff;--kick:#7c7c7c;--today:#ffffff;--barc:#a3a3a3;--go-bg:#ffffff;--go-fg:#0a0a0a;--stop-bg:#3d3d3d;--stop-fg:#ffffff;--c1:#ffffff;--c2:#bdbdbd;--c3:#8c8c8c;--c4:#e0e0e0;--c5:#a3a3a3;--c6:#707070}
+body{margin:0;background:#000}
+.wp{font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.35;color:var(--fg);background:var(--bg);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+:where(.wp) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:where(.wp) input{font:inherit;color:var(--bright);background:none;border:0;outline:none;padding:0;min-width:0}
+.wp button:focus-visible,.wp input:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+.asc{white-space:pre;overflow:hidden;color:var(--rule);user-select:none;pointer-events:none;font-family:'IBM Plex Mono',monospace}
+.hr{height:12px;font-size:12px;line-height:12px;flex:none}
+.vr{position:relative;flex:0 0 10px;font-size:12px;line-height:12px;text-align:center}
+.vr .end{position:absolute;left:0;right:0;bottom:0;background:var(--bg)}
+.vt{position:relative;flex:0 0 8px;font-size:12px;line-height:12px;color:var(--line-hi);text-align:center}
+.grid{display:flex;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.sh{display:flex;align-items:center;gap:7px;padding:8px 12px 4px;font:700 11px/12px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--head,var(--bright))}
+.sh .ix{font-weight:400;color:var(--kick,var(--dim))}
+.sh .rl{flex:1;min-width:8px;overflow:hidden;white-space:pre;color:var(--line-hi);font-weight:400;letter-spacing:0}
+.sh .meta{font-weight:400;color:var(--dim);font-size:10px;letter-spacing:.06em}
+.sb{padding:0 12px 6px}
+.tr{display:grid;align-items:center;gap:8px;padding:2px 0;min-height:18px;width:100%;box-sizing:border-box}
+button.tr:hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.tr.on{background:var(--inv-bg);color:var(--inv-fg)}
+.tr.on .k,.tr.on .v,.tr.on .bar{color:var(--inv-fg)}
+.th{font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.k{font:500 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.v{color:var(--bright);font-weight:700}
+.bar{white-space:pre;letter-spacing:-.04em;color:var(--barc,var(--fg))}
+.inv{background:var(--inv-bg);color:var(--inv-fg)}
+.btnx{display:block;width:calc(100% - 24px);margin:4px 12px 8px;font:700 11px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:10px;min-height:34px;box-sizing:border-box}
+.btnx:hover{filter:brightness(1.12)}
+.inv.go{background:var(--go-bg,var(--inv-bg));color:var(--go-fg,var(--inv-fg))}
+.inv.open{background:var(--open-bg,var(--inv-bg));color:var(--inv-fg)}
+.inv.stop{background:var(--stop-bg,var(--inv-bg));color:var(--stop-fg,var(--inv-fg))}
+.inv.clk{background:var(--clk-bg,var(--inv-bg));color:var(--inv-fg)}
+.fx-glow .inv.go{box-shadow:0 0 16px color-mix(in srgb,var(--go-bg,var(--inv-bg)) 35%,transparent)}
+.fx-glow .inv.open,.fx-glow .inv.clk{box-shadow:0 0 16px color-mix(in srgb,var(--open-bg,var(--inv-bg)) 35%,transparent)}
+.fx-glow .inv.stop{box-shadow:0 0 16px color-mix(in srgb,var(--stop-bg,var(--inv-bg)) 35%,transparent)}
+.opt{font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);padding:6px 2px;min-height:26px}
+.opt.on{color:var(--bright);font-weight:700}
+.opt:hover{color:var(--fg)}
+.srow{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:6px;padding:1px 0}
+.big{font-family:'VT323',monospace;line-height:.85;color:var(--bright)}
+.logo{font-family:'IBM Plex Mono',monospace;font-size:8px;line-height:8px;white-space:pre;color:var(--bright);text-align:left}
+.leader{flex:1;overflow:hidden;white-space:pre;color:var(--line-hi);min-width:10px}
+.log{font:400 10px/1.6 'IBM Plex Mono',monospace;color:var(--dim)}
+.log b{color:var(--fg);font-weight:500}
+.foot{height:50px;display:flex;align-items:stretch;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.fc{display:flex;align-items:center;gap:10px;padding:0 14px}
+.tbtn{font:700 10px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;border:1px solid currentColor;padding:6px 8px;min-height:28px}
+.tbtn:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+.tick{position:absolute;background:var(--line-hi)}
+.tlab{position:absolute;font:500 8px/1 'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.06em;pointer-events:none}
+.node{position:absolute;width:13px;height:13px;background:linear-gradient(var(--fg),var(--fg)) center/13px 1px no-repeat,linear-gradient(var(--fg),var(--fg)) center/1px 13px no-repeat;opacity:.5;pointer-events:none}
+.rd{position:absolute;background:var(--line-hi)}
+.rt{position:absolute;background:var(--route);box-shadow:0 0 10px color-mix(in srgb,var(--route) 70%,transparent)}
+.no-route .rt{opacity:.08;box-shadow:none}
+.no-internships .t-alert{opacity:.08}
+.cf{position:absolute;box-sizing:border-box;border:1px solid var(--line-hi);background:color-mix(in srgb,var(--panel) 85%,transparent);cursor:pointer}
+.cf:hover{border-color:var(--fg)}
+.cf.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),0 0 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.pl{position:absolute;top:-1px;left:-1px;font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--tag-fg,var(--bg));background:var(--tag,var(--fg));padding:3px 6px;white-space:nowrap}
+.cf.sel .pl{background:var(--accent);color:var(--on-accent)}
+.mailtag{position:absolute;top:-1px;right:-1px;font:700 9px/1 'IBM Plex Mono',monospace;color:var(--bg);background:var(--event);padding:3px 5px}
+.mailtag.off{opacity:.08}
+.b{position:absolute;box-sizing:border-box;font:500 11px/1.2 'IBM Plex Mono',monospace;padding:3px 5px;overflow:hidden;border:1px solid var(--line-hi);background:var(--bg);color:var(--fg);text-align:left;z-index:2}
+.b i{display:block;font:700 8px/1.4 'IBM Plex Mono',monospace;font-style:normal;letter-spacing:.1em;color:var(--dim)}
+.b:hover{border-color:var(--bright);color:var(--bright)}
+.b.hot{background:var(--hot-bg);color:var(--hot-fg);border-color:var(--hot-bg);box-shadow:0 0 14px color-mix(in srgb,var(--hot-bg) 45%,transparent)}
+.b.hot i{color:var(--hot-fg)}
+.b.ev{border-style:dashed;border-color:var(--event);background:transparent}
+.b.ev i{color:var(--event)}
+.b.ok{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--ok) 26%,transparent) 0 3px,transparent 3px 7px);border-color:var(--ok);color:var(--bright)}
+.b.ok i{color:var(--ok)}
+.b.dim{opacity:.68}
+.b.cur{outline:1px solid var(--accent);outline-offset:2px}
+.b.done{background:transparent;box-shadow:none;color:var(--dim);border-color:var(--line-hi);text-decoration:line-through;opacity:.55}
+.b.done i{color:var(--dim)}
+.b.off{opacity:.07;pointer-events:none}
+.plaza{position:absolute;box-sizing:border-box;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;z-index:1}
+.gb{position:absolute;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--bc,var(--line-hi)) 60%,transparent);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:0 0 6px;z-index:2}
+.gh{display:flex;justify-content:space-between;align-items:center;font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--bfg,var(--tag-fg,var(--bg)));background:var(--bc,var(--tag,var(--fg)));padding:5px 7px;margin:-1px -1px 4px}
+.gh .k{color:inherit;opacity:.75}
+.lf{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;width:100%;height:28px;padding:0 8px;box-sizing:border-box;font:500 11px/1.2 'IBM Plex Mono',monospace;color:var(--fg)}
+.lf .ll{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.lf.todo .ll{color:var(--bright)}
+.lf.hot{box-shadow:inset 3px 0 0 var(--hot)}
+.lf.hot .ll,.lf.hot .v{color:var(--hot);font-weight:700}
+.lf.done{background:transparent;color:var(--dim)}
+.lf.done .ll{text-decoration:line-through;color:var(--dim)}
+.lf.done .k,.lf.done .v{color:var(--dim)}
+.lf.cur{outline:1px solid var(--accent);outline-offset:-1px}
+.lf.off{opacity:.08;pointer-events:none}
+.mrow{display:grid;grid-template-columns:84px 1fr 38px;gap:6px;align-items:center;font:400 10px/14px 'IBM Plex Mono',monospace}
+.mrow .bar{font-size:10px}
+.mrow:hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.mrow.on{background:var(--inv-bg);color:var(--inv-fg)}
+.mrow.on .k,.mrow.on .bar{color:var(--inv-fg)}
+.wrow{display:grid;grid-template-columns:54px 1fr 38px 52px;gap:6px;align-items:center;min-height:22px}
+.mode{font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;border:1px solid var(--line-hi);padding:4px 0;text-align:center}
+.mode.live{border-color:var(--ok);color:var(--ok)}
+.mode.sleep{border-color:var(--dim);color:var(--dim)}
+.mode.closed{border-style:dashed;color:var(--dim)}
+.mode:hover{border-color:var(--bright);color:var(--bright)}
+.tchart{display:flex;align-items:flex-end;gap:0}
+.tcol{display:flex;flex-direction:column;font:12px/9px 'IBM Plex Mono',monospace;white-space:pre;color:var(--chart,var(--dim));padding:0}
+.tcol:hover{color:var(--fg)}
+.tcol.today{color:var(--today,var(--bright))}
+.tcol.sel{color:var(--accent)}
+.fx-glow .sh,.fx-glow .big,.fx-glow .logo,.fx-glow .asc,.fx-glow .tcol.sel{text-shadow:0 0 8px color-mix(in srgb,var(--glow) 55%,transparent)}
+.fx-glow .inv{box-shadow:0 0 16px color-mix(in srgb,var(--inv-bg) 35%,transparent)}
+.grain{background-image:radial-gradient(color-mix(in srgb,var(--fg) 7%,transparent) 1px,transparent 1.3px);background-size:3px 3px}
+.hit{display:grid;grid-template-columns:62px 1fr auto;gap:8px;width:100%;padding:3px 6px;box-sizing:border-box}
+.hit.on{background:var(--inv-bg);color:var(--inv-fg)}
+.hit.on .k{color:var(--inv-fg)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.hdr{height:66px;display:flex;align-items:stretch;flex:none;position:relative;z-index:30}
+.vsep{flex:0 0 9px;font-size:12px;line-height:12px;color:var(--line-hi);overflow:hidden;white-space:pre;text-align:center;user-select:none}
+.nav{display:flex;align-items:center;gap:2px;padding:0 10px}
+.nav a{font:700 10px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:7px 8px}
+.nav a:hover{color:var(--bright)}
+.nav a.on{background:var(--inv-bg);color:var(--inv-fg)}
+.ctlbtn{display:flex;align-items:center;gap:8px;padding:0 16px;font:700 11px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--bright)}
+.ctlbtn:hover,.ctlbtn.on{background:var(--inv-bg);color:var(--inv-fg)}
+.ctl{position:absolute;top:66px;right:0;width:330px;z-index:40;background:var(--panel);border:1px solid var(--rule);box-shadow:0 12px 40px rgba(0,0,0,.6);padding:10px 14px 12px}
+.ctl .cm{font:400 10px/1 'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.06em;margin:8px 0 6px;display:flex;align-items:center;gap:6px}
+.crow{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:8px;width:100%;min-height:26px;padding:0 4px;box-sizing:border-box;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.crow:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.crow.on{color:var(--bright)}
+.crow .ic{color:var(--fg)}
+.ic{display:block}
+.foot2{height:48px;display:flex;align-items:stretch;flex:none;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.foot2 .fc{gap:10px}
+.page{flex:1;min-height:0;display:flex}
+.pane{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.note{font:400 10px/1.4 'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.04em}
+.chip{font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line-hi);padding:5px 7px;color:var(--dim)}
+.chip.on{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
+.chip:hover{color:var(--bright)}
+.field2{display:flex;align-items:center;gap:8px;border:1px solid var(--line-hi);padding:7px 9px}
+.field2:focus-within{border-color:var(--accent)}
+.field2 input,.field2 textarea{flex:1;text-transform:none}
+textarea.ta{width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--line-hi);color:var(--bright);font:400 12px/1.6 'IBM Plex Mono',monospace;padding:10px;resize:none;outline:none}
+textarea.ta:focus{border-color:var(--accent)}
+
+
+.mapc{position:relative;width:100%;height:712px;overflow:hidden}
+.seg{position:absolute;background:var(--line-hi);z-index:1;pointer-events:none}
+.seg.c{background:color-mix(in srgb,var(--bc) 45%,transparent)}
+.seg.rt{background:var(--bc,var(--route));box-shadow:0 0 10px color-mix(in srgb,var(--bc,var(--route)) 60%,transparent);z-index:2}
+.bx{position:absolute;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--bc,var(--line-hi)) 65%,transparent);background:var(--panel);z-index:3;display:flex;flex-direction:column;overflow:hidden}
+.bx.hot{border-color:var(--hot-bg)}
+.bx.drag{z-index:6;box-shadow:0 0 0 1px var(--accent),0 10px 30px rgba(0,0,0,.5)}
+.bxh{display:flex;align-items:center;gap:4px;height:22px;flex:none;background:var(--bc,var(--tag,var(--fg)));color:var(--bfg,var(--tag-fg,var(--bg)));cursor:grab;user-select:none;touch-action:none;font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;padding-right:4px}
+.bx.hot .bxh{background:var(--hot-bg);color:var(--hot-fg)}
+.bxh .nm{padding:0 8px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bxh .hb{color:inherit;opacity:.75;padding:3px 4px;font:700 10px/1 'IBM Plex Mono',monospace}
+.bxh .hb:hover{opacity:1}
+.bxh input{flex:1;min-width:0;background:var(--bg);color:var(--bright);font:700 10px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:3px 6px;margin-left:2px;border:1px solid var(--accent)}
+.mailtag2{background:var(--event);color:var(--bg);padding:3px 5px}
+.mi{display:grid;grid-template-columns:14px 1fr auto;gap:6px;align-items:center;height:20px;padding:0 8px;font:500 11px/1 'IBM Plex Mono',monospace;color:var(--fg);text-align:left;width:100%;box-sizing:border-box}
+.mi .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.mi.todo .l{color:var(--bright)}
+.mi.hot{box-shadow:inset 3px 0 0 var(--hot);color:var(--hot)}
+.mi.hot .l{color:var(--hot);font-weight:700}
+.mi.ev{color:var(--event)}
+.mi.done .l{text-decoration:line-through;color:var(--dim)}
+.mi.done{background:transparent;color:var(--dim)}
+.mi.off{opacity:.08}
+.mi.cur{outline:1px solid var(--accent);outline-offset:-1px}
+.more{font:500 9px/20px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--dim);padding:0 8px;text-transform:uppercase}
+.rs{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;color:var(--dim);font:10px/16px 'IBM Plex Mono',monospace;text-align:center;touch-action:none;user-select:none;z-index:4}
+.rs:hover{color:var(--bright)}
+.hub{position:absolute;box-sizing:border-box;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--bg));z-index:3;display:flex;flex-direction:column}
+.hub .bxh{background:var(--accent);color:var(--on-accent)}
+.hubt{font:700 20px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--bright);text-transform:uppercase}
+.hub a{font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);text-decoration:none}
+.hub a:hover{color:var(--bright)}
+.you{position:absolute;width:14px;height:14px;box-sizing:border-box;background:var(--you);border:2px solid var(--bg);box-shadow:0 0 10px var(--you);z-index:4;pointer-events:none}
+.addrow{display:flex;gap:6px;align-items:center;margin:0 12px 6px;padding:6px 8px;border:1px solid var(--line-hi)}
+.addrow:focus-within{border-color:var(--accent)}
+.addrow input{flex:1;text-transform:none}
+.xbtn{color:var(--dim);font:700 10px/1 'IBM Plex Mono',monospace;padding:2px 4px}
+.xbtn:hover{color:var(--bright)}
+
+</style>
+</helmet>
+<div class="wp grain {{rootCls}}" style="position: relative; min-height: 980px; height: 980px; display: flex; flex-direction: column; overflow: hidden">
+<header class="hdr">
+<div class="fc" style="flex: 0 0 250px; box-sizing: border-box; padding: 0 12px">
+<sc-if value="{{logoAscii}}" hint-placeholder-val="{{ true }}"><button class="logo" onClick="{{cycleBrand}}" aria-label="Waypoint. Change the wordmark style">█   █  ███  █   █ ████   ███  ███ █   █ █████
+█░  █░█ ░░█ █░  █░█░░░█ █ ░░█  █░░██  █░ ░█░░░
+█░█ █░█░  █░ █ █ ░████ ░█░  █░ █░ █░█ █░  █░
+█░█░█░█████░  █ ░ █░░░░ █░  █░ █░ █░ ██░  █░
+██ ██░█░░░█░  █░  █░    █░  █░ █░ █░  █░  █░
+█░░ █░█░  █░  █░  █░     ███ ░███ █░  █░  █░
+ ░   ░ ░   ░   ░   ░      ░░░  ░░░ ░   ░   ░</button></sc-if>
+<sc-if value="{{logoLed}}" hint-placeholder-val="{{ false }}"><button class="big" onClick="{{cycleBrand}}" style="font-size: 50px; text-transform: uppercase">Waypoint</button></sc-if>
+</div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<div class="fc" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; min-width: 120px"><span class="k">Build <b class="v" style="font-weight: 700">0.1</b></span><span class="k">User <b class="v" style="font-weight: 700">T. Hsu</b></span></div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<nav class="nav" aria-label="Pages"><a href="Terminal.dc.html" class="on">Map</a><a href="T-Workspaces.dc.html" class="">Workspaces</a><a href="T-Inbox.dc.html" class="">Inbox</a><a href="T-Calendar.dc.html" class="">Calendar</a><a href="T-Prep.dc.html" class="">Prep</a><a href="T-Notes.dc.html" class="">Notes</a><a href="T-Models.dc.html" class="">Models</a></nav>
+<div style="flex: 1"></div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<button class="{{ctlCls}}" onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}"><span>Control</span><span>{{menuMark}}</span></button>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div class="ctl" role="dialog" aria-label="Control panel">
+<div class="cm"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2.5 14V9M6.5 14V5M10.5 14V7.5M14.5 14V2.5"/></svg><span>// panels on the right</span><span style="flex: 1"></span><button class="note" onClick="{{allPanels}}">{{allLabel}}</button></div>
+<button class="{{pc.stats}}" onClick="{{pt.stats}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2.5 14V9M6.5 14V5M10.5 14V7.5M14.5 14V2.5"/></svg><span>Stats</span><span>{{pb.stats}}</span></button>
+<button class="{{pc.tokens}}" onClick="{{pt.tokens}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M9.8 5.6A2.6 2.6 0 1 0 9.8 10.4"/><path d="M8 3.2v1.2M8 11.6v1.2"/></svg><span>Tokens</span><span>{{pb.tokens}}</span></button>
+<button class="{{pc.search}}" onClick="{{pt.search}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4L14.5 14.5"/></svg><span>Search</span><span>{{pb.search}}</span></button>
+<button class="{{pc.status}}" onClick="{{pt.status}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M1 8.5h3l2-4.5 3 8 2-4h4"/></svg><span>Status</span><span>{{pb.status}}</span></button>
+<button class="{{pc.log}}" onClick="{{pt.log}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg><span>Log</span><span>{{pb.log}}</span></button>
+
+<div class="cm"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2M3.4 3.4l1.6 1.6M11 11l1.6 1.6M3.4 12.6L5 11M11 5l1.6-1.6"/></svg><span>// settings</span></div>
+<div class="srow" style="align-items: start"><span class="k" style="padding-top: 7px">Theme</span><div style="display: grid; grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 10px"><sc-for list="{{themes}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div></div>
+<div class="srow"><span class="k">Wordmark</span><div style="display: flex; gap: 10px"><sc-for list="{{brands}}" as="b" hint-placeholder-count="2"><button class="{{b.cls}}" onClick="{{b.pick}}">{{b.label}}</button></sc-for></div></div>
+<div class="srow"><span class="k">Timer</span><button class="{{timerShownCls}}" onClick="{{toggleTimerShown}}">{{timerShownLabel}}</button></div>
+<div class="srow"><span class="k">Scanlines</span><button class="{{scanCls}}" onClick="{{toggleScan}}">{{scanLabel}}</button></div>
+<div class="srow"><span class="k">Glow</span><button class="{{glowCls}}" onClick="{{toggleGlow}}">{{glowLabel}}</button></div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px" class="note"><span>saved on this Mac</span><button class="note" onClick="{{resetSettings}}">reset</button></div>
+</div>
+</sc-if>
+</header>
+<div class="asc hr" aria-hidden="true">════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════</div>
+<div class="page">
+<div class="pane" style="flex: 0 0 300px">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">01</span><span>To do</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{todoMeta}}</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="addrow"><label for="wp-todo" class="v">+</label><input id="wp-todo" autoComplete="off" spellCheck="false" value="{{todoText}}" onChange="{{onTodo}}" onKeyDown="{{onTodoKey}}" placeholder="Add a to do"><button class="opt on" onClick="{{cycleTarget}}" title="Which box it goes in" style="color: {{targetC}}">{{targetLabel}}</button></div>
+<div class="sb" style="padding-bottom: 2px">
+<sc-for list="{{todos}}" as="t" hint-placeholder-count="8">
+<div class="tr" style="grid-template-columns: 26px 1fr auto; min-height: 22px"><button class="v" onClick="{{t.toggle}}" aria-label="{{t.aria}}">{{t.box}}</button><button class="{{t.cls}}" onClick="{{t.open}}" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px">{{t.label}}</button><span class="k" style="color: {{t.c}}">{{t.meta}}</span></div>
+</sc-for>
+<sc-if value="{{todoMore}}" hint-placeholder-val="{{ false }}"><div class="k" style="padding: 2px 0">{{todoMoreText}}</div></sc-if>
+<div class="bar" style="margin-top: 6px">{{doneBar}}</div>
+</div>
+<button class="btnx inv go" onClick="{{startNext}}">{{startLabel}}</button>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">02</span><span>Boxes</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><button class="meta" onClick="{{addBox}}" style="color: var(--bright)">+ Add box</button><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<button class="{{c.cls}}" onClick="{{c.pick}}" style="grid-template-columns: 20px 1fr 24px 66px"><span class="k" style="color: {{c.c}}">■</span><span>{{c.label}}</span><span style="text-align: right">{{c.n}}</span><span class="bar" style="color: var(--loadc, {{c.c}})">{{c.bar}}</span></button>
+</sc-for>
+<button class="btnx inv open" onClick="{{newProject}}" style="width: 100%; margin: 6px 0 0">+ New project → VS Code</button>
+</div>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">03</span><span>Layers</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{layersOn}} on</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div class="sb" style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px">
+<sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
+<button class="tr" onClick="{{l.pick}}" style="grid-template-columns: 26px 1fr auto"><span class="v">{{l.box}}</span><span>{{l.label}}</span><span class="k">{{l.n}}</span></button>
+</sc-for>
+</div>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">04</span><span>Memory</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{memMeta}}</span><span class="rl" style="flex: 0 0 auto">─</span></div>
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<div class="sb">
+<sc-for list="{{memRows}}" as="m" hint-placeholder-count="5">
+<button class="{{m.cls}}" onClick="{{m.pick}}" style="width: 100%; grid-template-columns: 90px 1fr 40px"><span class="k">{{m.name}}</span><span class="bar" style="color: var(--loadc, {{m.c}})">{{m.bar}}</span><span style="text-align: right">{{m.v}}</span></button>
+</sc-for>
+<div class="k" style="margin-top: 4px">{{memTotal}}</div>
+<div class="bar" style="font-size: 10px; margin-top: 2px">{{memRam}}</div>
+</div>
+<button class="btnx inv stop" onClick="{{sleepIdle}}">{{sleepLabel}}</button>
+</sc-if>
+<sc-if value="{{isBoard}}" hint-placeholder-val="{{ false }}">
+<div class="sb">
+<div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px"><span class="big" style="font-size: 30px">{{wmemTotal}}</span><span class="k">{{wmemSub}}</span></div>
+<sc-for list="{{wwins}}" as="w" hint-placeholder-count="5">
+<div class="wrow"><span class="k">{{w.app}}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{w.title}}</span><span style="text-align: right">{{w.mb}}</span><button class="{{w.cls}}" onClick="{{w.pick}}" aria-label="{{w.aria}}">{{w.mode}}</button></div>
+</sc-for>
+<sc-if value="{{wwinEmpty}}" hint-placeholder-val="{{ false }}"><div class="k">No windows filed here yet</div></sc-if>
+</div>
+<button class="btnx inv stop" onClick="{{wpark}}">{{wparkLabel}}</button>
+</sc-if>
+</div>
+<div class="asc vr" aria-hidden="true">╦
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+<span class="end">╩</span></div>
+<div class="pane" style="flex: 1">
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">05</span><span>Map</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">drag a header to move · drag ◢ to resize</span><button class="meta" onClick="{{addBox}}" style="color: var(--bright); margin-left: 8px">+ Add box</button><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div style="padding: 8px 12px 8px">
+<div class="mapc">
+<span class="tick" style="left: 0px; top: 0; width: 1px; height: 9px"></span>
+<span class="tick" style="left: 25px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 50px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 75px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 100px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 103px; top: 1px">100</span>
+<span class="tick" style="left: 125px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 150px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 175px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 200px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 203px; top: 1px">200</span>
+<span class="tick" style="left: 225px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 250px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 275px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 300px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 303px; top: 1px">300</span>
+<span class="tick" style="left: 325px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 350px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 375px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 400px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 403px; top: 1px">400</span>
+<span class="tick" style="left: 425px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 450px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 475px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 500px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 503px; top: 1px">500</span>
+<span class="tick" style="left: 525px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 550px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 575px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 600px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 603px; top: 1px">600</span>
+<span class="tick" style="left: 625px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 650px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 675px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 700px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 703px; top: 1px">700</span>
+<span class="tick" style="left: 725px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 750px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 775px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 800px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 803px; top: 1px">800</span>
+<span class="tick" style="left: 825px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 850px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 875px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 900px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 903px; top: 1px">900</span>
+<span class="tick" style="left: 925px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 950px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 975px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1000px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 1003px; top: 1px">1000</span>
+<span class="tick" style="left: 1025px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1050px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1075px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1100px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 1103px; top: 1px">1100</span>
+<span class="tick" style="left: 1125px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1150px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1175px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1200px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 1203px; top: 1px">1200</span>
+<span class="tick" style="left: 1225px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1250px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1275px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1300px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 1303px; top: 1px">1300</span>
+<span class="tick" style="left: 1325px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1350px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1375px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 1400px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 1403px; top: 1px">1400</span>
+<span class="tick" style="left: 0; top: 0px; width: 9px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 25px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 50px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 75px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 100px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 95px">100</span>
+<span class="tick" style="left: 0; top: 125px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 150px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 175px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 200px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 195px">200</span>
+<span class="tick" style="left: 0; top: 225px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 250px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 275px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 300px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 295px">300</span>
+<span class="tick" style="left: 0; top: 325px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 350px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 375px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 400px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 395px">400</span>
+<span class="tick" style="left: 0; top: 425px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 450px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 475px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 500px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 495px">500</span>
+<span class="tick" style="left: 0; top: 525px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 550px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 575px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 600px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 595px">600</span>
+<span class="tick" style="left: 0; top: 625px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 650px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 675px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 700px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 695px">700</span>
+<span class="node" style="left: 194px; top: 194px"></span><span class="tlab" style="left: 205px; top: 204px">A1</span>
+<span class="node" style="left: 194px; top: 394px"></span><span class="tlab" style="left: 205px; top: 404px">A2</span>
+<span class="node" style="left: 194px; top: 594px"></span><span class="tlab" style="left: 205px; top: 604px">A3</span>
+<span class="node" style="left: 394px; top: 194px"></span><span class="tlab" style="left: 405px; top: 204px">B1</span>
+<span class="node" style="left: 394px; top: 394px"></span><span class="tlab" style="left: 405px; top: 404px">B2</span>
+<span class="node" style="left: 394px; top: 594px"></span><span class="tlab" style="left: 405px; top: 604px">B3</span>
+<span class="node" style="left: 594px; top: 194px"></span><span class="tlab" style="left: 605px; top: 204px">C1</span>
+<span class="node" style="left: 594px; top: 394px"></span><span class="tlab" style="left: 605px; top: 404px">C2</span>
+<span class="node" style="left: 594px; top: 594px"></span><span class="tlab" style="left: 605px; top: 604px">C3</span>
+<span class="node" style="left: 794px; top: 194px"></span><span class="tlab" style="left: 805px; top: 204px">D1</span>
+<span class="node" style="left: 794px; top: 394px"></span><span class="tlab" style="left: 805px; top: 404px">D2</span>
+<span class="node" style="left: 794px; top: 594px"></span><span class="tlab" style="left: 805px; top: 604px">D3</span>
+<span class="node" style="left: 994px; top: 194px"></span><span class="tlab" style="left: 1005px; top: 204px">E1</span>
+<span class="node" style="left: 994px; top: 394px"></span><span class="tlab" style="left: 1005px; top: 404px">E2</span>
+<span class="node" style="left: 994px; top: 594px"></span><span class="tlab" style="left: 1005px; top: 604px">E3</span>
+<span class="node" style="left: 1194px; top: 194px"></span><span class="tlab" style="left: 1205px; top: 204px">F1</span>
+<span class="node" style="left: 1194px; top: 394px"></span><span class="tlab" style="left: 1205px; top: 404px">F2</span>
+<span class="node" style="left: 1194px; top: 594px"></span><span class="tlab" style="left: 1205px; top: 604px">F3</span>
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="6"><div class="{{g.cls}}" style="left: {{g.x}}px; top: {{g.y}}px; width: {{g.w}}px; height: {{g.h}}px; --bc: {{g.bc}}"></div></sc-for>
+<div class="hub" style="left: {{hub.x}}px; top: {{hub.y}}px; width: {{hub.w}}px; height: {{hub.h}}px">
+<div class="bxh" onPointerDown="{{hub.down}}"><span class="nm">⠿ Today</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px"><span class="hubt">Today</span><span class="k" style="color: var(--fg)">{{hubSub}}</span><a href="T-Today.dc.html">Open today ›</a></div>
+<div class="rs" onPointerDown="{{hub.rdown}}" aria-hidden="true">◢</div>
+</div>
+<div class="you" style="left: {{youX}}px; top: {{youY}}px"></div>
+<sc-for list="{{boxes}}" as="b" hint-placeholder-count="5">
+<div class="{{b.cls}}" style="left: {{b.x}}px; top: {{b.y}}px; width: {{b.w}}px; height: {{b.h}}px; --bc: {{b.bc}}; --bfg: {{b.bf}}">
+<div class="bxh" onPointerDown="{{b.down}}" title="Drag to move · click to open its board">
+<sc-if value="{{b.editing}}" hint-placeholder-val="{{ false }}"><input value="{{editVal}}" onChange="{{onEdit}}" onKeyDown="{{onEditKey}}" aria-label="Box name" autoFocus="{{ true }}"><button class="hb" onClick="{{b.save}}">OK</button></sc-if>
+<sc-if value="{{b.showName}}" hint-placeholder-val="{{ true }}"><span class="nm">{{b.name}}</span><sc-if value="{{b.hasMail}}" hint-placeholder-val="{{ false }}"><span class="{{b.mailCls}}">✉ {{b.mail}}</span></sc-if><span style="padding: 0 4px; opacity: .8">{{b.n}}</span><button class="hb" onClick="{{b.recolor}}" aria-label="Change box color" title="Change color">◐</button><button class="hb" onClick="{{b.rename}}" aria-label="Rename box">✎</button><sc-if value="{{b.canDelete}}" hint-placeholder-val="{{ true }}"><button class="hb" onClick="{{b.remove}}" aria-label="Delete box">✕</button></sc-if></sc-if>
+</div>
+<div style="flex: 1; min-height: 0; padding: 3px 0">
+<sc-for list="{{b.rows}}" as="r" hint-placeholder-count="4"><button class="{{r.cls}}" onClick="{{r.pick}}"><span>{{r.g}}</span><span class="l">{{r.label}}</span><span class="k">{{r.meta}}</span></button></sc-for>
+<sc-if value="{{b.hasMore}}" hint-placeholder-val="{{ false }}"><div class="more">{{b.more}}</div></sc-if>
+</div>
+<div class="rs" onPointerDown="{{b.rdown}}" aria-hidden="true">◢</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div class="asc hr" aria-hidden="true" style="color: var(--line-hi)">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</div>
+<div style="display: flex; gap: 14px; align-items: center; padding: 6px 12px 8px; white-space: nowrap">
+<span style="display: flex; gap: 6px; align-items: center"><span class="k" style="color: var(--hot); font-weight: 700">!</span><span class="k">Urgent</span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span class="k" style="color: var(--event)">◇</span><span class="k">Event</span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span class="k">▸</span><span class="k">Application</span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 14px; height: 3px; background: var(--fg)"></span><span class="k">To dos</span></span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 14px; height: 1px; background: var(--dim)"></span><span class="k">Link</span></span>
+<span style="flex: 1"></span><sc-for list="{{legendCols}}" as="lc" hint-placeholder-count="5"><span style="display: flex; gap: 5px; align-items: center"><span style="width: 9px; height: 9px; background: {{lc.c}}"></span><span class="k">{{lc.name}}</span></span></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isBoard}}" hint-placeholder-val="{{ false }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">05</span><span>Board · {{boardTitle}}</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><button class="meta" onClick="{{goHome}}" style="color: var(--bright)">← Map</button><span class="rl" style="flex: 0 0 auto">─</span></div>
+<div style="padding: 8px 12px; display: flex; justify-content: center">
+<div class="mapc" style="width: 800px; flex: none; --bc: {{boardC}}; --bfg: {{boardF}}">
+<span class="tick" style="left: 0px; top: 0; width: 1px; height: 9px"></span>
+<span class="tick" style="left: 25px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 50px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 75px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 100px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 103px; top: 1px">100</span>
+<span class="tick" style="left: 125px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 150px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 175px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 200px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 203px; top: 1px">200</span>
+<span class="tick" style="left: 225px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 250px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 275px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 300px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 303px; top: 1px">300</span>
+<span class="tick" style="left: 325px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 350px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 375px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 400px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 403px; top: 1px">400</span>
+<span class="tick" style="left: 425px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 450px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 475px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 500px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 503px; top: 1px">500</span>
+<span class="tick" style="left: 525px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 550px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 575px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 600px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 603px; top: 1px">600</span>
+<span class="tick" style="left: 625px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 650px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 675px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 700px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 703px; top: 1px">700</span>
+<span class="tick" style="left: 725px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 750px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 775px; top: 0; width: 1px; height: 4px"></span>
+<span class="tick" style="left: 800px; top: 0; width: 1px; height: 9px"></span>
+<span class="tlab" style="left: 803px; top: 1px">800</span>
+<span class="tick" style="left: 0; top: 0px; width: 9px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 25px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 50px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 75px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 100px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 95px">100</span>
+<span class="tick" style="left: 0; top: 125px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 150px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 175px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 200px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 195px">200</span>
+<span class="tick" style="left: 0; top: 225px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 250px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 275px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 300px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 295px">300</span>
+<span class="tick" style="left: 0; top: 325px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 350px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 375px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 400px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 395px">400</span>
+<span class="tick" style="left: 0; top: 425px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 450px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 475px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 500px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 495px">500</span>
+<span class="tick" style="left: 0; top: 525px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 550px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 575px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 600px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 595px">600</span>
+<span class="tick" style="left: 0; top: 625px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 650px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 675px; width: 4px; height: 1px"></span>
+<span class="tick" style="left: 0; top: 700px; width: 9px; height: 1px"></span>
+<span class="tlab" style="left: 11px; top: 695px">700</span>
+<span class="node" style="left: 194px; top: 194px"></span><span class="tlab" style="left: 205px; top: 204px">A1</span>
+<span class="node" style="left: 194px; top: 394px"></span><span class="tlab" style="left: 205px; top: 404px">A2</span>
+<span class="node" style="left: 194px; top: 594px"></span><span class="tlab" style="left: 205px; top: 604px">A3</span>
+<span class="node" style="left: 394px; top: 194px"></span><span class="tlab" style="left: 405px; top: 204px">B1</span>
+<span class="node" style="left: 394px; top: 394px"></span><span class="tlab" style="left: 405px; top: 404px">B2</span>
+<span class="node" style="left: 394px; top: 594px"></span><span class="tlab" style="left: 405px; top: 604px">B3</span>
+<span class="node" style="left: 594px; top: 194px"></span><span class="tlab" style="left: 605px; top: 204px">C1</span>
+<span class="node" style="left: 594px; top: 394px"></span><span class="tlab" style="left: 605px; top: 404px">C2</span>
+<span class="node" style="left: 594px; top: 594px"></span><span class="tlab" style="left: 605px; top: 604px">C3</span>
+<sc-for list="{{bsegs}}" as="g" hint-placeholder-count="6"><div class="{{g.cls}}" style="left: {{g.x}}px; top: {{g.y}}px; width: {{g.w}}px; height: {{g.h}}px"></div></sc-for>
+<sc-for list="{{bgroups}}" as="gr" hint-placeholder-count="4">
+<div class="gb" style="left: {{gr.x}}px; top: {{gr.y}}px; width: 240px; height: {{gr.h}}px"><div class="gh"><span>{{gr.name}}</span><span class="k">{{gr.n}}</span></div>
+<sc-for list="{{gr.leaves}}" as="l" hint-placeholder-count="3"><button class="{{l.cls}}" onClick="{{l.pick}}"><span class="v">{{l.box}}</span><span class="ll">{{l.label}}</span><span class="k">{{l.meta}}</span></button></sc-for>
+</div>
+</sc-for>
+<div class="plaza" style="left: 290px; top: 300px; width: 220px; height: 112px"><span class="hubt" style="font-size: 18px">{{boardTitle}}</span><span class="k" style="color: var(--fg)">{{boardSub}}</span><span class="k">{{boardCounts}}</span></div>
+</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{rightOn}}" hint-placeholder-val="{{ true }}">
+<div class="asc vr" aria-hidden="true">╦
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+║
+<span class="end">╩</span></div>
+<div class="pane" style="flex: 0 0 310px; overflow-y: auto">
+<sc-if value="{{pv.stats}}" hint-placeholder-val="{{ true }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">06</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2.5 14V9M6.5 14V5M10.5 14V7.5M14.5 14V2.5"/></svg><span>Stats</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">today</span><button class="xbtn" onClick="{{close.stats}}" aria-label="Hide Stats">✕</button></div>
+<div class="sb"><sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; align-items: baseline; gap: 6px; min-height: 26px"><span class="k" style="flex: none">{{s.k}}</span><span class="leader">· · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·</span><span class="big" style="font-size: 26px; color: {{s.c}}">{{s.v}}</span><span class="k" style="width: 44px">{{s.u}}</span></div>
+</sc-for></div>
+</sc-if>
+<sc-if value="{{pv.tokens}}" hint-placeholder-val="{{ true }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">07</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M9.8 5.6A2.6 2.6 0 1 0 9.8 10.4"/><path d="M8 3.2v1.2M8 11.6v1.2"/></svg><span>Tokens</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">per day</span><button class="xbtn" onClick="{{close.tokens}}" aria-label="Hide Tokens">✕</button></div>
+<div class="sb">
+<div style="display: flex; gap: 10px; align-items: center; margin-bottom: 6px"><sc-for list="{{ranges}}" as="r" hint-placeholder-count="3"><button class="{{r.cls}}" onClick="{{r.pick}}">{{r.label}}</button></sc-for><span class="k" style="margin-left: auto">{{tokTotal}}</span></div>
+<div style="display: flex; gap: 6px"><div class="k" style="display: flex; flex-direction: column; justify-content: space-between; height: 54px; text-align: right; width: 30px; flex: none"><span>{{yMax}}</span><span>{{yMid}}</span><span>0</span></div>
+<div class="tchart" role="group" aria-label="Tokens per day"><sc-for list="{{tdays}}" as="d" hint-placeholder-count="14"><button class="{{d.cls}}" onClick="{{d.pick}}" aria-label="{{d.aria}}"><sc-for list="{{d.cells}}" as="c" hint-placeholder-count="6"><span>{{c}}</span></sc-for></button></sc-for></div></div>
+<div class="k" style="display: flex; justify-content: space-between; padding-left: 36px; margin-top: 3px"><span>{{xFirst}}</span><span>Today</span></div>
+<div style="margin-top: 6px; color: var(--bright)">{{dayLine}}</div>
+<div class="k" style="margin-bottom: 4px">{{dayJobs}}</div>
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 82px 1fr 40px; gap: 6px; align-items: center"><span class="k">{{j.name}}</span><span class="bar">{{j.bar}}</span><span style="text-align: right">{{j.v}}</span></div></sc-for>
+<div class="k" style="margin-top: 4px">{{capLine}}</div>
+</div>
+</sc-if>
+<sc-if value="{{pv.search}}" hint-placeholder-val="{{ true }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">08</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4L14.5 14.5"/></svg><span>Search</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">⌘K</span><button class="xbtn" onClick="{{close.search}}" aria-label="Hide Search">✕</button></div>
+<div class="sb">
+<div style="display: flex; align-items: center; gap: 6px"><label for="wp-q" class="v">&gt;</label><input id="wp-q" autoComplete="off" spellCheck="false" style="flex: 1; font-size: 13px; text-transform: uppercase" value="{{q}}" onChange="{{onQ}}" onKeyDown="{{onQKey}}" placeholder="BOXES, TO DOS, WINDOWS_"></div>
+<sc-if value="{{hasHits}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 6px; border: 1px solid var(--line-hi)"><sc-for list="{{hits}}" as="h" hint-placeholder-count="3"><button class="{{h.cls}}" onClick="{{h.pick}}"><span class="k">{{h.kind}}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{h.label}}</span><span class="k">↵</span></button></sc-for></div></sc-if>
+<sc-if value="{{noHits}}" hint-placeholder-val="{{ false }}"><div class="k" style="margin-top: 6px">No match · Enter adds it as a to do</div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{pv.status}}" hint-placeholder-val="{{ false }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">09</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M1 8.5h3l2-4.5 3 8 2-4h4"/></svg><span>Status</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">all ok</span><button class="xbtn" onClick="{{close.status}}" aria-label="Hide Status">✕</button></div>
+<div class="sb"><sc-for list="{{status}}" as="s" hint-placeholder-count="4"><button class="tr" onClick="{{s.pick}}" style="grid-template-columns: 1fr auto"><span>{{s.label}}</span><span class="v">{{s.val}}</span></button></sc-for></div>
+</sc-if>
+<sc-if value="{{pv.log}}" hint-placeholder-val="{{ false }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">10</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg><span>Log</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">last 6</span><button class="xbtn" onClick="{{close.log}}" aria-label="Hide Log">✕</button></div>
+<div class="sb log" aria-live="polite"><sc-for list="{{log}}" as="g" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 38px 50px 1fr; gap: 6px; white-space: nowrap"><span>{{g.t}}</span><b>{{g.a}}</b><span style="overflow: hidden; text-overflow: ellipsis">{{g.m}}</span></div></sc-for></div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+<div class="asc hr" aria-hidden="true">════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════</div>
+<footer class="foot2">
+<div class="fc inv clk"><span style="font-weight: 700">Time</span><span class="big" style="font-size: 30px; color: inherit; text-shadow: none">{{clockShort}}</span></div>
+<div class="vsep" aria-hidden="true">│
+│
+│
+│
+│
+│
+</div>
+<div class="fc"><span>Date</span><span class="v" style="font-size: 12px">{{dateText}}</span></div>
+<div style="flex: 1"></div>
+<sc-if value="{{timerShown}}" hint-placeholder-val="{{ true }}">
+<div class="fc inv" style="gap: 12px"><span style="font-weight: 700">Timer</span><span class="big" style="font-size: 36px; color: inherit; text-shadow: none">{{timerText}}</span><span style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{timerTask}}</span><button class="tbtn" onClick="{{toggleTimer}}">{{timerLabel}}</button><button class="tbtn" onClick="{{resetTimer}}">Reset</button></div>
+</sc-if>
+</footer>
+<sc-if value="{{scan}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,.22) 3px, transparent 4px)"></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["mono","ice","arasaka","orbital"],"default":"mono"},"$preview":{"width":1440,"height":980}}'>
+const ITEMS0 = [{"id": "t1", "box": "research", "group": "GLIMPSE", "kind": "task", "label": "UMAP ablation", "meta": "FRI", "todo": true, "hot": false}, {"id": "r2", "box": "research", "group": "GLIMPSE", "kind": "task", "label": "Fig drafts", "meta": "—", "todo": false, "hot": false}, {"id": "r3", "box": "research", "group": "GLIMPSE", "kind": "task", "label": "Log run", "meta": "—", "todo": false, "hot": false}, {"id": "r4", "box": "research", "group": "Imaging lab", "kind": "task", "label": "Seg QC · batch 3", "meta": "MON", "todo": true, "hot": false}, {"id": "r5", "box": "research", "group": "Imaging lab", "kind": "task", "label": "Microscopy export", "meta": "—", "todo": false, "hot": false}, {"id": "r6", "box": "research", "group": "Meetings", "kind": "event", "label": "Lab sync", "meta": "13:43", "todo": false, "hot": false}, {"id": "r7", "box": "research", "group": "Reading", "kind": "task", "label": "UMAP paper", "meta": "—", "todo": false, "hot": false}, {"id": "r8", "box": "research", "group": "Reading", "kind": "task", "label": "Imaging review", "meta": "—", "todo": false, "hot": false}, {"id": "c1", "box": "classes", "group": "Linear algebra", "kind": "task", "label": "Pset 9", "meta": "FRI", "todo": true, "hot": false}, {"id": "c2", "box": "classes", "group": "Linear algebra", "kind": "task", "label": "Read ch. 6", "meta": "—", "todo": false, "hot": false}, {"id": "c3", "box": "classes", "group": "Algorithms", "kind": "task", "label": "Final exam", "meta": "12/15", "todo": true, "hot": true}, {"id": "c4", "box": "classes", "group": "Algorithms", "kind": "task", "label": "Notes · DP", "meta": "—", "todo": false, "hot": false}, {"id": "c5", "box": "classes", "group": "CS 344", "kind": "event", "label": "Lecture", "meta": "15:20", "todo": false, "hot": false}, {"id": "c6", "box": "classes", "group": "Office hours", "kind": "event", "label": "Moved to Thursday", "meta": "THU", "todo": false, "hot": false}, {"id": "i1", "box": "internships", "group": "Open · verified", "kind": "app", "label": "DE Shaw · SWE", "meta": "CLOSES 12/10", "todo": true, "hot": false}, {"id": "i2", "box": "internships", "group": "Open · verified", "kind": "app", "label": "IMC · quant trader", "meta": "OPEN", "todo": false, "hot": false}, {"id": "i3", "box": "internships", "group": "Open · verified", "kind": "app", "label": "Optiver · SWE", "meta": "OPEN", "todo": false, "hot": false}, {"id": "i4", "box": "internships", "group": "Applied", "kind": "app", "label": "Two Sigma · SWE", "meta": "14 D STALE", "todo": true, "hot": true}, {"id": "i5", "box": "internships", "group": "Applied", "kind": "app", "label": "Citadel · SWE", "meta": "9 D", "todo": false, "hot": false}, {"id": "i6", "box": "internships", "group": "Applied", "kind": "app", "label": "Pharma · IT program", "meta": "3 D", "todo": false, "hot": false}, {"id": "t2", "box": "internships", "group": "OA", "kind": "app", "label": "Jane Street · OA", "meta": "DUE SUN", "todo": true, "hot": true}, {"id": "i7", "box": "internships", "group": "OA", "kind": "app", "label": "HRT · algo OA", "meta": "SENT", "todo": false, "hot": false}, {"id": "i8", "box": "internships", "group": "Interview", "kind": "app", "label": "Startup · winter role", "meta": "TUE 14:00", "todo": true, "hot": false}, {"id": "i9", "box": "internships", "group": "Offer", "kind": "note", "label": "None yet", "meta": "—", "todo": false, "hot": false}, {"id": "t3", "box": "prep", "group": "LeetCode", "kind": "task", "label": "Review · intervals", "meta": "TODAY", "todo": true, "hot": false}, {"id": "p2", "box": "prep", "group": "LeetCode", "kind": "task", "label": "Graphs · 2 problems", "meta": "SAT", "todo": true, "hot": false}, {"id": "p3", "box": "prep", "group": "LeetCode", "kind": "task", "label": "DP · 1 problem", "meta": "—", "todo": false, "hot": false}, {"id": "p4", "box": "prep", "group": "Quant", "kind": "task", "label": "Brainteasers", "meta": "—", "todo": false, "hot": false}, {"id": "p5", "box": "prep", "group": "Quant", "kind": "task", "label": "Mental math · 10 min", "meta": "DAILY", "todo": true, "hot": false}, {"id": "p6", "box": "prep", "group": "System design", "kind": "task", "label": "Ch. 4 · caching", "meta": "—", "todo": false, "hot": false}, {"id": "p7", "box": "prep", "group": "Mock interviews", "kind": "event", "label": "Mock interview", "meta": "SAT 11:00", "todo": false, "hot": false}, {"id": "w1", "box": "projects", "group": "Waypoint", "kind": "task", "label": "Scaffold v1", "meta": "FRI", "todo": true, "hot": false}, {"id": "w2", "box": "projects", "group": "Waypoint", "kind": "task", "label": "Chrome extension", "meta": "SAT", "todo": true, "hot": false}, {"id": "w3", "box": "projects", "group": "Waypoint", "kind": "task", "label": "Hammerspoon helper", "meta": "SAT", "todo": false, "hot": false}, {"id": "w4", "box": "projects", "group": "Portfolio", "kind": "task", "label": "Theme polish", "meta": "—", "todo": false, "hot": false}, {"id": "w5", "box": "projects", "group": "Scarlet Market", "kind": "task", "label": "Bug triage", "meta": "—", "todo": false, "hot": false}, {"id": "w6", "box": "projects", "group": "Courtsense", "kind": "task", "label": "Backtest run", "meta": "—", "todo": false, "hot": false}];
+const GROUPS = {"research": {"sub": "GLIMPSE + imaging lab", "groups": ["GLIMPSE", "Imaging lab", "Meetings", "Reading"]}, "classes": {"sub": "Fall 2026 · 4 courses", "groups": ["Linear algebra", "Algorithms", "CS 344", "Office hours"]}, "internships": {"sub": "Pipeline · Summer 2027", "groups": ["Open · verified", "Applied", "OA", "Interview", "Offer"]}, "prep": {"sub": "LeetCode · quant · design", "groups": ["LeetCode", "Quant", "System design", "Mock interviews"]}, "projects": {"sub": "Side projects · 4 active", "groups": ["Waypoint", "Portfolio", "Scarlet Market", "Courtsense"]}};
+const WIN = {"research": [{"id": "rw1", "app": "Chrome", "title": "GLIMPSE notebook · colab", "mb": 612, "idle": false}, {"id": "rw2", "app": "Chrome", "title": "UMAP paper · arxiv", "mb": 184, "idle": true}, {"id": "rw3", "app": "VS Code", "title": "glimpse/pipeline.py", "mb": 418, "idle": false}, {"id": "rw4", "app": "Zotero", "title": "Library", "mb": 236, "idle": true}, {"id": "rw5", "app": "Terminal", "title": "glimpse · ssh", "mb": 38, "idle": false}], "classes": [{"id": "cw1", "app": "Chrome", "title": "Canvas · Linear Algebra", "mb": 224, "idle": false}, {"id": "cw2", "app": "Preview", "title": "pset9.pdf", "mb": 92, "idle": false}, {"id": "cw3", "app": "Chrome", "title": "Lecture recording", "mb": 410, "idle": true}, {"id": "cw4", "app": "Notes", "title": "Algorithms", "mb": 64, "idle": true}], "internships": [{"id": "iw1", "app": "Chrome", "title": "Jane Street OA portal", "mb": 388, "idle": false}, {"id": "iw2", "app": "Chrome", "title": "Applications tracker", "mb": 256, "idle": false}, {"id": "iw3", "app": "Chrome", "title": "LinkedIn · messages", "mb": 342, "idle": true}, {"id": "iw4", "app": "Gmail", "title": "Recruiter thread", "mb": 198, "idle": true}, {"id": "iw5", "app": "Chrome", "title": "Two Sigma careers", "mb": 164, "idle": true}], "prep": [{"id": "pw1", "app": "Chrome", "title": "LeetCode · intervals", "mb": 296, "idle": false}, {"id": "pw2", "app": "Notes", "title": "patterns.md", "mb": 48, "idle": false}, {"id": "pw3", "app": "Chrome", "title": "Zetamac", "mb": 120, "idle": true}], "projects": [{"id": "ww1", "app": "VS Code", "title": "waypoint", "mb": 820, "idle": false}, {"id": "ww2", "app": "Chrome", "title": "localhost:5173", "mb": 262, "idle": false}, {"id": "ww3", "app": "Terminal", "title": "uv run backend", "mb": 54, "idle": false}, {"id": "ww4", "app": "Chrome", "title": "GitHub · issues", "mb": 148, "idle": true}, {"id": "ww5", "app": "Figma", "title": "Portfolio themes", "mb": 512, "idle": true}]};
+const BOXES0 = [{"id": "research", "col": 1, "name": "Research", "x": 25, "y": 25, "w": 275, "h": 200, "fixed": true}, {"id": "classes", "col": 4, "name": "Classes", "x": 500, "y": 25, "w": 275, "h": 150}, {"id": "internships", "col": 2, "name": "Internships", "x": 500, "y": 250, "w": 275, "h": 200}, {"id": "prep", "col": 3, "name": "Prep", "x": 500, "y": 500, "w": 275, "h": 175}, {"id": "projects", "col": 5, "name": "Projects", "x": 25, "y": 475, "w": 275, "h": 200}];
+const HUB0 = {"x": 325, "y": 300, "w": 150, "h": 100};
+const MAILN = { research: 1, classes: 1, internships: 2 };
+const RAM = 16384, SYS = 3300, CAP = 50;
+const PANELS = ['stats', 'tokens', 'search', 'status', 'log'];
+const JOBS = [['Triage', 0.58], ['Parse event', 0.14], ['Draft reply', 0.18], ['Shutdown', 0.10]];
+const RAW = [1.2, 2.8, 2.1, 0.4, 0.3, 3.6, 4.1, 2.9, 5.8, 3.3, 0.9, 0.6, 2.2, 3.9, 4.6, 2.4, 3.8, 1.9, 5.2, 4.1, 0.6, 0.8, 3.3, 6.9, 4.4, 2.7, 3.9, 4.8, 2.2, 3.1];
+const DAYS = RAW.map((k, i) => { const d = new Date(2026, 11, 2 - (RAW.length - 1 - i)); return { k, date: String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'), dow: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()], api: i === 23 ? 0.012 : 0 }; });
+const EIGHTHS = ['', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+const GLYPH = { task: '▪', app: '▸', event: '◇', note: '·' };
+const LAYER = { task: 'tasks', note: 'tasks', app: 'internships', event: 'calendar' };
+const LAYERS = [['tasks', 'Tasks'], ['calendar', 'Calendar'], ['email', 'Email'], ['internships', 'Applications'], ['route', 'Route']];
+const NCOL = 6;
+const colv = (n) => 'var(--c' + (((n || 1) - 1) % NCOL + 1) + ')';
+const colL = (n) => 'var(--listc, ' + colv(n) + ')';
+const colf = (n) => 'var(--c' + (((n || 1) - 1) % NCOL + 1) + '-fg, var(--tag-fg, var(--bg)))';
+const fmtM = (mb) => mb >= 1000 ? (mb / 1024).toFixed(1) + 'G' : mb + 'M';
+
+
+const THEMES = [['mono', 'Mono'], ['ice', 'Ice'], ['arasaka', 'Arasaka'], ['orbital', 'Orbital']];
+const FOCUS = 25 * 60;
+const pad = (n) => String(n).padStart(2, '0');
+const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const bar = (frac, w) => { const n = Math.max(0, Math.min(w, Math.round(frac * w))); return '█'.repeat(n) + '░'.repeat(w - n); };
+const fmtK = (k) => k.toFixed(1) + 'K';
+const SETDEF = { brand: 'ascii', scan: true, glow: true, timerShown: true };
+class Component extends DCLogic {
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      const s = this.state || {};
+      const minute = Math.floor(Date.now() / 60000);
+      if (!s.timerOn && minute === this.lastMinute) return;
+      this.lastMinute = minute;
+      const patch = { now: Date.now() };
+      if (s.timerOn) {
+        const left = (s.timerLeft == null ? FOCUS : s.timerLeft) - 1;
+        if (left <= 0) Object.assign(patch, { timerOn: false, timerLeft: FOCUS, log: this.addLog('TIMER', 'FOCUS BLOCK DONE') });
+        else patch.timerLeft = left;
+      }
+      this.setState(patch);
+    }, 1000);
+    if (this.mount) this.mount();
+  }
+  componentWillUnmount() { clearInterval(this.iv); if (this.unmount) this.unmount(); }
+  st() { return Object.assign({ menu: false, log: [] }, SETDEF, this.defaults(), this.state || {}); }
+  stamp() { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  addLog(a, m) { return [[this.stamp(), a, m]].concat(this.st().log).slice(0, 6); }
+  act(a, m, patch) { this.setState(Object.assign({}, patch || {}, { log: this.addLog(a, m) })); }
+  startTimer(task) { this.act('TIMER', '25 MIN · ' + String(task).toUpperCase(), { timerOn: true, timerLeft: FOCUS, timerTask: task }); }
+  common(s) {
+    const theme = s.theme || this.props.theme || 'mono';
+    const now = new Date(s.now || Date.now());
+    const left = s.timerLeft == null ? FOCUS : s.timerLeft;
+    return {
+      rootCls: 'th-' + theme + (s.glow ? ' fx-glow' : ''),
+      logoAscii: s.brand === 'ascii', logoLed: s.brand !== 'ascii',
+      cycleBrand: () => this.setState({ brand: s.brand === 'ascii' ? 'led' : 'ascii' }),
+      brands: [['ascii', 'ASCII'], ['led', 'LED']].map(([id, l]) => ({ label: '[' + l + ']', cls: id === s.brand ? 'opt on' : 'opt', pick: () => this.setState({ brand: id }) })),
+      menuOpen: !!s.menu, menuMark: s.menu ? '[-]' : '[+]', ctlCls: s.menu ? 'ctlbtn on' : 'ctlbtn', toggleMenu: () => this.setState({ menu: !s.menu }),
+      themes: THEMES.map(([id, l]) => ({ label: '[' + l + ']', cls: id === theme ? 'opt on' : 'opt', pick: () => this.setState({ theme: id }) })),
+      timerShownLabel: s.timerShown ? '[SHOWN]' : '[HIDDEN]', timerShownCls: s.timerShown ? 'opt on' : 'opt', toggleTimerShown: () => this.setState({ timerShown: !s.timerShown }),
+      scan: s.scan, scanLabel: s.scan ? '[ON]' : '[OFF]', scanCls: s.scan ? 'opt on' : 'opt', toggleScan: () => this.setState({ scan: !s.scan }),
+      glowLabel: s.glow ? '[ON]' : '[OFF]', glowCls: s.glow ? 'opt on' : 'opt', toggleGlow: () => this.setState({ glow: !s.glow }),
+      resetSettings: () => this.setState(Object.assign({ theme: this.props.theme || 'mono' }, SETDEF)),
+      clockShort: pad(now.getHours()) + ':' + pad(now.getMinutes()),
+      dateText: now.getFullYear() + '.' + pad(now.getMonth() + 1) + '.' + pad(now.getDate()) + ' ' + DOW[now.getDay()],
+      timerShown: s.timerShown, timerText: pad(Math.floor(left / 60)) + ':' + pad(left % 60), timerTask: s.timerTask ? String(s.timerTask).toUpperCase() : 'FOCUS',
+      timerLabel: s.timerOn ? 'Pause' : 'Start', toggleTimer: () => this.setState({ timerOn: !s.timerOn, timerLeft: left }),
+      resetTimer: () => this.setState({ timerOn: false, timerLeft: FOCUS }),
+      log: s.log.map(([t, a, m]) => ({ t, a, m })), lastLog: s.log.length ? s.log[0][0] + ' · ' + s.log[0][1] + ' · ' + s.log[0][2] : 'no actions yet'
+    };
+  }
+  renderVals() { const s = this.st(); return Object.assign(this.common(s), this.page(s)); }
+
+  defaults() { return { boxes: BOXES0.map((b) => Object.assign({}, b)), hub: Object.assign({}, HUB0), items: ITEMS0.slice(), board: null, cur: null, done: {}, mem: {},
+      layers: { tasks: true, calendar: true, email: true, internships: true, route: true }, panels: { stats: true, tokens: true, search: true, status: false, log: false },
+      range: 14, day: null, q: '', todoText: '', target: 'research', editing: null, editVal: '', nbox: 0, nitem: 0, dragId: null,
+      log: [['20:14', 'SYNC', 'GMAIL · 3 NEW'], ['20:02', 'TRIAGE', 'HAIKU · 1.2K TOK'], ['19:47', 'FILE', 'CHROME → RESEARCH'], ['19:30', 'MODEL', 'PRO LIMIT · NONE']] }; }
+
+  mount() {
+    this.onMove = (e) => {
+      const d = this.drag; if (!d) return;
+      const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+      if (!d.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      d.moved = true;
+      const G = 25, snap = (v) => Math.round(v / G) * G, o = d.o, n = Object.assign({}, o);
+      if (d.mode === 'move') { n.x = Math.max(0, Math.min(d.cw - o.w, snap(o.x + dx))); n.y = Math.max(0, Math.min(712 - o.h, snap(o.y + dy))); }
+      else { n.w = Math.max(d.kind === 'hub' ? 125 : 150, Math.min(d.cw - o.x, snap(o.w + dx))); n.h = Math.max(75, Math.min(712 - o.y, snap(o.h + dy))); }
+      if (d.kind === 'hub') this.setState({ hub: n, dragId: 'hub' }); else this.setState({ boxes: this.st().boxes.map((b) => (b.id === d.id ? n : b)), dragId: d.id });
+    };
+    this.onUp = () => {
+      const d = this.drag; if (!d) return; this.drag = null;
+      if (!d.moved) { if (d.kind === 'box' && d.mode === 'move') this.openBoard(d.id); return; }
+      const nm = d.kind === 'hub' ? 'TODAY' : this.boxName(d.id).toUpperCase();
+      this.act(d.mode === 'move' ? 'MOVE' : 'SIZE', nm, { dragId: null });
+    };
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+  }
+  unmount() { window.removeEventListener('pointermove', this.onMove); window.removeEventListener('pointerup', this.onUp); }
+  startDrag(e, kind, id, mode) {
+    if (e.button != null && e.button !== 0) return;
+    if (mode === 'move' && e.target && e.target.closest && e.target.closest('button, input, a')) return;
+    const s = this.st();
+    const r = kind === 'hub' ? s.hub : s.boxes.find((b) => b.id === id);
+    if (!r) return;
+    const c = e.currentTarget && e.currentTarget.closest ? e.currentTarget.closest('.mapc') : null;
+    this.drag = { kind, id, mode, sx: e.clientX, sy: e.clientY, o: Object.assign({}, r), cw: c ? c.getBoundingClientRect().width : 800, moved: false };
+    if (e.preventDefault) e.preventDefault();
+  }
+  nextCol(boxes) { const used = boxes.map((b) => b.col); for (let c = 1; c <= NCOL; c++) if (used.indexOf(c) < 0) return c; return boxes.length % NCOL + 1; }
+  boxColF(id) { const b = this.st().boxes.find((x) => x.id === id); return colf(b ? b.col : 1); }
+  boxCol(id) { const b = this.st().boxes.find((x) => x.id === id); return colv(b ? b.col : 1); }
+  boxName(id) { const b = this.st().boxes.find((x) => x.id === id); return b ? b.name : id; }
+  openBoard(id) { this.act('OPEN', 'BOARD · ' + this.boxName(id).toUpperCase(), { board: id, cur: null, target: id }); }
+  modeOf(w) { return this.st().mem[w.id] || 'live'; }
+  mbOf(w) { const m = this.modeOf(w); return m === 'live' ? w.mb : m === 'sleep' ? Math.round(w.mb * 0.06) : 0; }
+  toggleItem(it) {
+    const s = this.st();
+    if (it.kind === 'event') { this.act('CAL', 'OPEN EVENT · ' + it.label.toUpperCase(), { cur: it.id }); return; }
+    if (it.kind === 'note') { this.act('NOTE', it.label.toUpperCase(), { cur: it.id }); return; }
+    this.act(s.done[it.id] ? 'UNDO' : 'DONE', it.label.toUpperCase(), { done: Object.assign({}, s.done, { [it.id]: !s.done[it.id] }), cur: it.id });
+  }
+  addTodo() {
+    const s = this.st(); const label = s.todoText.trim(); if (!label) return;
+    const box = s.board || s.target;
+    const id = 'n' + (s.nitem + 1);
+    const it = { id, box, group: 'Added', kind: 'task', label, meta: 'NEW', todo: true, hot: false };
+    this.act('ADD', label.toUpperCase() + ' → ' + this.boxName(box).toUpperCase(), { items: [it].concat(s.items), todoText: '', nitem: s.nitem + 1 });
+  }
+  addBox() {
+    const s = this.st();
+    const id = 'box' + (s.nbox + 1);
+    const k = s.nbox % 4;
+    const b = { id, name: 'New box', col: this.nextCol(s.boxes), x: 25 + 25 * k, y: 250 + 25 * k, w: 250, h: 150 };
+    this.act('ADD', 'BOX · NEW BOX', { boxes: s.boxes.concat([b]), nbox: s.nbox + 1, editing: id, editVal: 'New box', board: null });
+  }
+  saveName() {
+    const s = this.st(); const v = s.editVal.trim(); if (!s.editing) return;
+    if (!v) { this.setState({ editing: null }); return; }
+    this.act('RENAME', v.toUpperCase(), { boxes: s.boxes.map((b) => (b.id === s.editing ? Object.assign({}, b, { name: v }) : b)), editing: null });
+  }
+  segsFor(hub, boxes, routeIds) {
+    const out = [];
+    const hx = hub.x + hub.w / 2, hy = hub.y + hub.h / 2;
+    boxes.forEach((b) => {
+      const cls = 'seg ' + (routeIds[b.id] ? 'rt' : 'c'); const bc = colv(b.col);
+      const t = routeIds[b.id] ? 3 : 2;
+      const cx = Math.round(b.x + b.w / 2), cy = Math.round(b.y + b.h / 2);
+      if (hy >= b.y && hy <= b.y + b.h) {
+        const x0 = cx < hx ? b.x + b.w : hub.x + hub.w, x1 = cx < hx ? hub.x : b.x;
+        if (x1 > x0) out.push({ cls, bc, x: x0, y: Math.round(hy - t / 2), w: x1 - x0, h: t });
+        return;
+      }
+      const vy0 = cy < hy ? b.y + b.h : (cx >= hub.x && cx <= hub.x + hub.w ? hub.y + hub.h : hy);
+      const vy1 = cy < hy ? (cx >= hub.x && cx <= hub.x + hub.w ? hub.y : hy) : b.y;
+      if (!(cx >= hub.x && cx <= hub.x + hub.w)) {
+        const x0 = Math.min(cx, cx < hx ? hub.x : hub.x + hub.w), x1 = Math.max(cx, cx < hx ? hub.x : hub.x + hub.w);
+        out.push({ cls, bc, x: x0 - (cx < hx ? Math.floor(t / 2) : 0), y: Math.round(hy - t / 2), w: x1 - x0 + Math.ceil(t / 2), h: t });
+      }
+      const ya = Math.min(vy0, vy1), yb = Math.max(vy0, vy1);
+      if (yb > ya) out.push({ cls, bc, x: Math.round(cx - t / 2), y: ya, w: t, h: yb - ya });
+    });
+    return out;
+  }
+  boardLayout(box, s) {
+    const its = s.items.filter((i) => i.box === box);
+    const gnames = ((GROUPS[box] && GROUPS[box].groups) || []).slice();
+    its.forEach((i) => { if (gnames.indexOf(i.group) < 0) gnames.push(i.group); });
+    const groups = gnames.map((g) => ({ name: g, items: its.filter((i) => i.group === g) })).filter((g) => g.items.length);
+    const nl = Math.floor(groups.length / 2);
+    const sides = [[groups.slice(0, nl), 16, 256, 272], [groups.slice(nl), 544, 544, 526]];
+    const out = [], segs = [];
+    const CY = 356;
+    sides.forEach(([gs, gx, edge, trunk]) => {
+      if (!gs.length) return;
+      const hs = gs.map((g) => 32 + 28 * g.items.length + 6);
+      const tot = hs.reduce((a, b) => a + b, 0) + 22 * (gs.length - 1);
+      let y = Math.max(10, Math.floor((712 - tot) / 2));
+      const mids = [];
+      gs.forEach((g, gi) => {
+        const mid = y + 16; mids.push(mid);
+        const rt = s.layers.route && g.items.some((i) => i.todo && !s.done[i.id]);
+        const x0 = gx < 400 ? edge : trunk, x1 = gx < 400 ? trunk : gx;
+        segs.push({ cls: 'seg' + (rt ? ' rt' : ''), x: Math.min(x0, x1), y: mid - 1, w: Math.abs(x1 - x0) + 2, h: 2 });
+        out.push({ name: g.name, n: pad(g.items.length), x: gx, y, h: hs[gi], leaves: g.items.map((i) => {
+          let c = 'lf' + (i.hot ? ' hot' : '') + (i.todo ? ' todo' : '');
+          if (s.done[i.id]) c += ' done'; if (s.cur === i.id) c += ' cur'; if (!s.layers[LAYER[i.kind]]) c += ' off';
+          return { cls: c, box: i.kind === 'event' ? '◇' : i.kind === 'note' ? '·' : (s.done[i.id] ? '[X]' : '[ ]'), label: i.label, meta: i.meta, pick: () => this.toggleItem(i) };
+        }) });
+        y += hs[gi] + 22;
+      });
+      const lo = Math.min.apply(null, mids.concat([CY])), hi = Math.max.apply(null, mids.concat([CY]));
+      segs.push({ cls: 'seg', x: trunk - 1, y: lo, w: 2, h: hi - lo + 1 });
+      const cx0 = gx < 400 ? trunk : 510, cx1 = gx < 400 ? 290 : trunk;
+      segs.push({ cls: 'seg', x: cx0, y: CY - 1, w: cx1 - cx0, h: 2 });
+    });
+    return { groups: out, segs, n: its.length, todo: its.filter((i) => i.todo).length };
+  }
+  page(s) {
+    const B = s.board;
+    const boxIds = s.boxes.map((b) => b.id);
+    const its = s.items.filter((i) => boxIds.indexOf(i.box) >= 0);
+    const routeIds = {};
+    if (s.layers.route) its.forEach((i) => { if (i.todo && !s.done[i.id]) routeIds[i.box] = true; });
+    const boxes = s.boxes.map((b) => {
+      const bi = its.filter((i) => i.box === b.id);
+      const cap = Math.max(0, Math.floor((b.h - 28) / 20));
+      const shown = bi.length > cap ? bi.slice(0, Math.max(0, cap - 1)) : bi;
+      const editing = s.editing === b.id;
+      return { x: b.x, y: b.y, w: b.w, h: b.h, name: b.name, n: pad(bi.length), editing, showName: !editing, canDelete: !b.fixed,
+        cls: 'bx' + (s.dragId === b.id ? ' drag' : ''), bc: colv(b.col), bf: colf(b.col),
+        recolor: () => this.act('COLOR', b.name.toUpperCase(), { boxes: s.boxes.map((x) => (x.id === b.id ? Object.assign({}, x, { col: (x.col || 1) % NCOL + 1 }) : x)) }),
+        hasMail: !!MAILN[b.id], mail: MAILN[b.id] || 0, mailCls: 'mailtag2' + (s.layers.email ? '' : ' off'),
+        rows: shown.map((i) => {
+          let c = 'mi' + (i.todo ? ' todo' : '') + (i.hot ? ' hot' : '') + (i.kind === 'event' ? ' ev' : '');
+          if (s.done[i.id]) c += ' done'; if (s.cur === i.id) c += ' cur'; if (!s.layers[LAYER[i.kind]]) c += ' off';
+          return { cls: c, g: i.hot ? '!' : GLYPH[i.kind], label: i.label, meta: i.meta, pick: () => this.toggleItem(i) };
+        }),
+        hasMore: bi.length > shown.length, more: '+' + (bi.length - shown.length) + ' more · open board',
+        down: (e) => this.startDrag(e, 'box', b.id, 'move'), rdown: (e) => this.startDrag(e, 'box', b.id, 'size'),
+        rename: () => this.setState({ editing: b.id, editVal: b.name }), save: () => this.saveName(),
+        remove: () => this.act('REMOVE', 'BOX · ' + b.name.toUpperCase(), { boxes: s.boxes.filter((x) => x.id !== b.id), items: s.items.filter((i) => i.box !== b.id), target: s.target === b.id ? 'research' : s.target })
+      };
+    });
+    const segs = this.segsFor(s.hub, s.boxes, routeIds);
+    const todoAll = its.filter((i) => i.todo && (!B || i.box === B));
+    const todoSorted = todoAll.filter((i) => !s.done[i.id]).concat(todoAll.filter((i) => s.done[i.id]));
+    const doneN = todoAll.filter((i) => s.done[i.id]).length;
+    const next = todoSorted.find((i) => !s.done[i.id]);
+    const LIM = 9;
+    const counts = {}; its.forEach((i) => { counts[i.box] = (counts[i.box] || 0) + 1; });
+    const tcount = {}; its.forEach((i) => { if (i.todo && !s.done[i.id]) tcount[i.box] = (tcount[i.box] || 0) + 1; });
+    const layerN = { tasks: 0, calendar: 0, email: 4, internships: 0, route: Object.keys(routeIds).length }; its.forEach((i) => { layerN[LAYER[i.kind]]++; });
+    // memory
+    const catMem = (id) => (WIN[id] || []).reduce((a, w) => a + this.mbOf(w), 0);
+    const catFull = (id) => (WIN[id] || []).reduce((a, w) => a + w.mb, 0);
+    const memBoxes = s.boxes.filter((b) => WIN[b.id]);
+    const memMax = Math.max.apply(null, memBoxes.map((b) => catFull(b.id)).concat([1]));
+    const memUsed = memBoxes.reduce((a, b) => a + catMem(b.id), 0);
+    const idle = []; memBoxes.forEach((b) => WIN[b.id].forEach((w) => { if (w.idle && this.modeOf(w) === 'live') idle.push(w); }));
+    const idleFree = idle.reduce((a, w) => a + w.mb - Math.round(w.mb * 0.06), 0);
+    const anyAsleep = Object.keys(s.mem).length > 0;
+    const ww = B ? (WIN[B] || []) : [];
+    const wUsed = ww.reduce((a, w) => a + this.mbOf(w), 0), wFull = ww.reduce((a, w) => a + w.mb, 0);
+    const MODES = ['live', 'sleep', 'closed'];
+    // tokens
+    const days = DAYS.slice(-s.range);
+    const mx = Math.max.apply(null, days.map((d) => d.k)), top = Math.ceil(mx);
+    const wdt = s.range === 7 ? 3 : s.range === 14 ? 2 : 1, gap = s.range === 30 ? '' : ' ';
+    const di = s.day == null || s.day >= days.length ? days.length - 1 : s.day;
+    const total = days.reduce((a, d) => a + d.k, 0), apiCost = days.reduce((a, d) => a + d.api, 0);
+    const sel = days[di];
+    // search
+    const q = s.q.trim().toLowerCase(); const hits = [];
+    if (q) {
+      s.boxes.forEach((b) => hits.push({ kind: 'Box', label: b.name, go: () => this.openBoard(b.id) }));
+      its.forEach((i) => hits.push({ kind: this.boxName(i.box), label: i.label, go: () => this.act('OPEN', i.label.toUpperCase(), { board: i.box, cur: i.id }) }));
+      Object.keys(WIN).forEach((k) => WIN[k].forEach((w) => hits.push({ kind: w.app, label: w.title, go: () => this.act('FOCUS', w.app.toUpperCase() + ' · ' + w.title.toUpperCase()) })));
+    }
+    const hitList = hits.filter((h) => (h.label + ' ' + h.kind).toLowerCase().includes(q)).slice(0, 6).map((h, i) => ({ kind: h.kind, label: h.label, cls: i === 0 ? 'hit on' : 'hit', pick: () => { h.go(); this.setState({ q: '' }); } }));
+    const bl = B ? this.boardLayout(B, s) : { groups: [], segs: [], n: 0, todo: 0 };
+    const pv = {}, pc = {}, pt = {}, pb = {}, close = {};
+    PANELS.forEach((k) => { pv[k] = !!s.panels[k]; pc[k] = 'crow' + (s.panels[k] ? ' on' : ''); pb[k] = s.panels[k] ? '[X]' : '[ ]';
+      pt[k] = () => this.setState({ panels: Object.assign({}, s.panels, { [k]: !s.panels[k] }) }); close[k] = pt[k]; });
+    const anyPanel = PANELS.some((k) => s.panels[k]);
+    const targets = s.boxes.map((b) => b.id);
+    return {
+      isOverview: !B, isBoard: !!B, boardTitle: B ? this.boxName(B) : '', boardSub: B && GROUPS[B] ? GROUPS[B].sub : 'Your box',
+      boardCounts: bl.n + ' items · ' + bl.todo + ' to do · ' + ww.length + ' windows', bgroups: bl.groups, bsegs: bl.segs,
+      goHome: () => this.setState({ board: null, cur: null }),
+      boxes, segs, hub: { x: s.hub.x, y: s.hub.y, w: s.hub.w, h: s.hub.h, down: (e) => this.startDrag(e, 'hub', 'hub', 'move'), rdown: (e) => this.startDrag(e, 'hub', 'hub', 'size') },
+      youX: s.hub.x + s.hub.w / 2 - 7, youY: s.hub.y - 7,
+      hubSub: (todoAll.length - doneN) + ' to do · 2 events',
+      editVal: s.editVal, onEdit: (e) => this.setState({ editVal: e.target.value }),
+      onEditKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.saveName(); } if (e.key === 'Escape') this.setState({ editing: null }); },
+      addBox: () => this.addBox(),
+      todoMeta: B ? this.boxName(B) : 'all boxes',
+      todoText: s.todoText, onTodo: (e) => this.setState({ todoText: e.target.value }),
+      onTodoKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addTodo(); } },
+      targetC: 'var(--listc, ' + this.boxCol(B || s.target) + ')', boardC: B ? this.boxCol(B) : 'var(--fg)', boardF: B ? this.boxColF(B) : 'var(--tag-fg, var(--bg))',
+      legendCols: s.boxes.map((b) => ({ name: b.name.toUpperCase(), c: colv(b.col) })),
+      targetLabel: '[' + this.boxName(B || s.target).toUpperCase() + (B ? ']' : ' ›]'),
+      cycleTarget: () => { if (B) return; const i = targets.indexOf(s.target); this.setState({ target: targets[(i + 1) % targets.length] }); },
+      todos: todoSorted.slice(0, LIM).map((i) => ({ box: s.done[i.id] ? '[X]' : '[ ]', aria: (s.done[i.id] ? 'Mark not done: ' : 'Mark done: ') + i.label, label: i.label,
+        meta: (B ? '' : this.boxName(i.box).slice(0, 3).toUpperCase() + ' · ') + i.meta, c: B ? 'var(--dim)' : 'var(--listc, ' + this.boxCol(i.box) + ')', cls: s.done[i.id] ? 'k' : i.hot ? 'v' : '',
+        toggle: () => this.toggleItem(i), open: () => this.act('OPEN', i.label.toUpperCase(), { board: i.box, cur: i.id }) })),
+      todoMore: todoSorted.length > LIM, todoMoreText: '+' + (todoSorted.length - LIM) + ' more',
+      doneBar: bar(todoAll.length ? doneN / todoAll.length : 0, 34) + ' ' + doneN + '/' + todoAll.length,
+      startLabel: next ? 'Start → ' + next.label : 'All done', startNext: () => (next ? this.startTimer(next.label) : this.act('DONE', 'NOTHING LEFT')),
+      cats: s.boxes.map((b, i) => ({ ix: pad(i + 1), c: colL(b.col), label: b.name.toUpperCase(), n: pad(counts[b.id] || 0), bar: bar(Math.min(1, (tcount[b.id] || 0) / 4), 8), cls: B === b.id ? 'tr on' : 'tr', pick: () => (B === b.id ? this.setState({ board: null }) : this.openBoard(b.id)) })),
+      newProject: () => { const s2 = this.st(); const n = 'project-' + (s2.nbox + 1); const b = { id: 'box' + (s2.nbox + 1), name: n, col: this.nextCol(s2.boxes), x: 300, y: 25, w: 175, h: 125 };
+        this.act('NEW', '~/PROGRAMMING/' + n.toUpperCase() + ' → VS CODE', { boxes: s2.boxes.concat([b]), nbox: s2.nbox + 1, editing: b.id, editVal: n, board: null }); },
+      layers: LAYERS.map(([id, label]) => ({ label: label.toUpperCase(), n: pad(layerN[id]), box: s.layers[id] ? '[X]' : '[ ]', pick: () => this.setState({ layers: Object.assign({}, s.layers, { [id]: !s.layers[id] }) }) })),
+      layersOn: Object.values(s.layers).filter(Boolean).length,
+      memMeta: B ? 'this box' : 'all boxes',
+      memRows: memBoxes.map((b) => { const u = catMem(b.id), f = catFull(b.id), nl = Math.round(u / memMax * 12), na = Math.round(f / memMax * 12);
+        return { name: b.name.toUpperCase(), bar: '█'.repeat(nl) + '▒'.repeat(Math.max(0, na - nl)) + '░'.repeat(Math.max(0, 12 - na)), v: fmtM(u), c: colL(b.col), cls: 'mrow', pick: () => this.openBoard(b.id) }; }),
+      memTotal: fmtM(memUsed) + ' boxes · ' + fmtM(SYS) + ' system · 16G',
+      memRam: (() => { const a = Math.round(SYS / RAM * 34), b2 = Math.round(memUsed / RAM * 34); return '[' + '▓'.repeat(a) + '█'.repeat(b2) + '░'.repeat(Math.max(0, 34 - a - b2)) + '] ' + Math.round((SYS + memUsed) / RAM * 100) + '%'; })(),
+      sleepLabel: idle.length ? 'Sleep idle → free ' + fmtM(idleFree) : anyAsleep ? 'Wake all tabs' : 'No idle tabs',
+      sleepIdle: () => { if (idle.length) { const m = Object.assign({}, s.mem); idle.forEach((w) => { m[w.id] = 'sleep'; }); this.act('SLEEP', idle.length + ' IDLE · FREED ' + fmtM(idleFree), { mem: m }); } else if (anyAsleep) this.act('WAKE', 'ALL TABS LIVE', { mem: {} }); },
+      wmemTotal: fmtM(wUsed), wmemSub: 'of ' + fmtM(wFull) + ' · ' + ww.length + ' windows',
+      wwins: ww.map((w) => { const m = this.modeOf(w); return { app: w.app.toUpperCase(), title: w.title, mb: fmtM(this.mbOf(w)), mode: m.toUpperCase(), cls: 'mode ' + m, aria: 'Change mode for ' + w.title + ', now ' + m,
+        pick: () => { const nx = MODES[(MODES.indexOf(m) + 1) % 3]; this.act(nx.toUpperCase(), w.app.toUpperCase() + ' · ' + w.title.toUpperCase(), { mem: Object.assign({}, s.mem, { [w.id]: nx }) }); } }; }),
+      wwinEmpty: !!B && ww.length === 0,
+      wparkLabel: ww.some((w) => this.modeOf(w) === 'live') ? 'Park all · sleep ' + ww.filter((w) => this.modeOf(w) === 'live').length : 'Wake all windows',
+      wpark: () => { if (!B) return; const live = ww.filter((w) => this.modeOf(w) === 'live'); const m = Object.assign({}, s.mem); if (live.length) live.forEach((w) => { m[w.id] = 'sleep'; }); else ww.forEach((w) => { delete m[w.id]; }); this.act(live.length ? 'PARK' : 'WAKE', this.boxName(B).toUpperCase(), { mem: m }); },
+      rightOn: anyPanel, pv, pc, pt, pb, close,
+      allLabel: anyPanel ? 'hide all' : 'show all', allPanels: () => { const v = !anyPanel; const p = {}; PANELS.forEach((k) => { p[k] = v; }); this.setState({ panels: p }); },
+      stats: [{ k: 'Free time', v: '4.5', u: 'H', c: 'var(--bright)' }, { k: 'Done', v: doneN + '/' + todoAll.length, u: 'TODAY', c: 'var(--bright)' }, { k: 'Inbox', v: '04', u: 'REPLY', c: 'var(--bright)' }, { k: 'Tokens', v: fmtK(DAYS[DAYS.length - 1].k), u: '/ ' + CAP + 'K', c: 'var(--bright)' }],
+      ranges: [7, 14, 30].map((n) => ({ label: '[' + n + 'D]', cls: n === s.range ? 'opt on' : 'opt', pick: () => this.setState({ range: n, day: null }) })),
+      tokTotal: fmtK(total) + ' · avg ' + fmtK(total / days.length) + '/d',
+      yMax: top + 'K', yMid: top / 2 + 'K', xFirst: days[0].dow + ' ' + days[0].date,
+      tdays: days.map((d, i) => { const lv = Math.round(d.k / top * 48); const cells = []; for (let r = 5; r >= 0; r--) { const f = Math.max(0, Math.min(8, lv - r * 8)); cells.push((f ? EIGHTHS[f] : ' ').repeat(wdt) + gap); }
+        return { cells, cls: 'tcol' + (i === di ? ' sel' : i === days.length - 1 ? ' today' : ''), aria: d.dow + ' ' + d.date + ', ' + fmtK(d.k) + ' tokens', pick: () => this.setState({ day: i }) }; }),
+      dayLine: sel.dow + ' ' + sel.date + ' · ' + fmtK(sel.k) + ' tokens · ' + (sel.api ? 'API $' + sel.api.toFixed(3) : 'Pro $0.00'),
+      dayJobs: JOBS.map(([n, f]) => n + ' ' + (sel.k * f).toFixed(1)).join(' · '),
+      jobs: JOBS.map(([n, f]) => ({ name: n, bar: bar(f, 14), v: fmtK(total * f) })),
+      capLine: 'Cap ' + CAP + 'K/day · peak ' + Math.round(mx / CAP * 100) + '% · API $' + apiCost.toFixed(3),
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
+      onQKey: (e) => { if (e.key === 'Escape') { this.setState({ q: '' }); return; } if (e.key === 'Enter') { e.preventDefault(); if (hitList.length) hitList[0].pick(); else if (q) { this.setState({ todoText: s.q, q: '' }); setTimeout(() => this.addTodo(), 0); } } },
+      hits: hitList, hasHits: hitList.length > 0, noHits: !!q && hitList.length === 0,
+      status: [['gmail', 'GMAIL', 'SYNC 2M'], ['calendar', 'CALENDAR', 'SYNC 2M'], ['windows', 'WINDOWS', '16 TRACKED'], ['model', 'MODEL', 'PRO · READY']].map(([k, label, val]) => ({ label, val,
+        pick: () => (k === 'gmail' || k === 'calendar' ? this.act('SYNC', label + ' · 0 CHANGED') : k === 'windows' ? this.act('WINDOW', '16 TRACKED · 3 UNSORTED') : this.act('MODEL', 'PRO READY · API FALLBACK READY')) }))
+    };
+  }
+
+}
+</script>
+</body>
+</html>
