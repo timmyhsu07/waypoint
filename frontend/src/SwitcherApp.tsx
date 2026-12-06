@@ -71,6 +71,12 @@ export default function SwitcherApp() {
       )
       emit({ type: 'palette' })
       syncGoogle(SHOW_SYNC_AGE_S).catch(() => false)
+      // Waypoint.app may have picked another theme since the popup loaded.
+      getSettings()
+        .then((st) => {
+          if (isThemeId(st.colorway)) setTheme(st.colorway)
+        })
+        .catch(() => {})
     }
     return () => {
       delete window.waypointShown

@@ -58,6 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let target = urls.lazy.compactMap(Link.target).first else { return }
         pending = target
+        // A link that launches the app can arrive before applicationDidFinishLaunching: the window doesn't exist
+        // yet, and the link waits for the page's ready.
+        guard window != nil else { return }
         show()
         if window.isKeyWindow { deliver() }
     }

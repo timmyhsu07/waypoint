@@ -146,6 +146,12 @@ export default function App() {
       )
       const today = isoDate(new Date())
       if (IN_APP) {
+        // The popup may have picked another theme since this window loaded.
+        getSettings()
+          .then((st) => {
+            if (isThemeId(st.colorway)) setTheme(st.colorway)
+          })
+          .catch(() => {})
         const link = targetEvent(target)
         const page = onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
         lastDay.current = today
