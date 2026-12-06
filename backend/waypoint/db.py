@@ -117,6 +117,23 @@ MIGRATIONS: list[str] = [
     CREATE TABLE cooldowns (
       key TEXT PRIMARY KEY, kind TEXT NOT NULL, until_ms INTEGER NOT NULL, reason TEXT NOT NULL);
     """,
+    # 7: the LeetCode log (H1, docs/plan-prep.md). patterns NULL means "from the tags"; a review's step
+    # indexes 1, 3, 7, 14, 30 days, and step 5 is the 60-day check.
+    """
+    CREATE TABLE problems (
+      slug TEXT PRIMARY KEY, title TEXT NOT NULL, difficulty TEXT, lc_tags TEXT NOT NULL DEFAULT '[]',
+      patterns TEXT, url TEXT NOT NULL, added_ms INTEGER NOT NULL);
+    CREATE TABLE attempts (
+      id INTEGER PRIMARY KEY, slug TEXT NOT NULL REFERENCES problems(slug), at_ms INTEGER NOT NULL,
+      verdict TEXT NOT NULL, lang TEXT,
+      source TEXT NOT NULL CHECK(source IN ('ext', 'sync', 'manual')),
+      minutes INTEGER, confidence INTEGER CHECK(confidence BETWEEN 1 AND 4),
+      hint INTEGER NOT NULL DEFAULT 0, note TEXT);
+    CREATE INDEX attempts_slug_at ON attempts(slug, at_ms);
+    CREATE TABLE reviews (
+      slug TEXT PRIMARY KEY REFERENCES problems(slug), step INTEGER NOT NULL, due_date TEXT NOT NULL,
+      last_result TEXT);
+    """,
 ]
 
 
