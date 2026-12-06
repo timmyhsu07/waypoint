@@ -13,7 +13,19 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from waypoint import __version__, calendar, google_auth, mail, nodes, sync, tabs, tasks, today, windows
+from waypoint import (
+    __version__,
+    calendar,
+    google_auth,
+    mail,
+    nodes,
+    sync,
+    tabs,
+    tasks,
+    today,
+    windows,
+    workspaces,
+)
 from waypoint.config import Settings, ensure_dirs, load_settings
 from waypoint.db import connect, migrate
 from waypoint.deps import Conn
@@ -151,6 +163,7 @@ def create_app(
     app.include_router(today.router)
     app.include_router(accounts.router)
     app.include_router(prep.router)
+    app.include_router(workspaces.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
