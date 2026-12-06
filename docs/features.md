@@ -22,7 +22,7 @@ A1, B1, C1, D1, D4, G1, G2, G3, G7, H1, K1, K2, K3, K4, K6, K8, K9, K12, L1, L2,
 - [ ] B6 Typed quick add with the same parser
 
 ## C. Email
-- [ ] C1 Triage new mail into needs reply / FYI / ignore, each message once (planned) · Haiku · **v1**
+- [x] C1 Triage new mail into needs reply / FYI / ignore, each message once (planned) · Haiku · **v1** · built 2026-12-06 (M12): the Inbox filters, Today's needs-reply list, Triage now
 - [ ] C2 Draft a reply into Gmail drafts, never sent (planned) · Sonnet
 - [ ] C3 Turn an email into a task with a link back to the thread
 - [ ] C4 Waiting-on list: sent emails with no reply after N days
@@ -138,8 +138,8 @@ Implementation notes:
 
 ## O. Speed, accuracy, low tokens
 - [ ] O1 Local-first: UI reads only from SQLite; background incremental sync (Gmail history ID, Calendar sync token) every few minutes and on demand; optimistic updates · **v1**
-- [ ] O2 Rules before model: email triage checks sender and label rules first; every correction I make becomes a rule, so the model sees fewer emails over time · zero tokens
-- [ ] O3 Batch model calls: all untriaged emails in one Haiku call instead of one call each
+- [x] O2 Rules before model: email triage checks sender and label rules first; every correction I make becomes a rule, so the model sees fewer emails over time · zero tokens · built 2026-12-06 (M12): replied last, sender rules, Gmail Promotions and Social, no-reply senders
+- [x] O3 Batch model calls: all untriaged emails in one Haiku call instead of one call each · built 2026-12-06 (M12): the 25 newest from the last 7 days, at most every 30 minutes
 - [ ] O4 Deterministic digest: the morning digest is a template filled by code (schedule, deadlines, priority score) with zero tokens; an optional one-line AI summary is off by default · **v1**
 - [ ] O5 Eval sets: about 50 real email subjects and 50 spoken event phrases with correct answers; a script reports accuracy before any prompt or parser change ships
 - [ ] O6 Status panel: sync freshness, helper and extension connected, tokens today, last errors from K2
