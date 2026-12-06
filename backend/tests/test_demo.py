@@ -40,6 +40,25 @@ def test_the_demo_has_a_day_of_tasks(tmp_path):
     conn.close()
 
 
+def test_the_demo_has_windows_in_its_boxes(tmp_path):
+    from waypoint.windows import list_windows
+
+    conn = connect(tmp_path / "waypoint.db")
+    migrate(conn)
+    seed(conn, date(2026, 12, 5), datetime(2026, 12, 5, 10, 0))
+    seed(conn, date(2026, 12, 5), datetime(2026, 12, 5, 10, 0))  # idempotent
+    rows = list_windows(conn)
+    names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM nodes")}
+    per_box = {}
+    for w in rows:
+        per_box[names.get(w["node_id"], "Unsorted")] = per_box.get(names.get(w["node_id"], "Unsorted"), 0) + 1
+    assert set(per_box) == {"Research", "Internships", "Prep", "Classes", "Unsorted"}
+    assert per_box["Research"] > 5  # more than a box shows
+    assert {w["mode"] for w in rows} == {"bar", "stored"}
+    assert len({w["wid"] for w in rows}) == len(rows)
+    conn.close()
+
+
 def test_the_demo_server_is_connected_and_never_syncs(tmp_path):
     app = demo_app(tmp_path)
     with TestClient(app, base_url="http://127.0.0.1:8797") as c:

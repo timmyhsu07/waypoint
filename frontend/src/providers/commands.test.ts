@@ -110,6 +110,14 @@ test('Today goes to its page, when typed', async () => {
   expect(pages).toEqual(['today'])
 })
 
+test('Map goes to its page', async () => {
+  const { p, pages } = make()
+  const [map] = p.search('map', null)
+  expect([map.code, map.title]).toEqual(['COMMAND', 'Map'])
+  await p.actions(map)[0].run()
+  expect(pages).toEqual(['map'])
+})
+
 test('Models goes to its page', async () => {
   const { p, pages } = make()
   const [models] = p.search('models', null)

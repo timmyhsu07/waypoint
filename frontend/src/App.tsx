@@ -3,9 +3,11 @@ import { connectGoogle, getGoogleStatus, getSettings, putSetting, syncGoogle, ty
 import { isoDate } from './calendar/week'
 import Frame from './Frame'
 import { inField, isComposing } from './keys'
+import type { View } from './nav'
 import { cmdK, DEFAULT_PAGE, isPageId, onShow, pageEsc, syncLine, type PageId } from './pages'
 import Calendar from './pages/Calendar'
 import Inbox from './pages/Inbox'
+import { MapPage } from './pages/Map'
 import Models from './pages/Models'
 import Today from './pages/Today'
 import Palette from './Palette'
@@ -50,6 +52,15 @@ export default function App() {
   }, [])
 
   const closePalette = useCallback(() => setPaletteOpen(false), [])
+
+  // N1: a box's header on the Map opens the palette inside that box.
+  const openBox = useCallback(
+    (view: View) => {
+      openPalette()
+      emit({ type: 'open', view })
+    },
+    [openPalette],
+  )
 
   const goPage = useCallback((id: PageId) => {
     pageNow.current = id
@@ -183,6 +194,9 @@ export default function App() {
       statusDown={message === null && line.down}
     >
       {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
+      <div className="pg" hidden={page !== 'map'}>
+        <MapPage active={page === 'map' && !paletteOpen} shown={shown} onOpenBox={openBox} />
+      </div>
       <div className="pg" hidden={page !== 'today'}>
         <Today active={page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
       </div>
