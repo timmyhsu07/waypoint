@@ -14,7 +14,7 @@ import { layout } from '../calendar/layout'
 import { freeLeft, freeMinutes, isoDate, span, untilLabel } from '../calendar/week'
 import { inField, isComposing } from '../keys'
 import { openUrl } from '../shell'
-import { boxCode, leftLabel, taskMeta, weekday } from '../tasks/labels'
+import { boxCode, dueLabel, leftLabel, taskMeta, weekday } from '../tasks/labels'
 import { formatTask, parseTask } from '../tasks/parse'
 import { clock } from '../time'
 import { emit, onUi } from '../ui'
@@ -163,6 +163,12 @@ export default function Today({ active, lastSync, shown }: Props) {
     [changed],
   )
 
+  // G3: an application row opens the Internships workspace (the box named Internships, any case).
+  const openInternships = useCallback(() => {
+    const box = boxes.find((b) => b.name.toLowerCase() === 'internships')
+    emit(box ? { type: 'page', page: 'workspaces', box: box.id } : { type: 'page', page: 'workspaces' })
+  }, [boxes])
+
   const add = useCallback(() => {
     const r = parseTask(draft, boxes, today)
     if (!r.ok) return say(r.error)
@@ -283,6 +289,37 @@ export default function Today({ active, lastSync, shown }: Props) {
               <button className="chip" onClick={() => emit({ type: 'page', page: 'prep' })}>
                 Prep ›
               </button>
+            </div>
+          </>
+        ) : null}
+        {data && data.apps.due.length + data.apps.stale.length > 0 ? (
+          <>
+            {/* G3: application deadlines and stale applications; AP is the block code, like LC. */}
+            <SectionHead
+              ix="AP"
+              title="Applications"
+              meta={[
+                data.apps.due.length ? `${data.apps.due.length} due` : '',
+                data.apps.stale.length ? `${data.apps.stale.length} stale` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            />
+            <div className="sb">
+              {data.apps.due.map((a) => (
+                <button key={`d${a.id}`} className="tr today-review" onClick={openInternships}>
+                  <span className="v">{a.role ? `${a.company} · ${a.role}` : a.company}</span>
+                  <span className="k">
+                    {a.deadline < today ? dueLabel(a.deadline, today) : `DUE ${dueLabel(a.deadline, today)}`}
+                  </span>
+                </button>
+              ))}
+              {data.apps.stale.map((a) => (
+                <button key={`s${a.id}`} className="tr today-review" onClick={openInternships}>
+                  <span className="v">{a.role ? `${a.company} · ${a.role}` : a.company}</span>
+                  <span className="k">STALE {a.days} D</span>
+                </button>
+              ))}
             </div>
           </>
         ) : null}
