@@ -40,11 +40,11 @@ Prototype: board D on the design canvas, https://claude.ai/artifact/Kmn5GQMT17Fz
 ## The app shell (K7): an app you open and close
 Phase 1, this weekend:
 - Backend (FastAPI) runs as a launchd agent, so it is always up and the UI opens instantly.
-- Frontend is installed from Chrome as an app window (its own window and Dock icon, no browser UI).
+- Frontend is a Hammerspoon webview on every Space (S2 replaced the Chrome app window, which could only live on the desktop Space).
 - Hammerspoon owns the global hotkey: show or hide that window, focus the search box.
 Phase 2, once v1 is used daily:
-- Wrap the same React frontend in Tauri: a real `.app` with its own window, menu bar icon, global shortcut plugin, and the Python backend shipped as a sidecar. Tauri uses the system WebKit view, so it uses far less memory than Electron, which matters for an app meant to save memory.
-- Optional later: move the window helper from Hammerspoon into Tauri's Rust side to drop the Hammerspoon dependency.
+- Wrap the same React frontend in an app (Tauri in this plan; built in Swift in M11, see below): a real `.app` with its own window, menu bar icon, global shortcut plugin, and the Python backend shipped as a sidecar. Tauri uses the system WebKit view, so it uses far less memory than Electron, which matters for an app meant to save memory.
+- Optional later: move the window helper from Hammerspoon into the app to drop the Hammerspoon dependency.
 Not chosen: Electron (memory), full Swift rewrite (slowest to build, though fastest at runtime).
 
 Decided 2026-12-06 (M9 decision, built in M11): the hotkey shows only the switcher, and Waypoint is an app.

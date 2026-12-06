@@ -301,7 +301,7 @@ Lessons: serious and technical, not playful; E's left bar and ruled look are the
 ## 14. Build context
 
 - Frontend: Vite + React + TypeScript, plain CSS with variables. Backend: FastAPI + SQLite on localhost. Window helper: Hammerspoon (also gives per-window memory). Browser: a Chrome MV3 extension (tab discard = "sleep"). Token data from the K2 run log.
-- Packaged first as a Chrome app window plus login agents, later as a Tauri menu bar app.
+- Packaged first as a Hammerspoon webview plus login agents, then as Waypoint.app, a Swift window (M11); a menu bar app later.
 - Canvas source: `proposed-designs/canvas/Terminal.dc.html` (theme wrappers `Terminal-Ice`, `Terminal-Arasaka`, `Terminal-Orbital`) and `T-*.dc.html` for the other pages. Box positions and sizes are saved per user (SQLite `nodes` table: x, y, w, h).
 
 ---

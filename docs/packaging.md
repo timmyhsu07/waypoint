@@ -32,12 +32,12 @@ macOS lists the agent under System Settings > General > Login Items & Extensions
 - Menu bar app: a tray icon (`NSStatusItem`), no Dock icon (accessory activation policy, or `LSUIElement` in Info.plist), the window shown and hidden by a global shortcut.
 - Starts at login: `SMAppService.mainApp`, or System Settings > General > Login Items.
 - The Python backend ships inside the app as a sidecar binary (built with PyInstaller); the app starts it (`Process`) and stops it with the app.
-- The launchd agent and the Chrome app window are retired once this works.
+- The launchd agent is retired once this works.
 
 ## Signing (private use, no App Store)
 - Nothing needs to be published or reviewed. A build you make yourself runs on your own Mac.
 - Unsigned or ad-hoc signed builds work, but macOS ties the Accessibility permission to the app's signature. Ad-hoc signing changes it on every build, so every rebuild asks for permission again.
-- Decided 2026-12-05: sign every build with a self-signed code-signing certificate, "Waypoint Local Signing", made in Keychain Access, valid 10 years, and set it as Tauri's `signingIdentity`. The designated requirement names the certificate, so the Accessibility grant survives rebuilds. Steps and checks are in docs/hardening.md Z11.
+- Decided 2026-12-05: sign every build with a self-signed code-signing certificate, "Waypoint Local Signing", made in Keychain Access, valid 10 years; `app/build.sh` passes it to `codesign --sign` in place of the ad-hoc `-`. The designated requirement names the certificate, so the Accessibility grant survives rebuilds. Steps and checks are in docs/hardening.md Z11.
 - Why not the free Apple Development certificate (the earlier plan): it needs an Apple ID and Xcode, expires after about a year, and the free Personal Team's provisioning profiles expire every 7 days. Waypoint needs no provisioning profile, entitlements or notarization, because a build made on this Mac isn't quarantined.
 - If stage 2 keeps Hammerspoon for window control, Waypoint.app needs no Accessibility grant at all; Hammerspoon keeps the one it has.
 - The paid Apple Developer Program ($99/year) is only needed to notarize or share the app with other people. Not needed here.
@@ -53,4 +53,4 @@ macOS lists the agent under System Settings > General > Login Items & Extensions
 - Resource targets (backend under 150 MB and under 0.5% CPU idle, under 200 MB of disk writes a day, never blocks sleep) are checked in the MF soak (Z15, Z17).
 
 ## Updating
-- `git pull` (or edit), then `make install`: rebuild, copy Waypoint.app to /Applications, restart it. The scaffold adds the Makefile target.
+- `git pull` (or edit), then `make install-app`: rebuild Waypoint.app, quit the running copy and replace /Applications/Waypoint.app. Backend changes need `make restart-agent`, Hammerspoon changes a reload.
