@@ -232,6 +232,7 @@ async function runPark(msg, api) {
       }
       const best = [...recent].sort((a, b) => b[1] - a[1])[0]
       const target = best ? best[0] : (await api.windows.create({ url: 'about:blank', focused: false, state: 'minimized' })).id
+      for (const id of sleep) await api.tabs.update(id, { pinned: false }) // pinned tabs can't join a group
       await api.tabs.move(sleep, { windowId: target, index: -1 })
       const title = `Asleep · ${msg.label}`
       const [existing] = await api.tabGroups.query({ windowId: target, title })
