@@ -19,8 +19,8 @@ type TasksDeps = {
   fetchTasks: () => Promise<Task[]>
   today: () => string
   markDone: (id: number) => Promise<unknown>
-  /** After a change: say it, and let Today reload. */
-  changed: (status: string) => void
+  /** After Done: say it, back to the root with an empty query, and let Today reload. */
+  finished: (status: string) => void
   fail: (message: string) => void
   goToday: () => void
 }
@@ -72,7 +72,7 @@ export function tasksProvider(deps: TasksDeps): Provider {
           key: '↵',
           run: () =>
             deps.markDone(id).then(
-              () => deps.changed('To do done'),
+              () => deps.finished('To do done'),
               (e: unknown) => deps.fail(errorText(e)),
             ),
         },

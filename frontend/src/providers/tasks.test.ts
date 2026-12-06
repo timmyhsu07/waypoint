@@ -41,7 +41,7 @@ function makeTasks() {
     fetchTasks: async () => TASKS,
     today: () => TODAY,
     markDone: async (id) => void log.push(`done ${id}`),
-    changed: (status) => void log.push(status),
+    finished: (status) => void log.push(status),
     fail: (message) => void log.push(`fail ${message}`),
     goToday: () => void log.push('today'),
   })
@@ -61,6 +61,21 @@ test('to dos show when typing at the root', async () => {
     undefined,
   ])
   expect(p.search('oa', null)[0].tag).toBe('HOT')
+})
+
+test('Done finishes back at the root', async () => {
+  const finished: string[] = []
+  const p = tasksProvider({
+    fetchTasks: async () => TASKS,
+    today: () => TODAY,
+    markDone: async () => {},
+    finished: (status) => void finished.push(status),
+    fail: () => {},
+    goToday: () => {},
+  })
+  await p.refresh()
+  await p.actions(p.search('bank', null)[0])[0].run()
+  expect(finished).toEqual(['To do done'])
 })
 
 test('a box shows its open to dos', async () => {
