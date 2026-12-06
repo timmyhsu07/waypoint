@@ -202,16 +202,78 @@ async function runOpenTabs(msg, api) {
 }
 
 /**
+ * @typedef {{ tab_id: number, mode: 'close' | 'sleep' | 'live' }} ParkTab
+ * @typedef {{ type: 'park', id: number, label: string, window_id: number, tabs: ParkTab[] }} ParkCommand
+ */
+const MODES = new Set(['close', 'sleep', 'live'])
+
+/**
+ * L4, L10: parks a workspace's tabs as it closes. Sleep moves tabs into a collapsed "Asleep · <label>"
+ * group in the most recently used other window (a new minimized one when there is none) and discards them;
+ * live moves them into one new minimized window; close closes them.
+ * @param {ParkCommand} msg
+ * @param {any} api
+ * @returns {Promise<Result & { closed?: number, slept?: number, live?: number }>}
+ */
+async function runPark(msg, api) {
+  const tabs = Array.isArray(msg.tabs) ? msg.tabs : []
+  if (!tabs.every((t) => typeof t?.tab_id === 'number' && MODES.has(t.mode))) {
+    return { type: 'result', id: msg.id, ok: false, error: 'Unknown park mode' }
+  }
+  const by = (/** @type {string} */ mode) => tabs.filter((t) => t.mode === mode).map((t) => t.tab_id)
+  const [sleep, live, close] = [by('sleep'), by('live'), by('close')]
+  try {
+    if (sleep.length) {
+      /** @type {Map<number, number>} */
+      const recent = new Map()
+      for (const t of await api.tabs.query({})) {
+        if (t.incognito || t.windowId === msg.window_id) continue
+        recent.set(t.windowId, Math.max(recent.get(t.windowId) ?? 0, t.lastAccessed ?? 0))
+      }
+      const best = [...recent].sort((a, b) => b[1] - a[1])[0]
+      const target = best ? best[0] : (await api.windows.create({ url: 'about:blank', focused: false, state: 'minimized' })).id
+      await api.tabs.move(sleep, { windowId: target, index: -1 })
+      const title = `Asleep · ${msg.label}`
+      const [existing] = await api.tabGroups.query({ windowId: target, title })
+      const group = existing
+        ? await api.tabs.group({ groupId: existing.id, tabIds: sleep })
+        : await api.tabs.group({ tabIds: sleep, createProperties: { windowId: target } })
+      await api.tabGroups.update(group, { title, collapsed: true })
+      for (const id of sleep) await api.tabs.discard(id).catch(() => {})
+    }
+    if (live.length) {
+      const [first, ...rest] = live
+      const win = await api.windows.create({ tabId: first, focused: false })
+      if (rest.length) await api.tabs.move(rest, { windowId: win.id, index: -1 })
+      await api.windows.update(win.id, { state: 'minimized' })
+    }
+    let closed = 0
+    for (const id of close) {
+      try {
+        await api.tabs.remove(id)
+        closed += 1
+      } catch {
+        // already gone
+      }
+    }
+    return { type: 'result', id: msg.id, ok: true, closed, slept: sleep.length, live: live.length }
+  } catch {
+    return { type: 'result', id: msg.id, ok: false, error: 'Chrome could not park them' }
+  }
+}
+
+/**
  * L3: runs a command the backend relayed from the switcher. Focus makes the tab active and its window
  * focused (Hammerspoon then activates Chrome, which moves macOS to that window's Space). Show finds or opens
  * a Gmail or Google Calendar tab (runShow).
- * @param {Command | ShowCommand | OpenCommand} msg
+ * @param {Command | ShowCommand | OpenCommand | ParkCommand} msg
  * @param {any} api chrome, or a stand-in in tests
  * @returns {Promise<Result>}
  */
 export async function runCommand(msg, api) {
   if (msg.type === 'show') return runShow(/** @type {ShowCommand} */ (msg), api)
   if (msg.type === 'open_tabs') return runOpenTabs(/** @type {OpenCommand} */ (msg), api)
+  if (msg.type === 'park') return runPark(/** @type {ParkCommand} */ (msg), api)
   const cmd = /** @type {Command} */ (msg)
   const done = (/** @type {boolean} */ ok, /** @type {string=} */ error) =>
     /** @type {Result} */ (error ? { type: 'result', id: cmd.id, ok, error } : { type: 'result', id: cmd.id, ok })
