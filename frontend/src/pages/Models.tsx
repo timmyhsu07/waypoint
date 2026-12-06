@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   getModels,
   removeApiKey,
@@ -17,6 +17,7 @@ import { isComposing } from '../keys'
 import {
   blockBar,
   capAfter,
+  capTarget,
   choicesFor,
   dollars,
   kindLabel,
@@ -80,6 +81,9 @@ export default function Models({ active, shown }: Props) {
   const [menu, setMenu] = useState<{ job: string; at: number | null } | null>(null)
   const [jobErrors, setJobErrors] = useState<Record<string, string>>({})
   const [capError, setCapError] = useState<string | null>(null)
+  const capAsked = useRef<number | null>(null)
+  const capPending = useRef(0)
+  const capQueue = useRef<Promise<void>>(Promise.resolve())
 
   // Esc closes the picker before anything else (the page's Esc hides Waypoint).
   useEffect(() => {
@@ -299,14 +303,27 @@ export default function Models({ active, shown }: Props) {
     )
   }
 
-  // K2: the daily cap, one 10K step at a time; it counts from the next call.
+  // K2: the daily cap, one 10K step at a time; it counts from the next call. Quick clicks each step from the
+  // last cap asked for, and their saves go one after another; the page reloads once they're all done.
   const stepCap = (dir: -1 | 1) => {
-    const next = data ? capAfter(data.cap.daily_token_cap, dir) : null
+    if (!data) return
+    const next = capTarget(capAsked.current, data.cap.daily_token_cap, dir)
     if (next === null) return
-    setDailyCap(next)
-      .then(() => setCapError(null))
-      .catch((e: unknown) => setCapError(errorText(e)))
-      .finally(load)
+    capAsked.current = next
+    capPending.current += 1
+    capQueue.current = capQueue.current
+      .then(() => setDailyCap(next))
+      .then(
+        () => setCapError(null),
+        (e: unknown) => setCapError(errorText(e)),
+      )
+      .finally(() => {
+        capPending.current -= 1
+        if (capPending.current === 0) {
+          capAsked.current = null
+          load()
+        }
+      })
   }
 
   const cap = data?.cap

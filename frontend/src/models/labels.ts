@@ -112,3 +112,8 @@ export function capAfter(cap: number, dir: -1 | 1): number | null {
   const clamped = Math.min(Math.max(next, CAP_MIN), CAP_MAX)
   return clamped === cap || (dir < 0 ? clamped > cap : clamped < cap) ? null : clamped
 }
+
+/** K2: the next cap for a click, stepping from the last cap a click asked for (still being saved), else the saved one. */
+export function capTarget(asked: number | null, saved: number, dir: -1 | 1): number | null {
+  return capAfter(asked ?? saved, dir)
+}
