@@ -5,7 +5,7 @@ import type { ShellMessage } from '../shell'
 import type { ThemeId } from '../themes'
 import { commandsProvider } from './commands'
 
-function make(connected = true) {
+function make(connected = true, openApp?: () => void) {
   const google = { connected, syncs: 0, connects: 0, calendars: 0 }
   const sent: ShellMessage[] = []
   const opened: View[] = []
@@ -20,6 +20,7 @@ function make(connected = true) {
     connectGoogle: () => google.connects++,
     googleConnected: async () => google.connected,
     googleCalendar: async () => void google.calendars++,
+    openApp,
   })
   return { p, sent, opened, themes, pages, google }
 }
@@ -124,4 +125,22 @@ test('Models goes to its page', async () => {
   expect([models.code, models.title]).toEqual(['COMMAND', 'Models'])
   await p.actions(models)[0].run()
   expect(pages).toEqual(['models'])
+})
+
+test('M11: the popup lists Open Waypoint first at the root, and Enter opens the app', () => {
+  let opened = 0
+  const { p } = make(true, () => opened++)
+  expect(p.search('', null).map((i) => i.title)).toEqual(['Open Waypoint', 'New box', 'Sweep all Spaces'])
+  expect(p.search('waypoint', null).map((i) => i.title)).toContain('Open Waypoint')
+  expect(p.search('', { node: 1 })).toEqual([])
+  const row = p.search('', null)[0]
+  const [enter] = p.actions(row)
+  expect([enter.label, enter.key]).toEqual(['Open', '↵'])
+  enter.run()
+  expect(opened).toBe(1)
+})
+
+test('M11: inside Waypoint.app (no openApp) there is no Open Waypoint row', () => {
+  const { p } = make()
+  expect(p.search('waypoint', null).map((i) => i.title)).not.toContain('Open Waypoint')
 })

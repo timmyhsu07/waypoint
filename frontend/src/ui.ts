@@ -3,7 +3,7 @@
 // refuse, pick a theme, go to a page (K7; with a thread, the Inbox shows it; with a prefill, Prep fills its add
 // row; with a box, Workspaces selects it), say the palette just opened, or sync Google and start the Google
 // sign-in (C5), record a hand-off to Chrome (C6, B4), show a page status, or say a to do changed (D1: Today
-// and the palette reload).
+// and the palette reload), or open Waypoint.app (M11, the popup's Open Waypoint).
 
 import type { View } from './nav'
 import type { PageId } from './pages'
@@ -24,6 +24,7 @@ export type UiEvent =
   | { type: 'handoff'; status: string }
   | { type: 'status'; text: string }
   | { type: 'tasks' }
+  | { type: 'open-app' }
 
 export function emit(detail: UiEvent): void {
   window.dispatchEvent(new CustomEvent<UiEvent>(UI_EVENT, { detail }))

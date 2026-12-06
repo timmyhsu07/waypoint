@@ -1,4 +1,4 @@
-// Palette commands: sweep every Space to find windows Hammerspoon has not seen yet (M2), make a new box
+// Palette commands: open Waypoint.app (M11, in the popup only), sweep every Space to find windows Hammerspoon has not seen yet (M2), make a new box
 // (N1), go to a page (K7), sync mail and calendar or connect Google (C5), show Google Calendar in Chrome (B4),
 // and pick a theme (until Control [+] exists, themes are commands found by typing).
 
@@ -15,6 +15,14 @@ const SWEEP: Item = {
   code: 'COMMAND',
   title: 'Sweep all Spaces',
   sub: 'find windows on every Space; flips through them',
+}
+
+const OPEN_APP: Item = {
+  key: 'cmd:open-app',
+  kind: 'command',
+  code: 'COMMAND',
+  title: 'Open Waypoint',
+  sub: 'the app window, with every page · ⌘O',
 }
 
 const NEW_NODE: Item = {
@@ -75,6 +83,8 @@ type Deps = {
   /** Asked on each refresh (each time the palette opens). */
   googleConnected: () => Promise<boolean>
   googleCalendar: () => Promise<void>
+  /** M11: the popup opens Waypoint.app. Given only in the popup, where it adds the Open Waypoint row. */
+  openApp?: () => void
 }
 
 export function commandsProvider(deps: Deps): Provider {
@@ -90,10 +100,18 @@ export function commandsProvider(deps: Deps): Provider {
       if (scope !== null) return []
       // Themes only when typing, so the empty root stays short.
       const google = connected ? [SYNC] : [SYNC, CONNECT]
-      const pool = query.trim() === '' ? [NEW_NODE, SWEEP] : [...PAGE_ITEMS, GOOGLE_CALENDAR, ...google, NEW_NODE, SWEEP, ...THEME_ITEMS]
+      const app = deps.openApp ? [OPEN_APP] : []
+      const pool =
+        query.trim() === ''
+          ? [...app, NEW_NODE, SWEEP]
+          : [...app, ...PAGE_ITEMS, GOOGLE_CALENDAR, ...google, NEW_NODE, SWEEP, ...THEME_ITEMS]
       return pool.filter((c) => score(query, c.title) > 0)
     },
     actions: (item) => {
+      const openApp = deps.openApp
+      if (item.key === OPEN_APP.key && openApp) {
+        return [{ id: 'open-app', label: 'Open', key: '↵', run: () => openApp() }]
+      }
       const page = PAGES.find((p) => item.key === `cmd:page:${p.id}`)
       if (page) return [{ id: 'page', label: 'Open', key: '↵', run: () => deps.goPage(page.id) }]
       const theme = THEMES.find((t) => item.key === `cmd:theme:${t.id}`)

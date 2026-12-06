@@ -1,5 +1,16 @@
-// Messages to the Hammerspoon webview that hosts this page (hammerspoon/waypoint/shell.lua).
-// Outside the shell (a normal browser tab in dev) they do nothing.
+// Messages to the window that hosts this page: the switcher popup (Hammerspoon's webview,
+// hammerspoon/waypoint/shell.lua) or Waypoint.app (app/Sources/main.swift), which hands window actions on to
+// Hammerspoon. Outside both (a normal browser tab in dev, the demo) they do nothing.
+
+import type { PageId } from './pages'
+
+/** M11: which window hosts the page, from `?shell=`: the switcher popup alone, Waypoint.app, or a browser tab. */
+export type ShellMode = 'switcher' | 'app' | 'browser'
+
+export function shellMode(search: string = window.location.search): ShellMode {
+  const v = new URLSearchParams(search).get('shell')
+  return v === 'switcher' || v === 'app' ? v : 'browser'
+}
 
 export type ShellMessage =
   | { type: 'hide' }
@@ -15,12 +26,14 @@ export type ShellMessage =
   | { type: 'copy'; text: string }
   /** Open an http, https or mailto link in the default browser (links in mail); the shell refuses others. */
   | { type: 'open_url'; url: string }
+  /** The popup: hide, then open Waypoint.app, on a page if one is given (waypoint://open?page=&id=). */
+  | { type: 'open_app'; page?: PageId; id?: string }
 
 declare global {
   interface Window {
     webkit?: { messageHandlers?: { waypoint?: { postMessage(msg: unknown): void } } }
-    /** Called by the shell after each show. */
-    waypointShown?: () => void
+    /** Called by the shell after each show; Waypoint.app passes the deep link's page and id, if any. */
+    waypointShown?: (target?: { page?: unknown; id?: unknown }) => void
     /** O9: ms from the last waypointShown call to the second animation frame after it (painted). */
     waypointPaintMs?: number
     /** O9: the wall clock (ms) at that frame, so a timing script can measure from its own show(). */

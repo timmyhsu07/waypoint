@@ -4,7 +4,7 @@ import { isoDate } from './calendar/week'
 import Frame from './Frame'
 import { inField, isComposing } from './keys'
 import type { View } from './nav'
-import { cmdK, DEFAULT_PAGE, isPageId, onShow, pageEsc, syncLine, type PageId } from './pages'
+import { cmdK, DEFAULT_PAGE, isPageId, onAppShow, onShow, pageEsc, syncLine, targetEvent, type PageId } from './pages'
 import Calendar from './pages/Calendar'
 import Inbox from './pages/Inbox'
 import { MapPage } from './pages/Map'
@@ -13,7 +13,7 @@ import Prep from './pages/Prep'
 import Today from './pages/Today'
 import Workspaces from './pages/Workspaces'
 import Palette from './Palette'
-import { post } from './shell'
+import { post, shellMode } from './shell'
 import { applyTheme, DEFAULT_THEME, isThemeId, THEMES, type ThemeId } from './themes'
 import { emit, onUi } from './ui'
 
@@ -22,15 +22,19 @@ const STATUS_MS = 4000
 /** On show, sync Google if the last sync is older than this (seconds). */
 const SHOW_SYNC_AGE_S = 60
 const SYNC_POLL_MS = 1500
+/** M11: Waypoint.app (`?shell=app`) or a browser tab; the popup renders SwitcherApp instead. */
+const IN_APP = shellMode() === 'app'
 
 /**
  * K7: the app frame. The page (Today, Inbox, Calendar) fills it; the palette (the M2-M4 switcher) opens over
- * the page with the hotkey or ⌘K. The first show of a day lands on Today (A1). Esc on a page hides Waypoint.
+ * the page with ⌘K. In Waypoint.app (M11) each activation reloads the pages, a deep link from the popup opens
+ * its page, and the first show of a day lands on Today (A1); Esc on a page only leaves a field. In a browser tab
+ * (dev, the demo) the palette starts open, as the old hotkey frame did.
  */
 export default function App() {
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
-  const [paletteOpen, setPaletteOpen] = useState(true)
+  const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const pageNow = useRef<PageId>(DEFAULT_PAGE)
@@ -129,9 +133,9 @@ export default function App() {
     [flash, goPage, refreshGoogle],
   )
 
-  // The shell calls waypointShown after each show.
+  // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
   useEffect(() => {
-    window.waypointShown = () => {
+    window.waypointShown = (target) => {
       // O9: the second frame after a show is the first one painted with this show's state.
       const t0 = performance.now()
       requestAnimationFrame(() =>
@@ -141,6 +145,17 @@ export default function App() {
         }),
       )
       const today = isoDate(new Date())
+      if (IN_APP) {
+        const link = targetEvent(target)
+        const page = onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
+        lastDay.current = today
+        // A link's event also tells its page what to open (a thread, a Prep slug, a box).
+        if (link) emit(link)
+        else if (page !== pageNow.current) goPage(page)
+        setShown((n) => n + 1)
+        syncIfStale()
+        return
+      }
       const next = onShow({ page: pageNow.current, handoff: handoff.current, lastDay: lastDay.current, today })
       lastDay.current = today
       handoff.current = false
@@ -174,7 +189,7 @@ export default function App() {
         e.preventDefault()
         const what = pageEsc(false, true, true, inField(e))
         if (what === 'blur') (e.target as HTMLElement).blur()
-        else if (what === 'hide') post({ type: 'hide' })
+        else if (what === 'hide' && !IN_APP) post({ type: 'hide' })
       }
     }
     window.addEventListener('keydown', onKey)

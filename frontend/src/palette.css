@@ -16,6 +16,18 @@
     color-mix(in srgb, var(--bg) 78%, transparent);
 }
 
+/* M11: the switcher popup is only the palette, so it fills the popup's window. */
+.backdrop.solo {
+  padding: 0;
+  background: none;
+}
+
+.backdrop.solo .shell {
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+}
+
 .shell {
   position: relative;
   width: 760px;

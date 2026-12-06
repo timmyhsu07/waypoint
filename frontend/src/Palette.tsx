@@ -72,13 +72,15 @@ type Props = {
   open: boolean
   /** Esc at the empty root, or a click on the backdrop. */
   onClose: () => void
+  /** M11: the palette is the whole switcher popup: no backdrop, and an Open Waypoint row. */
+  switcher?: boolean
 }
 
 /**
  * The palette: the M2-M4 switcher (boxes, windows, tabs, mail, commands), drawn over the page. It stays mounted
  * while closed so its lists are warm; its keys work only while it is open.
  */
-export default function Palette({ open, onClose }: Props) {
+export default function Palette({ open, onClose, switcher = false }: Props) {
   const [backend, setBackend] = useState<Backend>('checking')
   const [stack, setStack] = useState<View[]>([ROOT])
   const [query, setQuery] = useState('')
@@ -170,10 +172,11 @@ export default function Palette({ open, onClose }: Props) {
       connectGoogle: () => emit({ type: 'connect' }),
       googleConnected: async () => (await getGoogleStatus()).connected,
       googleCalendar: () => handOff(openGoogleCalendar, 'Google Calendar is open'),
+      openApp: switcher ? () => emit({ type: 'open-app' }) : undefined,
     })
     const list: Provider[] = inGroupOrder([nodes, windows, tabs, tasks, prep, mail, commands, addTask])
     return { list, views }
-  }, [])
+  }, [switcher])
 
   /** A status message takes the footer's match count for 4 s. */
   const flash = useCallback((text: string) => {
@@ -408,7 +411,7 @@ export default function Palette({ open, onClose }: Props) {
 
   return (
     <div
-      className="backdrop"
+      className={switcher ? 'backdrop solo' : 'backdrop'}
       onMouseDown={(e) => {
         // A click on the hatched backdrop (not the palette) closes the palette.
         if (e.target === e.currentTarget) onClose()
@@ -455,6 +458,7 @@ export default function Palette({ open, onClose }: Props) {
           <span>↑↓ move</span>
           {enter ? <span>↵ {enter.label}</span> : null}
           {current ? <span>⌘K actions</span> : null}
+          {switcher ? <span>⌘O waypoint</span> : null}
           <span>esc {escLabel({ stack, query, panelOpen })}</span>
           <span className={backend === 'down' && !message ? 'status down' : 'status'}>{status}</span>
         </footer>
