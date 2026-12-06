@@ -1,6 +1,6 @@
 # Waypoint commands. Backend: FastAPI + SQLite (uv) on 127.0.0.1:8787, serving the built UI.
 # UI: Vite React TypeScript in frontend/, built into frontend/dist.
-.PHONY: test build run dev ui-dev lint install-agent uninstall-agent restart-agent
+.PHONY: test build run dev ui-dev lint install-agent uninstall-agent restart-agent hooks
 
 test:  ## backend tests (pytest, quiet via pyproject addopts), then UI tests (vitest)
 	cd backend && uv run pytest
@@ -31,3 +31,7 @@ uninstall-agent:  ## stop the LaunchAgent and remove its plist
 
 restart-agent:  ## restart the LaunchAgent's backend (after backend changes)
 	packaging/install-agent.sh restart
+
+hooks:  ## require a commit body (.githooks/commit-msg) and use .gitmessage as the commit template
+	git config core.hooksPath .githooks
+	git config commit.template .gitmessage

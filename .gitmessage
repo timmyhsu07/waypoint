@@ -1,0 +1,8 @@
+# <ID>: <what changed>        (under 73 characters, e.g. "N10: push window events")
+
+# What changed and why, in plain sentences. Wrap at 72 characters.
+#
+# Tested: the command you ran and its result (e.g. "make test: 41 passed").
+# Left: anything not done, a known risk, or a follow-up feature ID.
+#
+# Lines starting with # are dropped. Trailers (Co-Authored-By) go last.
