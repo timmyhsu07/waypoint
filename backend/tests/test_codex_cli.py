@@ -230,3 +230,10 @@ def test_the_test_button_reaches_chatgpt(conn, make):
     assert b["chatgpt"].calls[0]["images"] == ()
     chatgpt = next(p for p in make(b).status()["providers"] if p["id"] == "chatgpt")
     assert (chatgpt["name"], chatgpt["kind"], chatgpt["connected"]) == ("ChatGPT", "subscription", True)
+
+
+def test_codex_retry_notice_is_not_a_failure():
+    # Codex reports a dropped stream it retried as an error event, then finishes the turn.
+    events = ({"type": "error", "message": "Reconnecting... 1/5"}, REPLY, DONE)
+    raw = CodexCli("/opt/x/codex", runner=FakeCodex(events=events)).run(GPT, "s", "p", SCHEMA, 1500)
+    assert raw.data == {"ok": True} and raw.tokens_out == 15
