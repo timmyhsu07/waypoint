@@ -213,6 +213,16 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Updates are event-driven: Hammerspoon listens for Spotify's `com.spotify.client.PlaybackStateChanged` notification (`hs.distributednotifications`) and pushes the new state to the backend, plus one read when Waypoint opens. No polling while Waypoint is hidden.
   - The backend keeps the state in memory only (`GET /api/spotify`); controls are `POST /api/spotify/{toggle,next,prev,open}`, which call the Hammerspoon helper on 127.0.0.1:8788. Track names are never logged or stored, like tab and window titles.
   - Needs me: allow "Hammerspoon wants to control Spotify" once (Automation permission).
+- M10 Workspaces changes from the spec (plan: docs/superpowers/plans/2026-12-06-m10-workspaces.md; L1-L4, L10, N4):
+  - A workspace is a box on the Map. It keeps pointers only: its saved tabs (web pages only, never chrome://, file://, javascript: or data:), its filed windows with their own pointers, its to dos and a one-line "where I left off" note (200 characters at most, newlines folded).
+  - Files, folders and apps come from the box's filed windows: Open reopens its Closed ones through the shell's tested `reopen`, so nothing opens an arbitrary path. Stored windows stay stored. A terminal directory is left for later.
+  - Open moves a page that is already open into the new window instead of opening it twice, unless it sits in another box's open Chrome window. If the box's own window is still open, Open focuses it instead.
+  - Close saves the Chrome window first, then parks its tabs: Close (closed), Sleep (moved into a collapsed "Asleep · <box>" group in the most recently used other window, or a new minimized one, then discarded) or Keep live (one minimized window). Chrome windows are never closed through the shell; locked windows never close.
+  - The Memory column, memory chart and Recent actions in the draft are left out (no data until L8). The right column shows the saved tab groups and when the workspace last opened and closed.
+  - Nav: Map, Today, Workspaces, Inbox, Calendar, Prep, Models.
+  - N4: a window row on the Map drags onto another box (or Unsorted when it is drawn); the parking-lot tray is the Unsorted box.
+  - The demo has saved tabs in Research and Internships, one note, and a stand-in extension that answers open, park and focus.
+- M10 live (2026-12-06): backup `waypoint.pre-m10.db`, then `make restart-agent`; migration 8 ran (user_version 8), 0 saved tabs, the same 5 boxes and 10 windows. After the extension reload (new `tabGroups` permission, no prompt for the unpacked extension) it reconnected and reported tab groups.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.

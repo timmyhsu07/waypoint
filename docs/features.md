@@ -87,16 +87,16 @@ A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, 
 - [ ] K10 Model picker: a default plus one `provider:model` per job (triage, parse_event, shutdown, draft_reply, chat), backups per job, "use sonnet" in chat
 
 ## L. Workspaces (central hub for windows and tabs)
-- [ ] L1 Workspace definitions: named groups (e.g. GLIMPSE, Imaging lab, Recruiting, a class) holding browser tabs and tab groups, folders and files to open in apps, a terminal directory, and linked tasks and notes · **v1**
-- [ ] L2 Save snapshot: capture the current browser window's tabs (URL, title, group, pinned) and open app documents into a workspace · **v1**
-- [ ] L3 Open workspace: one click reopens its tabs in their own window and opens its apps on the right files and folders · **v1**
-- [ ] L4 Close workspace: saves first, asks for a one-line "where I left off" note, then closes its tabs and apps to free memory. The note shows the next time it opens · **v1**
+- [x] L1 Workspace definitions: named groups (e.g. GLIMPSE, Imaging lab, Recruiting, a class) holding browser tabs and tab groups, folders and files to open in apps, a terminal directory, and linked tasks and notes · **v1** Built in M10: each box is a workspace (its filed windows, saved tabs, to dos and a note); the terminal directory and linked notes are left for later.
+- [x] L2 Save snapshot: capture the current browser window's tabs (URL, title, group, pinned) and open app documents into a workspace · **v1** Built in M10 for tabs; open app documents come from the box's filed windows and their pointers.
+- [x] L3 Open workspace: one click reopens its tabs in their own window and opens its apps on the right files and folders · **v1** Built in M10: tabs through the extension, Closed windows through the shell's reopen.
+- [x] L4 Close workspace: saves first, asks for a one-line "where I left off" note, then closes its tabs and apps to free memory. The note shows the next time it opens · **v1** Built in M10; Chrome windows close through their tabs, locked windows stay.
 - [ ] L5 Window layout: save and restore window positions and sizes per workspace (needs macOS Accessibility permission)
 - [ ] L6 Switcher: global hotkey with fuzzy search; switching saves and closes the current workspace and opens the next
 - [ ] L7 Snapshot history: every save is versioned, so a tab closed last week can be restored
 - [ ] L8 Memory view: RAM per category on the overview (live vs asleep, RAM bar, Sleep idle / Wake all) and per window on each category board (LIVE / SLEEP / CLOSED, Park all)
 - [ ] L9 Auto-save: snapshot on a timer and before sleep so a crash or restart loses nothing
-- [ ] L10 Per-tab park mode: Close (frees memory, reloads, still signed in), Sleep (discarded in a collapsed tab group), Keep live (parked minimized window, no reload) · **v1**
+- [x] L10 Per-tab park mode: Close (frees memory, reloads, still signed in), Sleep (discarded in a collapsed tab group), Keep live (parked minimized window, no reload) · **v1** Built in M10.
 - [ ] L11 Scroll restore: save scroll position before closing a tab and restore it after reopening
 
 Implementation notes:
@@ -108,7 +108,7 @@ Implementation notes:
 - [ ] N1 Edit boxes on the map: add, rename, delete, drag to move (25 px snap) and resize; lines to each box redraw live; Research always exists; positions and sizes saved (nodes table x, y, w, h). Removing a box moves its windows to Unsorted · **v1**
 - [ ] N2 Sub-nodes: nest a node inside another (e.g. RealTorch under Projects) or promote it to its own district
 - [ ] N3 Window inventory: every open window on the Mac (app, title, Space) plus Chrome windows and tabs · **v1**
-- [ ] N4 Parking lot: unassigned and newly opened windows land in a tray at the city edge; drag a window onto a node to file it there · **v1**
+- [x] N4 Parking lot: unassigned and newly opened windows land in a tray at the city edge; drag a window onto a node to file it there · **v1** Built in M10 as drag on the Map; the tray is the Unsorted box.
 - [ ] N5 Per-window mode: On bar (left alone in its macOS Space), Stored (minimized or app hidden; stays live, no reload), Closed (quit or closed, pointer saved, memory freed), plus Lock (never hidden or closed by bulk actions) · **v1**
 - [ ] N6 Node actions: Open (bring its windows forward), Store (hide all), Close (save pointers and close all except On bar and locked). Extends L3/L4 from tabs to all windows
 - [ ] N7 Space mapping: pin a node to a macOS Space. Needs private macOS APIs (Hammerspoon hs.spaces or yabai) or Raycast's Move to Space; may break on macOS updates; later and optional
