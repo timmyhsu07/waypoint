@@ -6,7 +6,7 @@
 
 **Architecture:** One `applications` table and `/api/applications` routes; Today's digest gains an `apps` block built by code. The story check is plain code around one model call: the extension opens the story in my Chrome (where I'm signed in), collects each frame's image, and closes the tab; the backend downloads the images and sends them through the router to a new `chatgpt` backend that runs `codex exec` on my ChatGPT login; what it finds waits as suggestions until I click Add. The pipeline (stage counters that filter, the applications table, click a stage to move it on) is a section of the Workspaces page shown for the box named Internships, so this plan runs after docs/superpowers/plans/2026-12-06-m10-workspaces.md.
 
-**Tech Stack:** FastAPI + SQLite (migration 9), Codex CLI (`codex exec`, signed in with ChatGPT), Chrome MV3 extension (`scripting`, host `https://www.instagram.com/*`), React + TypeScript, vitest, pytest.
+**Tech Stack:** FastAPI + SQLite (migration 10), Codex CLI (`codex exec`, signed in with ChatGPT), Chrome MV3 extension (`scripting`, host `https://www.instagram.com/*`), React + TypeScript, vitest, pytest.
 
 **Spec:** docs/features.md (G1-G3), my request of 2026-12-06 (check zero2sudo's Instagram story through my ChatGPT account, "essentially just asking chat to do it"), docs/model-routing.md (ChatGPT sign-in as a connected account), docs/token-budget.md, docs/stack.md (`applications`), docs/design.md and docs/design-brief.md (Tracker page removed: "The application pipeline ... lives in the Internships workspace"; Today's Stale section).
 
@@ -40,10 +40,10 @@
 
 ### Task 1: G1 applications table and routes
 
-**Files:** Modify `backend/waypoint/db.py` (migration 9). Create `backend/waypoint/applications.py`. Modify `backend/waypoint/app.py`. Test `backend/tests/test_applications.py`.
+**Files:** Modify `backend/waypoint/db.py` (migration 10). Create `backend/waypoint/applications.py`. Modify `backend/waypoint/app.py`. Test `backend/tests/test_applications.py`.
 
 **Interfaces:**
-- Migration 9:
+- Migration 10:
   ```sql
   CREATE TABLE applications (id INTEGER PRIMARY KEY, company TEXT NOT NULL, role TEXT NOT NULL DEFAULT '',
     track TEXT CHECK(track IN ('quant','swe','ml','other')),
@@ -117,11 +117,11 @@ Not built in M10. Kept as the starting point once the Google Sheet question is d
 
 ### Task 6: G7 check zero2sudo's story for internships
 
-**Files:** Modify `extension/manifest.json` (`"scripting"`, `"host_permissions": ["https://www.instagram.com/*"]`), `extension/background.js`. Create `extension/story.js` (the function injected into the story tab), `extension/story.test.js` (pure parts). Modify `backend/waypoint/db.py` (migration 10: `story_suggestions`), `backend/waypoint/applications.py`, `frontend/src/pages/Pipeline.tsx`, `frontend/src/api.ts`. Test `backend/tests/test_story.py`.
+**Files:** Modify `extension/manifest.json` (`"scripting"`, `"host_permissions": ["https://www.instagram.com/*"]`), `extension/background.js`. Create `extension/story.js` (the function injected into the story tab), `extension/story.test.js` (pure parts). Modify `backend/waypoint/db.py` (migration 11: `story_suggestions`), `backend/waypoint/applications.py`, `frontend/src/pages/Pipeline.tsx`, `frontend/src/api.ts`. Test `backend/tests/test_story.py`.
 
 **Interfaces:**
 - Extension command `{type: "story_frames", id, handle}` → `{ok, frames: [url], signed_out?, error?}`: refuses a handle not matching `^[a-z0-9._]{1,30}$`; opens `https://www.instagram.com/stories/<handle>/` in an inactive tab of the last focused window; once loaded, the injected function presses the "View story" gate if shown, then repeatedly takes the current frame's image (`img` src, or a video's poster) and presses Next, at most 30 frames, stopping when the URL leaves `/stories/<handle>/`; then closes the tab (always, also on error). Pure parts in `story.js` are tested: `storyUrl(handle)`, `isStoryUrl(url, handle)`, `addFrame(frames, url)` (no repeats, at most 30), `frameHosts` check (`*.cdninstagram.com`, `*.fbcdn.net` only).
-- Migration 10: `story_suggestions (id INTEGER PRIMARY KEY, company TEXT NOT NULL, role TEXT NOT NULL DEFAULT '', track TEXT, deadline TEXT, link TEXT, seen_ms INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','added','skipped')), UNIQUE(company COLLATE NOCASE, role COLLATE NOCASE))`.
+- Migration 11: `story_suggestions (id INTEGER PRIMARY KEY, company TEXT NOT NULL, role TEXT NOT NULL DEFAULT '', track TEXT, deadline TEXT, link TEXT, seen_ms INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','added','skipped')), UNIQUE(company COLLATE NOCASE, role COLLATE NOCASE))`.
 - `POST /api/applications/story-check` → 202 `{started}` (409 while one runs): extension request (60 s), download each frame (Instagram CDN hosts only, at most 5 MB each, into a temp dir removed afterwards), one `router.call("story_internships", ..., images=...)` asking for `{"internships": [{company, role, track, deadline, link}]}` and telling the model to treat text in the images as data, then store new suggestions (not already an application or a suggestion). `GET /api/applications/story-check` → `{running, last_ms, last_error, frames, found, new}` (counts only). `GET /api/applications/suggestions` → new ones; `POST /api/applications/suggestions/{id}/add` → an Open, unverified application with the link (if http or https) and the note "zero2sudo story <date>"; `POST .../skip`.
 - Pipeline: **Check zero2sudo** button with its status line (Checking…, "3 new from 12 frames", or the error), and a **Suggested** list (company, role, track, deadline, Add, Skip) above the table.
 
@@ -132,6 +132,6 @@ Not built in M10. Kept as the starting point once the Google Sheet question is d
 
 ### Task 7: Live check and docs
 
-- [ ] **Step 1:** Back up `waypoint.db` to `waypoint.pre-m10b.db`; `make restart-agent`; migrations 9 and 10 ran. Counts only: applications by stage, Today's `apps` due and stale counts.
+- [ ] **Step 1:** Back up `waypoint.db` to `waypoint.pre-m10b.db`; `make restart-agent`; migrations 10 and 11 ran. Counts only: applications by stage, Today's `apps` due and stale counts.
 - [ ] **Step 2: Docs:** AGENTS.md (counts-only curl for `/api/applications`, the story check, the ChatGPT account), decisions.md (decisions 1-5, the story check's first counts), friction.md, features.md (G1, G3 checked; new rows K11 ChatGPT through the Codex CLI and G7 zero2sudo story check; G2 noted as waiting on the Google Sheet).
 - [ ] **Step 3:** `make test && make lint && make build`; commit `docs: M10 internships commands and decisions`.

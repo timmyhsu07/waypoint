@@ -223,6 +223,7 @@ Newest at the bottom. Each entry: date, decision, reason.
   - N4: a window row on the Map drags onto another box (or Unsorted when it is drawn); the parking-lot tray is the Unsorted box.
   - The demo has saved tabs in Research and Internships, one note, and a stand-in extension that answers open, park and focus.
 - M10 live (2026-12-06): backup `waypoint.pre-m10.db`, then `make restart-agent`; migration 8 ran (user_version 8), 0 saved tabs, the same 5 boxes and 10 windows. After the extension reload (new `tabGroups` permission, no prompt for the unpacked extension) it reconnected and reported tab groups.
+  - Review fix: Chrome numbers windows again after it restarts, so a box's Chrome window counts only within the Chrome session it was seen in. The extension sends a session id kept in `chrome.storage.session` (new `storage` permission); migration 9 stores it (user_version 9 on the real data). It also changes when the extension reloads: a box's window then counts as gone until Save tabs or Open, so Close only saves the note. The internships plan's migrations move to 10 and 11.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
