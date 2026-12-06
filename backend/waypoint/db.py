@@ -147,6 +147,12 @@ MIGRATIONS: list[str] = [
       park_mode TEXT NOT NULL DEFAULT 'close' CHECK(park_mode IN ('close','sleep','live')),
       position INTEGER NOT NULL, UNIQUE(node_id, url));
     """,
+    # 9: Chrome numbers windows again after a restart, so a box's chrome_window_id counts only within the
+    # Chrome session it was seen in (the extension's id for it, kept until Chrome quits or the extension
+    # reloads).
+    """
+    ALTER TABLE workspace_state ADD COLUMN chrome_session TEXT;
+    """,
 ]
 
 

@@ -7,6 +7,7 @@
   "permissions": [
     "tabs",
     "tabGroups",
+    "storage",
     "alarms"
   ],
   "background": {
