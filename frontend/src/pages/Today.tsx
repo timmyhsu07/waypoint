@@ -114,8 +114,9 @@ function TaskRow({ t, today, edit, onToggle, onEdit, onEditText, onSave, onCance
 
 /**
  * A1: Today, the morning digest. Built by code from /api/today (O4): Top 3 and the rest of the to dos ranked by
- * priority (D4), deadlines this week, today's schedule with free time, unread mail, free time left and the next
- * event. Zero model calls. A focuses the add field; a to do is typed in one line (tasks/parse.ts).
+ * priority (D4), deadlines this week, today's schedule with free time, mail that needs a reply (C1), free time
+ * left and the next event. Zero model calls. A focuses the add field; a to do is typed in one line
+ * (tasks/parse.ts).
  */
 export default function Today({ active, lastSync, shown }: Props) {
   const now = useNow()
@@ -380,7 +381,7 @@ export default function Today({ active, lastSync, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane" style={{ flex: '0 0 320px' }}>
-        <SectionHead ix="05" title="Email · unread" meta={data ? String(data.unread) : undefined} />
+        <SectionHead ix="05" title="Email · needs reply" meta={data ? String(data.needs_reply) : undefined} />
         <div className="sb">
           {(data?.mail ?? []).map((m) => (
             <button
@@ -389,10 +390,13 @@ export default function Today({ active, lastSync, shown }: Props) {
               onClick={() => emit({ type: 'page', page: 'inbox', thread: m.thread_id })}
             >
               <span className="v">{m.subject || '(no subject)'}</span>
-              <span className="k">{m.from_name || m.from_addr}</span>
+              <span className="k">
+                {m.from_name || m.from_addr}
+                {m.triage === 'new' ? ' · New' : ''}
+              </span>
             </button>
           ))}
-          {data && data.unread === 0 ? <div className="k">No unread mail</div> : null}
+          {data && data.needs_reply === 0 ? <div className="k">No mail needs a reply</div> : null}
           <button className="chip" style={{ marginTop: 6 }} onClick={() => emit({ type: 'page', page: 'inbox' })}>
             Open Inbox ›
           </button>

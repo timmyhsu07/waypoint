@@ -11,6 +11,8 @@ const thread = (id: string, subject: string, from: string, over: Partial<MailThr
   snippet: '',
   unread: false,
   count: 1,
+  triage: null,
+  triage_by: null,
   ...over,
 })
 
@@ -60,4 +62,15 @@ test('Original shows the thread in Gmail', async () => {
   expect([o.id, o.label, o.key]).toEqual(['original', 'Original', 'O'])
   await o.run()
   expect(originals).toEqual(['t1'])
+})
+
+test('a thread that needs a reply is tagged REPLY before UNREAD', async () => {
+  const p = await provider([
+    thread('t1', 'Lab sync agenda', 'Ada', { unread: true, triage: 'reply' }),
+    thread('t2', 'Lab sync notes', 'Bob', { unread: true, triage: 'fyi' }),
+  ])
+  expect(Object.fromEntries(p.search('lab', null).map((r) => [r.key, r.tag]))).toEqual({
+    'mail:t1': 'REPLY',
+    'mail:t2': 'UNREAD',
+  })
 })

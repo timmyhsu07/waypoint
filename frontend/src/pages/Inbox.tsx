@@ -1,8 +1,23 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { getMail, getThread, openOriginal, type MailThread, type MailThreadFull } from '../api'
+import {
+  deleteMailRule,
+  getMail,
+  getMailRules,
+  getThread,
+  getTriageState,
+  openOriginal,
+  setTriage,
+  triageNow,
+  type MailRule,
+  type MailThread,
+  type MailThreadFull,
+  type TriageLabel,
+  type TriageState,
+} from '../api'
 import { handOff } from '../handoff'
 import { isComposing } from '../keys'
 import { messageBody } from '../mail/render'
+import { byText, emptyText, FILTERS, inFilter, triageText, type InboxFilter } from '../mail/triage'
 import { post } from '../shell'
 import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
@@ -11,12 +26,14 @@ import { RULE, VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './inbox.css'
 
-type Filter = 'all' | 'unread'
-const FILTERS: [Filter, string][] = [
-  ['all', 'All'],
-  ['unread', 'Unread'],
-]
+type Filter = InboxFilter | 'rules'
 const LINK = /^(?:https?:|mailto:)/i
+// Keys 1, 2 and 3 correct the open thread's label (O2); each correction saves a rule for its sender.
+const CORRECTIONS: [TriageLabel, string][] = [
+  ['reply', '1'],
+  ['fyi', '2'],
+  ['ignore', '3'],
+]
 
 type Props = {
   /** The Inbox is the page shown and the palette is closed, so its keys are live. */
@@ -28,6 +45,10 @@ type Props = {
 /** The reader's last answer, for one thread. */
 type Reader = { id: string; thread: MailThreadFull } | { id: string; error: string }
 
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
+
 function size(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
@@ -38,11 +59,18 @@ function size(bytes: number): string {
  * C5: the Inbox. The list (newest first; All or Unread; ↑↓ moves) and the HUD reader: the thread oldest to
  * newest, each body from its text part or its sanitized HTML (mail/render.ts), images off until Load images,
  * links opened in the default browser by the shell. C6: Original (or O) shows the thread in Gmail, in Chrome.
+ * C1, O2: filters by triage label (Needs reply also holds new mail waiting for triage); 1, 2 and 3 correct the
+ * open thread's label and save a rule for its sender; Rules lists them; Triage now runs the model at once.
  */
 export default function Inbox({ active, lastSync }: Props) {
   const [threads, setThreads] = useState<MailThread[] | null>(null)
   const [listError, setListError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<Filter>('all')
+  const [filter, setFilter] = useState<Filter>('reply')
+  const [triage, setTriageInfo] = useState<TriageState | null>(null)
+  const [rules, setRules] = useState<MailRule[] | null>(null)
+  const [triaging, setTriaging] = useState(false)
+  // Moves after a correction, a rule's ✕ or Triage now, so the list, the state and the rules reload.
+  const [version, setVersion] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const [reader, setReader] = useState<Reader | null>(null)
   // The thread whose remote images are on (Load images); another thread starts with them off.
@@ -50,20 +78,33 @@ export default function Inbox({ active, lastSync }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const now = useNow()
 
-  // The list: on load and after each sync.
+  // The list and triage's state: on load, after each sync and after a correction.
   useEffect(() => {
     let live = true
-    getMail()
-      .then((rows) => {
+    Promise.all([getMail(), getTriageState().catch(() => null)])
+      .then(([rows, st]) => {
         if (!live) return
         setThreads(rows)
+        setTriageInfo(st)
         setListError(null)
       })
-      .catch((e: unknown) => live && setListError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => live && setListError(errorText(e)))
     return () => {
       live = false
     }
-  }, [lastSync])
+  }, [lastSync, version])
+
+  // The rules, while they are shown.
+  useEffect(() => {
+    if (filter !== 'rules') return
+    let live = true
+    getMailRules()
+      .then((r) => live && setRules(r))
+      .catch((e: unknown) => live && setListError(errorText(e)))
+    return () => {
+      live = false
+    }
+  }, [filter, version])
 
   // The palette's Read: show that thread, under All so it is in the list.
   useEffect(
@@ -77,10 +118,14 @@ export default function Inbox({ active, lastSync }: Props) {
     [],
   )
 
-  const rows = useMemo(() => (threads ?? []).filter((t) => filter === 'all' || t.unread), [threads, filter])
+  const rows = useMemo(
+    () => (filter === 'rules' ? [] : (threads ?? []).filter((t) => inFilter(t, filter))),
+    [threads, filter],
+  )
   const unread = useMemo(() => (threads ?? []).filter((t) => t.unread).length, [threads])
   // The selected row, or the newest when none is (or it left the list).
   const current = rows.some((t) => t.thread_id === selected) ? selected : (rows[0]?.thread_id ?? null)
+  const currentRow = rows.find((t) => t.thread_id === current) ?? null
 
   // The reader follows the selection and reloads after a sync; a late reply for another row is dropped.
   useEffect(() => {
@@ -112,21 +157,57 @@ export default function Inbox({ active, lastSync }: Props) {
     )
   }, [current])
 
+  // O2: my label for the open thread, and a rule for its sender.
+  const correct = useCallback(
+    (label: TriageLabel) => {
+      if (current === null) return
+      setTriage(current, label)
+        .then((out) => {
+          const what = triageText(label)
+          emit({ type: 'status', text: out.rule ? `${what} from now on for ${out.rule.sender}` : `Marked ${what}` })
+          setVersion((v) => v + 1)
+        })
+        .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
+    },
+    [current],
+  )
+
+  const removeRule = useCallback((id: number) => {
+    deleteMailRule(id)
+      .then(() => setVersion((v) => v + 1))
+      .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
+  }, [])
+
+  const runTriage = useCallback(() => {
+    setTriaging(true)
+    triageNow()
+      .then((st) => {
+        setTriageInfo(st)
+        setVersion((v) => v + 1)
+      })
+      .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
+      .finally(() => setTriaging(false))
+  }, [])
+
   useEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent) => {
       if (isComposing(e) || e.metaKey || e.ctrlKey || e.altKey) return
+      const fix = CORRECTIONS.find(([, key]) => key === e.key)
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         move(e.key === 'ArrowDown' ? 1 : -1)
       } else if (e.key === 'o' || e.key === 'O') {
         e.preventDefault()
         original()
+      } else if (fix) {
+        e.preventDefault()
+        correct(fix[0])
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active, move, original])
+  }, [active, move, original, correct])
 
   // Links in a mail open in the default browser (http, https, mailto); the webview never follows them.
   const onReaderClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
@@ -158,8 +239,30 @@ export default function Inbox({ active, lastSync }: Props) {
               {label}
             </button>
           ))}
+          <button className={filter === 'rules' ? 'chip on' : 'chip'} onClick={() => setFilter('rules')}>
+            Rules{triage ? ` ${triage.rules}` : ''}
+          </button>
         </div>
         <div className="sb mail-list" ref={listRef} role="listbox" aria-label="Inbox">
+          {filter === 'rules'
+            ? (rules ?? []).map((r) => (
+                <div key={r.id} className="tr rule-row">
+                  <span className="v">▪</span>
+                  <span className="mail-row">
+                    <span className="mail-subj">{r.sender}</span>
+                    <span className="k">→ {triageText(r.label)}</span>
+                  </span>
+                  <button className="chip" onClick={() => removeRule(r.id)} title="Delete this rule">
+                    ✕
+                  </button>
+                </div>
+              ))
+            : null}
+          {filter === 'rules' && rules && rules.length === 0 ? (
+            <div className="note" style={{ padding: '6px 4px' }}>
+              No rules yet: correcting a thread's label (1, 2, 3) makes one for its sender
+            </div>
+          ) : null}
           {rows.map((t) => (
             <button
               key={t.thread_id}
@@ -175,14 +278,17 @@ export default function Inbox({ active, lastSync }: Props) {
                 <span className="k">
                   {t.from_name || t.from_addr}
                   {t.count > 1 ? ` · ${t.count}` : ''}
+                  {t.triage ? (
+                    <span className={t.triage === 'reply' ? 'tri tri-reply' : 'tri'}> · {triageText(t.triage)}</span>
+                  ) : null}
                 </span>
               </span>
               <span className="k">{mailTime(t.date_ms, now)}</span>
             </button>
           ))}
-          {threads && rows.length === 0 ? (
+          {threads && filter !== 'rules' && rows.length === 0 ? (
             <div className="note" style={{ padding: '6px 4px' }}>
-              {filter === 'unread' ? 'No unread mail' : 'No mail in the inbox'}
+              {emptyText(filter)}
             </div>
           ) : null}
           {listError ? (
@@ -190,6 +296,27 @@ export default function Inbox({ active, lastSync }: Props) {
               {listError}
             </div>
           ) : null}
+        </div>
+        <div className="note triage-note">
+          <span>
+            Triage: rules first, then one batched model call
+            {triaging || triage?.running
+              ? ' · triaging'
+              : triage?.error
+                ? ` · ${triage.error}`
+                : triage?.last_ms
+                  ? ` · last ${mailTime(triage.last_ms, now)}, ${triage.labeled} labeled`
+                  : ''}
+            {triage && triage.waiting > 0 ? ` · ${triage.waiting} waiting` : ''}
+          </span>
+          <button
+            className="chip"
+            onClick={runTriage}
+            disabled={triaging || !triage || triage.waiting === 0}
+            title={triage && triage.waiting === 0 ? 'Nothing waits for triage' : undefined}
+          >
+            Triage now
+          </button>
         </div>
       </div>
       <div className="asc vr" aria-hidden="true">
@@ -211,6 +338,24 @@ export default function Inbox({ active, lastSync }: Props) {
             </span>
           ) : null}
         </div>
+        {currentRow ? (
+          <div className="sb" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            {CORRECTIONS.map(([label, key]) => (
+              <button
+                key={label}
+                className={currentRow.triage === label ? 'chip on' : 'chip'}
+                aria-pressed={currentRow.triage === label}
+                onClick={() => correct(label)}
+                title={key}
+              >
+                {triageText(label)} {key}
+              </button>
+            ))}
+            <span className="k" style={{ marginLeft: 'auto' }}>
+              {currentRow.triage === 'new' ? 'waiting for triage' : byText(currentRow.triage_by)}
+            </span>
+          </div>
+        ) : null}
         <div className="reader" onClick={onReaderClick}>
           {thread ? (
             <>

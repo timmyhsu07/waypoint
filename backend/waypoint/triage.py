@@ -193,6 +193,23 @@ def count_pending(conn: sqlite3.Connection, now: int) -> int:
     return conn.execute(sql, (_since(now),)).fetchone()[0]
 
 
+# Labeled Needs reply for the newest message, or waiting for triage and under TRIAGE_DAYS old (new).
+NEEDS_REPLY = f"((triage = 'reply' AND triage_id = last_id) OR ({UNTRIAGED} AND date_ms >= ?))"
+
+
+def needs_reply(conn: sqlite3.Connection, now: int, limit: int) -> tuple[int, list[dict]]:
+    """How many threads need a reply, and the newest `limit` of them (A1's Today section)."""
+    since = _since(now)
+    count = conn.execute(f"SELECT COUNT(*) FROM mail_threads WHERE {NEEDS_REPLY}", (since,)).fetchone()[0]
+    rows = conn.execute(
+        "SELECT thread_id, subject, from_name, from_addr, date_ms,"
+        " CASE WHEN triage_id = last_id THEN triage ELSE 'new' END AS triage"
+        f" FROM mail_threads WHERE {NEEDS_REPLY} ORDER BY date_ms DESC, thread_id LIMIT ?",
+        (since, limit),
+    )
+    return count, [dict(r) for r in rows]
+
+
 def _line(text: str | None, limit: int) -> str:
     """One line: control characters (newlines too) become spaces, so an email can't add a numbered line."""
     return " ".join(CONTROL.sub(" ", text or "").split())[:limit]
