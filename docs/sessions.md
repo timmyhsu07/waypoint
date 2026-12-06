@@ -97,14 +97,13 @@ Done when: after a full restart and login, the hotkey works without me starting 
 
 ## Next week: Waypoint.app (packaging stage 2, K7 phase 2)
 ```
-Follow docs/packaging.md stage 2. Add Tauri v2 to frontend/ (src-tauri/), reuse the React app.
-Tray icon and no Dock icon; global shortcut shows and hides the window; autostart plugin.
-Bundle the Python backend as a sidecar built with PyInstaller; Tauri starts and stops it.
-Sign with my free Apple Development certificate (find it with
-`security find-identity -v -p codesigning`) as the signing identity so the Accessibility
-permission survives rebuilds. No notarization, no paid developer program.
-Add `make install`: build, copy Waypoint.app to /Applications, restart it. Retire the LaunchAgent
-and the Chrome app window once this works.
+Follow docs/packaging.md stage 2b. Waypoint.app (app/, Swift since M11) gets a menu bar icon
+(NSStatusItem) and no Dock icon, and starts at login (SMAppService.mainApp).
+Bundle the Python backend as a sidecar built with PyInstaller; the app starts and stops it.
+Sign with the self-signed "Waypoint Local Signing" certificate (docs/hardening.md Z11) so the
+signature stays the same across rebuilds. No notarization, no paid developer program.
+`make install-app` builds and replaces /Applications/Waypoint.app. Retire the LaunchAgent once
+this works.
 Done when: Waypoint.app starts at login from /Applications, lives in the menu bar, and a rebuild
 does not re-prompt for Accessibility.
 ```
