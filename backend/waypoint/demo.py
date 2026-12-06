@@ -15,6 +15,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from waypoint import triage
 from waypoint.app import create_app
 from waypoint.calendar import local_at, monday_of
 from waypoint.config import REPO_ROOT, Settings, ensure_dirs
@@ -287,10 +288,17 @@ class DemoBackend:
         max_output_tokens: int,
         images: tuple[Path, ...] = (),
     ) -> Raw:
-        story = schema is not None and "internships" in schema.get("properties", {})
+        props = (schema or {}).get("properties", {})
+        if "labels" in props:
+            # C1: Needs reply for a line with a question in it, else FYI.
+            lines = [ln for ln in prompt.split("\n") if ln[:1].isdigit() and ". " in ln]
+            labels = [{"n": int(ln.split(".")[0]), "label": "reply" if "?" in ln else "fyi"} for ln in lines]
+            data = {"labels": labels}
+        else:
+            data = {"internships": STORY_INTERNSHIPS} if "internships" in props else {"ok": True}
         return Raw(
             text='{"ok": true}',
-            data={"internships": STORY_INTERNSHIPS} if story else {"ok": True},
+            data=data,
             model=model.id,
             tokens_in=1480,
             tokens_out=12,
@@ -684,8 +692,8 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
             snippet = (last[3] or "Your online assessment is ready. Hi there, you have 3 days left")[:90]
             conn.execute(
                 "INSERT INTO mail_threads (thread_id, subject, from_name, from_addr, date_ms, snippet,"
-                " unread,"
-                " count, message_id, history_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'demo')",
+                " unread, count, message_id, history_id, labels, last_id, mine_last)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'demo', ?, ?, ?)",
                 (
                     tid,
                     msgs[0][1],
@@ -696,6 +704,9 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                     int(any("UNREAD" in m[5] for m in msgs)),
                     len(msgs),
                     f"<{tid}m{len(msgs) - 1}@mail.example.com>",
+                    json.dumps(sorted(set().union(*(m[5] for m in msgs)))),
+                    f"{tid}m{len(msgs) - 1}",
+                    int("SENT" in last[5]),
                 ),
             )
         conn.executemany(
@@ -809,6 +820,37 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
             )
         set_state(conn, "demo", "1", commit=False)
         set_state(conn, "last_sync", str(now_ms), commit=False)
+    _seed_triage(conn, now_ms)
+
+
+# C1, O2: two rules from corrections, and the model's labels from a call 20 minutes ago. demo01 came after it,
+# so it waits (New); the no-reply sender and the two senders with rules go by rule.
+TRIAGE_RULES = [("orders@bookshop.example.com", "fyi"), ("rg@cs.example.edu", "fyi")]
+TRIAGE_MODEL = {"demo02": "fyi", "demo03": "reply", "demo04": "fyi", "demo07": "fyi", "demo08": "reply"}
+TRIAGE_ME = {"demo09": "reply"}
+
+
+def _seed_triage(conn, now_ms: int) -> None:
+    with conn:
+        conn.execute("DELETE FROM mail_rules")
+        conn.executemany(
+            "INSERT INTO mail_rules (sender, label, created_ms) VALUES (?, ?, ?)",
+            [(sender, label, now_ms - 3 * 86_400_000) for sender, label in TRIAGE_RULES],
+        )
+        for by, labels in (("model", TRIAGE_MODEL), ("me", TRIAGE_ME)):
+            for tid, label in labels.items():
+                conn.execute(
+                    "UPDATE mail_threads SET triage = ?, triage_by = ?, triage_id = last_id"
+                    " WHERE thread_id = ?",
+                    (label, by, tid),
+                )
+        set_state(
+            conn,
+            "triage",
+            json.dumps({"last_ms": now_ms - 20 * 60_000, "labeled": len(TRIAGE_MODEL), "error": None}),
+            commit=False,
+        )
+    triage.apply_rules(conn)
 
 
 def _real_data_dir() -> Path:

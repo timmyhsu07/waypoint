@@ -172,3 +172,21 @@ def test_the_demo_story_check_suggests_made_up_internships(tmp_path):
         s = c.get("/api/applications/story-check").json()
         assert (s["last_error"], s["frames"], s["found"], s["new"]) == (None, 3, 3, 2)  # one is tracked
         assert len(c.get("/api/applications/suggestions").json()["suggestions"]) == 2
+
+
+def test_the_demo_inbox_is_triaged(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:8797") as c:
+        got = {t["thread_id"]: (t["triage"], t["triage_by"]) for t in c.get("/api/mail").json()["threads"]}
+        assert got["demo01"] == ("new", None)  # came after the last model call
+        assert got["demo10"] == ("fyi", "noreply")
+        assert got["demo06"] == ("fyi", "rule")
+        assert got["demo03"] == ("reply", "model")
+        assert got["demo09"] == ("reply", "me")
+        assert len(c.get("/api/mail/rules").json()["rules"]) == 2
+        # Claude Pro is at its limit in the demo and there is no API key: the mail waits; the footer says why.
+        st = c.post("/api/mail/triage").json()
+        assert (st["waiting"], st["labeled"]) == (1, 0)
+        assert "at its limit" in st["error"]
+        after = {t["thread_id"]: t["triage"] for t in c.get("/api/mail").json()["threads"]}
+        assert after["demo01"] == "new"

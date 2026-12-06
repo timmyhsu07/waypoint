@@ -21,6 +21,9 @@
 .tri-reply {
   color: var(--accent);
 }
+.tr.on .tri-reply {
+  color: inherit;
+}
 .rule-row {
   cursor: default;
 }
@@ -30,6 +33,10 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px 10px;
+}
+.triage-note .chip {
+  flex: none;
+  white-space: nowrap;
 }
 .reader {
   flex: 1;
