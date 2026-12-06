@@ -1,0 +1,89 @@
+/* L1-L4, L10: the Workspaces page, after proposed-designs/canvas/T-Workspaces.dc.html: the list on the left,
+   the selected workspace (actions, tabs, to dos, windows) in the middle, its groups and last times on the
+   right. Uses Today's .todo-add for the fields. */
+
+.pg .ws-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pg .ws-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.pg .ws-list {
+  grid-template-columns: minmax(0, 1fr) 30px 40px 34px 52px;
+  align-items: center;
+  font-size: 12px;
+  text-align: left;
+}
+.pg .ws-head {
+  font: 700 9px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line);
+}
+.pg .ws-filter {
+  margin-bottom: 4px;
+}
+.pg .ws-link {
+  color: inherit;
+  cursor: pointer;
+}
+.pg .ws-link:hover {
+  color: var(--bright);
+}
+.pg .ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 4px 6px;
+}
+.pg .ws-note-field {
+  margin: 4px 4px 6px;
+}
+.pg .ws-note {
+  padding: 4px;
+  font-size: 12px;
+  color: var(--bright);
+}
+.pg .ws-tab {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr) minmax(0, 0.3fr) 26px 52px 14px;
+  align-items: center;
+  font-size: 12px;
+  padding: 4px;
+}
+.pg .ws-host {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .ws-x {
+  cursor: pointer;
+}
+.pg .ws-x:hover {
+  color: var(--bright);
+}
+.pg .ws-todo {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  font-size: 12px;
+  padding: 4px;
+}
+.pg .ws-win {
+  grid-template-columns: minmax(0, 0.35fr) minmax(0, 1fr) 52px 32px;
+  align-items: center;
+  font-size: 12px;
+  padding: 4px;
+  text-align: left;
+}
+.pg .ws-group {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  font-size: 12px;
+  padding: 4px;
+}

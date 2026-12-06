@@ -138,3 +138,18 @@ def test_the_demo_has_runs_and_a_cooldown(tmp_path):
         saved = c.put("/api/models/anthropic/key", json={"key": key}, headers=origin)
         assert saved.json() == {"connected": True}
         assert c.post("/api/models/anthropic/test", headers=origin).json()["ok"] is True
+
+
+def test_the_demo_has_workspaces(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:8797") as c:
+        spaces = {w["name"]: w for w in c.get("/api/workspaces").json()}
+        assert spaces["Research"]["tabs"] == 5 and spaces["Internships"]["tabs"] == 3
+        assert sum(1 for w in spaces.values() if w["note"]) == 1
+        research = spaces["Research"]["id"]
+        opened = c.post(f"/api/workspaces/{research}/open").json()  # the stand-in extension answers
+        assert opened["opened"] + opened["reused"] == 5 and opened["window_id"] is not None
+        closed = c.post(f"/api/workspaces/{research}/close", json={"note": "Demo note"}).json()
+        assert closed["saved"] == 5 and closed["closed"] + closed["slept"] + closed["live"] == 5
+        assert {w["name"]: w["note"] for w in c.get("/api/workspaces").json()}["Research"] == "Demo note"
+        assert c.post(f"/api/workspaces/{research}/snapshot", json={}).json()["saved"] > 0

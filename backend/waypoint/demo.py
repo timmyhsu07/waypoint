@@ -26,6 +26,7 @@ from waypoint.llm.backends.base import Raw
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, MemoryKeychain
 from waypoint.llm.models import Model, estimate_cost
 from waypoint.runlog import log_run
+from waypoint.tabs import GroupIn, TabHub, TabIn
 
 PORT = 8797
 # Not the real account: demo screenshots get shared.
@@ -392,6 +393,78 @@ DONE_TODAY = ("Seg QC batch 3", "Research", 30, None, 2)
 
 # H1: practice problems for the Prep page: (slug, title, difficulty, tags, attempts, review). An attempt
 # is (days ago, hour, verdict, minutes, confidence, hint); a review is (step, due in days), 6 due by today.
+# Saved tabs (L2) in two boxes: (box, url, title, group, park mode). Synthetic public pages.
+WORKSPACE_TABS = [
+    ("Research", "https://arxiv.org/abs/1706.03762", "Attention Is All You Need", "Papers", "sleep"),
+    (
+        "Research",
+        "https://arxiv.org/abs/2005.14165",
+        "Language Models are Few-Shot Learners",
+        "Papers",
+        "sleep",
+    ),
+    ("Research", "https://pytorch.org/docs/stable/nn.html", "torch.nn — PyTorch docs", "Docs", "live"),
+    ("Research", "https://docs.python.org/3/library/asyncio.html", "asyncio — Python docs", "Docs", "close"),
+    ("Research", "https://github.com/karpathy/nanoGPT", "karpathy/nanoGPT", None, "close"),
+    (
+        "Internships",
+        "https://www.janestreet.com/join-jane-street/internships/",
+        "Jane Street internships",
+        None,
+        "close",
+    ),
+    ("Internships", "https://www.citadel.com/careers/open-opportunities/", "Citadel careers", None, "close"),
+    ("Internships", "https://simplify.jobs/", "Simplify", None, "sleep"),
+]
+WORKSPACE_NOTE = ("Research", "Stopped at section 3.2 of the attention paper; rerun the ablation")
+
+
+class DemoTabs(TabHub):
+    """A stand-in for the Chrome extension: always connected, with one window of tabs, and it answers open,
+    park and focus itself, so the Workspaces page works in the demo without Chrome."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._next_window = 700
+        tabs = [
+            ("https://news.ycombinator.com/", "Hacker News"),
+            ("https://docs.python.org/3/library/sqlite3.html", "sqlite3 — Python docs"),
+            ("https://example.com/", "Example Domain"),
+        ]
+        self.store(
+            [
+                TabIn(id=600 + i, window_id=500, index=i, title=t, url=u, active=i == 0, last_accessed=1e12)
+                for i, (u, t) in enumerate(tabs)
+            ],
+            [],
+        )
+
+    @property
+    def connected(self) -> bool:
+        return True
+
+    async def request(self, kind: str, timeout_s: float | None = None, **payload) -> dict:
+        tabs = [TabIn.model_validate(t) for t in self.tabs()]
+        if kind == "open_tabs":
+            window_id, self._next_window = self._next_window, self._next_window + 1
+            moved = {t.get("tab_id") for t in payload["tabs"]}
+            opened = [
+                TabIn(id=window_id * 100 + i, window_id=window_id, index=i, title=t["url"], url=t["url"])
+                for i, t in enumerate(payload["tabs"])
+            ]
+            self.store([t for t in tabs if t.id not in moved] + opened, [])
+            return {"ok": True, "window_id": window_id}
+        if kind == "park":
+            parked = {t["tab_id"]: t["mode"] for t in payload["tabs"]}
+            self.store([t for t in tabs if t.id not in parked], [GroupIn(id=1, title="Asleep")])
+            modes = list(parked.values())
+            return {
+                "ok": True,
+                **{k: modes.count(m) for k, m in (("closed", "close"), ("slept", "sleep"), ("live", "live"))},
+            }
+        return {"ok": True}
+
+
 PROBLEMS = [
     (
         "valid-palindrome",
@@ -656,6 +729,18 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                 ),
             )
         _seed_prep(conn, today, now or datetime.now())
+        conn.execute("DELETE FROM workspace_items")
+        conn.execute("DELETE FROM workspace_state")
+        for n, (box, url, title, group, mode) in enumerate(WORKSPACE_TABS):
+            conn.execute(
+                "INSERT INTO workspace_items (node_id, url, title, tab_group, park_mode, position)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (boxes[box], url, title, group, mode, n),
+            )
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, note, last_opened_ms, last_closed_ms) VALUES (?, ?, ?, ?)",
+            (boxes[WORKSPACE_NOTE[0]], WORKSPACE_NOTE[1], now_ms - 26 * 3_600_000, now_ms - 20 * 3_600_000),
+        )
         set_state(conn, "demo", "1", commit=False)
         set_state(conn, "last_sync", str(now_ms), commit=False)
 
@@ -705,6 +790,7 @@ def demo_app(data_dir: Path) -> FastAPI:
     }
     app = create_app(settings, google=auth, llm_backends=backends, keychain=keychain)
     app.state.syncer = _NoSync(auth)
+    app.state.tabs = DemoTabs()
     return app
 
 

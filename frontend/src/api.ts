@@ -442,3 +442,80 @@ export async function addAttempt(a: AttemptIn): Promise<PrepAttempt> {
 export async function setPatterns(slug: string, patterns: string[] | null): Promise<{ patterns: string[] }> {
   return (await send('PUT', `/api/prep/problems/${encodeURIComponent(slug)}/patterns`, { patterns })).json()
 }
+
+/** L10: what a saved tab does when its workspace closes. */
+export type ParkMode = 'close' | 'sleep' | 'live'
+
+export type WorkspaceState = 'LIVE' | 'MIXED' | 'ASLEEP' | 'EMPTY'
+
+/** A box as a workspace (GET /api/workspaces), in the same order as the boxes. Times are ms since the epoch. */
+export type Workspace = {
+  id: number
+  name: string
+  open: number
+  closed: number
+  todos: number
+  tabs: number
+  state: WorkspaceState
+  note: string | null
+  last_opened_ms: number | null
+  last_closed_ms: number | null
+  window_open: boolean
+}
+
+/** A tab saved in a workspace (L2). */
+export type WorkspaceItem = {
+  id: number
+  url: string
+  title: string
+  tab_group: string | null
+  pinned: boolean
+  park_mode: ParkMode
+  position: number
+}
+
+/** L3: what Open did; reopen lists the Closed windows for the page to send to the shell. */
+export type OpenResult = {
+  opened: number
+  reused: number
+  window_id: number | null
+  note: string | null
+  reopen: { bundle_id: string | null; pointer: string | null }[]
+}
+
+/** L4: what Close did; close_wids are the windows for the page to close through the shell. */
+export type CloseResult = { saved: number; closed: number; slept: number; live: number; close_wids: number[] }
+
+export async function getWorkspaces(): Promise<Workspace[]> {
+  return (await ok(await fetch('/api/workspaces'))).json()
+}
+
+export async function getWorkspaceItems(id: number): Promise<WorkspaceItem[]> {
+  return (await ok(await fetch(`/api/workspaces/${id}/items`))).json()
+}
+
+export async function setParkMode(id: number, itemId: number, mode: ParkMode): Promise<WorkspaceItem> {
+  return (await send('PATCH', `/api/workspaces/${id}/items/${itemId}`, { park_mode: mode })).json()
+}
+
+export async function removeWorkspaceItem(id: number, itemId: number): Promise<void> {
+  await send('DELETE', `/api/workspaces/${id}/items/${itemId}`)
+}
+
+/** Saves the most recently used Chrome window's tabs into the box. */
+export async function saveWorkspaceTabs(id: number): Promise<{ saved: number; skipped: number }> {
+  return (await send('POST', `/api/workspaces/${id}/snapshot`, {})).json()
+}
+
+export async function openWorkspace(id: number): Promise<OpenResult> {
+  return (await send('POST', `/api/workspaces/${id}/open`)).json()
+}
+
+export async function closeWorkspace(id: number, note: string): Promise<CloseResult> {
+  return (await send('POST', `/api/workspaces/${id}/close`, { note })).json()
+}
+
+/** Files the window used last before Waypoint into the box. */
+export async function fileFrontWindow(id: number): Promise<WindowRow> {
+  return (await send('POST', `/api/workspaces/${id}/file-front`)).json()
+}
