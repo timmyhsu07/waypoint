@@ -3,15 +3,28 @@
 // A window row jumps to that window; the hub opens Today; a box's header opens the palette inside the box.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { getNodes, getTasks, getToday, getWindows, type NodeRow, type Task, type Today, type WindowRow } from '../api'
-import { boxViews } from '../map/boxes'
-import { mapLayout, type Road } from '../map/layout'
+import {
+  getNodes,
+  getTasks,
+  getToday,
+  getWindows,
+  patchWindow,
+  type NodeRow,
+  type Task,
+  type Today,
+  type WindowRow,
+} from '../api'
+import { boxViews, dropTarget } from '../map/boxes'
+import { mapLayout, type BoxId, type Road } from '../map/layout'
 import type { View } from '../nav'
 import { post } from '../shell'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import { SectionHead } from './SectionHead'
 import './map.css'
+
+/** N4: what a dragged window row carries (its row id). */
+const DRAG_TYPE = 'text/x-waypoint-window'
 
 const ROWS = 5
 const FALLBACK_WIDTH = 1100
@@ -48,6 +61,9 @@ export function MapPage({ active, shown, onOpenBox }: Props) {
   const [version, setVersion] = useState(0)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
   const area = useRef<HTMLDivElement>(null)
+  // N4: the window row being dragged, and the box it is over.
+  const dragging = useRef<WindowRow | null>(null)
+  const [over, setOver] = useState<BoxId | null>(null)
 
   useEffect(() => {
     if (!active) return
@@ -118,8 +134,32 @@ export function MapPage({ active, shown, onOpenBox }: Props) {
             return (
               <div
                 key={String(r.id)}
-                className={b.todos > 0 ? 'map-box route' : 'map-box'}
+                className={['map-box', b.todos > 0 ? 'route' : '', over === r.id ? 'drop' : ''].join(' ').trim()}
                 style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+                onDragOver={(e) => {
+                  if (!e.dataTransfer.types.includes(DRAG_TYPE)) return
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  if (over !== r.id) setOver(r.id)
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null)
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setOver(null)
+                  const w = dragging.current
+                  dragging.current = null
+                  if (w === null || String(w.id) !== e.dataTransfer.getData(DRAG_TYPE)) return
+                  const target = dropTarget(r.id, w.node_id)
+                  if (target === undefined) return
+                  patchWindow(w.id, { node_id: target })
+                    .then(() => {
+                      emit({ type: 'status', text: `Moved ${w.app} to ${b.name}` })
+                      setVersion((v) => v + 1)
+                    })
+                    .catch((err: unknown) => emit({ type: 'status', text: errorText(err) }))
+                }}
               >
                 <button
                   className="map-head"
@@ -136,6 +176,16 @@ export function MapPage({ active, shown, onOpenBox }: Props) {
                       key={w.id}
                       className={w.mode === 'stored' ? 'map-win stored' : 'map-win'}
                       disabled={w.wid === null}
+                      draggable
+                      onDragStart={(e) => {
+                        dragging.current = w
+                        e.dataTransfer.setData(DRAG_TYPE, String(w.id))
+                        e.dataTransfer.effectAllowed = 'move'
+                      }}
+                      onDragEnd={() => {
+                        dragging.current = null
+                        setOver(null)
+                      }}
                       onClick={() => w.wid !== null && post({ type: 'focus', wid: w.wid, space: w.space })}
                     >
                       <span className="l">

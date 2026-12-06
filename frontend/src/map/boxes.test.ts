@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { NodeRow, Task, WindowRow } from '../api'
-import { boxViews } from './boxes'
+import { boxViews, dropTarget } from './boxes'
 
 const win = (id: number, node_id: number | null, mode: WindowRow['mode'], focused_ms: number): WindowRow => ({
   id,
@@ -44,4 +44,12 @@ test('Unsorted comes last, and only when it has windows', () => {
     [2, 'Prep', 0],
     ['unsorted', 'Unsorted', 1],
   ])
+})
+
+test('dropTarget: the box a dropped window moves to, null for Unsorted, nothing for its own box', () => {
+  expect(dropTarget(3, 1)).toBe(3)
+  expect(dropTarget(3, null)).toBe(3)
+  expect(dropTarget('unsorted', 1)).toBeNull()
+  expect(dropTarget(1, 1)).toBeUndefined()
+  expect(dropTarget('unsorted', null)).toBeUndefined()
 })

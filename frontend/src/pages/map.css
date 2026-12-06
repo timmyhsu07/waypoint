@@ -53,6 +53,14 @@
 .pg .map-box.route {
   border-color: var(--route);
 }
+/* N4: the box a dragged window row is over. */
+.pg .map-box.drop {
+  border-color: var(--bright);
+  box-shadow: 0 0 0 1px var(--bright);
+}
+.pg .map-win[draggable='true'] {
+  cursor: grab;
+}
 .pg .map-head {
   display: flex;
   gap: 8px;
