@@ -1,0 +1,553 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import {
+  addAttempt,
+  getPrep,
+  setPatterns,
+  VERDICTS,
+  type AttemptIn,
+  type DueReview,
+  type Prep as PrepData,
+  type PrepAttempt,
+  type Verdict,
+} from "../api";
+import { isoDate } from "../calendar/week";
+import { inField, isComposing } from "../keys";
+import {
+  coverageBar,
+  hoursBar,
+  hoursLine,
+  parsePatterns,
+  reviewLabel,
+  slugFrom,
+  verdictCode,
+} from "../prep/labels";
+import { openUrl } from "../shell";
+import { mailTime } from "../time";
+import { emit } from "../ui";
+import { useNow } from "../useNow";
+import { VRULE } from "./rules";
+import { SectionHead } from "./SectionHead";
+import "./prep.css";
+
+type Props = {
+  /** Prep is the page shown and the palette is closed, so its keys are live. */
+  active: boolean;
+  /** Changes on each show of Waypoint, so the lists reload. */
+  shown: number;
+};
+
+type Result = "ac" | "no" | "hint";
+type Review = {
+  slug: string;
+  result: Result;
+  confidence: number | null;
+  minutes: string;
+};
+type Add = {
+  problem: string;
+  verdict: Verdict;
+  minutes: string;
+  confidence: number | null;
+};
+
+const EMPTY_ADD: Add = {
+  problem: "",
+  verdict: "Accepted",
+  minutes: "",
+  confidence: null,
+};
+const RESULTS: { id: Result; label: string }[] = [
+  { id: "ac", label: "Accepted" },
+  { id: "no", label: "Not accepted" },
+  { id: "hint", label: "Hint" },
+];
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function say(text: string): void {
+  emit({ type: "status", text });
+}
+
+/** Minutes typed in a field: blank is none; anything else must be 1 to 600. */
+function minutesFrom(text: string): number | null | undefined {
+  if (text.trim() === "") return null;
+  const n = Number(text);
+  return Number.isInteger(n) && n >= 1 && n <= 600 ? n : undefined;
+}
+
+function Confidence({
+  value,
+  onPick,
+}: {
+  value: number | null;
+  onPick: (n: number | null) => void;
+}) {
+  return (
+    <span className="prep-conf" role="group" aria-label="Confidence">
+      {[1, 2, 3, 4].map((n) => (
+        <button
+          key={n}
+          className={value === n ? "chip on" : "chip"}
+          onClick={() => onPick(value === n ? null : n)}
+          aria-pressed={value === n}
+        >
+          {n}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+function DueRow(props: {
+  r: DueReview;
+  today: string;
+  review: Review | null;
+  onOpen: () => void;
+  onReview: () => void;
+  onChange: (r: Review) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const { r, today, review } = props;
+  return (
+    <>
+      <div className="tr prep-due">
+        <span className="prep-name">
+          {r.title}
+          {r.difficulty ? <span className="k"> · {r.difficulty}</span> : null}
+        </span>
+        <button
+          className="chip"
+          onClick={props.onOpen}
+          aria-label={`Open on LeetCode: ${r.title}`}
+        >
+          Open ↗
+        </button>
+        <button
+          className={review ? "chip on" : "chip"}
+          onClick={review ? props.onCancel : props.onReview}
+        >
+          Review
+        </button>
+        <span className="k prep-step">
+          {reviewLabel(r.step, r.due_date, today)}
+        </span>
+      </div>
+      {review ? (
+        <div className="prep-review">
+          <span className="prep-results" role="group" aria-label="Result">
+            {RESULTS.map((x) => (
+              <button
+                key={x.id}
+                className={review.result === x.id ? "chip on" : "chip"}
+                onClick={() => props.onChange({ ...review, result: x.id })}
+                aria-pressed={review.result === x.id}
+              >
+                {x.label}
+              </button>
+            ))}
+          </span>
+          <span className="prep-line">
+            <span className="k">CONF</span>
+            <Confidence
+              value={review.confidence}
+              onPick={(confidence) => props.onChange({ ...review, confidence })}
+            />
+            <input
+              className="prep-min"
+              value={review.minutes}
+              inputMode="numeric"
+              placeholder="min"
+              aria-label="Minutes"
+              onChange={(e) =>
+                props.onChange({ ...review, minutes: e.target.value })
+              }
+            />
+            <button
+              className="chip on"
+              onClick={props.onSave}
+              disabled={review.confidence === null}
+            >
+              Save
+            </button>
+          </span>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function LogRow(props: {
+  a: PrepAttempt;
+  now: Date;
+  edit: string | null;
+  onEdit: () => void;
+  onEditText: (t: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const { a, now, edit } = props;
+  const onKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (isComposing(e.nativeEvent)) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      props.onSave();
+    } else if (e.key === "Escape") props.onCancel();
+  };
+  return (
+    <div className="tr prep-log">
+      <span className="k">{mailTime(a.at_ms, now)}</span>
+      <span className="prep-name" title={a.note ?? undefined}>
+        {a.title}
+      </span>
+      <span className="k">{a.difficulty ? a.difficulty[0] : "·"}</span>
+      <span className={a.verdict === "Accepted" ? "v" : "k"}>
+        {verdictCode(a.verdict)}
+      </span>
+      <span className="k">{a.minutes ?? "·"}</span>
+      <span className="k">
+        {a.confidence ?? "·"}
+        {a.hint ? "H" : ""}
+      </span>
+      {edit === null ? (
+        <button
+          className="prep-pats k"
+          onClick={props.onEdit}
+          title="Change patterns"
+        >
+          {a.patterns.length > 0 ? a.patterns.join(", ") : "+ patterns"}
+        </button>
+      ) : (
+        <input
+          className="prep-pat-edit"
+          value={edit}
+          autoFocus
+          placeholder="two pointers, greedy"
+          aria-label={`Patterns: ${a.title}`}
+          onChange={(e) => props.onEditText(e.target.value)}
+          onKeyDown={onKey}
+          onBlur={props.onCancel}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * H1, H2, H4: LeetCode practice. Reviews due today (1, 3, 7, 14, 30 days, then every 60), adding a problem by
+ * slug or URL, this week's hours against 12-15 h, the log and pattern coverage, weakest first. Built by code
+ * from /api/prep: zero model calls, and nothing reaches LeetCode but a new problem's public details.
+ */
+export default function Prep({ active, shown }: Props) {
+  const now = useNow();
+  const today = isoDate(now);
+  const [data, setData] = useState<PrepData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const [review, setReview] = useState<Review | null>(null);
+  const [add, setAdd] = useState<Add>(EMPTY_ADD);
+  const [editing, setEditing] = useState<{ id: number; text: string } | null>(
+    null,
+  );
+  const addRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let live = true;
+    getPrep()
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        setError(null);
+      })
+      .catch((e: unknown) => live && setError(errorText(e)));
+    return () => {
+      live = false;
+    };
+  }, [shown, version, today]);
+
+  const log = useCallback((a: AttemptIn, status: string, after: () => void) => {
+    addAttempt(a)
+      .then(() => {
+        after();
+        say(status);
+        setVersion((v) => v + 1);
+      })
+      .catch((e: unknown) => say(errorText(e)));
+  }, []);
+
+  const saveReview = useCallback(() => {
+    if (review === null || review.confidence === null) return;
+    const minutes = minutesFrom(review.minutes);
+    if (minutes === undefined) return say("Minutes are 1 to 600");
+    const a: AttemptIn = {
+      problem: review.slug,
+      verdict: review.result === "no" ? "Wrong Answer" : "Accepted",
+      hint: review.result === "hint",
+      confidence: review.confidence,
+      minutes,
+    };
+    log(a, "Review saved", () => setReview(null));
+  }, [review, log]);
+
+  const slug = slugFrom(add.problem);
+  const addProblem = useCallback(() => {
+    if (slug === null) return say("Not a LeetCode problem or URL");
+    const minutes = minutesFrom(add.minutes);
+    if (minutes === undefined) return say("Minutes are 1 to 600");
+    const a: AttemptIn = {
+      problem: slug,
+      verdict: add.verdict,
+      confidence: add.confidence,
+      minutes,
+    };
+    log(a, `Logged ${slug}`, () => setAdd(EMPTY_ADD));
+  }, [slug, add, log]);
+
+  const known = useMemo(
+    () => (data?.coverage ?? []).map((c) => c.pattern),
+    [data],
+  );
+  const savePatterns = useCallback(
+    (a: PrepAttempt) => {
+      if (editing === null) return;
+      const r = parsePatterns(editing.text, known);
+      if (!r.ok) return say(r.error);
+      setPatterns(a.slug, r.patterns)
+        .then(() => {
+          setEditing(null);
+          say("Patterns saved");
+          setVersion((v) => v + 1);
+        })
+        .catch((e: unknown) => say(errorText(e)));
+    },
+    [editing, known],
+  );
+
+  // A focuses the add field (not while typing in a field).
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (isComposing(e) || inField(e) || e.metaKey || e.ctrlKey || e.altKey)
+        return;
+      if (e.key === "a" || e.key === "A") {
+        e.preventDefault();
+        addRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active]);
+
+  const onAddKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (isComposing(e.nativeEvent)) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addProblem();
+    } else if (e.key === "Escape") setAdd(EMPTY_ADD);
+  };
+
+  const due = data?.due ?? [];
+  const week = data?.week ?? null;
+  const line = week ? hoursLine(week.minutes, week.target) : null;
+  const solved = useMemo(
+    () =>
+      new Set(
+        (data?.recent ?? [])
+          .filter((a) => a.verdict === "Accepted")
+          .map((a) => a.slug),
+      ).size,
+    [data],
+  );
+  const addPreview =
+    add.problem.trim() === ""
+      ? ""
+      : slug
+        ? `→ ${slug}`
+        : "Not a LeetCode problem or URL";
+
+  return (
+    <>
+      <div className="pane" style={{ flex: "0 0 390px" }}>
+        <SectionHead
+          ix="01"
+          title="Review queue"
+          meta={data ? `${due.length + data.more} due` : undefined}
+        />
+        <div className="sb">
+          {due.map((r) => (
+            <DueRow
+              key={r.slug}
+              r={r}
+              today={today}
+              review={review?.slug === r.slug ? review : null}
+              onOpen={() => openUrl(r.url)}
+              onReview={() =>
+                setReview({
+                  slug: r.slug,
+                  result: "ac",
+                  confidence: null,
+                  minutes: "",
+                })
+              }
+              onChange={setReview}
+              onSave={saveReview}
+              onCancel={() => setReview(null)}
+            />
+          ))}
+          {data && data.more > 0 ? (
+            <div className="k prep-more">+{data.more} more</div>
+          ) : null}
+          {data && due.length === 0 ? (
+            <div className="k">Nothing due. Solve something new.</div>
+          ) : null}
+          {error ? <div className="v">{error}</div> : null}
+        </div>
+        <SectionHead ix="02" title="Add a problem" />
+        <label className="todo-add">
+          <span className="v">+</span>
+          <input
+            ref={addRef}
+            value={add.problem}
+            placeholder="Slug or LeetCode URL"
+            onChange={(e) => setAdd({ ...add, problem: e.target.value })}
+            onKeyDown={onAddKey}
+            aria-label="Problem slug or URL"
+          />
+        </label>
+        <div className="prep-add">
+          <select
+            value={add.verdict}
+            onChange={(e) =>
+              setAdd({ ...add, verdict: e.target.value as Verdict })
+            }
+            aria-label="Verdict"
+          >
+            {VERDICTS.map((v) => (
+              <option key={v} value={v}>
+                {verdictCode(v)} · {v}
+              </option>
+            ))}
+          </select>
+          <input
+            className="prep-min"
+            value={add.minutes}
+            inputMode="numeric"
+            placeholder="min"
+            aria-label="Minutes"
+            onChange={(e) => setAdd({ ...add, minutes: e.target.value })}
+            onKeyDown={onAddKey}
+          />
+          <Confidence
+            value={add.confidence}
+            onPick={(confidence) => setAdd({ ...add, confidence })}
+          />
+          <button
+            className="chip on"
+            onClick={addProblem}
+            disabled={slug === null}
+          >
+            Add
+          </button>
+        </div>
+        <div className="k todo-preview">{addPreview}</div>
+        <SectionHead ix="03" title="This week" meta="target 12–15 h" />
+        <div className="sb">
+          <div className="prep-hours">
+            <span className="big">{line ? line.hours : "—"}</span>
+            <span className="k">{line ? line.rest : ""}</span>
+          </div>
+          <div className="prep-bar" aria-label="Hours this week">
+            {week ? hoursBar(week.minutes, week.target) : ""}
+          </div>
+          <div className="k">
+            {week ? `${week.week} · from the minutes you log` : ""}
+          </div>
+        </div>
+        <div
+          className="note"
+          style={{ padding: "8px 12px 10px", marginTop: "auto" }}
+        >
+          Built by code from your practice log · 0 tokens
+        </div>
+      </div>
+      <div className="asc vr" aria-hidden="true">
+        {VRULE}
+        <span className="end">╩</span>
+      </div>
+      <div className="pane" style={{ flex: 1 }}>
+        <SectionHead
+          ix="04"
+          title="LeetCode log"
+          meta={data ? `${solved} solved` : undefined}
+        />
+        <div className="sb prep-scroll">
+          <div className="tr prep-log prep-head k">
+            <span>When</span>
+            <span>Problem</span>
+            <span>Lvl</span>
+            <span>Res</span>
+            <span>Min</span>
+            <span>Conf</span>
+            <span>Patterns</span>
+          </div>
+          {(data?.recent ?? []).map((a) => (
+            <LogRow
+              key={a.id}
+              a={a}
+              now={now}
+              edit={editing?.id === a.id ? editing.text : null}
+              onEdit={() =>
+                setEditing({ id: a.id, text: a.patterns.join(", ") })
+              }
+              onEditText={(text) =>
+                setEditing((cur) => (cur ? { ...cur, text } : cur))
+              }
+              onSave={() => savePatterns(a)}
+              onCancel={() => setEditing(null)}
+            />
+          ))}
+          {data && data.recent.length === 0 ? (
+            <div className="k">
+              No attempts yet. Add one under Add a problem.
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="asc vr" aria-hidden="true">
+        {VRULE}
+        <span className="end">╩</span>
+      </div>
+      <div className="pane" style={{ flex: "0 0 320px" }}>
+        <SectionHead ix="05" title="Pattern coverage" meta="weakest first" />
+        <div className="sb prep-scroll">
+          {(data?.coverage ?? []).map((c) => (
+            <div key={c.pattern} className="tr prep-cov">
+              <span className={c.weak ? "v" : ""}>{c.pattern}</span>
+              <span className="prep-covbar">{coverageBar(c.solved)}</span>
+              <span className="k">{c.solved}</span>
+              <span className="k">
+                {c.avg_confidence === null ? "·" : c.avg_confidence.toFixed(1)}
+              </span>
+              <span className="k">
+                {c.last_ms === null ? "never" : mailTime(c.last_ms, now)}
+              </span>
+            </div>
+          ))}
+          <div className="k prep-legend">
+            Weak: under 3 solved, confidence under 2.5, or 21 days since
+            practice
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

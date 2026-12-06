@@ -9,6 +9,7 @@ import Calendar from './pages/Calendar'
 import Inbox from './pages/Inbox'
 import { MapPage } from './pages/Map'
 import Models from './pages/Models'
+import Prep from './pages/Prep'
 import Today from './pages/Today'
 import Palette from './Palette'
 import { post } from './shell'
@@ -205,6 +206,9 @@ export default function App() {
       </div>
       <div className="pg" hidden={page !== 'calendar'}>
         <Calendar active={page === 'calendar' && !paletteOpen} lastSync={google?.last_sync ?? null} />
+      </div>
+      <div className="pg" hidden={page !== 'prep'}>
+        <Prep active={page === 'prep' && !paletteOpen} shown={shown} />
       </div>
       <div className="pg" hidden={page !== 'models'}>
         <Models active={page === 'models' && !paletteOpen} shown={shown} />
