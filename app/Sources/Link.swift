@@ -1,0 +1,132 @@
+// M11: Waypoint.app's rules, kept free of AppKit so `make app-test` can check them: which deep links open which
+// page, the call into the page after each activation, where the window may load from and navigate to, and which
+// of the page's messages the app runs itself, hands on to Hammerspoon, or drops.
+
+import Foundation
+
+enum Link {
+    /// The pages a deep link may open (frontend/src/pages.ts PAGES).
+    static let pages = ["map", "today", "workspaces", "inbox", "calendar", "prep", "models"]
+    static let defaultRoot = "http://127.0.0.1:8787/"
+    /// `defaults write com.timhsu.waypoint.app url http://localhost:5173/` points the window at Vite; nothing else.
+    static let devRoot = "http://localhost:5173/"
+    static let chrome = "com.google.Chrome"
+    /// Hammerspoon (hammerspoon/waypoint/app.lua) listens for this distributed notification.
+    static let notification = "com.timhsu.waypoint.shell"
+
+    /// What a `waypoint://open?page=&id=` link asks for. No page: just show the app.
+    struct Target: Equatable {
+        var page: String?
+        var id: String?
+    }
+
+    /// The link's page and id: an unknown page becomes the Map, and an id that isn't 1-100 of A-Z a-z 0-9 . _ -
+    /// is dropped (the page checks it again for its own kind). Nil for anything but waypoint://open.
+    static func target(_ url: URL) -> Target? {
+        guard url.scheme == "waypoint", url.host == "open",
+              let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return nil }
+        let items = parts.queryItems ?? []
+        guard let page = items.first(where: { $0.name == "page" })?.value else { return Target(page: nil, id: nil) }
+        guard pages.contains(page) else { return Target(page: "map", id: nil) }
+        let id = items.first(where: { $0.name == "id" })?.value
+        return Target(page: page, id: id.flatMap { validID($0) ? $0 : nil })
+    }
+
+    static func validID(_ s: String) -> Bool {
+        (1...100).contains(s.count) && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }
+    }
+
+    /// The page's `waypointShown`, with the link's page and id as JSON (built by JSONSerialization, never by hand).
+    static func shownScript(_ target: Target?) -> String {
+        let call = "window.waypointShown && window.waypointShown("
+        guard let target, let page = target.page else { return call + ")" }
+        var fields = ["page": page]
+        if let id = target.id { fields["id"] = id }
+        guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) else {
+            return call + ")"
+        }
+        return call + String(decoding: data, as: UTF8.self) + ")"
+    }
+
+    /// The window's page: the backend, or Vite in dev, in app mode.
+    static func base(override: String?) -> URL {
+        URL(string: (override == devRoot ? devRoot : defaultRoot) + "?shell=app")!
+    }
+
+    /// Only the app's own origin (and the blank fallback) load in the window.
+    static func allowed(_ url: URL, base: URL) -> Bool {
+        if url.absoluteString == "about:blank" { return true }
+        return url.scheme == base.scheme && url.host == base.host && url.port == base.port
+    }
+
+    /// Links that may leave for the default browser or mail app.
+    static func external(_ url: URL) -> Bool {
+        ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "")
+    }
+
+    /// A failed load (show the fallback), not one the app cancelled itself (a link sent to the browser).
+    static func isLoadFailure(domain: String, code: Int) -> Bool {
+        if domain == NSURLErrorDomain && code == NSURLErrorCancelled { return false }
+        if domain == "WebKitErrorDomain" && code == 102 { return false } // frame load interrupted by policy change
+        return true
+    }
+
+    enum PageMessage: Equatable {
+        case ready
+        case ignore
+        case copy(String)
+        case openURL(URL)
+        case activate(String)
+        /// For Hammerspoon: a JSON object holding only the checked fields.
+        case relay(String)
+    }
+
+    /// The page's messages (frontend/src/shell.ts). Window actions go to Hammerspoon with their checked fields only;
+    /// `hide` means nothing in a normal window; anything else is dropped.
+    static func classify(_ body: Any) -> PageMessage {
+        guard let m = body as? [String: Any], let type = m["type"] as? String else { return .ignore }
+        switch type {
+        case "ready":
+            return .ready
+        case "copy":
+            guard let text = m["text"] as? String, text.count <= 100_000 else { return .ignore }
+            return .copy(text)
+        case "open_url":
+            guard let s = m["url"] as? String, let url = URL(string: s), external(url) else { return .ignore }
+            return .openURL(url)
+        case "activate":
+            return (m["bundle_id"] as? String) == chrome ? .activate(chrome) : .ignore
+        case "focus":
+            guard let wid = whole(m["wid"]) else { return .ignore }
+            var fields: [String: Any] = ["type": "focus", "wid": wid]
+            if let space = whole(m["space"]) { fields["space"] = space }
+            return relay(fields)
+        case "store", "close":
+            guard let wid = whole(m["wid"]) else { return .ignore }
+            return relay(["type": type, "wid": wid])
+        case "reopen":
+            var fields: [String: Any] = ["type": "reopen"]
+            if let bundle = m["bundle_id"] as? String { fields["bundle_id"] = bundle }
+            if let pointer = m["pointer"] as? String { fields["pointer"] = pointer }
+            return relay(fields)
+        case "sweep":
+            return relay(["type": "sweep"])
+        default:
+            return .ignore
+        }
+    }
+
+    /// A whole number from the page (JavaScript numbers arrive as NSNumber); never a bool or a fraction.
+    static func whole(_ value: Any?) -> Int? {
+        guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+        let d = n.doubleValue
+        guard d == d.rounded(), abs(d) < 1e15 else { return nil }
+        return n.intValue
+    }
+
+    private static func relay(_ fields: [String: Any]) -> PageMessage {
+        guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) else { return .ignore }
+        return .relay(String(decoding: data, as: UTF8.self))
+    }
+}

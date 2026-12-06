@@ -1,10 +1,11 @@
 # Waypoint commands. Backend: FastAPI + SQLite (uv) on 127.0.0.1:8787, serving the built UI.
 # UI: Vite React TypeScript in frontend/, built into frontend/dist.
-.PHONY: test build run dev ui-dev lint install-agent uninstall-agent restart-agent hooks
+.PHONY: test build run dev ui-dev lint install-agent uninstall-agent restart-agent hooks app app-test install-app
 
-test:  ## backend tests (pytest, quiet via pyproject addopts), then UI tests (vitest)
+test:  ## backend tests (pytest, quiet via pyproject addopts), UI tests (vitest), then Waypoint.app's rules
 	cd backend && uv run pytest
 	cd frontend && npm test
+	app/build.sh test
 
 build:  ## build the UI into frontend/dist (the backend serves it at /)
 	cd frontend && npm run build
@@ -31,6 +32,15 @@ uninstall-agent:  ## stop the LaunchAgent and remove its plist
 
 restart-agent:  ## restart the LaunchAgent's backend (after backend changes)
 	packaging/install-agent.sh restart
+
+app:  ## build Waypoint.app (M11, Swift) into app/build.noindex, ad-hoc signed
+	app/build.sh app
+
+app-test:  ## Waypoint.app's link and message rules (swiftc; SwiftPM can't link with the command line tools)
+	app/build.sh test
+
+install-app:  ## build Waypoint.app, replace /Applications/Waypoint.app and register its waypoint:// links
+	app/build.sh install
 
 hooks:  ## require a commit body (.githooks/commit-msg) and use .gitmessage as the commit template
 	git config core.hooksPath .githooks
