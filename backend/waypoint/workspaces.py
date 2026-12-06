@@ -18,8 +18,8 @@ from waypoint.tabs import NOT_CONNECTED, TabHub
 
 ParkMode = Literal["close", "sleep", "live"]
 State = Literal["LIVE", "MIXED", "ASLEEP", "EMPTY"]
-WAYPOINT_APPS = ("Hammerspoon",)
-WAYPOINT_BUNDLES = ("org.hammerspoon.Hammerspoon",)
+WAYPOINT_APPS = ("Hammerspoon", "Waypoint")
+WAYPOINT_BUNDLES = ("org.hammerspoon.Hammerspoon", "com.timhsu.waypoint.app")
 WEB = ("http://", "https://")
 NO_WINDOW = "No Chrome window"
 NO_PAGES = "No web pages in that window"

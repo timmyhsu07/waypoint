@@ -1,21 +1,22 @@
--- K7 phase 1 shell: the Waypoint UI in a borderless webview that joins every Space, full-screen
--- apps included (spike S2). The page talks back through the "waypoint" message handler:
+-- K7 shell: the switcher popup, a borderless webview that joins every Space, full-screen apps included
+-- (spike S2). Since M11 it loads the UI with ?shell=switcher, which draws only the palette, at 760 x 480;
+-- every page lives in Waypoint.app (app.lua). The page talks back through the "waypoint" message handler:
 -- {type = "hide"} (Esc), {type = "ready"} (page loaded), {type = "focus", wid, space} (Enter on a
 -- window), {type = "store", wid} and {type = "close", wid} (the HUD stays up), {type = "reopen",
 -- bundle_id, pointer} (a Closed window), {type = "sweep"}, {type = "activate", bundle_id} (after the
 -- extension focused a Chrome tab: hide and activate Chrome, which moves to that window's Space) and
 -- {type = "copy", text} (Copy link; the HUD stays up) and {type = "open_url", url} (a link in mail: http,
--- https or mailto only, opened in the default browser). Lua calls window.waypointShown() after each show,
--- and window.waypointChanged() when the window list changed while the HUD is up.
--- K7: the webview is the app frame, the screen's usable area inset 16 px, at most 1440 x 980. It never
--- navigates off the app's own origin (a link in mail can't replace Waypoint). Clicking anywhere outside
--- it hides it.
+-- https or mailto only, opened in the default browser) and {type = "open_app", page, id} (hide, then open
+-- Waypoint.app on that page). Lua calls window.waypointShown() after each show, and window.waypointChanged()
+-- when the window list changed while the popup is up.
+-- The popup is centered on the screen under the mouse. It never navigates off the app's own origin.
+-- Clicking anywhere outside it hides it.
 --   waypoint.shell.show() / hide() / toggle() / visible() / reload() / backendDown()
 --   waypoint.shell.useDev(true)   -- load the Vite dev server (localhost:5173) instead of 8787
 
 local M = {}
 
-local INSET, MAX_W, MAX_H = 16, 1440, 980
+local W, H = 760, 480 -- the palette's size (design board T-Switcher)
 local DEFAULT_URL = "http://127.0.0.1:8787/"
 local DEV_URL = "http://localhost:5173/"
 local log = hs.logger.new("waypoint", "info")
@@ -46,11 +47,10 @@ local function screenUnderMouse()
   return hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
 end
 
--- The screen's usable frame (no menu bar or Dock) inset 16 px, at most 1440 x 980, centered.
+-- 760 x 480 (smaller on a smaller screen), centered in the screen's usable frame (no menu bar or Dock).
 local function frameOn(screen)
   local f = screen:frame()
-  local w = math.min(f.w - 2 * INSET, MAX_W)
-  local h = math.min(f.h - 2 * INSET, MAX_H)
+  local w, h = math.min(W, f.w), math.min(H, f.h)
   return { x = f.x + (f.w - w) / 2, y = f.y + (f.h - h) / 2, w = w, h = h }
 end
 
@@ -132,6 +132,12 @@ local function onMessage(msg)
     hs.timer.doAfter(0, function()
       hs.urlevent.openURL(url)
     end)
+  elseif body.type == "open_app" then
+    M.hide({ restore = false }) -- Waypoint.app takes focus
+    local page, id = body.page, body.id
+    hs.timer.doAfter(0, function()
+      waypoint.app.open(page, id)
+    end)
   elseif body.type == "sweep" then
     M.hide() -- back to the window I came from, so the sweep returns there too
     hs.timer.doAfter(0.3, function()
@@ -186,9 +192,14 @@ function M.start()
   return M
 end
 
+-- The switcher alone: the page draws only the palette (frontend/src/SwitcherApp.tsx).
+function M.pageUrl()
+  return M.url .. "?shell=switcher"
+end
+
 function M.reload()
   M.loadFailed = false
-  M.wv:url(M.url)
+  M.wv:url(M.pageUrl())
 end
 
 function M.useDev(on)
