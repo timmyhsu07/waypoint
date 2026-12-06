@@ -86,7 +86,7 @@ Opening a box (click its header without dragging) shows its **board** in the cen
 - `BUILD 0.1` and `USER T. HSU`.
 - **Page nav**: MAP · WORKSPACES · INBOX · CALENDAR · PREP · NOTES · MODELS. The current page is an inverted cell.
 - **Control [+]**: opens a dropdown (bordered in `--rule`) with:
-  - `// panels on the right`: Stats (bar-chart icon), Tokens (coin icon), Search (magnifier icon), Status (pulse icon), Log (list icon), each `[X]`/`[ ]`, plus "show all / hide all".
+  - `// panels on the right`: Stats (bar-chart icon), Tokens (coin icon), Search (magnifier icon), Now playing (note icon), Status (pulse icon), Log (list icon), each `[X]`/`[ ]`, plus "show all / hide all".
   - `// settings` (gear icon): Theme `[MONO] [ICE] [ARASAKA] [ORBITAL]`, Wordmark `[ASCII] [LED]`, Timer `[SHOWN]`, Scanlines `[ON]`, Glow `[ON]`, "saved on this Mac · reset".
 
 ### Left column
@@ -109,8 +109,9 @@ Opening a box (click its header without dragging) shows its **board** in the cen
 - **06 Stats**: Free time, Done, Inbox, Tokens with dotted leaders and VT323 values.
 - **07 Tokens**: tokens per day as a block-character bar chart (7, 14 or 30 days), click a day for its split by job and Pro or API cost, per-job bars, cap and API spend.
 - **08 Search**: boxes, items and windows; Enter opens the first match or adds a to-do.
-- **09 Status**: Gmail, Calendar, Windows, Model.
-- **10 Log**: last 6 actions.
+- **09 Now playing** (Spotify, O14): track title, artist · album, an ASCII progress line `01:45 [████████░░░░░░░░░░░░░░] 03:58` that ticks every second, |◀ ❚❚ ▶| and **Open Spotify ›**. Header meta: playing, paused or closed. When Spotify is closed: "Spotify is closed" and Open Spotify only.
+- **10 Status**: Gmail, Calendar, Windows, Model.
+- **11 Log**: last 6 actions.
 
 ### Footer
 - Inverted **TIME** cell (VT323), **DATE**, and the inverted **TIMER** cell with the current task, Start/Pause and Reset.

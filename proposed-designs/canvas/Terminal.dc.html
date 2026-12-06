@@ -244,6 +244,7 @@ textarea.ta:focus{border-color:var(--accent)}
 <button class="{{pc.stats}}" onClick="{{pt.stats}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2.5 14V9M6.5 14V5M10.5 14V7.5M14.5 14V2.5"/></svg><span>Stats</span><span>{{pb.stats}}</span></button>
 <button class="{{pc.tokens}}" onClick="{{pt.tokens}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M9.8 5.6A2.6 2.6 0 1 0 9.8 10.4"/><path d="M8 3.2v1.2M8 11.6v1.2"/></svg><span>Tokens</span><span>{{pb.tokens}}</span></button>
 <button class="{{pc.search}}" onClick="{{pt.search}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4L14.5 14.5"/></svg><span>Search</span><span>{{pb.search}}</span></button>
+<button class="{{pc.music}}" onClick="{{pt.music}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M6 12.5V3.5l7.5-1.5v9"/><circle cx="4.2" cy="12.5" r="1.8"/><circle cx="11.7" cy="11" r="1.8"/></svg><span>Now playing</span><span>{{pb.music}}</span></button>
 <button class="{{pc.status}}" onClick="{{pt.status}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M1 8.5h3l2-4.5 3 8 2-4h4"/></svg><span>Status</span><span>{{pb.status}}</span></button>
 <button class="{{pc.log}}" onClick="{{pt.log}}"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg><span>Log</span><span>{{pb.log}}</span></button>
 
@@ -781,12 +782,26 @@ textarea.ta:focus{border-color:var(--accent)}
 <sc-if value="{{noHits}}" hint-placeholder-val="{{ false }}"><div class="k" style="margin-top: 6px">No match · Enter adds it as a to do</div></sc-if>
 </div>
 </sc-if>
+<sc-if value="{{pv.music}}" hint-placeholder-val="{{ true }}">
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">09</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M6 12.5V3.5l7.5-1.5v9"/><circle cx="4.2" cy="12.5" r="1.8"/><circle cx="11.7" cy="11" r="1.8"/></svg><span>Now playing</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">{{spMeta}}</span><button class="xbtn" onClick="{{close.music}}" aria-label="Hide Now playing">✕</button></div>
+<div class="sb">
+<sc-if value="{{spRun}}" hint-placeholder-val="{{ true }}">
+<div style="color: var(--bright); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{spTitle}}</div>
+<div class="k" style="margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{spSub}}</div>
+<div style="display: flex; align-items: center; gap: 6px; margin-top: 8px; white-space: nowrap; font-variant-numeric: tabular-nums"><span class="v">{{spCur}}</span><span class="bar" role="progressbar" aria-label="Song progress" aria-valuemin="0" aria-valuemax="{{spDurS}}" aria-valuenow="{{spPosS}}" aria-valuetext="{{spCur}} of {{spDur}}" style="letter-spacing: 0">[{{spBar}}]</span><span class="k">{{spDur}}</span></div>
+<div style="display: flex; align-items: center; gap: 6px; margin-top: 8px"><button class="tbtn" onClick="{{spPrev}}" aria-label="Previous track" style="white-space: nowrap">|◀</button><button class="tbtn" onClick="{{spToggle}}" aria-label="{{spPlayAria}}" style="min-width: 36px">{{spPlay}}</button><button class="tbtn" onClick="{{spNext}}" aria-label="Next track" style="white-space: nowrap">▶|</button><button class="btnx inv open" onClick="{{spOpenApp}}" style="margin-left: auto">Open Spotify ›</button></div>
+</sc-if>
+<sc-if value="{{spOff}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 6px"><span class="k">Spotify is closed</span><button class="btnx inv open" onClick="{{spOpenApp}}" style="margin-left: auto">Open Spotify ›</button></div>
+</sc-if>
+</div>
+</sc-if>
 <sc-if value="{{pv.status}}" hint-placeholder-val="{{ false }}">
-<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">09</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M1 8.5h3l2-4.5 3 8 2-4h4"/></svg><span>Status</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">all ok</span><button class="xbtn" onClick="{{close.status}}" aria-label="Hide Status">✕</button></div>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">10</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M1 8.5h3l2-4.5 3 8 2-4h4"/></svg><span>Status</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">all ok</span><button class="xbtn" onClick="{{close.status}}" aria-label="Hide Status">✕</button></div>
 <div class="sb"><sc-for list="{{status}}" as="s" hint-placeholder-count="4"><button class="tr" onClick="{{s.pick}}" style="grid-template-columns: 1fr auto"><span>{{s.label}}</span><span class="v">{{s.val}}</span></button></sc-for></div>
 </sc-if>
 <sc-if value="{{pv.log}}" hint-placeholder-val="{{ false }}">
-<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">10</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg><span>Log</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">last 6</span><button class="xbtn" onClick="{{close.log}}" aria-label="Hide Log">✕</button></div>
+<div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">11</span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg><span>Log</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span><span class="meta">last 6</span><button class="xbtn" onClick="{{close.log}}" aria-label="Hide Log">✕</button></div>
 <div class="sb log" aria-live="polite"><sc-for list="{{log}}" as="g" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 38px 50px 1fr; gap: 6px; white-space: nowrap"><span>{{g.t}}</span><b>{{g.a}}</b><span style="overflow: hidden; text-overflow: ellipsis">{{g.m}}</span></div></sc-for></div>
 </sc-if>
 </div>
@@ -819,7 +834,7 @@ const BOXES0 = [{"id": "research", "col": 1, "name": "Research", "x": 25, "y": 2
 const HUB0 = {"x": 325, "y": 300, "w": 150, "h": 100};
 const MAILN = { research: 1, classes: 1, internships: 2 };
 const RAM = 16384, SYS = 3300, CAP = 50;
-const PANELS = ['stats', 'tokens', 'search', 'status', 'log'];
+const PANELS = ['stats', 'tokens', 'search', 'music', 'status', 'log'];
 const JOBS = [['Triage', 0.58], ['Parse event', 0.14], ['Draft reply', 0.18], ['Shutdown', 0.10]];
 const RAW = [1.2, 2.8, 2.1, 0.4, 0.3, 3.6, 4.1, 2.9, 5.8, 3.3, 0.9, 0.6, 2.2, 3.9, 4.6, 2.4, 3.8, 1.9, 5.2, 4.1, 0.6, 0.8, 3.3, 6.9, 4.4, 2.7, 3.9, 4.8, 2.2, 3.1];
 const DAYS = RAW.map((k, i) => { const d = new Date(2026, 11, 2 - (RAW.length - 1 - i)); return { k, date: String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'), dow: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()], api: i === 23 ? 0.012 : 0 }; });
@@ -831,6 +846,10 @@ const NCOL = 6;
 const colv = (n) => 'var(--c' + (((n || 1) - 1) % NCOL + 1) + ')';
 const colL = (n) => 'var(--listc, ' + colv(n) + ')';
 const colf = (n) => 'var(--c' + (((n || 1) - 1) % NCOL + 1) + '-fg, var(--tag-fg, var(--bg)))';
+const TRACKS = [['Low Orbit', 'Kaito Mori', 'Signal Fade', 238], ['Cold Start', 'Neon Harbor', 'Cold Start', 201], ['Night Shift', 'Mara Lune', 'Static Bloom', 264]];
+const mmss = (x) => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+const SPW = 22;
+const spBar = (pos, dur) => { const n = Math.min(SPW, Math.round((pos / dur) * SPW)); return '█'.repeat(n) + '░'.repeat(SPW - n); };
 const fmtM = (mb) => mb >= 1000 ? (mb / 1024).toFixed(1) + 'G' : mb + 'M';
 
 
@@ -890,7 +909,8 @@ class Component extends DCLogic {
   renderVals() { const s = this.st(); return Object.assign(this.common(s), this.page(s)); }
 
   defaults() { return { boxes: BOXES0.map((b) => Object.assign({}, b)), hub: Object.assign({}, HUB0), items: ITEMS0.slice(), board: null, cur: null, done: {}, mem: {},
-      layers: { tasks: true, calendar: true, email: true, internships: true, route: true }, panels: { stats: true, tokens: true, search: true, status: false, log: false },
+      layers: { tasks: true, calendar: true, email: true, internships: true, route: true }, panels: { stats: true, tokens: true, search: true, music: true, status: false, log: false },
+      sp: { i: 0, pos: 102, on: true, run: true },
       range: 14, day: null, q: '', todoText: '', target: 'research', editing: null, editVal: '', nbox: 0, nitem: 0, dragId: null,
       log: [['20:14', 'SYNC', 'GMAIL · 3 NEW'], ['20:02', 'TRIAGE', 'HAIKU · 1.2K TOK'], ['19:47', 'FILE', 'CHROME → RESEARCH'], ['19:30', 'MODEL', 'PRO LIMIT · NONE']] }; }
 
@@ -913,8 +933,13 @@ class Component extends DCLogic {
     };
     window.addEventListener('pointermove', this.onMove);
     window.addEventListener('pointerup', this.onUp);
+    this.spIv = setInterval(() => {
+      const sp = this.st().sp; if (!sp || !sp.on || !sp.run) return;
+      let i = sp.i, pos = sp.pos + 1; if (pos >= TRACKS[i][3]) { i = (i + 1) % TRACKS.length; pos = 0; }
+      this.setState({ sp: Object.assign({}, sp, { i, pos }) });
+    }, 1000);
   }
-  unmount() { window.removeEventListener('pointermove', this.onMove); window.removeEventListener('pointerup', this.onUp); }
+  unmount() { clearInterval(this.spIv); window.removeEventListener('pointermove', this.onMove); window.removeEventListener('pointerup', this.onUp); }
   startDrag(e, kind, id, mode) {
     if (e.button != null && e.button !== 0) return;
     if (mode === 'move' && e.target && e.target.closest && e.target.closest('button, input, a')) return;
@@ -1082,7 +1107,16 @@ class Component extends DCLogic {
       pt[k] = () => this.setState({ panels: Object.assign({}, s.panels, { [k]: !s.panels[k] }) }); close[k] = pt[k]; });
     const anyPanel = PANELS.some((k) => s.panels[k]);
     const targets = s.boxes.map((b) => b.id);
+    const sp = s.sp || { i: 0, pos: 0, on: false, run: false }, TR = TRACKS[sp.i % TRACKS.length];
+    const spSet = (p) => this.setState({ sp: Object.assign({}, sp, p) });
+    const spGo = (d) => { const i = (sp.i + d + TRACKS.length) % TRACKS.length; this.act(d > 0 ? 'NEXT' : 'PREV', 'SPOTIFY · ' + TRACKS[i][0].toUpperCase(), { sp: Object.assign({}, sp, { i, pos: 0 }) }); };
     return {
+      spRun: !!sp.run, spOff: !sp.run, spMeta: !sp.run ? 'closed' : sp.on ? 'playing' : 'paused',
+      spTitle: TR[0], spSub: TR[1] + ' · ' + TR[2], spCur: mmss(sp.pos), spDur: mmss(TR[3]), spPosS: sp.pos, spDurS: TR[3], spBar: spBar(sp.pos, TR[3]),
+      spPlay: sp.on ? '❚❚' : '▶', spPlayAria: sp.on ? 'Pause' : 'Play',
+      spToggle: () => this.act(sp.on ? 'PAUSE' : 'PLAY', 'SPOTIFY', { sp: Object.assign({}, sp, { on: !sp.on }) }),
+      spPrev: () => (sp.pos > 3 ? spSet({ pos: 0 }) : spGo(-1)), spNext: () => spGo(1),
+      spOpenApp: () => this.act('OPEN', 'SPOTIFY', { sp: Object.assign({}, sp, { run: true }) }),
       isOverview: !B, isBoard: !!B, boardTitle: B ? this.boxName(B) : '', boardSub: B && GROUPS[B] ? GROUPS[B].sub : 'Your box',
       boardCounts: bl.n + ' items · ' + bl.todo + ' to do · ' + ww.length + ' windows', bgroups: bl.groups, bsegs: bl.segs,
       goHome: () => this.setState({ board: null, cur: null }),

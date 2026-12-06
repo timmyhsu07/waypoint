@@ -145,7 +145,8 @@ Implementation notes:
 - [ ] O8 Nightly backup of the SQLite file; notes already in git
 - [ ] O10 Timer in the status bar (bottom right): 25-minute default, Start/Pause/Reset, notification when done, optional link to a To do item
 - [ ] O11 Wordmark: ASCII art logo (default) or LED text; older drafts also offer Marker, Scrawl, Brush, Serif, Pixel, Wide; click the logo to switch; saved in settings
-- [ ] O12 Control [+] menu at the top right: toggles for the right panels (Stats, Tokens, Search, Status, Log) and settings (theme Orbital, Ice, Scarlet, Tokyo; wordmark; timer; scanlines; glow) · **v1**
+- [ ] O12 Control [+] menu at the top right: toggles for the right panels (Stats, Tokens, Search, Now playing, Status, Log) and settings (theme Orbital, Ice, Scarlet, Tokyo; wordmark; timer; scanlines; glow) · **v1**
+- [ ] O14 Now playing: a Spotify panel on the Map, under Search (09). Track, artist and album, an ASCII progress line (`01:45 [████████░░░░░░] 03:58`) that ticks every second, previous, play/pause and next, and Open Spotify. When Spotify is closed it says so and shows only Open Spotify. Read from the Spotify desktop app through Hammerspoon (`hs.spotify`, AppleScript): no Spotify account, OAuth or Web API, zero model calls. Planned 2026-12-06; spec in docs/decisions.md
 - [ ] O9 Performance budgets, checked in tests: hotkey to visible under 100 ms, search under 20 ms, switch under 300 ms plus the macOS Space animation
 
 ## Z. Hardening and 24/7 readiness (final milestone MF; spec, reasons and checks in docs/hardening.md)

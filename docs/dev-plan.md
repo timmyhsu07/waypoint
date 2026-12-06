@@ -38,6 +38,7 @@ By Sunday night, on my Mac, every day from Monday:
 | Email triage, rules, batching | C1, O2, O3 |
 | Internships and prep | G1-G6, H1-H4 |
 | Map interactions: driving, build mode, drag to file | N4 drag, design.md driving |
+| Now playing panel (Spotify) under Search on the Map: ASCII progress, controls, Open Spotify | O14 |
 | Park modes and scroll restore | L10, L11 |
 | Rest of K7 phase 2 after M11: Python sidecar, menu bar icon, autostart, signed with a self-signed local certificate (docs/packaging.md stage 2b, docs/hardening.md Z11) | K7 phase 2 |
 | Hardening and 24/7 readiness: always the last milestone (MF below) | Z1-Z17 |

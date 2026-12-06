@@ -205,6 +205,14 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Closing the app window (or Cmd-Q) never stops the backend, the hotkey or the popup.
   - Pieces: a thin Tauri app (window only) that loads the backend at 127.0.0.1:8787. The LaunchAgent keeps running the backend, and Hammerspoon keeps the hotkey, the popup and window control. The Python sidecar, menu bar icon and autostart stay in the rest of K7 phase 2.
   - Reason: a popup that vanishes on every jump is the right shape for switching and the wrong one for pages I read and work in for a while.
+- Spotify on the Map (O14, planned 2026-12-06; design board T · Terminal, panel 09):
+  - A "Now playing" panel under Search in the right column: 09 Now playing, so Status becomes 10 and Log 11. It has a toggle in Control [+] with a note icon and is on by default.
+  - Shows the track title, artist and album, then `01:45 [████████░░░░░░░░░░░░░░] 03:58`: elapsed time, a 22-cell bar of `█` and `░` in the theme's bar color, and the length. It ticks every second in the UI between reads. Below: |◀ (back to the start, or the previous track if under 3 s in), ❚❚ / ▶, ▶| and an Open Spotify › button. The header shows playing, paused or closed.
+  - Spotify closed: "Spotify is closed" and Open Spotify only. Spotify not installed: the panel shows only "Spotify not found".
+  - Data: Hammerspoon's `hs.spotify` talks to the Spotify desktop app over AppleScript (track, artist, album, position, duration, state, play/pause, next, previous). Open Spotify is `hs.application.launchOrFocus("Spotify")`. No Spotify account API, OAuth, client id or token; zero model calls.
+  - Updates are event-driven: Hammerspoon listens for Spotify's `com.spotify.client.PlaybackStateChanged` notification (`hs.distributednotifications`) and pushes the new state to the backend, plus one read when Waypoint opens. No polling while Waypoint is hidden.
+  - The backend keeps the state in memory only (`GET /api/spotify`); controls are `POST /api/spotify/{toggle,next,prev,open}`, which call the Hammerspoon helper on 127.0.0.1:8788. Track names are never logged or stored, like tab and window titles.
+  - Needs me: allow "Hammerspoon wants to control Spotify" once (Automation permission).
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
