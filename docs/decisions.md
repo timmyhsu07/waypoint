@@ -175,6 +175,18 @@ Newest at the bottom. Each entry: date, decision, reason.
 - Ice uses the same black background as Mono (`#0a0a0a`, sides `#050505`) instead of navy-black. Panels, lines and rules stay navy. Reason: Mono, Ice and Arasaka share one dark base.
 - Arasaka is shades of red only again: main red `#e34c52`, light red `#ff8a8f`, mid and deep reds for bars, the chart, Sleep and Park, and five reds for the boxes. Navy is removed. The black background, neutral text and white stat numbers stay. Reason: I want Arasaka to read as one red theme.
 
+## 2026-12-06
+- M8 changes from the spec (plan: docs/superpowers/plans/2026-12-05-m8-finish.md):
+  - The LaunchAgent is the Z10 template, filled and installed by `packaging/install-agent.sh` behind `make install-agent`, `make restart-agent` and `make uninstall-agent`. Install refuses a venv that can't import the app ("cd backend && uv sync") and refuses while another Waypoint holds 8787. `make run` and `make dev` refuse while the agent runs.
+  - The Hammerspoon watchdog is built now (packaging stage 1 asks for it; Z10 files it under MF). It only reports: 2 failed checks in a row give one notification and the fallback page; a passing check reloads the UI, also after a page that failed to load at login. The rest of Z10's app behavior (port-taken back-off, the 1 GB exit) and log rotation (Z13) wait for MF.
+  - Friction fixed: Done in the palette goes back to the root (D1); a Chrome tab beats its own Chrome window on a tie (P1, `GROUP_ORDER`); quick cap clicks step from the last cap asked for and save in order (K2); the Models footnote says how the order works (K8); `ruff format --check` is in `make lint`.
+  - Map (N1) is read-only: boxes on a grid of 300 x 200 px cells around the Today hub, in rings, the hub in the middle column. Roads are horizontal and vertical and run in the gaps between boxes (up to three turns), so no road runs under a box; the plan's one-turn roads did. A box with open to dos, and its road, take the route color. The demo now has 16 made-up windows.
+- O9 numbers (2026-12-06, this Mac, real backend under the LaunchAgent):
+  - Search: median 0.36 ms, max 1.21 ms per keystroke over 27 keystrokes, at 5x this Mac's data (10 boxes, 200 windows, 300 tabs, 300 mail threads, 100 to dos). Budget 20 ms. The vitest test keeps it.
+  - Hotkey to visible, 20 shows: `shell.show()` median 4.6 ms, max 8.7 ms; the page's paint median 50.5 ms, max 130 ms; show to painted median 55 ms, max 137 ms. Budget 100 ms: the median holds, the slowest show doesn't (left for MF or a follow-up: find which show it is).
+  - Switch, TextEdit test windows: same Space median 20.3 ms, max 22.2 ms (10 jumps); another Space 19.7 ms until the window is frontmost (2 jumps; the Space animation runs after). Budget 300 ms. No jump missed.
+- Recovery (2026-12-06): `kill -9` of the agent's backend: `/health` answered again after 8.5 s with a new pid. `make restart-agent`: one failed watchdog check, then fine, no notification. `launchctl bootout`: two failed checks, then down, one notification and the fallback page; after `make install-agent` the next check reloaded the UI. Under launchd the Claude Pro Test passed (54 tokens, 2.4 s), Google stayed connected and a sync succeeded.
+
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?

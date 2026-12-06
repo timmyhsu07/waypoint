@@ -35,3 +35,7 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-05 | `claude -p --json-schema` spends 50-130 output tokens on the tool call around the answer, so the Test job's 50-token cap failed on the first live Test, and the failure read as an outage | K6 |
 | 2026-12-05 | A Python script outside backend/ can't import `waypoint` (the package isn't installed); it needs `PYTHONPATH=backend` | K6 |
 | 2026-12-05 | The demo's Ollama never runs, so a Test on it adds no tokens; the over-cap check needed a fake API key instead | K2 |
+| 2026-12-06 | TextEdit titles a window `perf-a`, not `perf-a.txt`, so the O9 script found no test windows twice; the switch timing took three hands-off windows | O9 |
+| 2026-12-06 | One show of 20 took 137 ms from hotkey to painted (median 55 ms), over the 100 ms budget | O9 |
+| 2026-12-06 | Ice's route color is near white, so box names on route headers vanished until the headers used dark text | N1 |
+| 2026-12-06 | A backend change now needs `make restart-agent`; `make run` and `make dev` need the agent stopped first | Z10 |
