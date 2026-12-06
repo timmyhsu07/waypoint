@@ -41,5 +41,5 @@ Scopes used by the prototype: calendar.readonly, gmail.readonly. Drafts (gmail.c
   5. Check with `security find-identity -v -p codesigning`.
 
   Details: docs/hardening.md Z11.
-- Rust toolchain for Tauri: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`, then `cargo --version`.
+- Waypoint.app (M11) is Swift: the Xcode command line tools (`xcode-select --install`) are enough; no Rust or Xcode.
 - whisper.cpp for voice add: `brew install whisper-cpp` and a small English model.

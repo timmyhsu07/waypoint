@@ -21,7 +21,7 @@ Status: ready to build. Prototype target: Sunday Dec 6 (docs/dev-plan.md). Start
 - `docs/friction.md`: annoyances log that drives the next week.
 - `docs/switcher-spec.md`: one-page switcher key map and behavior (copy of the Claude project doc).
 - `docs/token-budget-plan.md`: token budget summary (copy of the Claude project doc; docs/token-budget.md is the source of truth).
-- `docs/packaging.md`: running Waypoint 24/7 as a private Mac app (login items, launchd, Tauri .app, signing).
+- `docs/packaging.md`: running Waypoint 24/7 as a private Mac app (login items, launchd, the Swift Waypoint.app, signing).
 - `docs/hardening.md`: final milestone MF. Threat model; no weekly re-verification; local tokens; Keychain; logs, retention and backups; resource and cost limits; the 8-day soak.
 - `docs/plan-prep.md`: LeetCode log (H1): extension watcher, public sync, manual add, review schedule.
 - `docs/model-routing.md`: connected accounts, model per job, fallbacks and cooldowns (modeled on Roamies).

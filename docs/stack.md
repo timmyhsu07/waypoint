@@ -16,7 +16,7 @@ Decided 2026-12-02: the quickest stack, meaning the one already used in Scarlet 
 | Dates | dateparser (Python) | Parses most spoken event phrases with zero tokens |
 | HTML email | DOMPurify in the frontend | Strips sender styles and scripts before the HUD renders it |
 | Scheduler | launchd job on the Mac | Morning digest and syncs |
-| App shell | Phase 1: Chrome app window + Hammerspoon hotkey. Phase 2: Tauri .app with Python sidecar | See docs/plan-windows-switcher.md |
+| App shell | Phase 1: Hammerspoon webview + hotkey. Phase 2 (M11): a Swift Waypoint.app window, the hotkey only the switcher; later a Python sidecar | See docs/plan-windows-switcher.md |
 | Window helper | Hammerspoon with a localhost API (pyobjc fallback) | List, minimize, hide, raise and close any app window (N3-N6); Accessibility permission |
 
 ## Keeping exact pages without reloading or signing in again (L10, L11)
