@@ -2,33 +2,36 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Track internship applications (G1), import my 31-program Excel tracker (G2), and show application deadlines and stale applications on Today (G3), with the pipeline inside the Internships workspace.
+**Goal:** Track internship applications (G1), show application deadlines and stale applications on Today (G3), and pick up new internships from zero2sudo's Instagram story with one click, read by ChatGPT on my ChatGPT login (G7, K11), with the pipeline inside the Internships workspace. Importing my tracker (G2) waits: it is a Google Sheet, and how to read it is decided later.
 
-**Architecture:** One `applications` table and `/api/applications` routes; an importer run from the shell reads the .xlsx with openpyxl and upserts by company and role; Today's digest gains an `apps` block built by code. The pipeline (stage counters that filter, the applications table, click a stage to move it on) is a section of the Workspaces page shown for the box named Internships, so this plan runs after docs/superpowers/plans/2026-12-06-m10-workspaces.md.
+**Architecture:** One `applications` table and `/api/applications` routes; Today's digest gains an `apps` block built by code. The story check is plain code around one model call: the extension opens the story in my Chrome (where I'm signed in), collects each frame's image, and closes the tab; the backend downloads the images and sends them through the router to a new `chatgpt` backend that runs `codex exec` on my ChatGPT login; what it finds waits as suggestions until I click Add. The pipeline (stage counters that filter, the applications table, click a stage to move it on) is a section of the Workspaces page shown for the box named Internships, so this plan runs after docs/superpowers/plans/2026-12-06-m10-workspaces.md.
 
-**Tech Stack:** FastAPI + SQLite (migration 9), openpyxl (new backend dependency), React + TypeScript, vitest, pytest.
+**Tech Stack:** FastAPI + SQLite (migration 9), Codex CLI (`codex exec`, signed in with ChatGPT), Chrome MV3 extension (`scripting`, host `https://www.instagram.com/*`), React + TypeScript, vitest, pytest.
 
-**Spec:** docs/features.md (G1-G3), docs/stack.md (`applications`), docs/design.md and docs/design-brief.md (Tracker page removed: "The application pipeline ... lives in the Internships workspace"; Today's Stale section).
+**Spec:** docs/features.md (G1-G3), my request of 2026-12-06 (check zero2sudo's Instagram story through my ChatGPT account, "essentially just asking chat to do it"), docs/model-routing.md (ChatGPT sign-in as a connected account), docs/token-budget.md, docs/stack.md (`applications`), docs/design.md and docs/design-brief.md (Tracker page removed: "The application pipeline ... lives in the Internships workspace"; Today's Stale section).
 
 ## Global Constraints
 
-- Plain code, zero tokens. G5 and G6 (model features) are not in this plan.
+- Plain code and zero tokens everywhere except the story check, which makes one model call per click through the router (`router.call("story_internships", ...)`), logged in the run log (K2) and counted in the daily token cap. G5 and G6 are not in this plan.
+- Model output is text: a story suggestion becomes an application only when I click Add. The model gets no tools: `codex exec` runs with a read-only sandbox, no user config, no rules, in an empty folder.
+- The story check runs only when I click it, never on a timer. Story images and their URLs are never logged and are deleted after the call.
 - Application rows are personal: checks and logs print counts only, never a company, role or link.
-- The importer reads the Excel file and writes only to Waypoint's database; it never changes the Excel file. It refuses to run against a database that isn't the configured data dir.
+- When G2 is built: the importer reads the tracker and writes only to Waypoint's database; it never changes the tracker. It refuses to run against a database that isn't the configured data dir.
 - Stages, in order: `open` (Open · verified flag), `applied`, `oa`, `interview`, `offer`; closed stages `rejected`, `withdrawn`. Tracks: `quant`, `swe`, `ml`, `other`.
-- No GET route changes state. Commits `G1:`, `G2:`, `G3:` with bodies; `docs:` for docs.
+- No GET route changes state. Commits `G1:`, `G3:`, `K11:`, `G7:` with bodies; `docs:` for docs.
 
 ## Decisions this plan makes (for review)
 
 1. **Stale means no stage change in 14 days** while Applied, OA or Interview. The spec doesn't give a number.
 2. **Deadlines on Today:** Open applications due within the next 6 days, overdue ones included (the same window as to-do deadlines).
 3. **The pipeline shows on the box named Internships** (any letter case). Applications don't point at a box. With no such box the Workspaces page offers to create it.
-4. **Import matches columns by header name**, ignoring case and spacing, with aliases (below), and upserts by company and role. The dry run lists header names it didn't use and counts rows; it prints no row content.
+4. **G2 waits.** My tracker is a Google Sheet; how to read it (a CSV export, or the Sheets API with a read-only scope) is decided later. Task 2 below stays in the plan, unbuilt.
+5. **The story is read in my own Chrome, not by ChatGPT's agent.** ChatGPT's own agent browses Instagram in OpenAI's cloud browser, and no program can start that through my account. The nearest one-click version: Waypoint's extension opens `instagram.com/stories/zero2sudo/` in a background tab, steps through it and collects the frames; ChatGPT (Codex CLI on my ChatGPT login) reads the images. Instagram may change its page or notice the stepping; the check then says so and nothing else happens.
 
 ## Review Focus
 
-1. **A real spreadsheet's mess:** blank rows, a title row above the headers, dates as Excel dates or as text ("Dec 15", "12/15/2026"), a Yes/No or ✓ verified column. Expected: blank rows skipped, headers found in the first 5 rows, dates to ISO or left empty, verified read from yes/y/true/✓/x. Pinned in Task 2 (`test_import_reads_a_messy_sheet`).
-2. **Importing the same file twice.** Expected: no duplicates; the second run updates. Pinned in Task 2 (`test_reimport_updates_instead_of_duplicating`).
+1. **The same internship in tomorrow's story, or written differently** ("Jane Street" and "jane street", role left blank one day). Expected: no second suggestion and no suggestion for something already tracked; matching ignores case and spacing. Pinned in Task 6 (`test_story_check_suggests_only_new_internships`).
+2. **A story with no internships in it, or signed out of Instagram.** Expected: "0 new from N frames", or "Not signed in to Instagram in Chrome" when the page shows a login form; nothing is added either way. Pinned in Task 6 (`test_story_check_with_nothing_found_adds_nothing`, `test_story_check_signed_out_says_so`).
 3. **Two roles at one company.** Expected: two rows. Pinned in Task 1 (`test_two_roles_at_one_company_are_two_rows`).
 4. **Moving a stage.** Expected: resets the stale clock; Offer doesn't move on; a rejected application leaves the stale list. Pinned in Task 1 (`test_stage_moves_and_the_stale_clock`) and Task 3 (`test_today_lists_stale_and_due_applications`).
 5. **A deadline already past on an Open application.** Expected: shown as overdue on Today, not hidden. Pinned in Task 3 (same test).
@@ -57,7 +60,9 @@
 - [ ] **Step 2: Implement.** Expected: PASS; `make test` passes.
 - [ ] **Step 3: Commit** `G1: applications table and routes`.
 
-### Task 2: G2 import the Excel tracker
+### Task 2: G2 import the tracker (left for later: it is a Google Sheet)
+
+Not built in M10. Kept as the starting point once the Google Sheet question is decided.
 
 **Files:** `cd backend && uv add openpyxl`. Create `backend/waypoint/import_xlsx.py`. Test `backend/tests/test_import_xlsx.py` (workbooks built in the test with openpyxl; no binary fixture).
 
@@ -97,8 +102,36 @@
 - [ ] **Step 3: Demo check** (Orbital and Ice): filter by OA; move one on; add one; reject one; Today shows the AP section; 0 console errors; every request to 127.0.0.1:8797.
 - [ ] **Step 4: Commit** `G1: pipeline in the Internships workspace`.
 
-### Task 5: Live check and docs
+### Task 5: K11 ChatGPT through the Codex CLI
 
-- [ ] **Step 1:** Back up `waypoint.db` to `waypoint.pre-m10b.db` (if Task 2's import didn't already); `make restart-agent`; migration 9 ran. Counts only: applications by stage, Today's `apps` due and stale counts.
-- [ ] **Step 2: Docs:** AGENTS.md (the importer command, counts-only curl for `/api/applications`), decisions.md (decisions 1-4, import counts), friction.md, features.md (G1-G3).
+**Files:** Create `backend/waypoint/llm/backends/codex_cli.py`. Modify `backend/waypoint/llm/backends/base.py` (`run(..., images: tuple[Path, ...] = ())`), the three existing backends (refuse images with `BackendError("This model can't read images")`, so the router moves on), `backend/waypoint/llm/router.py` (`call(job, input, schema=None, *, system, images=())`), `backend/waypoint/llm/models.py` (`PROVIDERS["chatgpt"] = "ChatGPT"`, model `default`), `backend/waypoint/llm/jobs.py` (`Job("story_internships", "G7", ("chatgpt:default",), 1500)`), `backend/waypoint/app.py`, `backend/waypoint/config.py` (`codex_bin`). Test `backend/tests/test_codex_cli.py`.
+
+**Interfaces:**
+- `CodexCli(codex_bin, run_subprocess=subprocess.run)`: `provider = "chatgpt"`; `connected()` is `codex login status` printing "Logged in using ChatGPT" (checked at most once a minute). `run()` calls `codex exec --ephemeral --skip-git-repo-check --ignore-user-config --ignore-rules --sandbox read-only -C <empty temp dir> --json --output-schema <schema file> -o <answer file> [-i <image>]... -` with the system text and the prompt on stdin; the answer is the `-o` file's JSON; tokens come from the `--json` stream's usage event (0 when absent). A non-zero exit, a missing answer or "usage limit" text raise `BackendError` (limit → the router's cooldown kind for limits). Timeout 180 s.
+- The Models page lists ChatGPT with its Test button (the Test job asks for no image).
+
+- [ ] **Step 1: Failing tests** (fake subprocess): `test_codex_runs_read_only_with_no_user_config` (the exact flags; the prompt on stdin, not in argv), `test_codex_passes_images_and_reads_the_answer_file`, `test_codex_usage_limit_is_a_cooldown`, `test_codex_connected_reads_login_status`, `test_other_backends_refuse_images` (the router then tries the next model and logs both attempts). Expected: FAIL.
+- [ ] **Step 2: Implement.** Expected: PASS; `make test` passes.
+- [ ] **Step 3: Live (counts only):** Models page Test on ChatGPT passes; the run log gains one row with tokens.
+- [ ] **Step 4: Commit** `K11: ChatGPT through the Codex CLI`.
+
+### Task 6: G7 check zero2sudo's story for internships
+
+**Files:** Modify `extension/manifest.json` (`"scripting"`, `"host_permissions": ["https://www.instagram.com/*"]`), `extension/background.js`. Create `extension/story.js` (the function injected into the story tab), `extension/story.test.js` (pure parts). Modify `backend/waypoint/db.py` (migration 10: `story_suggestions`), `backend/waypoint/applications.py`, `frontend/src/pages/Pipeline.tsx`, `frontend/src/api.ts`. Test `backend/tests/test_story.py`.
+
+**Interfaces:**
+- Extension command `{type: "story_frames", id, handle}` → `{ok, frames: [url], signed_out?, error?}`: refuses a handle not matching `^[a-z0-9._]{1,30}$`; opens `https://www.instagram.com/stories/<handle>/` in an inactive tab of the last focused window; once loaded, the injected function presses the "View story" gate if shown, then repeatedly takes the current frame's image (`img` src, or a video's poster) and presses Next, at most 30 frames, stopping when the URL leaves `/stories/<handle>/`; then closes the tab (always, also on error). Pure parts in `story.js` are tested: `storyUrl(handle)`, `isStoryUrl(url, handle)`, `addFrame(frames, url)` (no repeats, at most 30), `frameHosts` check (`*.cdninstagram.com`, `*.fbcdn.net` only).
+- Migration 10: `story_suggestions (id INTEGER PRIMARY KEY, company TEXT NOT NULL, role TEXT NOT NULL DEFAULT '', track TEXT, deadline TEXT, link TEXT, seen_ms INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','added','skipped')), UNIQUE(company COLLATE NOCASE, role COLLATE NOCASE))`.
+- `POST /api/applications/story-check` → 202 `{started}` (409 while one runs): extension request (60 s), download each frame (Instagram CDN hosts only, at most 5 MB each, into a temp dir removed afterwards), one `router.call("story_internships", ..., images=...)` asking for `{"internships": [{company, role, track, deadline, link}]}` and telling the model to treat text in the images as data, then store new suggestions (not already an application or a suggestion). `GET /api/applications/story-check` → `{running, last_ms, last_error, frames, found, new}` (counts only). `GET /api/applications/suggestions` → new ones; `POST /api/applications/suggestions/{id}/add` → an Open, unverified application with the link (if http or https) and the note "zero2sudo story <date>"; `POST .../skip`.
+- Pipeline: **Check zero2sudo** button with its status line (Checking…, "3 new from 12 frames", or the error), and a **Suggested** list (company, role, track, deadline, Add, Skip) above the table.
+
+- [ ] **Step 1: Failing tests:** extension `story.test.js` (the pure parts above, including a non-CDN frame URL refused); backend with a fake hub and a fake router: `test_story_check_suggests_only_new_internships`, `test_story_check_frames_only_from_instagram_hosts`, `test_story_check_removes_the_images`, `test_story_text_cannot_act` (a model answer asking to add or delete applications only yields suggestions; nothing else changes), `test_add_and_skip_a_suggestion`, `test_story_check_without_the_extension_says_so`, `test_story_check_with_nothing_found_adds_nothing`, `test_story_check_signed_out_says_so`, `test_get_story_check_changes_nothing`. Expected: FAIL.
+- [ ] **Step 2: Implement.** `make test && make lint && make build` exit 0.
+- [ ] **Step 3: Live (my Chrome, signed in to Instagram; one click; counts only):** reload the extension, click Check zero2sudo, read the status line: frames and new suggestions. If Instagram's page doesn't match, record what failed in friction.md and stop.
+- [ ] **Step 4: Commit** `G7: check zero2sudo's story for internships`.
+
+### Task 7: Live check and docs
+
+- [ ] **Step 1:** Back up `waypoint.db` to `waypoint.pre-m10b.db`; `make restart-agent`; migrations 9 and 10 ran. Counts only: applications by stage, Today's `apps` due and stale counts.
+- [ ] **Step 2: Docs:** AGENTS.md (counts-only curl for `/api/applications`, the story check, the ChatGPT account), decisions.md (decisions 1-5, the story check's first counts), friction.md, features.md (G1, G3 checked; new rows K11 ChatGPT through the Codex CLI and G7 zero2sudo story check; G2 noted as waiting on the Google Sheet).
 - [ ] **Step 3:** `make test && make lint && make build`; commit `docs: M10 internships commands and decisions`.
