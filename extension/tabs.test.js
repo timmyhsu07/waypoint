@@ -386,3 +386,8 @@ test('park refuses a mode it does not know', async () => {
   expect(await runCommand(msg, api)).toMatchObject({ ok: false })
   expect(calls).toEqual([])
 })
+
+test('runCommand hands story_frames to the story reader', async () => {
+  const out = await runCommand({ type: 'story_frames', id: 3, handle: '../evil' }, {})
+  expect(out).toEqual({ type: 'result', id: 3, ok: false, error: 'Bad Instagram handle' })
+})

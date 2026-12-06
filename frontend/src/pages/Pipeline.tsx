@@ -1,14 +1,29 @@
-import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   addApplication,
+  addSuggestion,
   advanceApplication,
   getApplications,
+  getStoryCheck,
+  getSuggestions,
+  skipSuggestion,
+  startStoryCheck,
   updateApplication,
   type Application,
   type ApplicationIn,
+  type StoryCheck,
+  type Suggestion,
 } from '../api'
 import { isoDate } from '../calendar/week'
-import { checkDeadline, counters, inFilter, nextStage, stageLabel, type StageFilter } from '../internships/labels'
+import {
+  checkDeadline,
+  counters,
+  inFilter,
+  nextStage,
+  stageLabel,
+  storyLine,
+  type StageFilter,
+} from '../internships/labels'
 import { isComposing } from '../keys'
 import { openUrl } from '../shell'
 import { dueLabel } from '../tasks/labels'
@@ -22,6 +37,7 @@ type Edit = Draft & { id: number; stage: Application['stage']; referral: string;
 
 const EMPTY: Draft = { company: '', role: '', track: '', deadline: '', link: '' }
 const TRACKS = ['quant', 'swe', 'ml', 'other'] as const
+const POLL_MS = 2000
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -66,16 +82,45 @@ export function Pipeline({ ix, shown }: { ix: string; shown: number }) {
   const [filter, setFilter] = useState<StageFilter | null>(null)
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [edit, setEdit] = useState<Edit | null>(null)
+  const [suggested, setSuggested] = useState<Suggestion[]>([])
+  const [story, setStory] = useState<StoryCheck | null>(null)
+  const [storyTick, setStoryTick] = useState(0)
+  const wasRunning = useRef(false)
 
   useEffect(() => {
     let live = true
-    getApplications()
-      .then((d) => live && setData(d))
+    Promise.all([getApplications(), getSuggestions()])
+      .then(([d, s]) => {
+        if (!live) return
+        setData(d)
+        setSuggested(s)
+      })
       .catch((e: unknown) => live && say(errorText(e)))
     return () => {
       live = false
     }
   }, [shown, version])
+
+  // G7: the story check's counts; polled while one runs, and the lists reload when it ends.
+  useEffect(() => {
+    let live = true
+    getStoryCheck()
+      .then((s) => {
+        if (!live) return
+        if (wasRunning.current && !s.running) setVersion((v) => v + 1)
+        wasRunning.current = s.running
+        setStory(s)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [shown, storyTick])
+  useEffect(() => {
+    if (!story?.running) return
+    const t = setTimeout(() => setStoryTick((n) => n + 1), POLL_MS)
+    return () => clearTimeout(t)
+  }, [story])
 
   const act = useCallback(<T,>(p: Promise<T>, done: string, after?: () => void) => {
     p.then(() => {
@@ -86,6 +131,14 @@ export function Pipeline({ ix, shown }: { ix: string; shown: number }) {
     }).catch((e: unknown) => say(errorText(e)))
   }, [])
 
+  const checkStory = () => {
+    startStoryCheck()
+      .then(() => {
+        wasRunning.current = true
+        setStoryTick((n) => n + 1)
+      })
+      .catch((e: unknown) => say(errorText(e)))
+  }
   const add = () => {
     if (!draft.company.trim()) return say('An application needs a company')
     const bad = checkDeadline(draft.deadline)
@@ -117,6 +170,33 @@ export function Pipeline({ ix, shown }: { ix: string; shown: number }) {
     <>
       <SectionHead ix={ix} title="Pipeline" meta={`Summer 2027 · ${total} tracked`} />
       <div className="sb">
+        <div className="pl-story">
+          <button className="chip on" onClick={checkStory} disabled={story?.running === true}>
+            Check zero2sudo
+          </button>
+          <span className="k" role="status">
+            {story ? storyLine(story) : ''}
+          </span>
+        </div>
+        {suggested.length ? (
+          <div className="pl-sugs" aria-label="Suggested from the story">
+            <div className="k pl-head">Suggested · {suggested.length}</div>
+            {suggested.map((g) => (
+              <div key={g.id} className="tr pl-sug">
+                <span className="pl-cell pl-co">{g.company}</span>
+                <span className="pl-cell">{g.role || '·'}</span>
+                <span className="k">{g.track ? g.track.toUpperCase() : '·'}</span>
+                <span className="k">{g.deadline ? dueLabel(g.deadline, today) : '·'}</span>
+                <button className="chip on" onClick={() => act(addSuggestion(g.id), `${g.company}: added`)}>
+                  Add
+                </button>
+                <button className="chip" onClick={() => act(skipSuggestion(g.id), `${g.company}: skipped`)}>
+                  Skip
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="pl-counters" role="group" aria-label="Filter by stage">
           {data
             ? counters(data.counts).map((c) => (

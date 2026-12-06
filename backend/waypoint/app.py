@@ -20,6 +20,7 @@ from waypoint import (
     google_auth,
     mail,
     nodes,
+    story,
     sync,
     tabs,
     tasks,
@@ -90,6 +91,9 @@ def create_app(
     app = FastAPI(title="Waypoint", version=__version__, lifespan=lifespan)
     app.state.settings = s
     app.state.tabs = tabs.TabHub()
+    # G7: the zero2sudo story check's last counts, and how it downloads a frame (tests pass a fake).
+    app.state.story = story.StoryCheck()
+    app.state.story_fetch = story.fetch_frame
     app.state.google = google or google_auth.default_auth(s.data_dir)
     app.state.api_factory = google_auth.session_api
     # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
@@ -168,6 +172,7 @@ def create_app(
     app.include_router(prep.router)
     app.include_router(workspaces.router)
     app.include_router(applications.router)
+    app.include_router(story.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")

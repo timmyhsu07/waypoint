@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { checkDeadline, counters, inFilter, nextStage, STAGE_ORDER, stageLabel } from './labels'
+import { checkDeadline, counters, inFilter, nextStage, STAGE_ORDER, stageLabel, storyLine } from './labels'
 
 test('stages run Open to Offer, then the closed ones', () => {
   expect(STAGE_ORDER).toEqual(['open', 'applied', 'oa', 'interview', 'offer', 'rejected', 'withdrawn'])
@@ -41,4 +41,16 @@ test('checkDeadline: blank or yyyy-mm-dd passes; anything else says the form', (
   expect(checkDeadline(' 2026-12-15 ')).toBeNull()
   expect(checkDeadline('12/15')).toBe('Deadline: use yyyy-mm-dd')
   expect(checkDeadline('2026-13-40')).toBe('Deadline: use yyyy-mm-dd')
+})
+
+test('storyLine: checking, the error, no story, or what it found', () => {
+  const done = { running: false, last_ms: 1, last_error: null, frames: 12, found: 5, new: 3 }
+  expect(storyLine({ ...done, last_ms: null, frames: 0, found: 0, new: 0 })).toBe('')
+  expect(storyLine({ ...done, running: true })).toBe('Checking…')
+  expect(storyLine({ ...done, last_error: 'Not signed in to Instagram in Chrome' })).toBe(
+    'Not signed in to Instagram in Chrome',
+  )
+  expect(storyLine({ ...done, frames: 0, found: 0, new: 0 })).toBe('No story up right now')
+  expect(storyLine(done)).toBe('3 new from 12 frames')
+  expect(storyLine({ ...done, frames: 1, new: 1 })).toBe('1 new from 1 frame')
 })
