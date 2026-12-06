@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { blockBar, capAfter, choicesFor, orderAfter, runLabel, specLabel, stateLabel, tokens } from './labels'
+import { blockBar, capAfter, capTarget, choicesFor, orderAfter, runLabel, specLabel, stateLabel, tokens } from './labels'
 
 test('specLabel names the account and the model', () => {
   expect(specLabel('claude:haiku')).toBe('PRO · HAIKU')
@@ -68,6 +68,12 @@ test('capAfter steps the daily cap by 10K, within 10K and 1M, from any starting 
   expect(capAfter(10_000, -1)).toBeNull()
   expect(capAfter(1_000_000, 1)).toBeNull()
   expect(capAfter(5_000, 1)).toBe(10_000)
+})
+
+test('capTarget steps from the last cap asked for', () => {
+  expect(capTarget(310_000, 300_000, 1)).toBe(320_000)
+  expect(capTarget(null, 300_000, 1)).toBe(310_000)
+  expect(capTarget(1_000_000, 990_000, 1)).toBeNull()
 })
 
 test('tokens shortens counts to K and M', () => {
