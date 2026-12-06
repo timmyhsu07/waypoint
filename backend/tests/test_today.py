@@ -107,10 +107,48 @@ def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypa
     client.app.state.api_factory = boom
     r = client.get("/api/today")
     assert r.status_code == 200
-    keys = {"date", "tasks", "done_today", "deadlines", "day", "next_event", "unread", "mail", "prep"}
+    keys = {"date", "tasks", "done_today", "deadlines", "day", "next_event", "unread", "mail", "prep", "apps"}
     assert set(r.json()) == keys
     c = connect(settings.db_path)
     try:
         assert c.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
     finally:
         c.close()
+
+
+DAY_MS = 86_400_000
+
+
+def add_app(conn, company: str, stage: str = "open", deadline: str | None = None, days_ago: float = 0) -> int:
+    t = ms(NOW)
+    cur = conn.execute(
+        "INSERT INTO applications (company, role, stage, deadline, created_ms, stage_ms)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (company, "Intern", stage, deadline, t, int(t - days_ago * DAY_MS)),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
+def test_today_lists_stale_and_due_applications(conn):
+    late = add_app(conn, "A", deadline="2026-12-03")  # 2 days ago: shown as overdue
+    six = add_app(conn, "B", deadline="2026-12-11")
+    add_app(conn, "C", deadline="2026-12-12")  # 7 days out
+    add_app(conn, "D")  # no deadline
+    add_app(conn, "H", stage="applied", deadline="2026-12-04")  # applied: no longer a deadline to meet
+    add_app(conn, "E", stage="applied", days_ago=13.9)
+    fourteen = add_app(conn, "F", stage="interview", days_ago=14)
+    add_app(conn, "G", stage="rejected", days_ago=30)
+    twenty = add_app(conn, "I", stage="oa", days_ago=20.5)
+    apps = digest(conn, NOW, NY)["apps"]
+    assert apps["due"] == [
+        {"id": late, "company": "A", "role": "Intern", "deadline": "2026-12-03"},
+        {"id": six, "company": "B", "role": "Intern", "deadline": "2026-12-11"},
+    ]
+    assert apps["stale"] == [
+        {"id": twenty, "company": "I", "role": "Intern", "stage": "oa", "days": 20},
+        {"id": fourteen, "company": "F", "role": "Intern", "stage": "interview", "days": 14},
+    ]
+    for n in range(6):
+        add_app(conn, f"Z{n}", stage="applied", days_ago=40 + n)
+    assert len(digest(conn, NOW, NY)["apps"]["stale"]) == 5
