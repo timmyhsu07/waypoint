@@ -33,13 +33,28 @@ function M.link(page, id)
   return url
 end
 
--- Opens Waypoint.app (launching it if needed); macOS hands the link to the running copy.
+-- Opens Waypoint.app (launching it if needed); macOS hands the link to the running copy. macOS 14 and later
+-- turn down the app's own request to come forward when it was opened in the background, so Hammerspoon
+-- activates it, as it does Chrome after a hand-off, which also moves to the Space its window is on. A cold
+-- launch is retried every 0.1 s for up to 3 s until the app is running.
 function M.open(page, id)
   local ok = hs.urlevent.openURLWithBundle(M.link(page, id), M.BUNDLE)
   if not ok then
     hs.alert.show("Waypoint.app isn't installed: make install-app")
+    return false
   end
-  return ok
+  local tries = 0
+  local function activate()
+    local app = hs.application.get(M.BUNDLE)
+    if app then
+      app:activate()
+    elseif tries < 30 then
+      tries = tries + 1
+      hs.timer.doAfter(0.1, activate)
+    end
+  end
+  hs.timer.doAfter(0.05, activate)
+  return true
 end
 
 local function isOpen(row)
