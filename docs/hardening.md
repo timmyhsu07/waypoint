@@ -47,6 +47,8 @@ Out of scope, stated so nothing pretends otherwise:
 
 Accepted risk: `hs -c` (hs.ipc) lets any unsandboxed process running as me run Lua inside Hammerspoon, which holds Accessibility. It stays because AGENTS.md and coding agents depend on it. The alternative, loading hs.ipc only when `~/.hammerspoon/waypoint-dev` exists, is decided during MF (Z3).
 
+Accepted risk (M11): any local process, sandboxed ones included, can post the `com.timhsu.waypoint.shell` notification that Waypoint.app uses for window actions, and read it (a reopen carries a file pointer). Hammerspoon runs one only for a window `/api/windows` lists: focus an open one, store or close one that isn't locked, reopen a Closed one with the row's own app and pointer. So the worst a forged one does is move or close my unlocked windows.
+
 ## Z1. No weekly re-verification
 Everything that could ask me again, and why it won't:
 | What could ask again | Why it would | Fix | Check |
@@ -271,7 +273,7 @@ Create the certificate:
 5. Export it as a .p12 with a passphrase and keep both in my password manager. If the Mac is wiped, a new certificate costs one Accessibility grant.
 
 Sign the app:
-- In `tauri.conf.json`, set `bundle.macOS.signingIdentity` to "Waypoint Local Signing".
+- In `app/build.sh`, sign with `codesign --force --sign "Waypoint Local Signing"` instead of the ad-hoc `-` (M11 builds are ad-hoc: the app needs no Accessibility grant).
 - No provisioning profile, no restricted entitlements, no notarization. Builds made on this Mac aren't quarantined, so Gatekeeper doesn't check them.
 
 Accessibility:

@@ -52,7 +52,7 @@ Decided 2026-12-06 (M9 decision, built in M11): the hotkey shows only the switch
 |---|---|---|
 | What | Search, jump, Cmd-K actions, add a to do | Every page: Map, Today, Inbox, Calendar, Prep, Notes, Models, Workspaces |
 | Window | Non-activating panel on the current Space, every Space and full-screen app included | Normal window: Dock icon, Cmd-Tab, resize, minimize, close |
-| Built with | Hammerspoon webview (as now, made smaller) | Tauri window loading 127.0.0.1:8787 |
+| Built with | Hammerspoon webview (as now, made smaller) | Swift window (AppKit + WKWebView) loading 127.0.0.1:8787; Tauri until the user chose Swift on 2026-12-06 |
 | Hides | After a jump, or Esc | Only when I close or minimize it |
 | Opens the other | Open Waypoint (Cmd-O), or Enter on a page row: opens the app on that page, reopening or unminimizing it | The switcher stays on the hotkey |
 
