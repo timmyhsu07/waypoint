@@ -26,7 +26,7 @@ import { parseTask } from '../tasks/parse'
 import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
-import { groups, host, nextPark, parkLabel } from '../workspaces/labels'
+import { afterClose, afterOpen, groups, host, nextPark, parkLabel } from '../workspaces/labels'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './workspaces.css'
@@ -166,7 +166,7 @@ export default function Workspaces({ active, shown }: Props) {
   const openAll = useCallback(() => {
     if (cur === null) return
     act(openWorkspace(cur.id), (r) => {
-      for (const w of r.reopen) post({ type: 'reopen', bundle_id: w.bundle_id, pointer: w.pointer })
+      for (const m of afterOpen(r)) post(m)
       const parts = [r.window_id !== null && r.opened + r.reused === 0 ? 'Chrome window focused' : '']
       if (r.opened + r.reused > 0) parts.push(`Opened ${plural(r.opened + r.reused, 'tab')}`)
       if (r.reopen.length > 0) parts.push(`reopened ${plural(r.reopen.length, 'window')}`)
@@ -178,7 +178,7 @@ export default function Workspaces({ active, shown }: Props) {
   const closeAll = useCallback(() => {
     if (cur === null || closing === null) return
     act(closeWorkspace(cur.id, closing), (r) => {
-      for (const wid of r.close_wids) post({ type: 'close', wid })
+      for (const m of afterClose(r)) post(m)
       setClosing(null)
       const tabs = [
         r.closed ? `${r.closed} closed` : '',
