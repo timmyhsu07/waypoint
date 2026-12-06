@@ -4,8 +4,12 @@
 
 .pg .ws-scroll {
   flex: 1;
-  min-height: 0;
+  min-height: 72px;
   overflow: auto;
+}
+/* The middle pane scrolls as a whole when its sections don't fit (the Internships box's pipeline is tall). */
+.pg .ws-mid {
+  overflow-y: auto;
 }
 .pg .ws-name {
   min-width: 0;
