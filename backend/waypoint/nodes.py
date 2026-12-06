@@ -21,8 +21,7 @@ class NodeIn(BaseModel):
 
 
 _SELECT = (
-    "SELECT n.id, n.name, (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id) AS windows"
-    " FROM nodes n"
+    "SELECT n.id, n.name, (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id) AS windows FROM nodes n"
 )
 
 router = APIRouter(prefix="/api/nodes")
