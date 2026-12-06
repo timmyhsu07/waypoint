@@ -1,0 +1,139 @@
+"""L1-L4, L10: each box (a `nodes` row) is a workspace.
+
+A workspace keeps pointers, not in-app state: the box's filed windows (each with its own pointer, N5), the
+tabs saved from its Chrome window, and a one-line "where I left off" note. Plain code, zero tokens. Tab titles
+and URLs stay in SQLite: never in a log or an error message.
+"""
+
+import sqlite3
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel
+
+from waypoint import windows
+from waypoint.deps import Conn
+
+ParkMode = Literal["close", "sleep", "live"]
+State = Literal["LIVE", "MIXED", "ASLEEP", "EMPTY"]
+WAYPOINT_APPS = ("Hammerspoon",)
+WAYPOINT_BUNDLES = ("org.hammerspoon.Hammerspoon",)
+
+
+def state_of(open_windows: int, closed_windows: int, tabs: int, window_open: bool) -> State:
+    """EMPTY: nothing filed, no tabs. ASLEEP: nothing open. LIVE: something open and nothing closed or parked
+    (saved tabs whose window isn't open count as parked). MIXED otherwise."""
+    if not (open_windows or closed_windows or tabs):
+        return "EMPTY"
+    if not open_windows and not window_open:
+        return "ASLEEP"
+    if not closed_windows and (not tabs or window_open):
+        return "LIVE"
+    return "MIXED"
+
+
+_LIST = """
+SELECT n.id, n.name,
+  (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id AND w.wid IS NOT NULL) AS open,
+  (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id AND w.wid IS NULL) AS closed,
+  (SELECT COUNT(*) FROM tasks t WHERE t.node_id = n.id AND t.status = 'open') AS todos,
+  (SELECT COUNT(*) FROM workspace_items i WHERE i.node_id = n.id) AS tabs,
+  s.note, s.chrome_window_id, s.last_opened_ms, s.last_closed_ms
+FROM nodes n LEFT JOIN workspace_state s ON s.node_id = n.id
+"""
+
+_ITEM = "SELECT id, url, title, tab_group, pinned, park_mode, position FROM workspace_items"
+
+
+def _shape(row: sqlite3.Row, chrome_windows: set[int]) -> dict:
+    d = dict(row)
+    d["window_open"] = d.pop("chrome_window_id") in chrome_windows
+    d["state"] = state_of(d["open"], d["closed"], d["tabs"], d["window_open"])
+    return d
+
+
+def _item(row: sqlite3.Row) -> dict:
+    d = dict(row)
+    d["pinned"] = bool(d["pinned"])
+    return d
+
+
+def list_workspaces(conn: sqlite3.Connection, chrome_windows: set[int]) -> list[dict]:
+    rows = conn.execute(_LIST + " ORDER BY n.name COLLATE NOCASE, n.id")
+    return [_shape(r, chrome_windows) for r in rows]
+
+
+def check_box(conn: sqlite3.Connection, node_id: int) -> None:
+    if conn.execute("SELECT 1 FROM nodes WHERE id = ?", (node_id,)).fetchone() is None:
+        raise HTTPException(404, "no such box")
+
+
+def items(conn: sqlite3.Connection, node_id: int) -> list[dict]:
+    return [_item(r) for r in conn.execute(_ITEM + " WHERE node_id = ? ORDER BY position, id", (node_id,))]
+
+
+def _get_item(conn: sqlite3.Connection, node_id: int, item_id: int) -> dict:
+    row = conn.execute(_ITEM + " WHERE id = ? AND node_id = ?", (item_id, node_id)).fetchone()
+    if row is None:
+        raise HTTPException(404, "no such tab")
+    return _item(row)
+
+
+def file_front(conn: sqlite3.Connection, node_id: int) -> dict:
+    """Files the most recently focused open window that isn't Waypoint's own into the box."""
+    check_box(conn, node_id)
+    marks = ",".join("?" * len(WAYPOINT_APPS))
+    bundles = ",".join("?" * len(WAYPOINT_BUNDLES))
+    row = conn.execute(
+        f"SELECT id FROM windows WHERE wid IS NOT NULL AND focused_ms IS NOT NULL AND app NOT IN ({marks})"
+        f" AND COALESCE(bundle_id, '') NOT IN ({bundles}) ORDER BY focused_ms DESC, id LIMIT 1",
+        (*WAYPOINT_APPS, *WAYPOINT_BUNDLES),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(409, "No window to file")
+    with conn:
+        conn.execute("UPDATE windows SET node_id = ? WHERE id = ?", (node_id, row["id"]))
+    return windows._get(conn, row["id"])
+
+
+class ItemPatch(BaseModel):
+    park_mode: ParkMode
+
+
+router = APIRouter(prefix="/api/workspaces")
+
+
+def _hub(request: Request) -> Any:
+    return request.app.state.tabs
+
+
+@router.get("")
+def get_workspaces(conn: Conn, request: Request) -> list[dict]:
+    return list_workspaces(conn, _hub(request).window_ids())
+
+
+@router.get("/{node_id}/items")
+def get_items(node_id: int, conn: Conn) -> list[dict]:
+    check_box(conn, node_id)
+    return items(conn, node_id)
+
+
+@router.patch("/{node_id}/items/{item_id}")
+def patch_item(node_id: int, item_id: int, body: ItemPatch, conn: Conn) -> dict:
+    _get_item(conn, node_id, item_id)
+    with conn:
+        conn.execute("UPDATE workspace_items SET park_mode = ? WHERE id = ?", (body.park_mode, item_id))
+    return _get_item(conn, node_id, item_id)
+
+
+@router.delete("/{node_id}/items/{item_id}", status_code=204)
+def delete_item(node_id: int, item_id: int, conn: Conn) -> Response:
+    _get_item(conn, node_id, item_id)
+    with conn:
+        conn.execute("DELETE FROM workspace_items WHERE id = ?", (item_id,))
+    return Response(status_code=204)
+
+
+@router.post("/{node_id}/file-front")
+def post_file_front(node_id: int, conn: Conn) -> dict:
+    return file_front(conn, node_id)

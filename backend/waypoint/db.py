@@ -134,6 +134,19 @@ MIGRATIONS: list[str] = [
       slug TEXT PRIMARY KEY REFERENCES problems(slug), step INTEGER NOT NULL, due_date TEXT NOT NULL,
       last_result TEXT);
     """,
+    # 8: workspaces (L1-L4, L10). A box's saved tabs (pointers only) and its "where I left off" note; both go
+    # with the box. chrome_window_id is the Chrome window the box's tabs were last saved from or opened in.
+    """
+    CREATE TABLE workspace_state (
+      node_id INTEGER PRIMARY KEY REFERENCES nodes(id) ON DELETE CASCADE,
+      note TEXT, chrome_window_id INTEGER, last_opened_ms INTEGER, last_closed_ms INTEGER);
+    CREATE TABLE workspace_items (
+      id INTEGER PRIMARY KEY, node_id INTEGER NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL DEFAULT 'tab' CHECK(kind IN ('tab','folder','file','app','terminal')),
+      url TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', tab_group TEXT, pinned INTEGER NOT NULL DEFAULT 0,
+      park_mode TEXT NOT NULL DEFAULT 'close' CHECK(park_mode IN ('close','sleep','live')),
+      position INTEGER NOT NULL, UNIQUE(node_id, url));
+    """,
 ]
 
 

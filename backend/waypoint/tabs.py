@@ -73,6 +73,10 @@ class TabHub:
     def tabs(self) -> list[dict]:
         return [t.model_dump() for t in sorted(self._tabs, key=_order)]
 
+    def window_ids(self) -> set[int]:
+        """The Chrome windows that have tabs, as last reported."""
+        return {t.window_id for t in self._tabs}
+
     async def attach(self, ws: WebSocket) -> None:
         old, self._ws, self._tabs = self._ws, ws, []
         if old is not None:
