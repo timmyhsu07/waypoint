@@ -25,6 +25,7 @@ from waypoint import (
     tabs,
     tasks,
     today,
+    triage,
     windows,
     workspaces,
 )
@@ -165,6 +166,7 @@ def create_app(
     app.include_router(google_auth.router)
     app.include_router(sync.router)
     app.include_router(mail.router)
+    app.include_router(triage.router)
     app.include_router(calendar.router)
     app.include_router(tasks.router)
     app.include_router(today.router)
