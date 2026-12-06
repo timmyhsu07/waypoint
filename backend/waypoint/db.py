@@ -175,6 +175,22 @@ MIGRATIONS: list[str] = [
       status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','added','skipped')),
       UNIQUE(company COLLATE NOCASE, role COLLATE NOCASE));
     """,
+    # 12: inbox triage (C1, O2). A thread's label is set for its newest message (triage_id = last_id), so each
+    # message is triaged once; mail_rules are my corrections, one label per sender address. The history ID
+    # goes, so the next sync refetches every thread and fills labels, last_id and mine_last.
+    """
+    ALTER TABLE mail_threads ADD COLUMN labels TEXT NOT NULL DEFAULT '[]';
+    ALTER TABLE mail_threads ADD COLUMN last_id TEXT;
+    ALTER TABLE mail_threads ADD COLUMN mine_last INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE mail_threads ADD COLUMN triage TEXT CHECK(triage IN ('reply','fyi','ignore'));
+    ALTER TABLE mail_threads ADD COLUMN triage_by TEXT;
+    ALTER TABLE mail_threads ADD COLUMN triage_id TEXT;
+    CREATE TABLE mail_rules (
+      id INTEGER PRIMARY KEY, sender TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL CHECK(label IN ('reply','fyi','ignore')), created_ms INTEGER NOT NULL);
+    UPDATE mail_threads SET history_id = NULL;
+    DELETE FROM google_state WHERE key = 'history_id';
+    """,
 ]
 
 

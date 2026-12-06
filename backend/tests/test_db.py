@@ -59,3 +59,18 @@ def test_migration_3_keeps_window_rows(tmp_path):
     assert migrate(conn) == len(MIGRATIONS)
     row = conn.execute("SELECT wid, app, node_id, locked FROM windows").fetchone()
     assert tuple(row) == (7, "Code", None, 0)
+
+
+def test_migration_12_forces_a_full_resync(tmp_path):
+    conn = connect(tmp_path / "w.db")
+    conn.executescript("BEGIN;" + "".join(MIGRATIONS[:11]) + "PRAGMA user_version = 11; COMMIT;")
+    conn.execute("INSERT INTO mail_threads (thread_id, history_id) VALUES ('t1', '42')")
+    conn.execute("INSERT INTO google_state (key, value) VALUES ('history_id', '900'), ('last_sync', '1')")
+    conn.commit()
+    assert migrate(conn) == len(MIGRATIONS) == 12
+    cols = "history_id, labels, last_id, mine_last, triage, triage_by, triage_id"
+    row = conn.execute(f"SELECT {cols} FROM mail_threads").fetchone()
+    assert tuple(row) == (None, "[]", None, 0, None, None, None)
+    # No history ID: the next sync is a full one, which refetches every thread (all history IDs are gone).
+    assert [r[0] for r in conn.execute("SELECT key FROM google_state")] == ["last_sync"]
+    assert conn.execute("SELECT COUNT(*) FROM mail_rules").fetchone()[0] == 0
