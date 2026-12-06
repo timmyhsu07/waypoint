@@ -388,3 +388,11 @@ def test_triage_now_goes_through_the_router(client, conn):
     assert (st["labeled"], st["waiting"], st["rules"], st["running"]) == (1, 0, 0, False)
     with client.app.state.triage._lock:
         assert client.post("/api/mail/triage").status_code == 409
+
+
+def test_a_full_batch_fits_the_jobs_output_cap():
+    # Live (2026-12-06): Haiku's answer for 25 emails was 423 output tokens, ~17 a label. The API backend
+    # sends the cap as max_tokens with no headroom, so a full batch must fit it with room to spare.
+    from waypoint.llm.jobs import JOBS
+
+    assert JOBS["triage"].max_output_tokens >= BATCH * 17 * 1.5

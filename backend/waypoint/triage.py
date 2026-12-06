@@ -35,8 +35,8 @@ NO_REPLY = re.compile(r"^(no-?reply|do-?not-?reply|notifications?)$", re.I)
 # Not triaged for its newest message (and synced since migration 12, which added last_id).
 UNTRIAGED = "last_id IS NOT NULL AND (triage_id IS NULL OR triage_id != last_id)"
 JOB = "triage"
-# O3: the newest untriaged threads, all in one call. Each answer is ~12 tokens ({"n": 12, "label": "fyi"}),
-# so 25 stay well under the triage job's 400-token output cap.
+# O3: the newest untriaged threads, all in one call. Each label is ~17 output tokens (423 for 25, live), well
+# under the triage job's 700-token cap.
 BATCH = 25
 MODEL_EVERY_S = 1800  # after a sync, the model runs at most this often; Triage now runs it at once
 NAME_MAX, ADDR_MAX, SUBJECT_MAX, SNIPPET_MAX = 60, 80, 150, 200
