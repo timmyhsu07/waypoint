@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { score } from '../search/fuzzy'
-import { refreshAll, searchAll } from './registry'
+import { inGroupOrder, refreshAll, searchAll } from './registry'
 import type { Item, Provider } from './types'
 
 function fake(id: string, titles: string[], refresh: () => Promise<void> = async () => {}): Provider {
@@ -33,6 +33,23 @@ test('equal matches keep provider order', () => {
   const windows = fake('windows', ['UMAP window'])
   const tabs = fake('tabs', ['UMAP paper'])
   expect(searchAll([windows, tabs], 'umap', null).map((g) => g.provider.id)).toEqual(['windows', 'tabs'])
+})
+
+test('a tab beats its Chrome window on a tie', () => {
+  const windows = fake('windows', ['Google Chrome · Lab sync'])
+  const tabs = fake('tabs', ['Lab sync'])
+  expect(searchAll(inGroupOrder([windows, tabs]), 'lab sync', null)[0].provider.id).toBe('tabs')
+})
+
+test('a better window still beats a weaker tab', () => {
+  const windows = fake('windows', ['Lab sync'])
+  const tabs = fake('tabs', ['Lab notes from async'])
+  expect(searchAll(inGroupOrder([windows, tabs]), 'lab sync', null)[0].provider.id).toBe('windows')
+})
+
+test('group order puts unknown providers last, in their given order', () => {
+  const ids = inGroupOrder(['zeta', 'add', 'windows', 'alpha', 'tabs', 'nodes'].map((id) => fake(id, []))).map((p) => p.id)
+  expect(ids).toEqual(['nodes', 'tabs', 'windows', 'add', 'zeta', 'alpha'])
 })
 
 test('a provider that never answers times out without blocking the rest', async () => {
