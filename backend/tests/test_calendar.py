@@ -1,10 +1,9 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-import pytest
 from google_fixtures import FakeApi, calendar_item, event
 
-from waypoint.calendar import free_blocks, sync_calendar, week
+from waypoint.calendar import sync_calendar, week
 
 NY = ZoneInfo("America/New_York")
 DAY = date(2026, 12, 7)  # a Monday
@@ -23,18 +22,6 @@ def at(h: int, m: int = 0, day: date = DAY) -> datetime:
 
 def ms(dt: datetime) -> int:
     return int(dt.timestamp() * 1000)
-
-
-def ev(start: datetime, end: datetime, **kw) -> dict:
-    return {
-        "start_ms": ms(start),
-        "end_ms": ms(end),
-        "all_day": 0,
-        "status": "confirmed",
-        "transparent": 0,
-        "declined": 0,
-        **kw,
-    }
 
 
 def routes(primary_events: list, work_events: list | None = None) -> dict:
@@ -108,37 +95,6 @@ def test_declined_and_transparent_are_stored_as_such(conn):
     assert (got["d"]["declined"], got["t"]["transparent"]) == (1, 1)
 
 
-FULL_DAY = [(at(8), at(22))]
-
-
-@pytest.mark.parametrize(
-    "events, free",
-    [
-        pytest.param([], FULL_DAY, id="empty day"),
-        pytest.param([ev(at(0), at(0, day=date(2026, 12, 8)), all_day=1)], FULL_DAY, id="all-day ignored"),
-        pytest.param([ev(at(10), at(11), transparent=1)], FULL_DAY, id="transparent ignored"),
-        pytest.param([ev(at(10), at(11), declined=1)], FULL_DAY, id="declined ignored"),
-        pytest.param([ev(at(10), at(11), status="cancelled")], FULL_DAY, id="cancelled ignored"),
-        pytest.param(
-            [ev(at(10), at(11)), ev(at(10, 30), at(12))],
-            [(at(8), at(10)), (at(12), at(22))],
-            id="overlap merged",
-        ),
-        pytest.param([ev(at(7), at(9))], [(at(9), at(22))], id="before 08:00 clipped"),
-        pytest.param(
-            [ev(at(23, day=date(2026, 12, 6)), at(8, 45)), ev(at(21), at(1, day=date(2026, 12, 8)))],
-            [(at(8, 45), at(21))],
-            id="past midnight clipped",
-        ),
-        pytest.param(
-            [ev(at(8, 20), at(12)), ev(at(12, 10), at(21, 40))], [], id="blocks under 30 min dropped"
-        ),
-    ],
-)
-def test_free_blocks(events, free):
-    assert free_blocks(events, DAY, NY) == free
-
-
 def test_week_endpoint_shape(client, settings):
     from waypoint.db import connect
 
@@ -156,7 +112,7 @@ def test_week_endpoint_shape(client, settings):
     assert [d["date"] for d in body["days"]][0] == monday.isoformat()
     assert len(body["days"]) == 7
     first = body["days"][0]
-    assert set(first) == {"date", "events", "free"}
+    assert set(first) == {"date", "events"}  # no free time (B1, cut 2026-12-07)
     assert [e["id"] for e in first["events"]] == ["e1"]
     assert set(first["events"][0]) >= {
         "id",
@@ -171,7 +127,6 @@ def test_week_endpoint_shape(client, settings):
         "transparent",
         "status",
     }
-    assert {"start", "end"} == set(first["free"][0])
     assert "next_event" in body
     assert client.get("/api/calendar/week", params={"start": "not-a-date"}).status_code == 422
 

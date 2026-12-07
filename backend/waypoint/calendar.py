@@ -1,4 +1,4 @@
-"""B1: calendars and events in SQLite, and free time computed in code.
+"""B1: calendars and events in SQLite.
 
 Each sync refetches every calendar shown in Google Calendar (`selected`) over a fixed window, from Monday
 of last week to five weeks after this Monday, with recurring events expanded (`singleEvents`). Google
@@ -18,8 +18,6 @@ from waypoint.deps import Conn
 from waypoint.google_api import GoogleApi
 from waypoint.google_auth import ACCOUNT
 
-DAY_START, DAY_END = 8, 22
-MIN_FREE_MS = 30 * 60 * 1000
 BACK_DAYS, AHEAD_DAYS = 7, 35
 
 
@@ -135,29 +133,6 @@ def sync_calendar(
     return len(shown), len(rows)
 
 
-def is_busy(e: dict) -> bool:
-    """Counts against free time: not all-day, not cancelled, not marked free, not declined."""
-    return not e["all_day"] and e["status"] != "cancelled" and not e["transparent"] and not e["declined"]
-
-
-def free_blocks(events: list[dict], day: date, tz: tzinfo | None = None) -> list[tuple[datetime, datetime]]:
-    """Gaps of at least 30 minutes between busy events, between 08:00 and 22:00 that day."""
-    lo, hi = _ms(local_at(day, DAY_START, tz)), _ms(local_at(day, DAY_END, tz))
-    busy = sorted(
-        (max(e["start_ms"], lo), min(e["end_ms"], hi))
-        for e in events
-        if is_busy(e) and e["end_ms"] > lo and e["start_ms"] < hi
-    )
-    free, cursor = [], lo
-    for start, end in busy:
-        if start - cursor >= MIN_FREE_MS:
-            free.append((cursor, start))
-        cursor = max(cursor, end)
-    if hi - cursor >= MIN_FREE_MS:
-        free.append((cursor, hi))
-    return [(_dt(a, tz), _dt(b, tz)) for a, b in free]
-
-
 def _event_out(e: sqlite3.Row, cals: dict, tz: tzinfo | None) -> dict:
     cal = cals.get(e["calendar_id"])
     timed = not e["all_day"]
@@ -182,20 +157,13 @@ def calendars_by_id(conn: sqlite3.Connection) -> dict:
 
 
 def day_view(conn: sqlite3.Connection, day: date, cals: dict, tz: tzinfo | None = None) -> dict:
-    """One day: its events (all-day first) and its free blocks between 08:00 and 22:00."""
+    """One day: its events, all-day first."""
     lo, hi = _ms(local_at(day, 0, tz)), _ms(local_at(day + timedelta(days=1), 0, tz))
     rows = conn.execute(
         "SELECT * FROM events WHERE start_ms < ? AND end_ms > ? ORDER BY all_day DESC, start_ms, id",
         (hi, lo),
     ).fetchall()
-    return {
-        "date": day.isoformat(),
-        "events": [_event_out(e, cals, tz) for e in rows],
-        "free": [
-            {"start": a.isoformat(), "end": b.isoformat()}
-            for a, b in free_blocks([dict(r) for r in rows], day, tz)
-        ],
-    }
+    return {"date": day.isoformat(), "events": [_event_out(e, cals, tz) for e in rows]}
 
 
 def next_event(conn: sqlite3.Connection, now: datetime, cals: dict, tz: tzinfo | None = None) -> dict | None:
@@ -211,7 +179,7 @@ def next_event(conn: sqlite3.Connection, now: datetime, cals: dict, tz: tzinfo |
 def week(
     conn: sqlite3.Connection, start: date, *, now: datetime | None = None, tz: tzinfo | None = None
 ) -> dict:
-    """Seven days from start: each day's events and free blocks, and the next event from now."""
+    """Seven days from start: each day's events, and the next event from now."""
     cals = calendars_by_id(conn)
     return {
         "start": start.isoformat(),

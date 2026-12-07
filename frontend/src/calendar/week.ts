@@ -1,6 +1,5 @@
 // B1: dates and times for the Calendar page. Weeks start Monday; dates are local YYYY-MM-DD.
 
-import type { FreeBlock } from '../api'
 import { clock } from '../time'
 
 const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
@@ -32,18 +31,6 @@ export function dayLabel(date: string): string {
   return `${DOW[d.getDay()]} ${pad(d.getMonth() + 1)}.${pad(d.getDate())}`
 }
 
-export function freeMinutes(blocks: FreeBlock[]): number {
-  return blocks.reduce((sum, b) => sum + (new Date(b.end).getTime() - new Date(b.start).getTime()) / 60_000, 0)
-}
-
-/** 210 → "3h 30m". */
-export function span(minutes: number): string {
-  const m = Math.round(minutes)
-  const h = Math.floor(m / 60)
-  if (h === 0) return `${m}m`
-  return m % 60 === 0 ? `${h}h` : `${h}h ${m % 60}m`
-}
-
 /** "09:00–10:30"; "21:00–SAT 00:30" when it ends on another day; "All day". */
 export function eventTime(e: { start: string; end: string; all_day: boolean }): string {
   if (e.all_day) return 'All day'
@@ -51,14 +38,6 @@ export function eventTime(e: { start: string; end: string; all_day: boolean }): 
   const t = new Date(e.end)
   const endDay = isoDate(s) === isoDate(t) ? '' : `${DOW[t.getDay()]} `
   return `${clock(s)}–${endDay}${clock(t)}`
-}
-
-/** Free blocks from now on: a block now is in starts now (the free time left today). */
-export function freeLeft(blocks: FreeBlock[], now: Date): FreeBlock[] {
-  const t = now.getTime()
-  return blocks
-    .filter((b) => new Date(b.end).getTime() > t)
-    .map((b) => (new Date(b.start).getTime() < t ? { start: now.toISOString(), end: b.end } : b))
 }
 
 /** How long until an event: "in 26 min", "in 2 h 26 min", "now"; on another day, "TUE 12.08 · 09:00". */

@@ -74,7 +74,8 @@ def test_digest_has_today_and_the_next_event(conn):
     d = digest(conn, NOW, NY)
     assert d["day"]["date"] == "2026-12-05"
     assert [e["id"] for e in d["day"]["events"]] == ["morning", "lab"]
-    assert d["day"]["free"] == week(conn, date(2026, 11, 30), now=NOW, tz=NY)["days"][5]["free"]
+    assert d["day"] == week(conn, date(2026, 11, 30), now=NOW, tz=NY)["days"][5]
+    assert "free" not in d["day"]
     assert d["next_event"]["id"] == "lab"
 
 

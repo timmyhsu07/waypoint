@@ -1,5 +1,5 @@
 /* B1: the week grid, after proposed-designs/canvas/T-Calendar.dc.html. Events are solid blocks in the event
-   color (dashed when shown as free or tentative, struck through when declined); free time is hatched. */
+   color (dashed when shown as free or tentative, struck through when declined). */
 
 .cal-head {
   display: grid;
@@ -114,21 +114,6 @@
 }
 .pg .b.edge {
   opacity: 0.8;
-}
-.pg .b.ok {
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, var(--ok) 16%, transparent) 0 3px,
-    transparent 3px 7px
-  );
-  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
-  border-left-width: 1px;
-  color: var(--bright);
-  z-index: 1;
-  cursor: default;
-}
-.pg .b.ok i {
-  color: var(--ok);
 }
 .pg .b.all {
   position: static;

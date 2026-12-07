@@ -1,7 +1,7 @@
 """O4 + A1: the Today digest. A template filled by code from SQLite alone: no model call, no Google call.
 
 It holds what the Today page shows: open tasks ranked by priority (D4), the ones done today, deadlines in the
-next 7 days (overdue included), today's events and free blocks (B1), the next event, and the unread count with
+next 7 days (overdue included), today's events (B1), the next event, and the unread count with
 the newest unread threads, LeetCode reviews due (H2), and application deadlines and stale applications (G3).
 "Today" is the local date; done today means local midnight to midnight.
 """
