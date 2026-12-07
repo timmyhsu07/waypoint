@@ -20,6 +20,8 @@ export type ShellMessage =
   | { type: 'close'; wid: number }
   | { type: 'reopen'; bundle_id: string | null; pointer: string | null }
   | { type: 'sweep' }
+  /** O14: Now playing's buttons, run by hammerspoon/waypoint/spotify.lua. */
+  | { type: 'spotify'; action: 'toggle' | 'next' | 'prev' | 'open' | 'refresh' }
   /** Hide without giving focus back, then activate the app (Chrome, after a tab was focused). */
   | { type: 'activate'; bundle_id: string }
   /** Put text on the pasteboard; the HUD stays up. */

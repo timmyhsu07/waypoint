@@ -378,6 +378,18 @@
 .fx-glow .inv {
   box-shadow: 0 0 16px color-mix(in srgb, var(--inv-bg) 35%, transparent);
 }
+/* A small outlined button: Now playing's |◀ ▶ ▶|, the footer timer. */
+.tbtn {
+  font: 700 10px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.12em;
+  border: 1px solid currentColor;
+  padding: 6px 8px;
+  min-height: 28px;
+  white-space: nowrap;
+}
+.tbtn:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
 .scan {
   position: absolute;
   inset: 0;

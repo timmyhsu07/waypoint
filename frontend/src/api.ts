@@ -412,6 +412,24 @@ export async function getStatus(): Promise<Status> {
   return (await ok(await fetch('/api/status'))).json()
 }
 
+/** O14: what Spotify plays, as Hammerspoon last pushed it (GET /api/spotify); `unknown` before the first push. */
+export type SpotifyState =
+  | { state: 'unknown' }
+  | {
+      installed: boolean
+      state: 'playing' | 'paused' | 'closed'
+      title: string | null
+      artist: string | null
+      album: string | null
+      position_s: number | null
+      duration_s: number | null
+      at_ms: number
+    }
+
+export async function getSpotify(): Promise<SpotifyState> {
+  return (await ok(await fetch('/api/spotify'))).json()
+}
+
 /** K11: one local day of the run log (GET /api/models/usage): tokens, API dollars, tokens per job. */
 export type UsageDay = { date: string; tokens: number; api_usd: number; jobs: Record<string, number> }
 

@@ -20,6 +20,7 @@ from waypoint import (
     google_auth,
     mail,
     nodes,
+    spotify,
     status,
     story,
     sync,
@@ -94,6 +95,7 @@ def create_app(
     app.state.settings = s
     app.state.tabs = tabs.TabHub()
     app.state.windows_pushed_ms = None  # O6: set by each PUT /api/windows
+    app.state.spotify = None  # O14: the last push from Hammerspoon, memory only
     # G7: the zero2sudo story check's last counts, and how it downloads a frame (tests pass a fake).
     app.state.story = story.StoryCheck()
     app.state.story_fetch = story.fetch_frame
@@ -183,6 +185,7 @@ def create_app(
     app.include_router(applications.router)
     app.include_router(story.router)
     app.include_router(status.router)
+    app.include_router(spotify.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")

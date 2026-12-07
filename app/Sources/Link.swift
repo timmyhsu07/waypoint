@@ -13,6 +13,8 @@ enum Link {
     static let chrome = "com.google.Chrome"
     /// Hammerspoon (hammerspoon/waypoint/app.lua) listens for this distributed notification.
     static let notification = "com.timhsu.waypoint.shell"
+    /// O14: what Now playing may ask Spotify for (hammerspoon/waypoint/spotify.lua).
+    static let spotifyActions: Set<String> = ["toggle", "next", "prev", "open", "refresh"]
 
     /// What a `waypoint://open?page=&id=` link asks for. No page: just show the app.
     struct Target: Equatable {
@@ -112,6 +114,10 @@ enum Link {
             return relay(fields)
         case "sweep":
             return relay(["type": "sweep"])
+        case "spotify":
+            // O14: Now playing's buttons.
+            guard let action = m["action"] as? String, spotifyActions.contains(action) else { return .ignore }
+            return relay(["type": "spotify", "action": action])
         default:
             return .ignore
         }
