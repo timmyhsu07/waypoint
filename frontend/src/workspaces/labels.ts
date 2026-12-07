@@ -33,7 +33,13 @@ export function afterOpen(r: OpenResult): ShellMessage[] {
   return out
 }
 
-/** L4: after Close, the shell closes the box's other windows the backend listed (not locked, not Chrome). */
+/**
+ * L4, N6: after Close, the shell closes the box's other windows the backend listed (not locked, not Chrome), then
+ * quits the apps it listed (ChatGPT and Claude, by one window of each).
+ */
 export function afterClose(r: CloseResult): ShellMessage[] {
-  return r.close_wids.map((wid) => ({ type: 'close', wid }))
+  return [
+    ...r.close_wids.map((wid): ShellMessage => ({ type: 'close', wid })),
+    ...r.quit_wids.map((wid): ShellMessage => ({ type: 'quit', wid })),
+  ]
 }

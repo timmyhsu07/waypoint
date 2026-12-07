@@ -18,6 +18,8 @@ export type ShellMessage =
   | { type: 'focus'; wid: number; space: number | null }
   | { type: 'store'; wid: number }
   | { type: 'close'; wid: number }
+  // N6: quits the window's app; Hammerspoon allows it only for ChatGPT and Claude.
+  | { type: 'quit'; wid: number }
   | { type: 'reopen'; bundle_id: string | null; pointer: string | null }
   | { type: 'sweep' }
   /** O14: Now playing's buttons, run by hammerspoon/waypoint/spotify.lua. */

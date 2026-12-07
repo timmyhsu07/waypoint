@@ -161,7 +161,7 @@ enum Link {
             var fields: [String: Any] = ["type": "focus", "wid": wid]
             if let space = whole(m["space"]) { fields["space"] = space }
             return relay(fields)
-        case "store", "close":
+        case "store", "close", "quit":
             guard let wid = whole(m["wid"]) else { return .ignore }
             return relay(["type": type, "wid": wid])
         case "reopen":

@@ -274,23 +274,47 @@ async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) ->
     }
 
 
-def to_close(conn: sqlite3.Connection, node_id: int) -> list[int]:
-    """The box's open windows a close may shut: not locked, and not Chrome (its tabs go through the
-    extension)."""
+# N6: apps a box's Close quits rather than closing a window (this Mac's ChatGPT.app is com.openai.codex).
+QUIT_APPS = frozenset({"com.anthropic.claudefordesktop", "com.openai.chat", "com.openai.codex"})
+
+
+def to_close(conn: sqlite3.Connection, node_id: int) -> dict[str, list[int]]:
+    """L4, N6: what a close shuts among the box's open windows (Chrome's go through the extension). ChatGPT
+    and Claude quit, one window of each in quit_wids, when every open window of that app is this box's and
+    none is locked; otherwise this box's unlocked windows of it only close. Locked windows stay."""
     rows = conn.execute(
-        "SELECT wid FROM windows WHERE node_id = ? AND wid IS NOT NULL AND locked = 0"
+        "SELECT wid, bundle_id, locked FROM windows WHERE node_id = ? AND wid IS NOT NULL"
         " AND COALESCE(bundle_id, '') NOT LIKE 'com.google.Chrome%' AND app NOT LIKE 'Google Chrome%'"
         " ORDER BY focused_ms IS NULL, focused_ms DESC, id",
         (node_id,),
-    )
-    return [r["wid"] for r in rows]
+    ).fetchall()
+    kept_open = {
+        r[0]
+        for r in conn.execute(
+            "SELECT DISTINCT bundle_id FROM windows WHERE wid IS NOT NULL AND bundle_id IS NOT NULL"
+            " AND (node_id IS NOT ? OR locked = 1)",
+            (node_id,),
+        )
+    }
+    close: list[int] = []
+    quit_: list[int] = []
+    quitting: set[str] = set()
+    for r in rows:
+        app = r["bundle_id"]
+        if app in QUIT_APPS and app not in kept_open:
+            if app not in quitting:
+                quitting.add(app)
+                quit_.append(r["wid"])
+        elif not r["locked"]:
+            close.append(r["wid"])
+    return {"close_wids": close, "quit_wids": quit_}
 
 
 async def close_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int, note: str) -> dict:
     """L4, L10, L11: saves the box's Chrome window (when it is open), stores the note, then parks that
     window's tabs by their saved park modes (a tab with none sleeps). A window with a tab left is kept,
     minimized; one whose tabs all closed is gone, and Chrome's copy of it is noted for Open all. Returns the
-    windows for the page to close."""
+    windows for the page to close and the apps to quit."""
     check_box(conn, node_id)
     mine = its_window(_state(conn, node_id), hub)
     strip = []
@@ -321,7 +345,7 @@ async def close_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int, n
                     " WHERE node_id = ?",
                     (restore_id if isinstance(restore_id, str) and restore_id else None, node_id),
                 )
-    return {"saved": saved, **counts, "kept": kept, "close_wids": to_close(conn, node_id)}
+    return {"saved": saved, **counts, "kept": kept, **to_close(conn, node_id)}
 
 
 class CloseIn(BaseModel):

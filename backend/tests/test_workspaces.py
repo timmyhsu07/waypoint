@@ -458,7 +458,15 @@ def test_close_saves_first_then_parks_by_mode(client, settings, conn):
         {"tab_id": 3, "mode": "sleep"},
         {"tab_id": 4, "mode": "live"},
     ]
-    assert body == {"saved": 3, "closed": 0, "slept": 3, "live": 1, "kept": True, "close_wids": []}
+    assert body == {
+        "saved": 3,
+        "closed": 0,
+        "slept": 3,
+        "live": 1,
+        "kept": True,
+        "close_wids": [],
+        "quit_wids": [],
+    }
     assert [(i[0], i[4]) for i in saved(client, b)] == [
         ("https://a.example/1", "sleep"),
         ("https://a.example/2", "sleep"),
@@ -482,7 +490,15 @@ def test_close_spares_locked_windows_and_chrome(client, conn):
     client.patch(f"/api/windows/{rows[2]}", json={"locked": True})
     closed_window(conn, b, "file:///Users/me/notes.txt")
     r = client.post(f"/api/workspaces/{b}/close", json={"note": ""})
-    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "kept": False, "close_wids": [1]}
+    assert r.json() == {
+        "saved": 0,
+        "closed": 0,
+        "slept": 0,
+        "live": 0,
+        "kept": False,
+        "close_wids": [1],
+        "quit_wids": [],
+    }
     assert state(conn, b)["note"] is None
 
 
@@ -497,7 +513,15 @@ def test_close_with_its_window_gone_only_saves_the_note(client, settings, conn):
     with sock(client, settings) as ws:
         send_tabs(ws, [tab(9, window_id=7)])
         r = client.post(f"/api/workspaces/{b}/close", json={"note": "Halfway"})
-    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "kept": False, "close_wids": []}
+    assert r.json() == {
+        "saved": 0,
+        "closed": 0,
+        "slept": 0,
+        "live": 0,
+        "kept": False,
+        "close_wids": [],
+        "quit_wids": [],
+    }
     assert state(conn, b)["note"] == "Halfway"
     assert [(i[0], i[4]) for i in saved(client, b)] == [("https://a.example/1", "sleep")]
     r = client.post(f"/api/workspaces/{b}/close", json={"note": "Again"})  # no extension at all
@@ -533,7 +557,15 @@ def test_a_window_id_from_another_chrome_session_is_not_the_workspaces(client, s
         send_tabs(ws, [tab(5, window_id=2, url="https://unrelated.example/")], session="new")
         assert client.get("/api/workspaces").json()[0]["window_open"] is False
         r = client.post(f"/api/workspaces/{b}/close", json={"note": "Later"})
-        assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "kept": False, "close_wids": []}
+        assert r.json() == {
+            "saved": 0,
+            "closed": 0,
+            "slept": 0,
+            "live": 0,
+            "kept": False,
+            "close_wids": [],
+            "quit_wids": [],
+        }
         assert [(i[0], i[4]) for i in saved(client, b)] == [("https://a.example/1", "sleep")]
         msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 9})
     assert msg["type"] == "open_tabs" and body["window_id"] == 9
@@ -613,3 +645,59 @@ def test_open_after_its_window_went_without_a_copy_opens_the_saved_tabs(client, 
         send_tabs(ws, [tab(9, window_id=7)])
         msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 52})
     assert msg["type"] == "open_tabs" and body["window_id"] == 52
+
+
+CHATGPT = "com.openai.codex"  # ChatGPT.app on this Mac
+
+
+def test_close_quits_chatgpt_and_claude_when_only_this_box_has_them_open(client, conn):
+    b = box(client, "Research")
+    rows = push(
+        client,
+        {"wid": 1, "app": "ChatGPT", "bundle_id": CHATGPT},
+        {"wid": 2, "app": "ChatGPT", "bundle_id": CHATGPT},
+        {"wid": 3, "app": "Claude", "bundle_id": CLAUDE},
+        {"wid": 4, "app": "TextEdit", "bundle_id": "com.apple.TextEdit"},
+        {"wid": 5, "app": "ChatGPT", "bundle_id": "com.openai.chat"},
+    )
+    for wid in rows:
+        file(client, rows[wid], b)
+    body = client.post(f"/api/workspaces/{b}/close", json={"note": ""}).json()
+    assert (body["close_wids"], body["quit_wids"]) == ([4], [1, 3, 5])  # one window per app to quit
+
+
+def test_close_only_closes_a_quit_apps_window_when_it_is_open_elsewhere(client, conn):
+    b, c = box(client, "Research"), box(client, "Writing")
+    rows = push(
+        client,
+        {"wid": 1, "app": "ChatGPT", "bundle_id": CHATGPT},
+        {"wid": 2, "app": "ChatGPT", "bundle_id": CHATGPT},
+        {"wid": 3, "app": "Claude", "bundle_id": CLAUDE},
+        {"wid": 4, "app": "Claude", "bundle_id": CLAUDE},
+    )
+    file(client, rows[1], b)
+    file(client, rows[2], c)  # another box uses ChatGPT
+    file(client, rows[3], b)  # wid 4: Claude open in no box
+    body = client.post(f"/api/workspaces/{b}/close", json={"note": ""}).json()
+    assert (body["close_wids"], body["quit_wids"]) == ([1, 3], [])
+
+
+def test_close_never_quits_an_app_with_a_locked_window(client, conn):
+    b = box(client, "Research")
+    rows = push(
+        client,
+        {"wid": 1, "app": "Claude", "bundle_id": CLAUDE},
+        {"wid": 2, "app": "Claude", "bundle_id": CLAUDE},
+    )
+    file(client, rows[1], b)
+    file(client, rows[2], b)
+    client.patch(f"/api/windows/{rows[1]}", json={"locked": True})
+    body = client.post(f"/api/workspaces/{b}/close", json={"note": ""}).json()
+    assert (body["close_wids"], body["quit_wids"]) == ([2], [])
+
+
+def test_open_launches_a_quit_chatgpt_again(client, conn):
+    b = box(client, "Research")
+    closed_window(conn, b, None, CHATGPT)
+    body = client.post(f"/api/workspaces/{b}/open").json()
+    assert body["reopen"] == [{"bundle_id": CHATGPT, "pointer": None}]
