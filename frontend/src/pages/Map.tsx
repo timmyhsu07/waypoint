@@ -1,6 +1,7 @@
 // N1: the static map (design.md "Grid City", Terminal look). Boxes around the Today hub, each with its
 // windows and open to dos, joined to the hub by roads. Read-only: no drag, resize, rename or build mode.
-// A window row jumps to that window; the hub opens Today; a box's header opens the palette inside the box.
+// A window row jumps to that window, or reopens it when it is closed (N5); the hub opens Today; a box's header
+// opens the palette inside the box.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -14,7 +15,7 @@ import {
   type Today,
   type WindowRow,
 } from '../api'
-import { boxViews, dropTarget } from '../map/boxes'
+import { boxViews, dropTarget, modeLabel } from '../map/boxes'
 import { mapLayout, type BoxId, type Road } from '../map/layout'
 import { anyPanel, type PanelId, type Panels } from '../control'
 import type { View } from '../nav'
@@ -105,7 +106,7 @@ export function MapPage({ active, shown, onOpenBox, panels, onHidePanel }: Props
   const today = data?.today
   const now = useNow().getTime()
   const eventsLeft = today ? today.day.events.filter((e) => !e.all_day && Date.parse(e.end) > now).length : null
-  const windowCount = boxes.reduce((n, b) => n + b.windows.length, 0)
+  const windowCount = boxes.reduce((n, b) => n + b.windows.length - b.closed, 0)
   const hubSub = [
     `${data?.tasks.filter((t) => t.status === 'open').length ?? '–'} to do`,
     eventsLeft === null ? null : `${eventsLeft} events left`,
@@ -174,15 +175,16 @@ export function MapPage({ active, shown, onOpenBox, panels, onHidePanel }: Props
                     title="Open this box in the switcher"
                   >
                     <span className="nm">{b.name}</span>
-                    <span>{b.windows.length} win</span>
+                    <span>{b.windows.length - b.closed} win</span>
+                    {b.closed > 0 ? <span>{b.closed} closed</span> : null}
                     {b.todos > 0 ? <span>{b.todos} to do</span> : null}
                   </button>
                   <div className="map-rows">
                     {b.windows.slice(0, ROWS).map((w) => (
                       <button
                         key={w.id}
-                        className={w.mode === 'stored' ? 'map-win stored' : 'map-win'}
-                        disabled={w.wid === null}
+                        className={w.mode === 'bar' ? 'map-win' : `map-win ${w.mode}`}
+                        title={w.mode === 'closed' ? 'Closed · click to reopen' : undefined}
                         draggable
                         onDragStart={(e) => {
                           dragging.current = w
@@ -193,14 +195,20 @@ export function MapPage({ active, shown, onOpenBox, panels, onHidePanel }: Props
                           dragging.current = null
                           setOver(null)
                         }}
-                        onClick={() => w.wid !== null && post({ type: 'focus', wid: w.wid, space: w.space })}
+                        onClick={() =>
+                          post(
+                            w.wid !== null
+                              ? { type: 'focus', wid: w.wid, space: w.space }
+                              : { type: 'reopen', bundle_id: w.bundle_id, pointer: w.pointer },
+                          )
+                        }
                       >
                         <span className="l">
                           {w.app}
                           {w.title.trim() ? ` · ${w.title}` : ''}
                         </span>
                         <span className="k">
-                          {w.mode === 'stored' ? 'STORED' : w.space_index != null ? `S${w.space_index}` : ''}
+                          {w.mode !== 'bar' ? modeLabel(w.mode) : w.space_index != null ? `S${w.space_index}` : ''}
                         </span>
                       </button>
                     ))}

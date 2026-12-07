@@ -1,8 +1,9 @@
-// N9 + N3 + N5: every window in the inventory, open, Stored or Closed. Enter focuses one, or reopens a
+// N9 + N3 + N5: every window in the inventory, open, hidden or closed. Enter focuses one, or reopens a
 // Closed one, through the shell.
 
 import { windowActions, type ActionDeps } from '../actions'
 import type { WindowRow } from '../api'
+import { modeLabel } from '../map/boxes'
 import { score } from '../search/fuzzy'
 import type { Action, Item, Provider, Scope } from './types'
 
@@ -13,8 +14,6 @@ type Deps = {
   /** What the row actions do (actions.ts). */
   act: ActionDeps
 }
-
-const TAG = { bar: 'BAR', stored: 'STORED', closed: 'CLOSED' } as const
 
 export function windowTitle(r: WindowRow): string {
   return r.title.trim() === '' ? r.app : `${r.app} · ${r.title}`
@@ -27,7 +26,7 @@ function toItem(r: WindowRow, names: Map<number, string>): Item {
     code: 'WINDOW',
     title: windowTitle(r),
     sub: r.node_id === null ? 'Unsorted' : (names.get(r.node_id) ?? 'Unsorted'),
-    tag: r.locked ? `${TAG[r.mode]} · LOCK` : TAG[r.mode],
+    tag: r.locked ? `${modeLabel(r.mode)} · LOCK` : modeLabel(r.mode),
     hint: r.mode === 'closed' || r.space_index == null ? undefined : `S${r.space_index}`,
   }
 }

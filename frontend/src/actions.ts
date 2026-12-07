@@ -20,7 +20,7 @@ export type ActionDeps = {
   done: (status: string) => void
 }
 
-/** On bar: Focus, Store, Close, Lock, Move. Stored: no Store. Closed: Reopen, Lock, Move, Forget. */
+/** Open: Focus, Hide, Close, Lock, Move. Hidden: no Hide. Closed: Reopen, Lock, Move, Forget. */
 export function windowActions(row: WindowRow, deps: ActionDeps): Action[] {
   const title = windowTitle(row)
   const locked = row.locked ? LOCKED : undefined
@@ -78,7 +78,7 @@ export function windowActions(row: WindowRow, deps: ActionDeps): Action[] {
   const close = shell('close', 'Close', 'C')
   return row.mode === 'stored'
     ? [focus, close, lock, move]
-    : [focus, shell('store', 'Store', 'S'), close, lock, move]
+    : [focus, shell('store', 'Hide', 'H'), close, lock, move]
 }
 
 /** A category: Open, Rename, Delete. Unsorted can only be opened. */

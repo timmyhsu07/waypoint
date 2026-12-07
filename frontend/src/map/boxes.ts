@@ -3,25 +3,34 @@
 import type { NodeRow, Task, WindowRow } from '../api'
 import type { BoxId } from './layout'
 
-export type BoxView = { id: BoxId; name: string; windows: WindowRow[]; todos: number }
+export type BoxView = { id: BoxId; name: string; windows: WindowRow[]; closed: number; todos: number }
+
+/** N5: a window's mode in plain words. */
+export function modeLabel(mode: WindowRow['mode']): 'OPEN' | 'HIDDEN' | 'CLOSED' {
+  return mode === 'bar' ? 'OPEN' : mode === 'stored' ? 'HIDDEN' : 'CLOSED'
+}
 
 /**
- * Every box, then Unsorted when it has windows. A box lists its open and stored windows, latest first (closed
- * ones aren't drawn), and counts its open to dos; Unsorted counts the to dos in no box.
+ * Every box, then Unsorted when it has windows. A box lists its open and hidden windows, latest first, then its
+ * closed ones (a click reopens them), newest closed first; it counts its open to dos, and Unsorted counts the to
+ * dos in no box.
  */
 export function boxViews(d: { nodes: NodeRow[]; windows: WindowRow[]; tasks: Task[] }): BoxView[] {
   const open = d.windows
     .filter((w) => w.mode !== 'closed')
     .sort((a, b) => (b.focused_ms ?? -1) - (a.focused_ms ?? -1))
+  const closed = d.windows
+    .filter((w) => w.mode === 'closed')
+    .sort((a, b) => (b.closed_ms ?? -1) - (a.closed_ms ?? -1))
+  const all = [...open, ...closed]
   const todos = (id: number | null) => d.tasks.filter((t) => t.status === 'open' && t.node_id === id).length
-  const boxes: BoxView[] = d.nodes.map((n) => ({
-    id: n.id,
-    name: n.name,
-    windows: open.filter((w) => w.node_id === n.id),
-    todos: todos(n.id),
-  }))
-  const unsorted = open.filter((w) => w.node_id === null)
-  if (unsorted.length > 0) boxes.push({ id: 'unsorted', name: 'Unsorted', windows: unsorted, todos: todos(null) })
+  const view = (id: BoxId, name: string, node: number | null): BoxView => {
+    const windows = all.filter((w) => w.node_id === node)
+    return { id, name, windows, closed: windows.filter((w) => w.mode === 'closed').length, todos: todos(node) }
+  }
+  const boxes = d.nodes.map((n) => view(n.id, n.name, n.id))
+  const unsorted = view('unsorted', 'Unsorted', null)
+  if (unsorted.windows.length > 0) boxes.push(unsorted)
   return boxes
 }
 

@@ -88,10 +88,10 @@ test('tags show mode and lock', async () => {
     code: 'WINDOW',
     title: 'Code · waypoint — app.py',
     sub: 'RealTorch',
-    tag: 'BAR',
+    tag: 'OPEN',
     hint: 'S2',
   })
-  expect(items.get('win:3')).toMatchObject({ title: 'Finder', sub: 'Unsorted', tag: 'STORED' })
+  expect(items.get('win:3')).toMatchObject({ title: 'Finder', sub: 'Unsorted', tag: 'HIDDEN' })
   expect(items.get('win:4')).toMatchObject({ title: 'TextEdit · Waypoint notes.txt', tag: 'CLOSED · LOCK' })
   expect(items.get('win:4')?.hint).toBeUndefined()
 })

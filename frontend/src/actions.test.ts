@@ -42,18 +42,18 @@ const shape = (actions: Action[]) => actions.map((a) => `${a.key} ${a.label}`)
 test('On bar window actions and keys', async () => {
   const { d, calls } = deps()
   const actions = windowActions(row(), d)
-  expect(shape(actions)).toEqual(['↵ Focus', 'S Store', 'C Close', 'L Lock', 'M Move to box'])
+  expect(shape(actions)).toEqual(['↵ Focus', 'H Hide', 'C Close', 'L Lock', 'M Move to box'])
   await actions[1].run()
   await actions[2].run()
   expect(calls).toEqual([
     ['post', { type: 'store', wid: 55 }],
-    ['done', 'Store: TextEdit · m3-a.txt'],
+    ['done', 'Hide: TextEdit · m3-a.txt'],
     ['post', { type: 'close', wid: 55 }],
     ['done', 'Close: TextEdit · m3-a.txt'],
   ])
 })
 
-test('stored window has no Store', () => {
+test('hidden window has no Hide', () => {
   expect(shape(windowActions(row({ mode: 'stored' }), deps().d))).toEqual([
     '↵ Focus',
     'C Close',
@@ -77,10 +77,10 @@ test('closed window reopens and can be forgotten', async () => {
   ])
 })
 
-test('locked window refuses Store and Close', () => {
+test('locked window refuses Hide and Close', () => {
   const { d, calls } = deps()
   const actions = windowActions(row({ locked: true }), d)
-  expect(panelKey(actions, 's')).toEqual({ refused: LOCKED })
+  expect(panelKey(actions, 'h')).toEqual({ refused: LOCKED })
   expect(panelKey(actions, 'C')).toEqual({ refused: 'Locked: press L to unlock' })
   expect(panelKey(windowActions(row({ locked: true, mode: 'closed', wid: null }), d), 'f')).toEqual({
     refused: LOCKED,

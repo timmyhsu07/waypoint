@@ -23,6 +23,7 @@ import { inField, isComposing } from '../keys'
 import { openUrl, post } from '../shell'
 import { taskMeta } from '../tasks/labels'
 import { parseTask } from '../tasks/parse'
+import { modeLabel } from '../map/boxes'
 import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
@@ -40,8 +41,6 @@ type Props = {
 }
 
 type Detail = { box: number; items: WorkspaceItem[]; tasks: Task[]; windows: WindowRow[] }
-
-const MODE_LABEL = { bar: 'BAR', stored: 'STORED', closed: 'CLOSED' } as const
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -413,7 +412,7 @@ export default function Workspaces({ active, shown }: Props) {
             >
               <span className="k">{w.app}</span>
               <span className="ws-name">{w.title}</span>
-              <span className={w.mode === 'bar' ? 'v' : 'k'}>{MODE_LABEL[w.mode]}</span>
+              <span className={w.mode === 'bar' ? 'v' : 'k'}>{modeLabel(w.mode)}</span>
               <span className="k">{w.locked ? 'LOCK' : ''}</span>
             </button>
           ))}
