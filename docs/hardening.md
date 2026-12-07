@@ -49,6 +49,8 @@ Accepted risk: `hs -c` (hs.ipc) lets any unsandboxed process running as me run L
 
 Accepted risk (M11): any local process, sandboxed ones included, can post the `com.timhsu.waypoint.shell` notification that Waypoint.app uses for window actions, and read it (a reopen carries a file pointer). Hammerspoon runs one only for a window `/api/windows` lists: focus an open one, store or close one that isn't locked, reopen a Closed one with the row's own app and pointer. So the worst a forged one does is move or close my unlocked windows.
 
+Accepted risk (M13): the same notification carries Spotify's actions (toggle, next, prev, open, refresh) and the footer timer's end time. A forged one can pause or skip a track, open Spotify, or set or cancel the one timer notification, at most 24 h ahead; Hammerspoon takes nothing else from those two messages. `PUT /api/spotify` takes any local process's word for what is playing; it is kept in memory, checked for shape and length, and shown only on the Map.
+
 ## Z1. No weekly re-verification
 Everything that could ask me again, and why it won't:
 | What could ask again | Why it would | Fix | Check |

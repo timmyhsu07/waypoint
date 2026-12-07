@@ -26,6 +26,7 @@ from waypoint.llm import cooldowns
 from waypoint.llm.backends.base import Raw
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, MemoryKeychain
 from waypoint.llm.models import Model, estimate_cost
+from waypoint.notes import Exists, Notes, week_path, week_template
 from waypoint.runlog import log_run
 from waypoint.tabs import GroupIn, TabHub, TabIn
 
@@ -321,13 +322,40 @@ RUNS = [
 LIMIT_TEXT = "You've hit your session limit · resets {}"
 
 
+# K11: two weeks of earlier calls for the Tokens chart, (job, feature, tokens in, tokens out) per day back.
+HISTORY_JOBS = [
+    ("triage", "C1", 1400, 40),
+    ("parse_event", "B5", 800, 60),
+    ("story_internships", "G7", 2600, 300),
+]
+
+
 def seed_runs(conn, now: datetime) -> None:
-    """Replaces the run log and cooldowns with six synthetic model calls and a Claude Pro limit."""
+    """Replaces the run log and cooldowns with two weeks of earlier calls (no call id, so the Models page
+    lists only the last six), six synthetic model calls and a Claude Pro limit."""
     from waypoint.llm.models import parse_spec
 
     conn.execute("DELETE FROM runs")
     conn.execute("DELETE FROM cooldowns")
     conn.commit()
+    noon = now.replace(hour=12, minute=0, second=0, microsecond=0)
+    for back in range(13, 0, -1):
+        for i, (job, feature, t_in, t_out) in enumerate(HISTORY_JOBS):
+            if (back + i) % 3 == 0 and i:
+                continue  # not every job runs every day
+            scale = 1 + (back * 7 + i * 3) % 5
+            log_run(
+                conn,
+                job=job,
+                feature_id=feature,
+                backend="claude",
+                model="claude:haiku",
+                tokens_in=t_in * scale,
+                tokens_out=t_out,
+                duration_ms=1400,
+                result="ok",
+                now=noon - timedelta(days=back, minutes=i * 7),
+            )
     until = now + timedelta(hours=2)
     reason = LIMIT_TEXT.format(until.strftime("%-I:%M%p").lower())
     for ago, call, job, feature, spec, t_in, t_out, kind in RUNS:
@@ -350,6 +378,33 @@ def seed_runs(conn, now: datetime) -> None:
             now=now - timedelta(minutes=ago),
         )
     cooldowns.put(conn, "claude", "limit", until, reason)
+
+
+# I1: three made-up pages; this week's links to the glimpse page and has two open lines.
+NOTE_PAGES = {
+    "research/glimpse.md": (
+        "# GLIMPSE\n\nUMAP ablation for the imaging lab. Runs live in the lab notebook.\n\n"
+        "## Runs\n\n- [x] Batch 2 with `n_neighbors=15`\n- [ ] Batch 3 with **n_neighbors=30**\n\n"
+        "> Keep the seed fixed at 7.\n\nPaper: [UMAP](https://arxiv.org/abs/1802.03426)\n"
+    ),
+    "prep/oa-notes.md": (
+        "# OA notes\n\nExample Co OA due Sunday: 90 minutes, two problems.\n\n"
+        "1. Intervals first\n2. Then graphs\n"
+    ),
+}
+
+
+def seed_notes(notes_dir: Path, today: date) -> None:
+    """Makes the demo's pages once; a page already there (edited while trying the demo) stays."""
+    notes = Notes(notes_dir)
+    pages = dict(NOTE_PAGES)
+    lines = "- [ ] Rerun [[glimpse]] batch 3\n- [ ] Email the lab about figures\n- [x] Pset 8\n"
+    pages[week_path(today)] = week_template(today) + lines
+    for path, text in pages.items():
+        try:
+            notes.create(path, text)
+        except Exists:
+            pass
 
 
 def _no_flow(cfg: dict, scopes: list[str]) -> dict:
@@ -888,6 +943,7 @@ def demo_app(data_dir: Path) -> FastAPI:
         seed_runs(conn, datetime.now().astimezone())
     finally:
         conn.close()
+    seed_notes(settings.notes_dir, date.today())
     auth = _fake_auth(data_dir)
     # No real Keychain and no real model: a saved key lives in a dict, and every account answers at once.
     keychain = MemoryKeychain()
@@ -901,6 +957,20 @@ def demo_app(data_dir: Path) -> FastAPI:
     app.state.syncer = _NoSync(auth)
     app.state.tabs = DemoTabs()
     app.state.story_fetch = lambda url: DEMO_JPEG
+    # O14: a made-up track, so Now playing has something to show.
+    app.state.spotify = {
+        "installed": True,
+        "state": "playing",
+        "title": "Night Drive",
+        "artist": "Demo Band",
+        "album": "Test Record",
+        "position_s": 84.0,
+        "duration_s": 227.0,
+        "at_ms": int(datetime.now().timestamp() * 1000),
+    }
+    # I1: the demo's notes are a git repo too (the real one sets this up with the sync on).
+    app.state.notes_git.ensure_repo()
+    app.state.notes_git.commit_if_dirty()
     return app
 
 

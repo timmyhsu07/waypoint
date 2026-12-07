@@ -43,7 +43,8 @@ Decided 2026-12-02: the quickest stack, meaning the one already used in Scarlet 
 - `runs` (K2 log: ts, job, feature id, backend, model, tokens in/out, est cost, result, error)
 - `settings` (colorway, hotkeys, caps, default model, one `provider:model` spec per job, backups per job)
 - `cooldowns` (provider or provider:model, kind, until) so fallbacks survive a restart
-- Notes stay as markdown files, not rows.
+- Notes stay as markdown files, not rows (I1, M13): `<data dir>/notes/`, a local git repo the backend commits every 5 minutes when something changed and at shutdown. Backlinks and This week are read from the files on each request.
+- Not stored: Spotify's state (O14) lives in memory only, pushed by Hammerspoon, and is gone after a restart until the next push. The footer timer is one settings row (`timer`).
 
 ## Repo layout (proposed)
 ```

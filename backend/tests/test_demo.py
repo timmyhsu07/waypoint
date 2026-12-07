@@ -190,3 +190,22 @@ def test_the_demo_inbox_is_triaged(tmp_path):
         assert "at its limit" in st["error"]
         after = {t["thread_id"]: t["triage"] for t in c.get("/api/mail").json()["threads"]}
         assert after["demo01"] == "new"
+
+
+def test_the_demo_has_notes_and_now_playing(tmp_path):
+    from waypoint.notes import week_path
+
+    app = demo_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:8797") as c:
+        pages = [p["path"] for p in c.get("/api/notes").json()["pages"]]
+        week = week_path(date.today())
+        assert {week, "research/glimpse.md", "prep/oa-notes.md"} <= set(pages)
+        text = c.get("/api/notes/page", params={"path": week}).json()["text"]
+        assert text.count("- [ ] ") >= 2 and "[[glimpse]]" in text
+        assert c.get("/api/notes/page", params={"path": "research/glimpse.md"}).json()["backlinks"] == [week]
+        assert c.get("/api/spotify").json()["state"] == "playing"
+        days = c.get("/api/models/usage", params={"days": 14}).json()["days"]
+        assert sum(1 for d in days if d["tokens"] > 0) >= 10
+        assert len(c.get("/api/models").json()["runs"]) == 6
+    demo_app(tmp_path)  # a second start keeps the pages as they are
+    assert (tmp_path / "notes" / "research" / "glimpse.md").read_text().startswith("# GLIMPSE")
