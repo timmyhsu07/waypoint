@@ -12,7 +12,7 @@ export const DEFAULT_THEME: ThemeId = 'mono'
 /** Every theme defines all of these (theme.test.ts checks theme.css against this list). */
 export const REQUIRED_VARS = [
   'bg', 'side', 'panel', 'line', 'line-hi', 'border', 'fg', 'bright', 'dim', 'accent', 'on-accent', 'block', 'hot',
-  'hot-bg', 'hot-fg', 'road', 'route', 'you', 'ok', 'alert', 'event', 'rule', 'inv-bg', 'inv-fg', 'glow',
+  'hot-bg', 'hot-fg', 'road', 'route', 'you', 'ok', 'alert', 'event', 'rule', 'inv-bg', 'inv-fg', 'glow', 'due',
 ] as const
 
 export function isThemeId(v: unknown): v is ThemeId {

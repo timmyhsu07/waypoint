@@ -5,7 +5,7 @@
 
 import type { Task } from '../api'
 import { score } from '../search/fuzzy'
-import { taskMeta } from '../tasks/labels'
+import { dueText, taskMeta } from '../tasks/labels'
 import { parseTask, type Box, type Parsed, type TaskFields } from '../tasks/parse'
 import type { Action, Item, Provider, Scope } from './types'
 
@@ -41,7 +41,7 @@ export function tasksProvider(deps: TasksDeps): Provider {
     kind: 'task',
     code: 'TO DO',
     title: t.title,
-    sub: taskMeta(t, deps.today()),
+    sub: [taskMeta(t), t.due ? dueText(t.due) : ''].filter((s) => s !== '').join(' · '),
     tag: t.hot ? 'HOT' : undefined,
   })
 
@@ -126,7 +126,8 @@ export function addTaskProvider(deps: AddDeps): Provider {
       const t = shown.task
       const box = boxes.find((b) => b.id === t.node_id)?.name ?? null
       const importance = t.importance === 3 ? 'HIGH' : t.importance === 1 ? 'LOW' : ''
-      const sub = [taskMeta({ box, minutes: t.minutes, due: t.due }, today), importance].filter((s) => s !== '')
+      const due = t.due ? dueText(t.due) : ''
+      const sub = [taskMeta({ box, minutes: t.minutes }), due, importance].filter((s) => s !== '')
       return [{ key: 'add', kind: 'command', code: 'NEW', title: `Add to do: ${t.title}`, sub: sub.join(' · ') }]
     },
 

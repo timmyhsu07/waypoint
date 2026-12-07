@@ -1,4 +1,4 @@
-// D1 + D4: how a task reads on screen, as in T-Today: "RES · 90M · FRI", deadlines "1 D", "2 D LATE".
+// D1 + D4: how a task reads on screen: "Pset 8 -> Due Fri 12.11" with "RES · 90M", deadlines "1 D", "2 D LATE".
 
 const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -41,9 +41,15 @@ export function leftLabel(due: string, today: string): string {
   return left === 0 ? 'TODAY' : `${left} D`
 }
 
-/** "RES · 90M · FRI": the box, the length and the due day, whichever the task has. */
-export function taskMeta(t: { box: string | null; minutes: number | null; due: string | null }, today: string): string {
-  return [t.box ? boxCode(t.box) : '', t.minutes ? `${t.minutes}M` : '', t.due ? dueLabel(t.due, today) : '']
-    .filter((s) => s !== '')
-    .join(' · ')
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** D1: "Due Fri 12.11", shown after a to do's title as "title -> Due Fri 12.11". */
+export function dueText(due: string): string {
+  const [, m, d] = due.split('-').map(Number)
+  return `Due ${DAY[weekday(due)]} ${pad(m)}.${pad(d)}`
+}
+
+/** "RES · 90M": the box and the length, whichever the task has. The due date reads on the title line (dueText). */
+export function taskMeta(t: { box: string | null; minutes: number | null }): string {
+  return [t.box ? boxCode(t.box) : '', t.minutes ? `${t.minutes}M` : ''].filter((s) => s !== '').join(' · ')
 }

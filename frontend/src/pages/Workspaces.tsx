@@ -21,6 +21,7 @@ import {
 import { isoDate } from '../calendar/week'
 import { inField, isComposing } from '../keys'
 import { openUrl, post } from '../shell'
+import { DueLine } from '../tasks/DueLine'
 import { taskMeta } from '../tasks/labels'
 import { parseTask } from '../tasks/parse'
 import { modeLabel } from '../map/boxes'
@@ -381,8 +382,10 @@ export default function Workspaces({ active, shown }: Props) {
               >
                 ○
               </button>
-              <span className="ws-name">{t.title}</span>
-              <span className="k">{taskMeta({ box: null, minutes: t.minutes, due: t.due }, today)}</span>
+              <span className="ws-name">
+                <DueLine title={t.title} due={t.due} />
+              </span>
+              <span className="k">{taskMeta({ box: null, minutes: t.minutes })}</span>
             </div>
           ))}
         </div>

@@ -22,6 +22,7 @@ import { inField, isComposing } from '../keys'
 import { noteLink, todoLines, wikiTarget } from '../notes/links'
 import { tree } from '../notes/tree'
 import { pagePath, weekBounds, weekProgress, weekTasks } from '../notes/week'
+import { DueLine } from '../tasks/DueLine'
 import { parseTask } from '../tasks/parse'
 import { clock } from '../time'
 import { emit } from '../ui'
@@ -35,7 +36,6 @@ import './notes.css'
 const SAVE_AFTER_MS = 1000
 /** The backend's longest to do title. */
 const MAX_TITLE = 200
-const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'changed' | 'failed'
@@ -51,11 +51,6 @@ function say(text: string): void {
 function parts(iso: string): [number, number, number] {
   const [y, m, d] = iso.split('-').map(Number)
   return [y, m, d]
-}
-
-function dayShort(iso: string): string {
-  const [y, m, d] = parts(iso)
-  return DOW[new Date(y, m - 1, d).getDay()]
 }
 
 /** "Nov 30 – Dec 6". */
@@ -402,8 +397,9 @@ export default function Notes({ active, shown }: Props) {
               >
                 {t.status === 'done' ? '[X]' : '[ ]'}
               </button>
-              <span className={t.status === 'done' ? 'k nt-wtitle' : 'nt-wtitle'}>{t.title}</span>
-              <span className="k">{dayShort(t.due!)}</span>
+              <span className={t.status === 'done' ? 'k nt-wtitle' : 'nt-wtitle'}>
+                <DueLine title={t.title} due={t.due} />
+              </span>
             </div>
           ))}
           <div className="bar nt-bar">
