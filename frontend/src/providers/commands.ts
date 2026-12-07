@@ -62,7 +62,7 @@ const CONNECT: Item = {
   kind: 'command',
   code: 'COMMAND',
   title: 'Connect Google',
-  sub: 'sign in in the browser; read-only mail and calendar',
+  sub: 'sign in in the browser; mail and calendar read-only, and your Sheet',
 }
 
 const GOOGLE_CALENDAR: Item = {
