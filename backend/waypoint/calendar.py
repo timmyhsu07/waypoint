@@ -10,9 +10,10 @@ bound, so the window is replaced whole in one transaction. Times are the Mac's l
 
 import sqlite3
 from datetime import date, datetime, time, timedelta, tzinfo
+from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 
 from waypoint.deps import Conn
 from waypoint.google_api import GoogleApi
@@ -177,13 +178,19 @@ def next_event(conn: sqlite3.Connection, now: datetime, cals: dict, tz: tzinfo |
 
 
 def week(
-    conn: sqlite3.Connection, start: date, *, now: datetime | None = None, tz: tzinfo | None = None
+    conn: sqlite3.Connection,
+    start: date,
+    *,
+    days: int = 7,
+    now: datetime | None = None,
+    tz: tzinfo | None = None,
 ) -> dict:
-    """Seven days from start: each day's events, and the next event from now."""
+    """`days` days from start (a week, or B7's month grid of up to 6 weeks): each day's events, and the next
+    event from now."""
     cals = calendars_by_id(conn)
     return {
         "start": start.isoformat(),
-        "days": [day_view(conn, start + timedelta(days=i), cals, tz) for i in range(7)],
+        "days": [day_view(conn, start + timedelta(days=i), cals, tz) for i in range(days)],
         "next_event": next_event(conn, now or datetime.now().astimezone(), cals, tz),
     }
 
@@ -200,8 +207,8 @@ router = APIRouter(prefix="/api/calendar")
 
 
 @router.get("/week")
-def get_week(conn: Conn, start: date | None = None) -> dict:
-    return week(conn, start or monday_of(date.today()))
+def get_week(conn: Conn, start: date | None = None, days: Annotated[int, Query(ge=1, le=42)] = 7) -> dict:
+    return week(conn, start or monday_of(date.today()), days=days)
 
 
 @router.post("/open")

@@ -171,3 +171,12 @@ def test_calendar_open_relays_a_show_command(client, settings):
     assert (out["r"].status_code, out["r"].json()) == (200, {"ok": True, "created": False})
     r = client.post("/api/calendar/open")
     assert (r.status_code, r.json()["detail"]) == (503, "Chrome extension not connected")
+
+
+def test_week_endpoint_takes_up_to_42_days(client):
+    body = client.get("/api/calendar/week", params={"start": "2026-11-30", "days": 42}).json()
+    assert [d["date"] for d in body["days"]][::41] == ["2026-11-30", "2027-01-10"]
+    assert len(client.get("/api/calendar/week", params={"start": "2026-11-30"}).json()["days"]) == 7
+    for bad in (0, 43):
+        r = client.get("/api/calendar/week", params={"start": "2026-11-30", "days": bad})
+        assert r.status_code == 422
