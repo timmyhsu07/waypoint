@@ -2,9 +2,8 @@
 rules first and then from one batched model call, so each message is triaged once. Labels live only in SQLite;
 nothing is written to Gmail. Nothing here logs a subject, sender, snippet or body.
 
-Rules, in order (O2): I replied last → FYI; my rule for the sender → its label; Gmail's Promotions or Social
-category → Ignore; a no-reply sender → FYI. A correction labels the thread "by me" and saves a rule for the
-sender's address, which relabels that sender's other threads at once.
+Rules, in order (O2): I replied last → FYI; Gmail's Promotions or Social category → Ignore; a no-reply
+sender → FYI. A correction (1, 2, 3 in the Inbox) labels only that thread, "by me"; no sender rules.
 """
 
 # No `from __future__ import annotations` here: FastAPI resolves route annotations at runtime.
@@ -18,13 +17,12 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Path, Request, Response
+from fastapi import APIRouter, HTTPException, Path, Request
 from pydantic import BaseModel
 
 from waypoint.db import connect
 from waypoint.deps import Conn
 from waypoint.google_api import get_state, set_state
-from waypoint.google_auth import ACCOUNT
 from waypoint.llm.router import RouterError
 
 LABELS = ("reply", "fyi", "ignore")
@@ -71,13 +69,11 @@ def _sender(addr: str | None) -> str:
     return (addr or "").strip().lower()
 
 
-def rule_for(row: Mapping[str, Any], rules: Mapping[str, str]) -> tuple[str, str] | None:
+def rule_for(row: Mapping[str, Any]) -> tuple[str, str] | None:
     """(label, triage_by) from the first rule that matches the thread, or None: the model decides."""
     if row["mine_last"]:
         return "fyi", "replied"
     sender = _sender(row["from_addr"])
-    if sender in rules:
-        return rules[sender], "rule"
     if set(json.loads(row["labels"] or "[]")) & GMAIL_IGNORE:
         return "ignore", "gmail"
     if NO_REPLY.match(sender.partition("@")[0]):
@@ -85,20 +81,15 @@ def rule_for(row: Mapping[str, Any], rules: Mapping[str, str]) -> tuple[str, str
     return None
 
 
-def _rules(conn: sqlite3.Connection) -> dict[str, str]:
-    return {r[0]: r[1] for r in conn.execute("SELECT sender, label FROM mail_rules")}
-
-
 def apply_rules(conn: sqlite3.Connection) -> int:
     """Labels every untriaged thread a rule matches; returns how many. Zero tokens."""
-    rules = _rules(conn)
     rows = conn.execute(
         f"SELECT thread_id, from_addr, labels, mine_last, last_id FROM mail_threads WHERE {UNTRIAGED}"
     ).fetchall()
     n = 0
     with conn:
         for r in rows:
-            hit = rule_for(r, rules)
+            hit = rule_for(r)
             if hit is None:
                 continue
             n += conn.execute(
@@ -110,53 +101,18 @@ def apply_rules(conn: sqlite3.Connection) -> int:
 
 
 def correct(conn: sqlite3.Connection, thread_id: str, label: str, now_ms: int) -> dict:
-    """O2: my label for the thread's newest message, and a rule for its sender (never my own address).
-    The rule relabels the sender's other threads, except where I replied last or labeled the newest message
-    myself. KeyError: no such thread; ValueError: not a label."""
+    """O2: my label for the thread's newest message; other threads keep theirs. KeyError: no such thread;
+    ValueError: not a label."""
     if label not in LABELS:
         raise ValueError(label)
-    row = conn.execute("SELECT from_addr FROM mail_threads WHERE thread_id = ?", (thread_id,)).fetchone()
-    if row is None:
-        raise KeyError(thread_id)
-    sender = _sender(row["from_addr"])
-    rule, relabeled = None, 0
     with conn:
-        conn.execute(
+        n = conn.execute(
             "UPDATE mail_threads SET triage = ?, triage_by = 'me', triage_id = last_id WHERE thread_id = ?",
             (label, thread_id),
-        )
-        if sender and sender != ACCOUNT.lower():
-            conn.execute(
-                "INSERT INTO mail_rules (sender, label, created_ms) VALUES (?, ?, ?)"
-                " ON CONFLICT(sender) DO UPDATE SET label = excluded.label, created_ms = excluded.created_ms",
-                (sender, label, now_ms),
-            )
-            rid = conn.execute("SELECT id FROM mail_rules WHERE sender = ?", (sender,)).fetchone()[0]
-            rule = {"id": rid, "sender": sender, "label": label}
-            relabeled = conn.execute(
-                "UPDATE mail_threads SET triage = ?, triage_by = 'rule', triage_id = last_id"
-                " WHERE lower(trim(from_addr)) = ? AND thread_id != ? AND last_id IS NOT NULL"
-                " AND mine_last = 0 AND NOT (triage_id IS last_id"
-                " AND (triage_by = 'me' OR (triage_by = 'rule' AND triage = ?)))",
-                (label, sender, thread_id, label),
-            ).rowcount
-    return {"triage": label, "triage_by": "me", "rule": rule, "relabeled": relabeled}
-
-
-def delete_rule(conn: sqlite3.Connection, rule_id: int) -> bool:
-    """Removes the rule; the threads it labeled are triaged again (other rules now, the model next round)."""
-    row = conn.execute("SELECT sender FROM mail_rules WHERE id = ?", (rule_id,)).fetchone()
-    if row is None:
-        return False
-    with conn:
-        conn.execute("DELETE FROM mail_rules WHERE id = ?", (rule_id,))
-        conn.execute(
-            "UPDATE mail_threads SET triage = NULL, triage_by = NULL, triage_id = NULL"
-            " WHERE triage_by = 'rule' AND lower(trim(from_addr)) = ?",
-            (row["sender"],),
-        )
-    apply_rules(conn)
-    return True
+        ).rowcount
+    if n == 0:
+        raise KeyError(thread_id)
+    return {"triage": label, "triage_by": "me"}
 
 
 def now_ms() -> int:
@@ -293,11 +249,9 @@ class Triager:
         return st
 
     def status(self, conn: sqlite3.Connection) -> dict:
-        rules = conn.execute("SELECT COUNT(*) FROM mail_rules").fetchone()[0]
         return {
             **_load(conn),
             "waiting": count_pending(conn, self._now()),
-            "rules": rules,
             "running": self.running,
             "every_s": MODEL_EVERY_S,
         }
@@ -350,18 +304,3 @@ def set_triage(thread_id: ThreadId, body: Correction, conn: Conn) -> dict:
         return correct(conn, thread_id, body.label, now_ms())
     except KeyError:
         raise HTTPException(404, "No such thread in the inbox") from None
-
-
-@router.get("/rules")
-def list_rules(conn: Conn) -> dict:
-    rows = conn.execute(
-        "SELECT id, sender, label, created_ms FROM mail_rules ORDER BY created_ms DESC, id DESC"
-    )
-    return {"rules": [dict(r) for r in rows]}
-
-
-@router.delete("/rules/{rule_id}", status_code=204)
-def remove_rule(rule_id: Annotated[int, Path(ge=1)], conn: Conn) -> Response:
-    if not delete_rule(conn, rule_id):
-        raise HTTPException(404, "No such rule")
-    return Response(status_code=204)

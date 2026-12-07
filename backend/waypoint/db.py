@@ -196,6 +196,12 @@ MIGRATIONS: list[str] = [
     """
     DELETE FROM google_state WHERE key = 'history_id';
     """,
+    # 14: no sender rules (O2). A thread a rule labeled waits for triage again, for the built-in rules and the
+    # model; my own corrections stay.
+    """
+    UPDATE mail_threads SET triage = NULL, triage_by = NULL, triage_id = NULL WHERE triage_by = 'rule';
+    DROP TABLE mail_rules;
+    """,
 ]
 
 

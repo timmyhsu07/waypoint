@@ -202,35 +202,19 @@ export async function openOriginal(threadId: string): Promise<void> {
   await send('POST', `/api/mail/threads/${encodeURIComponent(threadId)}/original`)
 }
 
-/** O2: my label for the thread; it also saves a rule for the sender (none for my own address). */
-export type TriageCorrection = {
-  triage: TriageLabel
-  triage_by: 'me'
-  rule: { id: number; sender: string; label: TriageLabel } | null
-  relabeled: number
-}
+/** O2: my label for the thread; other threads keep theirs. */
+export type TriageCorrection = { triage: TriageLabel; triage_by: 'me' }
 
 export async function setTriage(threadId: string, label: TriageLabel): Promise<TriageCorrection> {
   return (await send('POST', `/api/mail/threads/${encodeURIComponent(threadId)}/triage`, { label })).json()
 }
 
-export type MailRule = { id: number; sender: string; label: TriageLabel; created_ms: number }
-
-export async function getMailRules(): Promise<MailRule[]> {
-  return (await (await ok(await fetch('/api/mail/rules'))).json()).rules
-}
-
-export async function deleteMailRule(id: number): Promise<void> {
-  await send('DELETE', `/api/mail/rules/${id}`)
-}
-
-/** C1, O3: the last model call (time, how many it labeled, its error), what waits, and the rule count. */
+/** C1, O3: the last model call (time, how many it labeled, its error) and what waits. */
 export type TriageState = {
   last_ms: number | null
   labeled: number
   error: string | null
   waiting: number
-  rules: number
   running: boolean
   every_s: number
 }

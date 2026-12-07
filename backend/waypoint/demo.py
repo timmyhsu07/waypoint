@@ -878,20 +878,14 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
     _seed_triage(conn, now_ms)
 
 
-# C1, O2: two rules from corrections, and the model's labels from a call 20 minutes ago. demo01 came after it,
-# so it waits (New); the no-reply sender and the two senders with rules go by rule.
-TRIAGE_RULES = [("orders@bookshop.example.com", "fyi"), ("rg@cs.example.edu", "fyi")]
+# C1, O2: the model's labels from a call 20 minutes ago and one correction of mine. demo01 came after it,
+# so it waits (New); the no-reply sender goes by rule.
 TRIAGE_MODEL = {"demo02": "fyi", "demo03": "reply", "demo04": "fyi", "demo07": "fyi", "demo08": "reply"}
-TRIAGE_ME = {"demo09": "reply"}
+TRIAGE_ME = {"demo05": "fyi", "demo06": "fyi", "demo09": "reply"}
 
 
 def _seed_triage(conn, now_ms: int) -> None:
     with conn:
-        conn.execute("DELETE FROM mail_rules")
-        conn.executemany(
-            "INSERT INTO mail_rules (sender, label, created_ms) VALUES (?, ?, ?)",
-            [(sender, label, now_ms - 3 * 86_400_000) for sender, label in TRIAGE_RULES],
-        )
         for by, labels in (("model", TRIAGE_MODEL), ("me", TRIAGE_ME)):
             for tid, label in labels.items():
                 conn.execute(

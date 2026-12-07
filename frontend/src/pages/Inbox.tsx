@@ -1,14 +1,11 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
-  deleteMailRule,
   getMail,
-  getMailRules,
   getThread,
   getTriageState,
   openOriginal,
   setTriage,
   triageNow,
-  type MailRule,
   type MailThread,
   type MailThreadFull,
   type TriageLabel,
@@ -26,9 +23,9 @@ import { RULE, VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './inbox.css'
 
-type Filter = InboxFilter | 'rules'
+type Filter = InboxFilter
 const LINK = /^(?:https?:|mailto:)/i
-// Keys 1, 2 and 3 correct the open thread's label (O2); each correction saves a rule for its sender.
+// Keys 1, 2 and 3 correct the open thread's label (O2); other threads keep theirs.
 const CORRECTIONS: [TriageLabel, string][] = [
   ['reply', '1'],
   ['fyi', '2'],
@@ -60,16 +57,15 @@ function size(bytes: number): string {
  * newest, each body from its text part or its sanitized HTML (mail/render.ts), images off until Load images,
  * links opened in the default browser by the shell. C6: Original (or O) shows the thread in Gmail, in Chrome.
  * C1, O2: filters by triage label (Needs reply also holds new mail waiting for triage); 1, 2 and 3 correct the
- * open thread's label and save a rule for its sender; Rules lists them; Triage now runs the model at once.
+ * open thread's label; Triage now runs the model at once.
  */
 export default function Inbox({ active, lastSync }: Props) {
   const [threads, setThreads] = useState<MailThread[] | null>(null)
   const [listError, setListError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('reply')
   const [triage, setTriageInfo] = useState<TriageState | null>(null)
-  const [rules, setRules] = useState<MailRule[] | null>(null)
   const [triaging, setTriaging] = useState(false)
-  // Moves after a correction, a rule's ✕ or Triage now, so the list, the state and the rules reload.
+  // Moves after a correction or Triage now, so the list and the state reload.
   const [version, setVersion] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const [reader, setReader] = useState<Reader | null>(null)
@@ -94,18 +90,6 @@ export default function Inbox({ active, lastSync }: Props) {
     }
   }, [lastSync, version])
 
-  // The rules, while they are shown.
-  useEffect(() => {
-    if (filter !== 'rules') return
-    let live = true
-    getMailRules()
-      .then((r) => live && setRules(r))
-      .catch((e: unknown) => live && setListError(errorText(e)))
-    return () => {
-      live = false
-    }
-  }, [filter, version])
-
   // The palette's Read: show that thread, under All so it is in the list.
   useEffect(
     () =>
@@ -119,7 +103,7 @@ export default function Inbox({ active, lastSync }: Props) {
   )
 
   const rows = useMemo(
-    () => (filter === 'rules' ? [] : (threads ?? []).filter((t) => inFilter(t, filter))),
+    () => (threads ?? []).filter((t) => inFilter(t, filter)),
     [threads, filter],
   )
   const unread = useMemo(() => (threads ?? []).filter((t) => t.unread).length, [threads])
@@ -157,26 +141,19 @@ export default function Inbox({ active, lastSync }: Props) {
     )
   }, [current])
 
-  // O2: my label for the open thread, and a rule for its sender.
+  // O2: my label for the open thread.
   const correct = useCallback(
     (label: TriageLabel) => {
       if (current === null) return
       setTriage(current, label)
         .then((out) => {
-          const what = triageText(label)
-          emit({ type: 'status', text: out.rule ? `${what} from now on for ${out.rule.sender}` : `Marked ${what}` })
+          emit({ type: 'status', text: `Marked ${triageText(out.triage)}` })
           setVersion((v) => v + 1)
         })
         .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
     },
     [current],
   )
-
-  const removeRule = useCallback((id: number) => {
-    deleteMailRule(id)
-      .then(() => setVersion((v) => v + 1))
-      .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
-  }, [])
 
   const runTriage = useCallback(() => {
     setTriaging(true)
@@ -239,30 +216,8 @@ export default function Inbox({ active, lastSync }: Props) {
               {label}
             </button>
           ))}
-          <button className={filter === 'rules' ? 'chip on' : 'chip'} onClick={() => setFilter('rules')}>
-            Rules{triage ? ` ${triage.rules}` : ''}
-          </button>
         </div>
         <div className="sb mail-list" ref={listRef} role="listbox" aria-label="Inbox">
-          {filter === 'rules'
-            ? (rules ?? []).map((r) => (
-                <div key={r.id} className="tr rule-row">
-                  <span className="v">▪</span>
-                  <span className="mail-row">
-                    <span className="mail-subj">{r.sender}</span>
-                    <span className="k">→ {triageText(r.label)}</span>
-                  </span>
-                  <button className="chip" onClick={() => removeRule(r.id)} title="Delete this rule">
-                    ✕
-                  </button>
-                </div>
-              ))
-            : null}
-          {filter === 'rules' && rules && rules.length === 0 ? (
-            <div className="note" style={{ padding: '6px 4px' }}>
-              No rules yet: correcting a thread's label (1, 2, 3) makes one for its sender
-            </div>
-          ) : null}
           {rows.map((t) => (
             <button
               key={t.thread_id}
@@ -286,7 +241,7 @@ export default function Inbox({ active, lastSync }: Props) {
               <span className="k">{mailTime(t.date_ms, now)}</span>
             </button>
           ))}
-          {threads && filter !== 'rules' && rows.length === 0 ? (
+          {threads && rows.length === 0 ? (
             <div className="note" style={{ padding: '6px 4px' }}>
               {emptyText(filter)}
             </div>
@@ -299,7 +254,7 @@ export default function Inbox({ active, lastSync }: Props) {
         </div>
         <div className="note triage-note">
           <span>
-            Triage: rules first, then one batched model call
+            Triage: built-in rules first, then one batched model call
             {triaging || triage?.running
               ? ' · triaging'
               : triage?.error

@@ -27,7 +27,6 @@ export function triageText(t: Triage | null): string {
 
 const BY: Record<string, string> = {
   me: 'by you',
-  rule: 'by your rule for this sender',
   replied: 'you replied last',
   gmail: "Gmail's Promotions or Social",
   noreply: 'no-reply sender',
