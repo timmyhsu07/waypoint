@@ -9,7 +9,8 @@
     "tabGroups",
     "storage",
     "alarms",
-    "scripting"
+    "scripting",
+    "sessions"
   ],
   "host_permissions": [
     "https://www.instagram.com/*"
