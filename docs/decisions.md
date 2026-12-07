@@ -273,6 +273,10 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Fixed on the way: a selected chip's text vanished on hover on every page (the hover colour equalled its background).
   - Found live: `hs.spotify` runs AppleScript inside Hammerspoon and waits for the answer, so the first read, waiting on macOS's "Hammerspoon wants access to control Spotify" prompt, froze Hammerspoon (the hotkey and the switcher) until the Apple Event gave up 2 minutes later. Reads and buttons now run `/usr/bin/osascript` as a task, one at a time and stopped after 60 s; the prompt still names Hammerspoon, so allowing it once covers them.
   - Left for later: G2, O7 focus sessions, timer lengths, notes search in the switcher, renaming a page.
+- M13 live (2026-12-06, real data, no window touched, no keys typed): `make build`, backup `waypoint.pre-m13.db`, `make restart-agent` (up in 3 s, no migration), `make install-app`, Hammerspoon reloaded.
+  - Passed: `/api/status` gave its four parts (Google connected, Chrome connected, a model ready); `/api/models/usage?days=14` 14 days; `/api/runs` 6 rows; `/api/notes` made the repo, and its first commit (the .gitignore) came 5 minutes later as Waypoint, tree clean. A timer message set Hammerspoon's timer and a cancel cleared it, so no notification fired. A Spotify refresh posted the way the app posts it brought back the current track and its state once the Automation prompt was allowed (only the state word and whether a title came were printed).
+  - Found: the first Spotify read froze Hammerspoon for 2 minutes behind that prompt; fixed the same night (reads in an osascript task, above). With the fix, `hs -c` answered while a read waited on the prompt.
+  - Seen: right after a backend restart, Status shows Windows as not pushed until Hammerspoon's next window event (its reload pushed at once). Left as is: any focus change pushes.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
