@@ -11,7 +11,7 @@ import {
   syncLine,
   targetEvent,
 } from './pages'
-import { clock, footerDate, mailTime } from './time'
+import { clock, footerDate, hourLabel, mailTime } from './time'
 
 test('the nav lists the built pages, Map first, Notes after Workspaces; Today stays the default', () => {
   expect(PAGES).toEqual([
@@ -76,9 +76,12 @@ test('⌘K on a page opens the palette', () => {
   expect(cmdK(true)).toBe('actions')
 })
 
-test('the footer shows 24-hour time and the dotted date with the weekday', () => {
-  expect(clock(new Date(2026, 11, 5, 9, 4))).toBe('09:04')
-  expect(clock(new Date(2026, 11, 5, 23, 59))).toBe('23:59')
+test('the footer shows 12-hour time and the dotted date with the weekday (B1)', () => {
+  expect(clock(new Date(2026, 11, 5, 9, 4))).toBe('9:04 AM')
+  expect(clock(new Date(2026, 11, 5, 23, 59))).toBe('11:59 PM')
+  expect(clock(new Date(2026, 11, 5, 0, 30))).toBe('12:30 AM')
+  expect(clock(new Date(2026, 11, 5, 12, 0))).toBe('12:00 PM')
+  expect([0, 8, 12, 13, 22].map(hourLabel)).toEqual(['12 AM', '8 AM', '12 PM', '1 PM', '10 PM'])
   expect(footerDate(new Date(2026, 11, 5, 9, 4))).toBe('2026.12.05 SAT')
   expect(footerDate(new Date(2027, 0, 1))).toBe('2027.01.01 FRI')
 })
@@ -109,13 +112,13 @@ test('the footer says how Google is doing', () => {
     text: 'Sync failed: backendError',
     down: true,
   })
-  expect(syncLine(base)).toEqual({ text: 'Synced 14:02', down: false })
+  expect(syncLine(base)).toEqual({ text: 'Synced 2:02 PM', down: false })
   expect(syncLine({ ...base, last_sync: null })).toEqual({ text: '', down: false })
 })
 
-test('mail times: HH:MM today, the weekday this week, then the date', () => {
+test('mail times: the time today, the weekday this week, then the date', () => {
   const now = new Date(2026, 11, 5, 12, 0) // Sat
-  expect(mailTime(new Date(2026, 11, 5, 0, 30).getTime(), now)).toBe('00:30')
+  expect(mailTime(new Date(2026, 11, 5, 0, 30).getTime(), now)).toBe('12:30 AM')
   expect(mailTime(new Date(2026, 11, 4, 23, 59).getTime(), now)).toBe('FRI')
   expect(mailTime(new Date(2026, 10, 30, 9, 0).getTime(), now)).toBe('MON')
   expect(mailTime(new Date(2026, 10, 29, 0, 0).getTime(), now)).toBe('SUN')

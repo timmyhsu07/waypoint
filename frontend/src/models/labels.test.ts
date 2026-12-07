@@ -25,10 +25,10 @@ test('stateLabel: ready, not connected, or cooling down', () => {
   expect(stateLabel({ ...base, id: 'ollama', connected: false }, NOW)).toBe('NOT RUNNING')
   expect(stateLabel({ ...base, id: 'chatgpt', connected: false }, NOW)).toBe('SIGNED OUT')
   expect(stateLabel({ ...base, id: 'gemini', connected: false }, NOW)).toBe('NOT SET UP')
-  expect(stateLabel({ ...base, cooldown: until(new Date(2026, 11, 5, 15, 0)) }, NOW)).toBe('LIMIT · UNTIL 15:00')
-  expect(stateLabel({ ...base, cooldown: until(new Date(2026, 11, 8, 10, 0)) }, NOW)).toBe('LIMIT · UNTIL TUE 10:00')
+  expect(stateLabel({ ...base, cooldown: until(new Date(2026, 11, 5, 15, 0)) }, NOW)).toBe('LIMIT · UNTIL 3:00 PM')
+  expect(stateLabel({ ...base, cooldown: until(new Date(2026, 11, 8, 10, 0)) }, NOW)).toBe('LIMIT · UNTIL TUE 10:00 AM')
   const credit = { ...until(new Date(2026, 11, 5, 11, 0)), kind: 'credit' }
-  expect(stateLabel({ ...base, cooldown: credit }, NOW)).toBe('NO CREDIT · UNTIL 11:00')
+  expect(stateLabel({ ...base, cooldown: credit }, NOW)).toBe('NO CREDIT · UNTIL 11:00 AM')
 })
 
 test('runLabel: OK, or the error kind, and whether the call moved on', () => {

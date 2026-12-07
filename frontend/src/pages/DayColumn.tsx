@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { CalEvent } from '../api'
 import type { Placed } from '../calendar/layout'
 import { eventTime } from '../calendar/week'
+import { hourLabel } from '../time'
 import './calendar.css'
 
 /** A calendar's own color, used only when it is a plain hex color. */
@@ -62,7 +63,7 @@ export function HourLines({ from, to }: { from: number; to: number }) {
     <>
       {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((h) => (
         <div key={h} className="cal-hour" style={{ top: `${((h - from) / (to - from)) * 100}%` }}>
-          <span className="k">{String(h).padStart(2, '0')}</span>
+          <span className="k">{hourLabel(h)}</span>
           <span className="cal-line" />
         </div>
       ))}
