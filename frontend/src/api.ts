@@ -708,9 +708,21 @@ export async function getSuggestions(): Promise<Suggestion[]> {
   return (await ok(await fetch('/api/applications/suggestions'))).json().then((b) => b.suggestions)
 }
 
-/** Becomes an Open, unverified application; refused with "Already tracked". */
-export async function addSuggestion(id: number): Promise<Application> {
+/** G2: writes the role into my Sheet's next empty row; refused with "Already in the sheet". */
+export async function addSuggestion(id: number): Promise<{ tab: string; row: number }> {
   return (await send('POST', `/api/applications/suggestions/${id}/add`)).json()
+}
+
+/** G2: whether my internship Sheet is linked and the Google sign-in allows writing to it (no network). */
+export type SheetState = { linked: boolean; gid: number | null; connected: boolean; allowed: boolean }
+
+export async function getSheet(): Promise<SheetState> {
+  return (await ok(await fetch('/api/sheet'))).json()
+}
+
+/** Keeps the Sheet's ID and the tab its link points at (gid); nothing is read from the Sheet. */
+export async function linkSheet(url: string): Promise<SheetState> {
+  return (await send('PUT', '/api/sheet', { url })).json()
 }
 
 export async function skipSuggestion(id: number): Promise<void> {

@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  addSuggestion,
+  getSheet,
   getStoryCheck,
   getSuggestions,
+  linkSheet,
   skipSuggestion,
   startStoryCheck,
+  type SheetState,
   type StoryCheck as Check,
   type Suggestion,
 } from '../api'
 import { isoDate } from '../calendar/week'
-import { storyLine } from '../internships/labels'
+import { sheetHint, storyLine } from '../internships/labels'
 import { dueLabel } from '../tasks/labels'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
@@ -27,24 +31,28 @@ function say(text: string): void {
 /**
  * G7: the Internships workspace's story check. Check zero2sudo reads zero2sudo's Instagram story in a background
  * Chrome tab and asks ChatGPT once for the internships in it; new ones wait under Suggested. Only on a click.
- * G2: Add puts a role in my internship spreadsheet, so it stays off until the sheet is linked; Skip drops one.
+ * G2: Add writes a role into the next empty row of my Google Sheet, on the tab its link points at; it stays off
+ * until the Sheet is linked and the Google sign-in allows Sheets. Skip drops one.
  */
 export function StoryCheck({ ix, shown }: { ix: string; shown: number }) {
   const today = isoDate(useNow())
   const [suggested, setSuggested] = useState<Suggestion[]>([])
   const [story, setStory] = useState<Check | null>(null)
+  const [sheet, setSheet] = useState<SheetState | null>(null)
+  const [link, setLink] = useState('')
   const [tick, setTick] = useState(0)
   const wasRunning = useRef(false)
 
   // The suggestions, and the check's counts; polled while a check runs, the list reloads when it ends.
   useEffect(() => {
     let live = true
-    Promise.all([getStoryCheck(), getSuggestions()])
-      .then(([s, list]) => {
+    Promise.all([getStoryCheck(), getSuggestions(), getSheet()])
+      .then(([s, list, sh]) => {
         if (!live) return
         wasRunning.current = s.running
         setStory(s)
         setSuggested(list)
+        setSheet(sh)
       })
       .catch((e: unknown) => live && say(errorText(e)))
     return () => {
@@ -65,6 +73,24 @@ export function StoryCheck({ ix, shown }: { ix: string; shown: number }) {
       })
       .catch((e: unknown) => say(errorText(e)))
   }
+  const add = (g: Suggestion) => {
+    addSuggestion(g.id)
+      .then((r) => {
+        say(`${g.company}: added to ${r.tab}, row ${r.row}`)
+        setTick((n) => n + 1)
+      })
+      .catch((e: unknown) => say(errorText(e)))
+  }
+  const linkIt = () => {
+    linkSheet(link)
+      .then((sh) => {
+        setSheet(sh)
+        setLink('')
+        say('Sheet linked')
+      })
+      .catch((e: unknown) => say(errorText(e)))
+  }
+  const hint = sheet ? sheetHint(sheet) : null
   const skip = (g: Suggestion) => {
     skipSuggestion(g.id)
       .then(() => {
@@ -91,7 +117,12 @@ export function StoryCheck({ ix, shown }: { ix: string; shown: number }) {
             <span className="pl-cell pl-co">{g.company}</span>
             <span className="pl-cell">{g.role || '·'}</span>
             <span className="k">{g.deadline ? dueLabel(g.deadline, today) : '·'}</span>
-            <button className="chip" disabled title="Adding to your spreadsheet waits for its link (G2)">
+            <button
+              className="chip"
+              disabled={!sheet || hint !== null}
+              title={hint ?? 'Add a row to your Sheet'}
+              onClick={() => add(g)}
+            >
               Add
             </button>
             <button className="chip" onClick={() => skip(g)}>
@@ -99,7 +130,30 @@ export function StoryCheck({ ix, shown }: { ix: string; shown: number }) {
             </button>
           </div>
         ))}
-        {suggested.length ? <div className="k pl-note">Adding to your spreadsheet waits for its link (G2).</div> : null}
+        {suggested.length && hint ? <div className="k pl-note">{hint}.</div> : null}
+        {sheet && !sheet.linked ? (
+          <form
+            className="pl-story"
+            onSubmit={(e) => {
+              e.preventDefault()
+              linkIt()
+            }}
+          >
+            <label className="todo-add pl-link">
+              <span className="v">⌗</span>
+              <input
+                value={link}
+                maxLength={500}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="Paste your Google Sheet's link (the tab it opens on)"
+                aria-label="Google Sheet link"
+              />
+            </label>
+            <button className="chip" type="submit" disabled={!link.trim()}>
+              Link
+            </button>
+          </form>
+        ) : null}
       </div>
     </>
   )

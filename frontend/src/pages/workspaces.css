@@ -190,7 +190,7 @@
   padding: 4px;
 }
 /* G7: the Internships workspace's story check: Check zero2sudo, then each suggested role (company, role, due,
-   Add, Skip). Add stays off until the spreadsheet is linked (G2). */
+   Add, Skip). Add stays off until my Google Sheet is linked and allowed (G2); its link field fills the row. */
 .pg .pl-story {
   display: flex;
   align-items: center;
@@ -216,4 +216,9 @@
 .pg .pl-note {
   padding: 4px;
   font-size: 11px;
+}
+.pg .pl-link {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
 }
