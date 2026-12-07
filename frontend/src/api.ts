@@ -327,11 +327,6 @@ export type Today = {
   }[]
   /** H1: reviews due today or earlier, and the oldest of them. */
   prep: { due: number; first: { slug: string; title: string; url: string } | null }
-  /** G3: Open applications due within 6 days (overdue included) and ones with no stage change in 14 days. */
-  apps: {
-    due: { id: number; company: string; role: string; deadline: string }[]
-    stale: { id: number; company: string; role: string; stage: string; days: number }[]
-  }
 }
 
 export async function getToday(): Promise<Today> {
