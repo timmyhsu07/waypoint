@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { connectGoogle, getGoogleStatus, getSettings, putSetting, syncGoogle, type GoogleStatus } from './api'
 import { isoDate } from './calendar/week'
 import Frame from './Frame'
+import TimerCell from './TimerCell'
 import { inField, isComposing } from './keys'
 import type { View } from './nav'
 import { cmdK, DEFAULT_PAGE, isPageId, onAppShow, onShow, pageEsc, syncLine, targetEvent, type PageId } from './pages'
@@ -18,6 +19,7 @@ import { rootClass } from './control'
 import { THEMES } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
+import { useTimer } from './useTimer'
 
 const BUILD = '0.1'
 const STATUS_MS = 4000
@@ -53,6 +55,11 @@ export default function App() {
     setMessage(text)
     messageTimer.current = window.setTimeout(() => setMessage(null), STATUS_MS)
   }, [])
+
+  // O10: the footer timer; the status line says when it ends.
+  const timerDone = useCallback(() => flash('Timer done'), [flash])
+  const timer = useTimer(timerDone)
+  const startTimer = timer.startTask
 
   const openPalette = useCallback(() => {
     setPaletteOpen(true)
@@ -123,6 +130,10 @@ export default function App() {
           flash(ev.status)
         } else if (ev.type === 'status') {
           flash(ev.text)
+        } else if (ev.type === 'timer') {
+          setPaletteOpen(false)
+          startTimer(ev.task)
+          flash('Timer · 25 min')
         } else if (ev.type === 'connect') {
           setPaletteOpen(false)
           connectGoogle()
@@ -130,7 +141,7 @@ export default function App() {
             .finally(refreshGoogle)
         }
       }),
-    [changeLook, flash, goPage, refreshGoogle],
+    [changeLook, flash, goPage, refreshGoogle, startTimer],
   )
 
   // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
@@ -216,6 +227,11 @@ export default function App() {
       look={look}
       onLook={changeLook}
       onReset={resetLook}
+      timer={
+        look.timerShown ? (
+          <TimerCell timer={timer.timer} now={timer.now} onToggle={timer.toggle} onReset={timer.reset} />
+        ) : null
+      }
     >
       {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
       <div className="pg" hidden={page !== 'map'}>

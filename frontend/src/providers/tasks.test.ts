@@ -44,6 +44,7 @@ function makeTasks() {
     finished: (status) => void log.push(status),
     fail: (message) => void log.push(`fail ${message}`),
     goToday: () => void log.push('today'),
+    startTimer: (t) => void log.push(`timer ${t.id} ${t.title}`),
   })
   return { p, log }
 }
@@ -72,6 +73,7 @@ test('Done finishes back at the root', async () => {
     finished: (status) => void finished.push(status),
     fail: () => {},
     goToday: () => {},
+    startTimer: () => {},
   })
   await p.refresh()
   await p.actions(p.search('bank', null)[0])[0].run()
@@ -143,4 +145,14 @@ test('a bad query explains itself', async () => {
   expect(add.disabled).toBe('A to do needs a title')
   expect(p.search('x #zzz', null)[0].sub).toBe('No box named zzz')
   expect(created).toEqual([])
+})
+
+test('a to do offers Start timer', async () => {
+  const { p, log } = makeTasks()
+  await p.refresh()
+  const [row] = p.search('bank', null)
+  const timer = p.actions(row).find((a) => a.id === 'timer')!
+  expect([timer.label, timer.key]).toEqual(['Start timer', 'S'])
+  await timer.run()
+  expect(log).toEqual(['timer 3 Call the bank'])
 })

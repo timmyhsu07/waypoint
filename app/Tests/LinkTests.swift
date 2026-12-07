@@ -92,6 +92,20 @@ struct LinkTests {
         }
         check(Link.classify(["type": "spotify", "action": "rm"]) == M.ignore, "spotify refuses other actions")
         check(Link.classify(["type": "spotify"]) == M.ignore, "spotify without an action")
+        // O10: the footer timer's end, within the next 24 hours, or a cancel.
+        let now: Int64 = 1_796_000_000_000
+        func timer(_ v: Any?) -> M {
+            var m: [String: Any] = ["type": "timer", "x": 1]
+            if let v { m["ends_ms"] = v }
+            return Link.classify(m, nowMs: now)
+        }
+        check(timer(NSNumber(value: now + 1_500_000)) == M.relay(#"{"ends_ms":\#(now + 1_500_000),"type":"timer"}"#), "timer end")
+        check(timer(NSNull()) == M.relay(#"{"type":"timer"}"#), "timer cancel")
+        check(timer(nil) == M.relay(#"{"type":"timer"}"#), "timer without an end cancels")
+        check(timer(NSNumber(value: Double(now) + 0.5)) == M.ignore, "timer end must be whole")
+        check(timer(NSNumber(value: now + 86_400_001)) == M.ignore, "timer over 24 h ahead")
+        check(timer(NSNumber(value: now - 1)) == M.ignore, "timer in the past")
+        check(timer("1796000000000") == M.ignore, "timer end must be a number")
         check(Link.classify(["type": "evil"]) == M.ignore, "unknown type")
         check(Link.classify("not a dictionary") == M.ignore, "not a dictionary")
 

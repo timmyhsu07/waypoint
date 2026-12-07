@@ -22,6 +22,8 @@ export type ShellMessage =
   | { type: 'sweep' }
   /** O14: Now playing's buttons, run by hammerspoon/waypoint/spotify.lua. */
   | { type: 'spotify'; action: 'toggle' | 'next' | 'prev' | 'open' | 'refresh' }
+  /** O10: when the footer timer ends, so Hammerspoon can notify; null cancels. */
+  | { type: 'timer'; ends_ms: number | null }
   /** Hide without giving focus back, then activate the app (Chrome, after a tab was focused). */
   | { type: 'activate'; bundle_id: string }
   /** Put text on the pasteboard; the HUD stays up. */

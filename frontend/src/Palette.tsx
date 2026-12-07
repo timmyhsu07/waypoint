@@ -143,6 +143,7 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
       },
       fail,
       goToday: () => emit({ type: 'page', page: 'today' }),
+      startTimer: (task) => emit({ type: 'timer', task }),
     })
     const addTask = addTaskProvider({
       fetchBoxes: getNodes,

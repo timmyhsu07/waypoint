@@ -15,6 +15,8 @@ enum Link {
     static let notification = "com.timhsu.waypoint.shell"
     /// O14: what Now playing may ask Spotify for (hammerspoon/waypoint/spotify.lua).
     static let spotifyActions: Set<String> = ["toggle", "next", "prev", "open", "refresh"]
+    /// O10: the footer timer may end at most this far ahead.
+    static let timerMaxMs: Int64 = 86_400_000
 
     /// What a `waypoint://open?page=&id=` link asks for. No page: just show the app.
     struct Target: Equatable {
@@ -86,7 +88,7 @@ enum Link {
 
     /// The page's messages (frontend/src/shell.ts). Window actions go to Hammerspoon with their checked fields only;
     /// `hide` means nothing in a normal window; anything else is dropped.
-    static func classify(_ body: Any) -> PageMessage {
+    static func classify(_ body: Any, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> PageMessage {
         guard let m = body as? [String: Any], let type = m["type"] as? String else { return .ignore }
         switch type {
         case "ready":
@@ -118,6 +120,11 @@ enum Link {
             // O14: Now playing's buttons.
             guard let action = m["action"] as? String, spotifyActions.contains(action) else { return .ignore }
             return relay(["type": "spotify", "action": action])
+        case "timer":
+            // O10: when the footer timer ends (Hammerspoon notifies then), or a cancel for no end.
+            if m["ends_ms"] == nil || m["ends_ms"] is NSNull { return relay(["type": "timer"]) }
+            guard let end = whole(m["ends_ms"]), Int64(end) > nowMs, Int64(end) <= nowMs + timerMaxMs else { return .ignore }
+            return relay(["type": "timer", "ends_ms": end])
         default:
             return .ignore
         }
