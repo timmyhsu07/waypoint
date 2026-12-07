@@ -6,7 +6,7 @@ import Foundation
 
 enum Link {
     /// The pages a deep link may open (frontend/src/pages.ts PAGES).
-    static let pages = ["map", "today", "workspaces", "inbox", "calendar", "prep", "models"]
+    static let pages = ["map", "today", "workspaces", "inbox", "calendar", "prep", "notes", "models"]
     static let defaultRoot = "http://127.0.0.1:8787/"
     /// `defaults write com.timhsu.waypoint.app url http://localhost:5173/` points the window at Vite; nothing else.
     static let devRoot = "http://localhost:5173/"

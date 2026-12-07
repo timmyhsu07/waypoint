@@ -719,3 +719,52 @@ export async function addSuggestion(id: number): Promise<Application> {
 export async function skipSuggestion(id: number): Promise<void> {
   await send('POST', `/api/applications/suggestions/${id}/skip`)
 }
+
+/** I1: a Notes page in the list (GET /api/notes). */
+export type NotePage = { path: string; bytes: number; mtime_ms: number }
+export type NotesIndex = { pages: NotePage[]; week: string; git: { ok: boolean; last_commit_ms: number | null } }
+/** A page's text and its version (sha256 of the file); `backlinks` are the pages that link here (I2). */
+export type NoteDoc = { path: string; text: string; version: string; backlinks: string[] }
+
+/** A save refused because the file changed outside Waypoint since `base`; `version` is the file's now. */
+export class NoteChanged extends Error {
+  readonly version: string
+  constructor(version: string) {
+    super('Changed outside Waypoint')
+    this.version = version
+  }
+}
+
+export async function getNotes(): Promise<NotesIndex> {
+  return (await ok(await fetch('/api/notes'))).json()
+}
+
+/** This ISO week's page, made from its template the first time. */
+export async function ensureWeek(): Promise<{ path: string; created: boolean }> {
+  return (await send('POST', '/api/notes/week')).json()
+}
+
+export async function getNote(path: string): Promise<NoteDoc> {
+  return (await ok(await fetch(`/api/notes/page?path=${encodeURIComponent(path)}`))).json()
+}
+
+export async function saveNote(path: string, text: string, base: string): Promise<{ version: string }> {
+  const res = await fetch('/api/notes/page', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, text, base }),
+  })
+  if (res.status === 409) {
+    const body = (await res.json().catch(() => null)) as { version?: unknown } | null
+    throw new NoteChanged(typeof body?.version === 'string' ? body.version : '')
+  }
+  return (await ok(res)).json()
+}
+
+export async function createNote(path: string, text = ''): Promise<{ path: string; version: string }> {
+  return (await send('POST', '/api/notes/page', { path, text })).json()
+}
+
+export async function deleteNote(path: string): Promise<void> {
+  await send('DELETE', `/api/notes/page?path=${encodeURIComponent(path)}`)
+}

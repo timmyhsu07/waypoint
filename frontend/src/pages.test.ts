@@ -21,6 +21,7 @@ test('the nav lists the built pages, Map first; Today stays the default', () => 
     { id: 'inbox', label: 'Inbox' },
     { id: 'calendar', label: 'Calendar' },
     { id: 'prep', label: 'Prep' },
+    { id: 'notes', label: 'Notes' },
     { id: 'models', label: 'Models' },
   ])
   expect(DEFAULT_PAGE).toBe('today')
@@ -30,7 +31,8 @@ test('the nav lists the built pages, Map first; Today stays the default', () => 
   expect(isPageId('map')).toBe(true)
   expect(isPageId('prep')).toBe(true)
   expect(isPageId('workspaces')).toBe(true)
-  expect(isPageId('notes')).toBe(false)
+  expect(isPageId('notes')).toBe(true)
+  expect(isPageId('settings')).toBe(false)
   expect(isPageId(undefined)).toBe(false)
 })
 
