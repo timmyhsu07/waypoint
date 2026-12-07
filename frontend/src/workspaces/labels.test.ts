@@ -17,17 +17,17 @@ test('host shows where a page is', () => {
 
 test('afterOpen reopens the closed windows, then brings Chrome forward when tabs opened', () => {
   const reopen = [{ bundle_id: 'com.apple.TextEdit', pointer: 'file:///tmp/a.txt' }]
-  expect(afterOpen({ opened: 2, reused: 1, window_id: 9, note: null, reopen })).toEqual([
+  expect(afterOpen({ opened: 2, reused: 1, window_id: 9, restored: false, note: null, reopen })).toEqual([
     { type: 'reopen', bundle_id: 'com.apple.TextEdit', pointer: 'file:///tmp/a.txt' },
     { type: 'activate', bundle_id: 'com.google.Chrome' },
   ])
-  expect(afterOpen({ opened: 0, reused: 0, window_id: null, note: null, reopen })).toEqual([
+  expect(afterOpen({ opened: 0, reused: 0, window_id: null, restored: false, note: null, reopen })).toEqual([
     { type: 'reopen', bundle_id: 'com.apple.TextEdit', pointer: 'file:///tmp/a.txt' },
   ])
 })
 
 test('afterClose closes the windows the backend listed', () => {
-  expect(afterClose({ saved: 0, closed: 0, slept: 0, live: 0, close_wids: [3, 4] })).toEqual([
+  expect(afterClose({ saved: 0, closed: 0, slept: 0, live: 0, kept: false, close_wids: [3, 4] })).toEqual([
     { type: 'close', wid: 3 },
     { type: 'close', wid: 4 },
   ])

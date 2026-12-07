@@ -149,7 +149,7 @@ def snapshot(conn: sqlite3.Connection, hub: TabHub, node_id: int, window_id: int
             continue
         seen.add(url)
         group = groups.get(t["group_id"]) if t["group_id"] != -1 else None
-        keep.append((node_id, url, t["title"], group, int(t["pinned"]), modes.get(url, "close"), len(keep)))
+        keep.append((node_id, url, t["title"], group, int(t["pinned"]), modes.get(url, "sleep"), len(keep)))
     if not keep:
         raise HTTPException(409, NO_PAGES)  # a window of new-tab pages never wipes the saved tabs
     with conn:
@@ -197,25 +197,42 @@ def to_reopen(conn: sqlite3.Connection, node_id: int) -> list[dict]:
     return out
 
 
+async def _restore(conn: sqlite3.Connection, hub: TabHub, node_id: int, session_id: str) -> int | None:
+    """Asks Chrome to bring back its own copy of the box's closed window; the id is tried once, then cleared.
+    None when Chrome no longer has it (more closes since, or history cleared)."""
+    with conn:
+        conn.execute("UPDATE workspace_state SET chrome_restore = NULL WHERE node_id = ?", (node_id,))
+    try:
+        answer = await hub.request("restore", timeout_s=OPEN_TIMEOUT_S, session_id=session_id)
+    except HTTPException as e:
+        if e.status_code != 404:
+            raise
+        return None
+    wid = answer.get("window_id")
+    return wid if isinstance(wid, int) and not isinstance(wid, bool) else None
+
+
 async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) -> dict:
-    """L3: opens the box's saved tabs in one new Chrome window, moving in the ones already open (but not out
-    of another box's open window), or focuses the box's window when it is still open. Lists the Closed
-    windows to reopen. With saved tabs and no extension, nothing changes."""
+    """L3: brings back the box's Chrome window as it was: shown again when it is still there (asleep and
+    minimized), else restored from Chrome's own copy, else its saved tabs open in one new window, moving in
+    the ones already open (but not out of another box's open window). Lists the Closed windows to reopen.
+    With saved tabs and no extension, nothing changes."""
     check_box(conn, node_id)
     saved = [i for i in items(conn, node_id) if is_web(i["url"])]
     st = _state(conn, node_id)
     opened = reused = 0
     window_id = None
+    restored = False
     if saved:
         if not hub.connected:
             raise HTTPException(503, NOT_CONNECTED)
         tabs = hub.tabs()  # most recently used first
         mine = its_window(st, hub)
         if mine is not None:
-            in_window = [t for t in tabs if t["window_id"] == mine]
-            front = next((t for t in in_window if t["active"]), in_window[0])
-            await hub.request("focus", tab_id=front["id"])
+            await hub.request("show_window", window_id=mine)
             window_id = mine
+        elif st.get("chrome_restore") and (wid := await _restore(conn, hub, node_id, st["chrome_restore"])):
+            window_id, restored, opened = wid, True, len(saved)
         else:
             others = {
                 r[0]
@@ -251,6 +268,7 @@ async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) ->
         "opened": opened,
         "reused": reused,
         "window_id": window_id,
+        "restored": restored,
         "note": st.get("note"),
         "reopen": to_reopen(conn, node_id),
     }
@@ -269,8 +287,10 @@ def to_close(conn: sqlite3.Connection, node_id: int) -> list[int]:
 
 
 async def close_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int, note: str) -> dict:
-    """L4, L10: saves the box's Chrome window (when it is open), stores the note, then parks that window's
-    tabs by their saved park modes (a tab with none closes). Returns the windows for the page to close."""
+    """L4, L10, L11: saves the box's Chrome window (when it is open), stores the note, then parks that
+    window's tabs by their saved park modes (a tab with none sleeps). A window with a tab left is kept,
+    minimized; one whose tabs all closed is gone, and Chrome's copy of it is noted for Open all. Returns the
+    windows for the page to close."""
     check_box(conn, node_id)
     mine = its_window(_state(conn, node_id), hub)
     strip = []
@@ -285,13 +305,23 @@ async def close_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int, n
             (node_id, note or None, _now_ms()),
         )
     counts = {"closed": 0, "slept": 0, "live": 0}
+    kept = False
     if strip:
         modes = {i["url"]: i["park_mode"] for i in items(conn, node_id)}
-        park = [{"tab_id": t["id"], "mode": modes.get(t["url"], "close")} for t in strip]
+        park = [{"tab_id": t["id"], "mode": modes.get(t["url"], "sleep")} for t in strip]
         label = conn.execute("SELECT name FROM nodes WHERE id = ?", (node_id,)).fetchone()["name"]
         answer = await hub.request("park", timeout_s=OPEN_TIMEOUT_S, label=label, window_id=mine, tabs=park)
         counts = {k: int(answer.get(k) or 0) for k in counts}
-    return {"saved": saved, **counts, "close_wids": to_close(conn, node_id)}
+        kept = answer.get("kept") is True
+        if not kept:
+            restore_id = answer.get("restore_id")
+            with conn:
+                conn.execute(
+                    "UPDATE workspace_state SET chrome_window_id = NULL, chrome_restore = ?"
+                    " WHERE node_id = ?",
+                    (restore_id if isinstance(restore_id, str) and restore_id else None, node_id),
+                )
+    return {"saved": saved, **counts, "kept": kept, "close_wids": to_close(conn, node_id)}
 
 
 class CloseIn(BaseModel):
