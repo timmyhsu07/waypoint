@@ -49,7 +49,8 @@ _GID = re.compile(r"[#?&]gid=(\d{1,12})(?!\d)")
 _RANGE = re.compile(r"[A-Z]{1,3}[1-9]\d{0,6}(?::[A-Z]{1,3}(?:[1-9]\d{0,6})?)?")
 _CELL = re.compile(r"[A-Z]{1,3}[1-9]\d{0,6}")
 
-# Our fields, by the header names that mean them (matched whole, case and spacing aside, trailing ?:*. off).
+# Our fields, by the header names that mean them (matched whole, case and spacing aside, trailing ?:*. off;
+# a header "Details / Apply Link" matches by either half). In this order a field claims its column first.
 FIELDS: dict[str, tuple[str, ...]] = {
     "company": ("company", "company name", "firm", "organization", "employer"),
     "role": ("position", "role", "title", "job title", "position title", "role title"),
@@ -58,8 +59,9 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "track": ("track",),
     "added": ("date added", "added", "added on", "found", "found on", "date found", "checked on"),
     "source": ("source", "found via", "found through"),
-    "notes": ("notes", "note", "comments"),
+    "notes": ("notes", "note", "comments", "details"),
 }
+NEVER = "password"  # a column whose header says password is never matched, so never read or written
 TRACKS = {"quant": "Quant", "swe": "SWE", "ml": "ML", "other": "Other"}
 
 
@@ -96,15 +98,23 @@ def _name(cell: Any) -> str:
     return " ".join(str(cell).split()).casefold().rstrip("?:*. ")
 
 
+def _names(cell: Any) -> set[str]:
+    """A header's names: the whole, and each half around a /. None for a password column."""
+    whole = _name(cell)
+    if NEVER in whole:
+        return set()
+    return {whole, *(_name(part) for part in whole.split("/"))}
+
+
 def find_columns(rows: list[list[str]]) -> tuple[int, dict[str, int]]:
-    """The header row (1-based) and each matched field's column (0-based)."""
+    """The header row (1-based) and each matched field's column (0-based); two fields may share one."""
     for i, row in enumerate(rows[:HEADER_ROWS]):
-        names = [_name(c) for c in row]
-        if not any(n in FIELDS["company"] for n in names):
+        names = [_names(c) for c in row]
+        if not any(n & set(FIELDS["company"]) for n in names):
             continue
         cols: dict[str, int] = {}
         for field, alts in FIELDS.items():
-            j = next((j for j, n in enumerate(names) if n in alts), None)
+            j = next((j for j, n in enumerate(names) if n & set(alts)), None)
             if j is not None:
                 cols[field] = j
         return i + 1, cols
@@ -224,7 +234,11 @@ def append(api: Any, gid: int, fields: dict[str, str | None]) -> dict:
         fields = dict(fields)
         if "source" not in cols and not fields.get("notes"):
             fields["notes"] = fields.get("source")
-        want = {f: v for f, v in fields.items() if f in cols and v}
+        want: dict[str, str] = {}
+        for f in FIELDS:  # one field per column: the first in FIELDS with a value
+            v = fields.get(f)
+            if f in cols and v and cols[f] not in {cols[w] for w in want}:
+                want[f] = v
         used = sorted(
             {cols[f] for f in want} | {cols["company"]} | ({cols["role"]} if "role" in cols else set())
         )
