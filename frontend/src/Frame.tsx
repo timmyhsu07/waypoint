@@ -32,14 +32,28 @@ type Props = {
   look: Look
   onLook: (patch: Partial<Look>) => void
   onReset: () => void
+  /** O10: the timer cell at the footer's right, when Control [+] shows it. */
+  timer?: ReactNode
   children: ReactNode
 }
 
 /**
  * K7: header (wordmark, build and user, page nav, Control [+]), the page between two rules, footer (time, date,
- * status). The scanlines layer shows while its setting is on.
+ * status, the timer). The scanlines layer shows while its setting is on.
  */
-export default function Frame({ page, onPage, build, user, status, statusDown, look, onLook, onReset, children }: Props) {
+export default function Frame({
+  page,
+  onPage,
+  build,
+  user,
+  status,
+  statusDown,
+  look,
+  onLook,
+  onReset,
+  timer,
+  children,
+}: Props) {
   const now = useNow()
   return (
     <div className="wp grain">
@@ -126,6 +140,7 @@ export default function Frame({ page, onPage, build, user, status, statusDown, l
             <span className={statusDown ? 'status down' : 'status'}>{status}</span>
           </div>
         ) : null}
+        {timer}
       </footer>
       {look.scanlines ? <div className="scan" aria-hidden="true" /> : null}
     </div>

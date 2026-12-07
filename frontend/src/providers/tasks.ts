@@ -1,6 +1,7 @@
 // D1: to dos in the palette. Open ones show when typing at the root, and inside a box its own open ones (even
-// with no query). Done ↵ marks one done; Today T goes to the Today page. Add to do is the fallback row after
-// every group: the query, parsed by code (tasks/parse.ts), added to the box in view unless #box names another.
+// with no query). Done ↵ marks one done; Today T goes to the Today page; Start timer S starts the footer timer
+// on it (O10). Add to do is the fallback row after every group: the query, parsed by code (tasks/parse.ts),
+// added to the box in view unless #box names another.
 
 import type { Task } from '../api'
 import { score } from '../search/fuzzy'
@@ -23,6 +24,8 @@ type TasksDeps = {
   finished: (status: string) => void
   fail: (message: string) => void
   goToday: () => void
+  /** O10: start the footer timer on this to do. */
+  startTimer: (task: { id: number; title: string }) => void
 }
 
 function inScope(t: Task, scope: Scope | null): boolean {
@@ -77,6 +80,7 @@ export function tasksProvider(deps: TasksDeps): Provider {
             ),
         },
         { id: 'today', label: 'Today', key: 'T', run: () => deps.goToday() },
+        { id: 'timer', label: 'Start timer', key: 'S', run: () => deps.startTimer({ id, title: item.title }) },
       ]
     },
   }

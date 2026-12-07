@@ -6,6 +6,7 @@
 -- the backend lists: focus an open window, store or close one that isn't locked, reopen a Closed one with that
 -- app and pointer (from the backend's row, never from the message). Refusals log the action's name only.
 -- O14: {type = spotify, action} skips the window check; spotify.lua runs only its five actions.
+-- O10: {type = timer, ends_ms} keeps one hs.timer that notifies "Focus timer done" then; no ends_ms cancels it.
 --   waypoint.app.link(page, id) / open(page, id) / start() / stop() / allowedRow(msg, rows)
 
 local M = {}
@@ -15,7 +16,8 @@ M.NOTIFICATION = "com.timhsu.waypoint.shell"
 local WINDOWS_URL = "http://127.0.0.1:8787/api/windows"
 local MAX_MESSAGE = 10000
 local PAGES = { map = true, today = true, workspaces = true, inbox = true, calendar = true, prep = true, models = true }
-local ACTIONS = { focus = true, store = true, close = true, reopen = true, sweep = true, spotify = true }
+local ACTIONS = { focus = true, store = true, close = true, reopen = true, sweep = true, spotify = true, timer = true }
+local TIMER_MAX_MS = 86400000
 local log = hs.logger.new("wp.app", "info")
 
 local function validId(id)
@@ -95,8 +97,28 @@ local function run(msg, row)
   end
 end
 
+-- O10: the footer timer's end. A newer end, or a cancel, replaces the one waiting.
+function M.setTimer(endsMs)
+  if M.focusTimer then
+    M.focusTimer:stop()
+    M.focusTimer = nil
+  end
+  local wait = type(endsMs) == "number" and (endsMs - hs.timer.secondsSinceEpoch() * 1000) or nil
+  if not wait or wait <= 0 or wait > TIMER_MAX_MS then
+    return
+  end
+  M.focusTimer = hs.timer.doAfter(wait / 1000, function()
+    M.focusTimer = nil
+    hs.notify.new({ title = "Waypoint", informativeText = "Focus timer done", withdrawAfter = 0 }):send()
+  end)
+end
+
 function M.handle(msg)
   if type(msg) ~= "table" or not ACTIONS[msg.type] then
+    return
+  end
+  if msg.type == "timer" then
+    M.setTimer(msg.ends_ms)
     return
   end
   if msg.type == "sweep" then
