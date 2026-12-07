@@ -65,6 +65,14 @@ enum Link {
         }
     }
 
+    /// O1: the page pauses the Google sync while the window is minimized (frontend/src/syncPause.ts). The
+    /// backend's pause runs out after 900 s unless renewed, so the app says so again this often.
+    static let pauseRenewS: TimeInterval = 300
+
+    static func minimizedScript(_ yes: Bool) -> String {
+        "window.waypointMinimized && window.waypointMinimized(\(yes))"
+    }
+
     /// What a `waypoint://open?page=&id=` link asks for. No page: just show the app.
     struct Target: Equatable {
         var page: String?
