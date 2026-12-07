@@ -231,11 +231,19 @@ def test_google_refusals_read_plainly():
             "status": "INVALID_ARGUMENT",
         }
     }
+    full = {
+        "error": {
+            "code": 400,
+            "message": "Range ('Main Companies'!A1114) exceeds grid limits. Max rows: 1113, max columns: 29",
+            "status": "INVALID_ARGUMENT",
+        }
+    }
     cases = [
         (Resp(403, disabled), 503, API_OFF),
         (Resp(403, scope), 409, CONNECT_AGAIN),
         (Resp(400, no_tab), 409, NO_TAB),
         (Resp(404, {"error": {"code": 404}}), 404, sheets.NOT_FOUND),
+        (Resp(400, full), 409, sheets.TAB_FULL),
         (Resp(500, {}), 502, "Google Sheets said 500"),
         (requests.ConnectionError("offline"), 503, sheets.NO_ANSWER),
         (RefreshError("invalid_grant: Token has been expired or revoked."), 503, "Google not connected"),
