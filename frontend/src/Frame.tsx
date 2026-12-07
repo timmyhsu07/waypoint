@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import ControlMenu from './ControlMenu'
+import type { Look } from './control'
 import { PAGES, type PageId } from './pages'
 import { clock, footerDate } from './time'
 import { useNow } from './useNow'
@@ -26,11 +28,18 @@ type Props = {
   /** The page status at the footer's right (Synced, Google not connected, ...). */
   status: string | null
   statusDown: boolean
+  /** O12: what Control [+] sets, how to change it, and its reset. */
+  look: Look
+  onLook: (patch: Partial<Look>) => void
+  onReset: () => void
   children: ReactNode
 }
 
-/** K7: header (wordmark, build and user, page nav), the page between two rules, footer (time, date, status). */
-export default function Frame({ page, onPage, build, user, status, statusDown, children }: Props) {
+/**
+ * K7: header (wordmark, build and user, page nav, Control [+]), the page between two rules, footer (time, date,
+ * status). The scanlines layer shows while its setting is on.
+ */
+export default function Frame({ page, onPage, build, user, status, statusDown, look, onLook, onReset, children }: Props) {
   const now = useNow()
   return (
     <div className="wp grain">
@@ -67,6 +76,10 @@ export default function Frame({ page, onPage, build, user, status, statusDown, c
           ))}
         </nav>
         <div style={{ flex: 1 }} />
+        <div className="vsep" aria-hidden="true">
+          {VSEP}
+        </div>
+        <ControlMenu look={look} onLook={onLook} onReset={onReset} />
       </header>
       <div className="asc hr" aria-hidden="true">
         {RULE}
@@ -98,7 +111,7 @@ export default function Frame({ page, onPage, build, user, status, statusDown, c
           </div>
         ) : null}
       </footer>
-      <div className="scan" aria-hidden="true" />
+      {look.scanlines ? <div className="scan" aria-hidden="true" /> : null}
     </div>
   )
 }
