@@ -1,5 +1,5 @@
 // K7: draws Waypoint.app's icon, 1024 px, in the Mono theme (frontend/src/theme.css): the W of the ASCII
-// wordmark (frontend/src/Frame.tsx LOGO) on the theme's black, █ cells in white and their ░ drop shadow in the
+// wordmark (frontend/src/control.ts LOGO) on the theme's black, █ cells in white and their ░ drop shadow in the
 // theme's line gray, drawn as square cells. Usage: icon-tool <out.png> (app/build.sh builds and runs it, then
 // scales the PNG into the .icns).
 

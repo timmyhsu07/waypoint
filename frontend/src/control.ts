@@ -1,6 +1,6 @@
 // O12: what Control [+] sets, and how each setting is saved (one settings row per field, through
 // PUT /api/settings/{key}). Defaults are the Map draft's (proposed-designs/canvas/Terminal.dc.html SETDEF and
-// panels): ASCII wordmark, timer shown, scanlines and glow on; Stats, Tokens and Now playing on. Search moved to
+// panels): the full wordmark, timer shown, scanlines and glow on; Stats, Tokens and Now playing on. Search moved to
 // the footer (P10).
 
 import { DEFAULT_THEME, themeFrom, type ThemeId } from './themes'
@@ -17,7 +17,7 @@ export const PANELS: { id: PanelId; ix: string; label: string }[] = [
 ]
 
 export type Panels = Record<PanelId, boolean>
-export type Wordmark = 'ascii' | 'led'
+export type Wordmark = 'full' | 'w'
 
 export type Look = {
   theme: ThemeId
@@ -32,7 +32,7 @@ const DEFAULT_PANELS: Panels = { stats: true, tokens: true, music: true, status:
 
 export const DEFAULT_LOOK: Look = {
   theme: DEFAULT_THEME,
-  wordmark: 'ascii',
+  wordmark: 'full',
   timerShown: true,
   scanlines: true,
   glow: true,
@@ -65,7 +65,7 @@ export function lookFrom(settings: Record<string, unknown>): Look {
   const w = settings[LOOK_KEYS.wordmark]
   return {
     theme: themeFrom(settings[LOOK_KEYS.theme]),
-    wordmark: w === 'led' || w === 'ascii' ? w : DEFAULT_LOOK.wordmark,
+    wordmark: w === 'w' ? 'w' : 'full', // an old ascii or led look reads as full
     timerShown: bool(settings[LOOK_KEYS.timerShown], DEFAULT_LOOK.timerShown),
     scanlines: bool(settings[LOOK_KEYS.scanlines], DEFAULT_LOOK.scanlines),
     glow: bool(settings[LOOK_KEYS.glow], DEFAULT_LOOK.glow),
@@ -86,7 +86,26 @@ export function rootClass(look: Look): string {
   return look.glow ? `th-${look.theme} fx-glow` : `th-${look.theme}`
 }
 
-/** O11: a click on the wordmark switches it. */
+/** O11: a click on the wordmark hides it to its W, or shows it again. */
 export function nextWordmark(w: Wordmark): Wordmark {
-  return w === 'ascii' ? 'led' : 'ascii'
+  return w === 'full' ? 'w' : 'full'
+}
+
+// The wordmark from the T-* drafts' header (ASCII style).
+export const LOGO = [
+  '█   █  ███  █   █ ████   ███  ███ █   █ █████',
+  '█░  █░█ ░░█ █░  █░█░░░█ █ ░░█  █░░██  █░ ░█░░░',
+  '█░█ █░█░  █░ █ █ ░████ ░█░  █░ █░ █░█ █░  █░',
+  '█░█░█░█████░  █ ░ █░░░░ █░  █░ █░ █░ ██░  █░',
+  '██ ██░█░░░█░  █░  █░    █░  █░ █░ █░  █░  █░',
+  '█░░ █░█░  █░  █░  █░     ███ ░███ █░  █░  █░',
+  ' ░   ░ ░   ░   ░   ░      ░░░  ░░░ ░   ░   ░',
+].join('\n')
+
+/** O11: the header's wordmark: the whole logo, or only its W (its first 6 columns). */
+export function wordmarkText(w: Wordmark): string {
+  if (w === 'full') return LOGO
+  return LOGO.split('\n')
+    .map((line) => line.slice(0, 6).trimEnd())
+    .join('\n')
 }

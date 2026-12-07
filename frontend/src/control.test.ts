@@ -1,10 +1,21 @@
 import { expect, test } from 'vitest'
-import { allPanels, anyPanel, DEFAULT_LOOK, LOOK_KEYS, lookFrom, nextWordmark, PANELS, rootClass } from './control'
+import {
+  allPanels,
+  anyPanel,
+  DEFAULT_LOOK,
+  LOGO,
+  LOOK_KEYS,
+  lookFrom,
+  nextWordmark,
+  PANELS,
+  rootClass,
+  wordmarkText,
+} from './control'
 
 test('defaults match the draft', () => {
   expect(DEFAULT_LOOK).toEqual({
     theme: 'mono',
-    wordmark: 'ascii',
+    wordmark: 'full',
     timerShown: true,
     scanlines: true,
     glow: true,
@@ -25,7 +36,7 @@ test('the panels are numbered 06 to 10; Search moved to the footer (P10)', () =>
 test('lookFrom reads every key', () => {
   const look = lookFrom({
     colorway: 'arasaka',
-    wordmark: 'led',
+    wordmark: 'w',
     timer_shown: false,
     scanlines: false,
     glow: false,
@@ -33,7 +44,7 @@ test('lookFrom reads every key', () => {
   })
   expect(look).toEqual({
     theme: 'arasaka',
-    wordmark: 'led',
+    wordmark: 'w',
     timerShown: false,
     scanlines: false,
     glow: false,
@@ -84,7 +95,17 @@ test('rootClass adds fx-glow only when glow is on', () => {
   expect(rootClass({ ...DEFAULT_LOOK, theme: 'ice', glow: false })).toBe('th-ice')
 })
 
-test('wordmark flips between ascii and led', () => {
-  expect(nextWordmark('ascii')).toBe('led')
-  expect(nextWordmark('led')).toBe('ascii')
+test('a click hides the wordmark to its W and shows it again (O11); no LED look', () => {
+  expect(nextWordmark('full')).toBe('w')
+  expect(nextWordmark('w')).toBe('full')
+  // The old saved looks (ascii, led) read as the full wordmark.
+  expect(lookFrom({ wordmark: 'led' }).wordmark).toBe('full')
+  expect(lookFrom({ wordmark: 'ascii' }).wordmark).toBe('full')
+})
+
+test('hidden, the wordmark is only its W: the first 6 columns of the logo', () => {
+  expect(wordmarkText('full')).toBe(LOGO)
+  const w = wordmarkText('w').split('\n')
+  expect(w).toEqual(LOGO.split('\n').map((line) => line.slice(0, 6).trimEnd()))
+  expect(w[0]).toBe('█   █')
 })
