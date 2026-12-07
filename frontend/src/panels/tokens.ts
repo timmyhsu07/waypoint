@@ -45,17 +45,40 @@ export function dayLine(d: UsageDay): string {
   return `${dayName(d.date)} · ${k(d.tokens)} tokens · ${cost}`
 }
 
-export function jobBars(days: UsageDay[], width = 14): { name: string; bar: string; v: string }[] {
+/** K2 job ids in plain words (docs/model-routing.md); an unknown job reads as its id with spaces. */
+const JOB_NAMES: Record<string, string> = {
+  triage: 'Mail triage',
+  parse_event: 'Event parsing',
+  shutdown: 'Shutdown note',
+  draft_reply: 'Reply drafts',
+  chat: 'Chat',
+  story_internships: 'Story check',
+  test: 'Account tests',
+}
+
+export function jobName(job: string): string {
+  return JOB_NAMES[job] ?? job.split('_').join(' ')
+}
+
+/** Each job's tokens over the range and its share of them, as a bar: biggest first. */
+export function jobBars(days: UsageDay[], width = 14): { name: string; bar: string; v: string; pct: string }[] {
   const totals = new Map<string, number>()
   for (const d of days) for (const [job, n] of Object.entries(d.jobs)) totals.set(job, (totals.get(job) ?? 0) + n)
   const all = [...totals.values()].reduce((a, b) => a + b, 0)
   return [...totals.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([name, n]) => ({ name, bar: bar(all ? n / all : 0, width), v: k(n) }))
+    .map(([job, n]) => ({
+      name: jobName(job),
+      bar: bar(all ? n / all : 0, width),
+      v: k(n),
+      pct: `${all ? Math.round((n / all) * 100) : 0}%`,
+    }))
 }
 
+/** "Daily cap 300K · busiest day 10% of it · API $0.012" over the range. */
 export function capLine(days: UsageDay[], cap: number): string {
   const peak = Math.max(0, ...days.map((d) => d.tokens))
   const api = days.reduce((sum, d) => sum + d.api_usd, 0)
-  return `Cap ${Math.round(cap / 1000)}K/day · peak ${cap ? Math.round((peak / cap) * 100) : 0}% · API $${api.toFixed(3)}`
+  const share = cap ? Math.round((peak / cap) * 100) : 0
+  return `Daily cap ${Math.round(cap / 1000)}K · busiest day ${share}% of it · API $${api.toFixed(3)}`
 }

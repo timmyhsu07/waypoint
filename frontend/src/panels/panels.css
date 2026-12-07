@@ -107,7 +107,7 @@
   text-overflow: ellipsis;
 }
 
-/* 07 Tokens: the block chart (the draft's .tchart and .tcol), its axes, per-job bars. */
+/* 07 Tokens: the block chart (the draft's .tchart and .tcol), its axes, the picked day, by job, the cap. */
 .pg .tok-ranges {
   display: flex;
   gap: 10px;
@@ -155,15 +155,36 @@
   padding-left: 36px;
   margin-top: 3px;
 }
+/* Each part (picked day, by job, the cap) has a label over it and 12 px above it; rows are 20 px. */
+.pg .tok-part {
+  margin-top: 12px;
+}
+.pg .tok-label {
+  margin-bottom: 6px;
+  color: var(--dim);
+  font: 700 9px/1.2 'IBM Plex Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 .pg .tok-day {
-  margin-top: 6px;
+  min-height: 20px;
   color: var(--bright);
+}
+.pg .tok-row {
+  display: flex;
+  justify-content: space-between;
+  min-height: 20px;
+  align-items: center;
 }
 .pg .tok-job {
   display: grid;
-  grid-template-columns: 82px 1fr 40px;
-  gap: 6px;
+  grid-template-columns: 96px 1fr 40px 34px;
+  gap: 8px;
+  min-height: 20px;
   align-items: center;
+}
+.pg .tok-n {
+  text-align: right;
 }
 .pg .tok-job .k {
   overflow: hidden;
