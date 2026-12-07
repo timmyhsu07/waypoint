@@ -295,7 +295,7 @@ test('open_tabs refuses anything but http and https', async () => {
 })
 
 /** A stand-in for what park uses; tabs lists the open tabs Chrome would report. */
-function parkApi(tabs) {
+function parkApi(tabs, recent = []) {
   const calls = []
   const api = {
     tabs: {
@@ -325,19 +325,24 @@ function parkApi(tabs) {
         return { id: 77 }
       },
       update: async (id, props) => void calls.push(['windows.update', id, props]),
+      remove: async (id) => void calls.push(['windows.remove', id]),
+    },
+    sessions: {
+      getRecentlyClosed: async (q) => {
+        calls.push(['sessions.getRecentlyClosed', q])
+        return recent
+      },
+      restore: async (id) => {
+        calls.push(['sessions.restore', id])
+        return { window: { id: 88 } }
+      },
     },
   }
   return { api, calls }
 }
 
-test('park closes, sleeps in a collapsed group and keeps live in a minimized window', async () => {
-  const open = [
-    { id: 1, windowId: 2, lastAccessed: 900 },
-    { id: 20, windowId: 5, lastAccessed: 100 },
-    { id: 30, windowId: 6, lastAccessed: 500 },
-    { id: 40, windowId: 8, lastAccessed: 950, incognito: true },
-  ]
-  const { api, calls } = parkApi(open)
+test('park sleeps and keeps tabs in their own window, closes the rest, and minimizes the window (L11)', async () => {
+  const { api, calls } = parkApi([])
   const msg = {
     type: 'park',
     id: 8,
@@ -348,36 +353,84 @@ test('park closes, sleeps in a collapsed group and keeps live in a minimized win
       { tab_id: 2, mode: 'close' },
       { tab_id: 3, mode: 'live' },
       { tab_id: 4, mode: 'sleep' },
-      { tab_id: 5, mode: 'live' },
     ],
   }
-  expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 8, ok: true, closed: 1, slept: 2, live: 2 })
+  const out = { type: 'result', id: 8, ok: true, closed: 1, slept: 2, live: 1, kept: true }
+  expect(await runCommand(msg, api)).toEqual(out)
   expect(calls).toEqual([
-    ['tabs.query', {}],
-    ['tabs.update', 1, { pinned: false }],
-    ['tabs.update', 4, { pinned: false }],
-    ['tabs.move', [1, 4], { windowId: 6, index: -1 }],
-    ['tabGroups.query', { windowId: 6, title: 'Asleep · Research' }],
-    ['tabs.group', { tabIds: [1, 4], createProperties: { windowId: 6 } }],
-    ['tabGroups.update', 60, { title: 'Asleep · Research', collapsed: true }],
+    ['tabs.remove', 2],
     ['tabs.discard', 1],
     ['tabs.discard', 4],
-    ['windows.create', { tabId: 3, focused: false }],
-    ['tabs.move', [5], { windowId: 77, index: -1 }],
-    ['windows.update', 77, { state: 'minimized' }],
-    ['tabs.remove', 2],
+    ['windows.update', 2, { state: 'minimized' }],
   ])
 })
 
-test('park sleeps into a new window when there is no other', async () => {
-  const { api, calls } = parkApi([{ id: 1, windowId: 2, lastAccessed: 900 }])
-  const msg = { type: 'park', id: 9, label: 'Research', window_id: 2, tabs: [{ tab_id: 1, mode: 'sleep' }] }
-  expect(await runCommand(msg, api)).toEqual({ type: 'result', id: 9, ok: true, closed: 0, slept: 1, live: 0 })
-  expect(calls.slice(1, 4)).toEqual([
-    ['windows.create', { url: 'about:blank', focused: false, state: 'minimized' }],
-    ['tabs.update', 1, { pinned: false }],
-    ['tabs.move', [1], { windowId: 77, index: -1 }],
+test('park closes a window whose tabs all close in one go and notes Chrome copy of it', async () => {
+  const { api, calls } = parkApi([], [{ window: { sessionId: '417', tabs: [] }, lastModified: 1 }])
+  const tabs = [
+    { tab_id: 1, mode: 'close' },
+    { tab_id: 5, mode: 'close' },
+  ]
+  const msg = { type: 'park', id: 9, label: 'R', window_id: 2, tabs }
+  expect(await runCommand(msg, api)).toEqual({
+    type: 'result',
+    id: 9,
+    ok: true,
+    closed: 2,
+    slept: 0,
+    live: 0,
+    kept: false,
+    restore_id: '417',
+  })
+  expect(calls).toEqual([
+    ['windows.remove', 2],
+    ['sessions.getRecentlyClosed', { maxResults: 1 }],
   ])
+})
+
+test('park without a window copy from Chrome still closes the window', async () => {
+  const { api } = parkApi([], [{ tab: { sessionId: '9' }, lastModified: 1 }])
+  const msg = { type: 'park', id: 9, label: 'R', window_id: 2, tabs: [{ tab_id: 1, mode: 'close' }] }
+  const out = { type: 'result', id: 9, ok: true, closed: 1, slept: 0, live: 0, kept: false }
+  expect(await runCommand(msg, api)).toEqual(out)
+})
+
+test('park still minimizes when a tab will not unload (the active one)', async () => {
+  const { api, calls } = parkApi([])
+  api.tabs.discard = async () => {
+    throw new Error('active')
+  }
+  const msg = { type: 'park', id: 9, label: 'R', window_id: 2, tabs: [{ tab_id: 1, mode: 'sleep' }] }
+  expect(await runCommand(msg, api)).toMatchObject({ ok: true, slept: 1, kept: true })
+  expect(calls).toEqual([['windows.update', 2, { state: 'minimized' }]])
+})
+
+test('show_window brings a sleeping window back; a gone one says so', async () => {
+  const { api, calls } = parkApi([])
+  const shown = await runCommand({ type: 'show_window', id: 3, window_id: 2 }, api)
+  expect(shown).toEqual({ type: 'result', id: 3, ok: true })
+  expect(calls).toEqual([['windows.update', 2, { state: 'normal', focused: true }]])
+  api.windows.update = async () => {
+    throw new Error('No window with id: 2')
+  }
+  expect(await runCommand({ type: 'show_window', id: 4, window_id: 2 }, api)).toMatchObject({ ok: false })
+  expect(await runCommand({ type: 'show_window', id: 5, window_id: 'x' }, api)).toMatchObject({ ok: false })
+})
+
+test('restore asks Chrome for its copy of a closed window', async () => {
+  const { api, calls } = parkApi([])
+  expect(await runCommand({ type: 'restore', id: 6, session_id: '417' }, api)).toEqual({
+    type: 'result',
+    id: 6,
+    ok: true,
+    window_id: 88,
+  })
+  expect(calls).toEqual([['sessions.restore', '417']])
+  api.sessions.restore = async () => {
+    throw new Error('gone')
+  }
+  expect(await runCommand({ type: 'restore', id: 7, session_id: '417' }, api)).toMatchObject({ ok: false })
+  expect(await runCommand({ type: 'restore', id: 8, session_id: 5 }, api)).toMatchObject({ ok: false })
 })
 
 test('park refuses a mode it does not know', async () => {

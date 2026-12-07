@@ -210,45 +210,35 @@ async function runOpenTabs(msg, api) {
 const MODES = new Set(['close', 'sleep', 'live'])
 
 /**
- * L4, L10: parks a workspace's tabs as it closes. Sleep moves tabs into a collapsed "Asleep · <label>"
- * group in the most recently used other window (a new minimized one when there is none) and discards them;
- * live moves them into one new minimized window; close closes them.
+ * L4, L10, L11: parks a workspace's Chrome window as the box closes, one window on its own. Sleep tabs are
+ * unloaded where they are (history and scroll kept; Chrome won't unload the active one), live tabs stay loaded,
+ * close tabs close, and the window is minimized. When every tab closes, the window is closed whole, so Chrome
+ * keeps one copy of it, and its id comes back as restore_id for Open all to restore (history, scroll and forms).
  * @param {ParkCommand} msg
  * @param {any} api
- * @returns {Promise<Result & { closed?: number, slept?: number, live?: number }>}
+ * @returns {Promise<Result & { closed?: number, slept?: number, live?: number, kept?: boolean, restore_id?: string }>}
  */
 async function runPark(msg, api) {
   const tabs = Array.isArray(msg.tabs) ? msg.tabs : []
-  if (!tabs.every((t) => typeof t?.tab_id === 'number' && MODES.has(t.mode))) {
+  if (!tabs.every((t) => typeof t?.tab_id === 'number' && MODES.has(t.mode)) || typeof msg.window_id !== 'number') {
     return { type: 'result', id: msg.id, ok: false, error: 'Unknown park mode' }
   }
   const by = (/** @type {string} */ mode) => tabs.filter((t) => t.mode === mode).map((t) => t.tab_id)
   const [sleep, live, close] = [by('sleep'), by('live'), by('close')]
+  const done = { type: 'result', id: msg.id, ok: true }
   try {
-    if (sleep.length) {
-      /** @type {Map<number, number>} */
-      const recent = new Map()
-      for (const t of await api.tabs.query({})) {
-        if (t.incognito || t.windowId === msg.window_id) continue
-        recent.set(t.windowId, Math.max(recent.get(t.windowId) ?? 0, t.lastAccessed ?? 0))
+    if (tabs.length && !sleep.length && !live.length) {
+      await api.windows.remove(msg.window_id)
+      /** @type {string | undefined} */
+      let restore
+      try {
+        const [last] = await api.sessions.getRecentlyClosed({ maxResults: 1 })
+        if (typeof last?.window?.sessionId === 'string') restore = last.window.sessionId
+      } catch {
+        restore = undefined
       }
-      const best = [...recent].sort((a, b) => b[1] - a[1])[0]
-      const target = best ? best[0] : (await api.windows.create({ url: 'about:blank', focused: false, state: 'minimized' })).id
-      for (const id of sleep) await api.tabs.update(id, { pinned: false }) // pinned tabs can't join a group
-      await api.tabs.move(sleep, { windowId: target, index: -1 })
-      const title = `Asleep · ${msg.label}`
-      const [existing] = await api.tabGroups.query({ windowId: target, title })
-      const group = existing
-        ? await api.tabs.group({ groupId: existing.id, tabIds: sleep })
-        : await api.tabs.group({ tabIds: sleep, createProperties: { windowId: target } })
-      await api.tabGroups.update(group, { title, collapsed: true })
-      for (const id of sleep) await api.tabs.discard(id).catch(() => {})
-    }
-    if (live.length) {
-      const [first, ...rest] = live
-      const win = await api.windows.create({ tabId: first, focused: false })
-      if (rest.length) await api.tabs.move(rest, { windowId: win.id, index: -1 })
-      await api.windows.update(win.id, { state: 'minimized' })
+      const out = { ...done, closed: close.length, slept: 0, live: 0, kept: false }
+      return restore ? { ...out, restore_id: restore } : out
     }
     let closed = 0
     for (const id of close) {
@@ -259,9 +249,45 @@ async function runPark(msg, api) {
         // already gone
       }
     }
-    return { type: 'result', id: msg.id, ok: true, closed, slept: sleep.length, live: live.length }
+    for (const id of sleep) await api.tabs.discard(id).catch(() => {})
+    if (tabs.length) await api.windows.update(msg.window_id, { state: 'minimized' })
+    return { ...done, closed, slept: sleep.length, live: live.length, kept: tabs.length > 0 }
   } catch {
     return { type: 'result', id: msg.id, ok: false, error: 'Chrome could not park them' }
+  }
+}
+
+/**
+ * L3: brings a box's sleeping (minimized) window back and focuses it.
+ * @param {{ id: number, window_id: unknown }} msg
+ * @param {any} api
+ * @returns {Promise<Result>}
+ */
+async function runShowWindow(msg, api) {
+  if (typeof msg.window_id !== 'number') return { type: 'result', id: msg.id, ok: false, error: 'No such window' }
+  try {
+    await api.windows.update(msg.window_id, { state: 'normal', focused: true })
+    return { type: 'result', id: msg.id, ok: true }
+  } catch {
+    return { type: 'result', id: msg.id, ok: false, error: 'Window is gone' }
+  }
+}
+
+/**
+ * L11: asks Chrome for its copy of a window it closed (park's restore_id): tabs with their history and scroll.
+ * @param {{ id: number, session_id: unknown }} msg
+ * @param {any} api
+ * @returns {Promise<Result & { window_id?: number }>}
+ */
+async function runRestore(msg, api) {
+  if (typeof msg.session_id !== 'string') return { type: 'result', id: msg.id, ok: false, error: 'No such copy' }
+  try {
+    const session = await api.sessions.restore(msg.session_id)
+    const windowId = session?.window?.id
+    if (typeof windowId !== 'number') return { type: 'result', id: msg.id, ok: false, error: 'Chrome has no copy' }
+    return { type: 'result', id: msg.id, ok: true, window_id: windowId }
+  } catch {
+    return { type: 'result', id: msg.id, ok: false, error: 'Chrome has no copy' }
   }
 }
 
@@ -277,6 +303,8 @@ export async function runCommand(msg, api) {
   if (msg.type === 'show') return runShow(/** @type {ShowCommand} */ (msg), api)
   if (msg.type === 'open_tabs') return runOpenTabs(/** @type {OpenCommand} */ (msg), api)
   if (msg.type === 'park') return runPark(/** @type {ParkCommand} */ (msg), api)
+  if (msg.type === 'show_window') return runShowWindow(/** @type {any} */ (msg), api)
+  if (msg.type === 'restore') return runRestore(/** @type {any} */ (msg), api)
   if (msg.type === 'story_frames') return runStoryFrames(/** @type {any} */ (msg), api)
   const cmd = /** @type {Command} */ (msg)
   const done = (/** @type {boolean} */ ok, /** @type {string=} */ error) =>
