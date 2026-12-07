@@ -110,6 +110,13 @@ struct LinkTests {
         check(Link.classify(["type": "evil"]) == M.ignore, "unknown type")
         check(Link.classify("not a dictionary") == M.ignore, "not a dictionary")
 
+        // I1: quitting lets the page save its notes first, and says yes to the quit exactly once.
+        check(Link.flushScript.contains("await window.waypointFlush()"), "quit awaits the page's flush")
+        check(Link.flushWaitS > 0 && Link.flushWaitS <= 3, "quit waits at most 3 s")
+        let once = Link.Once()
+        check(once.take(), "the first answer quits")
+        check(!once.take(), "the page answering after the wait (or the other way round) quits nothing more")
+
         print("\(passed) passed, \(failed.count) failed")
         for name in failed { print("FAIL: \(name)") }
         exit(failed.isEmpty ? 0 : 1)

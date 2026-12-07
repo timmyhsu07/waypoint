@@ -73,6 +73,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    /// I1: Cmd-Q lets the page save a note typed a moment ago (it saves 1 s after typing), waiting at most 2 s.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard ready, let web else { return .terminateNow }
+        let once = Link.Once()
+        let quit = { if once.take() { NSApp.reply(toApplicationShouldTerminate: true) } }
+        web.callAsyncJavaScript(Link.flushScript, arguments: [:], in: nil, in: .page) { _ in quit() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Link.flushWaitS) { quit() }
+        return .terminateLater
+    }
+
     /// Close hides: the page stays loaded and warm for the next open.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         sender.orderOut(nil)
