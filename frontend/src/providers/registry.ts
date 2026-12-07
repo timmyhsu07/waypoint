@@ -9,7 +9,19 @@ export type Group = { provider: Provider; items: Item[] }
  * The palette's group order: on a tie, the earlier group wins. A Chrome tab comes before its Chrome window,
  * whose title holds the active tab's title (P1 friction).
  */
-export const GROUP_ORDER = ['nodes', 'tabs', 'windows', 'tasks', 'prep', 'mail', 'commands', 'add']
+export const GROUP_ORDER = [
+  'guide',
+  'nodes',
+  'tabs',
+  'windows',
+  'tasks',
+  'prep',
+  'mail',
+  'calendar',
+  'notes',
+  'commands',
+  'add',
+]
 
 /** Providers in GROUP_ORDER; ids not in it go last, in their given order. */
 export function inGroupOrder(ps: Provider[]): Provider[] {

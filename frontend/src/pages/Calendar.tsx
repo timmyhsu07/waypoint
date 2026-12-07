@@ -5,7 +5,8 @@ import { chips, monthGrid, monthLabel, monthStart } from '../calendar/month'
 import { addDays, dayLabel, eventTime, isoDate, mondayOf } from '../calendar/week'
 import { handOff } from '../handoff'
 import { inField, isComposing } from '../keys'
-import { emit } from '../ui'
+import { eventDate } from '../providers/calendar'
+import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import { DayBlocks, HourLines } from './DayColumn'
 import { EventInfo } from './EventInfo'
@@ -99,6 +100,18 @@ export default function Calendar({ active, lastSync }: Props) {
     setWeekOffset(weeksFrom(thisMonday, date))
     setView('week')
   }
+
+  // P10: an event found in the search shows its week, picked.
+  useEffect(
+    () =>
+      onUi((ev) => {
+        if (ev.type !== 'page' || ev.page !== 'calendar' || !ev.event) return
+        setWeekOffset(weeksFrom(thisMonday, eventDate(ev.event)))
+        setView('week')
+        setPicked(ev.event)
+      }),
+    [thisMonday],
+  )
 
   useEffect(() => {
     if (!active) return

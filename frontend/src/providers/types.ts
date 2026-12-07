@@ -2,8 +2,8 @@
 
 export type Item = {
   key: string
-  kind: 'window' | 'node' | 'command' | 'tab' | 'mail' | 'task' | 'prep'
-  /** The row's kind column: BOX, UNSORTED, WINDOW, TAB, TO DO, MAIL, COMMAND, NEW, REVIEW, LOG. */
+  kind: 'window' | 'node' | 'command' | 'tab' | 'mail' | 'task' | 'prep' | 'event' | 'note' | 'guide'
+  /** The row's kind column: BOX, UNSORTED, WINDOW, TAB, TO DO, MAIL, COMMAND, NEW, REVIEW, LOG, EVENT, NOTE, IN. */
   code: string
   title: string
   sub?: string

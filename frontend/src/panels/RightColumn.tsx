@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  createTask,
   getRuns,
   getStatus,
   getUsage,
@@ -12,17 +11,13 @@ import {
   type Usage,
   type WindowRow,
 } from '../api'
-import { isoDate } from '../calendar/week'
 import { PANELS, type PanelId, type Panels } from '../control'
-import type { View } from '../nav'
 import { SectionHead } from '../pages/SectionHead'
 import { post } from '../shell'
-import { parseTask } from '../tasks/parse'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
 import { logRows } from './log'
 import { NowPlaying } from './NowPlaying'
-import { searchHits, type Hit } from './search'
 import { statRows } from './stats'
 import { spotifyMeta } from './spotify'
 import { statusMeta, statusRows, type StatusRow } from './status'
@@ -44,11 +39,6 @@ type Props = {
   /** Changes on each show of Waypoint. */
   shown: number
   data: MapData | null
-  onOpenBox: (view: View) => void
-}
-
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
 }
 
 /** Looks again on each show and every REFRESH_MS while the Map is shown. */
@@ -80,74 +70,6 @@ function Stats({ data, tokensToday }: { data: MapData | null; tokensToday: numbe
           <span className="k stat-u">{s.u}</span>
         </div>
       ))}
-    </div>
-  )
-}
-
-function Search({ data, onOpenBox }: { data: MapData | null; onOpenBox: (view: View) => void }) {
-  const [q, setQ] = useState('')
-  const hits = useMemo(() => (data ? searchHits(q, data) : []), [q, data])
-
-  const pick = (h: Hit) => {
-    setQ('')
-    if (h.kind === 'BOX') onOpenBox({ kind: 'node', node: h.node, title: h.label })
-    else if (h.kind === 'TO DO') emit({ type: 'page', page: 'today' })
-    else post({ type: 'focus', wid: h.wid, space: h.space })
-  }
-
-  const add = () => {
-    const r = parseTask(q, data?.nodes ?? [], isoDate(new Date()))
-    if (!r.ok) return emit({ type: 'status', text: r.error })
-    createTask(r.task)
-      .then(() => {
-        setQ('')
-        emit({ type: 'tasks' })
-        emit({ type: 'status', text: 'Added to do' })
-      })
-      .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
-  }
-
-  return (
-    <div className="sb">
-      <div className="srch">
-        <label htmlFor="wp-q" className="v">
-          &gt;
-        </label>
-        <input
-          id="wp-q"
-          autoComplete="off"
-          spellCheck={false}
-          value={q}
-          placeholder="BOXES, TO DOS, WINDOWS_"
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && q !== '') {
-              e.preventDefault()
-              e.stopPropagation()
-              setQ('')
-            } else if (e.key === 'Enter' && q.trim() !== '') {
-              e.preventDefault()
-              if (hits.length > 0) pick(hits[0])
-              else add()
-            }
-          }}
-        />
-      </div>
-      {hits.length > 0 ? (
-        <div className="hits">
-          {hits.map((h, i) => (
-            <button key={h.key} className={i === 0 ? 'hit first' : 'hit'} onClick={() => pick(h)}>
-              <span className="k">{h.kind}</span>
-              <span className="hit-l">{h.label}</span>
-              <span className="k">{i === 0 ? '↵' : ''}</span>
-            </button>
-          ))}
-        </div>
-      ) : q.trim() !== '' ? (
-        <div className="k" style={{ marginTop: 6 }}>
-          No match · Enter adds it as a to do
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -197,9 +119,9 @@ function Log({ runs, failed }: { runs: RunLogRow[] | null; failed: boolean }) {
 
 /**
  * O12: the Map's right column (310 px), the panels Control [+] has on, in the draft's order: 06 Stats, 07 Tokens,
- * 08 Search, 09 Now playing, 10 Status, 11 Log. Each ✕ turns its panel off.
+ * 08 Now playing, 09 Status, 10 Log. Each ✕ turns its panel off. Search lives in the footer (P10).
  */
-export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: Props) {
+export function RightColumn({ panels, onHide, active, shown, data }: Props) {
   const [runs, setRuns] = useState<RunLogRow[] | null>(null)
   const [runsFailed, setRunsFailed] = useState(false)
   const loadRuns = useMemo(
@@ -259,12 +181,6 @@ export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: 
       <>
         <Head id="tokens" meta="per day" onHide={onHide} />
         <Tokens usage={usage} range={range} onRange={setRange} />
-      </>
-    ),
-    search: (
-      <>
-        <Head id="search" meta="⌘K" onHide={onHide} />
-        <Search data={data} onOpenBox={onOpenBox} />
       </>
     ),
     music: (

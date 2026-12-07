@@ -12,9 +12,11 @@ import {
   getHealth,
   getMail,
   getNodes,
+  getNotes,
   getPrep,
   getTabs,
   getTasks,
+  getWeek,
   getWindows,
   openGoogleCalendar,
   openOriginal,
@@ -22,19 +24,22 @@ import {
   renameNode,
   updateTask,
 } from './api'
-import { isoDate } from './calendar/week'
+import { addDays, isoDate, mondayOf } from './calendar/week'
 import { handOff } from './handoff'
 import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
 import { escape, escLabel, placeholder, pop, push, ROOT, scopeOf, top, type View } from './nav'
+import { calendarProvider } from './providers/calendar'
 import { commandsProvider } from './providers/commands'
 import { mailProvider } from './providers/mail'
 import { nodesProvider } from './providers/nodes'
+import { notesProvider } from './providers/notes'
 import { prepProvider } from './providers/prep'
 import { inGroupOrder, refreshAll, searchAll, type Group } from './providers/registry'
 import { tabsProvider } from './providers/tabs'
 import { addTaskProvider, tasksProvider } from './providers/tasks'
-import type { Action, Provider } from './providers/types'
+import type { Action, Item, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
+import { GUIDE_TABS, providersFor, queryFor, tabsFor, type GuideTab } from './search/guided'
 import { openUrl, post } from './shell'
 import Switcher from './Switcher'
 import { emit, onUi } from './ui'
@@ -101,6 +106,10 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
   // the name typed so far.
   const viewNow = useRef<{ view: View; provider: Provider } | null>(null)
   const panelWasOpen = useRef(false)
+  // P10: the tab the search is inside ([Inbox ▸]); null searches everything. Only the app's search is guided.
+  const guided = !switcher
+  const [tab, setTab] = useState<GuideTab | null>(null)
+  const tabNow = useRef<GuideTab | null>(null)
 
   const providers = useMemo(() => {
     const openView = (view: View) => emit({ type: 'open', view })
@@ -175,8 +184,43 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
       googleCalendar: () => handOff(openGoogleCalendar, 'Google Calendar is open'),
       openApp: switcher ? () => emit({ type: 'open-app' }) : undefined,
     })
-    const list: Provider[] = inGroupOrder([nodes, windows, tabs, tasks, prep, mail, commands, addTask])
-    return { list, views }
+    const all: Provider[] = [nodes, windows, tabs, tasks, prep, mail, commands, addTask]
+    // P10: the app's search (not the popup) also finds events and note pages, and guides: step 1 picks a tab.
+    if (!switcher) {
+      all.push(
+        calendarProvider({
+          fetchEvents: async () => {
+            const monday = mondayOf(new Date())
+            const [a, b] = await Promise.all([getWeek(addDays(monday, -14), 42), getWeek(addDays(monday, 28), 14)])
+            return [...a.days, ...b.days].flatMap((d) => d.events)
+          },
+          now: () => new Date(),
+          open: (event) => emit({ type: 'page', page: 'calendar', event }),
+        }),
+        notesProvider({
+          fetchPages: async () => (await getNotes()).pages,
+          open: (path) => emit({ type: 'page', page: 'notes', path }),
+        }),
+      )
+    }
+    const guide: Provider = {
+      id: 'guide',
+      label: 'SEARCH IN',
+      leads: () => true,
+      async refresh() {},
+      search: (query, scope) =>
+        scope !== null
+          ? []
+          : tabsFor(query).map(
+              (t): Item => ({ key: `guide:${t.id}`, kind: 'guide', code: 'IN', title: t.label, sub: t.what }),
+            ),
+      actions: (item) => {
+        const id = item.key.slice('guide:'.length)
+        const run = () => emit({ type: 'guide', tab: id })
+        return [{ id: 'pick', label: `Search in ${item.title}`, key: '↵', run }]
+      },
+    }
+    return { list: inGroupOrder(all), views, guide }
   }, [switcher])
 
   /** A status message takes the footer's match count for 4 s. */
@@ -193,12 +237,23 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
       queryNow.current = q
       const view = top(stackNow.current)
       let list = providers.list
+      let asked = q
+      // P10: at the root, a tab searches only its providers; with no tab, nothing typed lists the tabs (step 1)
+      // and a query searches everything with the matching tabs first.
+      const guiding = guided && view.kind === 'root'
+      if (guiding) {
+        const tab = tabNow.current
+        const ids = providersFor(tab)
+        if (ids) list = providers.list.filter((p) => ids.includes(p.id))
+        else list = q.trim() === '' ? [providers.guide] : [providers.guide, ...providers.list]
+        asked = queryFor(tab, q)
+      }
       if (view.kind === 'move' || view.kind === 'prompt' || view.kind === 'confirm') {
         if (viewNow.current?.view !== view) viewNow.current = { view, provider: viewProvider(view, providers.views) }
         list = [viewNow.current.provider]
       }
       const t0 = performance.now()
-      const next = searchAll(list, q, scopeOf(view))
+      const next = searchAll(list, asked, scopeOf(view))
       setSearchMs(performance.now() - t0)
       setGroups(next)
       let windowsStart = 0
@@ -210,11 +265,22 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
         }
         windowsStart += g.items.length
       }
-      const start = initialSelection(q, windowsStart, windowCount)
+      const start = guiding ? 0 : initialSelection(q, windowsStart, windowCount)
       const keys = next.flatMap((g) => g.items.map((i) => i.key))
       setSelected(keep ? keepSelection(selectedKey.current, keys, start) : start)
     },
-    [providers],
+    [providers, guided],
+  )
+
+  /** P10: search inside one tab (null: everything), from an empty query. */
+  const pickTab = useCallback(
+    (next: GuideTab | null) => {
+      tabNow.current = next
+      setTab(next)
+      setQuery('')
+      runSearch('')
+    },
+    [runSearch],
   )
 
   const refresh = useCallback(
@@ -269,16 +335,21 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
           case 'fail':
             flash(ev.message)
             break
+          case 'guide':
+            pickTab(GUIDE_TABS.find((t) => t.id === ev.tab) ?? null)
+            break
           case 'palette':
-            // Each opening starts at the root with an empty query and fresh lists.
+            // Each opening starts at the root with an empty query, no tab and fresh lists.
             setPanel(null)
+            tabNow.current = null
+            setTab(null)
             home()
             search.current?.focus()
             refresh()
             break
         }
       }),
-    [back, flash, go, home, refresh],
+    [back, flash, go, home, pickTab, refresh],
   )
 
   // The first load fills the lists.
@@ -360,9 +431,19 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
         } else if (step === 'clear') {
           setQuery('')
           runSearch('')
+        } else if (tab !== null && stack.length === 1) {
+          pickTab(null) // P10: Esc leaves the tab before it closes the search
         } else {
           onClose()
         }
+        return
+      }
+      // P10: Tab picks the selected "Search in" row, or the first tab matching what is typed.
+      if (e.key === 'Tab' && guided && !shown && stack.length === 1 && tab === null) {
+        e.preventDefault()
+        const id = current?.item.kind === 'guide' ? current.item.key.slice('guide:'.length) : tabsFor(query)[0]?.id
+        const next = GUIDE_TABS.find((t) => t.id === id)
+        if (next) pickTab(next)
         return
       }
       if (shown) {
@@ -402,17 +483,41 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [actions, activate, back, current, flash, flat.length, onClose, open, query, run, runSearch, selected, shown, stack])
+  }, [
+    actions,
+    activate,
+    back,
+    current,
+    flash,
+    flat.length,
+    guided,
+    onClose,
+    open,
+    pickTab,
+    query,
+    run,
+    runSearch,
+    selected,
+    shown,
+    stack,
+    tab,
+  ])
 
   if (!open) return null
 
   const status =
     message ?? (backend === 'down' ? 'BACKEND DOWN' : `${flat.length} MATCHES · ${searchMs.toFixed(1)} MS`)
   const crumbs = stack.slice(1).map(crumb)
+  const atRoot = stack.length === 1
+  const leavesTab = tab !== null && atRoot && query === '' && !panelOpen
+  let guidedPlaceholder = placeholder(top(stack))
+  if (guided && atRoot) {
+    guidedPlaceholder = tab ? `Search ${tab.what}` : 'Pick where to search (↑↓, Tab) or type to search everything'
+  }
 
   return (
     <div
-      className={switcher ? 'backdrop solo' : 'backdrop'}
+      className={switcher ? 'backdrop solo' : 'backdrop dock'}
       onMouseDown={(e) => {
         // A click on the hatched backdrop (not the palette) closes the palette.
         if (e.target === e.currentTarget) onClose()
@@ -423,6 +528,11 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
           <span className="prompt" aria-hidden="true">
             &gt;
           </span>
+          {tab !== null && stack.length === 1 ? (
+            <button className="chip on guide-tab" onClick={() => pickTab(null)} title="Search everything (⌫ or Esc)">
+              [{tab.label} ▸]
+            </button>
+          ) : null}
           {crumbs.map((c, i) => (
             <span key={i} className="k crumb">
               {c} ›
@@ -443,14 +553,24 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
               setQuery(e.target.value)
               runSearch(e.target.value)
             }}
+            onKeyDown={(e) => {
+              // P10: Backspace in an empty field leaves the tab.
+              if (e.key === 'Backspace' && query === '' && tab !== null && stack.length === 1) pickTab(null)
+            }}
             // Clicking back into the box closes the panel, so letters type again.
             onFocus={() => setPanel(null)}
-            placeholder={placeholder(top(stack))}
+            placeholder={guidedPlaceholder}
           />
-          <span className="k">⌃⌥ Space</span>
+          <span className="k">{switcher ? '⌃⌥ Space' : '⌘K'}</span>
         </div>
         <div className="body">
-          <Switcher groups={groups} selected={selected} enterLabel={actions[0]?.label} onPick={activate} />
+          <Switcher
+            groups={groups}
+            selected={selected}
+            enterLabel={actions[0]?.label}
+            onPick={activate}
+            empty={tab !== null && stack.length === 1 ? `Type to search ${tab.what}` : undefined}
+          />
         </div>
         {shown && current ? (
           <ActionPanel title={current.item.title} actions={actions} selected={shown.sel} onRun={run} onRefuse={flash} />
@@ -460,7 +580,8 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
           {enter ? <span>↵ {enter.label}</span> : null}
           {current ? <span>⌘K actions</span> : null}
           {switcher ? <span>⌘O waypoint</span> : null}
-          <span>esc {escLabel({ stack, query, panelOpen })}</span>
+          {guided && atRoot && tab === null ? <span>tab pick</span> : null}
+          <span>esc {leavesTab ? 'all tabs' : escLabel({ stack, query, panelOpen })}</span>
           <span className={backend === 'down' && !message ? 'status down' : 'status'}>{status}</span>
         </footer>
       </section>

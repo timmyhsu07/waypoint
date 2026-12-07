@@ -4,8 +4,10 @@
 // row; with a box, Workspaces selects it), say the palette just opened, or sync Google and start the Google
 // sign-in (C5), record a hand-off to Chrome (C6, B4), show a page status, or say a to do changed (D1: Today
 // and the palette reload), open Waypoint.app (M11, the popup's Open Waypoint), or start the footer timer on a
-// to do (O10).
+// to do (O10). P10: a page event can carry a calendar event (the Calendar shows its week) or a note's path, and
+// guide picks the palette's search tab.
 
+import type { CalEvent } from './api'
 import type { View } from './nav'
 import type { PageId } from './pages'
 import type { ThemeId } from './themes'
@@ -18,7 +20,7 @@ export type UiEvent =
   | { type: 'finish'; status: string; toRoot: boolean }
   | { type: 'fail'; message: string }
   | { type: 'theme'; id: ThemeId }
-  | { type: 'page'; page: PageId; thread?: string; prefill?: string; box?: number }
+  | { type: 'page'; page: PageId; thread?: string; prefill?: string; box?: number; event?: CalEvent; path?: string }
   | { type: 'palette' }
   | { type: 'sync' }
   | { type: 'connect' }
@@ -27,6 +29,7 @@ export type UiEvent =
   | { type: 'tasks' }
   | { type: 'open-app' }
   | { type: 'timer'; task: { id: number; title: string } }
+  | { type: 'guide'; tab: string }
 
 export function emit(detail: UiEvent): void {
   window.dispatchEvent(new CustomEvent<UiEvent>(UI_EVENT, { detail }))
