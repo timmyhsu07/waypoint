@@ -14,7 +14,7 @@ import Today from './pages/Today'
 import Workspaces from './pages/Workspaces'
 import Palette from './Palette'
 import { post, shellMode } from './shell'
-import { applyTheme, DEFAULT_THEME, isThemeId, THEMES, type ThemeId } from './themes'
+import { applyTheme, DEFAULT_THEME, THEMES, themeFrom, type ThemeId } from './themes'
 import { emit, onUi } from './ui'
 
 const BUILD = '0.1'
@@ -92,7 +92,7 @@ export default function App() {
   useEffect(() => {
     getSettings()
       .then((s) => {
-        if (isThemeId(s.colorway)) setTheme(s.colorway)
+        setTheme(themeFrom(s.colorway))
         if (isPageId(s.page)) {
           pageNow.current = s.page
           setPage(s.page)
@@ -149,7 +149,7 @@ export default function App() {
         // The popup may have picked another theme since this window loaded.
         getSettings()
           .then((st) => {
-            if (isThemeId(st.colorway)) setTheme(st.colorway)
+            setTheme(themeFrom(st.colorway))
           })
           .catch(() => {})
         const link = targetEvent(target)
