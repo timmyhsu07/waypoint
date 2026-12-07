@@ -29,6 +29,7 @@ from waypoint.llm.models import Model, estimate_cost
 from waypoint.notes import Exists, Notes, week_path, week_template
 from waypoint.runlog import log_run
 from waypoint.tabs import GroupIn, TabHub, TabIn
+from waypoint.todo_pages import sync_all
 
 PORT = 8797
 # Not the real account: demo screenshots get shared.
@@ -935,9 +936,10 @@ def demo_app(data_dir: Path) -> FastAPI:
         migrate(conn)
         seed(conn, date.today())
         seed_runs(conn, datetime.now().astimezone())
+        seed_notes(settings.notes_dir, date.today())
+        sync_all(conn, Notes(settings.notes_dir))  # I4: each box's Notes page lists its to dos
     finally:
         conn.close()
-    seed_notes(settings.notes_dir, date.today())
     auth = _fake_auth(data_dir)
     # No real Keychain and no real model: a saved key lives in a dict, and every account answers at once.
     keychain = MemoryKeychain()

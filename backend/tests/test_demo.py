@@ -200,6 +200,9 @@ def test_the_demo_has_notes_and_now_playing(tmp_path):
         pages = [p["path"] for p in c.get("/api/notes").json()["pages"]]
         week = week_path(date.today())
         assert {week, "research/glimpse.md", "prep/oa-notes.md"} <= set(pages)
+        assert "boxes/Research.md" in pages  # I4: each box's page lists its to dos
+        box = c.get("/api/notes/page", params={"path": "boxes/Research.md"}).json()["text"]
+        assert box.startswith("# Research\n") and "<!-- waypoint:todos -->\n- [ ] " in box
         text = c.get("/api/notes/page", params={"path": week}).json()["text"]
         assert text.count("- [ ] ") >= 2 and "[[glimpse]]" in text
         assert c.get("/api/notes/page", params={"path": "research/glimpse.md"}).json()["backlinks"] == [week]

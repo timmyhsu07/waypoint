@@ -29,3 +29,13 @@ test('noteLink prefixes note:', () => {
   expect(noteLink('week/2026-w49.md')).toBe('note:week/2026-w49.md')
   expect(noteLink('Big Ideas.md')).toBe('note:Big%20Ideas.md')
 })
+
+test("todoLines skips Waypoint's own list on a box page (I4)", () => {
+  const text = [
+    '- [ ] mine',
+    '<!-- waypoint:todos -->',
+    '- [ ] Pset 8 -> Due Fri 12.11',
+    '<!-- /waypoint:todos -->',
+  ].join('\n')
+  expect(todoLines(text)).toEqual(['mine'])
+})

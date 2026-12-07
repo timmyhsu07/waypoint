@@ -28,6 +28,7 @@ from waypoint import (
     tabs,
     tasks,
     today,
+    todo_pages,
     triage,
     windows,
     workspaces,
@@ -86,6 +87,8 @@ def create_app(
         conn = connect(s.db_path)
         try:
             migrate(conn)
+            if s.sync:  # I4: box pages catch up with to dos changed while Waypoint was off
+                todo_pages.sync_all(conn, app.state.notes)
         finally:
             conn.close()
         task = asyncio.create_task(sync.loop(app.state.syncer)) if s.sync else None

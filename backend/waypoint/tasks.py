@@ -11,9 +11,10 @@ from datetime import date
 from typing import Annotated, Literal
 from urllib.parse import unquote
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, StringConstraints
 
+from waypoint import todo_pages
 from waypoint.deps import Conn
 from waypoint.notes import valid_path
 from waypoint.priority import rank, scored
@@ -108,7 +109,7 @@ def list_tasks(conn: Conn, status: Literal["open", "done", "all"] = "open") -> d
 
 
 @router.post("", status_code=201)
-def create_task(body: TaskIn, conn: Conn) -> dict:
+def create_task(body: TaskIn, conn: Conn, request: Request) -> dict:
     fields = _checked(conn, body.model_dump())
     now = now_ms()
     with conn:
@@ -117,11 +118,12 @@ def create_task(body: TaskIn, conn: Conn) -> dict:
             " VALUES (:title, :node_id, :due, :minutes, :importance, :link, :now, :now)",
             {**fields, "now": now},
         )
+    todo_pages.changed(conn, request.app.state.notes, fields["node_id"])  # I4
     return _get(conn, cur.lastrowid)
 
 
 @router.patch("/{task_id}")
-def update_task(task_id: int, body: TaskPatch, conn: Conn) -> dict:
+def update_task(task_id: int, body: TaskPatch, conn: Conn, request: Request) -> dict:
     task = _get(conn, task_id)
     fields = _checked(conn, body.model_dump(exclude_unset=True))
     now = now_ms()
@@ -133,12 +135,15 @@ def update_task(task_id: int, body: TaskPatch, conn: Conn) -> dict:
             f"UPDATE tasks SET {', '.join(f'{k} = :{k}' for k in fields)} WHERE id = :id",
             {**fields, "id": task_id},
         )
-    return _get(conn, task_id)
+    after = _get(conn, task_id)
+    todo_pages.changed(conn, request.app.state.notes, task["node_id"], after["node_id"])  # I4
+    return after
 
 
 @router.delete("/{task_id}")
-def delete_task(task_id: int, conn: Conn) -> dict:
-    _get(conn, task_id)
+def delete_task(task_id: int, conn: Conn, request: Request) -> dict:
+    task = _get(conn, task_id)
     with conn:
         conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    todo_pages.changed(conn, request.app.state.notes, task["node_id"])  # I4
     return {"deleted": task_id}
