@@ -202,6 +202,13 @@ MIGRATIONS: list[str] = [
     UPDATE mail_threads SET triage = NULL, triage_by = NULL, triage_id = NULL WHERE triage_by = 'rule';
     DROP TABLE mail_rules;
     """,
+    # 15: each box's place on the Workspaces board (N1), in pixels; NULL until it is first dragged.
+    """
+    ALTER TABLE nodes ADD COLUMN x INTEGER;
+    ALTER TABLE nodes ADD COLUMN y INTEGER;
+    ALTER TABLE nodes ADD COLUMN w INTEGER;
+    ALTER TABLE nodes ADD COLUMN h INTEGER;
+    """,
 ]
 
 

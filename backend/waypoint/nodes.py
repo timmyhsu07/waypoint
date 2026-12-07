@@ -10,7 +10,7 @@ import time
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from waypoint import todo_pages
 from waypoint.deps import Conn
@@ -22,8 +22,18 @@ class NodeIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_NAME)]
 
 
+class PlaceIn(BaseModel):
+    """A box's place on the Workspaces board, in pixels."""
+
+    x: int = Field(ge=0, le=20000)
+    y: int = Field(ge=0, le=20000)
+    w: int = Field(ge=250, le=2000)
+    h: int = Field(ge=175, le=2000)
+
+
 _SELECT = (
-    "SELECT n.id, n.name, (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id) AS windows FROM nodes n"
+    "SELECT n.id, n.name, (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id) AS windows,"
+    " n.x, n.y, n.w, n.h FROM nodes n"
 )
 
 router = APIRouter(prefix="/api/nodes")
@@ -69,6 +79,17 @@ def rename_node(node_id: int, body: NodeIn, conn: Conn, request: Request) -> dic
     except sqlite3.IntegrityError:
         raise _name_taken(conn, body.name) from None
     todo_pages.renamed(conn, request.app.state.notes, node_id, old, body.name)
+    return _get(conn, node_id)
+
+
+@router.put("/{node_id}/place")
+def place_node(node_id: int, body: PlaceIn, conn: Conn) -> dict:
+    _get(conn, node_id)
+    with conn:
+        conn.execute(
+            "UPDATE nodes SET x = :x, y = :y, w = :w, h = :h WHERE id = :id",
+            {**body.model_dump(), "id": node_id},
+        )
     return _get(conn, node_id)
 
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { afterClose, afterOpen, groups, host, nextPark, parkLabel } from './labels'
+import { afterClose, afterOpen, host, nextPark, parkLabel } from './labels'
 
 test('nextPark cycles close, sleep, live', () => {
   expect(nextPark('close')).toBe('sleep')
@@ -13,22 +13,6 @@ test('host shows where a page is', () => {
   expect(host('http://localhost:8080/notebooks/a.ipynb')).toBe('localhost:8080')
   expect(host('https://www.example.com/')).toBe('example.com')
   expect(host('not a url')).toBe('')
-})
-
-test('groups counts tabs by group in order, with ungrouped tabs last', () => {
-  const items = [
-    { tab_group: null },
-    { tab_group: 'Papers' },
-    { tab_group: 'Docs' },
-    { tab_group: 'Papers' },
-    { tab_group: null },
-  ]
-  expect(groups(items)).toEqual([
-    { name: 'Papers', n: 2 },
-    { name: 'Docs', n: 1 },
-    { name: 'No group', n: 2 },
-  ])
-  expect(groups([])).toEqual([])
 })
 
 test('afterOpen reopens the closed windows, then brings Chrome forward when tabs opened', () => {

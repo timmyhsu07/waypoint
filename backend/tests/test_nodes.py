@@ -60,4 +60,23 @@ def test_categories_count_their_windows(client):
     n = client.post("/api/nodes", json={"name": "RealTorch"}).json()["id"]
     rows = windows(client, 1, 2)
     client.patch(f"/api/windows/{rows[1]}", json={"node_id": n})
-    assert client.get("/api/nodes").json() == [{"id": n, "name": "RealTorch", "windows": 1}]
+    [node] = client.get("/api/nodes").json()
+    assert (node["id"], node["name"], node["windows"]) == (n, "RealTorch", 1)
+
+
+def test_a_box_keeps_its_place_on_the_board(client):
+    box = client.post("/api/nodes", json={"name": "Research"}).json()
+    assert (box["x"], box["y"], box["w"], box["h"]) == (None, None, None, None)
+    r = client.put(f"/api/nodes/{box['id']}/place", json={"x": 50, "y": 75, "w": 350, "h": 300})
+    assert r.status_code == 200, r.text
+    assert {k: r.json()[k] for k in ("x", "y", "w", "h")} == {"x": 50, "y": 75, "w": 350, "h": 300}
+    [ws] = client.get("/api/workspaces").json()
+    assert (ws["x"], ws["y"], ws["w"], ws["h"]) == (50, 75, 350, 300)
+
+
+def test_a_place_off_the_board_is_refused(client):
+    box = client.post("/api/nodes", json={"name": "Research"}).json()
+    for bad in [{"x": -1}, {"y": 20001}, {"w": 249}, {"h": 174}, {"w": 2001}]:
+        place = {"x": 0, "y": 0, "w": 350, "h": 300, **bad}
+        assert client.put(f"/api/nodes/{box['id']}/place", json=place).status_code == 422, bad
+    assert client.put("/api/nodes/999/place", json={"x": 0, "y": 0, "w": 350, "h": 300}).status_code == 404

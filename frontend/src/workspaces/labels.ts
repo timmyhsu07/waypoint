@@ -23,18 +23,6 @@ export function host(url: string): string {
   }
 }
 
-/** Saved tabs counted by group, in the order the groups first appear; ungrouped tabs last as "No group". */
-export function groups(items: { tab_group: string | null }[]): { name: string; n: number }[] {
-  const counts = new Map<string, number>()
-  let loose = 0
-  for (const i of items) {
-    if (i.tab_group === null) loose += 1
-    else counts.set(i.tab_group, (counts.get(i.tab_group) ?? 0) + 1)
-  }
-  const out = [...counts].map(([name, n]) => ({ name, n }))
-  return loose ? [...out, { name: 'No group', n: loose }] : out
-}
-
 const CHROME = 'com.google.Chrome'
 
 /** L3: what the page sends the shell after Open: reopen each Closed window, then bring Chrome forward when it
