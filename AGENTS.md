@@ -26,7 +26,7 @@ Waypoint: single-user personal hub on my Mac. Raycast-style switcher over window
   - Secrets go only in the Keychain: never in files, env, logs, URLs or the clipboard.
   - Never log email subjects or bodies, tab titles or URLs, window titles or tokens.
   - The data dir stays outside iCloud Drive, Dropbox and Google Drive.
-  - A reconnect revokes the Google refresh token it replaces.
+  - A reconnect never revokes the Google refresh token it replaces: Google ends the app's whole grant on a revoke, the new token's too. Disconnect revokes.
 - Tests for parsers, sync, priority scoring and window mode logic. Keep test output short (`pytest -q`).
 - Record decisions in docs/decisions.md with the date. Add annoyances to docs/friction.md.
 

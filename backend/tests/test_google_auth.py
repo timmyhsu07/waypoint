@@ -165,14 +165,15 @@ def test_connect_refuses_another_account(tmp_path):
     assert revoked == [TOKEN["refresh_token"]]
 
 
-def test_reconnect_revokes_the_replaced_token(tmp_path):
+def test_reconnect_leaves_the_replaced_token_alone(tmp_path):
+    """Google ends the app's whole grant on a revoke, the new token's included (live, 2026-12-07)."""
     revoked = []
     store = MemoryStore(stored(dict(TOKEN, refresh_token="1//old-refresh-token")))
     auth = make_auth(tmp_path, store=store, revoked=revoked)
     auth.connect()
     settle(auth)
     assert store.data == stored()
-    assert revoked == ["1//old-refresh-token"]
+    assert revoked == []
 
 
 def test_disconnect_clears_and_revokes(settings, tmp_path):

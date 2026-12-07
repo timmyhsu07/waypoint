@@ -13,7 +13,7 @@ These cost almost nothing to follow from the start and a lot to retrofit. AGENTS
 1. Every listening socket binds 127.0.0.1. `hs.httpserver` listens on all network interfaces unless `setInterface` is called, so the 8788 helper calls `setInterface("localhost")` the day it is written.
 2. No GET or HEAD route changes state. A web page can fire a GET it cannot read, and no token or Origin check stops that.
 3. Secrets never go in the repo, environment variables, logs, URLs (except the one-time fragment in Z2) or the clipboard.
-4. The Google OAuth app stays "In production". A spike or reconnect that mints a new refresh token revokes the one it replaces: Google keeps 100 refresh tokens per client per account and silently invalidates the oldest.
+4. The Google OAuth app stays "In production". A reconnect replaces the stored refresh token without revoking the old one: Google ends the app's whole grant for the account on a revoke, the new token included (found live on 2026-12-07, when a reconnect signed Waypoint out). The old token is stored nowhere, and Google keeps 100 per client per account and silently invalidates the oldest, never the newest. Disconnect revokes, which ends Waypoint's access on purpose; a sign-in as another account revokes its own token.
 5. Gmail calls go through one client module with a method allowlist (Z7). Nothing calls send.
 6. The data dir stays outside iCloud Drive, Dropbox and Google Drive folders. A sync client copying a live SQLite file corrupts it.
 7. Exception to "MF is last": M8 writes the LaunchAgent from the template in Z10, because writing it twice costs more than writing it once.

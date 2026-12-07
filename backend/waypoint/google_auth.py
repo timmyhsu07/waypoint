@@ -4,8 +4,8 @@ The desktop OAuth flow runs from the backend: it opens the default browser on Go
 waits on a loopback port (127.0.0.1) for the answer. The authorized-user JSON from the sign-in goes in the
 macOS Keychain (service `Waypoint`, account `google`); access tokens are refreshed in memory only. The
 client JSON (not a real secret for desktop apps) sits in the data dir. No token ever reaches a response,
-a log or the run log. A new sign-in, and a disconnect, revoke the refresh token they replace (hardening
-§0 rule 4).
+a log or the run log. A disconnect revokes the stored refresh token, which ends Waypoint's access; a new
+sign-in replaces it without a revoke, since Google ends the whole grant on one (hardening §0 rule 4).
 """
 
 # No `from __future__ import annotations` here: FastAPI resolves route annotations at runtime.
@@ -273,12 +273,10 @@ class GoogleAuth:
                 self._revoke(token["refresh_token"])
             self._error = SIGN_IN_FAILED.format("signed in as another account")
             return
-        old = _refresh_token(self._token())
+        # The replaced token is not revoked: Google would end the app's whole grant, the new token's too.
         data = {"creds": token, "email": email}
         self._store.save(data)
         self._set(data, creds, None)
-        if old and old != token.get("refresh_token"):
-            self._revoke(old)
 
     def credentials(self) -> Credentials:
         """Valid credentials, refreshed in memory if needed. Raises NotConnected; a refused grant
