@@ -75,3 +75,8 @@ test('each theme has its due color: Mono red, Ice pink, Arasaka yellow, Orbital 
   ])
   expect(css).toMatch(/\.th-orbital \.due\s*\{[^}]*animation:\s*due-flash/)
 })
+
+test('every theme has the same neon teal for account states (K8)', () => {
+  expect(THEMES.map((t) => block(t.id)['--teal'])).toEqual(THEMES.map(() => '#2ff3e0'))
+  expect(REQUIRED_VARS).toContain('teal')
+})

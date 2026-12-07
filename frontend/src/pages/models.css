@@ -19,9 +19,6 @@
   opacity: 0.45;
   cursor: default;
 }
-.pg .ready {
-  color: var(--ok);
-}
 .pg .warn {
   color: var(--hot);
 }
@@ -128,4 +125,16 @@
 }
 .pg .models-order .spec.on .k {
   color: var(--inv-fg);
+}
+/* K8: an account's state in neon teal: READY bright with a soft glow, the others (NO KEY, NOT RUNNING,
+   NOT SET UP, a cooldown) dimmed to 60%. */
+.pg .acct-state {
+  color: var(--teal);
+  font-weight: 700;
+}
+.pg .acct-state.ready {
+  text-shadow: 0 0 6px color-mix(in srgb, var(--teal) 60%, transparent);
+}
+.pg .acct-state.wait {
+  opacity: 0.6;
 }

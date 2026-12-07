@@ -167,7 +167,9 @@ export default function Models({ active, shown }: Props) {
       <div className="tr models-acct">
         <span className="v">{p.name}</span>
         <span className="k">{p.kind}</span>
-        <span className={p.connected && !p.cooldown ? 'k ready' : 'k warn'}>{stateLabel(p, now)}</span>
+        <span className={p.connected && !p.cooldown ? 'acct-state ready' : 'acct-state wait'}>
+          {stateLabel(p, now)}
+        </span>
         <span className="k">
           {p.today.calls} · {tokens(p.today.tokens)} · {spend(p)}
         </span>
