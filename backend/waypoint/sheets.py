@@ -42,6 +42,7 @@ NO_HEADER = f"No Company column in the tab's top {HEADER_ROWS} rows"
 NOT_FOUND = "Google found no such Sheet"
 NO_ANSWER = "Google did not answer"
 ALREADY = "Already in the sheet"
+TAB_FULL = "The tab is full: add rows at its bottom in Google Sheets"
 
 _ID = re.compile(r"[A-Za-z0-9_-]{20,128}")
 _LINK = re.compile(r"https://docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]{20,128})(?:[/?#].*)?")
@@ -141,6 +142,8 @@ def _refusal(resp: Any) -> SheetError:
         return SheetError(409, CONNECT_AGAIN)
     if resp.status_code == 400 and "Unable to parse range" in message:
         return SheetError(409, NO_TAB)
+    if resp.status_code == 400 and "exceeds grid limits" in message:
+        return SheetError(409, TAB_FULL)
     if resp.status_code == 404:
         return SheetError(404, NOT_FOUND)
     return SheetError(502, f"Google Sheets said {resp.status_code}")
