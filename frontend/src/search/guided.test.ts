@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { GUIDE_TABS, providersFor, queryFor, tabsFor } from './guided'
+import { emptyText, GUIDE_TABS, providersFor, queryFor, tabsFor } from './guided'
 
 test('the guide lists the tabs to search, each saying what it searches', () => {
   expect(GUIDE_TABS.map((t) => t.label)).toEqual([
@@ -38,4 +38,12 @@ test('queryFor: the Prep tab asks the prep provider with its lc prefix', () => {
   expect(queryFor(prep, 'two-sum')).toBe('lc two-sum')
   expect(queryFor(GUIDE_TABS[0], 'res')).toBe('res')
   expect(queryFor(null, 'res')).toBe('res')
+})
+
+test('emptyText: what an empty tab says, before and after typing', () => {
+  const inbox = GUIDE_TABS.find((t) => t.id === 'inbox')!
+  expect(emptyText(null, '')).toBeUndefined()
+  expect(emptyText(inbox, '')).toBe('Type to search mail threads, by sender and subject')
+  expect(emptyText(inbox, '  ')).toBe('Type to search mail threads, by sender and subject')
+  expect(emptyText(inbox, ' lab ')).toBe('Nothing in Inbox matches "lab"')
 })

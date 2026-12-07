@@ -45,3 +45,10 @@ export function queryFor(tab: GuideTab | null, query: string): string {
   if (!tab?.prefix) return query
   return query.trim() === '' ? tab.prefix : `${tab.prefix} ${query}`
 }
+
+/** What a tab with no results says: what it searches before typing, that nothing matched after. */
+export function emptyText(tab: GuideTab | null, query: string): string | undefined {
+  if (!tab) return undefined
+  const q = query.trim()
+  return q === '' ? `Type to search ${tab.what}` : `Nothing in ${tab.label} matches "${q}"`
+}
