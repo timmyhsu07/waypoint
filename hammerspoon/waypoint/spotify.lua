@@ -1,10 +1,13 @@
 -- O14 Now playing: what Spotify plays, pushed to the backend (PUT /api/spotify, kept in memory only) for the
 -- Map's 09 Now playing panel, and that panel's buttons, which reach here from Waypoint.app's page through app.lua.
 -- Spotify posts com.spotify.client.PlaybackStateChanged on each change, with the track in its userInfo; an app
--- watcher sees it launch and quit. hs.spotify talks AppleScript, which would launch Spotify, so every read and
--- control checks that it runs first (the first one may ask for the Automation permission).
+-- watcher sees it launch and quit. Reads and buttons run AppleScript in an osascript task, never in
+-- Hammerspoon itself: an AppleScript call waits for its answer, and while macOS asks for the Automation permission
+-- (the first call) or Spotify hangs, that wait would freeze the hotkey and the switcher. Every script checks that
+-- Spotify runs first, since telling it anything would launch it.
 -- Track names are personal: nothing is logged but an action's name or an HTTP status.
 --   waypoint.spotify.start() / stop() / refresh() / control(action) / fromInfo(info, installed, running)
+--   / fromScript(out)
 
 local M = {}
 
@@ -80,46 +83,121 @@ function M.fromInfo(info, isInstalled, isRunning)
   }
 end
 
--- Reads Spotify through AppleScript, only while it runs.
+local SEP = string.char(31) -- the ASCII unit separator: no track name holds one
+local TIMEOUT_S = 60 -- a script still running then is stopped (osascript gives up on Spotify after 2 min)
+
+-- Each script answers "closed" when Spotify isn't running, so it never launches it. Whole seconds with div,
+-- since a real number as text would use this Mac's decimal comma or point.
+local READ = {
+  'if application id "com.spotify.client" is not running then return "closed"',
+  'tell application id "com.spotify.client"',
+  "set pstate to (player state as text)",
+  'if pstate is not "playing" and pstate is not "paused" then return pstate',
+  "set t to current track",
+  "set d to character id 31",
+  "return pstate & d & (name of t) & d & (artist of t) & d & (album of t) & d & ((player position div 1) as text)"
+    .. " & d & (((duration of t) div 1000) as text)",
+  "end tell",
+}
+
+local CONTROLS = {
+  toggle = { "playpause" },
+  next = { "next track" },
+  -- Back to the start of the track when over 3 s in, as Spotify's own button does; else the track before.
+  prev = { "if player position > 3 then", "set player position to 0", "else", "previous track", "end if" },
+}
+
+local function tell(lines)
+  local out = {
+    'if application id "com.spotify.client" is not running then return "closed"',
+    'tell application id "com.spotify.client"',
+  }
+  for _, l in ipairs(lines) do
+    out[#out + 1] = l
+  end
+  out[#out + 1] = "end tell"
+  return out
+end
+
+-- Runs a script in an osascript task and calls done(ok, out) on Hammerspoon's main thread. One task at a time:
+-- while one waits (the permission prompt), the rest are dropped rather than piled up behind it.
+function M.osascript(lines, done)
+  if M.busy then
+    log.w("spotify busy")
+    return false
+  end
+  local args = {}
+  for _, l in ipairs(lines) do
+    args[#args + 1] = "-e"
+    args[#args + 1] = l
+  end
+  local timer
+  local task = hs.task.new("/usr/bin/osascript", function(code, out)
+    if timer then
+      timer:stop()
+    end
+    M.busy = nil
+    if code ~= 0 then
+      log.w("osascript -> " .. tostring(code))
+    end
+    done(code == 0, out or "")
+  end, args)
+  if not task or not task:start() then
+    log.e("cannot start osascript")
+    return false
+  end
+  M.busy = task
+  timer = hs.timer.doAfter(TIMEOUT_S, function()
+    if M.busy == task then
+      task:terminate()
+    end
+  end)
+  return true
+end
+
+-- The state from READ's answer, or nil when it can't be read (then nothing is pushed).
+function M.fromScript(out, isInstalled)
+  if type(out) ~= "string" then
+    return nil
+  end
+  out = out:gsub("[\r\n]+$", "")
+  if out == "closed" then
+    return { installed = isInstalled, state = "closed" }
+  end
+  local f = {}
+  for part in (out .. SEP):gmatch("(.-)" .. SEP) do
+    f[#f + 1] = part
+  end
+  if f[1] ~= "playing" and f[1] ~= "paused" then
+    -- Stopped: Spotify runs with no track.
+    return f[1] == "stopped" and { installed = isInstalled, state = "paused" } or nil
+  end
+  if #f ~= 6 then
+    return nil
+  end
+  return {
+    installed = isInstalled,
+    state = f[1],
+    title = text(f[2]),
+    artist = text(f[3]),
+    album = text(f[4]),
+    position_s = seconds(f[5]),
+    duration_s = seconds(f[6]),
+  }
+end
+
 function M.refresh()
   if not running() then
     M.push({ installed = installed(), state = "closed" })
     return
   end
-  local sp = hs.spotify
-  local st = sp.getPlaybackState()
-  if st ~= sp.state_playing and st ~= sp.state_paused then
-    M.push({ installed = true, state = "paused" })
-    return
-  end
-  M.push({
-    installed = true,
-    state = st == sp.state_playing and "playing" or "paused",
-    title = text(sp.getCurrentTrack()),
-    artist = text(sp.getCurrentArtist()),
-    album = text(sp.getCurrentAlbum()),
-    position_s = seconds(sp.getPosition()),
-    duration_s = seconds(sp.getDuration()),
-  })
-end
-
-local CONTROLS = {
-  toggle = function()
-    hs.spotify.playpause()
-  end,
-  next = function()
-    hs.spotify.next()
-  end,
-  -- Back to the start of the track when over 3 s in, as Spotify's own button does; else the track before.
-  prev = function()
-    local pos = tonumber(hs.spotify.getPosition())
-    if pos and pos > 3 then
-      hs.spotify.setPosition(0)
-    else
-      hs.spotify.previous()
+  M.osascript(READ, function(ok, out)
+    local st = ok and M.fromScript(out, true) or nil
+    if st then
+      M.push(st)
     end
-  end,
-}
+  end)
+end
 
 function M.control(action)
   if action == "refresh" then
@@ -128,9 +206,12 @@ function M.control(action)
     hs.application.launchOrFocusByBundleID(M.BUNDLE)
   elseif CONTROLS[action] then
     if running() then
-      CONTROLS[action]()
+      M.osascript(tell(CONTROLS[action]), function()
+        hs.timer.doAfter(0.3, M.refresh)
+      end)
+    else
+      M.refresh()
     end
-    hs.timer.doAfter(0.3, M.refresh)
   else
     log.w("refused spotify action")
     return
