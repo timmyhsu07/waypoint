@@ -14,8 +14,10 @@ import Today from './pages/Today'
 import Workspaces from './pages/Workspaces'
 import Palette from './Palette'
 import { post, shellMode } from './shell'
-import { applyTheme, DEFAULT_THEME, THEMES, themeFrom, type ThemeId } from './themes'
+import { rootClass } from './control'
+import { THEMES } from './themes'
 import { emit, onUi } from './ui'
+import { useLook } from './useLook'
 
 const BUILD = '0.1'
 const STATUS_MS = 4000
@@ -32,7 +34,7 @@ const IN_APP = shellMode() === 'app'
  * (dev, the demo) the palette starts open, as the old hotkey frame did.
  */
 export default function App() {
-  const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
+  const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
@@ -88,11 +90,10 @@ export default function App() {
       .finally(refreshGoogle)
   }, [refreshGoogle])
 
-  // On load: the saved colorway and page, then tell the shell.
+  // On load: the saved page, then tell the shell (useLook reads the look).
   useEffect(() => {
     getSettings()
       .then((s) => {
-        setTheme(themeFrom(s.colorway))
         if (isPageId(s.page)) {
           pageNow.current = s.page
           setPage(s.page)
@@ -108,8 +109,7 @@ export default function App() {
     () =>
       onUi((ev) => {
         if (ev.type === 'theme') {
-          setTheme(ev.id)
-          putSetting('colorway', ev.id).catch(() => {})
+          changeLook({ theme: ev.id })
           flash(`Theme: ${THEMES.find((t) => t.id === ev.id)?.label ?? ev.id}`)
         } else if (ev.type === 'page') {
           goPage(ev.page)
@@ -130,7 +130,7 @@ export default function App() {
             .finally(refreshGoogle)
         }
       }),
-    [flash, goPage, refreshGoogle],
+    [changeLook, flash, goPage, refreshGoogle],
   )
 
   // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
@@ -147,11 +147,7 @@ export default function App() {
       const today = isoDate(new Date())
       if (IN_APP) {
         // The popup may have picked another theme since this window loaded.
-        getSettings()
-          .then((st) => {
-            setTheme(themeFrom(st.colorway))
-          })
-          .catch(() => {})
+        reloadLook()
         const link = targetEvent(target)
         const page = onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
         lastDay.current = today
@@ -174,7 +170,7 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [goPage, openPalette, syncIfStale])
+  }, [goPage, openPalette, reloadLook, syncIfStale])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
@@ -202,7 +198,9 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [openPalette, paletteOpen])
 
-  useEffect(() => applyTheme(document.documentElement, theme), [theme])
+  useEffect(() => {
+    document.documentElement.className = rootClass(look)
+  }, [look])
 
   const line = syncLine(google)
   const user = google?.connected && google.email ? google.email.split('@')[0] : null
@@ -215,6 +213,9 @@ export default function App() {
       user={user}
       status={message ?? line.text}
       statusDown={message === null && line.down}
+      look={look}
+      onLook={changeLook}
+      onReset={resetLook}
     >
       {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
       <div className="pg" hidden={page !== 'map'}>

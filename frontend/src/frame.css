@@ -126,6 +126,101 @@
   color: var(--inv-fg);
 }
 
+/* O12: Control [+] and its dropdown (the Map draft's .ctlbtn, .ctl, .crow, .opt, .srow). */
+.ctlbtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  font: 700 11px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bright);
+}
+.ctlbtn:hover,
+.ctlbtn.on {
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+}
+.ctl {
+  position: absolute;
+  top: 66px;
+  right: 0;
+  width: 330px;
+  z-index: 40;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  padding: 10px 14px 12px;
+}
+.ctl .cm {
+  font: 400 10px/1 'IBM Plex Mono', monospace;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+  margin: 8px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.crow {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  font: 500 11px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.crow:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.crow.on {
+  color: var(--bright);
+}
+.crow .ic {
+  color: var(--fg);
+}
+.ic {
+  display: block;
+}
+.opt {
+  font: 500 10px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 6px 2px;
+  min-height: 26px;
+}
+.opt.on {
+  color: var(--bright);
+  font-weight: 700;
+}
+.opt:hover {
+  color: var(--fg);
+}
+.srow {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+}
+.ctl-themes {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+  column-gap: 10px;
+}
+.ctl-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
 /* The page, between the two rules. */
 .page {
   position: relative;
@@ -273,7 +368,7 @@
   outline-offset: 2px;
 }
 
-/* Effects (on by default, as in the drafts; their toggles come with Control [+]). */
+/* Effects (on by default, as in the drafts): Control [+] turns each off (fx-glow on the root, the .scan layer). */
 .fx-glow .sh,
 .fx-glow .big,
 .fx-glow .logo,
