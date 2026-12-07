@@ -2,7 +2,7 @@
 
 It holds what the Today page shows: open tasks ranked by priority (D4), the ones done today, deadlines in the
 next 7 days (overdue included), today's events (B1), the next event, and the unread count with
-the newest unread threads, LeetCode reviews due (H2), and application deadlines and stale applications (G3).
+the newest unread threads, and LeetCode reviews due (H2).
 "Today" is the local date; done today means local midnight to midnight.
 """
 
@@ -19,37 +19,10 @@ from waypoint.tasks import task_rows
 
 DEADLINE_DAYS = 6
 MAIL_ROWS = 5
-APP_ROWS = 5
-STALE_DAYS = 14  # G3: no stage change in 14 days while Applied, OA or Interview
-DAY_MS = 86_400_000
 
 
 def _ms(dt: datetime) -> int:
     return int(dt.timestamp() * 1000)
-
-
-def _apps(conn, now: datetime, last: str) -> dict:
-    """G3: Open applications due by `last` (overdue included), and Applied, OA or Interview ones with no stage
-    change in STALE_DAYS, oldest first, at most APP_ROWS each."""
-    now_ms = _ms(now)
-    due = conn.execute(
-        "SELECT id, company, role, deadline FROM applications WHERE stage = 'open' AND deadline IS NOT NULL"
-        " AND deadline <= ? ORDER BY deadline, company COLLATE NOCASE, id LIMIT ?",
-        (last, APP_ROWS),
-    )
-    stale = conn.execute(
-        "SELECT id, company, role, stage, stage_ms FROM applications"
-        " WHERE stage IN ('applied', 'oa', 'interview') AND stage_ms <= ? ORDER BY stage_ms, id LIMIT ?",
-        (now_ms - STALE_DAYS * DAY_MS, APP_ROWS),
-    )
-    return {
-        "due": [dict(r) for r in due],
-        "stale": [
-            {k: r[k] for k in ("id", "company", "role", "stage")}
-            | {"days": (now_ms - r["stage_ms"]) // DAY_MS}
-            for r in stale
-        ],
-    }
 
 
 def digest(conn, now: datetime, tz: tzinfo | None = None) -> dict:
@@ -88,7 +61,6 @@ def digest(conn, now: datetime, tz: tzinfo | None = None) -> dict:
             "due": len(due["items"]) + due["more"],
             "first": {k: first[k] for k in ("slug", "title", "url")} if first else None,
         },
-        "apps": _apps(conn, now, last),
     }
 
 

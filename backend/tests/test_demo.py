@@ -161,8 +161,6 @@ def test_the_demo_has_applications(tmp_path):
         body = c.get("/api/applications").json()
         assert len(body["applications"]) == 10
         assert sum(1 for n in body["counts"].values() if n) >= 5  # spread across the stages
-        apps = c.get("/api/today").json()["apps"]
-        assert (len(apps["stale"]), len(apps["due"])) == (2, 1)
 
 
 def test_the_demo_story_check_suggests_made_up_internships(tmp_path):
