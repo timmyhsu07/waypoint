@@ -1,6 +1,6 @@
-// G7: labels for the zero2sudo story check. Pure, so they can be tested without a page.
+// G7: labels for the zero2sudo story check, and G2's Sheet. Pure, so they can be tested without a page.
 
-import type { StoryCheck } from '../api'
+import type { SheetState, StoryCheck } from '../api'
 
 /** G7: the line beside Check zero2sudo: Checking…, the error, no story, or "3 new from 12 frames". */
 export function storyLine(s: StoryCheck): string {
@@ -9,4 +9,12 @@ export function storyLine(s: StoryCheck): string {
   if (s.last_ms === null) return ''
   if (s.frames === 0) return 'No story up right now'
   return `${s.new} new from ${s.frames} frame${s.frames === 1 ? '' : 's'}`
+}
+
+/** G2: what Add waits for before it can write a role into my Sheet; null once it can. */
+export function sheetHint(s: SheetState): string | null {
+  if (!s.linked) return 'Link your Sheet to add roles to it'
+  if (!s.connected) return 'Connect Google to add to your Sheet'
+  if (!s.allowed) return 'Press Connect Google again to allow Sheets'
+  return null
 }
