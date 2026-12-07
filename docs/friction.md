@@ -54,3 +54,4 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-07 | Closing Waypoint.app from full screen sometimes left it on the desktop: the one minimize ran before macOS had finished leaving full screen. Found only by sampling the window every 0.3 s in a live run | K7 |
 | 2026-12-07 | A Primary thread can carry both Personal and Updates, so a live check that took Updates threads for outside Primary failed on good mail | O1 |
 | 2026-12-07 | Waypoint.app has two windows to Hammerspoon; `allWindows()[1]` isn't the main one, so a live check closed the wrong one and tested nothing. Use `mainWindow()` | K7 |
+| 2026-12-07 | A reconnect revoked the sign-in it replaced, as hardening rule 4 said, and Google ended the whole grant: the new sign-in died too and the next sync signed Waypoint out. Rule 4 changed (my OK) | K1 |

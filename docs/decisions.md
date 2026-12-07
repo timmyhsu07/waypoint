@@ -140,7 +140,7 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Remote images wait for Load images, and then load only over https.
   - Links open in the default browser; the webview never navigates off its own origin.
   - The UI is served with a CSP: `default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'`.
-- K1 sign-in uses Waypoint's own loopback receiver on 127.0.0.1 (a random port), which waits up to 10 minutes and ignores stray connections. Another account is refused and its new token revoked; a reconnect revokes the token it replaces. Reason: the library's receiver served a single connection and failed with "localhost refused to connect".
+- K1 sign-in uses Waypoint's own loopback receiver on 127.0.0.1 (a random port), which waits up to 10 minutes and ignores stray connections. Another account is refused and its new token revoked; a reconnect revokes the token it replaces (changed 2026-12-07: no revoke on reconnect, see G2). Reason: the library's receiver served a single connection and failed with "localhost refused to connect".
 - The consent screen's home and privacy links point at a two-page static site in `site/`, deployed on Vercel. Reason: the consent screen asks for them.
 - Visual checks run against the demo server (`python -m waypoint.demo`, port 8797) with synthetic mail and events, never the real inbox; the demo's own account is me@example.com. Reason: screenshots get shared.
 - Both pages stay mounted; the palette opens over them, and the last page is kept in settings (`page`). Esc on a page hides Waypoint. After a hand-off to Chrome, the next show returns to the page without the palette.
@@ -332,6 +332,7 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Cells are written as if typed, so dates and links stay dates and links; text that would start a formula (`=`, `+`, `-`, `@`) gets a leading `'`, since it comes from a model reading pictures.
   - The link (Sheet ID and gid) lives in `google_state`, never in the repo; the tab is looked up by gid on each Add, so renaming it changes nothing.
   - A sign-in from before G2 keeps syncing mail and Calendar (a refresh now asks for the scopes the token already has); Add says to press Connect Google again. I also turn on the Google Sheets API in the Cloud project.
+  - The first live reconnect for G2 signed Waypoint out: after saving the new sign-in it revoked the old one, as hardening rule 4 said, and Google ended the app's whole grant, the new token's too. My call: a reconnect no longer revokes the token it replaces (rule 4, AGENTS.md and K1 changed); Disconnect still revokes, and so does a sign-in as another account, for its own token. A sign-in with Sheets unticked is refused without a revoke for the same reason.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
