@@ -100,6 +100,19 @@ test('Done marks it done and says so; Today goes to the page', async () => {
   expect(log).toEqual(['done 3', 'To do done', 'today'])
 })
 
+test('the switcher popup has no footer timer, so it offers no Start timer', async () => {
+  const p = tasksProvider({
+    fetchTasks: async () => TASKS,
+    today: () => TODAY,
+    markDone: async () => {},
+    finished: () => {},
+    fail: () => {},
+    goToday: () => {},
+  })
+  await p.refresh()
+  expect(p.actions(p.search('bank', null)[0]).map((a) => a.id)).toEqual(['done', 'today'])
+})
+
 function makeAdd() {
   const created: TaskFields[] = []
   const log: string[] = []

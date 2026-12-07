@@ -24,8 +24,8 @@ type TasksDeps = {
   finished: (status: string) => void
   fail: (message: string) => void
   goToday: () => void
-  /** O10: start the footer timer on this to do. */
-  startTimer: (task: { id: number; title: string }) => void
+  /** O10: start the footer timer on this to do; absent in the switcher popup, which has no footer. */
+  startTimer?: (task: { id: number; title: string }) => void
 }
 
 function inScope(t: Task, scope: Scope | null): boolean {
@@ -68,6 +68,7 @@ export function tasksProvider(deps: TasksDeps): Provider {
     actions(item): Action[] {
       if (!item.key.startsWith('task:')) return []
       const id = Number(item.key.slice('task:'.length))
+      const startTimer = deps.startTimer
       return [
         {
           id: 'done',
@@ -80,7 +81,9 @@ export function tasksProvider(deps: TasksDeps): Provider {
             ),
         },
         { id: 'today', label: 'Today', key: 'T', run: () => deps.goToday() },
-        { id: 'timer', label: 'Start timer', key: 'S', run: () => deps.startTimer({ id, title: item.title }) },
+        ...(startTimer
+          ? [{ id: 'timer', label: 'Start timer', key: 'S', run: () => startTimer({ id, title: item.title }) }]
+          : []),
       ]
     },
   }
