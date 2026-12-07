@@ -27,6 +27,8 @@ class Settings:
     gemini_bin: str = "gemini"
     # Where my projects live (N11); a VS Code window whose title names a folder here reopens it (N5).
     projects_dir: Path = Path.home() / "Programming"
+    # N5: VS Code's own state file; the folders it has open point its windows. None reads nothing (tests).
+    vscode_storage: Path | None = None
     # The Chrome extension's ID, pinned by the "key" in extension/manifest.json; only it may open the tab
     # socket (L2).
     extension_id: str = "mllefkbpcjkionhanmkmmhkijcglmhkj"
@@ -37,6 +39,10 @@ class Settings:
     def notes_dir(self) -> Path:
         """I1: the Notes pages, a local git repo."""
         return self.data_dir / "notes"
+
+
+# N5: VS Code's state file, under the home folder.
+VSCODE_STATE = Path("Library/Application Support/Code/User/globalStorage/storage.json")
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -57,6 +63,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         codex_bin=env.get("WAYPOINT_CODEX_BIN") or "codex",
         gemini_bin=env.get("WAYPOINT_GEMINI_BIN") or "gemini",
         projects_dir=Path(projects) if projects else home / "Programming",
+        vscode_storage=home / VSCODE_STATE,
         sync=env.get("WAYPOINT_SYNC", "1") != "0",
     )
 
