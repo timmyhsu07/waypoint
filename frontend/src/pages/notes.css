@@ -1,0 +1,213 @@
+/* I1 Notes: 300 px left (This week, Pages), the page in the middle, 300 px right (I2's Backlinks, Linked to dos). */
+.pg .nt-left,
+.pg .nt-right {
+  flex: 0 0 300px;
+}
+.pg .nt-center {
+  flex: 1;
+}
+
+/* The add fields (the draft's .field2). */
+.pg .nt-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 12px 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line-hi);
+  cursor: text;
+}
+.pg .nt-field:focus-within {
+  border-color: var(--accent);
+}
+.pg .nt-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--bright);
+  font: 400 12px/1.4 'IBM Plex Mono', monospace;
+}
+
+/* 01 This week. */
+.pg .nt-week {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.pg .nt-wrow {
+  grid-template-columns: 26px 1fr auto;
+  min-height: 22px;
+  padding: 3px 4px;
+}
+.pg .nt-wtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .nt-bar {
+  margin-top: 6px;
+}
+
+/* 02 Pages. */
+.pg .nt-tree {
+  overflow-y: auto;
+  min-height: 0;
+}
+.pg .nt-node {
+  grid-template-columns: 1fr auto;
+  padding: 4px;
+}
+.pg .nt-name {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg .nt-prow {
+  display: flex;
+  align-items: stretch;
+}
+.pg .nt-prow .nt-node {
+  flex: 1;
+  min-width: 0;
+}
+.pg .nt-del {
+  flex: none;
+  padding: 0 8px;
+  color: var(--dim);
+  font: 700 10px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pg .nt-prow.on .nt-del {
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+}
+.pg .nt-del.on {
+  color: var(--hot);
+}
+.pg .nt-prow.on .nt-del.on {
+  background: var(--hot);
+  color: var(--bg);
+}
+
+/* 03 The page: Edit or Preview. */
+.pg .nt-modes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg .nt-changed {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg .nt-changed .k {
+  color: var(--hot);
+}
+.pg .nt-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 0 12px 12px;
+}
+.pg textarea.ta {
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--line-hi);
+  color: var(--bright);
+  font: 400 12px/1.6 'IBM Plex Mono', monospace;
+  padding: 10px;
+  resize: none;
+  outline: none;
+}
+.pg textarea.ta:focus {
+  border-color: var(--accent);
+}
+.pg .nt-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 6px;
+}
+.pg .nt-prev {
+  font: 400 12px/1.6 'IBM Plex Mono', monospace;
+  color: var(--fg);
+  max-width: 820px;
+}
+.pg .nt-h1 {
+  font-family: 'VT323', monospace;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--bright);
+  margin: 4px 0 12px;
+}
+.pg .nt-h2,
+.pg .nt-h3 {
+  color: var(--bright);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 14px 0 6px;
+}
+.pg .nt-h2 {
+  font-size: 13px;
+}
+.pg .nt-h3 {
+  font-size: 11px;
+}
+.pg .nt-p {
+  margin: 0 0 10px;
+}
+.pg .nt-li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  margin: 2px 0;
+}
+.pg .nt-mark {
+  color: var(--dim);
+}
+.pg .nt-done {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+.pg .nt-quote {
+  border-left: 2px solid var(--line-hi);
+  padding-left: 10px;
+  color: var(--dim);
+  margin: 6px 0;
+}
+.pg .nt-code {
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-hi);
+  white-space: pre-wrap;
+  font: inherit;
+  color: var(--bright);
+}
+.pg .nt-prev code {
+  font: inherit;
+  color: var(--bright);
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  padding: 0 3px;
+}
+.pg .nt-prev a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.pg .nt-rule {
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--line-hi);
+  margin: 8px 0;
+}
+.pg .nt-wiki {
+  color: var(--accent);
+  border-bottom: 1px dotted currentColor;
+}
+.pg button.nt-wiki:hover {
+  color: var(--bright);
+}

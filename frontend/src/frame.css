@@ -319,6 +319,9 @@
 .pg .chip:hover {
   color: var(--bright);
 }
+.pg .chip.on:hover {
+  color: var(--inv-fg);
+}
 .pg .vr {
   position: relative;
   flex: 0 0 10px;

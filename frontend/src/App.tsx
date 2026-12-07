@@ -10,6 +10,7 @@ import Calendar from './pages/Calendar'
 import Inbox from './pages/Inbox'
 import { MapPage } from './pages/Map'
 import Models from './pages/Models'
+import Notes from './pages/Notes'
 import Prep from './pages/Prep'
 import Today from './pages/Today'
 import Workspaces from './pages/Workspaces'
@@ -257,6 +258,9 @@ export default function App() {
       </div>
       <div className="pg" hidden={page !== 'prep'}>
         <Prep active={page === 'prep' && !paletteOpen} shown={shown} />
+      </div>
+      <div className="pg" hidden={page !== 'notes'}>
+        <Notes active={page === 'notes' && !paletteOpen} shown={shown} />
       </div>
       <div className="pg" hidden={page !== 'models'}>
         <Models active={page === 'models' && !paletteOpen} shown={shown} />

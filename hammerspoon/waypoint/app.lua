@@ -15,7 +15,7 @@ M.BUNDLE = "com.timhsu.waypoint.app"
 M.NOTIFICATION = "com.timhsu.waypoint.shell"
 local WINDOWS_URL = "http://127.0.0.1:8787/api/windows"
 local MAX_MESSAGE = 10000
-local PAGES = { map = true, today = true, workspaces = true, inbox = true, calendar = true, prep = true, models = true }
+local PAGES = { map = true, today = true, workspaces = true, inbox = true, calendar = true, prep = true, notes = true, models = true }
 local ACTIONS = { focus = true, store = true, close = true, reopen = true, sweep = true, spotify = true, timer = true }
 local TIMER_MAX_MS = 86400000
 local log = hs.logger.new("wp.app", "info")
