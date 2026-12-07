@@ -180,10 +180,10 @@ def test_the_demo_inbox_is_triaged(tmp_path):
         got = {t["thread_id"]: (t["triage"], t["triage_by"]) for t in c.get("/api/mail").json()["threads"]}
         assert got["demo01"] == ("new", None)  # came after the last model call
         assert got["demo10"] == ("fyi", "noreply")
-        assert got["demo06"] == ("fyi", "rule")
+        assert got["demo06"] == ("fyi", "me")
         assert got["demo03"] == ("reply", "model")
         assert got["demo09"] == ("reply", "me")
-        assert len(c.get("/api/mail/rules").json()["rules"]) == 2
+        assert c.get("/api/mail/rules").status_code == 404  # no sender rules (O2)
         # Claude Pro is at its limit in the demo and there is no API key: the mail waits; the footer says why.
         st = c.post("/api/mail/triage").json()
         assert (st["waiting"], st["labeled"]) == (1, 0)

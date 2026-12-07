@@ -41,7 +41,7 @@ test('labels and who set them read as words', () => {
   ])
   expect(['me', 'rule', 'replied', 'gmail', 'noreply', 'model', null].map((x) => byText(x))).toEqual([
     'by you',
-    'by your rule for this sender',
+    '', // no sender rules any more
     'you replied last',
     "Gmail's Promotions or Social",
     'no-reply sender',

@@ -73,7 +73,6 @@ def test_migration_12_forces_a_full_resync(tmp_path):
     assert tuple(row) == (None, "[]", None, 0, None, None, None)
     # No history ID: the next sync is a full one, which refetches every thread (all history IDs are gone).
     assert [r[0] for r in conn.execute("SELECT key FROM google_state")] == ["last_sync"]
-    assert conn.execute("SELECT COUNT(*) FROM mail_rules").fetchone()[0] == 0
 
 
 def test_migration_13_forces_a_full_sync_for_primary_only(tmp_path):
@@ -86,3 +85,20 @@ def test_migration_13_forces_a_full_sync_for_primary_only(tmp_path):
     # The next sync is a full one (it drops threads outside Primary); stored threads keep their history IDs.
     assert [r[0] for r in conn.execute("SELECT key FROM google_state")] == ["last_sync"]
     assert conn.execute("SELECT history_id FROM mail_threads").fetchone()[0] == "42"
+
+
+def test_migration_14_drops_sender_rules(tmp_path):
+    conn = connect(tmp_path / "w.db")
+    conn.executescript("BEGIN;" + "".join(MIGRATIONS[:13]) + "PRAGMA user_version = 13; COMMIT;")
+    conn.execute("INSERT INTO mail_rules (sender, label, created_ms) VALUES ('a@x.com', 'fyi', 1)")
+    conn.execute(
+        "INSERT INTO mail_threads (thread_id, last_id, triage, triage_by, triage_id) VALUES"
+        " ('t1', 'm1', 'fyi', 'rule', 'm1'), ('t2', 'm2', 'reply', 'me', 'm2')"
+    )
+    conn.commit()
+    migrate(conn)
+    names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert "mail_rules" not in names
+    # A thread a rule labeled waits for triage again; my own label stays.
+    rows = conn.execute("SELECT thread_id, triage, triage_by, triage_id FROM mail_threads ORDER BY 1")
+    assert [tuple(r) for r in rows] == [("t1", None, None, None), ("t2", "reply", "me", "m2")]

@@ -24,9 +24,6 @@
 .tr.on .tri-reply {
   color: inherit;
 }
-.rule-row {
-  cursor: default;
-}
 .triage-note {
   display: flex;
   gap: 8px;

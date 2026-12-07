@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from waypoint.google_auth import ACCOUNT
 from waypoint.llm.router import RouterError
 from waypoint.triage import (
     BATCH,
@@ -16,7 +15,6 @@ from waypoint.triage import (
     batch_prompt,
     correct,
     count_pending,
-    delete_rule,
     pending,
     rule_for,
     shown,
@@ -93,20 +91,10 @@ def test_rule_order():
     def r(sender="ada@example.com", labels=("INBOX",), mine_last=0):
         return {"from_addr": sender, "labels": json.dumps(list(labels)), "mine_last": mine_last}
 
-    rules = {"ada@example.com": "reply", "deals@shop.example.com": "fyi"}
-    assert rule_for(r(mine_last=1), rules) == ("fyi", "replied")  # I replied last: nothing to answer
-    assert rule_for(r(), rules) == ("reply", "rule")
-    assert rule_for(r(sender="Ada@Example.com"), rules) == ("reply", "rule")
-    # My rule beats Gmail's category.
-    assert rule_for(r(sender="deals@shop.example.com", labels=("CATEGORY_PROMOTIONS",)), rules) == (
-        "fyi",
-        "rule",
-    )
-    assert rule_for(r(sender="x@shop.example.com", labels=("CATEGORY_PROMOTIONS",)), {}) == (
-        "ignore",
-        "gmail",
-    )
-    assert rule_for(r(sender="x@friends.example.com", labels=("CATEGORY_SOCIAL",)), {}) == ("ignore", "gmail")
+    assert rule_for(r(mine_last=1)) == ("fyi", "replied")  # I replied last: nothing to answer
+    assert rule_for(r()) is None  # no sender rules: the model decides
+    assert rule_for(r(sender="x@shop.example.com", labels=("CATEGORY_PROMOTIONS",))) == ("ignore", "gmail")
+    assert rule_for(r(sender="x@friends.example.com", labels=("CATEGORY_SOCIAL",))) == ("ignore", "gmail")
     for addr in (
         "no-reply@x.com",
         "noreply@x.com",
@@ -115,9 +103,9 @@ def test_rule_order():
         "notifications@github.com",
         "Notification@x.com",
     ):
-        assert rule_for(r(sender=addr), {}) == ("fyi", "noreply"), addr
-    assert rule_for(r(sender="reply@x.com"), {}) is None
-    assert rule_for(r(sender="bob@x.com", labels=("CATEGORY_UPDATES", "CATEGORY_FORUMS")), {}) is None
+        assert rule_for(r(sender=addr)) == ("fyi", "noreply"), addr
+    assert rule_for(r(sender="reply@x.com")) is None
+    assert rule_for(r(sender="bob@x.com", labels=("CATEGORY_UPDATES", "CATEGORY_FORUMS"))) is None
 
 
 def test_apply_rules_labels_only_untriaged_messages(conn):
@@ -140,55 +128,21 @@ def test_apply_rules_labels_only_untriaged_messages(conn):
     }
 
 
-def test_correction_saves_a_sender_rule_and_relabels(conn):
+def test_a_correction_labels_only_its_thread(conn):
     put(conn, "a", sender="Ada@Example.com")
     put(conn, "b", sender="ada@example.com", triage="ignore", by="model", triage_id="b-m")
-    put(conn, "c", sender="ada@example.com", triage="ignore", by="me", triage_id="c-m")
-    put(conn, "d", sender="ada@example.com", mine_last=1, triage="fyi", by="replied", triage_id="d-m")
-    put(conn, "e", sender="bob@example.com")
+    put(conn, "c", sender="ada@example.com")
     out = correct(conn, "a", "reply", NOW)
-    assert (out["triage"], out["triage_by"], out["relabeled"]) == ("reply", "me", 1)
-    assert (out["rule"]["sender"], out["rule"]["label"]) == ("ada@example.com", "reply")
+    assert out == {"triage": "reply", "triage_by": "me"}
     assert labels_of(conn) == {
         "a": ("reply", "me", "a-m"),
-        "b": ("reply", "rule", "b-m"),
-        "c": ("ignore", "me", "c-m"),  # my own label for this message stays
-        "d": ("fyi", "replied", "d-m"),  # I replied last
-        "e": (None, None, None),
+        "b": ("ignore", "model", "b-m"),  # the same sender's other threads keep theirs
+        "c": (None, None, None),
     }
-    # A second correction for the same sender replaces the rule's label.
-    correct(conn, "b", "fyi", NOW + 1)
-    assert [tuple(r) for r in conn.execute("SELECT sender, label FROM mail_rules")] == [
-        ("ada@example.com", "fyi")
-    ]
-    assert labels_of(conn)["a"] == ("reply", "me", "a-m")
-    # No rule for my own address or a missing one.
-    put(conn, "f", sender=ACCOUNT.upper())
-    put(conn, "g", sender="")
-    assert correct(conn, "f", "fyi", NOW)["rule"] is None
-    assert correct(conn, "g", "fyi", NOW)["rule"] is None
     with pytest.raises(KeyError):
         correct(conn, "nope", "fyi", NOW)
     with pytest.raises(ValueError):
         correct(conn, "a", "spam", NOW)
-
-
-def test_deleting_a_rule_reopens_its_threads(conn):
-    put(conn, "a", sender="ada@example.com")
-    put(conn, "b", sender="ada@example.com")
-    put(conn, "c", sender="bob@example.com")
-    put(conn, "d", sender="bob@example.com")
-    ada = correct(conn, "a", "fyi", NOW)["rule"]["id"]
-    correct(conn, "c", "ignore", NOW)
-    assert labels_of(conn)["b"] == ("fyi", "rule", "b-m")
-    assert delete_rule(conn, ada) is True
-    assert labels_of(conn) == {
-        "a": ("fyi", "me", "a-m"),
-        "b": (None, None, None),  # back to the model
-        "c": ("ignore", "me", "c-m"),
-        "d": ("ignore", "rule", "d-m"),
-    }
-    assert delete_rule(conn, ada) is False
 
 
 def test_triage_routes(client, conn):
@@ -196,20 +150,13 @@ def test_triage_routes(client, conn):
     put(conn, "t2")
     r = client.post("/api/mail/threads/t1/triage", json={"label": "fyi"})
     assert r.status_code == 200
-    body = r.json()
-    assert (body["triage"], body["triage_by"], body["relabeled"], body["rule"]["sender"]) == (
-        "fyi",
-        "me",
-        1,
-        "ada@example.com",
-    )
-    rules = client.get("/api/mail/rules").json()["rules"]
-    assert [(x["sender"], x["label"]) for x in rules] == [("ada@example.com", "fyi")]
+    assert r.json() == {"triage": "fyi", "triage_by": "me"}
+    assert labels_of(conn)["t2"] == (None, None, None)
     assert client.post("/api/mail/threads/t1/triage", json={"label": "spam"}).status_code == 422
     assert client.post("/api/mail/threads/nope/triage", json={"label": "fyi"}).status_code == 404
-    assert client.delete(f"/api/mail/rules/{rules[0]['id']}").status_code == 204
-    assert client.get("/api/mail/rules").json()["rules"] == []
-    assert client.delete(f"/api/mail/rules/{rules[0]['id']}").status_code == 404
+    # No sender rules any more.
+    assert client.get("/api/mail/rules").status_code == 404
+    assert client.delete("/api/mail/rules/1").status_code in (404, 405)
 
 
 # -- O3, C1: one batched model call --------------------------------------------------------------------------
@@ -309,14 +256,14 @@ def test_round_calls_the_model_once_for_all_pending(conn):
         "c": ("fyi", "noreply", "c-m"),
     }
     st = t.status(conn)
-    assert (st["last_ms"], st["labeled"], st["error"], st["waiting"], st["rules"], st["running"]) == (
+    assert (st["last_ms"], st["labeled"], st["error"], st["waiting"], st["running"]) == (
         NOW,
         2,
         None,
         0,
-        0,
         False,
     )
+    assert "rules" not in st
 
 
 def test_round_waits_30_minutes_unless_forced(conn):
@@ -385,7 +332,7 @@ def test_triage_now_goes_through_the_router(client, conn):
     run = conn.execute("SELECT job, feature_id, backend FROM runs").fetchall()
     assert [tuple(x) for x in run] == [("triage", "C1", "claude")]
     st = client.get("/api/mail/triage").json()
-    assert (st["labeled"], st["waiting"], st["rules"], st["running"]) == (1, 0, 0, False)
+    assert (st["labeled"], st["waiting"], st["running"]) == (1, 0, False)
     with client.app.state.triage._lock:
         assert client.post("/api/mail/triage").status_code == 409
 
