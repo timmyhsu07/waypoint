@@ -196,3 +196,40 @@
 .pg .st-row:disabled {
   cursor: default;
 }
+
+/* 09 Now playing: the track, its progress and the buttons. */
+.pg .sp-title {
+  color: var(--bright);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .sp-sub {
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .sp-line,
+.pg .sp-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pg .sp-line .bar {
+  letter-spacing: 0;
+}
+.pg .sp-open {
+  margin-left: auto;
+  font: 700 10px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  min-height: 28px;
+}

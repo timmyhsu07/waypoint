@@ -5,6 +5,7 @@
 -- holding only fields the app checked. Any local process could post one, so each action runs only for a window
 -- the backend lists: focus an open window, store or close one that isn't locked, reopen a Closed one with that
 -- app and pointer (from the backend's row, never from the message). Refusals log the action's name only.
+-- O14: {type = spotify, action} skips the window check; spotify.lua runs only its five actions.
 --   waypoint.app.link(page, id) / open(page, id) / start() / stop() / allowedRow(msg, rows)
 
 local M = {}
@@ -14,7 +15,7 @@ M.NOTIFICATION = "com.timhsu.waypoint.shell"
 local WINDOWS_URL = "http://127.0.0.1:8787/api/windows"
 local MAX_MESSAGE = 10000
 local PAGES = { map = true, today = true, workspaces = true, inbox = true, calendar = true, prep = true, models = true }
-local ACTIONS = { focus = true, store = true, close = true, reopen = true, sweep = true }
+local ACTIONS = { focus = true, store = true, close = true, reopen = true, sweep = true, spotify = true }
 local log = hs.logger.new("wp.app", "info")
 
 local function validId(id)
@@ -102,6 +103,14 @@ function M.handle(msg)
     hs.timer.doAfter(0, function()
       waypoint.windows.sweep()
     end)
+    return
+  end
+  if msg.type == "spotify" then
+    if type(msg.action) == "string" and waypoint.spotify then
+      hs.timer.doAfter(0, function()
+        waypoint.spotify.control(msg.action)
+      end)
+    end
     return
   end
   hs.http.asyncGet(WINDOWS_URL, nil, function(status, body)

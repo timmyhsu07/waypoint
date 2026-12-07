@@ -21,9 +21,12 @@ import { parseTask } from '../tasks/parse'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
 import { logRows } from './log'
+import { NowPlaying } from './NowPlaying'
 import { searchHits, type Hit } from './search'
 import { statRows } from './stats'
+import { spotifyMeta } from './spotify'
 import { statusMeta, statusRows, type StatusRow } from './status'
+import { useSpotify } from './useSpotify'
 import { Tokens, type Range } from './TokensPanel'
 import './panels.css'
 
@@ -242,6 +245,9 @@ export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: 
   const now = useNow().getTime()
   const rows = status ? statusRows(status, now) : null
 
+  // O14: what Spotify plays.
+  const spotify = useSpotify(active && panels.music)
+
   const sections: Record<PanelId, ReactNode> = {
     stats: (
       <>
@@ -261,7 +267,12 @@ export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: 
         <Search data={data} onOpenBox={onOpenBox} />
       </>
     ),
-    music: null,
+    music: (
+      <>
+        <Head id="music" meta={spotify.st ? spotifyMeta(spotify.st) : undefined} onHide={onHide} />
+        <NowPlaying st={spotify.st} press={spotify.press} />
+      </>
+    ),
     status: (
       <>
         <Head id="status" meta={rows ? statusMeta(rows) : undefined} onHide={onHide} />
@@ -278,7 +289,7 @@ export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: 
 
   return (
     <div className="pane rcol">
-      {PANELS.filter((p) => panels[p.id] && sections[p.id] !== null).map((p) => (
+      {PANELS.filter((p) => panels[p.id]).map((p) => (
         <section key={p.id} aria-label={p.label}>
           {sections[p.id]}
         </section>

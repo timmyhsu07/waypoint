@@ -10,6 +10,7 @@ waypoint.backend = require("waypoint.backend")
 waypoint.windows = require("waypoint.windows")
 waypoint.shell = require("waypoint.shell")
 waypoint.app = require("waypoint.app") -- M11: opens Waypoint.app; runs its window actions
+waypoint.spotify = require("waypoint.spotify") -- O14: Now playing
 
 waypoint.watchdog = require("waypoint.watchdog")
 waypoint.perf = require("waypoint.perf") -- O9 timings, run by hand in a hands-off window
@@ -20,6 +21,8 @@ waypoint.shell.start()
 waypoint.watchdog.start()
 -- M11: window actions from Waypoint.app's page, checked against the backend's rows.
 waypoint.app.start()
+-- O14: pushes what Spotify plays to the backend for the Map's Now playing panel.
+waypoint.spotify.start()
 
 -- K7: Ctrl-Option-Space shows or hides the switcher on whatever Space I'm on, full-screen apps included.
 -- It replaces macOS's "Select next source in Input menu" while Hammerspoon runs; Ctrl-Space and the

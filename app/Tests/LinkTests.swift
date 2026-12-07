@@ -84,6 +84,14 @@ struct LinkTests {
             "reopen keeps bundle and pointer only")
         check(Link.classify(["type": "reopen", "bundle_id": NSNull(), "pointer": NSNull()]) == M.relay(#"{"type":"reopen"}"#), "reopen nulls")
         check(Link.classify(["type": "sweep"]) == M.relay(#"{"type":"sweep"}"#), "sweep")
+        // O14: Spotify controls, only the five actions, nothing else kept.
+        for a in ["toggle", "next", "prev", "open", "refresh"] {
+            check(
+                Link.classify(["type": "spotify", "action": a, "x": 1]) == M.relay(#"{"action":"\#(a)","type":"spotify"}"#),
+                "spotify \(a)")
+        }
+        check(Link.classify(["type": "spotify", "action": "rm"]) == M.ignore, "spotify refuses other actions")
+        check(Link.classify(["type": "spotify"]) == M.ignore, "spotify without an action")
         check(Link.classify(["type": "evil"]) == M.ignore, "unknown type")
         check(Link.classify("not a dictionary") == M.ignore, "not a dictionary")
 
