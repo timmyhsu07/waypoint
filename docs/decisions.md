@@ -305,6 +305,20 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Closing Waypoint minimizes it to the Dock; from full screen it leaves full screen first (hiding it there left a black Space) and goes back when restored.
   - While Waypoint.app is minimized the 3-minute sync pauses. The pause follows the minimize itself, not the page being hidden (covered or on another Space still syncs), and lasts 900 s unless the app renews it every 300 s, so a crash can't leave the sync off. Coming back syncs at once if the last sync is over a minute old.
   - Smaller calls: Notes' This week drops its weekday column; a box page name keeps 57 characters of the box name; plain job names in Tokens and Models; the Map's right panels are renumbered 06-10.
+- M15, app windows, from my list of 2026-12-07 (plan: docs/superpowers/plans/2026-12-07-m15-app-windows.md). Each app's windows close one at a time and come back as far as the app allows:
+
+  | App | Box closes | Box opens |
+  |---|---|---|
+  | ChatGPT, Claude | Quit the app, unless one of its windows is open outside the box or locked | Launch it |
+  | Chrome | The box's window on its own: minimized, tabs asleep in place (history and scroll kept); when every tab is Close, the window closes and Chrome's own copy is noted | The window comes back as it was; a closed one from Chrome's copy, else from the saved tabs |
+  | VS Code | Its folder is noted; that window closes | The folder reopens; VS Code brings back its open files |
+  | Obsidian | Its vault and note are noted; it closes | That vault opens on that note |
+
+  - A tab with no park mode saved now sleeps instead of closing; modes already saved stay.
+  - Chrome's copy is tried once; if Chrome no longer has it (25 more closes, or history cleared), the saved tabs open instead.
+  - Quit is allowed only for `com.anthropic.claudefordesktop`, `com.openai.chat` and `com.openai.codex` (this Mac's ChatGPT.app); the backend and Hammerspoon both check, and an app with a locked window never quits.
+  - VS Code folders come from VS Code's own storage.json (the folders open now, then the last session's), then the projects folder. Unsaved files and terminals survive a window close only with `"files.hotExit": "onExitAndWindowClose"` and `"terminal.integrated.persistentSessionReviveProcess": "onExitAndWindowClose"` in my VS Code settings; Waypoint doesn't set them.
+  - Left for later: Store (hide all) for a box, and raising a box's open windows on Open (it would flip Spaces).
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
