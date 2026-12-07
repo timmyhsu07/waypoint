@@ -1,6 +1,7 @@
-// M11: draws Waypoint.app's icon, 1024 px, in the Orbital colors (frontend/src/theme.css): a dark rounded square
-// with a city grid, a 90-degree route in amber and a green waypoint at its end. Usage: icon-tool <out.png>
-// (app/build.sh builds and runs it, then scales the PNG into the .icns).
+// K7: draws Waypoint.app's icon, 1024 px, in the Mono theme (frontend/src/theme.css): the W of the ASCII
+// wordmark (frontend/src/Frame.tsx LOGO) on the theme's black, █ cells in white and their ░ drop shadow in the
+// theme's line gray, drawn as square cells. Usage: icon-tool <out.png> (app/build.sh builds and runs it, then
+// scales the PNG into the .icns).
 
 import AppKit
 
@@ -9,6 +10,22 @@ func color(_ hex: UInt32) -> NSColor {
         srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
         blue: CGFloat(hex & 0xff) / 255, alpha: 1)
 }
+
+// Mono: --bg, --bright, --line-hi.
+let background = color(0x0a0a0a)
+let block = color(0xffffff)
+let shade = color(0x3d3d3d)
+
+// The wordmark's W, as its first six columns: █ is the letter, ░ its shadow one cell down and right.
+let glyph = [
+    "█   █ ",
+    "█░  █░",
+    "█░█ █░",
+    "█░█░█░",
+    "██ ██░",
+    "█░░ █░",
+    " ░   ░",
+]
 
 let size = 1024
 let rep = NSBitmapImageRep(
@@ -20,54 +37,39 @@ NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 // The macOS icon grid: an 824 px rounded square centered in 1024.
 let body = NSRect(x: 100, y: 100, width: 824, height: 824)
 let square = NSBezierPath(roundedRect: body, xRadius: 185, yRadius: 185)
-color(0x0a0a0a).setFill()
+background.setFill()
 square.fill()
-NSGraphicsContext.current?.saveGraphicsState()
-square.addClip()
 
-// The city grid: eight blocks a side.
-let grid = NSBezierPath()
-grid.lineWidth = 4
-for i in 1..<8 {
-    let at = 100 + CGFloat(i) * 103
-    grid.move(to: NSPoint(x: at, y: 100))
-    grid.line(to: NSPoint(x: at, y: 924))
-    grid.move(to: NSPoint(x: 100, y: at))
-    grid.line(to: NSPoint(x: 924, y: at))
+// Square cells, the glyph's 7 rows about 520 px tall, the letter (not its shadow) centered.
+let rows = CGFloat(glyph.count)
+let cell = (520 / rows).rounded(.down)
+let left = 512 - 5 * cell / 2
+let top = 512 + rows * cell / 2
+for (r, line) in glyph.enumerated() {
+    for (c, char) in line.enumerated() {
+        let box = NSRect(x: left + CGFloat(c) * cell, y: top - CGFloat(r + 1) * cell, width: cell, height: cell)
+        if char == "█" {
+            block.setFill()
+            NSBezierPath(rect: box).fill()
+        } else if char == "░" {
+            // Light shade: a checker of quarter-cell dots, as the font draws ░.
+            shade.setFill()
+            let dot = cell / 4
+            for i in 0..<4 {
+                for j in 0..<4 where (i + j) % 2 == 0 {
+                    NSBezierPath(
+                        rect: NSRect(
+                            x: box.minX + CGFloat(j) * dot, y: box.minY + CGFloat(i) * dot, width: dot, height: dot)
+                    ).fill()
+                }
+            }
+        }
+    }
 }
-color(0x3a3020).setStroke()
-grid.stroke()
-
-// The route: along the grid, two 90-degree turns.
-let route = NSBezierPath()
-route.lineWidth = 40
-route.lineCapStyle = .square
-route.lineJoinStyle = .miter
-route.move(to: NSPoint(x: 203, y: 306))
-route.line(to: NSPoint(x: 512, y: 306))
-route.line(to: NSPoint(x: 512, y: 615))
-route.line(to: NSPoint(x: 718, y: 615))
-color(0xf0b32a).setStroke()
-route.stroke()
-color(0xf0b32a).setFill()
-NSBezierPath(rect: NSRect(x: 168, y: 271, width: 70, height: 70)).fill()
-
-// The waypoint: a diamond where the route ends.
-let mark = NSPoint(x: 718, y: 615)
-let r: CGFloat = 78
-let diamond = NSBezierPath()
-diamond.move(to: NSPoint(x: mark.x, y: mark.y + r))
-diamond.line(to: NSPoint(x: mark.x + r, y: mark.y))
-diamond.line(to: NSPoint(x: mark.x, y: mark.y - r))
-diamond.line(to: NSPoint(x: mark.x - r, y: mark.y))
-diamond.close()
-color(0x47ffa9).setFill()
-diamond.fill()
-NSGraphicsContext.current?.restoreGraphicsState()
 
 // A thin rim, like the UI's panel borders.
 square.lineWidth = 10
-color(0x3a3020).setStroke()
+shade.setStroke()
 square.stroke()
 NSGraphicsContext.restoreGraphicsState()
 
