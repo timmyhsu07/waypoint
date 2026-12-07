@@ -303,9 +303,10 @@ export default function Workspaces({ active, shown }: Props) {
               </button>
               <button
                 className="chip"
-                onClick={() => act(fileFrontWindow(cur.id), (w) => `Filed a ${w.app} window here`)}
+                title="Adds the window you used just before Waypoint to this workspace"
+                onClick={() => act(fileFrontWindow(cur.id), (w) => `Added a ${w.app} window to ${cur.name}`)}
               >
-                File front window here
+                Add last window
               </button>
             </div>
             {closing !== null ? (
@@ -417,7 +418,7 @@ export default function Workspaces({ active, shown }: Props) {
             </button>
           ))}
           {cur && detail && detail.windows.length === 0 ? (
-            <div className="k">No windows filed here yet · use File front window here</div>
+            <div className="k">No windows here yet · Add last window adds the one you used just before Waypoint</div>
           ) : null}
         </div>
       </div>
