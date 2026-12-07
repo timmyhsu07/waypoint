@@ -312,3 +312,25 @@ def test_get_sheet_changes_nothing_and_calls_nothing(client, tmp_path, conn):
     client.get("/api/sheet")
     assert made == [] and list(conn.execute("SELECT * FROM google_state")) == before
     assert json.dumps(client.get("/api/google/status").json()).count(SHEET_ID) == 0
+
+
+MINE = ["Company", "Position", "Date Applied", "Application Status", "Details / Apply Link", "Password"]
+
+
+def test_a_header_with_halves_matches_either_and_a_password_column_never():
+    assert find_columns([[], list(MINE)]) == (2, {"company": 0, "role": 1, "link": 4, "notes": 4})
+    assert find_columns([["Company", "Notes / Password", "Passwords"]]) == (1, {"company": 0})
+
+
+def test_one_field_per_column_the_link_first_else_the_story():
+    s = FakeSheets({0: (TAB, [list(MINE), ["Jane Street", "SWE Intern", "", "", "", "secret"]])})
+    assert append(s, 0, AKUNA) == {"tab": TAB, "row": 3}
+    assert append(s, 0, {**AKUNA, "company": "Two Sigma", "link": None}) == {"tab": TAB, "row": 4}
+    q = "'Main Companies'!"
+    assert s.writes == [
+        {q + "A3": "Akuna Capital", q + "B3": "Quant Intern", q + "E3": "https://akunacapital.com/careers"},
+        {q + "A4": "Two Sigma", q + "B4": "Quant Intern", q + "E4": "zero2sudo story 2026-12-07"},
+    ]
+    assert not any(
+        "F" in r.split("!")[1] for reads in s.reads[1:] for r in reads
+    )  # never the Password column
