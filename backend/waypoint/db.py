@@ -209,6 +209,11 @@ MIGRATIONS: list[str] = [
     ALTER TABLE nodes ADD COLUMN w INTEGER;
     ALTER TABLE nodes ADD COLUMN h INTEGER;
     """,
+    # 16: Chrome's own copy of a box's window that Close shut fully (L3, L11): the id Chrome's sessions API
+    # restores it by, with its history and scroll. Tried once on Open all, then cleared.
+    """
+    ALTER TABLE workspace_state ADD COLUMN chrome_restore TEXT;
+    """,
 ]
 
 

@@ -203,9 +203,9 @@ def test_snapshot_saves_the_front_window(client, settings):
         r = client.post(f"/api/workspaces/{b}/snapshot", json={})
         assert (r.status_code, r.json()) == (200, {"saved": 3, "skipped": 0})
         assert saved(client, b) == [
-            ("https://a.example/2", "Tab 2", None, True, "close"),
-            ("https://a.example/3", "Tab 3", "Docs", False, "close"),
-            ("https://a.example/4", "Tab 4", "Docs", False, "close"),
+            ("https://a.example/2", "Tab 2", None, True, "sleep"),  # no mode saved yet: sleeps
+            ("https://a.example/3", "Tab 3", "Docs", False, "sleep"),
+            ("https://a.example/4", "Tab 4", "Docs", False, "sleep"),
         ]
         (w,) = client.get("/api/workspaces").json()
         assert (w["window_open"], w["state"]) == (True, "LIVE")
@@ -242,7 +242,7 @@ def test_snapshot_keeps_park_modes(client, settings, conn):
         client.post(f"/api/workspaces/{b}/snapshot", json={})
     assert [(i[0], i[4]) for i in saved(client, b)] == [
         ("https://a.example/1", "sleep"),
-        ("https://a.example/2", "close"),
+        ("https://a.example/2", "sleep"),  # new: the default
     ]
 
 
@@ -308,6 +308,7 @@ def test_open_sends_saved_tabs_and_lists_closed_windows(client, settings, conn):
         "opened": 2,
         "reused": 0,
         "window_id": 42,
+        "restored": False,
         "note": None,
         "reopen": [{"bundle_id": "com.apple.TextEdit", "pointer": "file:///Users/me/notes.txt"}],
     }
@@ -336,7 +337,7 @@ def test_open_reuses_tabs_already_open(client, settings, conn):
     assert (body["opened"], body["reused"]) == (2, 1)
 
 
-def test_open_with_its_window_open_focuses_it(client, settings, conn):
+def test_open_with_its_window_still_there_brings_it_back(client, settings, conn):
     b = box(client, "Research")
     add_items(conn, b, "https://a.example/1")
     with conn:
@@ -349,8 +350,8 @@ def test_open_with_its_window_open_focuses_it(client, settings, conn):
             ws, [tab(10, window_id=2), tab(11, window_id=2, active=True), tab(12, window_id=3, active=True)]
         )
         msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {})
-    assert (msg["type"], msg["tab_id"]) == ("focus", 11)
-    assert (body["opened"], body["reused"], body["window_id"]) == (0, 0, 2)
+    assert (msg["type"], msg["window_id"]) == ("show_window", 2)
+    assert (body["opened"], body["reused"], body["window_id"], body["restored"]) == (0, 0, 2, False)
 
 
 def test_open_without_tabs_needs_no_extension(client, conn):
@@ -362,6 +363,7 @@ def test_open_without_tabs_needs_no_extension(client, conn):
         "opened": 0,
         "reused": 0,
         "window_id": None,
+        "restored": False,
         "note": None,
         "reopen": [{"bundle_id": "com.apple.TextEdit", "pointer": "file:///Users/me/notes.txt"}],
     }
@@ -436,8 +438,8 @@ def test_close_saves_first_then_parks_by_mode(client, settings, conn):
             ws,
             [
                 tab(1, window_id=2),
-                tab(2, window_id=2),  # not saved before: saved now, and closes
-                tab(3, window_id=2, url="chrome://settings"),  # never saved: closes
+                tab(2, window_id=2),  # not saved before: saved now, and sleeps
+                tab(3, window_id=2, url="chrome://settings"),  # never saved: sleeps
                 tab(4, window_id=2),
                 tab(9, window_id=7),  # another window: untouched
             ],
@@ -446,20 +448,20 @@ def test_close_saves_first_then_parks_by_mode(client, settings, conn):
             client,
             ws,
             f"/api/workspaces/{b}/close",
-            {"closed": 2, "slept": 1, "live": 1},
+            {"closed": 0, "slept": 3, "live": 1, "kept": True},
             {"note": "Stopped at section 3"},
         )
     assert (msg["type"], msg["label"], msg["window_id"]) == ("park", "Research", 2)
     assert msg["tabs"] == [
         {"tab_id": 1, "mode": "sleep"},
-        {"tab_id": 2, "mode": "close"},
-        {"tab_id": 3, "mode": "close"},
+        {"tab_id": 2, "mode": "sleep"},
+        {"tab_id": 3, "mode": "sleep"},
         {"tab_id": 4, "mode": "live"},
     ]
-    assert body == {"saved": 3, "closed": 2, "slept": 1, "live": 1, "close_wids": []}
+    assert body == {"saved": 3, "closed": 0, "slept": 3, "live": 1, "kept": True, "close_wids": []}
     assert [(i[0], i[4]) for i in saved(client, b)] == [
         ("https://a.example/1", "sleep"),
-        ("https://a.example/2", "close"),
+        ("https://a.example/2", "sleep"),
         ("https://a.example/4", "live"),
     ]
     st = state(conn, b)
@@ -480,7 +482,7 @@ def test_close_spares_locked_windows_and_chrome(client, conn):
     client.patch(f"/api/windows/{rows[2]}", json={"locked": True})
     closed_window(conn, b, "file:///Users/me/notes.txt")
     r = client.post(f"/api/workspaces/{b}/close", json={"note": ""})
-    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "close_wids": [1]}
+    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "kept": False, "close_wids": [1]}
     assert state(conn, b)["note"] is None
 
 
@@ -495,7 +497,7 @@ def test_close_with_its_window_gone_only_saves_the_note(client, settings, conn):
     with sock(client, settings) as ws:
         send_tabs(ws, [tab(9, window_id=7)])
         r = client.post(f"/api/workspaces/{b}/close", json={"note": "Halfway"})
-    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "close_wids": []}
+    assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "kept": False, "close_wids": []}
     assert state(conn, b)["note"] == "Halfway"
     assert [(i[0], i[4]) for i in saved(client, b)] == [("https://a.example/1", "sleep")]
     r = client.post(f"/api/workspaces/{b}/close", json={"note": "Again"})  # no extension at all
@@ -531,7 +533,7 @@ def test_a_window_id_from_another_chrome_session_is_not_the_workspaces(client, s
         send_tabs(ws, [tab(5, window_id=2, url="https://unrelated.example/")], session="new")
         assert client.get("/api/workspaces").json()[0]["window_open"] is False
         r = client.post(f"/api/workspaces/{b}/close", json={"note": "Later"})
-        assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "close_wids": []}
+        assert r.json() == {"saved": 0, "closed": 0, "slept": 0, "live": 0, "kept": False, "close_wids": []}
         assert [(i[0], i[4]) for i in saved(client, b)] == [("https://a.example/1", "sleep")]
         msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 9})
     assert msg["type"] == "open_tabs" and body["window_id"] == 9
@@ -547,3 +549,67 @@ def test_snapshot_of_a_window_without_web_pages_keeps_the_saved_tabs(client, set
         r = client.post(f"/api/workspaces/{b}/snapshot", json={})
     assert (r.status_code, r.json()["detail"]) == (409, "No web pages in that window")
     assert dump(conn) == before
+
+
+def with_window(conn, b: int, window_id: int = 2) -> None:
+    with conn:
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, ?, 's1')",
+            (b, window_id),
+        )
+
+
+def test_close_with_every_tab_closing_keeps_chromes_copy(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1", "https://a.example/2", mode="close")
+    with_window(conn, b)
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(1, window_id=2), tab(2, window_id=2)])
+        answer = {"closed": 2, "slept": 0, "live": 0, "kept": False, "restore_id": "417"}
+        _, body = opened(client, ws, f"/api/workspaces/{b}/close", answer, {"note": ""})
+    assert (body["closed"], body["kept"]) == (2, False)
+    st = state(conn, b)
+    assert (st["chrome_restore"], st["chrome_window_id"]) == ("417", None)
+
+
+def test_open_restores_chromes_copy_of_the_window(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1", "https://a.example/2")
+    with conn:
+        conn.execute("INSERT INTO workspace_state (node_id, chrome_restore) VALUES (?, '417')", (b,))
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(9, window_id=7)])
+        msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 50})
+    assert (msg["type"], msg["session_id"]) == ("restore", "417")
+    assert (body["window_id"], body["restored"], body["opened"]) == (50, True, 2)
+    st = state(conn, b)
+    assert (st["chrome_window_id"], st["chrome_restore"]) == (50, None)
+
+
+def test_open_falls_back_to_the_saved_tabs_when_chrome_has_no_copy(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1")
+    with conn:
+        conn.execute("INSERT INTO workspace_state (node_id, chrome_restore) VALUES (?, '417')", (b,))
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(9, window_id=7)])
+        t, out = post_in_thread(client, f"/api/workspaces/{b}/open", None)
+        first = ws.receive_json()
+        ws.send_json({"type": "result", "id": first["id"], "ok": False, "error": "Chrome has no copy"})
+        second = ws.receive_json()
+        ws.send_json({"type": "result", "id": second["id"], "ok": True, "window_id": 51})
+        t.join(2)
+    assert (first["type"], second["type"]) == ("restore", "open_tabs")
+    body = out["r"].json()
+    assert (body["window_id"], body["restored"], body["opened"]) == (51, False, 1)
+    assert state(conn, b)["chrome_restore"] is None  # tried once, then forgotten
+
+
+def test_open_after_its_window_went_without_a_copy_opens_the_saved_tabs(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1")
+    with_window(conn, b, 2)  # closed by hand: no tab of window 2 left
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(9, window_id=7)])
+        msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 52})
+    assert msg["type"] == "open_tabs" and body["window_id"] == 52

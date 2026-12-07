@@ -597,17 +597,31 @@ export type WorkspaceItem = {
   position: number
 }
 
-/** L3: what Open did; reopen lists the Closed windows for the page to send to the shell. */
+/**
+ * L3: what Open did; restored says the Chrome window came back from Chrome's own copy; reopen lists the Closed
+ * windows for the page to send to the shell.
+ */
 export type OpenResult = {
   opened: number
   reused: number
   window_id: number | null
+  restored: boolean
   note: string | null
   reopen: { bundle_id: string | null; pointer: string | null }[]
 }
 
-/** L4: what Close did; close_wids are the windows for the page to close through the shell. */
-export type CloseResult = { saved: number; closed: number; slept: number; live: number; close_wids: number[] }
+/**
+ * L4: what Close did; kept says the Chrome window stays, minimized, with its sleeping and live tabs; close_wids are
+ * the windows for the page to close through the shell.
+ */
+export type CloseResult = {
+  saved: number
+  closed: number
+  slept: number
+  live: number
+  kept: boolean
+  close_wids: number[]
+}
 
 export async function getWorkspaces(): Promise<Workspace[]> {
   return (await ok(await fetch('/api/workspaces'))).json()
