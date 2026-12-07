@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -195,3 +195,13 @@ def test_cap_route(app_client):
     assert (
         app_client.put("/api/models/cap", json={"daily_token_cap": 70_000}, headers=evil).status_code == 403
     )
+
+
+def test_usage_days_must_be_7_14_or_30(app_client):
+    for bad in (0, 8, 31):
+        assert app_client.get(f"/api/models/usage?days={bad}").status_code == 422
+    body = app_client.get("/api/models/usage?days=7").json()
+    assert len(body["days"]) == 7
+    assert body["days"][-1]["date"] == date.today().isoformat()
+    assert set(body["cap"]) == {"tokens_today", "daily_token_cap", "api_usd_today", "api_daily_usd_cap"}
+    assert len(app_client.get("/api/models/usage").json()["days"]) == 14

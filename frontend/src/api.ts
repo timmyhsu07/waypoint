@@ -400,6 +400,15 @@ export async function getRuns(limit = 6): Promise<RunLogRow[]> {
   return (await (await ok(await fetch(`/api/runs?limit=${limit}`))).json()).runs
 }
 
+/** K11: one local day of the run log (GET /api/models/usage): tokens, API dollars, tokens per job. */
+export type UsageDay = { date: string; tokens: number; api_usd: number; jobs: Record<string, number> }
+
+export type Usage = { days: UsageDay[]; cap: Cap }
+
+export async function getUsage(days: 7 | 14 | 30): Promise<Usage> {
+  return (await ok(await fetch(`/api/models/usage?days=${days}`))).json()
+}
+
 export type Cap = { tokens_today: number; daily_token_cap: number; api_usd_today: number; api_daily_usd_cap: number }
 
 export type ModelsStatus = {

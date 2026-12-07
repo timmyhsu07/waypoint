@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from waypoint.runlog import job_run, log_run, tokens_on
+from waypoint.runlog import job_run, log_run, tokens_on, usage_by_day
 
 
 def test_log_run_writes_a_row(conn):
@@ -71,3 +71,26 @@ def test_attempt_columns_and_api_spend(conn):
     log_run(conn, job="t", feature_id="C1", backend="anthropic", est_cost_usd=1.0, now=yesterday)
     assert api_spend_on(conn, date(2026, 12, 3)) == pytest.approx(0.005)
     assert api_spend_on(conn, date(2026, 12, 4)) == 0
+
+
+def test_usage_groups_by_local_day_and_job(conn):
+    tz = datetime.now().astimezone().tzinfo
+    d1, d2 = date(2026, 12, 5), date(2026, 12, 6)
+    at = lambda d, h: datetime(d.year, d.month, d.day, h, 0, tzinfo=tz)  # noqa: E731
+    log_run(conn, job="triage", feature_id="C1", tokens_in=1000, tokens_out=200, now=at(d1, 9))
+    log_run(conn, job="triage", feature_id="C1", tokens_in=500, now=at(d2, 9))
+    log_run(
+        conn,
+        job="draft_reply",
+        feature_id="C3",
+        tokens_in=300,
+        backend="anthropic",
+        est_cost_usd=0.012,
+        now=at(d2, 23),
+    )
+    log_run(conn, job="sync_gmail", feature_id="O1", result="3 threads changed", now=at(d2, 10))
+    assert usage_by_day(conn, [d1, d2, date(2026, 12, 7)]) == [
+        {"date": "2026-12-05", "tokens": 1200, "api_usd": 0.0, "jobs": {"triage": 1200}},
+        {"date": "2026-12-06", "tokens": 800, "api_usd": 0.012, "jobs": {"triage": 500, "draft_reply": 300}},
+        {"date": "2026-12-07", "tokens": 0, "api_usd": 0.0, "jobs": {}},
+    ]

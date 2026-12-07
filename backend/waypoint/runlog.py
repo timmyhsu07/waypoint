@@ -96,6 +96,28 @@ def api_spend_on(conn: sqlite3.Connection, day: date) -> float:
     return float(row[0])
 
 
+def usage_by_day(conn: sqlite3.Connection, days: list[date]) -> list[dict]:
+    """K11: each local day's tokens (as the daily cap counts them), API dollars and tokens per job."""
+    out = []
+    for day in days:
+        bounds = _day_bounds(day)
+        rows = conn.execute(
+            """SELECT job, SUM(tokens_in + tokens_out + cache_read + cache_write) AS tokens
+               FROM runs WHERE ts >= ? AND ts < ? GROUP BY job HAVING tokens > 0 ORDER BY tokens DESC""",
+            bounds,
+        ).fetchall()
+        jobs = {r["job"]: r["tokens"] for r in rows}
+        out.append(
+            {
+                "date": day.isoformat(),
+                "tokens": sum(jobs.values()),
+                "api_usd": round(api_spend_on(conn, day), 6),
+                "jobs": jobs,
+            }
+        )
+    return out
+
+
 @dataclass
 class JobRecord:
     result: str | None = None
