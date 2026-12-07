@@ -117,6 +117,22 @@ struct LinkTests {
         check(once.take(), "the first answer quits")
         check(!once.take(), "the page answering after the wait (or the other way round) quits nothing more")
 
+        // K7: close minimizes to the Dock; a full-screen window leaves full screen first and goes back to it.
+        var plain = Link.Closer()
+        check(plain.close(fullScreen: false) == .minimize, "a window close minimizes at once")
+        check(!plain.leftFullScreen(), "leaving full screen by hand minimizes nothing")
+        check(!plain.restored(), "a window minimized from a window comes back as a window")
+        var full = Link.Closer()
+        check(full.close(fullScreen: true) == .leaveFullScreen, "a full-screen close leaves full screen first")
+        check(full.leftFullScreen(), "then minimizes once out of full screen")
+        check(!full.leftFullScreen(), "and only once")
+        check(full.restored(), "back from the Dock it goes full screen again")
+        check(!full.restored(), "only for that one restore")
+        var stuck = Link.Closer()
+        _ = stuck.close(fullScreen: true)
+        stuck.cancel()
+        check(!stuck.leftFullScreen() && !stuck.restored(), "a full screen that would not end cancels the close")
+
         print("\(passed) passed, \(failed.count) failed")
         for name in failed { print("FAIL: \(name)") }
         exit(failed.isEmpty ? 0 : 1)

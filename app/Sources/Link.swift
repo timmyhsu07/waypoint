@@ -32,6 +32,39 @@ enum Link {
         }
     }
 
+    /// K7: the close button minimizes the window to the Dock. A full-screen window leaves full screen first (hidden
+    /// or minimized from full screen, it would leave its black Space behind) and goes back to it when restored.
+    struct Closer {
+        enum Step: Equatable { case leaveFullScreen, minimize }
+        private var closing = false
+        private var backToFullScreen = false
+
+        mutating func close(fullScreen: Bool) -> Step {
+            guard fullScreen else { return .minimize }
+            closing = true
+            backToFullScreen = true
+            return .leaveFullScreen
+        }
+
+        /// Full screen ended: true when a close waits to minimize the window.
+        mutating func leftFullScreen() -> Bool {
+            defer { closing = false }
+            return closing
+        }
+
+        /// The window came back from the Dock: true when it was closed from full screen.
+        mutating func restored() -> Bool {
+            defer { backToFullScreen = false }
+            return backToFullScreen
+        }
+
+        /// Full screen would not end: the close is dropped and the window stays as it is.
+        mutating func cancel() {
+            closing = false
+            backToFullScreen = false
+        }
+    }
+
     /// What a `waypoint://open?page=&id=` link asks for. No page: just show the app.
     struct Target: Equatable {
         var page: String?
