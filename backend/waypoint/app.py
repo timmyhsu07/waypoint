@@ -21,6 +21,7 @@ from waypoint import (
     mail,
     nodes,
     notes,
+    sheets,
     spotify,
     status,
     story,
@@ -116,6 +117,7 @@ def create_app(
     app.state.story_fetch = story.fetch_frame
     app.state.google = google or google_auth.default_auth(s.data_dir)
     app.state.api_factory = google_auth.session_api
+    app.state.sheets_factory = sheets.session_sheets  # G2: tests pass a fake Sheet
     # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
     # C1: triage after each sync, through the router (looked up per round, like the two above).
     app.state.triage = triage.Triager(lambda: app.state.llm)
@@ -202,6 +204,7 @@ def create_app(
     app.include_router(workspaces.router)
     app.include_router(applications.router)
     app.include_router(story.router)
+    app.include_router(sheets.router)
     app.include_router(status.router)
     app.include_router(spotify.router)
     app.include_router(notes.router)

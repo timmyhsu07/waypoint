@@ -7,8 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
+from google_fixtures import MemoryStore, make_auth, stored
+from sheet_fakes import LINK, FakeSheets
 
 from waypoint.llm.router import NoModelAvailable
+from waypoint.sheets import ALREADY, NOT_LINKED
 
 CDN = "https://scontent-lga3-1.cdninstagram.com/v/t51/{}.jpg?stp=x&oh=1"
 FB = "https://video.xx.fbcdn.net/v/t42/poster.jpg"
@@ -166,28 +169,40 @@ def test_story_text_cannot_act(client, fakes, conn):
     assert list(conn.execute("SELECT * FROM applications")) == before
 
 
-def test_add_and_skip_a_suggestion(client, fakes):
+def test_add_writes_the_role_into_the_sheet_and_skip_drops_one(client, fakes, tmp_path, conn):
     fakes(router=FakeRouter([AKUNA, TWO_SIGMA]))
     check(client)
     akuna, two_sigma = client.get("/api/applications/suggestions").json()["suggestions"]
     r = client.post(f"/api/applications/suggestions/{akuna['id']}/add")
-    assert r.status_code == 201
-    a = r.json()
-    assert (a["company"], a["role"], a["stage"], a["verified"]) == (
+    assert (r.status_code, r.json()["detail"]) == (409, NOT_LINKED)
+
+    rows = [
+        ["Company", "Position", "Track", "Link", "Deadline", "Date added", "Source"],
+        ["Two Sigma", "QR Intern"],
+    ]
+    sheet = FakeSheets({0: ("Main Companies", rows)})
+    client.app.state.google = make_auth(tmp_path / "g", client=False, store=MemoryStore(stored()))
+    client.app.state.sheets_factory = lambda creds, sheet_id: sheet
+    client.put("/api/sheet", json={"url": LINK})
+    r = client.post(f"/api/applications/suggestions/{akuna['id']}/add")
+    assert (r.status_code, r.json()) == (201, {"tab": "Main Companies", "row": 3})
+    today = date.today().isoformat()
+    assert rows[2] == [
         "Akuna Capital",
         "Quant Intern",
-        "open",
-        False,
-    )
-    assert (a["track"], a["deadline"], a["source_url"]) == ("quant", "2026-12-20", AKUNA["link"])
-    assert a["note"] == f"zero2sudo story {date.today().isoformat()}"
-    assert [x["company"] for x in client.get("/api/applications").json()["applications"]] == ["Akuna Capital"]
+        "Quant",
+        "https://akunacapital.com/careers",
+        "2026-12-20",
+        today,
+        f"zero2sudo story {today}",
+    ]
+    assert list(conn.execute("SELECT * FROM applications")) == []  # the Sheet is the tracker now
     assert suggestions(client) == [("Two Sigma", "QR Intern", "quant", None, None)]
     assert client.post(f"/api/applications/suggestions/{akuna['id']}/add").status_code == 404
 
-    client.post("/api/applications", json={"company": "Two Sigma", "role": "QR Intern"})
     r = client.post(f"/api/applications/suggestions/{two_sigma['id']}/add")
-    assert (r.status_code, r.json()["detail"]) == (409, "Already tracked")
+    assert (r.status_code, r.json()["detail"]) == (409, ALREADY)
+    assert suggestions(client) == [("Two Sigma", "QR Intern", "quant", None, None)]  # still there to Skip
     assert client.post(f"/api/applications/suggestions/{two_sigma['id']}/skip").status_code == 204
     assert suggestions(client) == []
     assert client.post(f"/api/applications/suggestions/{two_sigma['id']}/skip").status_code == 404
