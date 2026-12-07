@@ -234,3 +234,18 @@ def test_the_loopback_gives_up_after_its_timeout():
             rx.wait(0.3)
     finally:
         rx.close()
+
+
+def test_a_sign_in_missing_a_scope_revokes_its_new_token():
+    """Google's consent page lets me untick Sheets; the token it minted anyway is revoked, not left behind."""
+    from types import SimpleNamespace
+
+    from waypoint.google_auth import require_scopes
+
+    revoked = []
+    partial = SimpleNamespace(granted_scopes=SCOPES[:2], refresh_token="1//new")
+    with pytest.raises(RuntimeError, match="allow Gmail, Calendar and Sheets"):
+        require_scopes(partial, SCOPES, revoked.append)
+    assert revoked == ["1//new"]
+    require_scopes(SimpleNamespace(granted_scopes=SCOPES, refresh_token="1//ok"), SCOPES, revoked.append)
+    assert revoked == ["1//new"]

@@ -161,9 +161,19 @@ def run_flow(client_config: dict, scopes: list[str]) -> dict:
     finally:
         rx.close()
     creds = flow.credentials
-    if not set(scopes) <= set(creds.granted_scopes or scopes):
-        raise RuntimeError("allow Gmail, Calendar and Sheets")
+    require_scopes(creds, scopes)
     return json.loads(creds.to_json())
+
+
+def require_scopes(
+    creds: Credentials, scopes: list[str], revoke: Callable[[str], None] | None = None
+) -> None:
+    """Refuses a sign-in that left a scope unticked, revoking the token Google minted for it anyway."""
+    if set(scopes) <= set(creds.granted_scopes or scopes):
+        return
+    if creds.refresh_token:
+        (revoke or revoke_token)(creds.refresh_token)
+    raise RuntimeError("allow Gmail, Calendar and Sheets")
 
 
 def fetch_email(creds: Credentials) -> str:
