@@ -608,7 +608,10 @@ def test_open_restores_chromes_copy_of_the_window(client, settings, conn):
     b = box(client, "Research")
     add_items(conn, b, "https://a.example/1", "https://a.example/2")
     with conn:
-        conn.execute("INSERT INTO workspace_state (node_id, chrome_restore) VALUES (?, '417')", (b,))
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_restore, chrome_session) VALUES (?, '417', 's1')",
+            (b,),
+        )
     with sock(client, settings) as ws:
         send_tabs(ws, [tab(9, window_id=7)])
         msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 50})
@@ -622,7 +625,10 @@ def test_open_falls_back_to_the_saved_tabs_when_chrome_has_no_copy(client, setti
     b = box(client, "Research")
     add_items(conn, b, "https://a.example/1")
     with conn:
-        conn.execute("INSERT INTO workspace_state (node_id, chrome_restore) VALUES (?, '417')", (b,))
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_restore, chrome_session) VALUES (?, '417', 's1')",
+            (b,),
+        )
     with sock(client, settings) as ws:
         send_tabs(ws, [tab(9, window_id=7)])
         t, out = post_in_thread(client, f"/api/workspaces/{b}/open", None)
@@ -701,3 +707,30 @@ def test_open_launches_a_quit_chatgpt_again(client, conn):
     closed_window(conn, b, None, CHATGPT)
     body = client.post(f"/api/workspaces/{b}/open").json()
     assert body["reopen"] == [{"bundle_id": CHATGPT, "pointer": None}]
+
+
+def test_chromes_copy_from_before_chrome_restarted_is_not_tried(client, settings, conn):
+    b = box(client, "Research")
+    add_items(conn, b, "https://a.example/1")
+    with conn:
+        conn.execute(
+            "INSERT INTO workspace_state (node_id, chrome_restore, chrome_session) VALUES (?, '417', 'old')",
+            (b,),
+        )
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(9, window_id=7)])  # session s1: Chrome restarted since, its ids mean other windows
+        msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 53})
+    assert msg["type"] == "open_tabs" and (body["window_id"], body["restored"]) == (53, False)
+    assert state(conn, b)["chrome_restore"] is None
+
+
+def test_a_new_chrome_window_for_the_box_drops_the_older_copy(client, settings, conn):
+    b = box(client, "Research")
+    with conn:
+        sql = "INSERT INTO workspace_state (node_id, chrome_restore, chrome_session) VALUES (?, '417', 's1')"
+        conn.execute(sql, (b,))
+    with sock(client, settings) as ws:
+        send_tabs(ws, [tab(1, window_id=3)])
+        client.post(f"/api/workspaces/{b}/snapshot", json={"window_id": 3})  # Save tabs: now the box's
+    st = state(conn, b)
+    assert (st["chrome_window_id"], st["chrome_restore"]) == (3, None)
