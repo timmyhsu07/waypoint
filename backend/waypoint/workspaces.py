@@ -118,10 +118,11 @@ def file_front(conn: sqlite3.Connection, node_id: int) -> dict:
 
 
 def _set_window(conn: sqlite3.Connection, node_id: int, window_id: int, session: str | None) -> None:
+    """The box's Chrome window from now on; Chrome's copy of an older one no longer stands for the box."""
     conn.execute(
         "INSERT INTO workspace_state (node_id, chrome_window_id, chrome_session) VALUES (?, ?, ?)"
         " ON CONFLICT(node_id) DO UPDATE SET chrome_window_id = excluded.chrome_window_id,"
-        " chrome_session = excluded.chrome_session",
+        " chrome_session = excluded.chrome_session, chrome_restore = NULL",
         (node_id, window_id, session),
     )
 
@@ -197,13 +198,16 @@ def to_reopen(conn: sqlite3.Connection, node_id: int) -> list[dict]:
     return out
 
 
-async def _restore(conn: sqlite3.Connection, hub: TabHub, node_id: int, session_id: str) -> int | None:
+async def _restore(conn: sqlite3.Connection, hub: TabHub, node_id: int, st: dict) -> int | None:
     """Asks Chrome to bring back its own copy of the box's closed window; the id is tried once, then cleared.
-    None when Chrome no longer has it (more closes since, or history cleared)."""
+    None when Chrome no longer has it (more closes since, or history cleared), and without asking when Chrome
+    has restarted since the Close (its ids then name other windows)."""
     with conn:
         conn.execute("UPDATE workspace_state SET chrome_restore = NULL WHERE node_id = ?", (node_id,))
+    if st.get("chrome_session") is None or st.get("chrome_session") != hub.session:
+        return None
     try:
-        answer = await hub.request("restore", timeout_s=OPEN_TIMEOUT_S, session_id=session_id)
+        answer = await hub.request("restore", timeout_s=OPEN_TIMEOUT_S, session_id=st["chrome_restore"])
     except HTTPException as e:
         if e.status_code != 404:
             raise
@@ -231,7 +235,7 @@ async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) ->
         if mine is not None:
             await hub.request("show_window", window_id=mine)
             window_id = mine
-        elif st.get("chrome_restore") and (wid := await _restore(conn, hub, node_id, st["chrome_restore"])):
+        elif st.get("chrome_restore") and (wid := await _restore(conn, hub, node_id, st)):
             window_id, restored, opened = wid, True, len(saved)
         else:
             others = {
