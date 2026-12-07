@@ -30,10 +30,19 @@ Written 2026-12-02. Feature IDs match docs/features.md (C5-C8, B4-B6).
 - Option 1 (current rule, recommended for v1): the HUD never sends. You press Send in Gmail after one click on Original. Scopes stay read plus drafts.
 - Option 2: a Send button in the HUD with a confirm step showing recipients. Adds the `gmail.send` scope and changes the "never sends" decision.
 
+### What syncs (O1, 2026-12-07)
+- Only the Primary inbox: inbox mail in Gmail's Personal category or in no category. Promotions, Social, Updates and Forums stay in Gmail and never reach Waypoint; mail synced before this was dropped from SQLite (migration 13), never deleted in Gmail.
+- Every 3 minutes, on demand, and on show when the last sync is over a minute old; paused while Waypoint.app is minimized, and caught up when it comes back.
+- Triage labels (C1) come from built-in rules (I replied last, no-reply senders), then one model call. There are no sender rules: 1, 2, 3 correct only the open thread.
+
 ### Gmail API scopes
 - `gmail.readonly` for reading, `gmail.compose` for drafts. `gmail.modify` only if the HUD should mark messages read or archive.
 
 ## Calendar: the real Google Calendar, plus voice add
+
+### Calendar page (B1, B7, 2026-12-07)
+- Week (Mon-Sun, 8 AM to 10 PM) or Month (Google Calendar's grid: a few events a day, then "+N more"); W and M switch, ← and → move. Clicking a month day lists it at the right; its week opens the Week view.
+- No free time anywhere (cut from the Calendar, Today and Stats). Every time reads 12-hour ("9:00–10:30 AM").
 
 ### Calendar tab (B4)
 - Button and hotkey: "Calendar". It focuses the Google Calendar tab you already have open, or opens one. Same extension mechanism as the Gmail Original toggle.
