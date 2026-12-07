@@ -384,6 +384,22 @@ export type RunRow = {
   fell_back: boolean
 }
 
+/** O12 Log: one run log row (GET /api/runs), newest first; result and error are the log's own texts. */
+export type RunLogRow = {
+  ts: string
+  job: string
+  feature_id: string
+  model: string | null
+  tokens: number
+  result: string | null
+  error: string | null
+  ok: boolean
+}
+
+export async function getRuns(limit = 6): Promise<RunLogRow[]> {
+  return (await (await ok(await fetch(`/api/runs?limit=${limit}`))).json()).runs
+}
+
 export type Cap = { tokens_today: number; daily_token_cap: number; api_usd_today: number; api_daily_usd_cap: number }
 
 export type ModelsStatus = {

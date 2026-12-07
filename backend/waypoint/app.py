@@ -20,6 +20,7 @@ from waypoint import (
     google_auth,
     mail,
     nodes,
+    status,
     story,
     sync,
     tabs,
@@ -180,6 +181,7 @@ def create_app(
     app.include_router(workspaces.router)
     app.include_router(applications.router)
     app.include_router(story.router)
+    app.include_router(status.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
