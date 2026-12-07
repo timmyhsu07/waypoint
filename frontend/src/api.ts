@@ -109,6 +109,11 @@ export async function renameNode(id: number, name: string): Promise<NodeRow> {
   return (await send('PATCH', `/api/nodes/${id}`, { name })).json()
 }
 
+/** N1: saves a box's place on the Workspaces board. */
+export async function placeNode(id: number, place: { x: number; y: number; w: number; h: number }): Promise<NodeRow> {
+  return (await send('PUT', `/api/nodes/${id}/place`, place)).json()
+}
+
 /** Deletes a category; its windows move to Unsorted. Returns how many moved. */
 export async function deleteNode(id: number): Promise<{ moved: number }> {
   return (await send('DELETE', `/api/nodes/${id}`)).json()
@@ -556,6 +561,11 @@ export type WorkspaceState = 'LIVE' | 'MIXED' | 'ASLEEP' | 'EMPTY'
 export type Workspace = {
   id: number
   name: string
+  /** N1: its place on the Workspaces board, in pixels; null until first dragged. */
+  x: number | null
+  y: number | null
+  w: number | null
+  h: number | null
   open: number
   closed: number
   todos: number

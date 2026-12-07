@@ -1,15 +1,138 @@
-/* L1-L4, L10: the Workspaces page, after proposed-designs/canvas/T-Workspaces.dc.html: the list on the left,
-   the selected workspace (actions, tabs, to dos, windows) in the middle, its groups and last times on the
-   right. Uses Today's .todo-add for the fields. */
+/* N1, L1-L4, L10: the Workspaces page: a board of boxes on a 25-px grid (drag a header, drag the corner), and
+   the selected workspace's actions, tabs and times in the panel at the right. Uses Today's .todo-add. */
 
+.pg .wb-pane {
+  min-width: 0;
+}
+.pg .wb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.pg .wb-new {
+  flex: 0 1 340px;
+}
+.pg .wb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+/* A dot on every 25-px grid point, where the boxes snap. */
+.pg .wb-board {
+  position: relative;
+  background-image: radial-gradient(circle, var(--line-hi) 1px, transparent 1.5px);
+  background-size: 25px 25px;
+  background-position: -12.5px -12.5px;
+}
+.pg .wb-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+}
+.pg .wb-card.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--glow);
+}
+.pg .wb-card.moving {
+  z-index: 2;
+  opacity: 0.9;
+}
+.pg .wb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font: 700 11px/1.2 'IBM Plex Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.pg .wb-card.moving .wb-head {
+  cursor: grabbing;
+}
+.pg .wb-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bright);
+}
+.pg .wb-meta {
+  padding: 6px 10px 4px;
+  font-size: 10px;
+}
+.pg .wb-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 6px;
+}
+.pg .wb-win {
+  width: 100%;
+  grid-template-columns: minmax(0, 0.35fr) minmax(0, 1fr) 52px;
+  align-items: center;
+  font-size: 12px;
+  padding: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+.pg .wb-win.closed {
+  color: var(--dim);
+  opacity: 0.6;
+}
+.pg .wb-app {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .wb-todo {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  font-size: 12px;
+  padding: 4px;
+}
+.pg .wb-empty {
+  padding: 8px 4px;
+  font-size: 11px;
+}
+.pg .wb-add {
+  margin: 4px 6px 6px;
+}
+.pg .wb-corner {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  padding: 2px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--dim);
+  cursor: nwse-resize;
+  user-select: none;
+  touch-action: none;
+}
+.pg .wb-corner:hover {
+  color: var(--bright);
+}
+
+/* The panel at the right. It scrolls as a whole when its sections don't fit (Internships' pipeline is tall). */
+.pg .ws-side {
+  overflow-y: auto;
+}
 .pg .ws-scroll {
   flex: 1;
   min-height: 72px;
   overflow: auto;
-}
-/* The middle pane scrolls as a whole when its sections don't fit (the Internships box's pipeline is tall). */
-.pg .ws-mid {
-  overflow-y: auto;
 }
 .pg .ws-name {
   min-width: 0;
@@ -17,21 +140,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: left;
-}
-.pg .ws-list {
-  grid-template-columns: minmax(0, 1fr) 30px 40px 34px 52px;
-  align-items: center;
-  font-size: 12px;
-  text-align: left;
-}
-.pg .ws-head {
-  font: 700 9px/1 'IBM Plex Mono', monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--line);
-}
-.pg .ws-filter {
-  margin-bottom: 4px;
 }
 .pg .ws-link {
   color: inherit;
@@ -49,13 +157,16 @@
 .pg .ws-note-field {
   margin: 4px 4px 6px;
 }
+.pg .ws-rename {
+  flex: 1 1 100%;
+}
 .pg .ws-note {
   padding: 4px;
   font-size: 12px;
   color: var(--bright);
 }
 .pg .ws-tab {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr) minmax(0, 0.3fr) 26px 52px 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) 52px 14px;
   align-items: center;
   font-size: 12px;
   padding: 4px;
@@ -71,19 +182,6 @@
 }
 .pg .ws-x:hover {
   color: var(--bright);
-}
-.pg .ws-todo {
-  grid-template-columns: 14px minmax(0, 1fr) auto;
-  align-items: center;
-  font-size: 12px;
-  padding: 4px;
-}
-.pg .ws-win {
-  grid-template-columns: minmax(0, 0.35fr) minmax(0, 1fr) 52px 32px;
-  align-items: center;
-  font-size: 12px;
-  padding: 4px;
-  text-align: left;
 }
 .pg .ws-group {
   grid-template-columns: minmax(0, 1fr) auto;

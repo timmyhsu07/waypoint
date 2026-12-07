@@ -45,7 +45,7 @@ def state_of(open_windows: int, closed_windows: int, tabs: int, window_open: boo
 
 
 _LIST = """
-SELECT n.id, n.name,
+SELECT n.id, n.name, n.x, n.y, n.w, n.h,
   (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id AND w.wid IS NOT NULL) AS open,
   (SELECT COUNT(*) FROM windows w WHERE w.node_id = n.id AND w.wid IS NULL) AS closed,
   (SELECT COUNT(*) FROM tasks t WHERE t.node_id = n.id AND t.status = 'open') AS todos,
