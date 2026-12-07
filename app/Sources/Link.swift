@@ -17,6 +17,20 @@ enum Link {
     static let spotifyActions: Set<String> = ["toggle", "next", "prev", "open", "refresh"]
     /// O10: the footer timer may end at most this far ahead.
     static let timerMaxMs: Int64 = 86_400_000
+    /// I1: before quitting, the page saves what waits for a timer (frontend/src/flush.ts); quit goes on when it
+    /// answers or after this long, whichever comes first.
+    static let flushWaitS: TimeInterval = 2
+    static let flushScript = "if (window.waypointFlush) { await window.waypointFlush() }\nreturn true"
+
+    /// Yes once: the quit is answered by the page's reply or by the wait running out, never by both.
+    final class Once {
+        private var taken = false
+        func take() -> Bool {
+            if taken { return false }
+            taken = true
+            return true
+        }
+    }
 
     /// What a `waypoint://open?page=&id=` link asks for. No page: just show the app.
     struct Target: Equatable {

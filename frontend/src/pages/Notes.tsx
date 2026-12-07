@@ -17,6 +17,7 @@ import {
   type Task,
 } from '../api'
 import { isoDate } from '../calendar/week'
+import { flusher } from '../flush'
 import { inField, isComposing } from '../keys'
 import { noteLink, todoLines, wikiTarget } from '../notes/links'
 import { tree } from '../notes/tree'
@@ -230,6 +231,8 @@ export default function Notes({ active, shown }: Props) {
   }, [active])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  // The window hiding, the page unloading, or Waypoint.app quitting saves now, not after the timer.
+  useEffect(() => flusher.on(save), [save])
 
   const onText = (v: string) => {
     textRef.current = v

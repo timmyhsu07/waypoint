@@ -9,8 +9,12 @@ import '@fontsource/vt323/400.css'
 import './theme.css'
 import './index.css'
 import App from './App.tsx'
+import { installFlush } from './flush'
 import { shellMode } from './shell'
 import SwitcherApp from './SwitcherApp.tsx'
+
+// I1: unsaved notes save when the window hides, the page unloads, or Waypoint.app quits.
+installFlush(window, document)
 
 createRoot(document.getElementById('root')!).render(
   // M11: the hotkey's popup is the switcher alone; Waypoint.app and a browser tab get every page.
