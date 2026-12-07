@@ -62,7 +62,7 @@
 }
 .pg .models-run {
   display: grid;
-  grid-template-columns: 44px 90px 150px 50px minmax(0, 1fr);
+  grid-template-columns: 64px 90px 150px 50px minmax(0, 1fr);
   gap: 8px;
 }
 .pg .models-run b {

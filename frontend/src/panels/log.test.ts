@@ -48,10 +48,10 @@ test('logRows names syncs and model calls', () => {
     },
   ]
   expect(logRows(runs)).toEqual([
-    { t: '20:14', a: 'SYNC', m: 'GMAIL · 3 threads changed', down: false },
-    { t: '20:02', a: 'TRIAGE', m: '1.2K tok · 25 labeled', down: false },
-    { t: '19:30', a: 'TRIAGE', m: 'Claude Pro at its limit', down: true },
-    { t: '19:00', a: 'SYNC', m: 'CALENDAR · 2 calendars, 9 events', down: false },
+    { t: '8:14 PM', a: 'SYNC', m: 'GMAIL · 3 threads changed', down: false },
+    { t: '8:02 PM', a: 'TRIAGE', m: '1.2K tok · 25 labeled', down: false },
+    { t: '7:30 PM', a: 'TRIAGE', m: 'Claude Pro at its limit', down: true },
+    { t: '7:00 PM', a: 'SYNC', m: 'CALENDAR · 2 calendars, 9 events', down: false },
   ])
 })
 
@@ -68,5 +68,5 @@ test('logRows names other jobs by their own name', () => {
       ok: true,
     },
   ]
-  expect(logRows(runs)).toEqual([{ t: '09:05', a: 'STORY INTERNSHIPS', m: 'done', down: false }])
+  expect(logRows(runs)).toEqual([{ t: '9:05 AM', a: 'STORY INTERNSHIPS', m: 'done', down: false }])
 })
