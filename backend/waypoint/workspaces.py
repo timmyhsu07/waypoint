@@ -173,13 +173,28 @@ def _state(conn: sqlite3.Connection, node_id: int) -> dict:
 
 
 def to_reopen(conn: sqlite3.Connection, node_id: int) -> list[dict]:
-    """The box's Closed windows that have a pointer, for the page to send to the shell's reopen."""
+    """The box's Closed windows, for the page to send to the shell's reopen: each (app, pointer) once, newest
+    first; then each app with no pointer (Claude, Spotify) once, launched, unless a pointer already opens it
+    or it has a window open now."""
     rows = conn.execute(
-        "SELECT bundle_id, pointer FROM windows WHERE node_id = ? AND wid IS NULL AND pointer IS NOT NULL"
+        "SELECT bundle_id, pointer FROM windows WHERE node_id = ? AND wid IS NULL AND bundle_id IS NOT NULL"
         " ORDER BY closed_ms DESC, id",
         (node_id,),
-    )
-    return [dict(r) for r in rows]
+    ).fetchall()
+    running = {r[0] for r in conn.execute("SELECT DISTINCT bundle_id FROM windows WHERE wid IS NOT NULL")}
+    out: list[dict] = []
+    seen: set[tuple[str, str | None]] = set()
+    for r in rows:
+        if r["pointer"] is not None and (r["bundle_id"], r["pointer"]) not in seen:
+            seen.add((r["bundle_id"], r["pointer"]))
+            out.append({"bundle_id": r["bundle_id"], "pointer": r["pointer"]})
+    opened = {b for b, _ in seen}
+    for r in rows:
+        app = r["bundle_id"]
+        if r["pointer"] is None and app not in opened and app not in running:
+            opened.add(app)
+            out.append({"bundle_id": app, "pointer": None})
+    return out
 
 
 async def open_workspace(conn: sqlite3.Connection, hub: TabHub, node_id: int) -> dict:

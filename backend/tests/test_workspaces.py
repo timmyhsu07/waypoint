@@ -263,7 +263,9 @@ def test_snapshot_without_the_extension_changes_nothing(client, settings, conn):
     assert dump(conn) == before
 
 
-def closed_window(conn, node_id: int, pointer: str | None, bundle_id: str = "com.apple.TextEdit") -> None:
+def closed_window(
+    conn, node_id: int, pointer: str | None, bundle_id: str | None = "com.apple.TextEdit"
+) -> None:
     with conn:
         conn.execute(
             "INSERT INTO windows (wid, app, bundle_id, pointer, node_id, seen_ms, closed_ms)"
@@ -293,7 +295,7 @@ def test_open_sends_saved_tabs_and_lists_closed_windows(client, settings, conn):
     with conn:
         conn.execute("UPDATE workspace_items SET tab_group = 'Docs', pinned = 1 WHERE url LIKE '%/2'")
     closed_window(conn, b, "file:///Users/me/notes.txt")
-    closed_window(conn, b, None)  # nothing to reopen it with
+    closed_window(conn, b, None)  # TextEdit opens with the file above: not launched twice
     with sock(client, settings) as ws:
         send_tabs(ws, [tab(9, url="https://elsewhere.example/")])
         msg, body = opened(client, ws, f"/api/workspaces/{b}/open", {"window_id": 42})
@@ -365,6 +367,50 @@ def test_open_without_tabs_needs_no_extension(client, conn):
     }
     assert state(conn, b)["last_opened_ms"] > 0
     assert client.post("/api/workspaces/999/open").status_code == 404
+
+
+CLAUDE = "com.anthropic.claudefordesktop"
+
+
+def reopened(client, b: int) -> list[dict]:
+    r = client.post(f"/api/workspaces/{b}/open")
+    assert r.status_code == 200
+    return r.json()["reopen"]
+
+
+def test_open_reopens_apps_without_a_pointer(client, conn):
+    b = box(client, "Research")
+    closed_window(conn, b, None, bundle_id=CLAUDE)
+    assert reopened(client, b) == [{"bundle_id": CLAUDE, "pointer": None}]
+
+
+def test_apps_without_a_pointer_launch_once(client, conn):
+    b = box(client, "Research")
+    for _ in range(3):
+        closed_window(conn, b, None, bundle_id=CLAUDE)
+    closed_window(conn, b, "file:///Users/me/a.txt")
+    closed_window(conn, b, "file:///Users/me/a.txt")
+    assert reopened(client, b) == [
+        {"bundle_id": "com.apple.TextEdit", "pointer": "file:///Users/me/a.txt"},
+        {"bundle_id": CLAUDE, "pointer": None},
+    ]
+
+
+def test_an_app_already_open_is_not_launched_again(client, conn):
+    b, other = box(client, "Research"), box(client, "Other")
+    closed_window(conn, b, None, bundle_id=CLAUDE)
+    with conn:
+        conn.execute(
+            "INSERT INTO windows (wid, app, bundle_id, node_id, seen_ms) VALUES (7, 'Claude', ?, ?, 1)",
+            (CLAUDE, other),
+        )
+    assert reopened(client, b) == []
+
+
+def test_a_closed_window_with_no_app_id_is_skipped(client, conn):
+    b = box(client, "Research")
+    closed_window(conn, b, None, bundle_id=None)
+    assert reopened(client, b) == []
 
 
 def test_open_with_tabs_and_no_extension_changes_nothing(client, conn):
