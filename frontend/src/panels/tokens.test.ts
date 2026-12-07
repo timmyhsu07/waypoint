@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { UsageDay } from '../api'
-import { capLine, colWidth, dayLine, jobBars, tokenChart } from './tokens'
+import { capLine, colWidth, dayLine, jobBars, jobName, tokenChart } from './tokens'
 
 const day = (date: string, tokens: number, jobs: Record<string, number> = {}, api_usd = 0): UsageDay => ({
   date,
@@ -35,18 +35,27 @@ test('dayLine says Pro or API', () => {
   expect(dayLine(day('2026-12-06', 300, {}, 0.0123))).toBe('SUN 12.06 · 0.3K tokens · API $0.012')
 })
 
-test('jobBars sorts by tokens', () => {
+test("jobBars: each job's share of the range, biggest first, in plain words", () => {
   const bars = jobBars([
     day('2026-12-05', 1200, { triage: 1200 }),
     day('2026-12-06', 800, { triage: 500, draft_reply: 300 }),
   ])
   expect(bars).toEqual([
-    { name: 'triage', bar: '████████████░░', v: '1.7K' },
-    { name: 'draft_reply', bar: '██░░░░░░░░░░░░', v: '0.3K' },
+    { name: 'Mail triage', bar: '████████████░░', v: '1.7K', pct: '85%' },
+    { name: 'Reply drafts', bar: '██░░░░░░░░░░░░', v: '0.3K', pct: '15%' },
   ])
 })
 
-test('capLine gives the peak share of the cap', () => {
+test('jobName says what each job is', () => {
+  expect(['triage', 'story_internships', 'test', 'some_new_job'].map(jobName)).toEqual([
+    'Mail triage',
+    'Story check',
+    'Account tests',
+    'some new job',
+  ])
+})
+
+test('capLine spells out the daily cap and the busiest day', () => {
   const days = [day('2026-12-05', 30_000, {}, 0.01), day('2026-12-06', 6_000, {}, 0.002)]
-  expect(capLine(days, 300_000)).toBe('Cap 300K/day · peak 10% · API $0.012')
+  expect(capLine(days, 300_000)).toBe('Daily cap 300K · busiest day 10% of it · API $0.012')
 })

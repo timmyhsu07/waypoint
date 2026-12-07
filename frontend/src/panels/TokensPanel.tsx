@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Usage } from '../api'
-import { capLine, colWidth, dayLine, dayName, jobBars, tokenChart } from './tokens'
+import { capLine, colWidth, dayLine, dayName, jobBars, jobName, tokenChart } from './tokens'
 
 export type Range = 7 | 14 | 30
 const RANGES: Range[] = [7, 14, 30]
@@ -11,7 +11,8 @@ function k(tokens: number): string {
 
 /**
  * K11 Tokens (07): [7D] [14D] [30D], tokens per day as a block chart (today in --today, the picked day in the
- * accent), the picked day's line and its jobs, per-job bars over the range, and the cap.
+ * accent), the picked day's line and its jobs one per line, each job's share of the range as a bar with its %,
+ * and the cap spelled out. Every part has a label saying what it shows.
  */
 export function Tokens({ usage, range, onRange }: { usage: Usage | null; range: Range; onRange: (r: Range) => void }) {
   const [picked, setPicked] = useState<number | null>(null)
@@ -44,6 +45,7 @@ export function Tokens({ usage, range, onRange }: { usage: Usage | null; range: 
           {k(total)} · avg {k(total / Math.max(1, days.length))}/d
         </span>
       </div>
+      <div className="tok-label">Tokens per day · highest {chart.top / 1000}K</div>
       <div style={{ display: 'flex', gap: 6 }}>
         <div className="k tok-y">
           <span>{chart.top / 1000}K</span>
@@ -71,25 +73,33 @@ export function Tokens({ usage, range, onRange }: { usage: Usage | null; range: 
         <span>Today</span>
       </div>
       {day ? (
-        <>
+        <div className="tok-part">
+          <div className="tok-label">Picked day · click a column</div>
           <div className="tok-day">{dayLine(day)}</div>
-          <div className="k" style={{ marginBottom: 4 }}>
-            {Object.entries(day.jobs)
-              .map(([job, n]) => `${job} ${k(n)}`)
-              .join(' · ') || 'No model calls'}
-          </div>
-        </>
-      ) : null}
-      {jobBars(days).map((j) => (
-        <div key={j.name} className="tok-job">
-          <span className="k">{j.name}</span>
-          <span className="bar">{j.bar}</span>
-          <span style={{ textAlign: 'right' }}>{j.v}</span>
+          {Object.entries(day.jobs)
+            .sort((a, b) => b[1] - a[1])
+            .map(([job, n]) => (
+              <div key={job} className="tok-row">
+                <span className="k">{jobName(job)}</span>
+                <span>{k(n)}</span>
+              </div>
+            ))}
+          {Object.keys(day.jobs).length === 0 ? <div className="k tok-row">No model calls</div> : null}
         </div>
-      ))}
-      <div className="k" style={{ marginTop: 4 }}>
-        {capLine(days, usage.cap.daily_token_cap)}
+      ) : null}
+      <div className="tok-part">
+        <div className="tok-label">By job · last {days.length} days · bar = share of all tokens</div>
+        {jobBars(days).map((j) => (
+          <div key={j.name} className="tok-job">
+            <span className="k">{j.name}</span>
+            <span className="bar">{j.bar}</span>
+            <span className="tok-n">{j.v}</span>
+            <span className="k tok-n">{j.pct}</span>
+          </div>
+        ))}
+        {jobBars(days).length === 0 ? <div className="k tok-row">No model calls in this range</div> : null}
       </div>
+      <div className="k tok-part">{capLine(days, usage.cap.daily_token_cap)}</div>
     </div>
   )
 }
