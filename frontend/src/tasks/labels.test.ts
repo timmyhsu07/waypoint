@@ -4,9 +4,9 @@ import { boxCode, dueLabel, dueText, leftLabel, taskMeta } from './labels'
 const TODAY = '2026-12-05' // a Saturday
 
 test('task meta: box code and length; the due date reads on the title line (D1)', () => {
-  expect(taskMeta({ box: 'Research', minutes: 90, due: '2026-12-11' }, TODAY)).toBe('RES · 90M')
-  expect(taskMeta({ box: null, minutes: null, due: '2026-12-05' }, TODAY)).toBe('')
-  expect(taskMeta({ box: null, minutes: null, due: null }, TODAY)).toBe('')
+  expect(taskMeta({ box: 'Research', minutes: 90 })).toBe('RES · 90M')
+  expect(taskMeta({ box: null, minutes: null })).toBe('')
+  expect(taskMeta({ box: 'Unsorted Box', minutes: 5 })).toBe('UNS · 5M')
   expect(boxCode('Parking lot')).toBe('PAR')
   expect(boxCode('AI')).toBe('AI')
 })
