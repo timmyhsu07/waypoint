@@ -13,15 +13,15 @@ import {
 } from './pages'
 import { clock, footerDate, mailTime } from './time'
 
-test('the nav lists the built pages, Map first; Today stays the default', () => {
+test('the nav lists the built pages, Map first, Notes after Workspaces; Today stays the default', () => {
   expect(PAGES).toEqual([
     { id: 'map', label: 'Map' },
     { id: 'today', label: 'Today' },
     { id: 'workspaces', label: 'Workspaces' },
+    { id: 'notes', label: 'Notes' },
     { id: 'inbox', label: 'Inbox' },
     { id: 'calendar', label: 'Calendar' },
     { id: 'prep', label: 'Prep' },
-    { id: 'notes', label: 'Notes' },
     { id: 'models', label: 'Models' },
   ])
   expect(DEFAULT_PAGE).toBe('today')

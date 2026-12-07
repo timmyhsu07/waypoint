@@ -12,10 +12,10 @@ export const PAGES: { id: PageId; label: string }[] = [
   { id: 'map', label: 'Map' },
   { id: 'today', label: 'Today' },
   { id: 'workspaces', label: 'Workspaces' },
+  { id: 'notes', label: 'Notes' },
   { id: 'inbox', label: 'Inbox' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'prep', label: 'Prep' },
-  { id: 'notes', label: 'Notes' },
   { id: 'models', label: 'Models' },
 ]
 
