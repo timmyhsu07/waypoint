@@ -39,7 +39,7 @@ import { tabsProvider } from './providers/tabs'
 import { addTaskProvider, tasksProvider } from './providers/tasks'
 import type { Action, Item, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
-import { GUIDE_TABS, providersFor, queryFor, tabsFor, type GuideTab } from './search/guided'
+import { emptyText, GUIDE_TABS, providersFor, queryFor, tabsFor, type GuideTab } from './search/guided'
 import { openUrl, post } from './shell'
 import Switcher from './Switcher'
 import { emit, onUi } from './ui'
@@ -569,7 +569,7 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
             selected={selected}
             enterLabel={actions[0]?.label}
             onPick={activate}
-            empty={tab !== null && stack.length === 1 ? `Type to search ${tab.what}` : undefined}
+            empty={stack.length === 1 ? emptyText(tab, query) : undefined}
           />
         </div>
         {shown && current ? (
