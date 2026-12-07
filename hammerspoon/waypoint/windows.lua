@@ -3,7 +3,8 @@
 -- events and Space changes, sweep every Space once per Hammerspoon process, and keep the hs.window
 -- objects seen so Enter can focus a window on another Space.
 -- N5 window modes: Store minimizes (a full-screen window leaves full screen first, and Focus puts it
--- back), Close presses the window's close button, Reopen opens a Closed window's pointer in its app.
+-- back), Close presses the window's close button, Reopen opens a Closed window's pointer in its app,
+-- Quit (N6) quits ChatGPT or Claude.
 
 local M = {}
 
@@ -23,6 +24,8 @@ local FULL_EXIT_WAIT = 1.5
 local SLOW_LIST_NS = 2.5e8 -- an app slower than this to list its windows is not asked about each one
 local RESTORE_KEY = "waypoint.restoreFullscreen" -- set of wid strings Focus makes full screen again
 local OPENABLE = { file = true, http = true, https = true }
+-- N5: an obsidian://open pointer (vault and note) opens only in Obsidian.
+local OPENABLE_IN = { obsidian = "md.obsidian" }
 -- N6: the apps a box's Close may quit (this Mac's ChatGPT.app is com.openai.codex).
 M.QUIT_APPS = { ["com.anthropic.claudefordesktop"] = true, ["com.openai.chat"] = true, ["com.openai.codex"] = true }
 local EVENTS = {
@@ -499,17 +502,29 @@ function M.quit(wid)
   return true
 end
 
--- Reopen a Closed window: a file or web pointer opens in its app; without one the app is launched
--- or brought forward. Any other pointer is refused.
+-- Whether this app may open this pointer: a file or web URL in any app, obsidian://open in Obsidian only.
+function M.openable(bundleId, pointer)
+  local scheme = type(pointer) == "string" and pointer:match("^(%a[%w+.-]*):")
+  if not scheme then
+    return false
+  end
+  scheme = scheme:lower()
+  if OPENABLE[scheme] then
+    return true
+  end
+  return OPENABLE_IN[scheme] == bundleId and (scheme ~= "obsidian" or pointer:match("^obsidian://open%?") ~= nil)
+end
+
+-- Reopen a Closed window: an openable pointer opens in its app; without one the app is launched or brought
+-- forward. Any other pointer is refused (logged without the pointer: it may name a page or a note).
 function M.reopen(bundleId, pointer)
   if type(bundleId) ~= "string" or bundleId == "" then
     log.w("reopen: no bundle id")
     return false
   end
   if type(pointer) == "string" and pointer ~= "" then
-    local scheme = pointer:match("^(%a[%w+.-]*):")
-    if not (scheme and OPENABLE[scheme:lower()]) then
-      log.w("reopen: refused pointer " .. pointer:sub(1, 80))
+    if not M.openable(bundleId, pointer) then
+      log.w("reopen: refused pointer")
       return false
     end
     return hs.urlevent.openURLWithBundle(pointer, bundleId)

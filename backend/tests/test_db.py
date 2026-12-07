@@ -37,6 +37,8 @@ def test_default_data_dir_is_application_support():
     s = load_settings({"HOME": "/Users/x"})
     assert s.data_dir == Path("/Users/x/Library/Application Support/Waypoint")
     assert s.ui_dist.parts[-2:] == ("frontend", "dist")
+    code = Path("/Users/x/Library/Application Support/Code/User/globalStorage/storage.json")
+    assert s.vscode_storage == code  # N5; tests' own Settings leave it None
 
 
 def test_failed_migration_leaves_schema_and_version_unchanged(tmp_path, monkeypatch):

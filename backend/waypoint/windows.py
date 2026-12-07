@@ -9,6 +9,7 @@ Mode is derived: no wid is Closed; minimized or app hidden is Stored; anything e
 import json
 import sqlite3
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from waypoint.deps import Conn
-from waypoint.pointers import pointer_for
+from waypoint.pointers import pointer_for, vscode_folders
 
 MAX_APP = 200
 MAX_TITLE = 500
@@ -142,6 +143,7 @@ def sync_windows(
     now_ms: int,
     live_spaces: list[int] | None = None,
     projects_dir: Path | None = None,
+    folders: Sequence[str] = (),
 ) -> tuple[int, int]:
     """Apply one scan. Returns (upserted, left); `left` counts rows whose window is gone."""
     seen = json.dumps([w.wid for w in windows])
@@ -169,7 +171,7 @@ def sync_windows(
         in_scan = "SELECT wid FROM windows WHERE wid IN (SELECT value FROM json_each(?))"
         known = {r[0] for r in conn.execute(in_scan, (seen,))}
         for w in windows:
-            pointer = pointer_for(w.bundle_id, w.title, w.document, projects_dir)
+            pointer = pointer_for(w.bundle_id, w.title, w.document, projects_dir, folders)
             live = (
                 w.app, w.bundle_id, w.pid, w.title, w.space, w.space_index,
                 int(w.fullscreen), int(w.minimized), int(w.hidden), now_ms,
@@ -232,6 +234,7 @@ def put_windows(body: WindowsIn, conn: Conn, request: Request) -> dict:
         now_ms=_now_ms(),
         live_spaces=body.live_spaces,
         projects_dir=request.app.state.settings.projects_dir,
+        folders=vscode_folders(request.app.state.settings.vscode_storage),
     )
     request.app.state.windows_pushed_ms = _now_ms()  # O6: Status shows how long ago Hammerspoon pushed
     return {"upserted": upserted, "removed": left}

@@ -317,3 +317,19 @@ def test_only_closed_windows_can_be_forgotten(client):
     client.put("/api/windows", json={"windows": [], "spaces": [4]})  # it closed; locked, so it stays Closed
     assert client.delete(f"/api/windows/{row_id}").status_code == 204
     assert client.get("/api/windows").json() == []
+
+
+def test_a_vscode_window_points_at_the_folder_vscode_has_open(client, tmp_path):
+    import dataclasses
+    import json
+
+    project = tmp_path / "work" / "RealTorch"
+    project.mkdir(parents=True)
+    code = tmp_path / "storage.json"
+    code.write_text(json.dumps({"backupWorkspaces": {"folders": [{"folderUri": project.as_uri()}]}}))
+    state = client.app.state
+    state.settings = dataclasses.replace(state.settings, vscode_storage=code, projects_dir=tmp_path / "none")
+    window = {"wid": 9, "app": "Code", "bundle_id": "com.microsoft.VSCode", "title": "a.py — RealTorch"}
+    window["space"] = 4
+    client.put("/api/windows", json={"windows": [window], "spaces": [4]})
+    assert client.get("/api/windows").json()[0]["pointer"] == project.as_uri()
