@@ -65,3 +65,13 @@ test('themeFrom maps old names', () => {
   expect(themeFrom('ice')).toBe('ice')
   expect(themeFrom('orbital')).toBe('orbital')
 })
+
+test('each theme has its due color: Mono red, Ice pink, Arasaka yellow, Orbital red (it flashes)', () => {
+  expect(['mono', 'ice', 'arasaka', 'orbital'].map((id) => block(id)['--due'])).toEqual([
+    '#ff3b3b',
+    '#ff7ac8',
+    '#ffd400',
+    '#ff4747',
+  ])
+  expect(css).toMatch(/\.th-orbital \.due\s*\{[^}]*animation:\s*due-flash/)
+})

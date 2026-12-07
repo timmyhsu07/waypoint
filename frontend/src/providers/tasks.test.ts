@@ -58,7 +58,7 @@ test('to dos show when typing at the root', async () => {
     'task',
     'TO DO',
     'GLIMPSE · UMAP ablation',
-    'RES · 90M · FRI',
+    'RES · 90M · Due Fri 12.11',
     undefined,
   ])
   expect(p.search('oa', null)[0].tag).toBe('HOT')
@@ -132,7 +132,7 @@ test('Add to do parses the query and adds to the box in view', async () => {
   expect(p.last).toBe(true)
   expect(p.search('', null)).toEqual([])
   const [row] = p.search('Read UMAP paper fri 45m', { node: 1 })
-  expect([row.code, row.title, row.sub]).toEqual(['NEW', 'Add to do: Read UMAP paper', 'RES · 45M · FRI'])
+  expect([row.code, row.title, row.sub]).toEqual(['NEW', 'Add to do: Read UMAP paper', 'RES · 45M · Due Fri 12.11'])
   const [add] = p.actions(row)
   expect([add.id, add.label, add.key, add.disabled]).toEqual(['add', 'Add', '↵', undefined])
   await add.run()

@@ -14,7 +14,8 @@ import { layout } from '../calendar/layout'
 import { isoDate, untilLabel } from '../calendar/week'
 import { inField, isComposing } from '../keys'
 import { openUrl } from '../shell'
-import { boxCode, dueLabel, leftLabel, taskMeta, weekday } from '../tasks/labels'
+import { DueLine } from '../tasks/DueLine'
+import { boxCode, dueLabel, dueText, leftLabel, taskMeta, weekday } from '../tasks/labels'
 import { formatTask, parseTask } from '../tasks/parse'
 import { clock } from '../time'
 import { emit, onUi } from '../ui'
@@ -51,20 +52,20 @@ function say(text: string): void {
   emit({ type: 'status', text })
 }
 
-/** What the add field would save, under it: "INT · 60M · SUN · HIGH", or why it can't. */
+/** What the add field would save, under it: "→ Pset 8 -> Due Fri 12.11 · INT · HIGH", or why it can't. */
 function preview(text: string, boxes: NodeRow[], today: string): string {
   if (text.trim() === '') return ''
   const r = parseTask(text, boxes, today)
   if (!r.ok) return r.error
   const box = boxes.find((b) => b.id === r.task.node_id)?.name ?? null
   const importance = r.task.importance === 3 ? 'HIGH' : r.task.importance === 1 ? 'LOW' : ''
-  const meta = [taskMeta({ box, minutes: r.task.minutes, due: r.task.due }, today), importance]
-  return `→ ${[r.task.title, ...meta.filter((s) => s !== '')].join(' · ')}`
+  const meta = [taskMeta({ box, minutes: r.task.minutes }), importance]
+  const head = r.task.due ? `${r.task.title} -> ${dueText(r.task.due)}` : r.task.title
+  return `→ ${[head, ...meta.filter((s) => s !== '')].join(' · ')}`
 }
 
 type RowProps = {
   t: Task
-  today: string
   /** The line being edited, when this row is open for editing. */
   edit: string | null
   onToggle: (t: Task) => void
@@ -76,7 +77,7 @@ type RowProps = {
 }
 
 /** A to do: [ ] toggles done; the label opens it as a typed line (Enter saves, Esc cancels, ✕ deletes). */
-function TaskRow({ t, today, edit, onToggle, onEdit, onEditText, onSave, onCancel, onDelete }: RowProps) {
+function TaskRow({ t, edit, onToggle, onEdit, onEditText, onSave, onCancel, onDelete }: RowProps) {
   const done = t.status === 'done'
   const onKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (isComposing(e.nativeEvent)) return
@@ -93,9 +94,9 @@ function TaskRow({ t, today, edit, onToggle, onEdit, onEditText, onSave, onCance
       {edit === null ? (
         <>
           <button className={t.hot && !done ? 'label v' : 'label'} onClick={() => onEdit(t)} title="Edit">
-            {t.title}
+            <DueLine title={t.title} due={t.due} />
           </button>
-          <span className="k">{taskMeta(t, today)}</span>
+          <span className="k">{taskMeta(t)}</span>
         </>
       ) : (
         <>
@@ -244,7 +245,6 @@ export default function Today({ active, lastSync, shown }: Props) {
     <TaskRow
       key={t.id}
       t={t}
-      today={today}
       edit={editing?.id === t.id ? editing.text : null}
       onToggle={toggle}
       onEdit={(x) => setEditing({ id: x.id, text: formatTask(x, today) })}
@@ -332,7 +332,7 @@ export default function Today({ active, lastSync, shown }: Props) {
           <input
             ref={addRef}
             value={draft}
-            placeholder="Add a to do   #box  fri  60m  !"
+            placeholder="Add a to do   Pset 8 fri   #box  60m  !"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onAddKey}
             aria-label="Add a to do"

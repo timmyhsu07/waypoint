@@ -102,6 +102,7 @@ export function parseTask(text: string, boxes: Box[], today: string): Parsed {
     found[t.kind] = t.value
     end--
     if (t.kind === 'due' && end > 0 && toks[end - 1].toLowerCase() === 'due') end--
+    if (t.kind === 'due' && end > 0 && toks[end - 1] === '->') end-- // D1: "Pset 8 -> fri"
   }
   const title = toks.slice(0, end).join(' ')
   if (title === '') return { ok: false, error: 'A to do needs a title' }

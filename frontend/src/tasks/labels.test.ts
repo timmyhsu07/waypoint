@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { boxCode, dueLabel, leftLabel, taskMeta } from './labels'
+import { boxCode, dueLabel, dueText, leftLabel, taskMeta } from './labels'
 
 const TODAY = '2026-12-05' // a Saturday
 
-test('task meta: box code, length, due', () => {
-  expect(taskMeta({ box: 'Research', minutes: 90, due: '2026-12-11' }, TODAY)).toBe('RES · 90M · FRI')
-  expect(taskMeta({ box: null, minutes: null, due: '2026-12-05' }, TODAY)).toBe('TODAY')
+test('task meta: box code and length; the due date reads on the title line (D1)', () => {
+  expect(taskMeta({ box: 'Research', minutes: 90, due: '2026-12-11' }, TODAY)).toBe('RES · 90M')
+  expect(taskMeta({ box: null, minutes: null, due: '2026-12-05' }, TODAY)).toBe('')
   expect(taskMeta({ box: null, minutes: null, due: null }, TODAY)).toBe('')
   expect(boxCode('Parking lot')).toBe('PAR')
   expect(boxCode('AI')).toBe('AI')
@@ -24,4 +24,9 @@ test('days left', () => {
   expect(leftLabel('2026-12-06', TODAY)).toBe('1 D')
   expect(leftLabel('2026-12-11', TODAY)).toBe('6 D')
   expect(leftLabel('2026-12-04', TODAY)).toBe('1 D LATE')
+})
+
+test('dueText reads "Due Fri 12.11"', () => {
+  expect(dueText('2026-12-11')).toBe('Due Fri 12.11')
+  expect(dueText('2027-01-04')).toBe('Due Mon 01.04')
 })

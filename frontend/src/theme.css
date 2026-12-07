@@ -23,6 +23,7 @@
   --you: #ffffff;
   --ok: #d0d0d0;
   --alert: #ffffff;
+  --due: #ff3b3b;
   --event: #a3a3a3;
   --rule: #5a5a5a;
   --inv-bg: #ffffff;
@@ -64,6 +65,7 @@
   --you: #ffffff;
   --ok: #7aa7ff;
   --alert: #7aa7ff;
+  --due: #ff7ac8;
   --event: #a8c4ff;
   --rule: #2c4fa3;
   --inv-bg: #0f67f5;
@@ -107,6 +109,7 @@
   --you: #e34c52;
   --ok: #ff8a8f;
   --alert: #e34c52;
+  --due: #ffd400;
   --event: #ff8a8f;
   --rule: #e34c52;
   --inv-bg: #e34c52;
@@ -154,6 +157,7 @@
   --you: #47ffa9;
   --ok: #47ffa9;
   --alert: #ff5fd2;
+  --due: #ff4747;
   --event: #5f7bff;
   --rule: #c08a1e;
   --inv-bg: #f0b32a;
@@ -170,4 +174,23 @@
   --c5: #5f7bff;
   --c6: #ff5fd2;
   --listc: #f0b32a;
+}
+
+/* D1: a to do's due date, "-> Due Fri 12.11", in the theme's due color; Orbital's flashes. */
+.due {
+  color: var(--due);
+  white-space: nowrap;
+}
+.th-orbital .due {
+  animation: due-flash 1s steps(2, start) infinite;
+}
+@keyframes due-flash {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-orbital .due {
+    animation: none;
+  }
 }
