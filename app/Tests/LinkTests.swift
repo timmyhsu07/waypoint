@@ -136,6 +136,19 @@ struct LinkTests {
         _ = stuck.close(fullScreen: true)
         stuck.cancel()
         check(!stuck.leftFullScreen() && !stuck.restored(), "a full screen that would not end cancels the close")
+        // K7 live check: a miniaturize sent while the Space change settles is sometimes dropped, so it is tried
+        // again a few times, until the window is in the Dock or has come back from it.
+        var retry = Link.Closer()
+        _ = retry.close(fullScreen: true)
+        _ = retry.leftFullScreen()
+        let asked = retry.generation
+        check(retry.stillMinimize(asked: asked, isMiniaturized: false), "a dropped minimize is tried again")
+        check(!retry.stillMinimize(asked: asked, isMiniaturized: true), "not once it is in the Dock")
+        _ = retry.restored()
+        check(!retry.stillMinimize(asked: asked, isMiniaturized: false), "not after it came back from the Dock")
+        check(Link.minimizeTriesS.count >= 2 && Link.minimizeTriesS.allSatisfy { $0 > 0 && $0 <= 3 },
+              "a few tries within 3 s")
+        check(Link.fullScreenDelayS > 0 && Link.fullScreenDelayS < 1, "full screen again just after the Dock's animation")
 
         // O1: the page pauses the Google sync while minimized; the app renews it before the backend's 900 s run out.
         check(Link.minimizedScript(true) == "window.waypointMinimized && window.waypointMinimized(true)", "minimized")
