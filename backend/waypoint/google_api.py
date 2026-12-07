@@ -1,6 +1,7 @@
 """The one client for Gmail and Calendar calls: GET only, and only the paths below (hardening §0 rule 5).
 
-Scopes are read-only too, so even a mistake here can't send, change or delete mail or events.
+Its Gmail and Calendar scopes are read-only too, so even a mistake here can't send, change or delete mail
+or events. The Sheets scope (G2) is used only by sheets.py.
 """
 
 from __future__ import annotations

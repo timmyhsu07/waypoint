@@ -1,4 +1,4 @@
-"""K1: Google sign-in, read-only, for one account.
+"""K1: Google sign-in for one account: Gmail and Calendar read-only, and the internship Sheet (G2).
 
 The desktop OAuth flow runs from the backend: it opens the default browser on Google's consent page and
 waits on a loopback port (127.0.0.1) for the answer. The authorized-user JSON from the sign-in goes in the
@@ -33,9 +33,11 @@ from google.oauth2.credentials import Credentials
 
 from waypoint.google_api import GoogleApi
 
+SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 SCOPES = [
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/calendar.readonly",
+    SHEETS_SCOPE,  # G2: Google has no narrower scope for one Sheet; only sheets.py uses it, on one tab
 ]
 ACCOUNT = "timmyhsu07@gmail.com"
 CLIENT_FILE = "google-client.json"
@@ -160,7 +162,7 @@ def run_flow(client_config: dict, scopes: list[str]) -> dict:
         rx.close()
     creds = flow.credentials
     if not set(scopes) <= set(creds.granted_scopes or scopes):
-        raise RuntimeError("allow both Gmail and Calendar")
+        raise RuntimeError("allow Gmail, Calendar and Sheets")
     return json.loads(creds.to_json())
 
 
@@ -276,7 +278,9 @@ class GoogleAuth:
         with self._lock:
             creds = self._creds
         if creds is None:
-            creds = Credentials.from_authorized_user_info(data["creds"], SCOPES)
+            # The scopes this token was granted: a refresh sends them, and asking for one never granted
+            # (Sheets, for a sign-in from before G2) would fail and stop the mail sync too.
+            creds = Credentials.from_authorized_user_info(data["creds"])
         if not creds.valid:
             try:
                 self._refresh(creds)
@@ -300,6 +304,11 @@ class GoogleAuth:
         self._set(None, None, None)
         if old:
             self._revoke(old)
+
+
+def sheets_allowed(creds: Credentials) -> bool:
+    """G2: whether this sign-in allowed the Sheet; one from before G2 needs Connect Google again."""
+    return SHEETS_SCOPE in (creds.scopes or ())
 
 
 def default_auth(data_dir: Path) -> GoogleAuth:

@@ -7,18 +7,38 @@ from google.auth.exceptions import RefreshError
 from google_fixtures import SECRETS, TOKEN, MemoryStore, make_auth, settle, stored
 
 from waypoint.app import create_app
-from waypoint.google_auth import ACCOUNT, SCOPES, NotConnected
+from waypoint.google_auth import ACCOUNT, SCOPES, SHEETS_SCOPE, NotConnected, sheets_allowed
 
 
 def api(settings, auth):
     return TestClient(create_app(settings, google=auth), base_url="http://127.0.0.1:8787")
 
 
-def test_scopes_are_read_only():
+def test_scopes_are_read_only_but_the_sheet():
     assert SCOPES == [
         "https://www.googleapis.com/auth/gmail.readonly",
         "https://www.googleapis.com/auth/calendar.readonly",
+        "https://www.googleapis.com/auth/spreadsheets",  # G2: written only through sheets.py
     ]
+    assert SHEETS_SCOPE == SCOPES[2]
+
+
+def test_a_token_from_before_the_sheet_refreshes_with_its_own_scopes(tmp_path):
+    """Refresh sends the scope list; asking for one never granted would fail, and stop the mail sync."""
+    old = dict(TOKEN, scopes=SCOPES[:2])
+    seen = []
+    expired = dict(old, expiry=(datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+    def refresh(creds):
+        seen.append(list(creds.scopes))
+        creds.token = "ya29.fresh"
+        creds.expiry = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=1)
+
+    auth = make_auth(tmp_path, store=MemoryStore(stored(expired)), refresh=refresh)
+    creds = auth.credentials()
+    assert seen == [SCOPES[:2]]
+    assert sheets_allowed(creds) is False
+    assert sheets_allowed(make_auth(tmp_path, store=MemoryStore(stored())).credentials()) is True
 
 
 def test_status_without_client_json(settings, tmp_path):
