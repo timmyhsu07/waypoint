@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getWeek, openGoogleCalendar, type CalEvent, type Week } from '../api'
 import { layout } from '../calendar/layout'
-import { addDays, dayLabel, isoDate, mondayOf } from '../calendar/week'
+import { chips, monthGrid, monthLabel, monthStart } from '../calendar/month'
+import { addDays, dayLabel, eventTime, isoDate, mondayOf } from '../calendar/week'
 import { handOff } from '../handoff'
-import { isComposing } from '../keys'
+import { inField, isComposing } from '../keys'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
 import { DayBlocks, HourLines } from './DayColumn'
 import { EventInfo } from './EventInfo'
+import { MonthGrid } from './MonthGrid'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 
 const FROM = 8
 const TO = 22
+
+type View = 'week' | 'month'
 
 type Props = {
   /** The Calendar is the page shown and the palette is closed, so its keys are live. */
@@ -21,48 +25,62 @@ type Props = {
   lastSync: number | null
 }
 
+/** Whole weeks from one Monday to the week holding `date`. */
+function weeksFrom(monday: string, date: string): number {
+  const target = mondayOf(new Date(`${date}T12:00:00`))
+  return Math.round((Date.parse(target) - Date.parse(monday)) / (7 * 86_400_000))
+}
+
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
 /**
- * B1: the Calendar. A week (Mon-Sun, 8 AM to 10 PM) from the synced calendars, and at the right the next event
- * and the event clicked. B4: Google Calendar shows it in
- * Chrome. ← and → move a week.
+ * B1, B7: the Calendar, by week (Mon-Sun, 8 AM to 10 PM) or by month (Google Calendar's grid: a few events a day,
+ * then "+N more"), from the synced calendars; at the right the next event, the day picked in the month and the
+ * event clicked. B4: Google Calendar shows it in Chrome. W and M switch the view; ← and → move a week or a month.
  */
 export default function Calendar({ active, lastSync }: Props) {
   const now = useNow()
   const today = isoDate(now)
   const thisMonday = mondayOf(now)
-  const [offset, setOffset] = useState(0)
-  const start = addDays(thisMonday, offset * 7)
-  const [weeks, setWeeks] = useState<Record<string, Week>>({})
+  const [view, setView] = useState<View>('week')
+  const [weekOffset, setWeekOffset] = useState(0)
+  const [monthOffset, setMonthOffset] = useState(0)
+  const [data, setData] = useState<{ key: string; week: Week } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CalEvent | null>(null)
+  const [pickedDay, setPickedDay] = useState<string | null>(null)
 
-  // The week shown, and this week too (for the next event) when another one is shown.
+  const start = addDays(thisMonday, weekOffset * 7)
+  const month = monthStart(now, monthOffset)
+  const grid = useMemo(() => monthGrid(month), [month])
+  const range = view === 'week' ? { start, days: 7 } : { start: grid[0], days: grid.length }
+  const key = `${range.start}/${range.days}`
+
   useEffect(() => {
     let live = true
-    const starts = start === thisMonday ? [start] : [thisMonday, start]
-    Promise.all(starts.map((s) => getWeek(s)))
-      .then((got) => {
+    getWeek(range.start, range.days)
+      .then((week) => {
         if (!live) return
-        setWeeks(Object.fromEntries(got.map((w) => [w.start, w])))
+        setData({ key: `${range.start}/${range.days}`, week })
         setError(null)
       })
       .catch((e: unknown) => live && setError(errorText(e)))
     return () => {
       live = false
     }
-  }, [start, thisMonday, lastSync])
+  }, [range.start, range.days, lastSync])
 
-  const shown = weeks[start]
-  const current = weeks[thisMonday]
-  const days = useMemo(() => (shown ? shown.days.map((d) => ({ day: d, ...layout(d, FROM, TO) })) : []), [shown])
+  const shown = data?.key === key ? data.week : undefined
+  const byDate = useMemo(() => new Map((shown?.days ?? []).map((d) => [d.date, d])), [shown])
+  const days = useMemo(
+    () => (view === 'week' && shown ? shown.days.map((d) => ({ day: d, ...layout(d, FROM, TO) })) : []),
+    [view, shown],
+  )
   const anyAllDay = days.some((d) => d.allDay.length > 0)
   const empty = shown !== undefined && shown.days.every((d) => d.events.length === 0)
-
-  const next = current?.next_event ?? shown?.next_event ?? null
+  const next = data?.week.next_event ?? null
 
   const googleCalendar = useCallback(() => {
     handOff(openGoogleCalendar, 'Google Calendar is open').catch((e: unknown) =>
@@ -70,33 +88,62 @@ export default function Calendar({ active, lastSync }: Props) {
     )
   }, [])
 
+  const move = useCallback(
+    (by: number) => {
+      if (view === 'week') setWeekOffset((o) => o + by)
+      else setMonthOffset((o) => o + by)
+    },
+    [view],
+  )
+  const openWeek = (date: string) => {
+    setWeekOffset(weeksFrom(thisMonday, date))
+    setView('week')
+  }
+
   useEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent) => {
-      if (isComposing(e) || e.metaKey || e.ctrlKey || e.altKey) return
+      if (isComposing(e) || inField(e) || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
-        setOffset((o) => o + (e.key === 'ArrowRight' ? 1 : -1))
-      }
+        move(e.key === 'ArrowRight' ? 1 : -1)
+      } else if (e.key === 'w' || e.key === 'W') setView('week')
+      else if (e.key === 'm' || e.key === 'M') setView('month')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active])
+  }, [active, move])
 
   const pickedKey = picked ? `${picked.calendar_id}/${picked.id}` : null
+  const dayList = view === 'month' && pickedDay ? byDate.get(pickedDay) : undefined
+  const title =
+    view === 'week'
+      ? `${dayLabel(start).slice(4)} – ${dayLabel(addDays(start, 6)).slice(4)}`
+      : monthLabel(month)
+  const isNow = view === 'week' ? weekOffset === 0 : monthOffset === 0
 
   return (
     <>
       <div className="pane" style={{ flex: 1 }}>
-        <SectionHead ix="01" title="Week" meta={`${dayLabel(start).slice(4)} – ${dayLabel(addDays(start, 6)).slice(4)}`} />
+        <SectionHead ix="01" title={view === 'week' ? 'Week' : 'Month'} meta={title} />
         <div className="sb" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button className="chip" onClick={() => setOffset((o) => o - 1)}>
+          <button className={view === 'week' ? 'chip on' : 'chip'} onClick={() => setView('week')} title="W">
+            Week
+          </button>
+          <button className={view === 'month' ? 'chip on' : 'chip'} onClick={() => setView('month')} title="M">
+            Month
+          </button>
+          <span style={{ width: 10 }} />
+          <button className="chip" onClick={() => move(-1)}>
             ‹ Prev
           </button>
-          <button className={offset === 0 ? 'chip on' : 'chip'} onClick={() => setOffset(0)}>
-            This week
+          <button
+            className={isNow ? 'chip on' : 'chip'}
+            onClick={() => (view === 'week' ? setWeekOffset(0) : setMonthOffset(0))}
+          >
+            {view === 'week' ? 'This week' : 'This month'}
           </button>
-          <button className="chip" onClick={() => setOffset((o) => o + 1)}>
+          <button className="chip" onClick={() => move(1)}>
             Next ›
           </button>
           <span className="k" style={{ marginLeft: 'auto' }}>
@@ -106,42 +153,58 @@ export default function Calendar({ active, lastSync }: Props) {
             Google Calendar
           </button>
         </div>
-        <div className="cal-head">
-          <span />
-          {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((date) => (
-            <div key={date} className={date === today ? 'cal-day inv' : 'cal-day k'}>
-              {dayLabel(date)}
+        {view === 'month' ? (
+          <MonthGrid
+            month={month}
+            days={grid.map((date) => ({ date, day: byDate.get(date) }))}
+            today={today}
+            pickedKey={pickedKey}
+            pickedDay={pickedDay}
+            onPick={setPicked}
+            onDay={setPickedDay}
+            onWeek={openWeek}
+          />
+        ) : (
+          <>
+            <div className="cal-head">
+              <span />
+              {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((date) => (
+                <div key={date} className={date === today ? 'cal-day inv' : 'cal-day k'}>
+                  {dayLabel(date)}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        {anyAllDay ? (
-          <div className="cal-head cal-allday">
-            <span className="k">All day</span>
-            {days.map(({ day, allDay }) => (
-              <div key={day.date} className="cal-allday-cell">
-                {allDay.map((e) => (
-                  <button
-                    key={`${e.calendar_id}/${e.id}`}
-                    className={pickedKey === `${e.calendar_id}/${e.id}` ? 'b ev all on' : 'b ev all'}
-                    onClick={() => setPicked(e)}
-                  >
-                    {e.summary || '(no title)'}
-                  </button>
+            {anyAllDay ? (
+              <div className="cal-head cal-allday">
+                <span className="k">All day</span>
+                {days.map(({ day, allDay }) => (
+                  <div key={day.date} className="cal-allday-cell">
+                    {allDay.map((e) => (
+                      <button
+                        key={`${e.calendar_id}/${e.id}`}
+                        className={pickedKey === `${e.calendar_id}/${e.id}` ? 'b ev all on' : 'b ev all'}
+                        onClick={() => setPicked(e)}
+                      >
+                        {e.summary || '(no title)'}
+                      </button>
+                    ))}
+                  </div>
                 ))}
               </div>
-            ))}
-          </div>
-        ) : null}
-        <div className="cal-grid">
-          <HourLines from={FROM} to={TO} />
-          {days.map(({ day, items }) => (
-            <div key={day.date} className={day.date === today ? 'cal-col today' : 'cal-col'}>
-              <DayBlocks items={items} pickedKey={pickedKey} onPick={setPicked} />
+            ) : null}
+            <div className="cal-grid">
+              <HourLines from={FROM} to={TO} />
+              {days.map(({ day, items }) => (
+                <div key={day.date} className={day.date === today ? 'cal-col today' : 'cal-col'}>
+                  <DayBlocks items={items} pickedKey={pickedKey} onPick={setPicked} />
+                </div>
+              ))}
+              {error ? <div className="k cal-empty">{error}</div> : null}
+              {!error && empty ? <div className="k cal-empty">No events synced for this week</div> : null}
             </div>
-          ))}
-          {error ? <div className="k cal-empty">{error}</div> : null}
-          {!error && empty ? <div className="k cal-empty">No events synced for this week</div> : null}
-        </div>
+          </>
+        )}
+        {view === 'month' && error ? <div className="k sb">{error}</div> : null}
       </div>
       <div className="asc vr" aria-hidden="true">
         {VRULE}
@@ -150,9 +213,27 @@ export default function Calendar({ active, lastSync }: Props) {
       <div className="pane" style={{ flex: '0 0 340px' }}>
         <SectionHead ix="02" title="Next event" />
         <div className="sb">{next ? <EventInfo e={next} /> : <div className="k">Nothing coming up</div>}</div>
+        {dayList ? (
+          <>
+            <SectionHead ix="03" title={dayLabel(dayList.date)} meta={`${chips(dayList, 99).shown.length} events`} />
+            <div className="sb">
+              {chips(dayList, 99).shown.map((e) => (
+                <button
+                  key={`${e.calendar_id}/${e.id}`}
+                  className={pickedKey === `${e.calendar_id}/${e.id}` ? 'tr cal-dayrow on' : 'tr cal-dayrow'}
+                  onClick={() => setPicked(e)}
+                >
+                  <span className="k">{eventTime(e)}</span>
+                  <span>{e.summary || '(no title)'}</span>
+                </button>
+              ))}
+              {chips(dayList, 99).shown.length === 0 ? <div className="k">No events</div> : null}
+            </div>
+          </>
+        ) : null}
         {picked ? (
           <>
-            <SectionHead ix="03" title="Event" />
+            <SectionHead ix={dayList ? '04' : '03'} title="Event" />
             <div className="sb">
               <EventInfo e={picked} />
             </div>

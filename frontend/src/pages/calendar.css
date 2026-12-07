@@ -132,3 +132,99 @@
   font-size: 13px;
   margin-bottom: 6px;
 }
+
+/* B7: the Month view, like Google Calendar's: Monday-first rows, a few chips a day, "+N more". */
+.mon {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 4px 12px 12px;
+}
+.mon-head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: none;
+}
+.mon-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.mon-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 4px 5px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.mon-cell.out {
+  opacity: 0.45;
+}
+.mon-cell.on {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.pg .mon-date {
+  align-self: flex-start;
+  padding: 2px 5px;
+  font: 700 11px/1 'IBM Plex Mono', monospace;
+  color: var(--fg);
+}
+.pg .mon-chip {
+  display: block;
+  width: 100%;
+  padding: 1px 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  border: 1px solid transparent;
+  font: 500 11px/1.35 'IBM Plex Mono', monospace;
+  color: var(--fg);
+}
+.pg .mon-chip:not(.all)::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: var(--dot, var(--accent));
+}
+.pg .mon-chip i {
+  margin-right: 5px;
+  font-style: normal;
+  color: var(--dim);
+}
+.pg .mon-chip.all {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: #fff;
+}
+.pg .mon-chip.declined {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+.pg .mon-chip:hover,
+.pg .mon-chip.on {
+  border-color: var(--bright);
+}
+.pg .mon-more {
+  padding: 1px 4px;
+  text-align: left;
+  font: 500 10px/1.3 'IBM Plex Mono', monospace;
+}
+.pg .mon-more:hover {
+  color: var(--bright);
+}
+.pg .cal-dayrow {
+  grid-template-columns: 130px minmax(0, 1fr);
+}

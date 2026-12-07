@@ -249,14 +249,17 @@ export type CalEvent = {
   declined: boolean
 }
 
-
 export type CalDay = { date: string; events: CalEvent[] }
 
 export type Week = { start: string; days: CalDay[]; next_event: CalEvent | null }
 
-/** The week from start (a Monday, YYYY-MM-DD); without it, this week. */
-export async function getWeek(start?: string): Promise<Week> {
-  const q = start ? `?start=${start}` : ''
+/** The week from start (a Monday, YYYY-MM-DD), or `days` days from it (B7's month grid, up to 42); without a
+ * start, this week. */
+export async function getWeek(start?: string, days?: number): Promise<Week> {
+  const p = new URLSearchParams()
+  if (start) p.set('start', start)
+  if (days !== undefined) p.set('days', String(days))
+  const q = p.size > 0 ? `?${p}` : ''
   return (await ok(await fetch(`/api/calendar/week${q}`))).json()
 }
 
