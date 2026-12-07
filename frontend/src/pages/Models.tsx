@@ -27,6 +27,7 @@ import {
   stateLabel,
   tokens,
 } from '../models/labels'
+import { jobName } from '../panels/tokens'
 import { clock } from '../time'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
@@ -270,7 +271,7 @@ export default function Models({ active, shown }: Props) {
       <div key={j.job}>
         <div className="tr models-job">
           <span className="v">
-            {JOB_NAMES[j.job] ?? j.job} <span className="k">{j.feature_id}</span>
+            {JOB_NAMES[j.job] ?? jobName(j.job)} <span className="k">{j.feature_id}</span>
           </span>
           <span className="models-order">
             {j.order.map((m, i) => {
@@ -366,7 +367,7 @@ export default function Models({ active, shown }: Props) {
           {(data?.runs ?? []).map((r, i) => (
             <div key={`${r.ts}-${i}`} className="models-run">
               <span>{clock(new Date(r.ts))}</span>
-              <span>{JOB_NAMES[r.job] ?? r.job}</span>
+              <span>{JOB_NAMES[r.job] ?? jobName(r.job)}</span>
               <span>{r.model ? specLabel(r.model) : '—'}</span>
               <span>{tokens(r.tokens)}</span>
               <b className={r.error_kind ? 'warn' : undefined}>{runLabel(r)}</b>
