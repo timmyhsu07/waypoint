@@ -7,7 +7,11 @@ const TODO = /^\s*[-*+]\s+\[ \]\s+(.+)$/
 
 export function todoLines(text: string): string[] {
   const out: string[] = []
+  let ours = false // I4: a box page's list between Waypoint's markers is already to dos
   for (const line of text.split('\n')) {
+    if (line.trim() === '<!-- waypoint:todos -->') ours = true
+    else if (line.trim() === '<!-- /waypoint:todos -->') ours = false
+    if (ours) continue
     const m = TODO.exec(line)
     if (m && m[1].trim() !== '') out.push(m[1].trim())
   }

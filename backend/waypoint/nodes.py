@@ -1,16 +1,18 @@
 """N1 categories (nodes in the code, "Box" on screen): add, rename, delete.
 
 Deleting a category moves its windows, Closed ones included, to Unsorted (node_id NULL) through the
-foreign key; their locks are kept.
+foreign key; their locks are kept. I4: a box's to dos are written into its Notes page, which follows a rename
+and stays (with whatever I wrote there) when the box is deleted.
 """
 
 import sqlite3
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
+from waypoint import todo_pages
 from waypoint.deps import Conn
 
 MAX_NAME = 60
@@ -46,7 +48,7 @@ def list_nodes(conn: Conn) -> list[dict]:
 
 
 @router.post("", status_code=201)
-def create_node(body: NodeIn, conn: Conn) -> dict:
+def create_node(body: NodeIn, conn: Conn, request: Request) -> dict:
     try:
         with conn:
             cur = conn.execute(
@@ -54,23 +56,26 @@ def create_node(body: NodeIn, conn: Conn) -> dict:
             )
     except sqlite3.IntegrityError:
         raise _name_taken(conn, body.name) from None
+    todo_pages.changed(conn, request.app.state.notes, cur.lastrowid)
     return _get(conn, cur.lastrowid)
 
 
 @router.patch("/{node_id}")
-def rename_node(node_id: int, body: NodeIn, conn: Conn) -> dict:
-    _get(conn, node_id)
+def rename_node(node_id: int, body: NodeIn, conn: Conn, request: Request) -> dict:
+    old = _get(conn, node_id)["name"]
     try:
         with conn:
             conn.execute("UPDATE nodes SET name = ? WHERE id = ?", (body.name, node_id))
     except sqlite3.IntegrityError:
         raise _name_taken(conn, body.name) from None
+    todo_pages.renamed(conn, request.app.state.notes, node_id, old, body.name)
     return _get(conn, node_id)
 
 
 @router.delete("/{node_id}")
-def delete_node(node_id: int, conn: Conn) -> dict:
+def delete_node(node_id: int, conn: Conn, request: Request) -> dict:
     moved = _get(conn, node_id)["windows"]
     with conn:
         conn.execute("DELETE FROM nodes WHERE id = ?", (node_id,))
+    todo_pages.changed(conn, request.app.state.notes, None)  # its to dos are Unsorted now
     return {"moved": moved}
