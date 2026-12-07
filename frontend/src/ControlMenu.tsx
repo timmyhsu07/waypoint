@@ -12,12 +12,6 @@ const ICON_PATHS: Record<PanelId | 'settings', ReactNode> = {
       <path d="M8 3.2v1.2M8 11.6v1.2" />
     </>
   ),
-  search: (
-    <>
-      <circle cx="7" cy="7" r="4.5" />
-      <path d="M10.4 10.4L14.5 14.5" />
-    </>
-  ),
   music: (
     <>
       <path d="M6 12.5V3.5l7.5-1.5v9" />

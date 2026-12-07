@@ -1,19 +1,19 @@
 // O12: what Control [+] sets, and how each setting is saved (one settings row per field, through
 // PUT /api/settings/{key}). Defaults are the Map draft's (proposed-designs/canvas/Terminal.dc.html SETDEF and
-// panels): ASCII wordmark, timer shown, scanlines and glow on; Stats, Tokens, Search and Now playing on.
+// panels): ASCII wordmark, timer shown, scanlines and glow on; Stats, Tokens and Now playing on. Search moved to
+// the footer (P10).
 
 import { DEFAULT_THEME, themeFrom, type ThemeId } from './themes'
 
-export type PanelId = 'stats' | 'tokens' | 'search' | 'music' | 'status' | 'log'
+export type PanelId = 'stats' | 'tokens' | 'music' | 'status' | 'log'
 
 /** The Map's right panels, in the draft's order and numbering. */
 export const PANELS: { id: PanelId; ix: string; label: string }[] = [
   { id: 'stats', ix: '06', label: 'Stats' },
   { id: 'tokens', ix: '07', label: 'Tokens' },
-  { id: 'search', ix: '08', label: 'Search' },
-  { id: 'music', ix: '09', label: 'Now playing' },
-  { id: 'status', ix: '10', label: 'Status' },
-  { id: 'log', ix: '11', label: 'Log' },
+  { id: 'music', ix: '08', label: 'Now playing' },
+  { id: 'status', ix: '09', label: 'Status' },
+  { id: 'log', ix: '10', label: 'Log' },
 ]
 
 export type Panels = Record<PanelId, boolean>
@@ -28,7 +28,7 @@ export type Look = {
   panels: Panels
 }
 
-const DEFAULT_PANELS: Panels = { stats: true, tokens: true, search: true, music: true, status: false, log: false }
+const DEFAULT_PANELS: Panels = { stats: true, tokens: true, music: true, status: false, log: false }
 
 export const DEFAULT_LOOK: Look = {
   theme: DEFAULT_THEME,

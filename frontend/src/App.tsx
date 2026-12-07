@@ -228,6 +228,7 @@ export default function App() {
       look={look}
       onLook={changeLook}
       onReset={resetLook}
+      onSearch={openPalette}
       timer={
         look.timerShown ? (
           <TimerCell timer={timer.timer} now={timer.now} onToggle={timer.toggle} onReset={timer.reset} />

@@ -348,6 +348,32 @@
   text-transform: uppercase;
   color: var(--dim);
 }
+/* P10: the search field: a click (or ⌘K) opens the guided search above it. */
+.foot2 .foot-search {
+  flex: 0 1 460px;
+  min-width: 0;
+  gap: 12px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: text;
+}
+.foot2 .foot-search:hover {
+  color: var(--bright);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.foot2 .foot-search .k {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foot2 .foot-key {
+  margin-left: auto;
+}
 .foot2 .status {
   min-width: 0;
   overflow: hidden;

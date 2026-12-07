@@ -17,6 +17,19 @@
 }
 
 /* M11: the switcher popup is only the palette, so it fills the popup's window. */
+/* P10: in the app, the search opens docked just above the footer's search field. */
+.backdrop.dock {
+  align-items: flex-end;
+  padding: 0 0 12px;
+}
+.backdrop.dock .shell {
+  height: min(480px, calc(100% - 24px));
+}
+.shell .guide-tab {
+  flex: none;
+  white-space: nowrap;
+}
+
 .backdrop.solo {
   padding: 0;
   background: none;

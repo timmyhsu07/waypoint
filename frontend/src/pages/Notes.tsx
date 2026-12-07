@@ -25,7 +25,7 @@ import { pagePath, weekBounds, weekProgress, weekTasks } from '../notes/week'
 import { DueLine } from '../tasks/DueLine'
 import { parseTask } from '../tasks/parse'
 import { clock } from '../time'
-import { emit } from '../ui'
+import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import NotePreview from './NotePreview'
 import { VRULE } from './rules'
@@ -102,6 +102,8 @@ export default function Notes({ active, shown }: Props) {
   const timer = useRef<number | undefined>(undefined)
   const saving = useRef<Promise<boolean> | null>(null)
   const started = useRef(false)
+  // P10: a page asked for from the search; the first show opens it instead of this week's page.
+  const wanted = useRef<string | null>(null)
   const wkRef = useRef<HTMLInputElement>(null)
 
   const loadIndex = useCallback(() => {
@@ -198,7 +200,7 @@ export default function Notes({ active, shown }: Props) {
     ensureWeek()
       .then((w) => {
         loadIndex()
-        if (first && pathRef.current === null) return open(w.path)
+        if (first && pathRef.current === null && wanted.current === null) return open(w.path)
         const p = pathRef.current
         if (p === null || textRef.current !== savedRef.current) return
         return getNote(p).then((d) => {
@@ -210,6 +212,17 @@ export default function Notes({ active, shown }: Props) {
       .catch((e: unknown) => setFailed(errorText(e)))
     loadTasks()
   }, [active, shown, loadIndex, loadTasks, open, save, show])
+
+  // P10: a page found in the search opens here.
+  useEffect(
+    () =>
+      onUi((ev) => {
+        if (ev.type !== 'page' || ev.page !== 'notes' || !ev.path) return
+        wanted.current = ev.path
+        void open(ev.path)
+      }),
+    [open],
+  )
 
   // A focuses the This week field (not while typing in a field).
   useEffect(() => {

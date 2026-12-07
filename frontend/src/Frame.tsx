@@ -34,12 +34,14 @@ type Props = {
   onReset: () => void
   /** O10: the timer cell at the footer's right, when Control [+] shows it. */
   timer?: ReactNode
+  /** P10: the footer's search field opens the guided search, docked above it. */
+  onSearch: () => void
   children: ReactNode
 }
 
 /**
  * K7: header (wordmark, build and user, page nav, Control [+]), the page between two rules, footer (time, date,
- * status, the timer). The scanlines layer shows while its setting is on.
+ * the search field (P10), status, the timer). The scanlines layer shows while its setting is on.
  */
 export default function Frame({
   page,
@@ -52,6 +54,7 @@ export default function Frame({
   onLook,
   onReset,
   timer,
+  onSearch,
   children,
 }: Props) {
   const now = useNow()
@@ -133,6 +136,17 @@ export default function Frame({
           <span className="v" style={{ fontSize: 12 }}>
             {footerDate(now)}
           </span>
+        </div>
+        <div className="vsep" aria-hidden="true">
+          {'│\n'.repeat(4)}
+        </div>
+        <button className="fc foot-search" onClick={onSearch} aria-label="Search">
+          <span className="v">⌕ Search</span>
+          <span className="k">pick a tab, then search inside it</span>
+          <span className="k foot-key">⌘K</span>
+        </button>
+        <div className="vsep" aria-hidden="true">
+          {'│\n'.repeat(4)}
         </div>
         <div style={{ flex: 1 }} />
         {status ? (

@@ -39,54 +39,7 @@
   min-width: 10px;
 }
 
-/* 08 Search. */
-.pg .srch {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.pg .srch input {
-  flex: 1;
-  min-width: 0;
-  font:
-    400 13px/1.2 'IBM Plex Mono',
-    monospace;
-  text-transform: uppercase;
-  color: var(--bright);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--line-hi);
-  padding: 4px 0;
-  outline: none;
-}
-.pg .srch input:focus {
-  border-bottom-color: var(--accent);
-}
-.pg .hits {
-  margin-top: 6px;
-  border: 1px solid var(--line-hi);
-}
-.pg .hit {
-  display: grid;
-  grid-template-columns: 44px 1fr 14px;
-  gap: 6px;
-  align-items: center;
-  width: 100%;
-  min-height: 24px;
-  padding: 0 6px;
-  box-sizing: border-box;
-}
-.pg .hit:hover,
-.pg .hit.first {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-}
-.pg .hit-l {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 11 Log. */
+/* 10 Log. */
 .pg .log-row {
   display: grid;
   grid-template-columns: 38px 64px 1fr;
@@ -197,7 +150,7 @@
   color: var(--barc, var(--fg));
 }
 
-/* 10 Status: label and value; a part that is down in --hot. */
+/* 09 Status: label and value; a part that is down in --hot. */
 .pg .st-row {
   grid-template-columns: 1fr auto;
   padding: 4px;
@@ -218,7 +171,7 @@
   cursor: default;
 }
 
-/* 09 Now playing: the track, its progress and the buttons. */
+/* 08 Now playing: the track, its progress and the buttons. */
 .pg .sp-title {
   color: var(--bright);
   font-weight: 700;

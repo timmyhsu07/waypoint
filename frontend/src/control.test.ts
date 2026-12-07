@@ -8,18 +8,17 @@ test('defaults match the draft', () => {
     timerShown: true,
     scanlines: true,
     glow: true,
-    panels: { stats: true, tokens: true, search: true, music: true, status: false, log: false },
+    panels: { stats: true, tokens: true, music: true, status: false, log: false },
   })
 })
 
-test('the panels are numbered 06 to 11 in the draft order', () => {
+test('the panels are numbered 06 to 10; Search moved to the footer (P10)', () => {
   expect(PANELS.map((p) => `${p.ix} ${p.label}`)).toEqual([
     '06 Stats',
     '07 Tokens',
-    '08 Search',
-    '09 Now playing',
-    '10 Status',
-    '11 Log',
+    '08 Now playing',
+    '09 Status',
+    '10 Log',
   ])
 })
 
@@ -30,7 +29,7 @@ test('lookFrom reads every key', () => {
     timer_shown: false,
     scanlines: false,
     glow: false,
-    panels: { stats: false, tokens: false, search: false, music: false, status: true, log: true },
+    panels: { stats: false, tokens: false, search: true, music: false, status: true, log: true },
   })
   expect(look).toEqual({
     theme: 'arasaka',
@@ -38,7 +37,7 @@ test('lookFrom reads every key', () => {
     timerShown: false,
     scanlines: false,
     glow: false,
-    panels: { stats: false, tokens: false, search: false, music: false, status: true, log: true },
+    panels: { stats: false, tokens: false, music: false, status: true, log: true },
   })
 })
 
@@ -46,7 +45,6 @@ test('lookFrom fills a partial panels setting', () => {
   expect(lookFrom({ panels: { log: true, stats: 'yes' } }).panels).toEqual({
     stats: true,
     tokens: true,
-    search: true,
     music: true,
     status: false,
     log: true,
@@ -78,7 +76,7 @@ test('anyPanel is false only when every panel is off', () => {
 })
 
 test('allPanels sets every panel', () => {
-  expect(Object.values(allPanels(true))).toEqual([true, true, true, true, true, true])
+  expect(Object.values(allPanels(true))).toEqual([true, true, true, true, true])
 })
 
 test('rootClass adds fx-glow only when glow is on', () => {

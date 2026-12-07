@@ -233,7 +233,6 @@ export function MapPage({ active, shown, onOpenBox, panels, onHidePanel }: Props
             active={active}
             shown={shown}
             data={data}
-            onOpenBox={onOpenBox}
           />
         </>
       ) : null}

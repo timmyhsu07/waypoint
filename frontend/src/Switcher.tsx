@@ -9,19 +9,21 @@ type Props = {
   /** Label of what Enter does on the selected row, shown at its right edge. */
   enterLabel?: string
   onPick: (index: number) => void
+  /** What to say when there are no rows (P10: "Type to search mail threads ..."). */
+  empty?: string
 }
 
 /** Clipped by CSS to whatever width is left after the group name and count. */
 const RULE = '─'.repeat(120)
 
-export default function Switcher({ groups, selected, enterLabel, onPick }: Props) {
+export default function Switcher({ groups, selected, enterLabel, onPick, empty = 'Nothing here.' }: Props) {
   const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     list.current?.querySelector('.hit.on')?.scrollIntoView({ block: 'nearest' })
   }, [selected, groups])
 
-  if (groups.length === 0) return <div className="note empty">Nothing here.</div>
+  if (groups.length === 0) return <div className="note empty">{empty}</div>
 
   // Each group's first row in the flat selection order.
   const starts = groups.map((_, gi) => groups.slice(0, gi).reduce((n, g) => n + g.items.length, 0))
