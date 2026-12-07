@@ -93,6 +93,7 @@ def create_app(
     app = FastAPI(title="Waypoint", version=__version__, lifespan=lifespan)
     app.state.settings = s
     app.state.tabs = tabs.TabHub()
+    app.state.windows_pushed_ms = None  # O6: set by each PUT /api/windows
     # G7: the zero2sudo story check's last counts, and how it downloads a frame (tests pass a fake).
     app.state.story = story.StoryCheck()
     app.state.story_fetch = story.fetch_frame

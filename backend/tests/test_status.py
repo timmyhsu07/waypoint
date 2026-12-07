@@ -33,3 +33,36 @@ def test_runs_limit_is_bounded(client):
     assert client.get("/api/runs?limit=0").status_code == 422
     assert client.get("/api/runs?limit=21").status_code == 422
     assert client.get("/api/runs").json() == {"runs": []}
+
+
+def test_status_reports_each_part(client):
+    s = client.get("/api/status").json()
+    assert s["google"] == {"connected": False, "last_sync": None, "last_error": None, "syncing": False}
+    assert s["windows"] == {"count": 0, "pushed_ms": None}
+    assert s["extension"] == {"connected": False}
+    assert set(s["model"]) == {"ok", "text"}
+    assert isinstance(s["model"]["ok"], bool) and s["model"]["text"]
+
+
+def test_a_window_push_sets_pushed_ms(client):
+    client.put("/api/windows", json={"windows": [{"wid": 9, "app": "Code", "space": 4}], "spaces": [4]})
+    w = client.get("/api/status").json()["windows"]
+    assert w["count"] == 1 and isinstance(w["pushed_ms"], int)
+
+
+def test_model_names_who_can_be_called_or_why_not():
+    from waypoint.status import _model
+
+    pro_out = {"text": "Claude Pro at its limit until 15:00"}
+    pro = {"id": "claude", "name": "Claude Pro", "connected": True, "cooldown": None}
+    api = {"id": "anthropic", "name": "Anthropic API", "connected": False, "cooldown": None}
+    assert _model([pro, api]) == {"ok": True, "text": "Claude Pro"}
+    assert _model([{**pro, "cooldown": pro_out}, api]) == {
+        "ok": False,
+        "text": "Claude Pro at its limit until 15:00",
+    }
+    assert _model([{**pro, "cooldown": pro_out}, {**api, "connected": True}]) == {
+        "ok": True,
+        "text": "Anthropic API",
+    }
+    assert _model([{**pro, "connected": False}, api]) == {"ok": False, "text": "No model"}

@@ -175,3 +175,24 @@
   letter-spacing: -0.04em;
   color: var(--barc, var(--fg));
 }
+
+/* 10 Status: label and value; a part that is down in --hot. */
+.pg .st-row {
+  grid-template-columns: 1fr auto;
+  padding: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.pg .st-row .v {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .st-row.down .v {
+  color: var(--hot);
+}
+.pg .st-row:disabled {
+  cursor: default;
+}

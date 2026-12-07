@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   createTask,
   getRuns,
+  getStatus,
   getUsage,
   type NodeRow,
   type RunLogRow,
+  type Status,
   type Task,
   type Today,
   type Usage,
@@ -21,6 +23,7 @@ import { useNow } from '../useNow'
 import { logRows } from './log'
 import { searchHits, type Hit } from './search'
 import { statRows } from './stats'
+import { statusMeta, statusRows, type StatusRow } from './status'
 import { Tokens, type Range } from './TokensPanel'
 import './panels.css'
 
@@ -146,6 +149,32 @@ function Search({ data, onOpenBox }: { data: MapData | null; onOpenBox: (view: V
   )
 }
 
+function StatusRows({ rows }: { rows: StatusRow[] | null }) {
+  if (rows === null) return <div className="sb k">Loading</div>
+  const open = (r: StatusRow) => {
+    if (r.id === 'gmail') emit({ type: 'page', page: 'inbox' })
+    else if (r.id === 'calendar') emit({ type: 'page', page: 'calendar' })
+    else if (r.id === 'windows') post({ type: 'sweep' })
+    else if (r.id === 'model') emit({ type: 'page', page: 'models' })
+  }
+  return (
+    <div className="sb">
+      {rows.map((r) => (
+        <button
+          key={r.id}
+          className={r.down ? 'tr st-row down' : 'tr st-row'}
+          disabled={r.id === 'chrome'}
+          title={r.id === 'windows' ? 'Sweep all Spaces' : undefined}
+          onClick={() => open(r)}
+        >
+          <span>{r.label}</span>
+          <span className="v">{r.val}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Log({ runs, failed }: { runs: RunLogRow[] | null; failed: boolean }) {
   if (failed) return <div className="sb k">Couldn't read the run log</div>
   if (runs === null) return <div className="sb k">Loading</div>
@@ -198,6 +227,21 @@ export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: 
   )
   useRefresh(active, shown, loadUsage)
 
+  // O6: Gmail, Calendar, windows, Chrome and the model.
+  const [status, setStatus] = useState<Status | null>(null)
+  const loadStatus = useMemo(
+    () => () => {
+      if (!panels.status) return
+      getStatus()
+        .then(setStatus)
+        .catch(() => {})
+    },
+    [panels.status],
+  )
+  useRefresh(active, shown, loadStatus)
+  const now = useNow().getTime()
+  const rows = status ? statusRows(status, now) : null
+
   const sections: Record<PanelId, ReactNode> = {
     stats: (
       <>
@@ -218,7 +262,12 @@ export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: 
       </>
     ),
     music: null,
-    status: null,
+    status: (
+      <>
+        <Head id="status" meta={rows ? statusMeta(rows) : undefined} onHide={onHide} />
+        <StatusRows rows={rows} />
+      </>
+    ),
     log: (
       <>
         <Head id="log" meta="last 6" onHide={onHide} />
