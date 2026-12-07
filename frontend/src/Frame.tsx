@@ -1,21 +1,11 @@
 import type { ReactNode } from 'react'
 import ControlMenu from './ControlMenu'
-import { nextWordmark, type Look } from './control'
+import { nextWordmark, wordmarkText, type Look } from './control'
 import { PAGES, type PageId } from './pages'
 import { clock, footerDate } from './time'
 import { useNow } from './useNow'
 import './frame.css'
 
-// The wordmark from the T-* drafts' header (ASCII style).
-const LOGO = [
-  '█   █  ███  █   █ ████   ███  ███ █   █ █████',
-  '█░  █░█ ░░█ █░  █░█░░░█ █ ░░█  █░░██  █░ ░█░░░',
-  '█░█ █░█░  █░ █ █ ░████ ░█░  █░ █░ █░█ █░  █░',
-  '█░█░█░█████░  █ ░ █░░░░ █░  █░ █░ █░ ██░  █░',
-  '██ ██░█░░░█░  █░  █░    █░  █░ █░ █░  █░  █░',
-  '█░░ █░█░  █░  █░  █░     ███ ░███ █░  █░  █░',
-  ' ░   ░ ░   ░   ░   ░      ░░░  ░░░ ░   ░   ░',
-].join('\n')
 const VSEP = '│\n'.repeat(6)
 const RULE = '═'.repeat(400)
 
@@ -61,26 +51,16 @@ export default function Frame({
   return (
     <div className="wp grain">
       <header className="hdr">
-        <div className="fc" style={{ flex: '0 0 250px', padding: '0 12px' }}>
-          {/* O11: the ASCII logo or the LED wordmark; a click switches them. */}
-          {look.wordmark === 'led' ? (
-            <button
-              className="big"
-              style={{ fontSize: 50, textTransform: 'uppercase' }}
-              aria-label="Waypoint. Change the wordmark style"
-              onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
-            >
-              Waypoint
-            </button>
-          ) : (
-            <button
-              className="logo"
-              aria-label="Waypoint. Change the wordmark style"
-              onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
-            >
-              {LOGO}
-            </button>
-          )}
+        <div className="fc" style={{ flex: look.wordmark === 'w' ? 'none' : '0 0 250px', padding: '0 12px' }}>
+          {/* O11: the ASCII wordmark; a click hides it to its W, and shows it again. */}
+          <button
+            className="logo"
+            aria-label={look.wordmark === 'w' ? 'Waypoint. Show the wordmark' : 'Waypoint. Hide the wordmark'}
+            title={look.wordmark === 'w' ? 'Show the wordmark' : 'Hide the wordmark'}
+            onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
+          >
+            {wordmarkText(look.wordmark)}
+          </button>
         </div>
         <div className="vsep" aria-hidden="true">
           {VSEP}

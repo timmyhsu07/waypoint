@@ -56,8 +56,8 @@ function Opt({ on, label, onPick }: { on: boolean; label: string; onPick: () => 
 }
 
 const WORDMARKS: { id: Wordmark; label: string }[] = [
-  { id: 'ascii', label: 'ASCII' },
-  { id: 'led', label: 'LED' },
+  { id: 'full', label: 'Full' },
+  { id: 'w', label: 'W' },
 ]
 
 type Props = {
