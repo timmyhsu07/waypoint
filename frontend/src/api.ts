@@ -634,7 +634,7 @@ export async function fileFrontWindow(id: number): Promise<WindowRow> {
   return (await send('POST', `/api/workspaces/${id}/file-front`)).json()
 }
 
-/** G1: one internship application (GET /api/applications). Dates are YYYY-MM-DD; stage_ms is the stale clock. */
+/** G1: one internship application (the backend keeps them; the pipeline page is gone, G7). Dates are YYYY-MM-DD. */
 export type Application = {
   id: number
   company: string
@@ -649,29 +649,6 @@ export type Application = {
   note: string | null
   created_ms: number
   stage_ms: number
-}
-
-export type ApplicationIn = Partial<Omit<Application, 'id' | 'created_ms' | 'stage_ms'>>
-
-export async function getApplications(): Promise<{
-  applications: Application[]
-  counts: Record<Application['stage'], number>
-}> {
-  return (await ok(await fetch('/api/applications'))).json()
-}
-
-/** Refused with "Already tracked" for the same company and role. */
-export async function addApplication(a: ApplicationIn): Promise<Application> {
-  return (await send('POST', '/api/applications', a)).json()
-}
-
-export async function updateApplication(id: number, a: ApplicationIn): Promise<Application> {
-  return (await send('PATCH', `/api/applications/${id}`, a)).json()
-}
-
-/** Moves an application to its next stage (Offer and closed stages stay). */
-export async function advanceApplication(id: number): Promise<Application> {
-  return (await send('POST', `/api/applications/${id}/advance`)).json()
 }
 
 /** G7: the zero2sudo story check's last counts (never what the story showed). */
