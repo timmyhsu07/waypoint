@@ -289,6 +289,22 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Lean and read-only: an empty temporary folder whose settings turn every tool off, no extensions or MCP servers, our system text through `GEMINI_SYSTEM_MD`, the prompt on stdin. The CLI has no schema flag, so the system text asks for one JSON object and the router checks it. It reads no images (only ChatGPT does, for G7).
   - `gemini:default` is in every job's picker and the Test job, but no other job's default order changed: putting ChatGPT or Gemini behind Claude for triage would send email senders, subjects and snippets to OpenAI or Google, which is my call to make on the Models page, not a default.
   - Not run against the real CLI yet: installing it (`npm install -g @google/gemini-cli`) was refused by the session's permission check. Its flags follow the CLI's documented headless mode; the first live Test will show whether they hold.
+- M14, from my two lists of 2026-12-07 (plan: docs/superpowers/plans/2026-12-07-m14-boards-and-cleanup.md):
+  - Workspaces is a board: drag a box by its header, resize it by its corner, 25 px snap, a canvas bigger than the window, + New workspace. Places are saved per box (nodes x, y, w, h; migration 15). The Map stays arranged by itself.
+  - Closed windows stay on the Map and reopen in one click; the Map's words are OPEN, HIDDEN and CLOSED, and the Store action is now Hide (H). A Closed window not filed in a box is still forgotten when its app forgets it.
+  - Gmail syncs only the Primary inbox (inbox mail in Personal or no category). Mail outside it was dropped from SQLite by migration 13; nothing is deleted in Gmail, whose scope stays read-only.
+  - Sender rules are gone (migration 14); 1, 2, 3 label only the open thread.
+  - Free time is gone from the Calendar, Today and Stats; Stats' first cell is Events left, and Done reads done today out of today's ("1/3": done today over done today plus open to dos due today or earlier).
+  - The Calendar opens by Week or Month (B7).
+  - A to do reads "Pset 8 -> Due Fri 12.11", the due part in each theme's due color (Mono red, Ice pink, Arasaka yellow, Orbital flashing red). Where both don't fit, the due part drops under the title instead of being cut.
+  - Each box's to dos are written into its Notes page, `boxes/<box>.md`, between two marker lines; I write anywhere else on the page. A deleted box's page stays.
+  - Internships keeps only Check zero2sudo; the pipeline and Today's AP section are gone. Found roles will go to my Google Sheet once it is linked (G2); until then Add is off. The applications table stays.
+  - Search moved to the bottom bar and is guided: pick a tab, then search inside it (P10). Waypoint.app only; the hotkey popup stays the plain switcher, so its Enter still jumps to the last window.
+  - No military time anywhere on screen, the router's "until" text and the Log panel included.
+  - The LED wordmark is gone; a click hides the wordmark down to its W.
+  - Closing Waypoint minimizes it to the Dock; from full screen it leaves full screen first (hiding it there left a black Space) and goes back when restored.
+  - While Waypoint.app is minimized the 3-minute sync pauses. The pause follows the minimize itself, not the page being hidden (covered or on another Space still syncs), and lasts 900 s unless the app renews it every 300 s, so a crash can't leave the sync off. Coming back syncs at once if the last sync is over a minute old.
+  - Smaller calls: Notes' This week drops its weekday column; a box page name keeps 57 characters of the box name; plain job names in Tokens and Models; the Map's right panels are renumbered 06-10.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
