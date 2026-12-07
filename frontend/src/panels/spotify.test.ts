@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { SpotifyState } from '../api'
-import { mmss, positionNow, progress, spotifyMeta } from './spotify'
+import { askRefresh, mmss, positionNow, progress, spotifyMeta } from './spotify'
 
 const AT = Date.parse('2026-12-06T20:00:00')
 
@@ -47,4 +47,12 @@ test('spotifyMeta names each state', () => {
   expect(spotifyMeta({ ...track('paused', 0), state: 'closed' })).toBe('closed')
   expect(spotifyMeta({ ...track('paused', 0), state: 'closed', installed: false })).toBe('not found')
   expect(spotifyMeta({ state: 'unknown' })).toBe('')
+})
+
+test('askRefresh: one refresh each time the state turns unknown, as after a backend restart', () => {
+  const unknown: SpotifyState = { state: 'unknown' }
+  expect(askRefresh(unknown, false)).toEqual({ refresh: true, asked: true })
+  expect(askRefresh(unknown, true)).toEqual({ refresh: false, asked: true })
+  expect(askRefresh(track('paused', 10), true)).toEqual({ refresh: false, asked: false })
+  expect(askRefresh(unknown, false)).toEqual({ refresh: true, asked: true })
 })
