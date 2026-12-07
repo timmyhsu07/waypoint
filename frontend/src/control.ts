@@ -85,3 +85,8 @@ export function allPanels(on: boolean): Panels {
 export function rootClass(look: Look): string {
   return look.glow ? `th-${look.theme} fx-glow` : `th-${look.theme}`
 }
+
+/** O11: a click on the wordmark switches it. */
+export function nextWordmark(w: Wordmark): Wordmark {
+  return w === 'ascii' ? 'led' : 'ascii'
+}

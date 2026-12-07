@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import ControlMenu from './ControlMenu'
-import type { Look } from './control'
+import { nextWordmark, type Look } from './control'
 import { PAGES, type PageId } from './pages'
 import { clock, footerDate } from './time'
 import { useNow } from './useNow'
@@ -45,9 +45,25 @@ export default function Frame({ page, onPage, build, user, status, statusDown, l
     <div className="wp grain">
       <header className="hdr">
         <div className="fc" style={{ flex: '0 0 250px', padding: '0 12px' }}>
-          <pre className="logo" aria-label="Waypoint">
-            {LOGO}
-          </pre>
+          {/* O11: the ASCII logo or the LED wordmark; a click switches them. */}
+          {look.wordmark === 'led' ? (
+            <button
+              className="big"
+              style={{ fontSize: 50, textTransform: 'uppercase' }}
+              aria-label="Waypoint. Change the wordmark style"
+              onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
+            >
+              Waypoint
+            </button>
+          ) : (
+            <button
+              className="logo"
+              aria-label="Waypoint. Change the wordmark style"
+              onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
+            >
+              {LOGO}
+            </button>
+          )}
         </div>
         <div className="vsep" aria-hidden="true">
           {VSEP}
