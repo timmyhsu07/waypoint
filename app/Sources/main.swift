@@ -1,8 +1,8 @@
 // M11 (K7 phase 2, window part): Waypoint.app, a normal Mac window over the same React UI the backend serves at
 // 127.0.0.1:8787 (`?shell=app`, every page). Dock icon, Cmd-Tab, resize and minimize; the frame is remembered.
-// Close (red button, Cmd-W) only hides the window and Cmd-Q quits; neither touches the backend (LaunchAgent) or
-// the hotkey and switcher popup (Hammerspoon). The popup opens it with `waypoint://open?page=&id=`; macOS hands
-// a link to the running copy. Window actions from the page (jump, store, close, reopen, sweep) go to Hammerspoon
+// Close (red button, Cmd-W) minimizes it to the Dock (K7) and Cmd-Q quits; neither touches the backend
+// (LaunchAgent) or the hotkey and switcher popup (Hammerspoon). The popup opens it with
+// `waypoint://open?page=&id=`; macOS hands a link to the running copy. Window actions from the page (jump, store, close, reopen, sweep) go to Hammerspoon
 // as a distributed notification; Hammerspoon acts only on windows the backend lists. Nothing here is logged.
 
 import AppKit
@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var retry: Timer?
     /// A deep link waiting for the page; delivered with the next `waypointShown`.
     private var pending: Link.Target?
+    /// K7: a close from full screen, waiting for full screen to end, and its way back.
+    private var closer = Link.Closer()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMenu()
@@ -83,10 +85,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         return .terminateLater
     }
 
-    /// Close hides: the page stays loaded and warm for the next open.
+    /// K7: close minimizes to the Dock, the page loaded and warm for the next open. From full screen it leaves
+    /// full screen first, so no black Space stays behind, and goes back to full screen when it comes back.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        sender.orderOut(nil)
+        switch closer.close(fullScreen: sender.styleMask.contains(.fullScreen)) {
+        case .leaveFullScreen: sender.toggleFullScreen(nil)
+        case .minimize: sender.miniaturize(nil)
+        }
         return false
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        if closer.leftFullScreen() { window.miniaturize(nil) }
+    }
+
+    func windowDidFailToExitFullScreen(_ window: NSWindow) {
+        closer.cancel()
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        // After the Dock's animation ends; going full screen inside it is dropped.
+        if closer.restored() { DispatchQueue.main.async { self.window.toggleFullScreen(nil) } }
     }
 
     /// Each activation reloads the page's data (and lands the day's first one on Today), or retries a failed load.
