@@ -27,12 +27,19 @@ from waypoint.runlog import _day_bounds, api_spend_on, log_run, tokens_on
 
 MAX_PROMPT_TOKENS = 90_000  # Haiku's rates go up 5x above 100K tokens
 MAX_OUTPUT_FAILURES = 2  # Z16: no third try at a schema
-KINDS = {"claude": "subscription", "anthropic": "api key", "ollama": "local", "chatgpt": "subscription"}
+KINDS = {
+    "claude": "subscription",
+    "anthropic": "api key",
+    "ollama": "local",
+    "chatgpt": "subscription",
+    "gemini": "subscription",
+}
 NOT_CONNECTED = {
     "claude": "Claude Pro: CLI not found",
     "anthropic": "Anthropic API: no key",
     "ollama": "Ollama: not running",
     "chatgpt": "ChatGPT: not signed in",
+    "gemini": "Gemini: CLI not found or not signed in to Google",
 }
 PHRASES = {
     "limit": "at its limit",

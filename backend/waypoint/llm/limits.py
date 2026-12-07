@@ -32,7 +32,7 @@ class Failure:
 
 CREDIT = re.compile(r"credit balance|spend limit|out of usage credits|billing", re.I)
 AUTH = re.compile(r"\b40[13]\b|/login|not logged in|invalid api key|oauth token", re.I)
-LIMIT = re.compile(r"limit|\b429\b", re.I)
+LIMIT = re.compile(r"limit|\b429\b|quota|resource.exhausted", re.I)
 MISSING = re.compile(r"\b404\b|not_found|issue with the selected model", re.I)
 BUSY = re.compile(r"\b529\b|overloaded", re.I)
 

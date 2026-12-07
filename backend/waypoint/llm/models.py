@@ -2,7 +2,7 @@
 
 A spec is `provider:id`: `claude:haiku` runs on Claude Pro through `claude -p`, `anthropic:claude-haiku-5-5`
 on the Anthropic API, `ollama:<name>` on a local Ollama, `chatgpt:default` on ChatGPT through the Codex CLI
-(K12). Nothing else, and no Opus.
+(K12), `gemini:default` on Gemini through the Gemini CLI on my Google login (K13). Nothing else, and no Opus.
 """
 
 from __future__ import annotations
@@ -14,7 +14,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-PROVIDERS = {"claude": "Claude Pro", "anthropic": "Anthropic API", "ollama": "Ollama", "chatgpt": "ChatGPT"}
+PROVIDERS = {
+    "claude": "Claude Pro",
+    "anthropic": "Anthropic API",
+    "ollama": "Ollama",
+    "chatgpt": "ChatGPT",
+    "gemini": "Gemini",
+}
 
 # USD per million tokens: in, out, cache read, cache write (docs/token-budget.md).
 HAIKU_PRICES = (0.10, 0.50, 0.01, 0.125)
@@ -28,7 +34,7 @@ class Model:
     spec: str
     provider: str
     id: str
-    family: Literal["haiku", "sonnet", "local", "chatgpt"]
+    family: Literal["haiku", "sonnet", "local", "chatgpt", "gemini"]
     price_in: float
     price_out: float
     price_cache_read: float
@@ -49,6 +55,8 @@ MODELS: dict[str, Model] = {
         _model("anthropic:claude-sonnet-5-5", "sonnet", SONNET_PRICES),
         # K12: ChatGPT through the Codex CLI on my ChatGPT plan; `default` is the CLI's own model choice.
         Model("chatgpt:default", "chatgpt", "default", "chatgpt", 0.0, 0.0, 0.0, 0.0),
+        # K13: Gemini through the Gemini CLI on my Google login; `default` is the CLI's own model choice.
+        Model("gemini:default", "gemini", "default", "gemini", 0.0, 0.0, 0.0, 0.0),
     )
 }
 

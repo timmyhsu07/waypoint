@@ -8,6 +8,7 @@ test('specLabel names the account and the model', () => {
   expect(specLabel('anthropic:claude-haiku-5-5')).toBe('API · HAIKU 5.5')
   expect(specLabel('ollama:qwen3:8b')).toBe('LOCAL · QWEN3:8B')
   expect(specLabel('chatgpt:default')).toBe('GPT · DEFAULT')
+  expect(specLabel('gemini:default')).toBe('GEMINI · DEFAULT')
 })
 
 const NOW = new Date(2026, 11, 5, 10, 0) // Sat 10:00 local
@@ -23,6 +24,7 @@ test('stateLabel: ready, not connected, or cooling down', () => {
   expect(stateLabel({ ...base, id: 'anthropic', connected: false }, NOW)).toBe('NO KEY')
   expect(stateLabel({ ...base, id: 'ollama', connected: false }, NOW)).toBe('NOT RUNNING')
   expect(stateLabel({ ...base, id: 'chatgpt', connected: false }, NOW)).toBe('SIGNED OUT')
+  expect(stateLabel({ ...base, id: 'gemini', connected: false }, NOW)).toBe('NOT SET UP')
   expect(stateLabel({ ...base, cooldown: until(new Date(2026, 11, 5, 15, 0)) }, NOW)).toBe('LIMIT · UNTIL 15:00')
   expect(stateLabel({ ...base, cooldown: until(new Date(2026, 11, 8, 10, 0)) }, NOW)).toBe('LIMIT · UNTIL TUE 10:00')
   const credit = { ...until(new Date(2026, 11, 5, 11, 0)), kind: 'credit' }

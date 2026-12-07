@@ -16,6 +16,7 @@ def test_specs():
         "anthropic:claude-haiku-5-5",
         "anthropic:claude-sonnet-5-5",
         "chatgpt:default",
+        "gemini:default",
     }
     assert parse_spec("ollama:qwen3:8b") == Model(
         spec="ollama:qwen3:8b",
@@ -35,6 +36,7 @@ def test_specs():
         "anthropic": "Anthropic API",
         "ollama": "Ollama",
         "chatgpt": "ChatGPT",
+        "gemini": "Gemini",
     }
 
 
