@@ -5,7 +5,13 @@ from waypoint.app import create_app
 
 def test_health(client):
     r = client.get("/health")
-    assert r.status_code == 200 and r.json() == {"ok": True, "version": "0.1.0", "db": "ok"}
+    assert r.status_code == 200 and r.json() == {"ok": True, "version": "0.1.0", "db": "ok", "windows": False}
+
+
+def test_health_says_when_a_window_list_has_come_since_the_start(client):
+    """O6: Hammerspoon's watchdog pushes the list when this is False, as after a backend restart."""
+    client.put("/api/windows", json={"windows": [{"wid": 9, "app": "Code", "space": 4}], "spaces": [4]})
+    assert client.get("/health").json()["windows"] is True
 
 
 def test_settings_round_trip(client):

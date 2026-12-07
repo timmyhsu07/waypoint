@@ -4,7 +4,9 @@
 -- per outage. A kickstart (about 2 s) or one slow check after wake fails at most once, so it stays quiet.
 -- When /health answers again, the HUD reloads; it also reloads after a page that failed to load (the
 -- login race: Hammerspoon can load the page before the backend listens).
---   waypoint.watchdog.start() / check() / state()
+-- O6: /health also says whether a window list came since the backend started. After a restart none has
+-- (Hammerspoon pushes only on window events), so the check pushes one, and Status shows the windows again.
+--   waypoint.watchdog.start() / check() / state() / needsWindows(status, body)
 
 local M = {}
 
@@ -25,7 +27,19 @@ local function notify()
     :send()
 end
 
-local function onResult(status)
+-- True when the backend answered and has had no window list since it started.
+function M.needsWindows(status, body)
+  if status ~= 200 or type(body) ~= "string" then
+    return false
+  end
+  local ok, health = pcall(hs.json.decode, body)
+  return ok and type(health) == "table" and health.windows == false
+end
+
+local function onResult(status, body)
+  if M.needsWindows(status, body) and waypoint.windows then
+    waypoint.windows.push()
+  end
   if status == 200 then
     fails = 0
     local wasDown = down
@@ -45,7 +59,7 @@ local function onResult(status)
 end
 
 function M.check()
-  hs.http.asyncGet(HEALTH, nil, function(status) onResult(status) end)
+  hs.http.asyncGet(HEALTH, nil, function(status, body) onResult(status, body) end)
 end
 
 function M.state()

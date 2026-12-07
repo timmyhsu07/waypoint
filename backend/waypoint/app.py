@@ -159,7 +159,9 @@ def create_app(
     @app.get("/health")
     def health(conn: Conn) -> dict:
         conn.execute("SELECT 1").fetchone()
-        return {"ok": True, "version": __version__, "db": "ok"}
+        # O6: whether Hammerspoon pushed a window list since this start; its watchdog pushes one when not.
+        windows = app.state.windows_pushed_ms is not None
+        return {"ok": True, "version": __version__, "db": "ok", "windows": windows}
 
     @app.get("/api/settings")
     def get_settings(conn: Conn) -> dict:
