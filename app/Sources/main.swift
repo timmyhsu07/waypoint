@@ -100,7 +100,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
-        if closer.leftFullScreen() { window.miniaturize(nil) }
+        guard closer.leftFullScreen() else { return }
+        let asked = closer.generation
+        for delay in Link.minimizeTriesS {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.closer.stillMinimize(asked: asked, isMiniaturized: self.window.isMiniaturized)
+                else { return }
+                self.window.miniaturize(nil)
+            }
+        }
     }
 
     func windowDidFailToExitFullScreen(_ window: NSWindow) {
@@ -120,8 +128,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         pauseRenew?.invalidate()
         pauseRenew = nil
         tellMinimized(false)
-        // After the Dock's animation ends; going full screen inside it is dropped.
-        if closer.restored() { DispatchQueue.main.async { self.window.toggleFullScreen(nil) } }
+        // After the Dock's animation has settled; going full screen inside it is dropped or undone.
+        if closer.restored() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Link.fullScreenDelayS) { [weak self] in
+                guard let self, !self.window.isMiniaturized, !self.window.styleMask.contains(.fullScreen) else { return }
+                self.window.toggleFullScreen(nil)
+            }
+        }
     }
 
     /// Each activation reloads the page's data (and lands the day's first one on Today), or retries a failed load.

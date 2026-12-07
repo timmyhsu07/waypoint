@@ -38,6 +38,8 @@ enum Link {
         enum Step: Equatable { case leaveFullScreen, minimize }
         private var closing = false
         private var backToFullScreen = false
+        /// Counts the window's returns from the Dock, so a minimize asked for before one no longer stands.
+        private(set) var generation = 0
 
         mutating func close(fullScreen: Bool) -> Step {
             guard fullScreen else { return .minimize }
@@ -54,8 +56,16 @@ enum Link {
 
         /// The window came back from the Dock: true when it was closed from full screen.
         mutating func restored() -> Bool {
+            generation += 1
             defer { backToFullScreen = false }
             return backToFullScreen
+        }
+
+        /// A minimize asked for (at `asked`) after leaving full screen still stands: the window isn't in the
+        /// Dock yet and hasn't come back from it since. Leaving full screen, the Space change is still settling,
+        /// and a miniaturize sent then is sometimes dropped (seen in the M14 live check).
+        func stillMinimize(asked: Int, isMiniaturized: Bool) -> Bool {
+            asked == generation && !isMiniaturized
         }
 
         /// Full screen would not end: the close is dropped and the window stays as it is.
@@ -68,6 +78,11 @@ enum Link {
     /// O1: the page pauses the Google sync while the window is minimized (frontend/src/syncPause.ts). The
     /// backend's pause runs out after 900 s unless renewed, so the app says so again this often.
     static let pauseRenewS: TimeInterval = 300
+
+    /// K7: after full screen ends for a close, when to (try to) minimize.
+    static let minimizeTriesS: [TimeInterval] = [0.3, 1.0, 2.0]
+    /// K7: back from the Dock, how long after its animation to go full screen again.
+    static let fullScreenDelayS: TimeInterval = 0.4
 
     static func minimizedScript(_ yes: Bool) -> String {
         "window.waypointMinimized && window.waypointMinimized(\(yes))"
