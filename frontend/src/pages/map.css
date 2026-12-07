@@ -117,6 +117,10 @@
 .pg .map-win.stored {
   color: var(--dim);
 }
+.pg .map-win.closed {
+  color: var(--dim);
+  opacity: 0.6;
+}
 .pg .map-win:hover:not(:disabled) {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
   color: var(--bright);

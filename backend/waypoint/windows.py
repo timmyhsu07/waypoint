@@ -113,7 +113,8 @@ def _leave(conn: sqlite3.Connection, where: str, params: tuple, now_ms: int) -> 
 
 
 def _closed_match(conn: sqlite3.Connection, w: WindowIn, pointer: str | None) -> int | None:
-    """The Closed row a newly seen window continues: same app and pointer, else same real title."""
+    """The Closed row a newly seen window continues: same app and pointer, else same real title. Else, for the
+    only open window of an app with no pointer (Claude, Spotify), the app's newest Closed row with none."""
     if w.bundle_id is None:
         return None
     closed = "SELECT id FROM windows WHERE wid IS NULL AND bundle_id = ?"
@@ -124,6 +125,11 @@ def _closed_match(conn: sqlite3.Connection, w: WindowIn, pointer: str | None) ->
             return row[0]
     if w.title.strip() and w.title != w.app:
         row = conn.execute(closed + " AND title = ?" + pick, (w.bundle_id, w.title)).fetchone()
+        if row:
+            return row[0]
+    open_ = "SELECT 1 FROM windows WHERE wid IS NOT NULL AND bundle_id = ?"
+    if pointer is None and conn.execute(open_, (w.bundle_id,)).fetchone() is None:
+        row = conn.execute(closed + " AND pointer IS NULL" + pick, (w.bundle_id,)).fetchone()
         if row:
             return row[0]
     return None

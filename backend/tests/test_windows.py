@@ -229,9 +229,33 @@ def test_restart_brings_filed_windows_back_in_one_sweep(conn):
     assert [(r["wid"], r["node_id"], r["mode"]) for r in list_windows(conn)] == [(50, n, "bar")]
 
 
-def test_title_equal_to_the_app_name_never_revives(conn):
+def test_a_reopened_app_window_without_a_pointer_takes_its_closed_row(conn):
+    # Claude, Spotify, Notion: one window titled like the app, no document. Reopened, it goes back to its box.
     n = node(conn)
-    add_closed(conn, n, 2, title="App")  # w() names the app "App" too
+    sync_windows(conn, [w(1, space=10, bundle_id=TEXTEDIT, title="App")], [10], now_ms=1)  # w(): app "App"
+    file_into(conn, 1, n)
+    sync_windows(conn, [], [10], now_ms=2)
+    sync_windows(conn, [w(9, space=10, bundle_id=TEXTEDIT, title="App")], [10], now_ms=5)
+    assert [(r["wid"], r["node_id"], r["mode"]) for r in list_windows(conn)] == [(9, n, "bar")]
+
+
+def test_an_untitled_app_window_without_a_pointer_takes_its_closed_row(conn):
+    n = node(conn)
+    add_closed(conn, n, 2)
+    sync_windows(conn, [w(9, space=10, bundle_id=TEXTEDIT)], [10], now_ms=5)
+    assert [(r["wid"], r["node_id"]) for r in list_windows(conn)] == [(9, n)]
+
+
+def test_a_window_with_a_pointer_never_takes_a_pointerless_row(conn):
+    n = node(conn)
+    add_closed(conn, n, 2, title="App")
+    sync_windows(conn, [w(9, space=10, bundle_id=TEXTEDIT, title="App", document=DOC)], [10], now_ms=5)
+    assert [(r["wid"], r["node_id"]) for r in list_windows(conn)] == [(9, None), (None, n)]
+
+
+def test_a_pointerless_window_never_takes_a_row_with_a_pointer(conn):
+    n = node(conn)
+    add_closed(conn, n, 2, title="App", pointer=DOC)
     sync_windows(conn, [w(9, space=10, bundle_id=TEXTEDIT, title="App")], [10], now_ms=5)
     assert [(r["wid"], r["node_id"]) for r in list_windows(conn)] == [(9, None), (None, n)]
 
@@ -244,9 +268,18 @@ def test_revive_prefers_the_most_recently_closed_match(conn):
     assert {r["wid"]: r["node_id"] for r in list_windows(conn)} == {9: new, None: old}
 
 
+def test_a_second_window_of_an_open_app_does_not_take_a_pointerless_row(conn):
+    n = node(conn)
+    add_closed(conn, n, 2)
+    sync_windows(conn, [w(1, space=10, bundle_id=TEXTEDIT, title="Draft", document=DOC)], [10], now_ms=3)
+    both = [w(1, space=10, bundle_id=TEXTEDIT, document=DOC), w(9, space=10, bundle_id=TEXTEDIT)]
+    sync_windows(conn, both, [10], now_ms=5)
+    assert {r["wid"]: r["node_id"] for r in list_windows(conn)} == {1: None, 9: None, None: n}
+
+
 def test_existing_window_never_takes_over_a_closed_row(conn):
     n = node(conn)
-    add_closed(conn, n, 2, title="Notes")
+    add_closed(conn, n, 2, title="Notes", pointer=DOC)  # with a pointer: a window without one can't take it
     sync_windows(conn, [w(5, space=10, bundle_id=TEXTEDIT, title="Draft")], [10], now_ms=5)
     sync_windows(conn, [w(5, space=10, bundle_id=TEXTEDIT, title="Notes")], [10], now_ms=6)
     assert {r["wid"]: r["node_id"] for r in list_windows(conn)} == {5: None, None: n}
