@@ -189,78 +189,8 @@
   font-size: 12px;
   padding: 4px;
 }
-/* G1: the pipeline in the Internships workspace. Rows: company, role, track, stage, deadline, referral, ✕. */
-.pg .pl-counters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px 4px 6px;
-}
-.pg .pl-scroll {
-  max-height: 320px;
-  overflow-y: auto;
-}
-.pg .pl-row {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 56px 76px 60px minmax(0, 0.5fr) 14px;
-  align-items: center;
-  font-size: 12px;
-  padding: 4px;
-}
-.pg .pl-head {
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.pg .pl-cell {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pg button.pl-cell:hover {
-  color: var(--bright);
-}
-.pg .pl-co {
-  color: var(--bright);
-}
-.pg .pl-stage {
-  justify-self: start;
-}
-.pg .pl-in {
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid var(--line-hi);
-  background: none;
-  color: var(--bright);
-  font: 400 11px/1.3 'IBM Plex Mono', monospace;
-  padding: 3px 4px;
-  outline: none;
-}
-.pg .pl-in:focus {
-  border-color: var(--bright);
-}
-.pg select.pl-in option {
-  background: var(--bg);
-}
-.pg .pl-edit-end {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.pg .pl-ver {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.pg .pl-link {
-  flex: 1;
-}
-.pg .pl-add {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 72px minmax(0, 1fr) 84px auto;
-  margin-top: 4px;
-}
+/* G7: the Internships workspace's story check: Check zero2sudo, then each suggested role (company, role, due,
+   Add, Skip). Add stays off until the spreadsheet is linked (G2). */
 .pg .pl-story {
   display: flex;
   align-items: center;
@@ -268,17 +198,22 @@
   padding: 4px 4px 6px;
   font-size: 11px;
 }
-.pg .pl-sugs {
-  border: 1px solid var(--line-hi);
-  margin: 2px 4px 8px;
-  padding: 4px 0;
-}
-.pg .pl-sugs .pl-head {
-  padding: 2px 4px 4px;
-}
 .pg .pl-sug {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 56px 60px auto auto;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 44px auto auto;
   align-items: center;
   font-size: 12px;
   padding: 4px;
+}
+.pg .pl-cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .pl-co {
+  color: var(--bright);
+}
+.pg .pl-note {
+  padding: 4px;
+  font-size: 11px;
 }

@@ -15,8 +15,8 @@ import { openUrl, post } from '../shell'
 import { mailTime } from '../time'
 import { fieldKeys, plural } from '../workspaces/fieldKeys'
 import { afterClose, afterOpen, host, nextPark, parkLabel } from '../workspaces/labels'
-import { Pipeline } from './Pipeline'
 import { SectionHead } from './SectionHead'
+import { StoryCheck } from './StoryCheck'
 
 /** Runs a request, then says what it did (or why it failed) and reloads the board. */
 export type Act = <T>(p: Promise<T>, done: (r: T) => string) => void
@@ -26,7 +26,7 @@ type Props = {
   /** Its saved tabs; null while they load. */
   items: WorkspaceItem[] | null
   now: Date
-  /** Changes on each show and after each change, so the pipeline reloads. */
+  /** Changes on each show and after each change, so the story check reloads. */
   shown: number
   act: Act
   onDeleted: () => void
@@ -86,9 +86,9 @@ export function WorkspacePanel({ cur, items, now, shown, act, onDeleted }: Props
       return `Deleted ${cur.name}` + (r.moved ? ` · ${plural(r.moved, 'window')} moved to Unsorted` : '')
     })
 
-  // G1: the box named Internships shows the application pipeline.
-  const pipeline = cur.name.trim().toLowerCase() === 'internships'
-  const ix = (n: number) => String(n + (pipeline ? 1 : 0)).padStart(2, '0')
+  // G7: the box named Internships has the zero2sudo story check.
+  const story = cur.name.trim().toLowerCase() === 'internships'
+  const ix = (n: number) => String(n + (story ? 1 : 0)).padStart(2, '0')
   const tabs = items ?? []
   return (
     <>
@@ -175,7 +175,7 @@ export function WorkspacePanel({ cur, items, now, shown, act, onDeleted }: Props
           <div className="k ws-note">Its windows and to dos move to Unsorted; its Notes page stays.</div>
         ) : null}
       </div>
-      {pipeline ? <Pipeline ix="03" shown={shown} /> : null}
+      {story ? <StoryCheck ix="03" shown={shown} /> : null}
       <SectionHead ix={ix(3)} title="Tabs" meta={items ? `${tabs.length} saved` : undefined} />
       <div className="sb ws-scroll">
         {tabs.map((i) => (
