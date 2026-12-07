@@ -94,6 +94,7 @@ test('the footer says how Google is doing', () => {
     email: 'someone@example.com',
     error: null,
     syncing: false,
+    paused: false,
     last_sync: new Date(2026, 11, 5, 14, 2).getTime(),
     last_error: null,
   }

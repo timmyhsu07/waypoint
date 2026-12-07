@@ -259,11 +259,15 @@ class _NoSync:
     """The demo's stand-in for the Syncer: connected, never syncing."""
 
     running = False
+    paused = False
 
     def __init__(self, auth: GoogleAuth) -> None:
         self.auth = auth
 
     def trigger(self, if_older_than: float | None = None) -> bool:
+        return False
+
+    def pause(self, paused: bool) -> bool:
         return False
 
 

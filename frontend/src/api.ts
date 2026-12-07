@@ -137,6 +137,8 @@ export type GoogleStatus = {
   email: string | null
   error: string | null
   syncing: boolean
+  /** O1: the timed sync waits while Waypoint.app is minimized. */
+  paused: boolean
   last_sync: number | null
   last_error: string | null
 }
@@ -149,6 +151,18 @@ export async function getGoogleStatus(): Promise<GoogleStatus> {
 export async function syncGoogle(ifOlderThan?: number): Promise<boolean> {
   const q = ifOlderThan === undefined ? '' : `?if_older_than=${ifOlderThan}`
   return (await (await send('POST', `/api/google/sync${q}`)).json()).started
+}
+
+/** O1: pauses the timed sync while Waypoint.app is minimized, or ends the pause. `keepalive` outlives the page. */
+export async function pauseSync(paused: boolean, keepalive: boolean): Promise<void> {
+  await ok(
+    await fetch('/api/google/sync/pause', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paused }),
+      keepalive,
+    }),
+  )
 }
 
 /** Starts the Google sign-in in the browser. Throws the server's reason (the client JSON is missing). */

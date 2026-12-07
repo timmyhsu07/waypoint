@@ -133,6 +133,11 @@ struct LinkTests {
         stuck.cancel()
         check(!stuck.leftFullScreen() && !stuck.restored(), "a full screen that would not end cancels the close")
 
+        // O1: the page pauses the Google sync while minimized; the app renews it before the backend's 900 s run out.
+        check(Link.minimizedScript(true) == "window.waypointMinimized && window.waypointMinimized(true)", "minimized")
+        check(Link.minimizedScript(false) == "window.waypointMinimized && window.waypointMinimized(false)", "back")
+        check(Link.pauseRenewS > 0 && Link.pauseRenewS <= 450, "renewed at least twice within the backend's 900 s")
+
         print("\(passed) passed, \(failed.count) failed")
         for name in failed { print("FAIL: \(name)") }
         exit(failed.isEmpty ? 0 : 1)

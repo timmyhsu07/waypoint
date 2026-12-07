@@ -17,7 +17,7 @@ from google_fixtures import (
 
 from waypoint.db import connect
 from waypoint.google_api import GoogleError, get_state, set_state
-from waypoint.sync import Syncer
+from waypoint.sync import PAUSE_S, Syncer
 
 T1 = thread("t1", message("m1", "t1", subject="Secret subject line"))
 CAL = {
@@ -172,3 +172,64 @@ def test_a_triage_failure_does_not_fail_the_sync(conn, settings, tmp_path):
     Syncer(settings.db_path, connected(tmp_path), lambda creds: api, after=after).run_once()
     assert get_state(conn, "last_sync") is not None
     assert get_state(conn, "last_error") is None
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.t = 1000.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def test_a_pause_skips_the_timed_sync_until_it_runs_out(settings, tmp_path, conn):
+    clock = Clock()
+    syncer = Syncer(
+        settings.db_path, connected(tmp_path), lambda c: FakeApi({**gmail_routes(T1), **CAL}), clock=clock
+    )
+    assert syncer.pause(True) is False
+    assert syncer.paused is True
+    assert syncer.tick() is False  # the 3-minute loop's step
+    assert syncer.running is False and runs(conn) == []
+    clock.t += PAUSE_S - 1
+    assert syncer.paused is True
+    clock.t += 2  # not renewed: a page that went away (a crash) can't keep the sync off
+    assert syncer.paused is False
+    assert syncer.tick() is True
+    wait_idle(syncer)
+
+
+def test_a_renewed_pause_lasts(settings, tmp_path):
+    clock = Clock()
+    syncer = Syncer(settings.db_path, connected(tmp_path), lambda c: FakeApi({}), clock=clock)
+    syncer.pause(True)
+    clock.t += PAUSE_S - 10
+    syncer.pause(True)
+    clock.t += 20
+    assert syncer.paused is True
+
+
+def test_resuming_syncs_at_once_only_when_the_last_is_over_a_minute_old(settings, tmp_path, conn):
+    syncer = Syncer(settings.db_path, connected(tmp_path), lambda c: FakeApi({**gmail_routes(T1), **CAL}))
+    syncer.pause(True)
+    set_state(conn, "last_sync", str(int(time.time() * 1000) - 30_000))
+    assert syncer.pause(False) is False
+    assert syncer.paused is False
+    syncer.pause(True)
+    set_state(conn, "last_sync", str(int(time.time() * 1000) - 61_000))
+    assert syncer.pause(False) is True
+    wait_idle(syncer)
+
+
+def test_pause_route_and_status(client, tmp_path):
+    client.app.state.google = connected(tmp_path)
+    client.app.state.api_factory = lambda creds: FakeApi({**gmail_routes(T1), **CAL})
+    assert client.get("/api/google/status").json()["paused"] is False
+    r = client.post("/api/google/sync/pause", json={"paused": True})
+    assert (r.status_code, r.json()) == (200, {"paused": True, "started": False})
+    assert client.get("/api/google/status").json()["paused"] is True
+    r = client.post("/api/google/sync/pause", json={"paused": False})
+    assert r.json()["paused"] is False
+    wait_idle(client.app.state.syncer)
+    assert client.post("/api/google/sync/pause", json={"paused": "yes"}).status_code == 422
+    assert client.post("/api/google/sync/pause", json={}).status_code == 422

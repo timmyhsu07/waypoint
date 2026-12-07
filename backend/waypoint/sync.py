@@ -1,6 +1,10 @@
 """O1: the sync loop. Gmail, then calendars, every 180 s, on demand, and when Waypoint is shown if the last
 sync is over a minute old. One sync at a time, on a thread with its own SQLite connection.
 
+While Waypoint.app is minimized the 180 s sync pauses (memory only). The app renews the pause every few
+minutes, so a pause it stops renewing (a crash) runs out after PAUSE_S; coming back syncs at once if the
+last sync is over a minute old.
+
 Each service's sync is one K2 run (jobs sync_gmail and sync_calendar, feature O1) whose error text is a
 Google reason or an exception's class name, never a URL or message content. A refused grant (revoked,
 expired, password changed) signs Waypoint out, so the loop stops calling Google until I connect again.
@@ -19,6 +23,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from google.auth.exceptions import RefreshError, TransportError
+from pydantic import BaseModel, StrictBool
 
 from waypoint.calendar import sync_calendar
 from waypoint.db import connect
@@ -29,6 +34,8 @@ from waypoint.mail import sync_gmail
 from waypoint.runlog import job_run
 
 SYNC_EVERY_S = 180
+PAUSE_S = 900  # Waypoint.app renews it every 300 s while minimized
+RESUME_IF_OLDER_THAN_S = 60
 FEATURE = "O1"
 
 
@@ -53,6 +60,7 @@ class Syncer:
         *,
         today: Callable[[], date] = date.today,
         after: Callable[[sqlite3.Connection], object] | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.db_path = db_path
         self._auth = auth
@@ -61,6 +69,8 @@ class Syncer:
         self._after = after  # C1: triage, once the mail is stored and before last_sync moves
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
+        self._clock = clock
+        self._paused_until = 0.0
 
     @property
     def auth(self) -> GoogleAuth:
@@ -86,6 +96,23 @@ class Syncer:
             self._thread = threading.Thread(target=self.run_once, name="google-sync", daemon=True)
             self._thread.start()
         return True
+
+    @property
+    def paused(self) -> bool:
+        return self._clock() < self._paused_until
+
+    def pause(self, paused: bool) -> bool:
+        """Pauses the timed sync for PAUSE_S (again on each call), or ends the pause and syncs at once if the
+        last sync is over a minute old. True if that started a sync."""
+        if paused:
+            self._paused_until = self._clock() + PAUSE_S
+            return False
+        self._paused_until = 0.0
+        return self.trigger(RESUME_IF_OLDER_THAN_S)
+
+    def tick(self) -> bool:
+        """The loop's step: a sync unless paused."""
+        return False if self.paused else self.trigger()
 
     def run_once(self) -> None:
         conn = connect(self.db_path)
@@ -149,7 +176,7 @@ def _safely(step: Callable, conn: sqlite3.Connection, api: GoogleApi) -> str:
 
 async def loop(syncer: Syncer) -> None:
     while True:
-        syncer.trigger()
+        syncer.tick()
         await asyncio.sleep(SYNC_EVERY_S)
 
 
@@ -163,6 +190,7 @@ def google_status(request: Request, conn: Conn) -> dict:
     return {
         **syncer.auth.status(),
         "syncing": syncer.running,
+        "paused": syncer.paused,
         "last_sync": int(last) if last else None,
         "last_error": get_state(conn, "last_error"),
     }
@@ -173,3 +201,15 @@ def google_sync(
     request: Request, if_older_than: Annotated[float | None, Query(ge=0, le=86_400)] = None
 ) -> dict:
     return {"started": request.app.state.syncer.trigger(if_older_than)}
+
+
+class PauseIn(BaseModel):
+    paused: StrictBool
+
+
+@router.post("/sync/pause")
+def google_sync_pause(request: Request, body: PauseIn) -> dict:
+    """Waypoint.app was minimized (paused) or came back; it renews a pause while it stays minimized."""
+    syncer: Syncer = request.app.state.syncer
+    started = syncer.pause(body.paused)
+    return {"paused": syncer.paused, "started": started}

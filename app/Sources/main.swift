@@ -24,6 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var pending: Link.Target?
     /// K7: a close from full screen, waiting for full screen to end, and its way back.
     private var closer = Link.Closer()
+    /// O1: while minimized, renews the page's pause of the Google sync.
+    private var pauseRenew: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMenu()
@@ -78,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     /// I1: Cmd-Q lets the page save a note typed a moment ago (it saves 1 s after typing), waiting at most 2 s.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard ready, let web else { return .terminateNow }
+        if window.isMiniaturized { tellMinimized(false) } // the sync goes on without the app
         let once = Link.Once()
         let quit = { if once.take() { NSApp.reply(toApplicationShouldTerminate: true) } }
         web.callAsyncJavaScript(Link.flushScript, arguments: [:], in: nil, in: .page) { _ in quit() }
@@ -103,7 +106,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         closer.cancel()
     }
 
+    /// O1: the Google sync pauses while the window is in the Dock, renewed until it comes back.
+    func windowDidMiniaturize(_ notification: Notification) {
+        tellMinimized(true)
+        pauseRenew?.invalidate()
+        pauseRenew = Timer.scheduledTimer(withTimeInterval: Link.pauseRenewS, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tellMinimized(true) }
+        }
+    }
+
     func windowDidDeminiaturize(_ notification: Notification) {
+        pauseRenew?.invalidate()
+        pauseRenew = nil
+        tellMinimized(false)
         // After the Dock's animation ends; going full screen inside it is dropped.
         if closer.restored() { DispatchQueue.main.async { self.window.toggleFullScreen(nil) } }
     }
@@ -117,6 +132,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+    }
+
+    /// A page still loading hears it on its ready instead.
+    private func tellMinimized(_ yes: Bool) {
+        guard ready else { return }
+        web.evaluateJavaScript(Link.minimizedScript(yes), completionHandler: nil)
     }
 
     private func deliver() {
@@ -200,6 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             failed = false
             retry?.invalidate()
             retry = nil
+            if window.isMiniaturized { tellMinimized(true) } // reloaded while in the Dock
             deliver()
         case .ignore:
             break
