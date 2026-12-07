@@ -219,7 +219,13 @@ export default function App() {
     >
       {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
       <div className="pg" hidden={page !== 'map'}>
-        <MapPage active={page === 'map' && !paletteOpen} shown={shown} onOpenBox={openBox} />
+        <MapPage
+          active={page === 'map' && !paletteOpen}
+          shown={shown}
+          onOpenBox={openBox}
+          panels={look.panels}
+          onHidePanel={(id) => changeLook({ panels: { ...look.panels, [id]: false } })}
+        />
       </div>
       <div className="pg" hidden={page !== 'today'}>
         <Today active={page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
