@@ -278,6 +278,18 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Found: the first Spotify read froze Hammerspoon for 2 minutes behind that prompt; fixed the same night (reads in an osascript task, above). With the fix, `hs -c` answered while a read waited on the prompt.
   - Seen: right after a backend restart, Status shows Windows as not pushed until Hammerspoon's next window event (its reload pushed at once). Left as is: any focus change pushes.
 
+## 2026-12-07
+- Three M13 minors fixed (asked for):
+  - A note typed less than a second before Cmd-Q was lost. Notes registers its save with `frontend/src/flush.ts`; the page runs it when its window hides or it unloads, and Waypoint.app runs `window.waypointFlush` on Cmd-Q and quits when the page answers or after 2 s.
+  - The note save routes parsed any body before the 1 MB page check. They now read the body themselves and refuse it with 413 past 6 MB + 4 KB, the most a 1 MB page can take as JSON (6 bytes a byte for `\u0001`).
+  - After a backend restart, Status showed Windows as not pushed until a window event. `/health` now says `"windows": false` until a list arrives, and Hammerspoon's watchdog pushes one on its next check (within a minute).
+- Waypoint.app's icon is the W of the ASCII wordmark in Mono (my choice of the two drafts): white █ cells with their ░ drop shadow in the line gray (`#3d3d3d`), square cells, on `#0a0a0a` with a thin rim. The wordmark's own 0.6-wide cells made a tall, thin W; square cells read better and still read at 32 px.
+- Gemini (K13), asked for as "let Waypoint use Google, Claude and ChatGPT for models". Claude and ChatGPT were already accounts; Google is new:
+  - Through Google's Gemini CLI on my Google sign-in (`~/.gemini` already held one from January), the way Claude Pro and ChatGPT go through their CLIs: $0 extra, no API key to keep. Google API keys and Vertex settings are stripped and only a personal Google sign-in counts as connected.
+  - Lean and read-only: an empty temporary folder whose settings turn every tool off, no extensions or MCP servers, our system text through `GEMINI_SYSTEM_MD`, the prompt on stdin. The CLI has no schema flag, so the system text asks for one JSON object and the router checks it. It reads no images (only ChatGPT does, for G7).
+  - `gemini:default` is in every job's picker and the Test job, but no other job's default order changed: putting ChatGPT or Gemini behind Claude for triage would send email senders, subjects and snippets to OpenAI or Google, which is my call to make on the Models page, not a default.
+  - Not run against the real CLI yet: installing it (`npm install -g @google/gemini-cli`) was refused by the session's permission check. Its flags follow the CLI's documented headless mode; the first live Test will show whether they hold.
+
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?

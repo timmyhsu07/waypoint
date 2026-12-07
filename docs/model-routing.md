@@ -18,6 +18,8 @@ Written 2026-12-03. Modeled on how Roamies (github.com/KenKaiii/Roamies, `showca
 | `claude` | Claude Pro login inside Claude Code; Waypoint runs `claude -p` | none (Claude Code keeps its own login) | Default. $0 extra, counts against Pro limits. Personal use only. |
 | `anthropic` | API key | macOS Keychain (Python `keyring`) | Fallback; prepaid credits, auto-reload off |
 | `ollama` | local server, `http://127.0.0.1:11434` | none | Optional, free and offline; good enough for triage labels and date parsing with a small model |
+| `chatgpt` | ChatGPT login inside the Codex CLI; Waypoint runs `codex exec` (K12) | none (Codex keeps its own login) | $0 extra; the one model that reads images (G7) |
+| `gemini` | Google sign-in inside the Gemini CLI; Waypoint runs `gemini` headless (K13) | none (the CLI keeps its own login in `~/.gemini`) | $0 extra; Google API keys are stripped, so it never bills one |
 | `openai-compatible` | any URL + optional key | Keychain | Later, if needed (LM Studio, llama.cpp) |
 - A Models page (and switcher command "Models") lists each provider as a card: connected or not, test button (a tiny call), usage today, link to its key page.
 - Secrets never go in SQLite, `.env` or git. `ANTHROPIC_API_KEY` is never exported globally; the `anthropic` backend reads the key from the Keychain at call time.

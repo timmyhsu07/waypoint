@@ -11,7 +11,7 @@ Decided 2026-12-02: the quickest stack, meaning the one already used in Scarlet 
 | Browser extension | Chrome Manifest V3, TypeScript | Tabs, windows, tab groups, discard; talks to the backend on localhost |
 | App window | Waypoint.app (M11): a Swift window (AppKit + WKWebView) over the same UI, every page | A normal Mac window with a Dock icon; the hotkey popup stays the switcher |
 | Google | google-api-python-client, google-auth-oauthlib (installed-app flow, token stored locally, git-ignored) | Gmail, Calendar |
-| Models | `backend/llm/` router (K6, K8-K10, docs/model-routing.md): `claude -p` on the Pro login by default, Anthropic API key and optional Ollama as backups; keys in the macOS Keychain via `keyring` | $0 extra by default; fallbacks when Pro is at its limit |
+| Models | `backend/llm/` router (K6, K8-K10, K12, K13, docs/model-routing.md): `claude -p` on the Pro login by default, Anthropic API key and optional Ollama as backups, ChatGPT (`codex exec`) and Gemini (`gemini`) on my own logins for any job I pick them for; keys in the macOS Keychain via `keyring` | $0 extra by default; fallbacks when Pro is at its limit |
 | Speech to text | whisper.cpp on the Mac, called as a subprocess | Free, on-device, no tokens |
 | Dates | dateparser (Python) | Parses most spoken event phrases with zero tokens |
 | HTML email | DOMPurify in the frontend | Strips sender styles and scripts before the HUD renders it |
