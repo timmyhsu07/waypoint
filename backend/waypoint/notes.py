@@ -21,13 +21,15 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 log = logging.getLogger(__name__)
 
 MAX_BYTES = 1_000_000
+# A save's whole request: a 1 MB page as JSON takes at most 6 bytes a byte (\u0001), plus its path and base.
+MAX_BODY = 6 * MAX_BYTES + 4096
 COMMIT_EVERY_S = 300
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,59}$")
 GITIGNORE = ".*.tmp\n.DS_Store\n"
@@ -282,6 +284,32 @@ def _call(fn, *args):
         raise HTTPException(status_code=413, detail=f"page over {MAX_BYTES} bytes") from None
 
 
+async def _capped_body(request: Request) -> bytes:
+    """The request body, refused with 413 once it passes MAX_BODY, before any of it is parsed."""
+    too_big = HTTPException(status_code=413, detail=f"page over {MAX_BYTES} bytes")
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > MAX_BODY:
+        raise too_big
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_BODY:
+            raise too_big
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+CappedBody = Annotated[bytes, Depends(_capped_body)]
+
+
+def _parse[M: BaseModel](model: type[M], raw: bytes) -> M:
+    try:
+        return model.model_validate_json(raw)
+    except ValidationError:
+        raise HTTPException(status_code=422, detail="bad page body") from None
+
+
 class PageSave(BaseModel):
     path: str = Field(max_length=200)
     text: str
@@ -316,7 +344,8 @@ def read_page(request: Request, path: PathQuery) -> dict:
 
 
 @router.put("/page")
-def save_page(request: Request, body: PageSave):
+def save_page(request: Request, raw: CappedBody):
+    body = _parse(PageSave, raw)
     try:
         version = _call(_notes(request).write, body.path, body.text, body.base)
     except Stale as e:
@@ -325,7 +354,8 @@ def save_page(request: Request, body: PageSave):
 
 
 @router.post("/page", status_code=201)
-def new_page(request: Request, body: PageNew) -> dict:
+def new_page(request: Request, raw: CappedBody) -> dict:
+    body = _parse(PageNew, raw)
     return {"path": body.path, "version": _call(_notes(request).create, body.path, body.text)}
 
 
