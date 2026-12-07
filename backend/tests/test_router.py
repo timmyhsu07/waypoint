@@ -111,7 +111,7 @@ def test_no_key_and_pro_limited_says_both(conn, make):
     assert "Anthropic API: no key" in e.value.message
     with pytest.raises(NoModelAvailable) as e:
         router.call("test", "ping", Ok, system="s")
-    assert "Claude Pro at its limit until 15:00" in e.value.message
+    assert "Claude Pro at its limit until 3:00 PM" in e.value.message
     assert "Anthropic API: no key" in e.value.message
     assert e.value.until == AT_3PM and e.value.kind == "unavailable"
     last = runs(conn)[-1]
@@ -215,9 +215,9 @@ def test_unknown_job_is_a_value_error(make):
 
 def test_describe():
     c = cooldowns.Cooldown("claude", "limit", AT_3PM, "x")
-    assert describe(c, T0) == "Claude Pro at its limit until 15:00"
+    assert describe(c, T0) == "Claude Pro at its limit until 3:00 PM"
     c = cooldowns.Cooldown("anthropic:claude-sonnet-5-5", "busy", T0 + timedelta(days=3), "x")
-    assert describe(c, T0) == "Anthropic API claude-sonnet-5-5 busy until Tue 10:00"
+    assert describe(c, T0) == "Anthropic API claude-sonnet-5-5 busy until Tue 10:00 AM"
 
 
 def test_status_shape(conn, make):
@@ -231,7 +231,7 @@ def test_status_shape(conn, make):
     assert list(p) == ["claude", "anthropic", "ollama", "chatgpt", "gemini"]
     assert [p[k]["kind"] for k in p] == ["subscription", "api key", "local", "subscription", "subscription"]
     assert p["claude"]["cooldown"]["kind"] == "limit"
-    assert p["claude"]["cooldown"]["text"] == "Claude Pro at its limit until 15:00"
+    assert p["claude"]["cooldown"]["text"] == "Claude Pro at its limit until 3:00 PM"
     assert p["anthropic"]["cooldown"] is None and p["anthropic"]["connected"] is True
     assert p["anthropic"]["today"]["calls"] == 2 and p["anthropic"]["today"]["tokens"] == 220
     assert p["anthropic"]["today"]["est_cost_usd"] == pytest.approx(0.0004)
@@ -274,7 +274,7 @@ def test_status_shape(conn, make):
         "api_daily_usd_cap": 0.25,
     }
     (c,) = s["cooldowns"]
-    assert (c["key"], c["kind"], c["text"]) == ("claude", "limit", "Claude Pro at its limit until 15:00")
+    assert (c["key"], c["kind"], c["text"]) == ("claude", "limit", "Claude Pro at its limit until 3:00 PM")
     assert c["until"] == AT_3PM.isoformat()
 
 

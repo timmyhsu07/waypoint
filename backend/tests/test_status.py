@@ -53,13 +53,13 @@ def test_a_window_push_sets_pushed_ms(client):
 def test_model_names_who_can_be_called_or_why_not():
     from waypoint.status import _model
 
-    pro_out = {"text": "Claude Pro at its limit until 15:00"}
+    pro_out = {"text": "Claude Pro at its limit until 3:00 PM"}
     pro = {"id": "claude", "name": "Claude Pro", "connected": True, "cooldown": None}
     api = {"id": "anthropic", "name": "Anthropic API", "connected": False, "cooldown": None}
     assert _model([pro, api]) == {"ok": True, "text": "Claude Pro"}
     assert _model([{**pro, "cooldown": pro_out}, api]) == {
         "ok": False,
-        "text": "Claude Pro at its limit until 15:00",
+        "text": "Claude Pro at its limit until 3:00 PM",
     }
     assert _model([{**pro, "cooldown": pro_out}, {**api, "connected": True}]) == {
         "ok": True,

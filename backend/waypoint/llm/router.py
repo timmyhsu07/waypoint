@@ -103,10 +103,15 @@ def _label(key: str) -> str:
     return f"{name} {model_id}" if model_id else name
 
 
+def _clock(t: datetime) -> str:
+    """12-hour time, as the UI's clock (B1): 3:00 PM."""
+    return f"{t.hour % 12 or 12}:{t.minute:02d} {'AM' if t.hour < 12 else 'PM'}"
+
+
 def describe(c: Cooldown, now: datetime) -> str:
-    """`Claude Pro at its limit until 15:00`; another day reads `until Tue 10:00`."""
+    """`Claude Pro at its limit until 3:00 PM`; another day reads `until Tue 10:00 AM`."""
     at = c.until.astimezone(now.tzinfo)
-    when = at.strftime("%H:%M") if at.date() == now.date() else at.strftime("%a %H:%M")
+    when = _clock(at) if at.date() == now.date() else f"{at:%a} {_clock(at)}"
     return f"{_label(c.key)} {PHRASES.get(c.kind, c.kind)} until {when}"
 
 
