@@ -27,3 +27,12 @@ export function spotifyMeta(st: SpotifyState): string {
   if (st.state === 'closed') return st.installed ? 'closed' : 'not found'
   return st.state
 }
+
+/**
+ * Whether to ask Hammerspoon for a refresh: once each time the backend knows nothing (before the first push, or
+ * after a restart forgot it), and again only after a known state came in between.
+ */
+export function askRefresh(st: SpotifyState, asked: boolean): { refresh: boolean; asked: boolean } {
+  if (st.state !== 'unknown') return { refresh: false, asked: false }
+  return { refresh: !asked, asked: true }
+}
