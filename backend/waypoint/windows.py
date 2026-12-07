@@ -227,6 +227,7 @@ def put_windows(body: WindowsIn, conn: Conn, request: Request) -> dict:
         live_spaces=body.live_spaces,
         projects_dir=request.app.state.settings.projects_dir,
     )
+    request.app.state.windows_pushed_ms = _now_ms()  # O6: Status shows how long ago Hammerspoon pushed
     return {"upserted": upserted, "removed": left}
 
 

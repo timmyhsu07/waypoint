@@ -400,6 +400,18 @@ export async function getRuns(limit = 6): Promise<RunLogRow[]> {
   return (await (await ok(await fetch(`/api/runs?limit=${limit}`))).json()).runs
 }
 
+/** O6: what the Status panel shows (GET /api/status). */
+export type Status = {
+  google: { connected: boolean; last_sync: number | null; last_error: string | null; syncing: boolean }
+  windows: { count: number; pushed_ms: number | null }
+  extension: { connected: boolean }
+  model: { ok: boolean; text: string }
+}
+
+export async function getStatus(): Promise<Status> {
+  return (await ok(await fetch('/api/status'))).json()
+}
+
 /** K11: one local day of the run log (GET /api/models/usage): tokens, API dollars, tokens per job. */
 export type UsageDay = { date: string; tokens: number; api_usd: number; jobs: Record<string, number> }
 
