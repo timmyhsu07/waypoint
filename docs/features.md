@@ -87,6 +87,7 @@ A1, B1, C1, D1, D4, G1, G2, G3, G7, H1, K1, K2, K3, K4, K6, K8, K9, K12, L1, L2,
 - [x] K11 Token usage chart: tokens per day over 7, 14 or 30 days from the K2 log, click a day for its split by job and Pro or API cost, per-job totals, daily cap and API spend · built 2026-12-06 (M13): the Map's 07 Tokens panel (GET /api/models/usage)
 - [ ] K10 Model picker: a default plus one `provider:model` per job (triage, parse_event, shutdown, draft_reply, chat), backups per job, "use sonnet" in chat
 - [x] K12 ChatGPT as a connected account: `codex exec` on my ChatGPT login (the Codex CLI), read-only, every agent tool off; the one model that reads images (G7) · **v1** Built in M10.
+- [x] K13 Gemini as a connected account: Google's Gemini CLI (`gemini`, headless) on my Google sign-in, every tool off, no API key · built 2026-12-07: `gemini:default` in every job's picker and the Test job; not in any other job's default order. Live check waits for the CLI to be installed
 
 ## L. Workspaces (central hub for windows and tabs)
 - [x] L1 Workspace definitions: named groups (e.g. GLIMPSE, Imaging lab, Recruiting, a class) holding browser tabs and tab groups, folders and files to open in apps, a terminal directory, and linked tasks and notes · **v1** Built in M10: each box is a workspace (its filed windows, saved tabs, to dos and a note); the terminal directory and linked notes are left for later.
