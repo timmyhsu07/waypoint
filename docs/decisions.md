@@ -325,6 +325,13 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Two bugs found and fixed. ChatGPT didn't quit when its window was on a Space not visited since Hammerspoon's reload (no window object there); quit now goes by the app's bundle ID (N6, 16be5d0). Closing Waypoint.app from full screen sometimes left it on the desktop, and a restore sometimes dropped full screen; the minimize is now retried (K7, e0706df), and three close and restore cycles then passed, 6 of 6.
   - The other failures were the check scripts' own (a test window on another Space, /tmp named /private/tmp, a mail check that took Updates for outside Primary, the wrong window object).
   - Not tried live: quitting Claude (it ran with no window listed). Left for later: Close does nothing for a window on a Space not visited since a Hammerspoon reload, since it needs the window object (N6).
+- G2, my internship Google Sheet (my answers: append a row; the Main Companies tab, the one my link opens on). Add on a story suggestion writes the role into the Sheet; nothing goes into Waypoint's own applications table any more.
+  - Waypoint writes through the Sheets API with the `spreadsheets` scope. Google has no scope for one Sheet, so the code allows only the linked Sheet and the tab its link's gid names: the tab titles, reading that tab and writing single cells of it. The other tabs are never read (one holds passwords).
+  - The tab's header row is the first of its top 12 rows with a Company cell; Company, Position or Role, Link, Deadline, Track, Date added, Source and Notes are matched by name, and a field with no column is left out. Status is never written (its values are mine). The source goes in Source, else in Notes.
+  - The row is the one below the last value of every column Add writes, so nothing is overwritten; columns it doesn't write (a checkbox filled down the sheet) don't push it down. A company and role already in the Sheet are refused, and the suggestion stays to Skip.
+  - Cells are written as if typed, so dates and links stay dates and links; text that would start a formula (`=`, `+`, `-`, `@`) gets a leading `'`, since it comes from a model reading pictures.
+  - The link (Sheet ID and gid) lives in `google_state`, never in the repo; the tab is looked up by gid on each Add, so renaming it changes nothing.
+  - A sign-in from before G2 keeps syncing mail and Calendar (a refresh now asks for the scopes the token already has); Add says to press Connect Google again. I also turn on the Google Sheets API in the Cloud project.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.

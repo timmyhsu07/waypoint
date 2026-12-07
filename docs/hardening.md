@@ -144,6 +144,7 @@ Check:
 ## Z7. Google least privilege
 Change:
 - Scopes now: `calendar.readonly`, `gmail.readonly`. `gmail.compose` and `calendar.events` are requested only when their features (C7, calendar writes) are turned on, through incremental authorization with `include_granted_scopes`.
+- G2 (2026-12-07, my choice) adds `spreadsheets`, so Add can write a found internship into my Sheet. Google has no scope for one Sheet, so `sheets.py` is the only Sheets client and allows only: the linked spreadsheet's tab titles, reading ranges of the one tab its link's gid names, and writing single cells of that tab. Text that would start a formula is written as text. A token from before G2 refreshes with its own scopes, so mail and Calendar keep syncing until Connect Google is pressed again.
 - `gmail.compose` also allows sending, and Google has no drafts-only scope. So `gmail_client.py` exposes only:
   - messages, threads and history: list and get;
   - labels: list;
@@ -152,7 +153,7 @@ Change:
   Any other call raises. A test asserts that, and a second test fails if the string `send` appears in a Gmail call anywhere in the backend.
 - Calendar writes happen only on my click. The model may propose an event; it never creates one.
 - Sign-in is the loopback flow on 127.0.0.1 with a random port, the `state` check and PKCE (`autogenerate_code_verifier=True`). It opens in Chrome, never in the HUD webview.
-- The Cloud project has no billing account. Only the Gmail and Calendar APIs are enabled.
+- The Cloud project has no billing account. Only the Gmail, Calendar and Sheets (G2) APIs are enabled.
 
 Check: the tests above, and Google Account > Security > third-party connections shows Waypoint with only the expected scopes.
 
