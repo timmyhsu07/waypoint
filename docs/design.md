@@ -149,7 +149,7 @@ Map page `proposed-designs/canvas/Terminal.dc.html` (theme wrappers Terminal-Ice
 - Every page exists in Orbital, Scarlet, Ice and Tokyo on the canvas (one row per page).
 
 ## Themes (final, 2026-12-05)
-There are four themes, each built around one color family so they look clearly different. Mono is the default. The others are in Control [+] > Settings. Tokyo was dropped and Scarlet was renamed Arasaka. Full token table: docs/design-brief.md section 7.
+There are four themes, each built around one color family so they look clearly different. Mono is the default. The others are in Control [+] > Settings (built in M13, saved as the `colorway` setting). Tokyo was dropped and Scarlet was renamed Arasaka. Full token table: docs/design-brief.md section 7.
 
 | Theme | Color family | Where the color goes |
 |---|---|---|
@@ -209,12 +209,14 @@ Urgent items no longer fill red: an urgent row gets a `!` glyph, a red 3 px left
 ## Wordmark font
 - The "Waypoint" wordmark uses a freeform display font, set by a class on the root (`bf-*`) and the `--brand-font` variable, so it can change without touching layout.
 - Options: Marker (Permanent Marker, default), Scrawl (Rock Salt), Brush (Caveat Brush), Serif (Instrument Serif italic, the old look), Pixel (Silkscreen), LED (VT323, Ice Terminal default), Wide (Archivo wdth 125, Ice Poster default), Mono (IBM Plex Mono), ASCII art logo (Terminal default). All Google Fonts.
-- Click the wordmark to cycle through them; the choice is saved in settings. Titles and body text keep Saira Condensed, JetBrains Mono and Instrument Serif.
+- Click the wordmark to cycle through them; the choice is saved in settings.
+- Built in M13 (O11): Control [+] > Settings offers ASCII (default) and LED; the other fonts are left for later. Titles and body text keep Saira Condensed, JetBrains Mono and Instrument Serif.
 
 ## Timer (bottom right)
-- The status bar ends with a timer: `TIMER 25:00` plus Start/Pause and Reset. Default 25 minutes; length set in settings.
-- Optional: hidden when not in use (setting), and starting it from a To do item links the time to that task (feeds O7 focus sessions).
-- When it ends: a macOS notification and a short pulse on the timer, never a modal.
+- The status bar ends with a timer: `TIMER 25:00` plus Start/Pause and Reset. 25 minutes.
+- Control [+] > Settings shows or hides it. Start timer on a to do (S in its actions) runs it for that to do.
+- When it ends: a macOS notification from Hammerspoon ("Focus timer done") and a "Timer done" flash, never a modal.
+- Built in M13 (O10). Left for later: other lengths and O7 focus sessions.
 
 ## New project in VS Code
 - A `+ New project` button under Categories, and the switcher command "New project in VS Code" (fallback row "New project: <name>").
@@ -225,6 +227,7 @@ Urgent items no longer fill red: an urgent row gets a `!` glyph, a red 3 px left
 - CRT scanlines and slight glow, as in Orbital HUD. Kept below text contrast, off with reduced motion.
 - Vector-display strokes: 1 px lines, glow by a blurred duplicate stroke, no gradients on blocks.
 - Bracket corners and tick marks on panel frames.
+- Control [+] > Settings turns scanlines and glow on or off; both start on (M13).
 
 ## Editing the city and filing windows (N1-N8)
 - Build mode: a `BUILD` toggle in the top bar. In it, `+ ZONE` adds a district on the next free grid slot, drag moves it (snaps to the grid), double-click renames, and `DEMOLISH` removes it after a confirm that says how many items go to the Parking lot.

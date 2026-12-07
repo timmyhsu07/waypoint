@@ -67,8 +67,8 @@ A1, B1, C1, D1, D4, G1, G2, G3, G7, H1, K1, K2, K3, K4, K6, K8, K9, K12, L1, L2,
 - [x] H4 Weekly prep hours against the 12-15 hour target (M9)
 
 ## I. Notes
-- [ ] I1 Markdown pages with a plain editor and preview
-- [ ] I2 Links between pages and tasks, with backlinks
+- [x] I1 Markdown pages with a plain editor and preview · built 2026-12-06 (M13): the Notes page. Pages are .md files in `<data dir>/notes`, a local git repo with a commit at most every 5 minutes and at shutdown; a page per ISO week (`week/2026-w49.md`) opens first; Edit saves 1 s after typing and on Cmd-S, never over a file changed outside (Reload or Keep mine); Preview draws the markdown by code. This week lists the to dos due Monday to Sunday
+- [x] I2 Links between pages and tasks, with backlinks · built 2026-12-06 (M13): `[[name]]` opens or makes a page; 04 Backlinks; 05 Linked to dos (a to do's link `note:<page>`, and a page's `- [ ]` lines with + To do)
 - [ ] I3 Search across pages, tasks and applications (SQLite FTS5)
 
 ## J. Ask
@@ -84,7 +84,7 @@ A1, B1, C1, D1, D4, G1, G2, G3, G7, H1, K1, K2, K3, K4, K6, K8, K9, K12, L1, L2,
 - [ ] K6 LLM router: one `call(job, input, schema)` every feature uses; picks the model for the job, falls back, logs every attempt (docs/model-routing.md) · **v1**
 - [ ] K8 Connected accounts: Claude Pro via Claude Code (default), Anthropic API key, Ollama (optional local); keys in the macOS Keychain; Models page with connected state, test button and usage · **v1** (Claude + Anthropic only)
 - [ ] K9 Fallbacks and cooldowns: classify model errors (limit, credit, busy, auth, missing, down), read reset times, move to the next model, return when free; status shown in O6 · **v1**
-- [ ] K11 Token usage chart: tokens per day over 7, 14 or 30 days from the K2 log, click a day for its split by job and Pro or API cost, per-job totals, daily cap and API spend
+- [x] K11 Token usage chart: tokens per day over 7, 14 or 30 days from the K2 log, click a day for its split by job and Pro or API cost, per-job totals, daily cap and API spend · built 2026-12-06 (M13): the Map's 07 Tokens panel (GET /api/models/usage)
 - [ ] K10 Model picker: a default plus one `provider:model` per job (triage, parse_event, shutdown, draft_reply, chat), backups per job, "use sonnet" in chat
 - [x] K12 ChatGPT as a connected account: `codex exec` on my ChatGPT login (the Codex CLI), read-only, every agent tool off; the one model that reads images (G7) · **v1** Built in M10.
 
@@ -142,13 +142,13 @@ Implementation notes:
 - [x] O3 Batch model calls: all untriaged emails in one Haiku call instead of one call each · built 2026-12-06 (M12): the 25 newest from the last 7 days, at most every 30 minutes
 - [ ] O4 Deterministic digest: the morning digest is a template filled by code (schedule, deadlines, priority score) with zero tokens; an optional one-line AI summary is off by default · **v1**
 - [ ] O5 Eval sets: about 50 real email subjects and 50 spoken event phrases with correct answers; a script reports accuracy before any prompt or parser change ships
-- [ ] O6 Status panel: sync freshness, helper and extension connected, tokens today, last errors from K2
+- [x] O6 Status panel: sync freshness, helper and extension connected, tokens today, last errors from K2 · built 2026-12-06 (M13): the Map's 10 Status (Gmail, Calendar, windows, Chrome, the model a job would use); tokens today are in 06 Stats and errors in 11 Log
 - [ ] O7 Focus session: pick a node, Store everything else not locked or On bar, timer, restore when done
 - [ ] O8 Nightly backup of the SQLite file; notes already in git
-- [ ] O10 Timer in the status bar (bottom right): 25-minute default, Start/Pause/Reset, notification when done, optional link to a To do item
-- [ ] O11 Wordmark: ASCII art logo (default) or LED text; older drafts also offer Marker, Scrawl, Brush, Serif, Pixel, Wide; click the logo to switch; saved in settings
-- [ ] O12 Control [+] menu at the top right: toggles for the right panels (Stats, Tokens, Search, Now playing, Status, Log) and settings (theme Orbital, Ice, Scarlet, Tokyo; wordmark; timer; scanlines; glow) · **v1**
-- [ ] O14 Now playing: a Spotify panel on the Map, under Search (09). Track, artist and album, an ASCII progress line (`01:45 [████████░░░░░░] 03:58`) that ticks every second, previous, play/pause and next, and Open Spotify. When Spotify is closed it says so and shows only Open Spotify. Read from the Spotify desktop app through Hammerspoon (`hs.spotify`, AppleScript): no Spotify account, OAuth or Web API, zero model calls. Planned 2026-12-06; spec in docs/decisions.md
+- [x] O10 Timer in the status bar (bottom right): 25-minute default, Start/Pause/Reset, notification when done, optional link to a To do item · built 2026-12-06 (M13): saved with its end time; Start timer (S) on a to do in the palette; Hammerspoon notifies "Focus timer done"
+- [x] O11 Wordmark: ASCII art logo (default) or LED text; older drafts also offer Marker, Scrawl, Brush, Serif, Pixel, Wide; click the logo to switch; saved in settings · built 2026-12-06 (M13): ASCII and LED only
+- [x] O12 Control [+] menu at the top right: toggles for the right panels (Stats, Tokens, Search, Now playing, Status, Log) and settings (theme Orbital, Ice, Scarlet, Tokyo; wordmark; timer; scanlines; glow) · **v1** · built 2026-12-06 (M13) with the final themes Mono (default), Ice, Arasaka (was Scarlet) and Orbital; Tokyo was dropped; each setting saved on this Mac, reset puts them back
+- [x] O14 Now playing: a Spotify panel on the Map, under Search (09). Track, artist and album, an ASCII progress line (`01:45 [████████░░░░░░] 03:58`) that ticks every second, previous, play/pause and next, and Open Spotify. When Spotify is closed it says so and shows only Open Spotify. Read from the Spotify desktop app through Hammerspoon (`hs.spotify`, AppleScript): no Spotify account, OAuth or Web API, zero model calls. Planned 2026-12-06; spec in docs/decisions.md · built 2026-12-06 (M13): Hammerspoon pushes Spotify's state (memory only) and runs the buttons
 - [ ] O9 Performance budgets, checked in tests: hotkey to visible under 100 ms, search under 20 ms, switch under 300 ms plus the macOS Space animation
 
 ## Z. Hardening and 24/7 readiness (final milestone MF; spec, reasons and checks in docs/hardening.md)
