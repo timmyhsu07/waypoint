@@ -112,8 +112,10 @@ local function run(msg, row)
   local w = waypoint.windows
   if msg.type == "focus" then
     w.focus(row.wid, math.tointeger(msg.space))
-  elseif msg.type == "store" or msg.type == "close" or msg.type == "quit" then
+  elseif msg.type == "store" or msg.type == "close" then
     w[msg.type](row.wid)
+  elseif msg.type == "quit" then
+    w.quit(row.wid, row.bundle_id)
   elseif msg.type == "reopen" then
     w.reopen(row.bundle_id, row.pointer)
   end

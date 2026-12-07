@@ -486,13 +486,17 @@ function M.close(wid)
   return ok and closed == true
 end
 
--- N6: quit the window's app, politely (as Cmd-Q would), and only ChatGPT or Claude.
-function M.quit(wid)
+-- N6: quit the window's app, politely (as Cmd-Q would), and only ChatGPT or Claude. The app comes from the
+-- window when this process has seen it, else from the backend row's bundle id: after a reload, windows on
+-- Spaces not visited since have no object yet.
+function M.quit(wid, bundleId)
   local win = M.objects[wid]
-  if not (win and alive(win)) then
-    return false
+  local app
+  if win and alive(win) then
+    app = win:application()
+  elseif type(bundleId) == "string" and M.QUIT_APPS[bundleId] then
+    app = hs.application.get(bundleId)
   end
-  local app = win:application()
   if not (app and M.QUIT_APPS[app:bundleID()]) then
     log.w("quit: refused")
     return false
