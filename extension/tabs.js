@@ -227,7 +227,12 @@ async function runPark(msg, api) {
   const [sleep, live, close] = [by('sleep'), by('live'), by('close')]
   const done = { type: 'result', id: msg.id, ok: true }
   try {
-    if (tabs.length && !sleep.length && !live.length) {
+    // The whole window closes only when every tab in it now is one to close (a tab opened since the backend's
+    // list would sleep by default).
+    const allClose = tabs.length > 0 && !sleep.length && !live.length
+    const inWindow = allClose ? await api.tabs.query({ windowId: msg.window_id }) : []
+    const closing = new Set(close)
+    if (inWindow.length && inWindow.every((/** @type {{ id?: number }} */ t) => closing.has(t.id ?? -1))) {
       await api.windows.remove(msg.window_id)
       /** @type {string | undefined} */
       let restore

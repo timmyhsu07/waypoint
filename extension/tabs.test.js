@@ -366,7 +366,7 @@ test('park sleeps and keeps tabs in their own window, closes the rest, and minim
 })
 
 test('park closes a window whose tabs all close in one go and notes Chrome copy of it', async () => {
-  const { api, calls } = parkApi([], [{ window: { sessionId: '417', tabs: [] }, lastModified: 1 }])
+  const { api, calls } = parkApi([{ id: 5 }, { id: 1 }], [{ window: { sessionId: '417', tabs: [] }, lastModified: 1 }])
   const tabs = [
     { tab_id: 1, mode: 'close' },
     { tab_id: 5, mode: 'close' },
@@ -383,13 +383,26 @@ test('park closes a window whose tabs all close in one go and notes Chrome copy 
     restore_id: '417',
   })
   expect(calls).toEqual([
+    ['tabs.query', { windowId: 2 }],
     ['windows.remove', 2],
     ['sessions.getRecentlyClosed', { maxResults: 1 }],
   ])
 })
 
+test('park keeps the window when it holds a tab the backend did not list (opened since)', async () => {
+  const { api, calls } = parkApi([{ id: 1 }, { id: 6 }])
+  const msg = { type: 'park', id: 9, label: 'R', window_id: 2, tabs: [{ tab_id: 1, mode: 'close' }] }
+  const out = { type: 'result', id: 9, ok: true, closed: 1, slept: 0, live: 0, kept: true }
+  expect(await runCommand(msg, api)).toEqual(out)
+  expect(calls).toEqual([
+    ['tabs.query', { windowId: 2 }],
+    ['tabs.remove', 1],
+    ['windows.update', 2, { state: 'minimized' }],
+  ])
+})
+
 test('park without a window copy from Chrome still closes the window', async () => {
-  const { api } = parkApi([], [{ tab: { sessionId: '9' }, lastModified: 1 }])
+  const { api } = parkApi([{ id: 1 }], [{ tab: { sessionId: '9' }, lastModified: 1 }])
   const msg = { type: 'park', id: 9, label: 'R', window_id: 2, tabs: [{ tab_id: 1, mode: 'close' }] }
   const out = { type: 'result', id: 9, ok: true, closed: 1, slept: 0, live: 0, kept: false }
   expect(await runCommand(msg, api)).toEqual(out)
