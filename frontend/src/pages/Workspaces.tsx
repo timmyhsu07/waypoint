@@ -18,7 +18,7 @@ import { inField, isComposing } from '../keys'
 import { parseTask } from '../tasks/parse'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
-import { boardSize, placeAll, type Rect } from '../workspaces/board'
+import { boardSize, placeAll, placesToSave, type Rect } from '../workspaces/board'
 import { fieldKeys } from '../workspaces/fieldKeys'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
@@ -152,8 +152,10 @@ export default function Workspaces({ active, shown }: Props) {
   )
 
   const place = (id: number, r: Rect) => {
-    setBoard((b) => b && { ...b, spaces: b.spaces.map((w) => (w.id === id ? { ...w, ...r } : w)) })
-    placeNode(id, r).catch((e: unknown) => {
+    // The first drag also pins the boxes not yet placed, so they don't fill the gap it leaves.
+    const saves = new Map(placesToSave(spaces ?? [], rects, id, r))
+    setBoard((b) => b && { ...b, spaces: b.spaces.map((w) => ({ ...w, ...saves.get(w.id) })) })
+    Promise.all([...saves].map(([box, at]) => placeNode(box, at))).catch((e: unknown) => {
       say(errorText(e))
       refresh()
     })

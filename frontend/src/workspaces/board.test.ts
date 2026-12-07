@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { GRID, MIN, SIZE, boardSize, moved, placeAll, resized, snap, type Rect } from './board'
+import { GRID, MIN, SIZE, boardSize, moved, placeAll, placesToSave, resized, snap, type Rect } from './board'
 
 const box = (id: number, r: Partial<Rect> | null = null) => ({
   id,
@@ -54,4 +54,21 @@ test('boardSize leaves 400 px past the last box and fills the view', () => {
   ]
   expect(boardSize(rects, { w: 800, h: 600 })).toEqual({ w: 1650, h: 1300 })
   expect(boardSize([], { w: 800, h: 600 })).toEqual({ w: 800, h: 600 })
+})
+
+test('placesToSave: the first drag pins every box not yet placed, so only the dragged one moves', () => {
+  const boxes = [
+    { id: 1, x: null, y: null, w: null, h: null },
+    { id: 2, x: null, y: null, w: null, h: null },
+    { id: 3, x: 400, y: 25, w: 350, h: 300 },
+  ]
+  const rects = placeAll(boxes, 1200)
+  const to = { x: 800, y: 400, w: 350, h: 300 }
+  expect(placesToSave(boxes, rects, 1, to)).toEqual([
+    [1, to],
+    [2, rects.get(2)],
+  ])
+  // Once every box has a place, a drag saves only its own.
+  const placed = [...boxes.map((b) => ({ ...b, ...rects.get(b.id)! }))]
+  expect(placesToSave(placed, placeAll(placed, 1200), 3, to)).toEqual([[3, to]])
 })
