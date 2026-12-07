@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { createTask, getRuns, type NodeRow, type RunLogRow, type Task, type Today, type WindowRow } from '../api'
+import {
+  createTask,
+  getRuns,
+  getUsage,
+  type NodeRow,
+  type RunLogRow,
+  type Task,
+  type Today,
+  type Usage,
+  type WindowRow,
+} from '../api'
 import { isoDate } from '../calendar/week'
 import { PANELS, type PanelId, type Panels } from '../control'
 import type { View } from '../nav'
@@ -11,6 +21,7 @@ import { useNow } from '../useNow'
 import { logRows } from './log'
 import { searchHits, type Hit } from './search'
 import { statRows } from './stats'
+import { Tokens, type Range } from './TokensPanel'
 import './panels.css'
 
 /** Log and Status look again this often while the Map is shown. */
@@ -173,14 +184,33 @@ export function RightColumn({ panels, onHide, active, shown, data, onOpenBox }: 
   )
   useRefresh(active, shown, loadRuns)
 
+  // K11: tokens per day for Tokens, and today's for Stats.
+  const [range, setRange] = useState<Range>(14)
+  const [usage, setUsage] = useState<Usage | null>(null)
+  const loadUsage = useMemo(
+    () => () => {
+      if (!panels.tokens && !panels.stats) return
+      getUsage(range)
+        .then(setUsage)
+        .catch(() => {})
+    },
+    [panels.tokens, panels.stats, range],
+  )
+  useRefresh(active, shown, loadUsage)
+
   const sections: Record<PanelId, ReactNode> = {
     stats: (
       <>
         <Head id="stats" meta="today" onHide={onHide} />
-        <Stats data={data} tokensToday={null} />
+        <Stats data={data} tokensToday={usage?.cap.tokens_today ?? null} />
       </>
     ),
-    tokens: null,
+    tokens: (
+      <>
+        <Head id="tokens" meta="per day" onHide={onHide} />
+        <Tokens usage={usage} range={range} onRange={setRange} />
+      </>
+    ),
     search: (
       <>
         <Head id="search" meta="⌘K" onHide={onHide} />

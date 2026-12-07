@@ -106,3 +106,72 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* 07 Tokens: the block chart (the draft's .tchart and .tcol), its axes, per-job bars. */
+.pg .tok-ranges {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.pg .tok-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 54px;
+  text-align: right;
+  width: 30px;
+  flex: none;
+}
+.pg .tchart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  overflow: hidden;
+}
+.pg .tcol {
+  display: flex;
+  flex-direction: column;
+  font: 12px/9px 'IBM Plex Mono', monospace;
+  white-space: pre;
+  color: var(--chart, var(--dim));
+  padding: 0;
+}
+.pg .tcol:hover {
+  color: var(--fg);
+}
+.pg .tcol.today {
+  color: var(--today, var(--bright));
+}
+.pg .tcol.sel {
+  color: var(--accent);
+}
+.fx-glow .pg .tcol.sel {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--glow) 55%, transparent);
+}
+.pg .tok-x {
+  display: flex;
+  justify-content: space-between;
+  padding-left: 36px;
+  margin-top: 3px;
+}
+.pg .tok-day {
+  margin-top: 6px;
+  color: var(--bright);
+}
+.pg .tok-job {
+  display: grid;
+  grid-template-columns: 82px 1fr 40px;
+  gap: 6px;
+  align-items: center;
+}
+.pg .tok-job .k {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg .bar {
+  white-space: pre;
+  letter-spacing: -0.04em;
+  color: var(--barc, var(--fg));
+}

@@ -5,9 +5,10 @@ or sent back, and no error repeats what was sent: the body is read as plain JSON
 whose validation errors would echo it.
 """
 
+from datetime import date, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Query, Request
 
 from waypoint.deps import Conn, Llm
 from waypoint.llm import cooldowns
@@ -15,15 +16,27 @@ from waypoint.llm.jobs import JOBS, reset_order, set_daily_cap, set_order
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, KeychainError, valid_api_key
 from waypoint.llm.models import PROVIDERS
 from waypoint.llm.router import NoModelAvailable, RouterError
+from waypoint.runlog import usage_by_day
 
 router = APIRouter(prefix="/api/models")
 
+USAGE_DAYS = (7, 14, 30)
 BAD_KEY = "That isn't an Anthropic API key (it starts with sk-ant-)"
 
 
 @router.get("")
 def models_status(llm: Llm) -> dict:
     return llm.status()
+
+
+@router.get("/usage")
+def usage(conn: Conn, llm: Llm, days: Annotated[int, Query()] = 14) -> dict:
+    """K11: tokens per local day for the last 7, 14 or 30 days (today last), with the cap and API spend."""
+    if days not in USAGE_DAYS:
+        raise HTTPException(422, "days is 7, 14 or 30")
+    today = date.today()
+    span = [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
+    return {"days": usage_by_day(conn, span), "cap": llm.cap_status()}
 
 
 @router.put("/anthropic/key")
