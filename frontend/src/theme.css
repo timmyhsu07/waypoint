@@ -185,6 +185,22 @@
   color: var(--due);
   white-space: nowrap;
 }
+.dueline {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.dueline-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dueline .due {
+  flex: none;
+  white-space: pre;
+}
 .th-orbital .due {
   animation: due-flash 1s steps(2, start) infinite;
 }
