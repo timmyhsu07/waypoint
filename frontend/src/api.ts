@@ -611,8 +611,8 @@ export type OpenResult = {
 }
 
 /**
- * L4: what Close did; kept says the Chrome window stays, minimized, with its sleeping and live tabs; close_wids are
- * the windows for the page to close through the shell.
+ * L4, N6: what Close did; kept says the Chrome window stays, minimized, with its sleeping and live tabs; close_wids
+ * are the windows for the page to close through the shell, quit_wids one window of each app to quit.
  */
 export type CloseResult = {
   saved: number
@@ -621,6 +621,7 @@ export type CloseResult = {
   live: number
   kept: boolean
   close_wids: number[]
+  quit_wids: number[]
 }
 
 export async function getWorkspaces(): Promise<Workspace[]> {

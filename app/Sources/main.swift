@@ -2,8 +2,9 @@
 // 127.0.0.1:8787 (`?shell=app`, every page). Dock icon, Cmd-Tab, resize and minimize; the frame is remembered.
 // Close (red button, Cmd-W) minimizes it to the Dock (K7) and Cmd-Q quits; neither touches the backend
 // (LaunchAgent) or the hotkey and switcher popup (Hammerspoon). The popup opens it with
-// `waypoint://open?page=&id=`; macOS hands a link to the running copy. Window actions from the page (jump, store, close, reopen, sweep) go to Hammerspoon
-// as a distributed notification; Hammerspoon acts only on windows the backend lists. Nothing here is logged.
+// `waypoint://open?page=&id=`; macOS hands a link to the running copy. Window actions from the page (jump, store,
+// close, quit, reopen, sweep) go to Hammerspoon as a distributed notification; Hammerspoon acts only on windows
+// the backend lists. Nothing here is logged.
 
 import AppKit
 import WebKit

@@ -1,10 +1,12 @@
 -- M11 (K7 phase 2): Waypoint.app, the normal window that holds every page (app/Sources/main.swift).
 -- The switcher popup opens it with waypoint://open?page=&id= (the same page list and id pattern as the app's
 -- app/Sources/Link.swift). The app's page asks for window actions through the distributed notification
--- com.timhsu.waypoint.shell; its object is a JSON string, {type = focus | store | close | reopen | sweep, ...},
--- holding only fields the app checked. Any local process could post one, so each action runs only for a window
--- the backend lists: focus an open window, store or close one that isn't locked, reopen a Closed one with that
--- app and pointer (from the backend's row, never from the message). Refusals log the action's name only.
+-- com.timhsu.waypoint.shell; its object is a JSON string, {type = focus | store | close | quit | reopen | sweep,
+-- ...}, holding only fields the app checked. Any local process could post one, so each action runs only for a
+-- window the backend lists: focus an open window, store or close one that isn't locked, quit the app of one
+-- (N6: ChatGPT or Claude only, and only when none of that app's open windows is locked), reopen a Closed one
+-- with that app and pointer (from the backend's row, never from the message). Refusals log the action's name
+-- only.
 -- O14: {type = spotify, action} skips the window check; spotify.lua runs only its five actions.
 -- O10: {type = timer, ends_ms} keeps one hs.timer that notifies "Focus timer done" then; no ends_ms cancels it.
 --   waypoint.app.link(page, id) / open(page, id) / start() / stop() / allowedRow(msg, rows)
@@ -16,7 +18,8 @@ M.NOTIFICATION = "com.timhsu.waypoint.shell"
 local WINDOWS_URL = "http://127.0.0.1:8787/api/windows"
 local MAX_MESSAGE = 10000
 local PAGES = { map = true, today = true, workspaces = true, inbox = true, calendar = true, prep = true, notes = true, models = true }
-local ACTIONS = { focus = true, store = true, close = true, reopen = true, sweep = true, spotify = true, timer = true }
+local ACTIONS =
+  { focus = true, store = true, close = true, quit = true, reopen = true, sweep = true, spotify = true, timer = true }
 local TIMER_MAX_MS = 86400000
 local log = hs.logger.new("wp.app", "info")
 
@@ -64,6 +67,16 @@ local function isOpen(row)
   return math.type(row.wid) == "integer"
 end
 
+-- N6: an app with an open window that is locked never quits.
+local function lockedOpen(rows, bundleId)
+  for _, row in ipairs(rows) do
+    if type(row) == "table" and isOpen(row) and row.bundle_id == bundleId and row.locked then
+      return true
+    end
+  end
+  return false
+end
+
 -- The backend's window row this message may act on, or nil.
 function M.allowedRow(msg, rows)
   for _, row in ipairs(rows) do
@@ -71,6 +84,15 @@ function M.allowedRow(msg, rows)
       if msg.type == "focus" and isOpen(row) and row.wid == msg.wid then
         return row
       elseif (msg.type == "store" or msg.type == "close") and isOpen(row) and row.wid == msg.wid and not row.locked then
+        return row
+      elseif
+        msg.type == "quit"
+        and isOpen(row)
+        and row.wid == msg.wid
+        and not row.locked
+        and waypoint.windows.QUIT_APPS[row.bundle_id]
+        and not lockedOpen(rows, row.bundle_id)
+      then
         return row
       elseif
         msg.type == "reopen"
@@ -90,7 +112,7 @@ local function run(msg, row)
   local w = waypoint.windows
   if msg.type == "focus" then
     w.focus(row.wid, math.tointeger(msg.space))
-  elseif msg.type == "store" or msg.type == "close" then
+  elseif msg.type == "store" or msg.type == "close" or msg.type == "quit" then
     w[msg.type](row.wid)
   elseif msg.type == "reopen" then
     w.reopen(row.bundle_id, row.pointer)

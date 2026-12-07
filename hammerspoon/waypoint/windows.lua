@@ -23,6 +23,8 @@ local FULL_EXIT_WAIT = 1.5
 local SLOW_LIST_NS = 2.5e8 -- an app slower than this to list its windows is not asked about each one
 local RESTORE_KEY = "waypoint.restoreFullscreen" -- set of wid strings Focus makes full screen again
 local OPENABLE = { file = true, http = true, https = true }
+-- N6: the apps a box's Close may quit (this Mac's ChatGPT.app is com.openai.codex).
+M.QUIT_APPS = { ["com.anthropic.claudefordesktop"] = true, ["com.openai.chat"] = true, ["com.openai.codex"] = true }
 local EVENTS = {
   "windowCreated", "windowDestroyed", "windowFocused",
   "windowTitleChanged", "windowMinimized", "windowUnminimized",
@@ -479,6 +481,22 @@ function M.close(wid)
   local ok, closed = pcall(win.close, win)
   schedule(EVENT_DELAY)
   return ok and closed == true
+end
+
+-- N6: quit the window's app, politely (as Cmd-Q would), and only ChatGPT or Claude.
+function M.quit(wid)
+  local win = M.objects[wid]
+  if not (win and alive(win)) then
+    return false
+  end
+  local app = win:application()
+  if not (app and M.QUIT_APPS[app:bundleID()]) then
+    log.w("quit: refused")
+    return false
+  end
+  app:kill()
+  schedule(EVENT_DELAY)
+  return true
 end
 
 -- Reopen a Closed window: a file or web pointer opens in its app; without one the app is launched

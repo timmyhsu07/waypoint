@@ -26,9 +26,11 @@ test('afterOpen reopens the closed windows, then brings Chrome forward when tabs
   ])
 })
 
-test('afterClose closes the windows the backend listed', () => {
-  expect(afterClose({ saved: 0, closed: 0, slept: 0, live: 0, kept: false, close_wids: [3, 4] })).toEqual([
+test('afterClose closes the windows the backend listed, then quits the apps it listed', () => {
+  const r = { saved: 0, closed: 0, slept: 0, live: 0, kept: false, close_wids: [3, 4], quit_wids: [7] }
+  expect(afterClose(r)).toEqual([
     { type: 'close', wid: 3 },
     { type: 'close', wid: 4 },
+    { type: 'quit', wid: 7 },
   ])
 })

@@ -79,6 +79,10 @@ struct LinkTests {
         check(Link.classify(["type": "close", "wid": "9"]) == M.ignore, "wid must be a number")
         check(Link.classify(["type": "close", "wid": true]) == M.ignore, "wid must not be a bool")
         check(Link.classify(["type": "close", "wid": 9.5]) == M.ignore, "wid must be whole")
+        // N6: quit relays a whole wid only; Hammerspoon decides whether that window's app may quit.
+        check(Link.classify(["type": "quit", "wid": 7, "bundle_id": "x"]) == M.relay(#"{"type":"quit","wid":7}"#), "quit")
+        check(Link.classify(["type": "quit"]) == M.ignore, "quit without wid")
+        check(Link.classify(["type": "quit", "wid": 7.5]) == M.ignore, "quit wid must be whole")
         check(
             Link.classify(["type": "reopen", "bundle_id": "com.apple.TextEdit", "pointer": "file:///tmp/a.txt", "x": 1])
                 == M.relay(#"{"bundle_id":"com.apple.TextEdit","pointer":"file:\/\/\/tmp\/a.txt","type":"reopen"}"#),
