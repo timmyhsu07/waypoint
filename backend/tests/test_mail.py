@@ -9,7 +9,7 @@ from tab_fixtures import post_in_thread, sock
 from waypoint.gmail_links import thread_url
 from waypoint.google_api import GoogleError, get_state, set_state
 from waypoint.google_auth import ACCOUNT
-from waypoint.mail import fetch_thread, parse_message, sync_gmail
+from waypoint.mail import PRIMARY_QUERY, fetch_thread, parse_message, sync_gmail, thread_row
 
 T1 = thread("t1", message("m1", "t1", subject="Lab sync notes", labels=("INBOX", "UNREAD"), date_ms=2000))
 T2 = thread(
@@ -39,7 +39,7 @@ def test_first_sync_stores_inbox_threads(conn):
     assert got["t2"]["message_id"] == "<m2b@mail.example.com>"
     assert get_state(conn, "history_id") == "500"
     params = dict(api.calls)["gmail/v1/users/me/threads"]
-    assert (params["labelIds"], params["maxResults"]) == ("INBOX", 100)
+    assert (params["labelIds"], params["q"], params["maxResults"]) == ("INBOX", PRIMARY_QUERY, 100)
 
 
 def test_an_unchanged_thread_is_not_fetched_again(conn):
@@ -354,3 +354,44 @@ def test_list_shows_triage(client, settings):
     got = {t["thread_id"]: (t["triage"], t["triage_by"]) for t in client.get("/api/mail").json()["threads"]}
     # t1 was never triaged and is older than 7 days: no label.
     assert got == {"t1": (None, None), "t2": ("reply", "model"), "t3": ("new", None)}
+
+
+# O1: only the Primary inbox.
+
+
+def test_only_primary_threads_are_listed():
+    def labeled(*labels):
+        return thread("t", message("m", "t", labels=labels))
+
+    assert thread_row(labeled("INBOX", "CATEGORY_PROMOTIONS")) is None
+    assert thread_row(labeled("INBOX", "CATEGORY_SOCIAL", "UNREAD")) is None
+    assert thread_row(labeled("INBOX", "CATEGORY_UPDATES")) is None
+    assert thread_row(labeled("INBOX", "CATEGORY_FORUMS")) is None
+    assert thread_row(labeled("INBOX", "CATEGORY_PERSONAL"))["thread_id"] == "t"
+    assert thread_row(labeled("INBOX"))["thread_id"] == "t"  # no category: Primary
+    # My reply carries no category; the thread is in Promotions all the same.
+    promo = thread(
+        "t",
+        message("m1", "t", labels=("INBOX", "CATEGORY_PROMOTIONS")),
+        message("m2", "t", labels=("SENT",)),
+    )
+    assert thread_row(promo) is None
+
+
+def test_a_thread_moved_out_of_primary_leaves(conn):
+    sync_gmail(conn, FakeApi(gmail_routes(T1, T2)))
+    moved = thread("t1", message("m1", "t1", labels=("INBOX", "CATEGORY_PROMOTIONS")), history_id="20")
+    history = {
+        "history": [
+            {
+                "id": "501",
+                "labelsAdded": [
+                    {"message": {"id": "m1", "threadId": "t1"}, "labelIds": ["CATEGORY_PROMOTIONS"]}
+                ],
+            }
+        ],
+        "historyId": "600",
+    }
+    api = FakeApi({"gmail/v1/users/me/history": history, "gmail/v1/users/me/threads/t1": moved})
+    assert sync_gmail(conn, api) == 1
+    assert set(rows(conn)) == {"t2"}

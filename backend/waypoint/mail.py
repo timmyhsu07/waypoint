@@ -1,6 +1,7 @@
-"""O1 and C5's backend: the Gmail inbox in SQLite.
+"""O1 and C5's backend: the Gmail Primary inbox in SQLite.
 
-A sync stores the 100 newest INBOX threads (headers only), then follows history.list from the saved
+A sync stores the 100 newest threads of the Primary inbox (headers only: inbox threads in none of Gmail's
+other tabs, Promotions, Social, Updates and Forums), then follows history.list from the saved
 history ID. A 404 there (Gmail keeps about a week of history) means one full resync. Each sync asks
 Google first and writes after, in one transaction with the new history ID, so a failed sync changes
 nothing. Message bodies are fetched the first time a thread is opened and served from SQLite after,
@@ -29,6 +30,9 @@ from waypoint.google_auth import ACCOUNT, api_for
 from waypoint.triage import shown
 
 INBOX_LIMIT = 100
+# Gmail's Primary tab: the inbox less its other tabs. A message with no category counts as Primary.
+OTHER_TABS = frozenset({"CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL", "CATEGORY_UPDATES", "CATEGORY_FORUMS"})
+PRIMARY_QUERY = "-category:promotions -category:social -category:updates -category:forums"
 META_HEADERS = ["From", "To", "Subject", "Message-ID"]
 CHARSET = re.compile(r"charset\s*=\s*\"?([^\";\s]+)", re.I)
 ThreadId = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{1,40}$")]
@@ -47,10 +51,15 @@ def _labels(m: dict) -> set[str]:
     return set(m.get("labelIds") or [])
 
 
+def in_primary(m: dict) -> bool:
+    labels = _labels(m)
+    return "INBOX" in labels and ("CATEGORY_PERSONAL" in labels or not labels & OTHER_TABS)
+
+
 def thread_row(t: dict) -> dict | None:
-    """The list row for a thread, or None if it is no longer in the inbox."""
+    """The list row for a thread, or None if it is no longer in the Primary inbox."""
     msgs = t.get("messages") or []
-    if not any("INBOX" in _labels(m) for m in msgs):
+    if not any(in_primary(m) for m in msgs):
         return None
     first, last = msgs[0], msgs[-1]
     theirs = [m for m in msgs if "SENT" not in _labels(m)] or msgs
@@ -113,7 +122,9 @@ def _known(conn: sqlite3.Connection) -> dict[str, str | None]:
 def _full_sync(conn: sqlite3.Connection, api: GoogleApi) -> int:
     # The history ID comes first, so changes made during the listing are replayed next time.
     history_id = str(api.get("gmail/v1/users/me/profile")["historyId"])
-    listed = api.get("gmail/v1/users/me/threads", {"labelIds": "INBOX", "maxResults": INBOX_LIMIT})
+    listed = api.get(
+        "gmail/v1/users/me/threads", {"labelIds": "INBOX", "q": PRIMARY_QUERY, "maxResults": INBOX_LIMIT}
+    )
     listed = listed.get("threads") or []
     known = _known(conn)
     changes: dict[str, dict | None] = {}

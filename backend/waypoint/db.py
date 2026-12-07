@@ -191,6 +191,11 @@ MIGRATIONS: list[str] = [
     UPDATE mail_threads SET history_id = NULL;
     DELETE FROM google_state WHERE key = 'history_id';
     """,
+    # 13: only the Primary inbox (O1). Without a history ID the next sync is a full one, which lists Primary
+    # and drops every stored thread outside it; the threads it keeps aren't fetched again.
+    """
+    DELETE FROM google_state WHERE key = 'history_id';
+    """,
 ]
 
 
