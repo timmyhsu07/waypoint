@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 
 from waypoint.notes import (
+    MAX_BODY,
     BadPath,
     Exists,
     Notes,
@@ -182,3 +183,35 @@ def test_backlinks_find_wiki_links_by_name_and_path(tmp_path, client):
     client.app.state.notes = n
     page = client.get("/api/notes/page", params={"path": "research/glimpse.md"}).json()
     assert page["backlinks"] == ["inbox.md", "week/2026-w49.md"]
+
+
+def test_a_body_over_the_cap_is_refused_before_it_is_parsed(client):
+    """Not JSON at all, yet 413, not 422: the size is checked first, so a huge body is never parsed."""
+    junk = b"x" * (MAX_BODY + 1)
+    json_type = {"Content-Type": "application/json"}
+    for method in ("PUT", "POST"):
+        r = client.request(method, "/api/notes/page", content=junk, headers=json_type)
+        assert r.status_code == 413
+
+
+def test_a_chunked_body_over_the_cap_is_refused(client):
+    def chunks():
+        for _ in range(MAX_BODY // 65536 + 2):
+            yield b"x" * 65536
+
+    json_type = {"Content-Type": "application/json"}
+    r = client.request("PUT", "/api/notes/page", content=chunks(), headers=json_type)
+    assert r.status_code == 413
+
+
+def test_the_largest_page_still_fits_under_the_body_cap(client):
+    """A 1 MB page of the characters JSON escapes longest (6 bytes each) still saves."""
+    text = "\x01" * 1_000_000
+    assert client.post("/api/notes/page", json={"path": "worst.md", "text": text}).status_code == 201
+
+
+def test_a_bad_page_body_is_422(client):
+    r = client.put("/api/notes/page", json={"path": "a.md", "text": "x"})
+    assert r.status_code == 422
+    r = client.post("/api/notes/page", content=b"{", headers={"Content-Type": "application/json"})
+    assert r.status_code == 422
