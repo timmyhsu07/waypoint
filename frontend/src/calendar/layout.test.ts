@@ -26,11 +26,7 @@ function ev(id: string, start: string, end: string, over: Partial<CalEvent> = {}
   }
 }
 
-const day = (events: CalEvent[], free: { start: string; end: string }[] = []): CalDay => ({
-  date: '2026-12-03',
-  events,
-  free,
-})
+const day = (events: CalEvent[]): CalDay => ({ date: '2026-12-03', events })
 
 test('events are placed by start and length', () => {
   const { items } = layout(day([ev('a', at(9), at(10, 30))]))
@@ -88,20 +84,7 @@ test('all-day events go to the top row', () => {
   expect(items.map((i) => i.event?.id)).toEqual(['a'])
 })
 
-test('free blocks are placed like events', () => {
-  const { items } = layout(day([ev('a', at(9), at(10))], [{ start: at(14), end: at(15, 30) }]))
-  const free = items.find((i) => i.kind === 'free')
-  expect(free).toBeDefined()
-  expect(free?.top).toBeCloseTo(pct(6 * 60))
-  expect(free?.height).toBeCloseTo(pct(90))
-  expect([free?.lane, free?.lanes, free?.event]).toEqual([0, 1, undefined])
-})
-
-test('free time stays behind events at full width', () => {
-  // A transparent (shown as free) event lies inside a free block: it keeps the whole width.
-  const { items } = layout(day([ev('maybe', at(14), at(15), { transparent: true })], [{ start: at(13), end: at(17) }]))
-  expect(items.map((i) => [i.kind, i.lane, i.lanes])).toEqual([
-    ['free', 0, 1],
-    ['event', 0, 1],
-  ])
+test('only events are placed: no free time (cut 2026-12-07)', () => {
+  const { items } = layout(day([ev('maybe', at(14), at(15), { transparent: true })]))
+  expect(items.map((i) => [i.kind, i.lane, i.lanes])).toEqual([['event', 0, 1]])
 })

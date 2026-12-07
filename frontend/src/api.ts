@@ -249,9 +249,8 @@ export type CalEvent = {
   declined: boolean
 }
 
-export type FreeBlock = { start: string; end: string }
 
-export type CalDay = { date: string; events: CalEvent[]; free: FreeBlock[] }
+export type CalDay = { date: string; events: CalEvent[] }
 
 export type Week = { start: string; days: CalDay[]; next_event: CalEvent | null }
 

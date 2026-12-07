@@ -1,5 +1,5 @@
 /* A1: the Today page, after proposed-designs/canvas/T-Today.dc.html: to dos on the left, the day's schedule in
-   the middle (the Calendar's blocks, one column), mail, free time and the next event on the right. */
+   the middle (the Calendar's blocks, one column), mail and the next event on the right. */
 
 .pg .task {
   grid-template-columns: 26px minmax(0, 1fr) auto;

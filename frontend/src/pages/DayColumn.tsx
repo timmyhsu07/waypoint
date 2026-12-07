@@ -8,8 +8,7 @@ import './calendar.css'
 const HEX = /^#[0-9a-f]{3,8}$/i
 
 function blockClass(p: Placed, picked: string | null): string {
-  if (p.kind === 'free') return 'b ok'
-  const e = p.event as CalEvent
+  const e = p.event
   let cls = 'b ev'
   if (e.declined) cls += ' declined'
   else if (e.transparent || e.status === 'tentative') cls += ' maybe'
@@ -19,7 +18,7 @@ function blockClass(p: Placed, picked: string | null): string {
 }
 
 function blockStyle(p: Placed): CSSProperties {
-  const color = p.event && HEX.test(p.event.color) ? p.event.color : undefined
+  const color = HEX.test(p.event.color) ? p.event.color : undefined
   return {
     top: `${p.top}%`,
     height: `${p.height}%`,
@@ -29,7 +28,7 @@ function blockStyle(p: Placed): CSSProperties {
   }
 }
 
-/** B1: one day's blocks in a day column: free time hatched behind, events in lanes; a click picks one. */
+/** B1: one day's events in a day column, in lanes; a click picks one. */
 export function DayBlocks({
   items,
   pickedKey,
@@ -42,16 +41,15 @@ export function DayBlocks({
 }) {
   return (
     <>
-      {items.map((p, i) => (
+      {items.map((p) => (
         <button
-          key={p.event ? `${p.event.calendar_id}/${p.event.id}` : `free${i}`}
+          key={`${p.event.calendar_id}/${p.event.id}`}
           className={blockClass(p, pickedKey)}
           style={blockStyle(p)}
-          onClick={p.event ? () => onPick(p.event as CalEvent) : undefined}
-          tabIndex={p.event ? 0 : -1}
+          onClick={() => onPick(p.event)}
         >
-          <i>{p.event ? eventTime(p.event) : 'Free'}</i>
-          {p.event ? p.event.summary || '(no title)' : eventTime({ start: p.start, end: p.end, all_day: false })}
+          <i>{eventTime(p.event)}</i>
+          {p.event.summary || '(no title)'}
         </button>
       ))}
     </>

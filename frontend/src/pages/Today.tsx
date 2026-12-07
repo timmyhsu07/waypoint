@@ -11,7 +11,7 @@ import {
   type Today as TodayData,
 } from '../api'
 import { layout } from '../calendar/layout'
-import { freeLeft, freeMinutes, isoDate, span, untilLabel } from '../calendar/week'
+import { isoDate, untilLabel } from '../calendar/week'
 import { inField, isComposing } from '../keys'
 import { openUrl } from '../shell'
 import { boxCode, dueLabel, leftLabel, taskMeta, weekday } from '../tasks/labels'
@@ -37,6 +37,10 @@ type Props = {
   lastSync: number | null
   /** Changes on each show of Waypoint, so the day reloads. */
   shown: number
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
 function errorText(e: unknown): string {
@@ -114,8 +118,7 @@ function TaskRow({ t, today, edit, onToggle, onEdit, onEditText, onSave, onCance
 
 /**
  * A1: Today, the morning digest. Built by code from /api/today (O4): Top 3 and the rest of the to dos ranked by
- * priority (D4), deadlines this week, today's schedule with free time, mail that needs a reply (C1), free time
- * left and the next event. Zero model calls. A focuses the add field; a to do is typed in one line
+ * priority (D4), deadlines this week, today's schedule, mail that needs a reply (C1) and the next event. Zero model calls. A focuses the add field; a to do is typed in one line
  * (tasks/parse.ts).
  */
 export default function Today({ active, lastSync, shown }: Props) {
@@ -231,7 +234,6 @@ export default function Today({ active, lastSync, shown }: Props) {
   }
 
   const placed = useMemo(() => (data ? layout(data.day, FROM, TO) : null), [data])
-  const left = useMemo(() => freeLeft(data?.day.free ?? [], now), [data, now])
   const tasks = data?.tasks ?? []
   const top = tasks.slice(0, 3)
   const rest = tasks.slice(3)
@@ -353,7 +355,7 @@ export default function Today({ active, lastSync, shown }: Props) {
         <SectionHead
           ix="04"
           title={`Schedule · ${WEEKDAYS[weekday(today)]}`}
-          meta={data ? `${span(freeMinutes(left))} free` : undefined}
+          meta={data ? plural(data.day.events.filter((e) => !e.all_day).length, 'event') : undefined}
         />
         {placed && placed.allDay.length > 0 ? (
           <div className="sb today-allday">
@@ -401,22 +403,7 @@ export default function Today({ active, lastSync, shown }: Props) {
             Open Inbox ›
           </button>
         </div>
-        <SectionHead ix="06" title="Free time" meta="left today" />
-        <div className="sb">
-          <div className="big" style={{ fontSize: 34, margin: '2px 0 8px' }}>
-            {data ? span(freeMinutes(left)) : '—'}
-          </div>
-          {left.map((b) => (
-            <div key={b.end} className="srow">
-              <span>
-                {clock(new Date(b.start))}–{clock(new Date(b.end))}
-              </span>
-              <span className="k">{span(freeMinutes([b]))}</span>
-            </div>
-          ))}
-          {data && left.length === 0 ? <div className="k">No free block of 30 min left today</div> : null}
-        </div>
-        <SectionHead ix="07" title="Next event" />
+        <SectionHead ix="06" title="Next event" />
         <div className="sb">
           {next ? (
             <>
@@ -435,7 +422,7 @@ export default function Today({ active, lastSync, shown }: Props) {
         </div>
         {picked ? (
           <>
-            <SectionHead ix="08" title="Event" />
+            <SectionHead ix="07" title="Event" />
             <div className="sb">
               <EventInfo e={picked} />
             </div>

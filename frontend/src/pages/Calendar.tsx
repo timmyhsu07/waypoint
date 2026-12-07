@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getWeek, openGoogleCalendar, type CalEvent, type FreeBlock, type Week } from '../api'
+import { getWeek, openGoogleCalendar, type CalEvent, type Week } from '../api'
 import { layout } from '../calendar/layout'
-import { addDays, dayLabel, freeLeft, freeMinutes, isoDate, mondayOf, span } from '../calendar/week'
+import { addDays, dayLabel, isoDate, mondayOf } from '../calendar/week'
 import { handOff } from '../handoff'
 import { isComposing } from '../keys'
-import { clock } from '../time'
 import { emit } from '../ui'
 import { useNow } from '../useNow'
 import { DayBlocks, HourLines } from './DayColumn'
@@ -27,8 +26,8 @@ function errorText(e: unknown): string {
 }
 
 /**
- * B1: the Calendar. A week (Mon-Sun, 08-22) from the synced calendars, with free time hatched, and at the
- * right the free time left today and the next event (or the event clicked). B4: Google Calendar shows it in
+ * B1: the Calendar. A week (Mon-Sun, 8 AM to 10 PM) from the synced calendars, and at the right the next event
+ * and the event clicked. B4: Google Calendar shows it in
  * Chrome. ← and → move a week.
  */
 export default function Calendar({ active, lastSync }: Props) {
@@ -41,7 +40,7 @@ export default function Calendar({ active, lastSync }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CalEvent | null>(null)
 
-  // The week shown, and this week too (for today's free time) when another one is shown.
+  // The week shown, and this week too (for the next event) when another one is shown.
   useEffect(() => {
     let live = true
     const starts = start === thisMonday ? [start] : [thisMonday, start]
@@ -63,11 +62,6 @@ export default function Calendar({ active, lastSync }: Props) {
   const anyAllDay = days.some((d) => d.allDay.length > 0)
   const empty = shown !== undefined && shown.days.every((d) => d.events.length === 0)
 
-  // Free time left today: today's blocks from now on.
-  const left: FreeBlock[] = useMemo(
-    () => freeLeft(current?.days.find((d) => d.date === today)?.free ?? [], now),
-    [current, today, now],
-  )
   const next = current?.next_event ?? shown?.next_event ?? null
 
   const googleCalendar = useCallback(() => {
@@ -154,26 +148,11 @@ export default function Calendar({ active, lastSync }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane" style={{ flex: '0 0 340px' }}>
-        <SectionHead ix="02" title="Free time" meta="left today" />
-        <div className="sb">
-          <div className="big" style={{ fontSize: 34, margin: '2px 0 8px' }}>
-            {current ? span(freeMinutes(left)) : '—'}
-          </div>
-          {left.map((b) => (
-            <div key={b.end} className="srow">
-              <span>
-                {clock(new Date(b.start))}–{clock(new Date(b.end))}
-              </span>
-              <span className="k">{span(freeMinutes([b]))}</span>
-            </div>
-          ))}
-          {current && left.length === 0 ? <div className="k">No free block of 30 min left today</div> : null}
-        </div>
-        <SectionHead ix="03" title="Next event" />
+        <SectionHead ix="02" title="Next event" />
         <div className="sb">{next ? <EventInfo e={next} /> : <div className="k">Nothing coming up</div>}</div>
         {picked ? (
           <>
-            <SectionHead ix="04" title="Event" />
+            <SectionHead ix="03" title="Event" />
             <div className="sb">
               <EventInfo e={picked} />
             </div>
