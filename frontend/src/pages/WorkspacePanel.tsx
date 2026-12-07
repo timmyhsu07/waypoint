@@ -14,7 +14,16 @@ import {
 import { openUrl, post } from '../shell'
 import { mailTime } from '../time'
 import { fieldKeys, plural } from '../workspaces/fieldKeys'
-import { afterClose, afterOpen, host, nextPark, parkLabel } from '../workspaces/labels'
+import {
+  afterClose,
+  afterOpen,
+  closeSummary,
+  host,
+  nextPark,
+  openSummary,
+  parkHint,
+  parkLabel,
+} from '../workspaces/labels'
 import { SectionHead } from './SectionHead'
 import { StoryCheck } from './StoryCheck'
 
@@ -33,9 +42,10 @@ type Props = {
 }
 
 /**
- * N1, L1-L4, L10: the selected workspace beside the board. Open all opens its saved tabs and reopens its Closed
- * windows; Close… takes a "where I left off" note and parks each tab by its mode; Save tabs takes the Chrome
- * window used last; Add last window files the window used just before Waypoint; Rename and Delete.
+ * N1, L1-L4, L10, L11, N6: the selected workspace beside the board. Open all brings its Chrome window back (or
+ * opens its saved tabs), reopens its Closed windows and launches ChatGPT and Claude; Close… takes a "where I left
+ * off" note, parks each tab by its mode, closes its other windows and quits ChatGPT and Claude; Save tabs takes the
+ * Chrome window used last; Add last window files the window used just before Waypoint; Rename and Delete.
  */
 export function WorkspacePanel({ cur, items, now, shown, act, onDeleted }: Props) {
   const [closing, setClosing] = useState<string | null>(null)
@@ -45,11 +55,7 @@ export function WorkspacePanel({ cur, items, now, shown, act, onDeleted }: Props
   const openAll = () =>
     act(openWorkspace(cur.id), (r) => {
       for (const m of afterOpen(r)) post(m)
-      const parts = [r.window_id !== null && r.opened + r.reused === 0 ? 'Chrome window focused' : '']
-      if (r.opened + r.reused > 0) parts.push(`Opened ${plural(r.opened + r.reused, 'tab')}`)
-      if (r.reopen.length > 0) parts.push(`reopened ${plural(r.reopen.length, 'window')}`)
-      const did = parts.filter((s) => s !== '').join(', ') || 'Nothing to open'
-      return r.note ? `${did} · Left off: ${r.note}` : did
+      return openSummary(r)
     })
 
   const closeAll = () => {
@@ -57,16 +63,7 @@ export function WorkspacePanel({ cur, items, now, shown, act, onDeleted }: Props
     act(closeWorkspace(cur.id, closing), (r) => {
       for (const m of afterClose(r)) post(m)
       setClosing(null)
-      const tabs = [
-        r.closed ? `${r.closed} closed` : '',
-        r.slept ? `${r.slept} asleep` : '',
-        r.live ? `${r.live} kept live` : '',
-      ].filter((s) => s !== '')
-      const parts = [
-        tabs.length ? `Tabs: ${tabs.join(', ')}` : '',
-        r.close_wids.length ? plural(r.close_wids.length, 'window') + ' closed' : '',
-      ].filter((s) => s !== '')
-      return `Closed ${cur.name}` + (parts.length ? ` · ${parts.join(' · ')}` : '')
+      return closeSummary(cur.name, r)
     })
   }
 
@@ -186,9 +183,12 @@ export function WorkspacePanel({ cur, items, now, shown, act, onDeleted }: Props
             <span className="k ws-host">{host(i.url)}</span>
             <button
               className={i.park_mode === 'close' ? 'chip' : 'chip on'}
-              title="On close: Close, Sleep or Keep live"
+              title={`On close: ${parkLabel(i.park_mode)}, ${parkHint(i.park_mode)}. Click for Close, Sleep or Live`}
               onClick={() =>
-                act(setParkMode(cur.id, i.id, nextPark(i.park_mode)), (r) => `On close: ${parkLabel(r.park_mode)}`)
+                act(
+                  setParkMode(cur.id, i.id, nextPark(i.park_mode)),
+                  (r) => `On close: ${parkLabel(r.park_mode)}, ${parkHint(r.park_mode)}`,
+                )
               }
             >
               {parkLabel(i.park_mode)}
@@ -222,7 +222,8 @@ export function WorkspacePanel({ cur, items, now, shown, act, onDeleted }: Props
         </div>
       </div>
       <div className="note" style={{ padding: '8px 12px 10px', marginTop: 'auto' }}>
-        Saves pointers, not app state · 0 tokens
+        On close, Chrome sleeps in its window, VS Code and Obsidian reopen on their folder or note, ChatGPT and Claude
+        quit · 0 tokens
       </div>
     </>
   )

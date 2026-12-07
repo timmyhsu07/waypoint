@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { afterClose, afterOpen, host, nextPark, parkLabel } from './labels'
+import { afterClose, afterOpen, closeSummary, host, nextPark, openSummary, parkHint, parkLabel } from './labels'
 
 test('nextPark cycles close, sleep, live', () => {
   expect(nextPark('close')).toBe('sleep')
@@ -33,4 +33,38 @@ test('afterClose closes the windows the backend listed, then quits the apps it l
     { type: 'close', wid: 4 },
     { type: 'quit', wid: 7 },
   ])
+})
+
+const none = { opened: 0, reused: 0, window_id: null, restored: false, note: null, reopen: [] }
+
+test('openSummary says how the Chrome window came back and what else opened', () => {
+  expect(openSummary({ ...none, window_id: 2 })).toBe('Chrome window back')
+  expect(openSummary({ ...none, window_id: 5, opened: 4, restored: true })).toBe('Chrome window restored, 4 tabs')
+  expect(openSummary({ ...none, window_id: 5, opened: 2, reused: 1 })).toBe('Opened 3 tabs')
+  const reopen = [
+    { bundle_id: 'com.microsoft.VSCode', pointer: 'file:///p/RealTorch' },
+    { bundle_id: 'com.openai.codex', pointer: null },
+    { bundle_id: 'com.anthropic.claudefordesktop', pointer: null },
+  ]
+  expect(openSummary({ ...none, reopen, note: 'Stopped at 3' })).toBe(
+    'Reopened 1 window, launched 2 apps · Left off: Stopped at 3',
+  )
+  expect(openSummary(none)).toBe('Nothing to open')
+})
+
+test('closeSummary names the tabs, where the Chrome window went, and the windows and apps', () => {
+  const r = { saved: 4, closed: 0, slept: 3, live: 1, kept: true, close_wids: [1, 2], quit_wids: [3] }
+  expect(closeSummary('Research', r)).toBe(
+    'Closed Research · Tabs: 3 asleep, 1 kept live · Chrome window minimized · 2 windows closed · 1 app quit',
+  )
+  const gone = { saved: 2, closed: 2, slept: 0, live: 0, kept: false, close_wids: [], quit_wids: [] }
+  expect(closeSummary('Research', gone)).toBe('Closed Research · Tabs: 2 closed · Chrome window closed')
+  const nothing = { saved: 0, closed: 0, slept: 0, live: 0, kept: false, close_wids: [], quit_wids: [] }
+  expect(closeSummary('Research', nothing)).toBe('Closed Research')
+})
+
+test('parkHint says what each mode does to a tab', () => {
+  expect(parkHint('close')).toBe('closed; Open all brings it back')
+  expect(parkHint('sleep')).toBe('unloaded, stays in its window')
+  expect(parkHint('live')).toBe('stays loaded, in its window')
 })
