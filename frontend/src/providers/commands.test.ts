@@ -37,7 +37,7 @@ test('theme commands appear only when typing', () => {
   const { p } = make()
   expect(p.search('', null).map((i) => i.title)).toEqual(['New box', 'Sweep all Spaces'])
   expect(p.search('ice', null).map((i) => i.title)).toContain('Theme: Ice')
-  expect(p.search('theme', null).map((i) => i.title)).toEqual(['Theme: Orbital', 'Theme: Ice', 'Theme: Scarlet', 'Theme: Tokyo'])
+  expect(p.search('theme', null).map((i) => i.title)).toEqual(['Theme: Mono', 'Theme: Ice', 'Theme: Arasaka', 'Theme: Orbital'])
   expect(p.search('theme', { node: 1 })).toEqual([])
 })
 

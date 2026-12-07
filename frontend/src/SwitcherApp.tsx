@@ -4,7 +4,7 @@ import { isComposing } from './keys'
 import { appTarget } from './pages'
 import Palette from './Palette'
 import { post } from './shell'
-import { applyTheme, DEFAULT_THEME, isThemeId, THEMES, type ThemeId } from './themes'
+import { applyTheme, DEFAULT_THEME, THEMES, themeFrom, type ThemeId } from './themes'
 import { emit, onUi } from './ui'
 
 /** On show, sync Google if the last sync is older than this (seconds), as the app frame did (O1). */
@@ -25,7 +25,7 @@ export default function SwitcherApp() {
   useEffect(() => {
     getSettings()
       .then((s) => {
-        if (isThemeId(s.colorway)) setTheme(s.colorway)
+        setTheme(themeFrom(s.colorway))
       })
       .catch(() => {})
       .finally(() => post({ type: 'ready' }))
@@ -74,7 +74,7 @@ export default function SwitcherApp() {
       // Waypoint.app may have picked another theme since the popup loaded.
       getSettings()
         .then((st) => {
-          if (isThemeId(st.colorway)) setTheme(st.colorway)
+          setTheme(themeFrom(st.colorway))
         })
         .catch(() => {})
     }

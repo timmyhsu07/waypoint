@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import css from './theme.css?raw'
-import { DEFAULT_THEME, REQUIRED_VARS, THEMES, isThemeId } from './themes'
+import { DEFAULT_THEME, REQUIRED_VARS, THEMES, isThemeId, themeFrom } from './themes'
 
 /** The `--name: value` pairs of one `.th-<id> { ... }` block in theme.css. */
 function block(id: string): Record<string, string> {
@@ -27,29 +27,41 @@ test.each(THEMES.map((t) => t.id))('%s has no variable that refers to itself', (
   for (const [name, value] of Object.entries(block(id))) expect(value).not.toContain(`var(${name})`)
 })
 
-test('the four themes are Orbital, Ice, Scarlet, Tokyo', () => {
-  expect(THEMES.map((t) => t.label)).toEqual(['Orbital', 'Ice', 'Scarlet', 'Tokyo'])
+test('the four themes are Mono, Ice, Arasaka, Orbital', () => {
+  expect(THEMES.map((t) => t.label)).toEqual(['Mono', 'Ice', 'Arasaka', 'Orbital'])
+})
+
+test('mono matches the design brief', () => {
+  const t = block('mono')
+  expect([t['--bg'], t['--accent'], t['--rule'], t['--inv-bg']]).toEqual(['#0a0a0a', '#ffffff', '#5a5a5a', '#ffffff'])
 })
 
 test('ice matches the design brief', () => {
   const t = block('ice')
-  expect([t['--bg'], t['--accent'], t['--rule'], t['--inv-bg']]).toEqual(['#060608', '#3d82ff', '#3d82ff', '#0f67f5'])
+  expect([t['--bg'], t['--accent'], t['--rule'], t['--inv-bg']]).toEqual(['#0a0a0a', '#3d82ff', '#2c4fa3', '#0f67f5'])
 })
 
-test('scarlet matches the design brief', () => {
-  const t = block('scarlet')
-  expect([t['--bg'], t['--accent'], t['--route'], t['--inv-bg'], t['--hot']]).toEqual([
-    '#0a0c13',
-    '#e34c52',
-    '#ffd060',
-    '#e34c52',
-    '#ff4747',
-  ])
+test('arasaka matches the design brief', () => {
+  const t = block('arasaka')
+  expect([t['--bg'], t['--accent'], t['--rule'], t['--inv-bg']]).toEqual(['#0a0a0b', '#e34c52', '#e34c52', '#e34c52'])
 })
 
-test('orbital is the default and arasaka is gone', () => {
-  expect(DEFAULT_THEME).toBe('orbital')
-  expect(isThemeId('arasaka')).toBe(false)
-  expect(isThemeId('ice')).toBe(true)
+test('orbital matches the design brief', () => {
+  const t = block('orbital')
+  expect([t['--bg'], t['--accent'], t['--rule'], t['--inv-bg']]).toEqual(['#05040a', '#47ffa9', '#c08a1e', '#f0b32a'])
+})
+
+test('mono is the default', () => {
+  expect(DEFAULT_THEME).toBe('mono')
+  expect(isThemeId('arasaka')).toBe(true)
+  expect(isThemeId('scarlet')).toBe(false)
   expect(isThemeId(undefined)).toBe(false)
+})
+
+test('themeFrom maps old names', () => {
+  expect(themeFrom('scarlet')).toBe('arasaka')
+  expect(themeFrom('tokyo')).toBe('mono')
+  expect(themeFrom(42)).toBe('mono')
+  expect(themeFrom('ice')).toBe('ice')
+  expect(themeFrom('orbital')).toBe('orbital')
 })

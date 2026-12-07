@@ -1,13 +1,13 @@
 export const THEMES = [
-  { id: 'orbital', label: 'Orbital' },
+  { id: 'mono', label: 'Mono' },
   { id: 'ice', label: 'Ice' },
-  { id: 'scarlet', label: 'Scarlet' },
-  { id: 'tokyo', label: 'Tokyo' },
+  { id: 'arasaka', label: 'Arasaka' },
+  { id: 'orbital', label: 'Orbital' },
 ] as const
 
 export type ThemeId = (typeof THEMES)[number]['id']
 
-export const DEFAULT_THEME: ThemeId = 'orbital'
+export const DEFAULT_THEME: ThemeId = 'mono'
 
 /** Every theme defines all of these (theme.test.ts checks theme.css against this list). */
 export const REQUIRED_VARS = [
@@ -17,6 +17,12 @@ export const REQUIRED_VARS = [
 
 export function isThemeId(v: unknown): v is ThemeId {
   return THEMES.some((t) => t.id === v)
+}
+
+/** A saved colorway as a theme: Scarlet was renamed Arasaka; Tokyo and anything unknown fall back to Mono. */
+export function themeFrom(v: unknown): ThemeId {
+  if (v === 'scarlet') return 'arasaka'
+  return isThemeId(v) ? v : DEFAULT_THEME
 }
 
 /** Swap the th-* class on the root element; all colors follow from the variables. */

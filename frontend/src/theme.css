@@ -1,13 +1,145 @@
 /* Themes (docs/design-brief.md section 7). The root element carries one th-* class; every UI color is a
-   variable. Copied verbatim from the .th-* blocks of proposed-designs/canvas/T-Switcher.dc.html (Terminal). */
+   variable. Copied verbatim from the .th-* blocks of proposed-designs/canvas/Terminal.dc.html (the Map draft):
+   Mono (the default), Ice, Arasaka and Orbital, final as of 2026-12-05. */
 
-.th-orbital {
+.th-mono {
   --bg: #0a0a0a;
   --side: #050505;
-  --panel: #141414;
+  --panel: #121212;
+  --line: #1e1e1e;
+  --line-hi: #3d3d3d;
+  --border: #171717;
+  --fg: #c8c8c8;
+  --bright: #ffffff;
+  --dim: #7c7c7c;
+  --accent: #ffffff;
+  --on-accent: #0a0a0a;
+  --block: #ffffff;
+  --hot: #ffffff;
+  --hot-bg: #ffffff;
+  --hot-fg: #0a0a0a;
+  --road: #3d3d3d;
+  --route: #a3a3a3;
+  --you: #ffffff;
+  --ok: #d0d0d0;
+  --alert: #ffffff;
+  --event: #a3a3a3;
+  --rule: #5a5a5a;
+  --inv-bg: #ffffff;
+  --inv-fg: #0a0a0a;
+  --glow: #ffffff;
+  --kick: #7c7c7c;
+  --today: #ffffff;
+  --barc: #a3a3a3;
+  --go-bg: #ffffff;
+  --go-fg: #0a0a0a;
+  --stop-bg: #3d3d3d;
+  --stop-fg: #ffffff;
+  --c1: #ffffff;
+  --c2: #bdbdbd;
+  --c3: #8c8c8c;
+  --c4: #e0e0e0;
+  --c5: #a3a3a3;
+  --c6: #707070;
+}
+
+.th-ice {
+  --bg: #0a0a0a;
+  --side: #050505;
+  --panel: #0a1226;
+  --line: #132042;
+  --line-hi: #22397a;
+  --border: #0e1833;
+  --fg: #c9d6f2;
+  --bright: #ffffff;
+  --dim: #6f84b5;
+  --accent: #3d82ff;
+  --on-accent: #ffffff;
+  --block: #0f67f5;
+  --hot: #ffffff;
+  --hot-bg: #ffffff;
+  --hot-fg: #0a0a0a;
+  --road: #22397a;
+  --route: #5b95ff;
+  --you: #ffffff;
+  --ok: #7aa7ff;
+  --alert: #7aa7ff;
+  --event: #a8c4ff;
+  --rule: #2c4fa3;
+  --inv-bg: #0f67f5;
+  --inv-fg: #ffffff;
+  --glow: #3d82ff;
+  --head: #a8c4ff;
+  --kick: #3d82ff;
+  --today: #ffffff;
+  --chart: #2c4fa3;
+  --barc: #3d82ff;
+  --go-bg: #3d82ff;
+  --go-fg: #ffffff;
+  --stop-bg: #1d3b8f;
+  --stop-fg: #ffffff;
+  --c1: #ffffff;
+  --c2: #3d82ff;
+  --c3: #a8c4ff;
+  --c4: #5b95ff;
+  --c5: #7aa7ff;
+  --c6: #c9d6f2;
+}
+
+.th-arasaka {
+  --bg: #0a0a0b;
+  --side: #060607;
+  --panel: #130f10;
+  --line: #24161a;
+  --line-hi: #4d1f26;
+  --border: #1a1013;
+  --fg: #c8c8cc;
+  --bright: #ffffff;
+  --dim: #7c7c82;
+  --accent: #e34c52;
+  --on-accent: #0a0a0b;
+  --block: #e34c52;
+  --hot: #ffffff;
+  --hot-bg: #ffffff;
+  --hot-fg: #0a0a0b;
+  --road: #4d1f26;
+  --route: #e34c52;
+  --you: #e34c52;
+  --ok: #ff8a8f;
+  --alert: #e34c52;
+  --event: #ff8a8f;
+  --rule: #e34c52;
+  --inv-bg: #e34c52;
+  --inv-fg: #0a0a0b;
+  --glow: #e34c52;
+  --head: #e34c52;
+  --kick: #ff8a8f;
+  --today: #ffffff;
+  --chart: #9e2a33;
+  --barc: #b3313b;
+  --loadc: #b3313b;
+  --go-bg: #e34c52;
+  --go-fg: #0a0a0b;
+  --stop-bg: #7a1f27;
+  --stop-fg: #ffffff;
+  --c1: #e34c52;
+  --c2: #ff8a8f;
+  --c3: #9e2a33;
+  --c3-fg: #ffffff;
+  --c4: #ffb8bb;
+  --c5: #c43a44;
+  --c5-fg: #ffffff;
+  --c6: #6e1d24;
+  --c6-fg: #ffffff;
+}
+
+.th-orbital {
+  --bg: #05040a;
+  --side: #0a0713;
+  --panel: #0b0814;
   --line: #3a3020;
   --line-hi: #7a5a14;
-  --border: #1c1c1c;
+  --border: #1c1708;
   --fg: #f0b32a;
   --bright: #ffd060;
   --dim: #a07e28;
@@ -16,99 +148,26 @@
   --block: #f0b32a;
   --hot: #ff4747;
   --hot-bg: #ff4747;
-  --hot-fg: #0a0a0a;
+  --hot-fg: #05040a;
   --road: #39d6c8;
   --route: #ff6a1f;
   --you: #47ffa9;
   --ok: #47ffa9;
   --alert: #ff5fd2;
-  --event: #8a9fff;
+  --event: #5f7bff;
   --rule: #c08a1e;
   --inv-bg: #f0b32a;
-  --inv-fg: #0a0a0a;
+  --inv-fg: #05040a;
   --glow: #f0b32a;
-}
-
-.th-ice {
-  --bg: #060608;
-  --side: #000000;
-  --panel: #0b0b12;
-  --line: #262a44;
-  --line-hi: #4b5a9a;
-  --border: #14162a;
-  --fg: #d9d2ff;
-  --bright: #f6f3ff;
-  --dim: #9a94c4;
-  --accent: #3d82ff;
-  --on-accent: #f6f3ff;
-  --block: #0f67f5;
-  --hot: #5b95ff;
-  --hot-bg: #0f67f5;
-  --hot-fg: #f6f3ff;
-  --road: #9a94c4;
-  --route: #f6f3ff;
-  --you: #3d82ff;
-  --ok: #7aa7ff;
-  --alert: #f6f3ff;
-  --event: #7aa7ff;
-  --rule: #3d82ff;
-  --inv-bg: #0f67f5;
-  --inv-fg: #f6f3ff;
-  --glow: #3d82ff;
-}
-
-.th-scarlet {
-  --bg: #0a0c13;
-  --side: #07090e;
-  --panel: #0d1018;
-  --line: #252d3d;
-  --line-hi: #3b4354;
-  --border: #141923;
-  --fg: #b9c2cf;
-  --bright: #e4eaf1;
-  --dim: #8a94a6;
-  --accent: #e34c52;
-  --on-accent: #07090e;
-  --block: #e34c52;
-  --hot: #ff4747;
-  --hot-bg: #e34c52;
-  --hot-fg: #07090e;
-  --road: #39d6c8;
-  --route: #ffd060;
-  --you: #47ffa9;
-  --ok: #47ffa9;
-  --alert: #ff5fd2;
-  --event: #82aaff;
-  --rule: #e34c52;
-  --inv-bg: #e34c52;
-  --inv-fg: #07090e;
-  --glow: #e34c52;
-}
-
-.th-tokyo {
-  --bg: #0b0c0d;
-  --side: #070808;
-  --panel: #121516;
-  --line: #22272a;
-  --line-hi: #3a4043;
-  --border: #1a1d1f;
-  --fg: #d6d3cd;
-  --bright: #f2efe9;
-  --dim: #8a8884;
-  --accent: #1abc9c;
-  --on-accent: #0b0c0d;
-  --block: #cd8ae7;
-  --hot: #ff5370;
-  --hot-bg: #ff5370;
-  --hot-fg: #0b0c0d;
-  --road: #64c5bd;
-  --route: #bfe037;
-  --you: #f2efe9;
-  --ok: #1abc9c;
-  --alert: #fdbc4b;
-  --event: #82aaff;
-  --rule: #cd8ae7;
-  --inv-bg: #cd8ae7;
-  --inv-fg: #0b0c0d;
-  --glow: #cd8ae7;
+  --kick: #ff4747;
+  --today: #ff6a1f;
+  --go-bg: #47ffa9;
+  --stop-bg: #ff4747;
+  --c1: #ff3b2f;
+  --c2: #54ff8a;
+  --c3: #ff6a1f;
+  --c4: #39d6c8;
+  --c5: #5f7bff;
+  --c6: #ff5fd2;
+  --listc: #f0b32a;
 }
