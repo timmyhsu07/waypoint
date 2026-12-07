@@ -31,6 +31,11 @@ class Settings:
     # The Google sync loop (O1); WAYPOINT_SYNC=0 turns it off (tests, the demo server).
     sync: bool = True
 
+    @property
+    def notes_dir(self) -> Path:
+        """I1: the Notes pages, a local git repo."""
+        return self.data_dir / "notes"
+
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     home = Path(env.get("HOME") or Path.home())

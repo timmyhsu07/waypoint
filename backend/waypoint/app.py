@@ -20,6 +20,7 @@ from waypoint import (
     google_auth,
     mail,
     nodes,
+    notes,
     spotify,
     status,
     story,
@@ -87,15 +88,25 @@ def create_app(
         finally:
             conn.close()
         task = asyncio.create_task(sync.loop(app.state.syncer)) if s.sync else None
+        # I1: the notes folder's git repo, a commit every 5 minutes, and one at shutdown (off with the sync).
+        notes_task = None
+        if s.sync:
+            await asyncio.to_thread(app.state.notes_git.ensure_repo)
+            notes_task = asyncio.create_task(notes.loop(app.state.notes_git))
         yield
         if task is not None:
             task.cancel()
+        if notes_task is not None:
+            notes_task.cancel()
+            await asyncio.to_thread(app.state.notes_git.commit_if_dirty)
 
     app = FastAPI(title="Waypoint", version=__version__, lifespan=lifespan)
     app.state.settings = s
     app.state.tabs = tabs.TabHub()
     app.state.windows_pushed_ms = None  # O6: set by each PUT /api/windows
     app.state.spotify = None  # O14: the last push from Hammerspoon, memory only
+    app.state.notes = notes.Notes(s.notes_dir)  # I1
+    app.state.notes_git = notes.NotesGit(s.notes_dir)
     # G7: the zero2sudo story check's last counts, and how it downloads a frame (tests pass a fake).
     app.state.story = story.StoryCheck()
     app.state.story_fetch = story.fetch_frame
@@ -186,6 +197,7 @@ def create_app(
     app.include_router(story.router)
     app.include_router(status.router)
     app.include_router(spotify.router)
+    app.include_router(notes.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")
