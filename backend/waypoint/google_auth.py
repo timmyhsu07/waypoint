@@ -238,6 +238,11 @@ class GoogleAuth:
             "error": self._error,
         }
 
+    def granted_scopes(self) -> list[str]:
+        """The stored sign-in's scopes, read without a call to Google."""
+        scopes = ((self._token() or {}).get("creds") or {}).get("scopes") or []
+        return scopes.split(" ") if isinstance(scopes, str) else list(scopes)
+
     def connect(self) -> bool:
         """Starts the sign-in in a thread; False if one is already running."""
         if not self.client_path.is_file():

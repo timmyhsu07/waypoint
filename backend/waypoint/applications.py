@@ -26,6 +26,17 @@ Url = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 
 
+def _key(s: str) -> str:
+    return " ".join((s or "").split()).casefold()
+
+
+def same(company: str, role: str, other_company: str, other_role: str) -> bool:
+    """Same company (case and spacing aside) and the same role, or a role left out on either side."""
+    if _key(company) != _key(other_company):
+        return False
+    return not role.strip() or not other_role.strip() or _key(role) == _key(other_role)
+
+
 def next_stage(stage: str) -> str:
     """Open → Applied → OA → Interview → Offer; Offer, Rejected and Withdrawn stay."""
     if stage not in STAGES or stage == "offer":

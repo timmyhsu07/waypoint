@@ -4,8 +4,8 @@ The Chrome extension opens the story in a background tab of my Chrome (where I'm
 collects each frame's image URL and closes the tab. This module downloads the frames from Instagram's
 image hosts only, into a temporary folder removed afterwards, and sends them through the router to ChatGPT
 (`story_internships`, K12). What comes back is data: each internship not already tracked or suggested waits
-as a suggestion until I click Add or Skip. Never on a timer. Frame URLs, images, companies and roles are
-never logged.
+as a suggestion until I click Add (a row in my Sheet, G2) or Skip. Never on a timer. Frame URLs, images,
+companies and roles are never logged.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import requests
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from waypoint import applications
+from waypoint import applications, sheets
 from waypoint.db import connect
 from waypoint.deps import Conn
 from waypoint.llm.router import RouterError
@@ -118,17 +118,6 @@ def _squash(s: str | None) -> str:
     return " ".join((s or "").split())
 
 
-def _key(s: str) -> str:
-    return _squash(s).casefold()
-
-
-def _same(company: str, role: str, other_company: str, other_role: str) -> bool:
-    """Same company (case and spacing aside) and the same role, or a role left out on either side."""
-    if _key(company) != _key(other_company):
-        return False
-    return not role.strip() or not other_role.strip() or _key(role) == _key(other_role)
-
-
 def _day(s: str | None) -> str | None:
     try:
         return date.fromisoformat((s or "").strip()).isoformat()
@@ -172,7 +161,7 @@ def store(conn: sqlite3.Connection, found: list[dict[str, Any]], now_ms: int) ->
     new = 0
     with conn:
         for f in found:
-            if any(_same(f["company"], f["role"], c, r) for c, r in known):
+            if any(applications.same(f["company"], f["role"], c, r) for c, r in known):
                 continue
             conn.execute(
                 "INSERT OR IGNORE INTO story_suggestions (company, role, track, deadline, link, seen_ms)"
@@ -277,22 +266,27 @@ def _new_suggestion(conn: sqlite3.Connection, sid: int) -> sqlite3.Row:
 
 
 @router.post("/suggestions/{sid}/add", status_code=201)
-def add_suggestion(sid: int, conn: Conn) -> dict:
-    """Becomes an Open, unverified application, noted as from the story."""
+def add_suggestion(sid: int, request: Request, conn: Conn) -> dict:
+    """G2: writes the role into my Sheet's next empty row, noted as from the story; the tab and row."""
     row = _new_suggestion(conn, sid)
     seen = datetime.fromtimestamp(row["seen_ms"] / 1000).date().isoformat()
-    body = applications.AppIn(
-        company=row["company"],
-        role=row["role"],
-        track=row["track"],
-        deadline=row["deadline"],
-        source_url=row["link"],
-        note=f"zero2sudo story {seen}",
-    )
-    app = applications.add(conn, body)
+    fields = {
+        "company": row["company"],
+        "role": row["role"],
+        "track": sheets.TRACKS.get(row["track"] or ""),
+        "link": row["link"],
+        "deadline": row["deadline"],
+        "added": date.today().isoformat(),
+        "source": f"zero2sudo story {seen}",
+    }
+    try:
+        api, gid = sheets.client(request.app, conn)
+        done = sheets.append(api, gid, fields)
+    except sheets.SheetError as e:
+        raise HTTPException(e.status, e.message) from None
     with conn:
         conn.execute("UPDATE story_suggestions SET status = 'added' WHERE id = ?", (sid,))
-    return app
+    return done
 
 
 @router.post("/suggestions/{sid}/skip", status_code=204)
