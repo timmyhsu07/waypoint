@@ -47,6 +47,20 @@ function firstFree(taken: Rect[], width: number): Rect {
   }
 }
 
+/**
+ * What one drag saves: the dragged box's new place, plus the place every box not yet placed sits in now, so the
+ * others stay put instead of filling the gap it left.
+ */
+export function placesToSave(boxes: Placeable[], rects: Map<number, Rect>, id: number, to: Rect): [number, Rect][] {
+  const pins = boxes
+    .filter((b) => b.id !== id && (b.x === null || b.y === null || b.w === null || b.h === null))
+    .flatMap((b): [number, Rect][] => {
+      const r = rects.get(b.id)
+      return r ? [[b.id, r]] : []
+    })
+  return [[id, to], ...pins]
+}
+
 /** The rect dragged by (dx, dy), snapped, kept off the top and left edges. */
 export function moved(r: Rect, dx: number, dy: number): Rect {
   return { ...r, x: snap(r.x + dx), y: snap(r.y + dy) }
