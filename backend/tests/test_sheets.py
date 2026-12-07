@@ -4,6 +4,7 @@ import json
 
 import pytest
 import requests
+from google.auth.exceptions import RefreshError
 from google_fixtures import TOKEN, MemoryStore, make_auth, stored
 from sheet_fakes import LINK, SHEET_ID, FakeSheets
 
@@ -237,6 +238,8 @@ def test_google_refusals_read_plainly():
         (Resp(404, {"error": {"code": 404}}), 404, sheets.NOT_FOUND),
         (Resp(500, {}), 502, "Google Sheets said 500"),
         (requests.ConnectionError("offline"), 503, sheets.NO_ANSWER),
+        (RefreshError("invalid_grant: Token has been expired or revoked."), 503, "Google not connected"),
+        (RefreshError("temporarily unavailable"), 503, sheets.NO_ANSWER),
     ]
     for resp, status, message in cases:
         with pytest.raises(SheetError) as e:

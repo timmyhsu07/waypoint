@@ -24,7 +24,7 @@ from pydantic import BaseModel
 from waypoint import applications
 from waypoint.deps import Conn
 from waypoint.google_api import get_state, set_state
-from waypoint.google_auth import NOT_CONNECTED, SHEETS_SCOPE, NotConnected, sheets_allowed
+from waypoint.google_auth import NOT_CONNECTED, SHEETS_SCOPE, NotConnected, is_invalid_grant, sheets_allowed
 
 BASE = "https://sheets.googleapis.com/v4/spreadsheets/"
 TIMEOUT_S = 20
@@ -154,7 +154,9 @@ class SheetsApi:
     def _call(self, method: str, url: str, **kw: Any) -> dict:
         try:
             resp = getattr(self._session, method)(url, timeout=TIMEOUT_S, **kw)
-        except (requests.RequestException, TransportError, RefreshError):
+        except RefreshError as e:  # a refused grant: the next sync signs Waypoint out
+            raise SheetError(503, NOT_CONNECTED if is_invalid_grant(e) else NO_ANSWER) from None
+        except (requests.RequestException, TransportError):
             raise SheetError(503, NO_ANSWER) from None
         if resp.status_code >= 400:
             raise _refusal(resp)
