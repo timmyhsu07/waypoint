@@ -177,3 +177,34 @@
 ### Task 12: docs
 
 - [ ] features.md (N1, N5 built; B7, I4 new and built; B1 free time cut; O2 rules cut; G1 pipeline cut; G2 note: found roles go to the sheet once linked), decisions.md 2026-12-07, AGENTS.md (Workspaces board, Primary only, Month view, box pages), plan-email-calendar.md. Commit `docs: M14 board, closed windows, Month view and box pages`.
+
+---
+
+## Added 2026-12-07 (the user's second message). Tasks 11 and 12 run after these.
+
+Also asked: "delete any emails that aren't from the primary inbox": Task 3's migration 13 does it in Waypoint (the next full sync drops them from SQLite); nothing is deleted in Gmail, whose scope stays read-only.
+
+### Task 13: K7 — Notes sits next to Workspaces in the nav
+- [ ] `PAGES` order: Map, Today, Workspaces, Notes, Inbox, Calendar, Prep, Models (test in `pages.test.ts` first). Commit `K7: Notes sits next to Workspaces in the nav`.
+
+### Task 14: K11 — the Tokens panel says what its bars mean, with room to breathe
+- [ ] Same ASCII style. Labels: "Tokens per day" over the chart, "By job · <range>" over the job bars, each job's bar is its share of the range with a `%` beside the tokens, the picked day's jobs one per line, the cap line spelled out ("Daily cap 300K · busiest day 8% of it · API $0.000"). More space: 10-12 px between parts, 20 px rows. Tests in `tokens.test.ts` for the new `jobBars` (share %) and `capLine` wording. Commit `K11: the Tokens panel labels its bars and spaces them out`.
+
+### Task 15: O12 — Stats shows to dos as done/total
+- [ ] `Done` reads `2/5` with `today` under it: done today over done today plus open ones due today or earlier. `/api/today` already has `done_today` and the open list with due dates; test in `stats.test.ts`. Commit `O12: Stats shows to dos done today out of today's`.
+
+### Task 16: K8 — account states in neon teal
+- [ ] `--teal: #2ff3e0` (all themes, a fixed neon). READY in teal with a soft glow; the other states (NO KEY, NOT RUNNING, NOT SET UP, cooldowns) in teal at 60%. Commit `K8: account states in neon teal`.
+
+### Task 17: B1 — 12-hour times
+- [ ] `clock()` gives `9:05 AM` (tests in `time.test.ts` or `views.test.ts` first); the Calendar and Today hour lines read `8 AM`…`10 PM`; event times `9:00–10:30 AM`; the footer and mail times follow. Commit `B1: 12-hour times in the Calendar, Today and the footer`.
+
+### Task 18: P10 (new) — guided search in the bottom bar
+- [ ] The Map's Search panel (08) and its Control toggle go. The footer gets a search field: focus or ⌘K opens the palette docked above the footer. Step 1 lists the tabs to search (Workspaces, Windows, Chrome tabs, To dos, Inbox, Calendar, Notes, Prep, Commands), each with what it searches; typing filters them, Enter or Tab picks one and it shows as `[Inbox ▸]` before the field. Step 2 searches only that tab; Backspace on an empty field drops the tab. Typing without a tab searches everything, with "Search in <tab>" rows first. New providers: `calendar` (events 2 weeks back to 6 ahead, Enter opens that week with the event picked) and `notes` (page names, Enter opens the page). Pure logic in `search/guided.ts` (`GUIDE_TABS`, `tabsFor(query)`, `providersFor(tab)`), tested first. Commit `P10: guided search in the bottom bar: pick a tab, then search it`.
+
+### Task 19: O11 — click the wordmark to hide or show it; no LED
+- [ ] `Wordmark = 'full' | 'w'`; a stored `led` or `ascii` reads as `full`; a click toggles; hidden shows only the W (the logo's first 6 columns) and the header cell shrinks. Control [+] offers Full / W only. Tests in `control.test.ts`. Commit `O11: click the wordmark to hide it to its W; no LED look`.
+
+### Task 20: K7 — closing Waypoint minimizes it; O1 — sync pauses while it is minimized
+- [ ] Swift: the close button leaves full screen first when needed, then minimizes to the Dock (no black Space left behind); restoring goes back to full screen if it was. Link rule tested in `LinkTests.swift`. Commit `K7: closing Waypoint minimizes it to the Dock`.
+- [ ] Backend: `POST /api/google/sync/pause {paused: bool}` (memory only; a restart clears it); the 3-minute loop skips while paused; resuming syncs at once if the last sync is over a minute old; `/api/google/status` shows `paused`. The app's page (`?shell=app` only, never the popup) pauses on visibilitychange→hidden and resumes on visible and on pagehide. Tests in `test_sync.py` and a vitest for the shell rule. Commit `O1: sync pauses while Waypoint is minimized`.
