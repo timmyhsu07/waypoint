@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { allPanels, anyPanel, DEFAULT_LOOK, LOOK_KEYS, lookFrom, PANELS, rootClass } from './control'
+import { allPanels, anyPanel, DEFAULT_LOOK, LOOK_KEYS, lookFrom, nextWordmark, PANELS, rootClass } from './control'
 
 test('defaults match the draft', () => {
   expect(DEFAULT_LOOK).toEqual({
@@ -84,4 +84,9 @@ test('allPanels sets every panel', () => {
 test('rootClass adds fx-glow only when glow is on', () => {
   expect(rootClass(DEFAULT_LOOK)).toBe('th-mono fx-glow')
   expect(rootClass({ ...DEFAULT_LOOK, theme: 'ice', glow: false })).toBe('th-ice')
+})
+
+test('wordmark flips between ascii and led', () => {
+  expect(nextWordmark('ascii')).toBe('led')
+  expect(nextWordmark('led')).toBe('ascii')
 })
