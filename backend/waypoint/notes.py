@@ -154,6 +154,26 @@ class Notes:
         return path, True
 
 
+WIKI = re.compile(r"\[\[([^\]\n]{1,120})\]\]")
+
+
+def backlinks(notes: Notes, path: str) -> list[str]:
+    """I2: the other pages holding [[<name>]] or [[<path without .md>]] for this page, any case."""
+    stem = path.rsplit("/", 1)[-1][:-3].lower()
+    names = {stem, path[:-3].lower()}
+    found = []
+    for page in notes.list():
+        if page["path"] == path or page["bytes"] > MAX_BYTES:
+            continue
+        try:
+            text = notes.read(page["path"])["text"]
+        except (BadPath, OSError):
+            continue
+        if any(m.strip().lower() in names for m in WIKI.findall(text)):
+            found.append(page["path"])
+    return found
+
+
 class NotesGit:
     """The notes folder as a git repo. Without a working git, `ok` is False and pages still save."""
 
@@ -291,7 +311,8 @@ def ensure_week(request: Request) -> dict:
 
 @router.get("/page")
 def read_page(request: Request, path: PathQuery) -> dict:
-    return _call(_notes(request).read, path) | {"backlinks": []}
+    page = _call(_notes(request).read, path)
+    return page | {"backlinks": backlinks(_notes(request), path)}
 
 
 @router.put("/page")

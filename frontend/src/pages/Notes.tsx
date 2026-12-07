@@ -12,11 +12,13 @@ import {
   saveNote,
   updateTask,
   type NodeRow,
+  type NoteDoc,
   type NotesIndex,
   type Task,
 } from '../api'
 import { isoDate } from '../calendar/week'
 import { inField, isComposing } from '../keys'
+import { noteLink, todoLines, wikiTarget } from '../notes/links'
 import { tree } from '../notes/tree'
 import { pagePath, weekBounds, weekProgress, weekTasks } from '../notes/week'
 import { parseTask } from '../tasks/parse'
@@ -30,6 +32,8 @@ import './notes.css'
 
 /** A save waits this long after typing stops. */
 const SAVE_AFTER_MS = 1000
+/** The backend's longest to do title. */
+const MAX_TITLE = 200
 const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -70,7 +74,8 @@ type Props = {
 /**
  * I1: Notes. Left: 01 This week (to dos due Monday to Sunday, an add field, progress) and 02 Pages (the tree,
  * a new page field). Center: 03 the open page, Edit or Preview; it saves a second after typing stops and on ⌘S,
- * and never over a file changed outside Waypoint. It opens on this week's page.
+ * and never over a file changed outside Waypoint. It opens on this week's page. Right (I2): 04 Backlinks, the
+ * pages with a [[link]] here, and 05 Linked to dos, this page's open to dos and its - [ ] lines to make into one.
  */
 export default function Notes({ active, shown }: Props) {
   const now = useNow()
@@ -90,6 +95,7 @@ export default function Notes({ active, shown }: Props) {
   const [state, setState] = useState<SaveState>('saved')
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [links, setLinks] = useState<string[]>([])
 
   // The page as the editor holds it, as last saved, and the file version that save matches.
   const pathRef = useRef<string | null>(null)
@@ -155,13 +161,14 @@ export default function Notes({ active, shown }: Props) {
     return ok
   }, [loadIndex])
 
-  const show = useCallback((p: string, body: string, version: string) => {
-    pathRef.current = p
-    textRef.current = body
-    savedRef.current = body
-    baseRef.current = version
-    setPath(p)
-    setText(body)
+  const show = useCallback((d: NoteDoc) => {
+    pathRef.current = d.path
+    textRef.current = d.text
+    savedRef.current = d.text
+    baseRef.current = d.version
+    setPath(d.path)
+    setText(d.text)
+    setLinks(d.backlinks)
     setState('saved')
     setSavedAt(null)
     setConfirmDelete(false)
@@ -175,8 +182,7 @@ export default function Notes({ active, shown }: Props) {
         return
       }
       try {
-        const d = await getNote(p)
-        show(d.path, d.text, d.version)
+        show(await getNote(p))
       } catch (e) {
         say(errorText(e))
       }
@@ -200,9 +206,9 @@ export default function Notes({ active, shown }: Props) {
         const p = pathRef.current
         if (p === null || textRef.current !== savedRef.current) return
         return getNote(p).then((d) => {
-          if (pathRef.current === p && textRef.current === savedRef.current && d.version !== baseRef.current) {
-            show(d.path, d.text, d.version)
-          }
+          if (pathRef.current !== p) return
+          setLinks(d.backlinks)
+          if (textRef.current === savedRef.current && d.version !== baseRef.current) show(d)
         })
       })
       .catch((e: unknown) => setFailed(errorText(e)))
@@ -245,7 +251,7 @@ export default function Notes({ active, shown }: Props) {
     const p = pathRef.current
     if (p)
       getNote(p).then(
-        (d) => show(d.path, d.text, d.version),
+        (d) => show(d),
         (e: unknown) => say(errorText(e)),
       )
   }
@@ -271,22 +277,31 @@ export default function Notes({ active, shown }: Props) {
       .catch((e: unknown) => say(errorText(e)))
   }
 
-  const addPage = () => {
-    const p = pagePath(newName)
+  /** Makes the page (or finds it made) and opens it; a name the backend would refuse gets a status instead. */
+  const createAndOpen = (name: string, done?: () => void): void => {
+    const p = pagePath(name)
     if (p === null) return say('A page name is letters, digits, space, _ . - and up to two folders: research/glimpse')
     createNote(p).then(
       () => {
-        setNewName('')
+        done?.()
         loadIndex()
         void open(p)
       },
       (e: unknown) => {
-        if (errorText(e) === 'exists') {
-          setNewName('')
-          void open(p)
-        } else say(errorText(e))
+        if (errorText(e) !== 'exists') return say(errorText(e))
+        done?.()
+        void open(p)
       },
     )
+  }
+
+  const addPage = () => createAndOpen(newName, () => setNewName(''))
+
+  // I2: a [[name]] in Preview opens its page, or makes it when there is none.
+  const onWiki = (name: string) => {
+    const target = wikiTarget(name, index?.pages ?? [])
+    if (target) void open(target)
+    else createAndOpen(name)
   }
 
   const week = useMemo(() => weekTasks(tasks, bounds.start, bounds.end), [tasks, bounds])
@@ -316,6 +331,23 @@ export default function Notes({ active, shown }: Props) {
   }
 
   const rows = useMemo(() => (index ? tree(index.pages) : []), [index])
+
+  // I2: open to dos linked to this page, then its unchecked lines not yet made into one.
+  const link = path ? noteLink(path) : null
+  const linked = tasks.filter((t) => t.link !== null && t.link === link)
+  const known = new Set(linked.map((t) => t.title.toLowerCase()))
+  const lines = path ? todoLines(text).filter((l) => !known.has(l.slice(0, MAX_TITLE).toLowerCase())) : []
+
+  const lineToTask = (line: string) => {
+    if (!link) return
+    createTask({ title: line.slice(0, MAX_TITLE), link })
+      .then(() => {
+        loadTasks()
+        emit({ type: 'tasks' })
+        say('Added to do')
+      })
+      .catch((e: unknown) => say(errorText(e)))
+  }
   const git = index?.git
   const gitLine = !git
     ? ''
@@ -474,9 +506,54 @@ export default function Notes({ active, shown }: Props) {
             />
           ) : (
             <div className="nt-scroll">
-              <NotePreview text={text} />
+              <NotePreview text={text} onWiki={onWiki} />
             </div>
           )}
+        </div>
+      </div>
+      <div className="asc vr" aria-hidden="true">
+        {VRULE}
+        <span className="end">╩</span>
+      </div>
+      <div className="pane nt-right">
+        <SectionHead ix="04" title="Backlinks" meta={path ? String(links.length) : undefined} />
+        <div className="sb">
+          {path && links.length === 0 ? <div className="k">No pages link here</div> : null}
+          {links.map((p) => (
+            <button key={p} className="tr nt-node" onClick={() => void open(p)}>
+              <span className="nt-name">← {p.replace(/\.md$/, '')}</span>
+            </button>
+          ))}
+        </div>
+        <SectionHead
+          ix="05"
+          title="Linked to dos"
+          meta={path ? String(linked.filter((t) => t.status === 'open').length) : undefined}
+        />
+        <div className="sb nt-linked">
+          {path && linked.length === 0 && lines.length === 0 ? (
+            <div className="k">No to dos link here. A - [ ] line can become one.</div>
+          ) : null}
+          {linked
+            .filter((t) => t.status === 'open')
+            .map((t) => (
+              <div key={t.id} className="tr nt-wrow">
+                <button className="v" aria-label={`Done: ${t.title}`} onClick={() => toggle(t)}>
+                  [ ]
+                </button>
+                <span className="nt-wtitle">{t.title}</span>
+                <span className="k">TO DO</span>
+              </div>
+            ))}
+          {lines.map((l, i) => (
+            <div key={`${i}:${l}`} className="tr nt-wrow nt-line">
+              <span className="nt-mark">·</span>
+              <span className="nt-wtitle">{l}</span>
+              <button className="chip" aria-label={`Make a to do: ${l}`} onClick={() => lineToTask(l)}>
+                + To do
+              </button>
+            </div>
+          ))}
         </div>
       </div>
     </>

@@ -72,7 +72,7 @@ type Token =
 function token(tok: string, today: string): Token | null {
   if (tok === '!') return { kind: 'importance', value: 3 }
   if (tok === '~') return { kind: 'importance', value: 1 }
-  if (/^https?:\/\/\S+$/i.test(tok)) return { kind: 'link', value: tok }
+  if (/^https?:\/\/\S+$/i.test(tok) || /^note:\S+$/.test(tok)) return { kind: 'link', value: tok }
   const box = /^#(\S+)$/.exec(tok)
   if (box) return { kind: 'box', value: box[1] }
   const due = day(tok, today)

@@ -9,16 +9,19 @@ import sqlite3
 import time
 from datetime import date
 from typing import Annotated, Literal
+from urllib.parse import unquote
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from waypoint.deps import Conn
+from waypoint.notes import valid_path
 from waypoint.priority import rank, scored
 
 MAX_TITLE = 200
 MAX_LINK = 2000
 LINK = re.compile(r"^https?://\S+$", re.I)
+NOTE_LINK = re.compile(r"^note:(\S+)$")
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_TITLE)]
 Link = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_LINK)]
@@ -70,12 +73,20 @@ def _get(conn: sqlite3.Connection, task_id: int) -> dict:
     return rows[0]
 
 
+def _good_link(link: str) -> bool:
+    """A web link, or I2's note:<page path> (spaces as %20) naming a page the Notes folder could hold."""
+    if LINK.match(link):
+        return True
+    m = NOTE_LINK.match(link)
+    return m is not None and valid_path(unquote(m[1]))
+
+
 def _checked(conn: sqlite3.Connection, fields: dict) -> dict:
     """The fields as stored: refuses an empty title, a non-web link or an unknown box."""
     if "title" in fields and fields["title"] == "":
         raise HTTPException(422, "A to do needs a title")
-    if fields.get("link") is not None and not LINK.match(fields["link"]):
-        raise HTTPException(422, "Links must start with http:// or https://")
+    if fields.get("link") is not None and not _good_link(fields["link"]):
+        raise HTTPException(422, "Links must start with http:// or https://, or be a note: page")
     if fields.get("node_id") is not None:
         if conn.execute("SELECT 1 FROM nodes WHERE id = ?", (fields["node_id"],)).fetchone() is None:
             raise HTTPException(404, "No such box")
