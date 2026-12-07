@@ -228,8 +228,8 @@ def test_status_shape(conn, make):
     s = router.status()
     assert set(s) == {"providers", "jobs", "choices", "runs", "cap", "cooldowns"}
     p = {x["id"]: x for x in s["providers"]}
-    assert list(p) == ["claude", "anthropic", "ollama", "chatgpt"]
-    assert [p[k]["kind"] for k in p] == ["subscription", "api key", "local", "subscription"]
+    assert list(p) == ["claude", "anthropic", "ollama", "chatgpt", "gemini"]
+    assert [p[k]["kind"] for k in p] == ["subscription", "api key", "local", "subscription", "subscription"]
     assert p["claude"]["cooldown"]["kind"] == "limit"
     assert p["claude"]["cooldown"]["text"] == "Claude Pro at its limit until 15:00"
     assert p["anthropic"]["cooldown"] is None and p["anthropic"]["connected"] is True
@@ -261,6 +261,7 @@ def test_status_shape(conn, make):
         "anthropic:claude-haiku-5-5",
         "anthropic:claude-sonnet-5-5",
         "chatgpt:default",
+        "gemini:default",
         "ollama:qwen3:8b",
     ]
     assert [r["error_kind"] for r in s["runs"]] == [None, None, "limit"]  # newest first

@@ -36,7 +36,7 @@ JOBS: dict[str, Job] = {
         Job("chat", "J1", SONNET_FIRST, 1500),
         # G7: reading zero2sudo's story frames needs a model that reads images.
         Job("story_internships", "G7", ("chatgpt:default",), 1500),
-        Job("test", "K8", (*HAIKU_FIRST, "chatgpt:default"), 50),
+        Job("test", "K8", (*HAIKU_FIRST, "chatgpt:default", "gemini:default"), 50),
     )
 }
 

@@ -56,10 +56,10 @@ function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-/** Money only for the API key: Claude Pro and ChatGPT calls are part of their plans, local ones free. */
+/** Money only for the API key: Claude Pro, ChatGPT and Gemini calls are part of their plans, local ones free. */
 function spend(p: ProviderStatus): string {
   if (p.id === 'anthropic') return dollars(p.today.est_cost_usd)
-  return p.id === 'claude' || p.id === 'chatgpt' ? 'in plan' : 'free'
+  return p.id === 'claude' || p.id === 'chatgpt' || p.id === 'gemini' ? 'in plan' : 'free'
 }
 
 function testLine(r: TestResult): string {
@@ -204,6 +204,11 @@ export default function Models({ active, shown }: Props) {
       ) : null}
       {p.id === 'chatgpt' && !p.connected ? (
         <div className="note models-result">Install the Codex CLI and run codex login with your ChatGPT account.</div>
+      ) : null}
+      {p.id === 'gemini' && !p.connected ? (
+        <div className="note models-result">
+          Install the Gemini CLI (npm install -g @google/gemini-cli), then run gemini once and sign in with Google.
+        </div>
       ) : null}
     </div>
   )

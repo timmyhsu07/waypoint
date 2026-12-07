@@ -952,6 +952,7 @@ def demo_app(data_dir: Path) -> FastAPI:
         "anthropic": DemoBackend("anthropic", lambda: keychain.read(ANTHROPIC_ACCOUNT) is not None),
         "ollama": DemoBackend("ollama", lambda: False),
         "chatgpt": DemoBackend("chatgpt", lambda: True),
+        "gemini": DemoBackend("gemini", lambda: True),
     }
     app = create_app(settings, google=auth, llm_backends=backends, keychain=keychain)
     app.state.syncer = _NoSync(auth)

@@ -23,6 +23,8 @@ class Settings:
     claude_bin: str = "claude"
     # K12: the Codex CLI, for ChatGPT; found on PATH or where npm and Homebrew put it.
     codex_bin: str = "codex"
+    # K13: the Gemini CLI, for Gemini on my Google login; found the same way.
+    gemini_bin: str = "gemini"
     # Where my projects live (N11); a VS Code window whose title names a folder here reopens it (N5).
     projects_dir: Path = Path.home() / "Programming"
     # The Chrome extension's ID, pinned by the "key" in extension/manifest.json; only it may open the tab
@@ -53,6 +55,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         api_daily_usd_cap=float(env.get("WAYPOINT_API_DAILY_USD", 0.25)),
         claude_bin=env.get("WAYPOINT_CLAUDE_BIN") or "claude",
         codex_bin=env.get("WAYPOINT_CODEX_BIN") or "codex",
+        gemini_bin=env.get("WAYPOINT_GEMINI_BIN") or "gemini",
         projects_dir=Path(projects) if projects else home / "Programming",
         sync=env.get("WAYPOINT_SYNC", "1") != "0",
     )

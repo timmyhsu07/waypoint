@@ -1,16 +1,23 @@
 // K8: how the Models page names models, account states and run results. Specs are provider:model, as the
 // router uses them: claude:haiku is Claude Pro through claude -p, anthropic:claude-haiku-5-5 the API,
-// chatgpt:default ChatGPT through the Codex CLI (K12).
+// chatgpt:default ChatGPT through the Codex CLI (K12), gemini:default Gemini through the Gemini CLI (K13).
 
 import { clock } from '../time'
 
 const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-const SHORT: Record<string, string> = { claude: 'PRO', anthropic: 'API', ollama: 'LOCAL', chatgpt: 'GPT' }
+const SHORT: Record<string, string> = {
+  claude: 'PRO',
+  anthropic: 'API',
+  ollama: 'LOCAL',
+  chatgpt: 'GPT',
+  gemini: 'GEMINI',
+}
 const NOT_CONNECTED: Record<string, string> = {
   claude: 'CLI NOT FOUND',
   anthropic: 'NO KEY',
   ollama: 'NOT RUNNING',
   chatgpt: 'SIGNED OUT',
+  gemini: 'NOT SET UP',
 }
 const KIND: Record<string, string> = {
   limit: 'LIMIT',
