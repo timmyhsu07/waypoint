@@ -1,0 +1,31 @@
+import { expect, test } from 'vitest'
+import { noteLink, todoLines, wikiTarget } from './links'
+
+const page = (path: string) => ({ path, bytes: 1, mtime_ms: 0 })
+
+test('todoLines keeps unchecked lines only', () => {
+  const text = [
+    '# Week',
+    '- [ ] Pset 9 ',
+    '- [x] Done one',
+    '* [ ] Star bullet',
+    'plain',
+    '- [ ]',
+    '  - [ ] indented',
+  ].join('\n')
+  expect(todoLines(text)).toEqual(['Pset 9', 'Star bullet', 'indented'])
+})
+
+test('wikiTarget matches a stem or a path', () => {
+  const pages = [page('inbox.md'), page('research/glimpse.md'), page('week/2026-w49.md')]
+  expect(wikiTarget('glimpse', pages)).toBe('research/glimpse.md')
+  expect(wikiTarget('Research/GLIMPSE', pages)).toBe('research/glimpse.md')
+  expect(wikiTarget('week/2026-w49', pages)).toBe('week/2026-w49.md')
+  expect(wikiTarget(' inbox ', pages)).toBe('inbox.md')
+  expect(wikiTarget('nope', pages)).toBeNull()
+})
+
+test('noteLink prefixes note:', () => {
+  expect(noteLink('week/2026-w49.md')).toBe('note:week/2026-w49.md')
+  expect(noteLink('Big Ideas.md')).toBe('note:Big%20Ideas.md')
+})

@@ -105,3 +105,10 @@ test('format round-trips', () => {
   expect(formatTask(cases[1], TODAY)).toBe('Read #Research 45m ~ https://example.com/a')
   expect(formatTask(cases[2], TODAY)).toBe('Final exam 2027-11-30')
 })
+
+test('a note: link is a link and reads back', () => {
+  expect(task('Rerun batch 3 note:research/glimpse.md').link).toBe('note:research/glimpse.md')
+  expect(task('Plan note:Big%20Ideas.md').link).toBe('note:Big%20Ideas.md')
+  const t = { title: 'Rerun', box: null, due: null, minutes: null, importance: 2 as const, link: 'note:week/2026-w49.md' }
+  expect(task(formatTask(t, TODAY))).toMatchObject({ title: 'Rerun', link: 'note:week/2026-w49.md' })
+})

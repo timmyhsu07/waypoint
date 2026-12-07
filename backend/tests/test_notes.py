@@ -4,7 +4,17 @@ from datetime import date
 
 import pytest
 
-from waypoint.notes import BadPath, Exists, Notes, NotesGit, Stale, valid_path, week_path, week_template
+from waypoint.notes import (
+    BadPath,
+    Exists,
+    Notes,
+    NotesGit,
+    Stale,
+    backlinks,
+    valid_path,
+    week_path,
+    week_template,
+)
 
 HAS_GIT = shutil.which("git") is not None
 
@@ -159,3 +169,16 @@ def test_api_round_trip(client):
     assert client.delete("/api/notes/page", params={"path": "research/glimpse.md"}).status_code == 404
     big = client.post("/api/notes/page", json={"path": "big.md", "text": "x" * 1_000_001})
     assert big.status_code == 413
+
+
+def test_backlinks_find_wiki_links_by_name_and_path(tmp_path, client):
+    n = Notes(tmp_path / "notes")
+    n.create("research/glimpse.md", "# GLIMPSE\nsee [[glimpse]] myself")
+    n.create("week/2026-w49.md", "- [ ] rerun [[GLIMPSE]]")
+    n.create("inbox.md", "about [[research/glimpse]] and [[other]]")
+    n.create("plain.md", "glimpse without brackets")
+    assert backlinks(n, "research/glimpse.md") == ["inbox.md", "week/2026-w49.md"]
+    assert backlinks(n, "inbox.md") == []
+    client.app.state.notes = n
+    page = client.get("/api/notes/page", params={"path": "research/glimpse.md"}).json()
+    assert page["backlinks"] == ["inbox.md", "week/2026-w49.md"]

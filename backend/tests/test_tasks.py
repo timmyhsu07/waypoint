@@ -62,7 +62,11 @@ def test_patch_changes_only_what_it_names(client):
     ("fields", "status", "detail"),
     [
         ({"title": "  "}, 422, "A to do needs a title"),
-        ({"link": "javascript:alert(1)"}, 422, "Links must start with http:// or https://"),
+        (
+            {"link": "javascript:alert(1)"},
+            422,
+            "Links must start with http:// or https://, or be a note: page",
+        ),
         ({"node_id": 999}, 404, "No such box"),
         ({"importance": 4}, 422, None),
         ({"minutes": 0}, 422, None),
@@ -98,3 +102,14 @@ def test_deleting_a_box_keeps_its_tasks(client):
     client.delete(f"/api/nodes/{box['id']}")
     [kept] = client.get("/api/tasks").json()["tasks"]
     assert (kept["id"], kept["node_id"], kept["box"]) == (t["id"], None, None)
+
+
+def test_a_task_may_link_a_note(client):
+    for link in ["note:week/2026-w49.md", "note:Big%20Ideas.md"]:
+        r = client.post("/api/tasks", json={"title": "Rerun", "link": link})
+        assert r.status_code == 201, link
+        assert r.json()["link"] == link
+    for link in ["note:../x.md", "note:x.txt", "note:", "note:a b.md"]:
+        r = client.post("/api/tasks", json={"title": "Rerun", "link": link})
+        assert r.status_code == 422, link
+        assert r.json()["detail"] == "Links must start with http:// or https://, or be a note: page"
