@@ -1,0 +1,30 @@
+.canvas-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.canvas-controls button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.canvas-controls button:hover,
+.canvas-controls button:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.canvas-percent {
+  min-width: 44px;
+  text-align: center;
+  color: var(--fg);
+}

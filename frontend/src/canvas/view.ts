@@ -1,0 +1,70 @@
+// V7-F3: pure math for the shared pan and zoom canvas. screen = canvas * zoom + (x, y).
+import type { Rect } from '../workspaces/board'
+
+export type { Rect }
+export type View = { x: number; y: number; zoom: number }
+type Point = { x: number; y: number }
+type Size = { w: number; h: number }
+
+export const ZOOM_MIN = 0.25
+export const ZOOM_MAX = 2.0
+export const STEP = 1.2
+
+export function clampZoom(z: number): number {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z))
+}
+
+/** Zoom to `nextZoom` (clamped), keeping the screen point where it is. */
+export function zoomAt(view: View, nextZoom: number, point: Point): View {
+  const zoom = clampZoom(nextZoom)
+  const k = zoom / view.zoom
+  return { x: point.x - (point.x - view.x) * k, y: point.y - (point.y - view.y) * k, zoom }
+}
+
+/** Zoom by a factor about the viewport centre. */
+export function zoomBy(view: View, factor: number, viewport: Size): View {
+  return zoomAt(view, view.zoom * factor, { x: viewport.w / 2, y: viewport.h / 2 })
+}
+
+export function toCanvas(view: View, p: Point): Point {
+  return { x: (p.x - view.x) / view.zoom, y: (p.y - view.y) / view.zoom }
+}
+
+/** A pointer delta in screen pixels as a canvas delta. */
+export function canvasDelta(dx: number, dy: number, zoom: number): Point {
+  return { x: dx / zoom, y: dy / zoom }
+}
+
+export function bounds(rects: Rect[]): Rect | null {
+  if (rects.length === 0) return null
+  const x1 = Math.min(...rects.map((r) => r.x))
+  const y1 = Math.min(...rects.map((r) => r.y))
+  const x2 = Math.max(...rects.map((r) => r.x + r.w))
+  const y2 = Math.max(...rects.map((r) => r.y + r.h))
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }
+}
+
+/** Centre the content in the viewport; never zoom in past 100%. */
+export function fitView(content: Rect | null, viewport: Size, pad = 50): View {
+  if (!content || content.w <= 0 || content.h <= 0) return { x: 0, y: 0, zoom: 1 }
+  const zx = (viewport.w - 2 * pad) / content.w
+  const zy = (viewport.h - 2 * pad) / content.h
+  const zoom = Math.min(1, Math.max(ZOOM_MIN, Math.min(zx, zy)))
+  return {
+    x: (viewport.w - content.w * zoom) / 2 - content.x * zoom,
+    y: (viewport.h - content.h * zoom) / 2 - content.y * zoom,
+    zoom,
+  }
+}
+
+export function keyAction(e: { key: string; ctrlKey: boolean; metaKey: boolean }): 'in' | 'out' | 'fit' | null {
+  if (!e.ctrlKey && !e.metaKey) return null
+  if (e.key === '=' || e.key === '+') return 'in'
+  if (e.key === '-' || e.key === '_') return 'out'
+  if (e.key === '0') return 'fit'
+  return null
+}
+
+export function sameView(a: View, b: View): boolean {
+  return a.x === b.x && a.y === b.y && a.zoom === b.zoom
+}
