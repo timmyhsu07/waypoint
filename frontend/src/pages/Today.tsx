@@ -343,27 +343,7 @@ export default function Today({ active, lastSync, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane" style={{ flex: '0 0 320px' }}>
-        <SectionHead ix="05" title="Email · needs reply" meta={data ? String(data.needs_reply) : undefined} />
-        <div className="sb">
-          {(data?.mail ?? []).map((m) => (
-            <button
-              key={m.thread_id}
-              className="tr today-mail"
-              onClick={() => emit({ type: 'page', page: 'inbox', thread: m.thread_id })}
-            >
-              <span className="v">{m.subject || '(no subject)'}</span>
-              <span className="k">
-                {m.from_name || m.from_addr}
-                {m.triage === 'new' ? ' · New' : ''}
-              </span>
-            </button>
-          ))}
-          {data && data.needs_reply === 0 ? <div className="k">No mail needs a reply</div> : null}
-          <button className="chip" style={{ marginTop: 6 }} onClick={() => emit({ type: 'page', page: 'inbox' })}>
-            Open Inbox ›
-          </button>
-        </div>
-        <SectionHead ix="06" title="Next event" />
+        <SectionHead ix="05" title="Next event" />
         <div className="sb">
           {next ? (
             <>
