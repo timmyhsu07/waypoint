@@ -100,3 +100,11 @@
   text-transform: uppercase;
   color: var(--dim);
 }
+
+/* V7-I3: a message as it was sent, in its own white frame. */
+.mail-original {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #fff;
+}

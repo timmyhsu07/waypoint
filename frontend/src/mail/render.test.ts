@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest'
-import { hasRemoteImages, messageBody, plainToHtml, sanitize } from './render'
+import { hasRemoteImages, messageBody, originalDoc, plainToHtml, sanitize } from './render'
 
 const HOSTILE = `<style>body{color:red}</style>
 <div style="color:red" class="k" id="x" onclick="alert(1)">Hi<script>alert(1)</script>
@@ -65,4 +65,27 @@ test('the text part is preferred; HTML only without one', () => {
   expect(messageBody({ text: '  ', html }, false)).toEqual({ html: '<p>Rich </p>', remoteImages: true })
   expect(messageBody({ text: null, html }, true).html).toContain('src="https://cdn.example.com/a.png"')
   expect(messageBody({ text: null, html: null }, false)).toEqual({ html: '', remoteImages: false })
+})
+
+test('originalDoc keeps the mail styles but no scripts, handlers, forms, frames or javascript: links', () => {
+  const doc = originalDoc({ text: 'plain', html: `${HOSTILE}<a href="javascript:alert(3)">bad</a>` }, false)
+  expect(doc).toMatch(/<meta http-equiv="Content-Security-Policy" content="default-src 'none'/)
+  expect(doc).toContain('style="color:red"')
+  expect(doc).toContain('body{color:red}')
+  expect(doc).not.toMatch(/<script|onclick|onerror|<form|<input|<iframe|<object|<svg|javascript:/i)
+})
+
+test('originalDoc leaves remote images out until Load images, and its CSP follows', () => {
+  const html = '<p>x</p><img src="https://t.example/p.gif"><img src="data:image/png;base64,AAAA">'
+  const off = originalDoc({ text: null, html }, false)
+  expect(off).not.toContain('t.example')
+  expect(off).toContain('data:image/png')
+  expect(off).toContain("img-src data:\">")
+  const on = originalDoc({ text: null, html }, true)
+  expect(on).toContain('https://t.example/p.gif')
+  expect(on).toContain('img-src data: https:')
+})
+
+test('originalDoc shows a text-only message as escaped text', () => {
+  expect(originalDoc({ text: '<b>hi</b>', html: null }, false)).toContain('&lt;b&gt;hi&lt;/b&gt;')
 })

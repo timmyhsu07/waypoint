@@ -9,7 +9,8 @@ import {
 } from '../api'
 import { handOff } from '../handoff'
 import { isComposing } from '../keys'
-import { messageBody } from '../mail/render'
+import { OriginalFrame } from '../mail/OriginalFrame'
+import { hasRemoteImages, messageBody, originalDoc } from '../mail/render'
 import { emptyText, inTab, TABS, tabCount, type InboxTab } from '../mail/triage'
 import { post } from '../shell'
 import { mailTime } from '../time'
@@ -56,6 +57,8 @@ export default function Inbox({ active, lastSync }: Props) {
   const [reader, setReader] = useState<Reader | null>(null)
   // The thread whose remote images are on (Load images); another thread starts with them off.
   const [imagesFor, setImagesFor] = useState<string | null>(null)
+  // V7-I3: the thread shown as it was sent (ORIGINAL); another thread opens in the HUD view.
+  const [originalFor, setOriginalFor] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const now = useNow()
 
@@ -163,23 +166,38 @@ export default function Inbox({ active, lastSync }: Props) {
   }, [active, move, original, flag])
 
   // Links in a mail open in the default browser (http, https, mailto); the webview never follows them.
-  const onReaderClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    const a = (e.target as Element).closest('a')
-    if (!a) return
-    e.preventDefault()
-    const href = a.getAttribute('href') ?? ''
+  const openLink = useCallback((href: string) => {
     if (LINK.test(href)) post({ type: 'open_url', url: href })
   }, [])
+  const onReaderClick = useCallback(
+    (e: MouseEvent<HTMLDivElement>) => {
+      const a = (e.target as Element).closest('a')
+      if (!a) return
+      e.preventDefault()
+      openLink(a.getAttribute('href') ?? '')
+    },
+    [openLink],
+  )
 
   const shown = reader !== null && reader.id === current ? reader : null
   const thread = shown && 'thread' in shown ? shown.thread : null
   const images = current !== null && imagesFor === current
-  // Sanitized once per thread and images setting, not on every render (the clock ticks each minute).
+  const asSent = current !== null && originalFor === current
+  // Sanitized once per thread, view and images setting, not on every render (the clock ticks each minute).
   const bodies = useMemo(
-    () => (thread ? thread.messages.map((m) => ({ m, body: messageBody(m, images) })) : []),
-    [thread, images],
+    () =>
+      thread
+        ? thread.messages.map((m) => ({
+            m,
+            body: messageBody(m, images),
+            doc: asSent ? originalDoc(m, images) : null,
+          }))
+        : [],
+    [thread, images, asSent],
   )
-  const remote = bodies.some((b) => b.body.remoteImages)
+  const remote = asSent
+    ? bodies.some((b) => b.m.html !== null && hasRemoteImages(b.m.html))
+    : bodies.some((b) => b.body.remoteImages)
   const last = thread ? thread.messages[thread.messages.length - 1] : undefined
 
   return (
@@ -241,11 +259,19 @@ export default function Inbox({ active, lastSync }: Props) {
       <div className="pane" style={{ flex: 1 }}>
         <SectionHead ix="02" title="Read" meta="in Waypoint" />
         <div className="sb" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button className="chip on" aria-pressed="true">
+          <button className={asSent ? 'chip' : 'chip on'} aria-pressed={!asSent} onClick={() => setOriginalFor(null)}>
             HUD
           </button>
+          <button
+            className={asSent ? 'chip on' : 'chip'}
+            aria-pressed={asSent}
+            onClick={() => setOriginalFor(asSent ? null : current)}
+            disabled={current === null}
+          >
+            ORIGINAL
+          </button>
           <button className="chip" onClick={original} disabled={current === null} title="O">
-            Original
+            Gmail
           </button>
           <button
             className={currentRow?.priority ? 'chip on' : 'chip'}
@@ -268,14 +294,18 @@ export default function Inbox({ active, lastSync }: Props) {
               <div className="big" style={{ fontSize: 34, marginBottom: 10 }}>
                 {thread.subject || '(no subject)'}
               </div>
-              {bodies.map(({ m, body }, i) => (
+              {bodies.map(({ m, body, doc }, i) => (
                 <Fragment key={m.id}>
                   {i > 0 ? <div className="asc hr msg-rule">{RULE}</div> : null}
                   <div className="k msg-head">
                     {m.from_name ? `${m.from_name} <${m.from_addr}>` : m.from_addr} · {mailTime(m.date_ms, now)}
                   </div>
                   {/* Sanitized by mail/render.ts (DOMPurify allowlist); the page's CSP backs it up. */}
-                  <div className="mail-body" dangerouslySetInnerHTML={{ __html: body.html }} />
+                  {doc !== null ? (
+                    <OriginalFrame doc={doc} onLink={openLink} />
+                  ) : (
+                    <div className="mail-body" dangerouslySetInnerHTML={{ __html: body.html }} />
+                  )}
                   {m.attachments.map((a) => (
                     <div key={`${a.filename}-${a.size}`} className="k">
                       Attachment · {a.filename} · {size(a.size)}
@@ -285,7 +315,8 @@ export default function Inbox({ active, lastSync }: Props) {
               ))}
               <div className="k" style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '10px 0 16px' }}>
                 <span>
-                  Images {images ? 'on' : 'off'} · sanitized · thread of {thread.messages.length}
+                  {asSent ? 'As sent' : 'HUD'} · images {images ? 'on' : 'off'} · sanitized · thread of{' '}
+                  {thread.messages.length}
                 </span>
                 {remote && !images ? (
                   <button className="chip" onClick={() => setImagesFor(current)}>

@@ -137,3 +137,34 @@ export function messageBody(
   if (m.html) return { html: sanitize(m.html, { images }), remoteImages: hasRemoteImages(m.html) }
   return { html: '', remoteImages: false }
 }
+
+/**
+ * V7-I3: the email as it was sent, as a whole document for a sandboxed iframe (no allow-scripts). The HTML part
+ * keeps its own styles and layout but still goes through DOMPurify: no scripts, handlers, forms, frames, SVG or
+ * javascript: links. Its own CSP blocks every remote load but images, and those only after Load images.
+ */
+export function originalDoc(m: { text: string | null; html: string | null }, images: boolean): string {
+  const source = m.html ?? `<pre style="white-space:pre-wrap;font:13px/1.5 monospace">${escape(m.text ?? '')}</pre>`
+  loadImages = images
+  let body: string
+  try {
+    body = purify.sanitize(source, {
+      FORBID_TAGS: ['form', 'input', 'button', 'textarea', 'select', 'iframe', 'frame', 'object', 'embed', 'base',
+        'meta', 'link', 'svg', 'math', 'audio', 'video', 'source'],
+      FORBID_ATTR: ['action', 'formaction', 'srcset', 'background', 'ping'],
+      ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|cid:|#)/i,
+      FORCE_BODY: true,
+    }) as string
+  } finally {
+    loadImages = false
+  }
+  const img = images ? "img-src data: https:" : 'img-src data:'
+  const csp = `default-src 'none'; style-src 'unsafe-inline'; font-src data:; ${img}`
+  return (
+    '<!doctype html><html><head><meta charset="utf-8">' +
+    `<meta http-equiv="Content-Security-Policy" content="${csp}">` +
+    '<style>html,body{margin:0;background:#fff;color:#111}body{padding:12px;font:14px/1.45 -apple-system,' +
+    'Helvetica,Arial,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>' +
+    `</head><body>${body}</body></html>`
+  )
+}
