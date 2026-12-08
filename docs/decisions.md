@@ -339,6 +339,11 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Prep's weekly hours are the practice timer's sessions plus the minutes already logged on attempts; new attempts no longer carry minutes (P2).
   - DEC2's teal is the token `--due-teal` (#39d6c8): `--teal` already exists (#2ff3e0, the Models account states, K8) and keeps its color. `--done` holds each theme's DEC7 stripe color.
   - The version is 0.7 everywhere it shows: the header's Build, `/health` (0.7.0) and the app bundle.
+  - Calls made during the batch:
+    - Notes' right column holds 04 Links (N1) rather than staying empty (N6, DEC9): backlinks shrink to a count beside Edit and Preview. docs/brainstorm-0.7.md lists other options for that column.
+    - Workspace page slugs are cut to 57 characters on both sides; two workspace names with the same slug share one page (left for later).
+    - Obsidian write-back (P3b) is a setting that starts off and is turned on from Prep after a preview; a note with two status lines, no frontmatter, or a save since the sync read it is skipped. The vault folder was backed up to .agents/backup/ (not in git) before the first write.
+    - A problem added by a NeetCode URL whose slug differs from LeetCode's is stored under the LeetCode slug once a synced note links both.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
