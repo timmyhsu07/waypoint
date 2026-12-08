@@ -290,6 +290,9 @@ def fetch_thread(conn: sqlite3.Connection, api: GoogleApi | None, thread_id: str
     }
 
 
+# DEC6: Open in Gmail uses this Chrome tab group (made when missing).
+GMAIL_GROUP = "classwork"
+
 router = APIRouter(prefix="/api/mail")
 LIST_COLUMNS = "thread_id, subject, from_name, from_addr, date_ms, snippet, unread, count"
 TRIAGE_COLUMNS = "last_id, triage, triage_by, triage_id"
@@ -362,10 +365,12 @@ def get_thread(thread_id: ThreadId, request: Request, conn: Conn) -> dict:
 
 @router.post("/threads/{thread_id}/original")
 async def original(thread_id: ThreadId, request: Request, conn: Conn) -> dict:
-    """C6: shows the thread in Gmail, in the account's Gmail tab or a new one (the extension's show)."""
+    """C6, DEC6: shows the thread in Gmail, in a Gmail tab in the "classwork" tab group or a new one there."""
     row = conn.execute("SELECT message_id FROM mail_threads WHERE thread_id = ?", (thread_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "No such thread in the inbox")
     match, hint, hash_, url = thread_url(ACCOUNT, thread_id, row["message_id"] or "")
-    answer = await request.app.state.tabs.request("show", match=match, title_hint=hint, hash=hash_, url=url)
+    answer = await request.app.state.tabs.request(
+        "show", match=match, title_hint=hint, hash=hash_, url=url, group=GMAIL_GROUP
+    )
     return {"ok": True, "created": bool(answer.get("created"))}

@@ -298,6 +298,7 @@ def test_original_relays_a_show_command(client, settings):
             "title_hint": ACCOUNT,
             "hash": "#all/t1",
             "url": f"https://mail.google.com/mail/u/{ACCOUNT}/#all/t1",
+            "group": "classwork",
         }
         ws.send_json({"type": "result", "id": msg["id"], "ok": True, "created": True})
         t.join(2)

@@ -457,3 +457,63 @@ test('runCommand hands story_frames to the story reader', async () => {
   const out = await runCommand({ type: 'story_frames', id: 3, handle: '../evil' }, {})
   expect(out).toEqual({ type: 'result', id: 3, ok: false, error: 'Bad Instagram handle' })
 })
+
+/** showApi plus tab groups: `groups` are the groups titled as asked. */
+function groupApi(tabs, groups, opts) {
+  const { api, calls } = showApi(tabs, opts)
+  api.tabGroups = {
+    query: async (q) => {
+      calls.push(['tabGroups.query', q])
+      return groups
+    },
+    update: async (id, props) => void calls.push(['tabGroups.update', id, props]),
+  }
+  api.tabs.group = async (props) => {
+    calls.push(['tabs.group', props])
+    return props.groupId ?? 77
+  }
+  return { api, calls }
+}
+
+const CLASSWORK = { ...GMAIL, group: 'classwork' }
+const ME = 'Inbox - me@example.com - Gmail'
+
+test('show with a group reuses the Gmail tab in that group, not a newer one outside it', async () => {
+  const tabs = [
+    gmailTab(1, 2, 'https://mail.google.com/mail/u/0/#inbox', ME, 90),
+    gmailTab(3, 4, 'https://mail.google.com/mail/u/0/#inbox', ME, 10, { groupId: 5 }),
+  ]
+  const { api, calls } = groupApi(tabs, [{ id: 5, windowId: 4 }])
+  expect(await runCommand(CLASSWORK, api)).toEqual({ type: 'result', id: 10, ok: true, created: false })
+  expect(calls).toContainEqual(['tabGroups.query', { title: 'classwork' }])
+  expect(calls).toContainEqual(['tabs.update', 3, { url: 'https://mail.google.com/mail/u/0/#all/abc', active: true }])
+})
+
+test('show with a group opens a new tab inside the group when it has no Gmail tab', async () => {
+  const { api, calls } = groupApi([gmailTab(1, 2, 'https://mail.google.com/mail/u/0/#inbox', ME, 90)], [{ id: 5, windowId: 4 }])
+  expect(await runCommand(CLASSWORK, api)).toEqual({ type: 'result', id: 10, ok: true, created: true })
+  expect(calls.slice(2)).toEqual([
+    ['tabs.create', { url: GMAIL.url, windowId: 4, active: true }],
+    ['tabs.group', { groupId: 5, tabIds: [99] }],
+    ['windows.update', 4, { focused: true }],
+  ])
+})
+
+test('show with a group makes the group when there is none', async () => {
+  const { api, calls } = groupApi([], [])
+  expect(await runCommand(CLASSWORK, api)).toEqual({ type: 'result', id: 10, ok: true, created: true })
+  expect(calls.slice(2)).toEqual([
+    ['windows.getLastFocused', { windowTypes: ['normal'] }],
+    ['tabs.create', { url: GMAIL.url, windowId: 9, active: true }],
+    ['tabs.group', { tabIds: [99], createProperties: { windowId: 9 } }],
+    ['tabGroups.update', 77, { title: 'classwork' }],
+    ['windows.update', 9, { focused: true }],
+  ])
+})
+
+test('show with a group never uses an incognito tab in it', async () => {
+  const tabs = [gmailTab(3, 4, 'https://mail.google.com/mail/u/0/#inbox', ME, 10, { groupId: 5, incognito: true })]
+  const { api, calls } = groupApi(tabs, [{ id: 5, windowId: 4 }])
+  expect(await runCommand(CLASSWORK, api)).toEqual({ type: 'result', id: 10, ok: true, created: true })
+  expect(calls).not.toContainEqual(['tabs.update', 3, expect.anything()])
+})

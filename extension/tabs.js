@@ -66,10 +66,10 @@ export function relevantChange(changeInfo) {
 /**
  * @typedef {{ type: string, id: number, tab_id: number }} Command
  * @typedef {{ type: 'show', id: number, match: string, title_hint: string | null, hash: string | null,
- *   url: string }} ShowCommand
+ *   url: string, group?: string }} ShowCommand
  * @typedef {{ type: 'result', id: number, ok: boolean, error?: string, created?: boolean }} Result
  * @typedef {{ id?: number, windowId: number, url?: string, pendingUrl?: string, title?: string,
- *   lastAccessed?: number, incognito?: boolean }} FoundTab
+ *   lastAccessed?: number, incognito?: boolean, groupId?: number }} FoundTab
  * @typedef {{ tabs: { get(id: number): Promise<{ id?: number, windowId: number }>,
  *   update(id: number, props: { active: boolean, url?: string }): Promise<unknown>,
  *   remove(id: number): Promise<unknown>, query(q: { url: string }): Promise<FoundTab[]>,
@@ -101,10 +101,15 @@ async function runShow(msg, api) {
   if (!base || typeof msg.url !== 'string' || !msg.url.startsWith(base) || (hash !== null && !hash.startsWith('#'))) {
     return { type: 'result', id: msg.id, ok: false, error: REFUSED }
   }
+  // DEC6: with a group (Open in Gmail: "classwork"), only a tab in that tab group is reused, and a new tab joins it.
+  const group = typeof msg.group === 'string' && /^[^\n]{1,40}$/.test(msg.group) ? msg.group : null
   try {
-    const tabs = (await api.tabs.query({ url: msg.match })).filter(
+    let tabs = (await api.tabs.query({ url: msg.match })).filter(
       (t) => !t.incognito && typeof t.id === 'number' && (hint === null || (t.title ?? '').includes(hint)),
     )
+    /** @type {{ id: number, windowId: number }[]} */
+    const groups = group === null ? [] : await api.tabGroups.query({ title: group })
+    if (group !== null) tabs = tabs.filter((t) => groups.some((g) => g.id === t.groupId))
     tabs.sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))
     const tab = tabs[0]
     if (tab && typeof tab.id === 'number') {
@@ -114,6 +119,13 @@ async function runShow(msg, api) {
       await api.windows.update(tab.windowId, { focused: true })
       return { type: 'result', id: msg.id, ok: true, created: false }
     }
+    if (group !== null && groups.length > 0) {
+      const { id: groupId, windowId } = groups[0]
+      const made = await api.tabs.create({ url: msg.url, windowId, active: true })
+      if (typeof made?.id === 'number') await api.tabs.group({ groupId, tabIds: [made.id] })
+      await api.windows.update(windowId, { focused: true })
+      return { type: 'result', id: msg.id, ok: true, created: true }
+    }
     let win
     try {
       win = await api.windows.getLastFocused({ windowTypes: ['normal'] })
@@ -121,10 +133,19 @@ async function runShow(msg, api) {
       win = undefined
     }
     if (win && typeof win.id === 'number') {
-      await api.tabs.create({ url: msg.url, windowId: win.id, active: true })
+      const made = await api.tabs.create({ url: msg.url, windowId: win.id, active: true })
+      if (group !== null && typeof made?.id === 'number') {
+        const groupId = await api.tabs.group({ tabIds: [made.id], createProperties: { windowId: win.id } })
+        await api.tabGroups.update(groupId, { title: group })
+      }
       await api.windows.update(win.id, { focused: true })
     } else {
-      await api.windows.create({ url: msg.url, focused: true })
+      const made = await api.windows.create({ url: msg.url, focused: true })
+      const tabId = made?.tabs?.[0]?.id
+      if (group !== null && typeof tabId === 'number') {
+        const groupId = await api.tabs.group({ tabIds: [tabId], createProperties: { windowId: made.id } })
+        await api.tabGroups.update(groupId, { title: group })
+      }
     }
     return { type: 'result', id: msg.id, ok: true, created: true }
   } catch {

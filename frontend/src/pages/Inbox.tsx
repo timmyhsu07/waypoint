@@ -46,7 +46,7 @@ function size(bytes: number): string {
 /**
  * C5: the Inbox. The list (newest first; All or Unread; ↑↓ moves) and the HUD reader: the thread oldest to
  * newest, each body from its text part or its sanitized HTML (mail/render.ts), images off until Load images,
- * links opened in the default browser by the shell. C6: Original (or O) shows the thread in Gmail, in Chrome.
+ * links opened in the default browser by the shell. C6, DEC6: Open in Gmail (or O) shows the thread in Chrome's "classwork" tab group.
  * DEC5: tabs ALL and NEEDS REPLY / PRIORITY; the Priority button (or P) flags the open thread.
  */
 export default function Inbox({ active, lastSync }: Props) {
@@ -127,7 +127,7 @@ export default function Inbox({ active, lastSync }: Props) {
 
   const original = useCallback(() => {
     if (current === null) return
-    handOff(() => openOriginal(current), 'Gmail is open on this thread').catch((e: unknown) =>
+    handOff(() => openOriginal(current), 'Opened in Gmail').catch((e: unknown) =>
       emit({ type: 'status', text: e instanceof Error ? e.message : String(e) }),
     )
   }, [current])
@@ -271,7 +271,7 @@ export default function Inbox({ active, lastSync }: Props) {
             ORIGINAL
           </button>
           <button className="chip" onClick={original} disabled={current === null} title="O">
-            Gmail
+            OPEN IN GMAIL
           </button>
           <button
             className={currentRow?.priority ? 'chip on' : 'chip'}
