@@ -113,3 +113,19 @@ def test_a_task_may_link_a_note(client):
         r = client.post("/api/tasks", json={"title": "Rerun", "link": link})
         assert r.status_code == 422, link
         assert r.json()["detail"] == "Links must start with http:// or https://, or be a note: page"
+
+
+def test_notes_create_patch_clear_and_limit(client):
+    t = add(client, notes="  skim first  ")
+    assert t["notes"] == "skim first"
+    assert add(client)["notes"] is None
+    assert add(client, notes="   ")["notes"] is None
+    r = client.patch(f"/api/tasks/{t['id']}", json={"notes": "new"})
+    assert r.json()["notes"] == "new"
+    r = client.patch(f"/api/tasks/{t['id']}", json={"importance": 3})
+    assert r.json()["notes"] == "new"
+    r = client.patch(f"/api/tasks/{t['id']}", json={"notes": None})
+    assert r.json()["notes"] is None
+    assert add(client, notes="x" * 500)["notes"] == "x" * 500
+    r = client.post("/api/tasks", json={"title": "A", "notes": "x" * 501})
+    assert r.status_code == 422

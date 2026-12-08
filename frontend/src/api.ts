@@ -340,6 +340,7 @@ export type Task = {
   importance: 1 | 2 | 3
   status: 'open' | 'done'
   link: string | null
+  notes?: string | null
   created_ms: number
   touched_ms: number
   done_ms: number | null
@@ -347,7 +348,7 @@ export type Task = {
   hot: boolean
 }
 
-export type TaskIn = Partial<Pick<Task, 'title' | 'node_id' | 'due' | 'minutes' | 'importance' | 'link' | 'status'>>
+export type TaskIn = Partial<Pick<Task, 'title' | 'node_id' | 'due' | 'minutes' | 'importance' | 'link' | 'notes' | 'status'>>
 
 /** Open to dos ranked by priority; done ones newest first; all is open, then done. */
 export async function getTasks(status: 'open' | 'done' | 'all' = 'open'): Promise<Task[]> {

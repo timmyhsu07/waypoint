@@ -21,11 +21,13 @@ from waypoint.priority import rank, scored
 
 MAX_TITLE = 200
 MAX_LINK = 2000
+MAX_NOTES = 500
 LINK = re.compile(r"^https?://\S+$", re.I)
 NOTE_LINK = re.compile(r"^note:(\S+)$")
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_TITLE)]
 Link = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_LINK)]
+Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_NOTES)]
 Minutes = Annotated[int, Field(ge=1, le=1440)]
 
 
@@ -36,10 +38,11 @@ class TaskIn(BaseModel):
     minutes: Minutes | None = None
     importance: Literal[1, 2, 3] = 2
     link: Link | None = None
+    notes: Notes | None = None
 
 
 class TaskPatch(BaseModel):
-    """Only the fields sent change; null clears node_id, due, minutes or link."""
+    """Only the fields sent change; null clears node_id, due, minutes, link or notes."""
 
     title: Title = ""
     node_id: int | None = None
@@ -48,11 +51,12 @@ class TaskPatch(BaseModel):
     importance: Literal[1, 2, 3] = 2
     status: Literal["open", "done"] = "open"
     link: Link | None = None
+    notes: Notes | None = None
 
 
 _SELECT = (
     "SELECT t.id, t.title, t.node_id, n.name AS box, t.due, t.minutes, t.importance, t.status, t.link,"
-    " t.created_ms, t.touched_ms, t.done_ms FROM tasks t LEFT JOIN nodes n ON n.id = t.node_id"
+    " t.notes, t.created_ms, t.touched_ms, t.done_ms FROM tasks t LEFT JOIN nodes n ON n.id = t.node_id"
 )
 
 router = APIRouter(prefix="/api/tasks")
@@ -88,6 +92,8 @@ def _checked(conn: sqlite3.Connection, fields: dict) -> dict:
         raise HTTPException(422, "A to do needs a title")
     if fields.get("link") is not None and not _good_link(fields["link"]):
         raise HTTPException(422, "Links must start with http:// or https://, or be a note: page")
+    if "notes" in fields and not fields["notes"]:
+        fields["notes"] = None  # empty means none
     if fields.get("node_id") is not None:
         if conn.execute("SELECT 1 FROM nodes WHERE id = ?", (fields["node_id"],)).fetchone() is None:
             raise HTTPException(404, "No such box")
@@ -114,8 +120,8 @@ def create_task(body: TaskIn, conn: Conn, request: Request) -> dict:
     now = now_ms()
     with conn:
         cur = conn.execute(
-            "INSERT INTO tasks (title, node_id, due, minutes, importance, link, created_ms, touched_ms)"
-            " VALUES (:title, :node_id, :due, :minutes, :importance, :link, :now, :now)",
+            "INSERT INTO tasks (title, node_id, due, minutes, importance, link, notes, created_ms,"
+            " touched_ms) VALUES (:title, :node_id, :due, :minutes, :importance, :link, :notes, :now, :now)",
             {**fields, "now": now},
         )
     todo_pages.changed(conn, request.app.state.notes, fields["node_id"])  # I4

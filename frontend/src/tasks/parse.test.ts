@@ -115,3 +115,49 @@ test('a note: link is a link and reads back', () => {
   const t = { title: 'Rerun', box: null, due: null, minutes: null, importance: 2 as const, link: 'note:week/2026-w49.md' }
   expect(task(formatTask(t, TODAY))).toMatchObject({ title: 'Rerun', link: 'note:week/2026-w49.md' })
 })
+
+test('bracket form: title, due date and notes', () => {
+  expect(task('[Read ch 4] [fri] [skim the proofs]')).toMatchObject({
+    title: 'Read ch 4',
+    due: '2026-12-11',
+    notes: 'skim the proofs',
+  })
+  expect(task('[Pset 8] [12.20]')).toMatchObject({ title: 'Pset 8', due: '2026-12-20' })
+  expect(task('[Pset 8] [12.20]').notes).toBeUndefined()
+  expect(task('[Read ch 4] [] [skim]')).toMatchObject({ title: 'Read ch 4', due: null, notes: 'skim' })
+  expect(task('[Read] [tmrw] []')).toMatchObject({ due: '2026-12-06' })
+})
+
+test('bracket form: month names', () => {
+  for (const d of ['dec 10', 'Dec. 10', 'december 10', 'DEC 10']) {
+    expect(task(`[Pset] [${d}]`)).toMatchObject({ due: '2026-12-10' })
+  }
+  expect(task('[Pset] [jan 5]')).toMatchObject({ due: '2027-01-05' })
+  expect(task('[Pset] [sept 9]')).toMatchObject({ due: '2027-09-09' })
+  expect(task('[Pset] [feb 3]')).toMatchObject({ due: '2027-02-03' }) // already past this year
+})
+
+test('bracket form: a bad date names the group', () => {
+  const r = parseTask('[Pset] [someday] [x]', BOXES, TODAY)
+  expect(r).toEqual({ ok: false, error: 'Can\'t read the due date "someday"' })
+  expect(parseTask('[] [fri]', BOXES, TODAY).ok).toBe(false)
+})
+
+test('bracket form mixed with #box, length and !', () => {
+  expect(task('[Jane Street OA] [sun] [bring ID] #int 60m !')).toMatchObject({
+    title: 'Jane Street OA',
+    due: '2026-12-06',
+    notes: 'bring ID',
+    minutes: 60,
+    importance: 3,
+  })
+  expect(parseTask('[A] [fri] stray words', BOXES, TODAY).ok).toBe(false)
+})
+
+test('formatTask writes the bracket form when there are notes, and it round-trips', () => {
+  const t = { title: 'Read ch 4', box: 'Research', due: '2026-12-11', minutes: 45, importance: 3 as const, link: null, notes: 'skim' }
+  expect(formatTask(t, TODAY)).toBe('[Read ch 4] [12.11] [skim] #Research 45m !')
+  const back = task(formatTask(t, TODAY))
+  expect(back).toMatchObject({ title: 'Read ch 4', due: '2026-12-11', notes: 'skim', minutes: 45, importance: 3 })
+  expect(task(formatTask({ ...t, due: null }, TODAY))).toMatchObject({ due: null, notes: 'skim' })
+})

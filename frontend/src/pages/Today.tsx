@@ -61,7 +61,8 @@ function preview(text: string, boxes: NodeRow[], today: string): string {
   const importance = r.task.importance === 3 ? 'HIGH' : r.task.importance === 1 ? 'LOW' : ''
   const meta = [taskMeta({ box, minutes: r.task.minutes }), importance]
   const head = r.task.due ? `${r.task.title} -> ${dueText(r.task.due)}` : r.task.title
-  return `→ ${[head, ...meta.filter((s) => s !== '')].join(' · ')}`
+  const notes = r.task.notes ? [`Notes: ${r.task.notes}`] : []
+  return `→ ${[head, ...meta.filter((s) => s !== ''), ...notes].join(' · ')}`
 }
 
 type RowProps = {
@@ -118,7 +119,7 @@ function TaskRow({ t, edit, onToggle, onEdit, onEditText, onSave, onCancel, onDe
 }
 
 /**
- * A1: Today, the morning digest. Built by code from /api/today (O4): Top 3 and the rest of the to dos ranked by
+ * A1: Today, the morning digest. Built by code from /api/today (O4): the to dos ranked by
  * priority (D4), deadlines this week, today's schedule, mail that needs a reply (C1) and the next event. Zero model calls. A focuses the add field; a to do is typed in one line
  * (tasks/parse.ts).
  */
@@ -184,7 +185,7 @@ export default function Today({ active, lastSync, shown }: Props) {
       if (editing === null) return
       const r = parseTask(editing.text, boxes, today)
       if (!r.ok) return say(r.error)
-      updateTask(t.id, r.task)
+      updateTask(t.id, { ...r.task, notes: r.task.notes ?? null }) // null clears the notes
         .then(() => {
           setEditing(null)
           changed('To do saved')
@@ -230,8 +231,6 @@ export default function Today({ active, lastSync, shown }: Props) {
 
   const placed = useMemo(() => (data ? layout(data.day, FROM, TO) : null), [data])
   const tasks = data?.tasks ?? []
-  const top = tasks.slice(0, 3)
-  const rest = tasks.slice(3)
   const next = data?.next_event ?? null
   const pickedKey = picked ? `${picked.calendar_id}/${picked.id}` : null
 
@@ -252,13 +251,7 @@ export default function Today({ active, lastSync, shown }: Props) {
   return (
     <>
       <div className="pane" style={{ flex: '0 0 340px' }}>
-        <SectionHead ix="01" title="Top 3" meta={data ? `${data.done_today.length} done today` : undefined} />
-        <div className="sb">
-          {top.map(row)}
-          {data && top.length === 0 ? <div className="k">Nothing to do. Add one under To do.</div> : null}
-          {error ? <div className="v">{error}</div> : null}
-        </div>
-        <SectionHead ix="02" title="Deadlines this week" meta={data ? String(data.deadlines.length) : undefined} />
+        <SectionHead ix="01" title="Deadlines this week" meta={data ? String(data.deadlines.length) : undefined} />
         <div className="sb">
           {(data?.deadlines ?? []).map((t) => (
             <div key={t.id} className="tr dl">
@@ -289,13 +282,13 @@ export default function Today({ active, lastSync, shown }: Props) {
             </div>
           </>
         ) : null}
-        <SectionHead ix="03" title="To do" meta={data ? `${tasks.length} open` : undefined} />
+        <SectionHead ix="02" title="To do" meta={data ? `${tasks.length} open` : undefined} />
         <label className="todo-add">
           <span className="v">+</span>
           <input
             ref={addRef}
             value={draft}
-            placeholder="Add a to do   Pset 8 fri   #box  60m  !"
+            placeholder="[activity] [due date] [notes]"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onAddKey}
             aria-label="Add a to do"
@@ -303,7 +296,9 @@ export default function Today({ active, lastSync, shown }: Props) {
         </label>
         <div className="k todo-preview">{preview(draft, boxes, today)}</div>
         <div className="sb todo-list">
-          {rest.map(row)}
+          {error ? <div className="v">{error}</div> : null}
+          {data && tasks.length === 0 ? <div className="k">Nothing to do. Add one above.</div> : null}
+          {tasks.map(row)}
           {(data?.done_today ?? []).map(row)}
         </div>
       </div>
@@ -313,7 +308,7 @@ export default function Today({ active, lastSync, shown }: Props) {
       </div>
       <div className="pane" style={{ flex: 1 }}>
         <SectionHead
-          ix="04"
+          ix="03"
           title={`Schedule · ${WEEKDAYS[weekday(today)]}`}
           meta={data ? plural(data.day.events.filter((e) => !e.all_day).length, 'event') : undefined}
         />
@@ -343,7 +338,7 @@ export default function Today({ active, lastSync, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane" style={{ flex: '0 0 320px' }}>
-        <SectionHead ix="05" title="Next event" />
+        <SectionHead ix="04" title="Next event" />
         <div className="sb">
           {next ? (
             <>
@@ -362,7 +357,7 @@ export default function Today({ active, lastSync, shown }: Props) {
         </div>
         {picked ? (
           <>
-            <SectionHead ix="07" title="Event" />
+            <SectionHead ix="05" title="Event" />
             <div className="sb">
               <EventInfo e={picked} />
             </div>

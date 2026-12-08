@@ -250,6 +250,8 @@ MIGRATIONS: list[str] = [
     CREATE TABLE prep_sessions (
       id INTEGER PRIMARY KEY, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, minutes INTEGER NOT NULL);
     """,
+    # 19: a to do's optional notes (V7-T1)
+    "ALTER TABLE tasks ADD COLUMN notes TEXT;",
 ]
 
 
