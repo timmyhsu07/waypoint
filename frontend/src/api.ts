@@ -37,7 +37,16 @@ export type TabRow = {
 }
 
 /** A category (GET /api/nodes) and how many windows are filed in it. */
-export type NodeRow = { id: number; name: string; windows: number }
+export type NodeRow = {
+  id: number
+  name: string
+  windows: number
+  /** DEC3: Academic, Research, Internships, RealTorch and Prep can't be renamed or deleted. */
+  fixed?: boolean
+  /** M1: the box's own place on the Map, apart from its Workspaces card. */
+  map_x?: number | null
+  map_y?: number | null
+}
 
 /** The server's own message for a refused request ("A box named X already exists"). */
 function detail(body: unknown): string | undefined {
@@ -114,6 +123,30 @@ export async function placeNode(id: number, place: { x: number; y: number; w: nu
   return (await send('PUT', `/api/nodes/${id}/place`, place)).json()
 }
 
+/** M1: saves a box's place on the Map (never moves its Workspaces card). */
+export async function placeOnMap(id: number, x: number, y: number): Promise<NodeRow> {
+  return (await send('PUT', `/api/nodes/${id}/place`, { board: 'map', x, y })).json()
+}
+
+/** N1 (0.7): a useful link kept with a workspace. */
+export type LinkRow = { id: number; node_id: number; title: string; url: string; created_ms: number }
+
+export async function getLinks(nodeId: number): Promise<LinkRow[]> {
+  return (await ok(await fetch(`/api/nodes/${nodeId}/links`))).json()
+}
+
+export async function addLink(nodeId: number, title: string, url: string): Promise<LinkRow> {
+  return (await send('POST', `/api/nodes/${nodeId}/links`, { title, url })).json()
+}
+
+export async function editLink(id: number, title: string, url: string): Promise<LinkRow> {
+  return (await send('PUT', `/api/links/${id}`, { title, url })).json()
+}
+
+export async function deleteLink(id: number): Promise<void> {
+  await send('DELETE', `/api/links/${id}`)
+}
+
 /** Deletes a category; its windows move to Unsorted. Returns how many moved. */
 export async function deleteNode(id: number): Promise<{ moved: number }> {
   return (await send('DELETE', `/api/nodes/${id}`)).json()
@@ -184,15 +217,22 @@ export type MailThread = {
   triage: Triage | null
   /** Who set it: me, rule, replied, gmail, noreply or model. */
   triage_by: string | null
+  /** DEC5: flagged as needing a reply or a priority (Waypoint only, never a Gmail label). */
+  priority?: boolean
 }
 
 export type Triage = 'reply' | 'fyi' | 'ignore' | 'new'
 export type TriageLabel = Exclude<Triage, 'new'>
 
-export type MailFilter = 'all' | 'unread'
+export type MailFilter = 'all' | 'unread' | 'priority'
 
 export async function getMail(filter: MailFilter = 'all'): Promise<MailThread[]> {
   return (await (await ok(await fetch(`/api/mail?filter=${filter}`))).json()).threads
+}
+
+/** DEC5: flags a thread for NEEDS REPLY / PRIORITY, or unflags it; it stays in ALL either way. */
+export async function setPriority(threadId: string, on: boolean): Promise<void> {
+  await send('PUT', `/api/mail/${encodeURIComponent(threadId)}/priority`, { on })
 }
 
 export type Attachment = { filename: string; mime: string; size: number }
@@ -266,6 +306,13 @@ export type CalEvent = {
   status: string
   transparent: boolean
   declined: boolean
+  /** C3: marked done in Waypoint (Google is never written). */
+  done?: boolean
+}
+
+/** C3: marks an event done or not done. */
+export async function setEventDone(e: Pick<CalEvent, 'calendar_id' | 'id'>, done: boolean): Promise<void> {
+  await send('PUT', '/api/calendar/done', { calendar_id: e.calendar_id, event_id: e.id, done })
 }
 
 export type CalDay = { date: string; events: CalEvent[] }
