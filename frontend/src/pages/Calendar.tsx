@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getWeek, openGoogleCalendar, type CalEvent, type Week } from '../api'
+import { getWeek, openGoogleCalendar, setEventDone, type CalEvent, type Week } from '../api'
+import { doneState } from '../calendar/done'
 import { layout } from '../calendar/layout'
 import { chips, monthGrid, monthLabel, monthStart } from '../calendar/month'
 import { addDays, dayLabel, eventTime, isoDate, mondayOf } from '../calendar/week'
@@ -52,6 +53,8 @@ export default function Calendar({ active, lastSync }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CalEvent | null>(null)
   const [pickedDay, setPickedDay] = useState<string | null>(null)
+  // Moves after an event is marked done, so the week reloads.
+  const [version, setVersion] = useState(0)
 
   const start = addDays(thisMonday, weekOffset * 7)
   const month = monthStart(now, monthOffset)
@@ -71,7 +74,7 @@ export default function Calendar({ active, lastSync }: Props) {
     return () => {
       live = false
     }
-  }, [range.start, range.days, lastSync])
+  }, [range.start, range.days, lastSync, version])
 
   const shown = data?.key === key ? data.week : undefined
   const byDate = useMemo(() => new Map((shown?.days ?? []).map((d) => [d.date, d])), [shown])
@@ -82,6 +85,34 @@ export default function Calendar({ active, lastSync }: Props) {
   const anyAllDay = days.some((d) => d.allDay.length > 0)
   const empty = shown !== undefined && shown.days.every((d) => d.events.length === 0)
   const next = data?.week.next_event ?? null
+
+  /** C3: marks an event done (Waypoint only) at once; a failed call puts back that one event. */
+  const markDone = useCallback((e: CalEvent, done: boolean) => {
+    const same = (x: CalEvent) => x.calendar_id === e.calendar_id && x.id === e.id
+    const apply = (value: boolean) => {
+      const fix = (x: CalEvent) => (same(x) ? { ...x, done: value } : x)
+      setData((d) =>
+        d
+          ? {
+              key: d.key,
+              week: {
+                ...d.week,
+                days: d.week.days.map((day) => ({ ...day, events: day.events.map(fix) })),
+                next_event: d.week.next_event ? fix(d.week.next_event) : null,
+              },
+            }
+          : d,
+      )
+      setPicked((p) => (p ? fix(p) : p))
+    }
+    apply(done)
+    setEventDone(e, done)
+      .then(() => setVersion((v) => v + 1))
+      .catch((err: unknown) => {
+        apply(!done)
+        emit({ type: 'status', text: errorText(err) })
+      })
+  }, [])
 
   const googleCalendar = useCallback(() => {
     handOff(openGoogleCalendar, 'Google Calendar is open').catch((e: unknown) =>
@@ -195,7 +226,13 @@ export default function Calendar({ active, lastSync }: Props) {
                     {allDay.map((e) => (
                       <button
                         key={`${e.calendar_id}/${e.id}`}
-                        className={pickedKey === `${e.calendar_id}/${e.id}` ? 'b ev all on' : 'b ev all'}
+                        className={[
+                          'b ev all',
+                          pickedKey === `${e.calendar_id}/${e.id}` ? 'on' : '',
+                          doneState(e, now.getTime()) ? `is-${doneState(e, now.getTime())}` : '',
+                        ]
+                          .join(' ')
+                          .trim()}
                         onClick={() => setPicked(e)}
                       >
                         {e.summary || '(no title)'}
@@ -209,7 +246,7 @@ export default function Calendar({ active, lastSync }: Props) {
               <HourLines from={FROM} to={TO} />
               {days.map(({ day, items }) => (
                 <div key={day.date} className={day.date === today ? 'cal-col today' : 'cal-col'}>
-                  <DayBlocks items={items} pickedKey={pickedKey} onPick={setPicked} />
+                  <DayBlocks items={items} pickedKey={pickedKey} onPick={setPicked} now={now.getTime()} />
                 </div>
               ))}
               {error ? <div className="k cal-empty">{error}</div> : null}
@@ -225,7 +262,9 @@ export default function Calendar({ active, lastSync }: Props) {
       </div>
       <div className="pane" style={{ flex: '0 0 340px' }}>
         <SectionHead ix="02" title="Next event" />
-        <div className="sb">{next ? <EventInfo e={next} /> : <div className="k">Nothing coming up</div>}</div>
+        <div className="sb">
+          {next ? <EventInfo e={next} onDone={markDone} /> : <div className="k">Nothing coming up</div>}
+        </div>
         {dayList ? (
           <>
             <SectionHead ix="03" title={dayLabel(dayList.date)} meta={`${chips(dayList, 99).shown.length} events`} />
@@ -248,7 +287,7 @@ export default function Calendar({ active, lastSync }: Props) {
           <>
             <SectionHead ix={dayList ? '04' : '03'} title="Event" />
             <div className="sb">
-              <EventInfo e={picked} />
+              <EventInfo e={picked} onDone={markDone} />
             </div>
           </>
         ) : null}

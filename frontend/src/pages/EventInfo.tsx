@@ -2,7 +2,7 @@ import type { CalEvent } from '../api'
 import { dayLabel, eventTime, isoDate } from '../calendar/week'
 
 /** B1: an event's details (the Calendar's and Today's right column): title, when, where, calendar, state. */
-export function EventInfo({ e }: { e: CalEvent }) {
+export function EventInfo({ e, onDone }: { e: CalEvent; onDone?: (e: CalEvent, done: boolean) => void }) {
   return (
     <>
       <div className="v cal-title">{e.summary || '(no title)'}</div>
@@ -26,6 +26,16 @@ export function EventInfo({ e }: { e: CalEvent }) {
         <div className="k" style={{ marginTop: 4 }}>
           {e.declined ? 'Declined' : e.transparent ? 'Shown as free' : 'Tentative'}
         </div>
+      ) : null}
+      {onDone ? (
+        <button
+          className="tbtn cal-done-btn"
+          aria-pressed={!!e.done}
+          onClick={() => onDone(e, !e.done)}
+          style={{ marginTop: 6, borderRadius: 0 }}
+        >
+          {e.done ? '[NOT DONE]' : '[DONE]'}
+        </button>
       ) : null}
     </>
   )

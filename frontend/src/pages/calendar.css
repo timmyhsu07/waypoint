@@ -249,3 +249,59 @@
 .pg .cal-dayrow {
   grid-template-columns: 130px minmax(0, 1fr);
 }
+
+/* C3: done and past events: 45 degree stripes over a dark tint, plus scanlines, in the done color. */
+/* The block keeps its own background (maybe, declined); hover and the open event keep their border. */
+.pg .b.is-done:not(:hover):not(.on),
+.pg .b.is-past:not(:hover):not(.on) {
+  border-color: var(--done);
+}
+.pg .b.is-done::after,
+.pg .b.is-past::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0, 0, 0, 0.22) 3px, transparent 4px),
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--done) 70%, transparent) 0,
+      color-mix(in srgb, var(--done) 70%, transparent) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    linear-gradient(color-mix(in srgb, var(--done) 22%, transparent), color-mix(in srgb, var(--done) 22%, transparent));
+}
+.pg .b.is-past::after {
+  opacity: 0.55;
+}
+.pg .b.is-done::after {
+  opacity: 0.9;
+}
+/* Title and time sit above the stripes on a solid backing. */
+.pg .b.is-done i,
+.pg .b.is-past i,
+.pg .b.is-done .t,
+.pg .b.is-past .t {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--panel);
+}
+.pg .b.is-done i,
+.pg .b.is-past i {
+  color: var(--done);
+}
+.pg .b .done-tag {
+  margin-left: 6px;
+  font: inherit;
+  color: var(--done);
+}
+.cal-done-btn[aria-pressed='true'] {
+  color: var(--done);
+  border-color: var(--done);
+}
