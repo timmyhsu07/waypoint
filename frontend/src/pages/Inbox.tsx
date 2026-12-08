@@ -2,14 +2,11 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Mouse
 import {
   getMail,
   getThread,
-  getTriageState,
   openOriginal,
   setTriage,
-  triageNow,
   type MailThread,
   type MailThreadFull,
   type TriageLabel,
-  type TriageState,
 } from '../api'
 import { handOff } from '../handoff'
 import { isComposing } from '../keys'
@@ -63,9 +60,7 @@ export default function Inbox({ active, lastSync }: Props) {
   const [threads, setThreads] = useState<MailThread[] | null>(null)
   const [listError, setListError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('reply')
-  const [triage, setTriageInfo] = useState<TriageState | null>(null)
-  const [triaging, setTriaging] = useState(false)
-  // Moves after a correction or Triage now, so the list and the state reload.
+  // Moves after a correction, so the list reloads.
   const [version, setVersion] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
   const [reader, setReader] = useState<Reader | null>(null)
@@ -74,14 +69,13 @@ export default function Inbox({ active, lastSync }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const now = useNow()
 
-  // The list and triage's state: on load, after each sync and after a correction.
+  // The list: on load, after each sync and after a correction.
   useEffect(() => {
     let live = true
-    Promise.all([getMail(), getTriageState().catch(() => null)])
-      .then(([rows, st]) => {
+    getMail()
+      .then((rows) => {
         if (!live) return
         setThreads(rows)
-        setTriageInfo(st)
         setListError(null)
       })
       .catch((e: unknown) => live && setListError(errorText(e)))
@@ -154,17 +148,6 @@ export default function Inbox({ active, lastSync }: Props) {
     },
     [current],
   )
-
-  const runTriage = useCallback(() => {
-    setTriaging(true)
-    triageNow()
-      .then((st) => {
-        setTriageInfo(st)
-        setVersion((v) => v + 1)
-      })
-      .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
-      .finally(() => setTriaging(false))
-  }, [])
 
   useEffect(() => {
     if (!active) return
@@ -252,25 +235,9 @@ export default function Inbox({ active, lastSync }: Props) {
             </div>
           ) : null}
         </div>
-        <div className="note triage-note">
-          <span>
-            Triage: built-in rules first, then one batched model call
-            {triaging || triage?.running
-              ? ' · triaging'
-              : triage?.error
-                ? ` · ${triage.error}`
-                : triage?.last_ms
-                  ? ` · last ${mailTime(triage.last_ms, now)}, ${triage.labeled} labeled`
-                  : ''}
-            {triage && triage.waiting > 0 ? ` · ${triage.waiting} waiting` : ''}
-          </span>
-          <button
-            className="chip"
-            onClick={runTriage}
-            disabled={triaging || !triage || triage.waiting === 0}
-            title={triage && triage.waiting === 0 ? 'Nothing waits for triage' : undefined}
-          >
-            Triage now
+        <div className="inbox-foot">
+          <button className="chip" onClick={() => emit({ type: 'sync' })}>
+            Sync now
           </button>
         </div>
       </div>
