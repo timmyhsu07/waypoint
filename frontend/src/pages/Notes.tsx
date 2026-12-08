@@ -28,6 +28,7 @@ import { clock } from '../time'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import NotePreview from './NotePreview'
+import NotesLinks from './NotesLinks'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './notes.css'
@@ -68,8 +69,8 @@ type Props = {
 /**
  * I1: Notes. Left: 01 This week (to dos due Monday to Sunday, an add field, progress) and 02 Pages (the tree,
  * a new page field). Center: 03 the open page, Edit or Preview; it saves a second after typing stops and on ⌘S,
- * and never over a file changed outside Waypoint. It opens on this week's page. Right (I2): 04 Backlinks, the
- * pages with a [[link]] here (V7-N6 took out Linked to dos; the footer says only when git last committed).
+ * and never over a file changed outside Waypoint. It opens on this week's page. Right (V7-N1): 04 Links, the
+ * workspace's links; backlinks are a line beside Edit and Preview. The footer says only when git last committed.
  */
 export default function Notes({ active, shown }: Props) {
   const now = useNow()
@@ -485,6 +486,11 @@ export default function Notes({ active, shown }: Props) {
               </button>
             </span>
           ) : null}
+          {path && links.length > 0 ? (
+            <span className="k nt-back" title={links.join(', ')}>
+              ← {links.length} {links.length === 1 ? 'page links' : 'pages link'} here
+            </span>
+          ) : null}
         </div>
         <div className="nt-body">
           {path === null ? (
@@ -510,15 +516,7 @@ export default function Notes({ active, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane nt-right">
-        <SectionHead ix="04" title="Backlinks" meta={path ? String(links.length) : undefined} />
-        <div className="sb">
-          {path && links.length === 0 ? <div className="k">No pages link here</div> : null}
-          {links.map((p) => (
-            <button key={p} className="tr nt-node" onClick={() => void open(p)}>
-              <span className="nt-name">← {p.replace(/\.md$/, '')}</span>
-            </button>
-          ))}
-        </div>
+        <NotesLinks path={path} nodes={nodes} />
       </div>
     </>
   )

@@ -31,3 +31,15 @@ export function wikiTarget(name: string, pages: NotePage[]): string | null {
   const byName = pages.find((p) => p.path.slice(p.path.lastIndexOf('/') + 1, -3).toLowerCase() === want)
   return byName ? byName.path : null
 }
+
+/** N1: a workspace link needs a title and an http(s) address; an error line, or null when it is fine. */
+export function linkError(title: string, url: string): string | null {
+  if (!title.trim()) return 'Give it a title'
+  try {
+    const u = new URL(url.trim())
+    if (u.protocol === 'http:' || u.protocol === 'https:') return null
+  } catch {
+    // not a URL at all
+  }
+  return 'The address must start with http:// or https://'
+}

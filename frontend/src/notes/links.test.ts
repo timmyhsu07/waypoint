@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { noteLink, todoLines, wikiTarget } from './links'
+import { linkError, noteLink, todoLines, wikiTarget } from './links'
 
 const page = (path: string) => ({ path, bytes: 1, mtime_ms: 0 })
 
@@ -38,4 +38,11 @@ test("todoLines skips Waypoint's own list on a box page (I4)", () => {
     '<!-- /waypoint:todos -->',
   ].join('\n')
   expect(todoLines(text)).toEqual(['mine'])
+})
+
+test('a link needs a title and an http(s) address', () => {
+  expect(linkError('Docs', 'https://example.com/a')).toBeNull()
+  expect(linkError(' ', 'https://example.com')).toBe('Give it a title')
+  expect(linkError('x', 'javascript:alert(1)')).toMatch(/http/)
+  expect(linkError('x', 'example.com')).toMatch(/http/)
 })

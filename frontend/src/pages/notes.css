@@ -211,3 +211,40 @@
 .pg button.nt-wiki:hover {
   color: var(--bright);
 }
+.pg .nt-back {
+  margin-left: auto;
+  font-size: 11px;
+}
+.pg .nt-lk-pick,
+.pg .nt-lk-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+.pg .nt-lk-in {
+  flex: 1 1 100%;
+  min-height: 0;
+  height: auto;
+  padding: 3px 6px;
+}
+.pg .nt-lk-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pg .nt-lk-open {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--accent);
+}
+.pg .nt-lk-add {
+  margin-top: 8px;
+}
+.pg .nt-lk-err {
+  color: var(--due, var(--accent));
+}
