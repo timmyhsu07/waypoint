@@ -131,3 +131,36 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* V7-T5: the day bar, teal (DEC2); the part pushed on by ended events is brighter. */
+.pg .daybar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 4px;
+}
+.pg .daybar-k {
+  flex: none;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--due-teal);
+}
+.pg .daybar-track {
+  flex: 1;
+  display: flex;
+  height: 6px;
+  border: 1px solid var(--line);
+}
+.pg .daybar-base {
+  background: color-mix(in srgb, var(--due-teal) 60%, transparent);
+  transition: width 0.4s linear;
+}
+.pg .daybar-boost {
+  background: var(--due-teal);
+  transition: width 0.4s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg .daybar-base,
+  .pg .daybar-boost {
+    transition: none;
+  }
+}

@@ -20,6 +20,7 @@ import { dueText, taskMeta, weekday } from '../tasks/labels'
 import { formatTask, parseTask } from '../tasks/parse'
 import { clock } from '../time'
 import { emit, onUi } from '../ui'
+import { dayProgress } from '../today/dayBar'
 import { useNow } from '../useNow'
 import { DayBlocks, HourLines } from './DayColumn'
 import { EventInfo } from './EventInfo'
@@ -78,6 +79,21 @@ type RowProps = {
 }
 
 /** A to do: [ ] toggles done; the label opens it as a typed line (Enter saves, Esc cancels, ✕ deletes). */
+/** V7-T5 (DEC1, DEC2): the day bar: time gone since 08:00, pushed on by each event today that has ended. */
+function DayBar({ now, events }: { now: Date; events: CalEvent[] }) {
+  const p = dayProgress(now, events)
+  const pct = Math.round(p.total * 100)
+  return (
+    <div className="daybar" role="progressbar" aria-label="Day" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <span className="daybar-k">DAY {pct}%</span>
+      <span className="daybar-track">
+        <span className="daybar-base" style={{ width: `${p.base * 100}%` }} />
+        <span className="daybar-boost" style={{ width: `${p.boost * 100}%` }} />
+      </span>
+    </div>
+  )
+}
+
 function TaskRow({ t, edit, onToggle, onEdit, onEditText, onSave, onCancel, onDelete }: RowProps) {
   const done = t.status === 'done'
   const onKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -313,6 +329,7 @@ export default function Today({ active, lastSync, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane" style={{ flex: 1 }}>
+        <DayBar now={now} events={data?.day.events ?? []} />
         <SectionHead
           ix="03"
           title={`Schedule · ${WEEKDAYS[weekday(today)]}`}
