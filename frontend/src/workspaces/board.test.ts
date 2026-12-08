@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { GRID, MIN, SIZE, boardSize, moved, placeAll, placesToSave, resized, snap, type Rect } from './board'
+import { GRID, MIN, SIZE, boardSize, moved, noteFileName, placeAll, placesToSave, resized, snap, type Rect } from './board'
 
 const box = (id: number, r: Partial<Rect> | null = null) => ({
   id,
@@ -71,4 +71,15 @@ test('placesToSave: the first drag pins every box not yet placed, so only the dr
   // Once every box has a place, a drag saves only its own.
   const placed = [...boxes.map((b) => ({ ...b, ...rects.get(b.id)! }))]
   expect(placesToSave(placed, placeAll(placed, 1200), 3, to)).toEqual([[3, to]])
+})
+
+test('noteFileName keeps safe characters and never returns an empty name', () => {
+  expect(noteFileName('Pset 8 notes')).toBe('Pset 8 notes')
+  expect(noteFileName('a/b: c?')).toBe('a b c')
+  expect(noteFileName('  ..hidden')).toBe('hidden')
+  expect(noteFileName('???')).toBe('Note')
+  expect(noteFileName('')).toBe('Note')
+  const long = noteFileName('x'.repeat(100))
+  expect(long.length).toBe(57)
+  expect(/^[A-Za-z0-9][A-Za-z0-9 _.-]*$/.test(noteFileName('-_ok_'))).toBe(true)
 })

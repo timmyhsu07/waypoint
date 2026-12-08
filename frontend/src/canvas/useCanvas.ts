@@ -1,6 +1,6 @@
 // V7-F3: pan and zoom state for a canvas viewport. Wire-up to pages comes later.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { STEP, fitView, keyAction, layoutScale, sameView, zoomAt, zoomBy, type Rect, type View } from './view'
+import { STEP, fitView, keyAction, layoutScale, revealView, sameView, zoomAt, zoomBy, type Rect, type View } from './view'
 
 /** Capture the pointer and report canvas deltas (pointer delta / zoom) on every move. */
 export function dragInCanvas(
@@ -32,6 +32,20 @@ export function dragInCanvas(
   el.addEventListener('pointermove', move as EventListener)
   el.addEventListener('pointerup', up as EventListener)
   el.addEventListener('pointercancel', up as EventListener)
+}
+
+/** Whether an element between the wheel's target and the viewport can still scroll the way the wheel turns. */
+function innerScrolls(e: WheelEvent, root: HTMLElement): boolean {
+  for (let n = e.target as HTMLElement | null; n && n !== root; n = n.parentElement) {
+    const st = getComputedStyle(n)
+    if (e.deltaY !== 0 && /(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight) {
+      if (e.deltaY < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true
+    }
+    if (e.deltaX !== 0 && /(auto|scroll)/.test(st.overflowX) && n.scrollWidth > n.clientWidth) {
+      if (e.deltaX < 0 ? n.scrollLeft > 0 : n.scrollLeft + n.clientWidth < n.scrollWidth - 1) return true
+    }
+  }
+  return false
 }
 
 export function useCanvas({ content }: { content: Rect | null }) {
@@ -99,6 +113,12 @@ export function useCanvas({ content }: { content: Rect | null }) {
     apply(zoomBy(viewRef.current, 1 / STEP, size()))
   }, [])
 
+  /** Pan the least amount that brings a canvas rect fully into view; no change when it already is. */
+  const reveal = useCallback((rect: Rect) => {
+    if (fitRef.current) return
+    apply(revealView(viewRef.current, rect, size()))
+  }, [])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return
@@ -119,6 +139,7 @@ export function useCanvas({ content }: { content: Rect | null }) {
     const el = viewportEl
     if (!el) return
     const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && innerScrolls(e, el)) return
       e.preventDefault()
       leaveFit()
       const v = viewRef.current
@@ -149,5 +170,5 @@ export function useCanvas({ content }: { content: Rect | null }) {
     transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
     transformOrigin: '0 0',
   }
-  return { view, viewportRef, layerStyle, zoomIn, zoomOut, fit, onPointerDown, percent: Math.round(view.zoom * 100), fitMode }
+  return { view, viewportRef, reveal, layerStyle, zoomIn, zoomOut, fit, onPointerDown, percent: Math.round(view.zoom * 100), fitMode }
 }

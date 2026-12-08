@@ -77,3 +77,17 @@ export function boardSize(rects: Rect[], view: { w: number; h: number }): { w: n
   const h = Math.max(view.h, ...rects.map((r) => r.y + r.h + 400))
   return { w, h }
 }
+
+/**
+ * A note's file name (without .md) from its title: only letters, digits, space, _ . - (the backend's NAME),
+ * starting with a letter or digit, at most 57 characters so name.md stays within 60, and never empty.
+ */
+export function noteFileName(title: string): string {
+  const name = title
+    .replace(/[^A-Za-z0-9 _.-]+/g, ' ')
+    .replace(/^[^A-Za-z0-9]+/, '')
+    .slice(0, 57)
+    .replace(/\s+/g, ' ')
+    .trim()
+  return name || 'Note'
+}

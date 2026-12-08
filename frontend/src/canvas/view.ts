@@ -57,6 +57,18 @@ export function fitView(content: Rect | null, viewport: Size, pad = 50): View {
   }
 }
 
+/** Pan the least amount so `rect` (canvas px) sits inside the viewport, keeping the zoom. A rect too big stays pinned to its top left. */
+export function revealView(view: View, rect: Rect, viewport: Size, pad = 20): View {
+  const axis = (pos: number, size: number, offset: number, room: number) => {
+    const lo = pos * view.zoom + offset
+    const hi = lo + size * view.zoom
+    if (lo < pad) return offset + (pad - lo)
+    if (hi > room - pad) return Math.max(offset - (hi - (room - pad)), offset + (pad - lo))
+    return offset
+  }
+  return { ...view, x: axis(rect.x, rect.w, view.x, viewport.w), y: axis(rect.y, rect.h, view.y, viewport.h) }
+}
+
 export function keyAction(e: { key: string; ctrlKey: boolean; metaKey: boolean }): 'in' | 'out' | 'fit' | null {
   if (!e.ctrlKey && !e.metaKey) return null
   if (e.key === '=' || e.key === '+') return 'in'

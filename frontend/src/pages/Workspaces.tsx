@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createNode,
   createTask,
+  getNodes,
   getTasks,
   getWindows,
   getWorkspaceItems,
@@ -13,6 +14,9 @@ import {
   type Workspace,
   type WorkspaceItem,
 } from '../api'
+import { CanvasControls } from '../canvas/CanvasControls'
+import { useCanvas } from '../canvas/useCanvas'
+import { bounds } from '../canvas/view'
 import { isoDate } from '../calendar/week'
 import { inField, isComposing } from '../keys'
 import { parseTask } from '../tasks/parse'
@@ -33,7 +37,7 @@ type Props = {
   shown: number
 }
 
-type Board = { spaces: Workspace[]; tasks: Task[]; windows: WindowRow[] }
+type Board = { spaces: Workspace[]; tasks: Task[]; windows: WindowRow[]; fixed: Set<number> }
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -70,17 +74,18 @@ export default function Workspaces({ active, shown }: Props) {
   const [naming, setNaming] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [view, setView] = useState({ w: 900, h: 600 })
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
   const inputs = useRef(new Map<number, HTMLInputElement>())
 
   const refresh = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
     let live = true
-    Promise.all([getWorkspaces(), getTasks('open'), getWindows()])
-      .then(([spaces, tasks, windows]) => {
+    Promise.all([getWorkspaces(), getTasks('open'), getWindows(), getNodes()])
+      .then(([spaces, tasks, windows, nodes]) => {
         if (!live) return
-        setBoard({ spaces, tasks, windows })
+        const fixed = new Set(nodes.filter((n) => n.fixed).map((n) => n.id))
+        setBoard({ spaces, tasks, windows, fixed })
         setError(null)
         setSel((cur) => (cur !== null && spaces.some((w) => w.id === cur) ? cur : (spaces[0]?.id ?? null)))
       })
@@ -138,6 +143,21 @@ export default function Workspaces({ active, shown }: Props) {
   const spaces = board?.spaces
   const rects = useMemo(() => placeAll(spaces ?? [], view.w), [spaces, view.w])
   const size = boardSize([...rects.values()], view)
+  const content = useMemo(() => bounds([...rects.values()]), [rects])
+  const canvas = useCanvas({ content: board ? content : null })
+  const { viewportRef, reveal } = canvas
+  const selRect = sel === null ? undefined : rects.get(sel)
+  useEffect(() => {
+    if (selRect) reveal(selRect)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, reveal])
+  const attach = useCallback(
+    (el: HTMLDivElement | null) => {
+      scrollRef.current = el
+      viewportRef(el)
+    },
+    [viewportRef],
+  )
   const tasksBy = useMemo(() => byBox(board?.tasks ?? []), [board])
   const windowsBy = useMemo(() => byBox(board?.windows ?? []), [board])
 
@@ -218,8 +238,17 @@ export default function Workspaces({ active, shown }: Props) {
           <span className="k">Drag a header to move a box · drag its corner ◢ to resize</span>
           {error ? <span className="v">{error}</span> : null}
         </div>
-        <div className="wb-scroll" ref={scrollRef}>
-          <div className="wb-board" style={{ width: size.w, height: size.h }}>
+        <div
+          className="wb-scroll"
+          ref={attach}
+          onPointerDown={canvas.onPointerDown}
+          style={{
+            backgroundSize: `${25 * canvas.view.zoom}px ${25 * canvas.view.zoom}px`,
+            backgroundPosition: `${canvas.view.x - 12.5 * canvas.view.zoom}px ${canvas.view.y - 12.5 * canvas.view.zoom}px`,
+          }}
+        >
+          <CanvasControls percent={canvas.percent} onZoomIn={canvas.zoomIn} onZoomOut={canvas.zoomOut} onFit={canvas.fit} />
+          <div className="wb-board" style={{ width: size.w, height: size.h, ...canvas.layerStyle }}>
             {(spaces ?? []).map((w) => {
               const rect = rects.get(w.id)
               if (!rect) return null
@@ -228,6 +257,7 @@ export default function Workspaces({ active, shown }: Props) {
                   key={w.id}
                   w={w}
                   rect={rect}
+                  zoom={canvas.view.zoom}
                   selected={w.id === sel}
                   windows={windowsBy.get(w.id) ?? []}
                   tasks={tasksBy.get(w.id) ?? []}
@@ -256,10 +286,15 @@ export default function Workspaces({ active, shown }: Props) {
           <WorkspacePanel
             key={cur.id}
             cur={cur}
+            fixed={board?.fixed.has(cur.id) ?? false}
+            spaces={spaces ?? []}
+            tasks={tasksBy.get(cur.id) ?? []}
+            today={today}
             items={items?.box === cur.id ? items.items : null}
             now={now}
             shown={shown + version}
             act={act}
+            onDone={done}
             onDeleted={() => setSel(null)}
           />
         ) : (

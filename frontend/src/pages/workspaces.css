@@ -17,15 +17,15 @@
 .pg .wb-scroll {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  /* A dot on every 25-px grid point, where the boxes snap; size and position follow the view (set inline). */
+  background-image: radial-gradient(circle, var(--line-hi) 1px, transparent 1.5px);
   border-top: 1px solid var(--line);
 }
-/* A dot on every 25-px grid point, where the boxes snap. */
 .pg .wb-board {
   position: relative;
-  background-image: radial-gradient(circle, var(--line-hi) 1px, transparent 1.5px);
-  background-size: 25px 25px;
-  background-position: -12.5px -12.5px;
 }
 .pg .wb-card {
   position: absolute;

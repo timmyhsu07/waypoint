@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { dragInCanvas } from '../canvas/useCanvas'
 import type { Task, WindowRow, Workspace } from '../api'
 import { modeLabel } from '../map/boxes'
 import { post } from '../shell'
@@ -7,9 +8,14 @@ import { taskMeta } from '../tasks/labels'
 import { moved, resized, type Rect } from '../workspaces/board'
 import { fieldKeys, plural } from '../workspaces/fieldKeys'
 
+/** Less movement than this (canvas px) is a click, not a drag. */
+const CLICK_SLOP = 4
+
 type Props = {
   w: Workspace
   rect: Rect
+  /** The canvas zoom, so a drag moves by canvas pixels. */
+  zoom: number
   selected: boolean
   windows: WindowRow[]
   tasks: Task[]
@@ -32,49 +38,44 @@ type Props = {
 export function WorkspaceCard(p: Props) {
   const { w, rect, selected } = p
   const [live, setLive] = useState<Rect | null>(null)
-  const ref = useRef<HTMLDivElement>(null)
   const at = live ?? rect
-
-  useEffect(() => {
-    if (selected) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [selected])
 
   const drag = (kind: 'move' | 'size') => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
     p.onSelect()
-    const el = e.currentTarget
     const start = rect
-    const sx = e.clientX
-    const sy = e.clientY
     let last = start
-    el.setPointerCapture(e.pointerId)
-    const move = (ev: PointerEvent) => {
-      const dx = ev.clientX - sx
-      const dy = ev.clientY - sy
-      last = kind === 'move' ? moved(start, dx, dy) : resized(start, dx, dy)
-      setLive(last)
-    }
-    const up = () => {
-      el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', up)
-      el.removeEventListener('pointercancel', up)
-      setLive(null)
-      if (last.x !== start.x || last.y !== start.y || last.w !== start.w || last.h !== start.h) p.onPlace(last)
-    }
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', up)
-    el.addEventListener('pointercancel', up)
+    let dragged = false
+    const to = (dx: number, dy: number) => (kind === 'move' ? moved(start, dx, dy) : resized(start, dx, dy))
+    dragInCanvas(
+      e,
+      p.zoom,
+      (dx, dy) => {
+        if (!dragged && Math.hypot(dx, dy) < CLICK_SLOP) return
+        dragged = true
+        last = to(dx, dy)
+        setLive(last)
+      },
+      (dx, dy) => {
+        setLive(null)
+        if (!dragged && Math.hypot(dx, dy) < CLICK_SLOP) return
+        last = to(dx, dy)
+        if (last.x !== start.x || last.y !== start.y || last.w !== start.w || last.h !== start.h) p.onPlace(last)
+      },
+    )
   }
 
   const cls = ['wb-card', selected ? 'on' : '', live ? 'moving' : ''].filter((s) => s !== '').join(' ')
   return (
     <div
-      ref={ref}
       className={cls}
       style={{ left: at.x, top: at.y, width: at.w, height: at.h }}
-      onPointerDown={p.onSelect}
+      onPointerDown={(e) => {
+        e.stopPropagation()
+        p.onSelect()
+      }}
       data-box={w.id}
     >
       <div className="wb-head" onPointerDown={drag('move')} title="Drag to move">

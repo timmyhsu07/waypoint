@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sameView, bounds, canvasDelta, clampZoom, fitView, keyAction, layoutScale, toCanvas, zoomAt, zoomBy } from './view'
+import { sameView, bounds, canvasDelta, clampZoom, fitView, keyAction, layoutScale, revealView, toCanvas, zoomAt, zoomBy } from './view'
 
 describe('view', () => {
   it('clamps zoom', () => {
@@ -68,5 +68,20 @@ describe('layoutScale', () => {
   it('is on-screen width over layout width, 1 when there is no layout width', () => {
     expect(layoutScale({ getBoundingClientRect: () => ({ width: 80 }), offsetWidth: 100 })).toBe(0.8)
     expect(layoutScale({ getBoundingClientRect: () => ({ width: 0 }), offsetWidth: 0 })).toBe(1)
+  })
+})
+
+describe('revealView', () => {
+  const vp = { w: 400, h: 300 }
+  it('leaves a visible rect alone', () => {
+    const v = { x: 0, y: 0, zoom: 1 }
+    expect(revealView(v, { x: 50, y: 50, w: 100, h: 100 }, vp)).toEqual(v)
+  })
+  it('pans the least amount, keeping zoom', () => {
+    expect(revealView({ x: 0, y: 0, zoom: 0.5 }, { x: 1000, y: 100, w: 200, h: 100 }, vp)).toEqual({ x: -220, y: 0, zoom: 0.5 })
+    expect(revealView({ x: 0, y: 0, zoom: 1 }, { x: -100, y: -50, w: 100, h: 100 }, vp)).toEqual({ x: 120, y: 70, zoom: 1 })
+  })
+  it('pins a rect bigger than the viewport to its top left', () => {
+    expect(revealView({ x: 0, y: 0, zoom: 1 }, { x: 100, y: 100, w: 900, h: 900 }, vp)).toEqual({ x: -80, y: -80, zoom: 1 })
   })
 })
