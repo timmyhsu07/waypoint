@@ -86,3 +86,10 @@ export function coverageBar(solved: number): string {
   const n = Math.min(BAR, solved)
   return '■'.repeat(n) + '·'.repeat(BAR - n)
 }
+
+/** Elapsed time as h:mm:ss (never negative). */
+export function clockText(ms: number): string {
+  const t = Math.max(0, Math.floor(ms / 1000))
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${Math.floor(t / 3600)}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`
+}

@@ -585,7 +585,16 @@ export type Coverage = {
 
 export type PrepWeek = { week: string; minutes: number; target: [number, number] }
 
-export type Prep = { due: DueReview[]; more: number; recent: PrepAttempt[]; coverage: Coverage[]; week: PrepWeek }
+export type PrepTimer = { running: boolean; started_ms: number | null }
+
+export type Prep = {
+  due: DueReview[]
+  more: number
+  recent: PrepAttempt[]
+  coverage: Coverage[]
+  week: PrepWeek
+  timer?: PrepTimer
+}
 
 export type AttemptIn = {
   /** A slug or a leetcode.com/problems/... URL. */
@@ -599,6 +608,16 @@ export type AttemptIn = {
 
 export async function getPrep(): Promise<Prep> {
   return (await ok(await fetch('/api/prep'))).json()
+}
+
+/** Starts the practice timer (409 if it runs). */
+export async function startPrepTimer(): Promise<PrepTimer> {
+  return (await send('POST', '/api/prep/timer/start')).json()
+}
+
+/** Stops it; the session is null when it ran under a minute. */
+export async function stopPrepTimer(): Promise<{ session: { minutes: number } | null }> {
+  return (await send('POST', '/api/prep/timer/stop')).json()
 }
 
 /** Logs an attempt now; refused with "Already logged" for the same problem and verdict within a minute. */

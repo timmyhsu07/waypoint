@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import {
   addAttempt,
   getPrep,
+  startPrepTimer,
+  stopPrepTimer,
   setPatterns,
   VERDICTS,
   type AttemptIn,
@@ -12,7 +14,16 @@ import {
 } from '../api'
 import { isoDate } from '../calendar/week'
 import { inField, isComposing } from '../keys'
-import { coverageBar, hoursBar, hoursLine, parsePatterns, reviewLabel, slugFrom, verdictCode } from '../prep/labels'
+import {
+  clockText,
+  coverageBar,
+  hoursBar,
+  hoursLine,
+  parsePatterns,
+  reviewLabel,
+  slugFrom,
+  verdictCode,
+} from '../prep/labels'
 import { openUrl } from '../shell'
 import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
@@ -197,6 +208,38 @@ function LogRow(props: {
   )
 }
 
+/** START / STOP and the running time, ticking each second only while it runs. */
+function PracticeTimer({
+  startedMs,
+  busy,
+  onToggle,
+}: {
+  startedMs: number | null
+  busy: boolean
+  onToggle: () => void
+}) {
+  const [tick, setTick] = useState(() => Date.now())
+  useEffect(() => {
+    if (startedMs === null) return
+    const step = () => setTick(Date.now())
+    const first = window.setTimeout(step, 0) // no stale second after START or coming back
+    const id = window.setInterval(step, 1000)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(id)
+    }
+  }, [startedMs])
+  const running = startedMs !== null
+  return (
+    <div className="prep-hours">
+      <button className={running ? 'chip on' : 'chip'} onClick={onToggle} disabled={busy}>
+        {running ? '[STOP]' : '[START]'}
+      </button>
+      <span className="k">{running ? clockText(tick - startedMs) : ''}</span>
+    </div>
+  )
+}
+
 /**
  * H1, H2, H4: LeetCode practice. Reviews due today (1, 3, 7, 14, 30 days, then every 60), adding a problem by
  * slug or URL, this week's hours against 12-15 h, the log and pattern coverage, weakest first. Built by code
@@ -226,6 +269,18 @@ export default function Prep({ active, shown }: Props) {
       live = false
     }
   }, [shown, version, today])
+
+  const [timerBusy, setTimerBusy] = useState(false)
+  const toggleTimer = () => {
+    setTimerBusy(true)
+    const run = data?.timer?.running ? stopPrepTimer() : startPrepTimer()
+    run
+      .catch((e: unknown) => setError(errorText(e)))
+      .finally(() => {
+        setTimerBusy(false)
+        setVersion((v) => v + 1) // also after a 409: the timer changed elsewhere
+      })
+  }
 
   const log = useCallback((a: AttemptIn, status: string, after: () => void) => {
     addAttempt(a)
@@ -399,10 +454,13 @@ export default function Prep({ active, shown }: Props) {
             <span className="big">{line ? line.hours : '—'}</span>
             <span className="k">{line ? line.rest : ''}</span>
           </div>
+          {data ? (
+            <PracticeTimer startedMs={data.timer?.started_ms ?? null} busy={timerBusy} onToggle={toggleTimer} />
+          ) : null}
           <div className="prep-bar" aria-label="Hours this week">
             {week ? hoursBar(week.minutes, week.target) : ''}
           </div>
-          <div className="k">{week ? `${week.week} · from the minutes you log` : ''}</div>
+          <div className="k">{week ? `${week.week} · from your practice timer` : ''}</div>
         </div>
         <div className="note" style={{ padding: '8px 12px 10px', marginTop: 'auto' }}>
           Built by code from your practice log · 0 tokens

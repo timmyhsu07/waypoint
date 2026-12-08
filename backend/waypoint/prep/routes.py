@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from waypoint.db import connect
 from waypoint.deps import Conn
-from waypoint.prep import stats, store
+from waypoint.prep import stats, store, timer
 from waypoint.prep.leetcode import fill_details
 
 router = APIRouter(prefix="/api/prep")
@@ -51,7 +51,25 @@ def get_prep(conn: Conn) -> dict:
         "recent": store.recent(conn),
         "coverage": stats.coverage(conn, today),
         "week": stats.week_minutes(conn, today),
+        "timer": timer.state(conn),
     }
+
+
+@router.post("/timer/start")
+def start_timer(conn: Conn) -> dict:
+    try:
+        return timer.start(conn, int(time.time() * 1000))
+    except timer.TimerError as e:
+        raise HTTPException(409, str(e)) from None
+
+
+@router.post("/timer/stop")
+def stop_timer(conn: Conn) -> dict:
+    try:
+        session = timer.stop(conn, int(time.time() * 1000))
+    except timer.TimerError as e:
+        raise HTTPException(409, str(e)) from None
+    return {"session": session}
 
 
 def _look_up(db_path, client, slug: str) -> None:

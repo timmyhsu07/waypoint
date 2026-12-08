@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest'
-import { coverageBar, hoursBar, hoursLine, parsePatterns, reviewLabel, slugFrom, verdictCode } from './labels'
+import {
+  clockText,
+  coverageBar,
+  hoursBar,
+  hoursLine,
+  parsePatterns,
+  reviewLabel,
+  slugFrom,
+  verdictCode,
+} from './labels'
 
 test('a slug comes from a bare slug or any problem URL', () => {
   expect(slugFrom('two-sum')).toBe('two-sum')
@@ -65,4 +74,11 @@ test('coverage bars count solved problems up to 8', () => {
   expect(coverageBar(0)).toBe('········')
   expect(coverageBar(3)).toBe('■■■·····')
   expect(coverageBar(12)).toBe('■■■■■■■■')
+})
+
+test('the timer reads h:mm:ss', () => {
+  expect(clockText(0)).toBe('0:00:00')
+  expect(clockText(65_000)).toBe('0:01:05')
+  expect(clockText(3_725_000)).toBe('1:02:05')
+  expect(clockText(-5)).toBe('0:00:00')
 })
