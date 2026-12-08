@@ -378,6 +378,8 @@ export type Today = {
   unread: number
   /** C1: threads labeled Needs reply, plus new mail waiting for triage; `mail` is the newest five. */
   needs_reply: number
+  /** DEC5: flagged threads still in the inbox. */
+  priority: number
   mail: {
     thread_id: string
     subject: string

@@ -111,6 +111,23 @@ def test_mail_that_needs_a_reply_newest_five(conn):
     assert set(d["mail"][0]) == {"thread_id", "subject", "from_name", "from_addr", "date_ms", "triage"}
 
 
+def test_priority_counts_flagged_threads_still_in_the_inbox(conn):
+    sync_gmail(
+        conn,
+        FakeApi(
+            gmail_routes(
+                thread("a", message("ma", "a", labels=("INBOX",))),
+                thread("b", message("mb", "b", labels=("INBOX",))),
+            )
+        ),
+    )
+    assert digest(conn, NOW, NY)["priority"] == 0
+    for tid in ("a", "gone"):  # "gone" is flagged but no longer in the inbox
+        conn.execute("INSERT INTO mail_flags (thread_id, priority_ms) VALUES (?, ?)", (tid, 1))
+    conn.commit()
+    assert digest(conn, NOW, NY)["priority"] == 1
+
+
 def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypatch):
     import waypoint.llm.backends.claude_cli as claude_cli
     from waypoint.db import connect
@@ -133,6 +150,7 @@ def test_today_makes_no_model_call_and_no_google_call(client, settings, monkeypa
         "next_event",
         "unread",
         "needs_reply",
+        "priority",
         "mail",
         "prep",
     }

@@ -3,15 +3,14 @@ import {
   getMail,
   getThread,
   openOriginal,
-  setTriage,
+  setPriority,
   type MailThread,
   type MailThreadFull,
-  type TriageLabel,
 } from '../api'
 import { handOff } from '../handoff'
 import { isComposing } from '../keys'
 import { messageBody } from '../mail/render'
-import { byText, emptyText, FILTERS, inFilter, triageText, type InboxFilter } from '../mail/triage'
+import { emptyText, inTab, TABS, tabCount, type InboxTab } from '../mail/triage'
 import { post } from '../shell'
 import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
@@ -20,14 +19,8 @@ import { RULE, VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './inbox.css'
 
-type Filter = InboxFilter
+type Filter = InboxTab
 const LINK = /^(?:https?:|mailto:)/i
-// Keys 1, 2 and 3 correct the open thread's label (O2); other threads keep theirs.
-const CORRECTIONS: [TriageLabel, string][] = [
-  ['reply', '1'],
-  ['fyi', '2'],
-  ['ignore', '3'],
-]
 
 type Props = {
   /** The Inbox is the page shown and the palette is closed, so its keys are live. */
@@ -53,15 +46,12 @@ function size(bytes: number): string {
  * C5: the Inbox. The list (newest first; All or Unread; ↑↓ moves) and the HUD reader: the thread oldest to
  * newest, each body from its text part or its sanitized HTML (mail/render.ts), images off until Load images,
  * links opened in the default browser by the shell. C6: Original (or O) shows the thread in Gmail, in Chrome.
- * C1, O2: filters by triage label (Needs reply also holds new mail waiting for triage); 1, 2 and 3 correct the
- * open thread's label; Triage now runs the model at once.
+ * DEC5: tabs ALL and NEEDS REPLY / PRIORITY; the Priority button (or P) flags the open thread.
  */
 export default function Inbox({ active, lastSync }: Props) {
   const [threads, setThreads] = useState<MailThread[] | null>(null)
   const [listError, setListError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<Filter>('reply')
-  // Moves after a correction, so the list reloads.
-  const [version, setVersion] = useState(0)
+  const [filter, setFilter] = useState<Filter>('all')
   const [selected, setSelected] = useState<string | null>(null)
   const [reader, setReader] = useState<Reader | null>(null)
   // The thread whose remote images are on (Load images); another thread starts with them off.
@@ -69,7 +59,7 @@ export default function Inbox({ active, lastSync }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const now = useNow()
 
-  // The list: on load, after each sync and after a correction.
+  // The list: on load and after each sync.
   useEffect(() => {
     let live = true
     getMail()
@@ -82,7 +72,7 @@ export default function Inbox({ active, lastSync }: Props) {
     return () => {
       live = false
     }
-  }, [lastSync, version])
+  }, [lastSync])
 
   // The palette's Read: show that thread, under All so it is in the list.
   useEffect(
@@ -97,8 +87,12 @@ export default function Inbox({ active, lastSync }: Props) {
   )
 
   const rows = useMemo(
-    () => (threads ?? []).filter((t) => inFilter(t, filter)),
+    () => (threads ?? []).filter((t) => inTab(t, filter)),
     [threads, filter],
+  )
+  const counts = useMemo(
+    () => ({ all: tabCount(threads ?? [], 'all'), priority: tabCount(threads ?? [], 'priority') }),
+    [threads],
   )
   const unread = useMemo(() => (threads ?? []).filter((t) => t.unread).length, [threads])
   // The selected row, or the newest when none is (or it left the list).
@@ -135,39 +129,38 @@ export default function Inbox({ active, lastSync }: Props) {
     )
   }, [current])
 
-  // O2: my label for the open thread.
-  const correct = useCallback(
-    (label: TriageLabel) => {
-      if (current === null) return
-      setTriage(current, label)
-        .then((out) => {
-          emit({ type: 'status', text: `Marked ${triageText(out.triage)}` })
-          setVersion((v) => v + 1)
-        })
-        .catch((e: unknown) => emit({ type: 'status', text: errorText(e) }))
-    },
-    [current],
-  )
+  // DEC5: flag or unflag the open thread; the row changes at once and goes back if the call fails.
+  const flag = useCallback(() => {
+    if (current === null) return
+    const id = current
+    const on = !(threads ?? []).find((t) => t.thread_id === id)?.priority
+    const mark = (v: boolean) =>
+      setThreads((rs) => (rs ? rs.map((t) => (t.thread_id === id ? { ...t, priority: v } : t)) : rs))
+    mark(on)
+    setPriority(id, on).catch((e: unknown) => {
+      mark(!on)
+      emit({ type: 'status', text: errorText(e) })
+    })
+  }, [current, threads])
 
   useEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent) => {
       if (isComposing(e) || e.metaKey || e.ctrlKey || e.altKey) return
-      const fix = CORRECTIONS.find(([, key]) => key === e.key)
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         move(e.key === 'ArrowDown' ? 1 : -1)
       } else if (e.key === 'o' || e.key === 'O') {
         e.preventDefault()
         original()
-      } else if (fix) {
+      } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault()
-        correct(fix[0])
+        flag()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active, move, original, correct])
+  }, [active, move, original, flag])
 
   // Links in a mail open in the default browser (http, https, mailto); the webview never follows them.
   const onReaderClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
@@ -194,9 +187,9 @@ export default function Inbox({ active, lastSync }: Props) {
       <div className="pane" style={{ flex: '0 0 360px' }}>
         <SectionHead ix="01" title="Inbox" meta={threads ? `${unread} unread` : undefined} />
         <div className="sb" style={{ display: 'flex', gap: 6 }}>
-          {FILTERS.map(([id, label]) => (
+          {TABS.map(([id, label]) => (
             <button key={id} className={filter === id ? 'chip on' : 'chip'} onClick={() => setFilter(id)}>
-              {label}
+              {label} {counts[id]}
             </button>
           ))}
         </div>
@@ -216,12 +209,12 @@ export default function Inbox({ active, lastSync }: Props) {
                 <span className="k">
                   {t.from_name || t.from_addr}
                   {t.count > 1 ? ` · ${t.count}` : ''}
-                  {t.triage ? (
-                    <span className={t.triage === 'reply' ? 'tri tri-reply' : 'tri'}> · {triageText(t.triage)}</span>
-                  ) : null}
                 </span>
               </span>
-              <span className="k">{mailTime(t.date_ms, now)}</span>
+              <span className="k">
+                {t.priority ? <span className="flag">■ </span> : null}
+                {mailTime(t.date_ms, now)}
+              </span>
             </button>
           ))}
           {threads && rows.length === 0 ? (
@@ -254,30 +247,21 @@ export default function Inbox({ active, lastSync }: Props) {
           <button className="chip" onClick={original} disabled={current === null} title="O">
             Original
           </button>
+          <button
+            className={currentRow?.priority ? 'chip on' : 'chip'}
+            aria-pressed={currentRow?.priority === true}
+            onClick={flag}
+            disabled={current === null}
+            title="P"
+          >
+            PRIORITY
+          </button>
           {last ? (
             <span className="k" style={{ marginLeft: 'auto' }}>
               {last.from_name || last.from_addr} · {mailTime(last.date_ms, now)}
             </span>
           ) : null}
         </div>
-        {currentRow ? (
-          <div className="sb" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            {CORRECTIONS.map(([label, key]) => (
-              <button
-                key={label}
-                className={currentRow.triage === label ? 'chip on' : 'chip'}
-                aria-pressed={currentRow.triage === label}
-                onClick={() => correct(label)}
-                title={key}
-              >
-                {triageText(label)} {key}
-              </button>
-            ))}
-            <span className="k" style={{ marginLeft: 'auto' }}>
-              {currentRow.triage === 'new' ? 'waiting for triage' : byText(currentRow.triage_by)}
-            </span>
-          </div>
-        ) : null}
         <div className="reader" onClick={onReaderClick}>
           {thread ? (
             <>

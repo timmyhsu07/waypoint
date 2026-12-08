@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { MailThread } from '../api'
-import { byText, emptyText, inFilter, triageText, type InboxFilter } from './triage'
+import { emptyText, inTab, tabCount, type InboxTab } from './triage'
 
 const t = (over: Partial<MailThread>): MailThread => ({
   thread_id: 't',
@@ -16,42 +16,20 @@ const t = (over: Partial<MailThread>): MailThread => ({
   ...over,
 })
 
-test('Needs reply holds reply and new mail; FYI, Unread and All', () => {
+test('ALL holds every thread; the second tab holds the flagged ones', () => {
   const rows = [
-    t({ thread_id: 'r', triage: 'reply' }),
-    t({ thread_id: 'n', triage: 'new' }),
-    t({ thread_id: 'f', triage: 'fyi', unread: true }),
-    t({ thread_id: 'i', triage: 'ignore' }),
-    t({ thread_id: 'x' }),
+    t({ thread_id: 'a', priority: true }),
+    t({ thread_id: 'b', triage: 'reply' }),
+    t({ thread_id: 'c', priority: false }),
+    t({ thread_id: 'd', priority: true, unread: true }),
   ]
-  const ids = (f: InboxFilter) => rows.filter((r) => inFilter(r, f)).map((r) => r.thread_id)
-  expect(ids('reply')).toEqual(['r', 'n'])
-  expect(ids('fyi')).toEqual(['f'])
-  expect(ids('unread')).toEqual(['f'])
-  expect(ids('all')).toEqual(['r', 'n', 'f', 'i', 'x'])
+  const ids = (tab: InboxTab) => rows.filter((r) => inTab(r, tab)).map((r) => r.thread_id)
+  expect(ids('all')).toEqual(['a', 'b', 'c', 'd'])
+  expect(ids('priority')).toEqual(['a', 'd'])
+  expect(tabCount(rows, 'all')).toBe(4)
+  expect(tabCount(rows, 'priority')).toBe(2)
 })
 
-test('labels and who set them read as words', () => {
-  expect(['reply', 'fyi', 'ignore', 'new', null].map((x) => triageText(x as MailThread['triage']))).toEqual([
-    'Needs reply',
-    'FYI',
-    'Ignore',
-    'New',
-    '',
-  ])
-  expect(['me', 'rule', 'replied', 'gmail', 'noreply', 'model', null].map((x) => byText(x))).toEqual([
-    'by you',
-    '', // no sender rules any more
-    'you replied last',
-    "Gmail's Promotions or Social",
-    'no-reply sender',
-    'by the model',
-    '',
-  ])
-  expect((['reply', 'fyi', 'unread', 'all'] as InboxFilter[]).map(emptyText)).toEqual([
-    'No mail needs a reply',
-    'No FYI mail',
-    'No unread mail',
-    'No mail in the inbox',
-  ])
+test('empty text for each tab', () => {
+  expect((['all', 'priority'] as InboxTab[]).map(emptyText)).toEqual(['No mail in the inbox', 'Nothing flagged'])
 })

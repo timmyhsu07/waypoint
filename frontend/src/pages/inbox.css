@@ -17,11 +17,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* C1: a row's triage label; Needs reply in the accent. */
-.tri-reply {
+/* DEC5: the mark on a flagged row, in the accent. */
+.flag {
   color: var(--accent);
 }
-.tr.on .tri-reply {
+.tr.on .flag {
   color: inherit;
 }
 .inbox-foot {

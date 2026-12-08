@@ -1,49 +1,28 @@
-// C1, O2: how the Inbox names triage labels and who set them, and which rows each filter shows.
+// DEC5: the Inbox's two tabs and which rows each shows. Triage labels are not shown in the Inbox.
 
-import type { MailThread, Triage } from '../api'
+import type { MailThread } from '../api'
 
-export type InboxFilter = 'reply' | 'fyi' | 'unread' | 'all'
+export type InboxTab = 'all' | 'priority'
 
-export const FILTERS: [InboxFilter, string][] = [
-  ['reply', 'Needs reply'],
-  ['fyi', 'FYI'],
-  ['unread', 'Unread'],
-  ['all', 'All'],
+export const TABS: [InboxTab, string][] = [
+  ['all', 'ALL'],
+  ['priority', 'NEEDS REPLY / PRIORITY'],
 ]
 
-/** Needs reply also holds new mail waiting for triage, so nothing waits unseen while the model is down. */
-export function inFilter(t: MailThread, f: InboxFilter): boolean {
-  if (f === 'reply') return t.triage === 'reply' || t.triage === 'new'
-  if (f === 'fyi') return t.triage === 'fyi'
-  if (f === 'unread') return t.unread
-  return true
+/** ALL is every Primary thread; the second tab holds the flagged ones. */
+export function inTab(t: MailThread, tab: InboxTab): boolean {
+  return tab === 'all' ? true : t.priority === true
 }
 
-const LABEL: Record<Triage, string> = { reply: 'Needs reply', fyi: 'FYI', ignore: 'Ignore', new: 'New' }
-
-export function triageText(t: Triage | null): string {
-  return t === null ? '' : LABEL[t]
+export function tabCount(threads: MailThread[], tab: InboxTab): number {
+  return threads.filter((t) => inTab(t, tab)).length
 }
 
-const BY: Record<string, string> = {
-  me: 'by you',
-  replied: 'you replied last',
-  gmail: "Gmail's Promotions or Social",
-  noreply: 'no-reply sender',
-  model: 'by the model',
-}
-
-export function byText(by: string | null): string {
-  return by === null ? '' : (BY[by] ?? '')
-}
-
-const EMPTY: Record<InboxFilter, string> = {
-  reply: 'No mail needs a reply',
-  fyi: 'No FYI mail',
-  unread: 'No unread mail',
+const EMPTY: Record<InboxTab, string> = {
   all: 'No mail in the inbox',
+  priority: 'Nothing flagged',
 }
 
-export function emptyText(f: InboxFilter): string {
-  return EMPTY[f]
+export function emptyText(tab: InboxTab): string {
+  return EMPTY[tab]
 }

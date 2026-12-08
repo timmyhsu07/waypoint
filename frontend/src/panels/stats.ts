@@ -23,7 +23,7 @@ export function statRows(today: Today | null, tokensToday: number | null, now: D
   return [
     { k: 'Events', v: today ? String(eventsLeft(today, now)) : DASH, u: 'left' },
     { k: 'Done', v: today ? doneOfToday(today) : DASH, u: 'today' },
-    { k: 'Inbox', v: today ? String(today.needs_reply) : DASH, u: 'reply' },
+    { k: 'Inbox', v: today ? String(today.priority) : DASH, u: 'flagged' },
     { k: 'Tokens', v: tokensToday === null ? DASH : (tokensToday / 1000).toFixed(1), u: 'K' },
   ]
 }
