@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sameView, bounds, canvasDelta, clampZoom, fitView, keyAction, toCanvas, zoomAt, zoomBy } from './view'
+import { sameView, bounds, canvasDelta, clampZoom, fitView, keyAction, layoutScale, toCanvas, zoomAt, zoomBy } from './view'
 
 describe('view', () => {
   it('clamps zoom', () => {
@@ -61,5 +61,12 @@ describe('view', () => {
   it('sameView', () => {
     expect(sameView({ x: 1, y: 2, zoom: 1 }, { x: 1, y: 2, zoom: 1 })).toBe(true)
     expect(sameView({ x: 1, y: 2, zoom: 1 }, { x: 1, y: 3, zoom: 1 })).toBe(false)
+  })
+})
+
+describe('layoutScale', () => {
+  it('is on-screen width over layout width, 1 when there is no layout width', () => {
+    expect(layoutScale({ getBoundingClientRect: () => ({ width: 80 }), offsetWidth: 100 })).toBe(0.8)
+    expect(layoutScale({ getBoundingClientRect: () => ({ width: 0 }), offsetWidth: 0 })).toBe(1)
   })
 })

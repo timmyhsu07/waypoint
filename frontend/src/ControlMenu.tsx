@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { allPanels, anyPanel, PANELS, type Look, type PanelId, type Wordmark } from './control'
+import { allPanels, anyPanel, PANELS, ZOOM, zoomStep, type Look, type PanelId, type Wordmark } from './control'
 import { THEMES } from './themes'
 
 // The draft's icons (proposed-designs/canvas/Terminal.dc.html), 16 x 16, stroked in the current color.
@@ -161,6 +161,28 @@ export default function ControlMenu({ look, onLook, onReset }: Props) {
           <div className="srow">
             <span className="k">Glow</span>
             <Opt on={look.glow} label={look.glow ? 'On' : 'Off'} onPick={() => onLook({ glow: !look.glow })} />
+          </div>
+          <div className="srow">
+            <span className="k">Zoom</span>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                className="opt"
+                aria-label="Zoom out"
+                disabled={look.zoom <= ZOOM.min}
+                onClick={() => onLook({ zoom: zoomStep(look.zoom, -1) })}
+              >
+                [-]
+              </button>
+              <span>{look.zoom}%</span>
+              <button
+                className="opt"
+                aria-label="Zoom in"
+                disabled={look.zoom >= ZOOM.max}
+                onClick={() => onLook({ zoom: zoomStep(look.zoom, 1) })}
+              >
+                [+]
+              </button>
+            </div>
           </div>
           <div className="note ctl-foot">
             <span>saved on this Mac</span>

@@ -1,6 +1,6 @@
 // V7-F3: pan and zoom state for a canvas viewport. Wire-up to pages comes later.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { STEP, fitView, keyAction, sameView, zoomAt, zoomBy, type Rect, type View } from './view'
+import { STEP, fitView, keyAction, layoutScale, sameView, zoomAt, zoomBy, type Rect, type View } from './view'
 
 /** Capture the pointer and report canvas deltas (pointer delta / zoom) on every move. */
 export function dragInCanvas(
@@ -10,11 +10,13 @@ export function dragInCanvas(
   onEnd: (dx: number, dy: number) => void,
 ): void {
   const el = e.currentTarget
+  // The handle sits inside the zoomed layer, so its own on-screen/layout ratio is already canvas zoom x app zoom.
+  const k = (el as HTMLElement).offsetWidth ? layoutScale(el as HTMLElement) : zoom
   const id = e.pointerId
   const sx = e.clientX
   const sy = e.clientY
   el.setPointerCapture?.(id)
-  const delta = (ev: PointerEvent) => ({ dx: (ev.clientX - sx) / zoom, dy: (ev.clientY - sy) / zoom })
+  const delta = (ev: PointerEvent) => ({ dx: (ev.clientX - sx) / k, dy: (ev.clientY - sy) / k })
   const move = (ev: PointerEvent) => {
     const d = delta(ev)
     onMove(d.dx, d.dy)
@@ -49,8 +51,10 @@ export function useCanvas({ content }: { content: Rect | null }) {
   })
 
   const size = () => {
-    const r = elRef.current?.getBoundingClientRect()
-    return { w: r?.width ?? 0, h: r?.height ?? 0 }
+    const el = elRef.current
+    const r = el?.getBoundingClientRect()
+    const s = el ? layoutScale(el) : 1
+    return { w: (r?.width ?? 0) / s, h: (r?.height ?? 0) / s }
   }
   const leaveFit = () => {
     fitRef.current = false
@@ -65,8 +69,7 @@ export function useCanvas({ content }: { content: Rect | null }) {
   const fit = useCallback(() => {
     fitRef.current = true
     setFitMode(true)
-    const r = elRef.current?.getBoundingClientRect()
-    apply(fitView(contentRef.current, { w: r?.width ?? 0, h: r?.height ?? 0 }))
+    apply(fitView(contentRef.current, size()))
   }, [])
 
   // Fit when content first arrives or changes, and on every viewport resize, while in fit mode.
@@ -119,11 +122,12 @@ export function useCanvas({ content }: { content: Rect | null }) {
       e.preventDefault()
       leaveFit()
       const v = viewRef.current
+      const s = layoutScale(el)
       if (e.ctrlKey) {
         const r = el.getBoundingClientRect()
-        apply(zoomAt(v, v.zoom * Math.exp(-e.deltaY * 0.01), { x: e.clientX - r.left, y: e.clientY - r.top }))
+        apply(zoomAt(v, v.zoom * Math.exp(-e.deltaY * 0.01), { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s }))
       } else {
-        apply({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY })
+        apply({ ...v, x: v.x - e.deltaX / s, y: v.y - e.deltaY / s })
       }
     }
     el.addEventListener('wheel', onWheel, { passive: false })

@@ -214,6 +214,10 @@ export default function App() {
     document.documentElement.className = rootClass(look)
   }, [look])
 
+  useEffect(() => {
+    document.documentElement.style.zoom = look.zoom === 100 ? '' : String(look.zoom / 100)
+  }, [look.zoom])
+
   const line = syncLine(google)
   const user = google?.connected && google.email ? google.email.split('@')[0] : null
 

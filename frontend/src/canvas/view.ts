@@ -65,6 +65,13 @@ export function keyAction(e: { key: string; ctrlKey: boolean; metaKey: boolean }
   return null
 }
 
+/** How much CSS zoom (or any ancestor scale) stretches the element: on-screen width over layout width. */
+export function layoutScale(el: { getBoundingClientRect(): { width: number }; offsetWidth: number }): number {
+  if (!el.offsetWidth) return 1
+  const s = el.getBoundingClientRect().width / el.offsetWidth
+  return s > 0 && Number.isFinite(s) ? s : 1
+}
+
 export function sameView(a: View, b: View): boolean {
   return a.x === b.x && a.y === b.y && a.zoom === b.zoom
 }

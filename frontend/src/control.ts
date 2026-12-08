@@ -25,6 +25,7 @@ export type Look = {
   timerShown: boolean
   scanlines: boolean
   glow: boolean
+  zoom: number
   panels: Panels
 }
 
@@ -36,6 +37,7 @@ export const DEFAULT_LOOK: Look = {
   timerShown: true,
   scanlines: true,
   glow: true,
+  zoom: 100,
   panels: DEFAULT_PANELS,
 }
 
@@ -46,7 +48,21 @@ export const LOOK_KEYS: Record<keyof Look, string> = {
   timerShown: 'timer_shown',
   scanlines: 'scanlines',
   glow: 'glow',
+  zoom: 'app_zoom',
   panels: 'panels',
+}
+
+/** The whole-app zoom, in percent (DEC10). */
+export const ZOOM = { min: 70, max: 130, step: 10 }
+
+function zoomValue(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 100
+  const clamped = Math.min(ZOOM.max, Math.max(ZOOM.min, v))
+  return ZOOM.min + Math.round((clamped - ZOOM.min) / ZOOM.step) * ZOOM.step
+}
+
+export function zoomStep(z: number, dir: 1 | -1): number {
+  return Math.min(ZOOM.max, Math.max(ZOOM.min, z + dir * ZOOM.step))
 }
 
 function bool(v: unknown, fallback: boolean): boolean {
@@ -69,6 +85,7 @@ export function lookFrom(settings: Record<string, unknown>): Look {
     timerShown: bool(settings[LOOK_KEYS.timerShown], DEFAULT_LOOK.timerShown),
     scanlines: bool(settings[LOOK_KEYS.scanlines], DEFAULT_LOOK.scanlines),
     glow: bool(settings[LOOK_KEYS.glow], DEFAULT_LOOK.glow),
+    zoom: zoomValue(settings[LOOK_KEYS.zoom]),
     panels: panelsFrom(settings[LOOK_KEYS.panels]),
   }
 }

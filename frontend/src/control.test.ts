@@ -6,6 +6,7 @@ import {
   LOGO,
   LOOK_KEYS,
   lookFrom,
+  zoomStep,
   nextWordmark,
   PANELS,
   rootClass,
@@ -19,6 +20,7 @@ test('defaults match the draft', () => {
     timerShown: true,
     scanlines: true,
     glow: true,
+    zoom: 100,
     panels: { stats: true, tokens: true, music: true, status: false, log: false },
   })
 })
@@ -40,6 +42,7 @@ test('lookFrom reads every key', () => {
     timer_shown: false,
     scanlines: false,
     glow: false,
+    app_zoom: 120,
     panels: { stats: false, tokens: false, search: true, music: false, status: true, log: true },
   })
   expect(look).toEqual({
@@ -48,6 +51,7 @@ test('lookFrom reads every key', () => {
     timerShown: false,
     scanlines: false,
     glow: false,
+    zoom: 120,
     panels: { stats: false, tokens: false, music: false, status: true, log: true },
   })
 })
@@ -77,6 +81,7 @@ test('every look field has its own settings key', () => {
     timerShown: 'timer_shown',
     scanlines: 'scanlines',
     glow: 'glow',
+    zoom: 'app_zoom',
     panels: 'panels',
   })
 })
@@ -108,4 +113,19 @@ test('hidden, the wordmark is only its W: the first 6 columns of the logo', () =
   const w = wordmarkText('w').split('\n')
   expect(w).toEqual(LOGO.split('\n').map((line) => line.slice(0, 6).trimEnd()))
   expect(w[0]).toBe('█   █')
+})
+
+test('zoom reads clamped to a step, and 100 when missing or not a number', () => {
+  expect(lookFrom({}).zoom).toBe(100)
+  expect(lookFrom({ app_zoom: 55 }).zoom).toBe(70)
+  expect(lookFrom({ app_zoom: 135 }).zoom).toBe(130)
+  expect(lookFrom({ app_zoom: 84 }).zoom).toBe(80)
+  expect(lookFrom({ app_zoom: 'x' }).zoom).toBe(100)
+})
+
+test('zoomStep stays within 70 to 130', () => {
+  expect(zoomStep(130, 1)).toBe(130)
+  expect(zoomStep(70, -1)).toBe(70)
+  expect(zoomStep(100, 1)).toBe(110)
+  expect(zoomStep(100, -1)).toBe(90)
 })
