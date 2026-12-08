@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import {
   addAttempt,
   getPrep,
+  markPrepDone,
   startPrepTimer,
   stopPrepTimer,
   setPatterns,
@@ -28,6 +29,8 @@ import { openUrl } from '../shell'
 import { mailTime } from '../time'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
+import PrepNote from './PrepNote'
+import PrepSync from './PrepSync'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './prep.css'
@@ -95,6 +98,9 @@ function DueRow(props: {
   review: Review | null
   onOpen: () => void
   onReview: () => void
+  hasNote: boolean
+  onNote: () => void
+  onDone: () => void
   onChange: (r: Review) => void
   onSave: () => void
   onCancel: () => void
@@ -106,6 +112,7 @@ function DueRow(props: {
         <span className="prep-name">
           {r.title}
           {r.difficulty ? <span className="k"> · {r.difficulty}</span> : null}
+          {r.done ? <span className="v prep-tag">[DONE]</span> : null}
         </span>
         <button className="chip" onClick={props.onOpen} aria-label={`Open on LeetCode: ${r.title}`}>
           Open ↗
@@ -114,6 +121,18 @@ function DueRow(props: {
           Review
         </button>
         <span className="k prep-step">{reviewLabel(r.step, r.due_date, today)}</span>
+        {props.hasNote ? (
+          <span className="prep-extra">
+            <button className="chip" onClick={props.onNote}>
+              [NOTE]
+            </button>
+            {r.done ? null : (
+              <button className="chip" onClick={props.onDone}>
+                Mark done
+              </button>
+            )}
+          </span>
+        ) : null}
       </div>
       {review ? (
         <div className="prep-review">
@@ -146,6 +165,9 @@ function LogRow(props: {
   a: PrepAttempt
   now: Date
   edit: string | null
+  hasNote: boolean
+  onNote: () => void
+  onDone: () => void
   onEdit: () => void
   onEditText: (t: string) => void
   onSave: () => void
@@ -164,6 +186,17 @@ function LogRow(props: {
       <span className="k">{mailTime(a.at_ms, now)}</span>
       <span className="prep-name" title={a.note ?? undefined}>
         {a.title}
+        {a.done ? <span className="v prep-tag">[DONE]</span> : null}
+        {props.hasNote ? (
+          <button className="chip prep-tag" onClick={props.onNote}>
+            [NOTE]
+          </button>
+        ) : null}
+        {props.hasNote && !a.done ? (
+          <button className="chip prep-tag" onClick={props.onDone}>
+            Mark done
+          </button>
+        ) : null}
       </span>
       <span className="k">{a.difficulty ? a.difficulty[0] : '·'}</span>
       <span className={a.verdict === 'Accepted' ? 'v' : 'k'}>{verdictCode(a.verdict)}</span>
@@ -237,6 +270,7 @@ export default function Prep({ active, shown }: Props) {
   const [review, setReview] = useState<Review | null>(null)
   const [add, setAdd] = useState<Add>(EMPTY_ADD)
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
+  const [noteSlug, setNoteSlug] = useState<string | null>(null)
   const addRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -264,6 +298,13 @@ export default function Prep({ active, shown }: Props) {
         setVersion((v) => v + 1) // also after a 409: the timer changed elsewhere
       })
   }
+
+  const noted = useMemo(() => new Set(data?.notes ?? []), [data])
+  const markDone = (slug: string) =>
+    markPrepDone(slug)
+      .then(() => setVersion((v) => v + 1))
+      .catch((e: unknown) => say(errorText(e)))
+  const closeNote = useCallback(() => setNoteSlug(null), [])
 
   const log = useCallback((a: AttemptIn, status: string, after: () => void) => {
     addAttempt(a)
@@ -369,6 +410,9 @@ export default function Prep({ active, shown }: Props) {
               today={today}
               review={review?.slug === r.slug ? review : null}
               onOpen={() => openUrl(r.url)}
+              hasNote={noted.has(r.slug)}
+              onNote={() => setNoteSlug(r.slug)}
+              onDone={() => markDone(r.slug)}
               onReview={() =>
                 setReview({
                   slug: r.slug,
@@ -428,6 +472,7 @@ export default function Prep({ active, shown }: Props) {
             {week ? hoursBar(week.minutes, week.target) : ''}
           </div>
           <div className="k">{week ? `${week.week} · from your practice timer` : ''}</div>
+          <PrepSync onSynced={() => setVersion((v) => v + 1)} />
         </div>
         <div className="note" style={{ padding: '8px 12px 10px', marginTop: 'auto' }}>
           Built by code from your practice log · 0 tokens
@@ -438,8 +483,9 @@ export default function Prep({ active, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane" style={{ flex: 1 }}>
-        <SectionHead ix="04" title="LeetCode log" meta={data ? `${solved} solved` : undefined} />
-        <div className="sb prep-scroll">
+        {noteSlug !== null ? <PrepNote slug={noteSlug} onClose={closeNote} /> : null}
+        {noteSlug !== null ? null : <SectionHead ix="04" title="LeetCode log" meta={data ? `${solved} solved` : undefined} />}
+        <div className="sb prep-scroll" hidden={noteSlug !== null}>
           <div className="tr prep-log prep-head k">
             <span>When</span>
             <span>Problem</span>
@@ -454,6 +500,9 @@ export default function Prep({ active, shown }: Props) {
               a={a}
               now={now}
               edit={editing?.id === a.id ? editing.text : null}
+              hasNote={noted.has(a.slug)}
+              onNote={() => setNoteSlug(a.slug)}
+              onDone={() => markDone(a.slug)}
               onEdit={() => setEditing({ id: a.id, text: a.patterns.join(', ') })}
               onEditText={(text) => setEditing((cur) => (cur ? { ...cur, text } : cur))}
               onSave={() => savePatterns(a)}

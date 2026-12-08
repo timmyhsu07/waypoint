@@ -557,6 +557,8 @@ export type DueReview = {
   url: string
   step: number
   due_date: string
+  /** P3: marked done (here or in the Obsidian notes). */
+  done?: boolean
 }
 
 export type PrepAttempt = {
@@ -573,6 +575,7 @@ export type PrepAttempt = {
   hint: boolean
   note: string | null
   patterns: string[]
+  done?: boolean
 }
 
 export type Coverage = {
@@ -594,6 +597,8 @@ export type Prep = {
   coverage: Coverage[]
   week: PrepWeek
   timer?: PrepTimer
+  /** Slugs that have an Obsidian note. */
+  notes?: string[]
 }
 
 export type AttemptIn = {
@@ -628,6 +633,42 @@ export async function addAttempt(a: AttemptIn): Promise<PrepAttempt> {
 /** A problem's patterns; null goes back to the ones from its tags. */
 export async function setPatterns(slug: string, patterns: string[] | null): Promise<{ patterns: string[] }> {
   return (await send('PUT', `/api/prep/problems/${encodeURIComponent(slug)}/patterns`, { patterns })).json()
+}
+
+/** P3c: the result of a sync with the Obsidian notes (counts only). */
+export type PrepSyncResult = {
+  read: number
+  skipped: number
+  imported: number
+  done_from_vault: number
+  written: number
+  skipped_changed: number
+  skipped_no_frontmatter: number
+  would_write: number
+}
+
+export type PrepSyncPreview = { changes: { path: string; before: string; after: string }[]; write: boolean }
+
+export type PrepNoteData = { title: string; number: number | null; category: string | null; done: boolean; body: string }
+
+export async function syncPrep(): Promise<PrepSyncResult> {
+  return (await send('POST', '/api/prep/sync')).json()
+}
+
+export async function getPrepSyncPreview(): Promise<PrepSyncPreview> {
+  return (await ok(await fetch('/api/prep/sync/preview'))).json()
+}
+
+export async function setPrepWrite(on: boolean): Promise<unknown> {
+  return (await send('PUT', '/api/prep/sync/write', { on })).json()
+}
+
+export async function getPrepNote(slug: string): Promise<PrepNoteData> {
+  return (await ok(await fetch(`/api/prep/notes/${encodeURIComponent(slug)}`))).json()
+}
+
+export async function markPrepDone(slug: string): Promise<unknown> {
+  return (await send('POST', `/api/prep/problems/${encodeURIComponent(slug)}/done`)).json()
 }
 
 /** L10: what a saved tab does when its workspace closes. */

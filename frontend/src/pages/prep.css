@@ -142,3 +142,29 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pg .prep-sync {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+.pg .prep-extra {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pg .prep-tag {
+  margin-left: 6px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.pg .prep-notehead {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0 8px;
+}
+.pg .prep-notetitle {
+  padding-bottom: 8px;
+}
