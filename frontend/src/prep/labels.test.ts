@@ -10,6 +10,13 @@ import {
   verdictCode,
 } from './labels'
 
+test('neetcode URLs count and other sites do not', () => {
+  expect(slugFrom('https://neetcode.io/problems/two-integer-sum')).toBe('two-integer-sum')
+  expect(slugFrom('https://www.neetcode.io/problems/3sum/question?list=neetcode150')).toBe('3sum')
+  expect(slugFrom('https://neetcode.com/problems/two-sum')).toBeNull()
+  expect(slugFrom('https://example.com/problems/two-sum')).toBeNull()
+})
+
 test('a slug comes from a bare slug or any problem URL', () => {
   expect(slugFrom('two-sum')).toBe('two-sum')
   expect(slugFrom('  Two-Sum ')).toBe('two-sum')

@@ -98,7 +98,7 @@
   overflow: auto;
 }
 .pg .prep-log {
-  grid-template-columns: 52px minmax(0, 1fr) 26px 36px 34px 34px minmax(0, 0.9fr);
+  grid-template-columns: 52px minmax(0, 1fr) 26px 36px 34px minmax(0, 0.9fr);
   align-items: center;
   padding: 4px;
   font-size: 12px;

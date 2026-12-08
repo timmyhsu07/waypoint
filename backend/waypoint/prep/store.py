@@ -14,11 +14,13 @@ from waypoint.prep.schedule import next_review
 DUE_ROWS = 5
 DOUBLE_SUBMIT_MS = 60_000
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,99}")
-PROBLEM_URL = re.compile(r"(?:https?://)?(?:www\.)?leetcode\.com/problems/([^/?#]+)(?:[/?#].*)?")
+PROBLEM_URL = re.compile(
+    r"(?:https?://)?(?:www\.)?(?:leetcode\.com|neetcode\.io)/problems/([^/?#]+)(?:[/?#].*)?"
+)
 
 
 def slug_from(text: str) -> str | None:
-    """A problem slug from a bare slug or any leetcode.com/problems/<slug>/... URL; None otherwise."""
+    """A problem slug from a bare slug or a leetcode.com or neetcode.io problem URL; None otherwise."""
     text = text.strip().lower()
     m = PROBLEM_URL.fullmatch(text)
     slug = m.group(1) if m else text

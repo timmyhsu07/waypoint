@@ -1,9 +1,9 @@
 // H1, H4: the Prep page's labels, kept pure for tests. slugFrom follows the backend's slug_from.
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/
-const PROBLEM_URL = /^(?:https?:\/\/)?(?:www\.)?leetcode\.com\/problems\/([^/?#]+)(?:[/?#].*)?$/
+const PROBLEM_URL = /^(?:https?:\/\/)?(?:www\.)?(?:leetcode\.com|neetcode\.io)\/problems\/([^/?#]+)(?:[/?#].*)?$/
 
-/** A problem slug from a bare slug or any leetcode.com/problems/<slug>/... URL; null otherwise. */
+/** A problem slug from a bare slug or any leetcode.com or neetcode.io /problems/<slug>/... URL; null otherwise. */
 export function slugFrom(text: string): string | null {
   const t = text.trim().toLowerCase()
   const m = PROBLEM_URL.exec(t)

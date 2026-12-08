@@ -44,19 +44,16 @@ type Review = {
   slug: string
   result: Result
   confidence: number | null
-  minutes: string
 }
 type Add = {
   problem: string
   verdict: Verdict
-  minutes: string
   confidence: number | null
 }
 
 const EMPTY_ADD: Add = {
   problem: '',
   verdict: 'Accepted',
-  minutes: '',
   confidence: null,
 }
 const RESULTS: { id: Result; label: string }[] = [
@@ -65,19 +62,14 @@ const RESULTS: { id: Result; label: string }[] = [
   { id: 'hint', label: 'Hint' },
 ]
 
+const PROBLEM_ERROR = 'Use a LeetCode or NeetCode problem URL'
+
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
 function say(text: string): void {
   emit({ type: 'status', text })
-}
-
-/** Minutes typed in a field: blank is none; anything else must be 1 to 600. */
-function minutesFrom(text: string): number | null | undefined {
-  if (text.trim() === '') return null
-  const n = Number(text)
-  return Number.isInteger(n) && n >= 1 && n <= 600 ? n : undefined
 }
 
 function Confidence({ value, onPick }: { value: number | null; onPick: (n: number | null) => void }) {
@@ -140,14 +132,6 @@ function DueRow(props: {
           <span className="prep-line">
             <span className="k">CONF</span>
             <Confidence value={review.confidence} onPick={(confidence) => props.onChange({ ...review, confidence })} />
-            <input
-              className="prep-min"
-              value={review.minutes}
-              inputMode="numeric"
-              placeholder="min"
-              aria-label="Minutes"
-              onChange={(e) => props.onChange({ ...review, minutes: e.target.value })}
-            />
             <button className="chip on" onClick={props.onSave} disabled={review.confidence === null}>
               Save
             </button>
@@ -183,7 +167,6 @@ function LogRow(props: {
       </span>
       <span className="k">{a.difficulty ? a.difficulty[0] : '·'}</span>
       <span className={a.verdict === 'Accepted' ? 'v' : 'k'}>{verdictCode(a.verdict)}</span>
-      <span className="k">{a.minutes ?? '·'}</span>
       <span className="k">
         {a.confidence ?? '·'}
         {a.hint ? 'H' : ''}
@@ -294,28 +277,22 @@ export default function Prep({ active, shown }: Props) {
 
   const saveReview = useCallback(() => {
     if (review === null || review.confidence === null) return
-    const minutes = minutesFrom(review.minutes)
-    if (minutes === undefined) return say('Minutes are 1 to 600')
     const a: AttemptIn = {
       problem: review.slug,
       verdict: review.result === 'no' ? 'Wrong Answer' : 'Accepted',
       hint: review.result === 'hint',
       confidence: review.confidence,
-      minutes,
     }
     log(a, 'Review saved', () => setReview(null))
   }, [review, log])
 
   const slug = slugFrom(add.problem)
   const addProblem = useCallback(() => {
-    if (slug === null) return say('Not a LeetCode problem or URL')
-    const minutes = minutesFrom(add.minutes)
-    if (minutes === undefined) return say('Minutes are 1 to 600')
+    if (slug === null) return say(PROBLEM_ERROR)
     const a: AttemptIn = {
       problem: slug,
       verdict: add.verdict,
       confidence: add.confidence,
-      minutes,
     }
     log(a, `Logged ${slug}`, () => setAdd(EMPTY_ADD))
   }, [slug, add, log])
@@ -378,7 +355,7 @@ export default function Prep({ active, shown }: Props) {
     () => new Set((data?.recent ?? []).filter((a) => a.verdict === 'Accepted').map((a) => a.slug)).size,
     [data],
   )
-  const addPreview = add.problem.trim() === '' ? '' : slug ? `→ ${slug}` : 'Not a LeetCode problem or URL'
+  const addPreview = add.problem.trim() === '' ? '' : slug ? `→ ${slug}` : PROBLEM_ERROR
 
   return (
     <>
@@ -397,7 +374,6 @@ export default function Prep({ active, shown }: Props) {
                   slug: r.slug,
                   result: 'ac',
                   confidence: null,
-                  minutes: '',
                 })
               }
               onChange={setReview}
@@ -415,10 +391,10 @@ export default function Prep({ active, shown }: Props) {
           <input
             ref={addRef}
             value={add.problem}
-            placeholder="Slug or LeetCode URL"
+            placeholder="LeetCode or NeetCode URL"
             onChange={(e) => setAdd({ ...add, problem: e.target.value })}
             onKeyDown={onAddKey}
-            aria-label="Problem slug or URL"
+            aria-label="LeetCode or NeetCode problem URL"
           />
         </label>
         <div className="prep-add">
@@ -433,15 +409,6 @@ export default function Prep({ active, shown }: Props) {
               </option>
             ))}
           </select>
-          <input
-            className="prep-min"
-            value={add.minutes}
-            inputMode="numeric"
-            placeholder="min"
-            aria-label="Minutes"
-            onChange={(e) => setAdd({ ...add, minutes: e.target.value })}
-            onKeyDown={onAddKey}
-          />
           <Confidence value={add.confidence} onPick={(confidence) => setAdd({ ...add, confidence })} />
           <button className="chip on" onClick={addProblem} disabled={slug === null}>
             Add
@@ -478,7 +445,6 @@ export default function Prep({ active, shown }: Props) {
             <span>Problem</span>
             <span>Lvl</span>
             <span>Res</span>
-            <span>Min</span>
             <span>Conf</span>
             <span>Patterns</span>
           </div>

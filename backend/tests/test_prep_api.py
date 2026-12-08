@@ -26,7 +26,19 @@ def test_slug_from_url():
     assert slug_from("https://leetcode.com/problems/two-sum/description/?envType=daily") == "two-sum"
     assert slug_from("leetcode.com/problems/lru-cache") == "lru-cache"
     assert slug_from("https://www.leetcode.com/problems/3sum/#x") == "3sum"
-    for bad in ["", "two sum", "https://example.com/problems/two-sum/", "../etc", "-x", "a" * 200]:
+    assert slug_from("https://neetcode.io/problems/two-integer-sum") == "two-integer-sum"
+    assert slug_from("https://www.neetcode.io/problems/3sum/question?list=neetcode150") == "3sum"
+    assert slug_from("neetcode.io/problems/lru-cache#x") == "lru-cache"
+    for bad in [
+        "",
+        "two sum",
+        "https://example.com/problems/two-sum/",
+        "https://neetcode.com/problems/two-sum",
+        "https://evil.io/neetcode.io/problems/a",
+        "../etc",
+        "-x",
+        "a" * 200,
+    ]:
         assert slug_from(bad) is None
 
 

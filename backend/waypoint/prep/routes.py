@@ -84,7 +84,7 @@ def _look_up(db_path, client, slug: str) -> None:
 def post_attempt(body: AttemptIn, conn: Conn, request: Request, background: BackgroundTasks) -> dict:
     slug = store.slug_from(body.problem)
     if slug is None:
-        raise HTTPException(422, "Not a LeetCode problem or problem URL")
+        raise HTTPException(422, "Use a LeetCode or NeetCode problem URL")
     store.ensure_problem(conn, slug)
     attempt = body.model_dump(exclude={"problem"}) | {
         "slug": slug,
