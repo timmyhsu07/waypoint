@@ -130,3 +130,52 @@ export function capAfter(cap: number, dir: -1 | 1): number | null {
 export function capTarget(asked: number | null, saved: number, dir: -1 | 1): number | null {
   return capAfter(asked ?? saved, dir)
 }
+
+type RunLike = { ts: string; job: string; provider: string; model: string; tokens: number; error_kind: string | null }
+function dayKey(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+export type JobSummary = {
+  model: string | null
+  backups: string[]
+  last: { ts: string; model: string; label: string } | null
+  tokens: number
+  errors: number
+}
+
+/** A job's side-panel numbers: first model, backups, newest run (runs come newest first), tokens and failed runs today. */
+export function jobSummary(
+  job: { job: string; order: { spec: string }[]; tokens_today: number },
+  runs: RunLike[],
+  now: Date,
+): JobSummary {
+  const mine = runs.filter((r) => r.job === job.job)
+  const last = mine[0]
+  const today = dayKey(now)
+  return {
+    model: job.order[0]?.spec ?? null,
+    backups: job.order.slice(1).map((m) => m.spec),
+    last: last
+      ? { ts: last.ts, model: last.model, label: last.error_kind === null ? 'OK' : kindLabel(last.error_kind) }
+      : null,
+    tokens: job.tokens_today,
+    errors: mine.filter((r) => r.error_kind !== null && dayKey(new Date(r.ts)) === today).length,
+  }
+}
+
+export type AccountSummary = { calls: number; tokens: number; lastError: string | null }
+
+/** An account's side-panel numbers: its runs and tokens today, and the newest error kind among the runs given. */
+export function accountSummary(id: string, runs: RunLike[], now: Date): AccountSummary {
+  const today = dayKey(now)
+  const mine = runs.filter((r) => r.provider === id)
+  const todays = mine.filter((r) => dayKey(new Date(r.ts)) === today)
+  const bad = mine.find((r) => r.error_kind !== null)
+  return {
+    calls: todays.length,
+    tokens: todays.reduce((s, r) => s + r.tokens, 0),
+    lastError: bad?.error_kind ? kindLabel(bad.error_kind) : null,
+  }
+}

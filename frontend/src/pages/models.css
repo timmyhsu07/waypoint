@@ -9,7 +9,9 @@
   padding-bottom: 2px;
 }
 .pg .models-acct {
-  grid-template-columns: 130px 90px minmax(0, 1fr) 190px 64px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 64px;
+  min-height: 32px;
+  gap: 8px;
   align-items: center;
 }
 .pg .models-acct .chip {
@@ -23,13 +25,13 @@
   color: var(--hot);
 }
 .pg .models-result {
-  padding: 0 4px 4px 142px;
+  padding: 0 4px 4px 4px;
 }
 .pg .models-key {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 4px 6px 142px;
+  margin: 0 4px 6px 4px;
 }
 .pg .models-key input {
   flex: 1;
@@ -44,8 +46,13 @@
 .pg .models-key input:focus {
   border-color: var(--bright);
 }
+.pg {
+  --models-job-col: 140px;
+}
 .pg .models-job {
-  grid-template-columns: 150px minmax(0, 1fr) 60px;
+  grid-template-columns: var(--models-job-col) minmax(0, 1fr);
+  min-height: 32px;
+  gap: 8px;
   align-items: center;
 }
 .pg .models-order {
@@ -62,7 +69,9 @@
 }
 .pg .models-run {
   display: grid;
-  grid-template-columns: 64px 90px 150px 50px minmax(0, 1fr);
+  grid-template-columns: 64px 80px minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 32px;
+  align-items: center;
   gap: 8px;
 }
 .pg .models-run b {
@@ -121,7 +130,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 2px 4px 8px 162px;
+  padding: 2px 4px 8px calc(var(--models-job-col) + 8px);
 }
 .pg .models-order .spec.on .k {
   color: var(--inv-fg);
@@ -137,4 +146,32 @@
 }
 .pg .acct-state.wait {
   opacity: 0.6;
+}
+/* X1: the details column, one collapsible section per account and job. */
+.pg .models-side {
+  overflow-y: auto;
+}
+.pg .models-sec-head {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  text-align: left;
+  color: var(--bright);
+}
+.pg .models-sec-head:focus-visible {
+  outline: 1px solid var(--bright);
+}
+.pg .models-sec-body {
+  padding: 0 4px 8px 24px;
+}
+.pg .models-line {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 22px;
+  overflow-wrap: anywhere;
+}
+.pg .models-acct > *,
+.pg .models-job > * {
+  overflow-wrap: anywhere;
 }

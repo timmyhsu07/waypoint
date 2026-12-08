@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { blockBar, capAfter, capTarget, choicesFor, orderAfter, runLabel, specLabel, stateLabel, tokens } from './labels'
+import { accountSummary, blockBar, jobSummary, capAfter, capTarget, choicesFor, orderAfter, runLabel, kindLabel, specLabel, stateLabel, tokens } from './labels'
 
 test('specLabel names the account and the model', () => {
   expect(specLabel('claude:haiku')).toBe('PRO · HAIKU')
@@ -87,4 +87,35 @@ test('tokens shortens counts to K and M', () => {
   expect(tokens(999_999)).toBe('1M')
   expect(tokens(1_000_000)).toBe('1M')
   expect(tokens(1_250_000)).toBe('1.3M')
+})
+
+const day = (d: Date) => d.toISOString()
+const run = (ts: Date, job: string, provider: string, tokens: number, error_kind: string | null) => ({
+  ts: day(ts),
+  job,
+  provider,
+  model: `${provider}:m`,
+  tokens,
+  error_kind,
+})
+
+test('jobSummary with no runs', () => {
+  const s = jobSummary({ job: 'triage', order: [{ spec: 'claude:haiku' }, { spec: 'ollama:q' }], tokens_today: 0 }, [], NOW)
+  expect(s).toEqual({ model: 'claude:haiku', backups: ['ollama:q'], last: null, tokens: 0, errors: 0 })
+})
+
+test('jobSummary shows a failed run and counts errors today only', () => {
+  const runs = [
+    run(new Date(2026, 11, 5, 9, 0), 'triage', 'claude', 0, 'rate_limit'),
+    run(new Date(2026, 11, 4, 9, 0), 'triage', 'claude', 0, 'rate_limit'),
+    run(new Date(2026, 11, 5, 8, 0), 'chat', 'claude', 5, null),
+  ]
+  const s = jobSummary({ job: 'triage', order: [{ spec: 'claude:haiku' }], tokens_today: 5 }, runs, NOW)
+  expect(s.last?.label).toBe(kindLabel('rate_limit'))
+  expect(s.errors).toBe(1)
+})
+
+test('account tokens are summed for today only', () => {
+  const runs = [run(new Date(2026, 11, 5, 9, 0), 'a', 'claude', 7, null), run(new Date(2026, 11, 4, 9, 0), 'a', 'claude', 50, 'limit')]
+  expect(accountSummary('claude', runs, NOW)).toEqual({ calls: 1, tokens: 7, lastError: kindLabel('limit') })
 })

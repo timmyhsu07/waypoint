@@ -1,6 +1,7 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import {
   getModels,
+  getRuns,
   removeApiKey,
   resetJobOrder,
   saveApiKey,
@@ -9,17 +10,20 @@ import {
   testModel,
   type JobStatus,
   type ModelsStatus,
+  type RunLogRow,
   type ProviderId,
   type ProviderStatus,
   type TestResult,
 } from '../api'
 import { isComposing } from '../keys'
 import {
+  accountSummary,
   blockBar,
   capAfter,
   capTarget,
   choicesFor,
   dollars,
+  jobSummary,
   kindLabel,
   orderAfter,
   runLabel,
@@ -52,12 +56,13 @@ const JOB_NAMES: Record<string, string> = {
 }
 const BAR = 24
 const MAX_ORDER = 4
+// The most runs GET /api/runs gives; the side summaries count from these.
+const RECENT = 20
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-/** Money only for the API key: Claude Pro, ChatGPT and Gemini calls are part of their plans, local ones free. */
 function spend(p: ProviderStatus): string {
   if (p.id === 'anthropic') return dollars(p.today.est_cost_usd)
   return p.id === 'claude' || p.id === 'chatgpt' || p.id === 'gemini' ? 'in plan' : 'free'
@@ -72,6 +77,9 @@ function testLine(r: TestResult): string {
 export default function Models({ active, shown }: Props) {
   const now = useNow()
   const [data, setData] = useState<ModelsStatus | null>(null)
+  const [recent, setRecent] = useState<RunLogRow[]>([])
+  // The open sections of the right pane, by 'acct:<id>' or 'job:<job>'.
+  const [openSec, setOpenSec] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
   const [testing, setTesting] = useState<ProviderId | null>(null)
   const [results, setResults] = useState<Partial<Record<ProviderId, string>>>({})
@@ -113,6 +121,9 @@ export default function Models({ active, shown }: Props) {
         setError(null)
       })
       .catch((e: unknown) => setError(errorText(e)))
+    getRuns(RECENT)
+      .then(setRecent)
+      .catch(() => setRecent([]))
   }, [])
 
   // On each show, and when the page becomes the one shown.
@@ -166,13 +177,14 @@ export default function Models({ active, shown }: Props) {
   const account = (p: ProviderStatus) => (
     <div key={p.id} className="acct">
       <div className="tr models-acct">
-        <span className="v">{p.name}</span>
-        <span className="k">{p.kind}</span>
-        <span className={p.connected && !p.cooldown ? 'acct-state ready' : 'acct-state wait'}>
-          {stateLabel(p, now)}
+        <span className="v">
+          {p.name}{' '}
+          <span className={p.connected && !p.cooldown ? 'acct-state ready' : 'acct-state wait'}>
+            {stateLabel(p, now)}
+          </span>
         </span>
         <span className="k">
-          {p.today.calls} · {tokens(p.today.tokens)} · {spend(p)}
+          {p.kind} · {p.today.calls} · {tokens(p.today.tokens)} · {spend(p)}
         </span>
         <button className="chip" disabled={testing !== null} onClick={() => runTest(p.id)}>
           {testing === p.id ? 'Testing' : 'Test'}
@@ -295,18 +307,17 @@ export default function Models({ active, shown }: Props) {
                 </Fragment>
               )
             })}
-            {j.editable && room ? (
+            {open && j.editable && room ? (
               <button className="chip" onClick={() => setMenu({ job: j.job, at: null })}>
                 + Backup
               </button>
             ) : null}
-            {j.editable && !j.default ? (
+            {open && j.editable && !j.default ? (
               <button className="chip" onClick={() => resetOrder(j.job)}>
                 Reset
               </button>
             ) : null}
           </span>
-          <span className="k">{tokens(j.tokens_today)}</span>
         </div>
         {open ? jobMenu(j, menu.at) : null}
         {jobErrors[j.job] ? <div className="note models-result warn">{jobErrors[j.job]}</div> : null}
@@ -337,57 +348,79 @@ export default function Models({ active, shown }: Props) {
       })
   }
 
+  const toggle = (id: string) => setOpenSec((o) => ({ ...o, [id]: !o[id] }))
+  const section = (id: string, title: string, body: ReactNode) => {
+    const on = openSec[id] === true
+    return (
+      <div key={id} className="models-sec">
+        <button className="models-sec-head" aria-expanded={on} onClick={() => toggle(id)}>
+          <span className="k">{on ? '[-]' : '[+]'}</span> {title}
+        </button>
+        {on ? <div className="models-sec-body">{body}</div> : null}
+      </div>
+    )
+  }
+  const line = (k: string, v: ReactNode) => (
+    <div className="models-line">
+      <span className="k">{k}</span>
+      <span>{v}</span>
+    </div>
+  )
+
+  const runs = data?.runs ?? []
+  // The newest RECENT runs; a failed one's error text is never shown, only that it failed.
+  const sumRuns = recent.map((r) => ({
+    ts: r.ts,
+    job: r.job,
+    provider: r.model ? r.model.split(':')[0] : '',
+    model: r.model ?? '',
+    tokens: r.tokens,
+    error_kind: r.ok ? null : 'error',
+  }))
+  const acctSection = (p: ProviderStatus) => {
+    const s = accountSummary(p.id, sumRuns, now)
+    return section(
+      `acct:${p.id}`,
+      p.name,
+      <>
+        {line('State', stateLabel(p, now))}
+        {results[p.id] ? line('Last test', results[p.id]) : null}
+        {line('Runs today', p.today.calls)}
+        {line('Tokens today', tokens(p.today.tokens))}
+        {line(`Last error, last ${RECENT} runs`, s.lastError ?? 'none')}
+      </>,
+    )
+  }
+  const jobSection = (j: JobStatus) => {
+    const s = jobSummary(j, sumRuns, now)
+    return section(
+      `job:${j.job}`,
+      JOB_NAMES[j.job] ?? jobName(j.job),
+      <>
+        {line('Model', s.model ? specLabel(s.model) : '—')}
+        {line('Backups', s.backups.length > 0 ? s.backups.map(specLabel).join(', ') : 'none')}
+        {line(`Last run, last ${RECENT} runs`, s.last ? `${clock(new Date(s.last.ts))} · ${s.last.model ? specLabel(s.last.model) : '—'} · ${s.last.label}` : 'none')}
+        {line('Tokens today', tokens(s.tokens))}
+        {line(`Errors today, last ${RECENT} runs`, s.errors)}
+      </>,
+    )
+  }
+
   const cap = data?.cap
   return (
     <>
       <div className="pane" style={{ flex: 1 }}>
         <SectionHead ix="01" title="Connected accounts" meta="keys in the macOS Keychain" />
         <div className="sb">
-          <div className="tr models-acct th">
-            <span>Account</span>
-            <span>Kind</span>
-            <span>State</span>
-            <span>Today: calls · tokens · $</span>
-            <span />
-          </div>
           {(data?.providers ?? []).map(account)}
           {error ? <div className="v">{error}</div> : null}
         </div>
         <SectionHead ix="02" title="Model per job" meta="tried in order" />
+        <div className="sb">{(data?.jobs ?? []).map(jobRow)}</div>
+        <SectionHead ix="03" title="Daily cap" />
         <div className="sb">
-          <div className="tr models-job th">
-            <span>Job</span>
-            <span>Models</span>
-            <span>Today</span>
-          </div>
-          {(data?.jobs ?? []).map(jobRow)}
-        </div>
-        <SectionHead ix="03" title="Run log" meta="last 8 · every attempt" />
-        <div className="sb models-log">
-          {(data?.runs ?? []).map((r, i) => (
-            <div key={`${r.ts}-${i}`} className="models-run">
-              <span>{clock(new Date(r.ts))}</span>
-              <span>{JOB_NAMES[r.job] ?? jobName(r.job)}</span>
-              <span>{r.model ? specLabel(r.model) : '—'}</span>
-              <span>{tokens(r.tokens)}</span>
-              <b className={r.error_kind ? 'warn' : undefined}>{runLabel(r)}</b>
-            </div>
-          ))}
-          {data && data.runs.length === 0 ? <div className="k">No model calls yet</div> : null}
-        </div>
-      </div>
-      <div className="asc vr" aria-hidden="true">
-        {VRULE}
-        <span className="end">╩</span>
-      </div>
-      <div className="pane" style={{ flex: '0 0 360px' }}>
-        <SectionHead ix="04" title="Daily cap" />
-        <div className="sb">
-          <div className="big" style={{ fontSize: 40, margin: '4px 0 6px' }}>
-            {cap ? `${tokens(cap.tokens_today)} / ${tokens(cap.daily_token_cap)}` : '—'}
-          </div>
-          <div className="k">tokens today, every account</div>
           <div className="models-cap">
+            <span className="v">{cap ? `${tokens(cap.tokens_today)} / ${tokens(cap.daily_token_cap)}` : '—'}</span>
             <span className="models-bar">{cap ? blockBar(cap.tokens_today / cap.daily_token_cap, BAR) : ''}</span>
             <button className="chip" disabled={!cap || capAfter(cap.daily_token_cap, -1) === null} onClick={() => stepCap(-1)}>
               − 10K
@@ -400,12 +433,9 @@ export default function Models({ active, shown }: Props) {
             <div className="k warn">Over cap · the next call waits for tomorrow</div>
           ) : null}
           {capError ? <div className="note warn">{capError}</div> : null}
-          <div className="srow">
-            <span className="k">API spend today</span>
-            <span>{cap ? `${dollars(cap.api_usd_today)} of ${dollars(cap.api_daily_usd_cap)}` : '—'}</span>
-          </div>
+          {line('API spend today', cap ? `${dollars(cap.api_usd_today)} of ${dollars(cap.api_daily_usd_cap)}` : '—')}
         </div>
-        <SectionHead ix="05" title="Cooldowns" />
+        <SectionHead ix="04" title="Cooldowns" />
         <div className="sb">
           {(data?.cooldowns ?? []).map((c) => (
             <div key={c.key} className="models-cool">
@@ -415,9 +445,27 @@ export default function Models({ active, shown }: Props) {
           ))}
           {data && data.cooldowns.length === 0 ? <div className="k">None</div> : null}
         </div>
-        <div className="note" style={{ padding: '8px 12px 10px' }}>
-          Each job tries its models in order. A model is skipped while its account is cooling down, not connected, or
-          over the API spend cap.
+      </div>
+      <div className="asc vr" aria-hidden="true">
+        {VRULE}
+        <span className="end">╩</span>
+      </div>
+      <div className="pane models-side" style={{ flex: '0 0 360px' }}>
+        <SectionHead ix="05" title="Accounts" meta={cap ? `${tokens(cap.tokens_today)} today` : undefined} />
+        <div className="sb">{(data?.providers ?? []).map(acctSection)}</div>
+        <SectionHead ix="06" title="Jobs" />
+        <div className="sb">{(data?.jobs ?? []).map(jobSection)}</div>
+        <SectionHead ix="07" title="Run log" meta="last 8" />
+        <div className="sb models-log">
+          {runs.slice(0, 8).map((r, i) => (
+            <div key={`${r.ts}-${i}`} className="models-run">
+              <span>{clock(new Date(r.ts))}</span>
+              <span>{JOB_NAMES[r.job] ?? jobName(r.job)}</span>
+              <span>{r.model ? specLabel(r.model) : '—'}</span>
+              <b className={r.error_kind ? 'warn' : undefined}>{runLabel(r)}</b>
+            </div>
+          ))}
+          {data && runs.length === 0 ? <div className="k">No model calls yet</div> : null}
         </div>
       </div>
     </>
