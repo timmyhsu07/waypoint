@@ -333,6 +333,11 @@ Newest at the bottom. Each entry: date, decision, reason.
   - The link (Sheet ID and gid) lives in `google_state`, never in the repo; the tab is looked up by gid on each Add, so renaming it changes nothing.
   - A sign-in from before G2 keeps syncing mail and Calendar (a refresh now asks for the scopes the token already has); Add says to press Connect Google again. I also turn on the Google Sheets API in the Cloud project.
   - The first live reconnect for G2 signed Waypoint out: after saving the new sign-in it revoked the old one, as hardening rule 4 said, and Google ended the app's whole grant, the new token's too. My call: a reconnect no longer revokes the token it replaces (rule 4, AGENTS.md and K1 changed); Disconnect still revokes, and so does a sign-in as another account, for its own token. A sign-in with Sheets unticked is refused without a revoke for the same reason.
+- Build 0.7 (docs/build-0.7-prompt.md, DEC1-DEC10; my testing notes win over docs/design-brief.md where they differ). Calls made at the start of the batch:
+  - Calendar events get a done flag kept only in Waypoint's SQLite (Google stays read-only), set from the event info; done and past events get the DEC7 overlay.
+  - Map box positions are stored apart from the Workspaces card positions (same `/api/nodes/{id}/place` route, with a board field), so moving a box on the Map never moves its card on Workspaces.
+  - Prep's weekly hours are the practice timer's sessions plus the minutes already logged on attempts; new attempts no longer carry minutes (P2).
+  - The version is 0.7 everywhere it shows: the header's Build, `/health` (0.7.0) and the app bundle.
 
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
