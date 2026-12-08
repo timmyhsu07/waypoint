@@ -306,9 +306,6 @@ export default function Today({ active, lastSync, shown }: Props) {
           {rest.map(row)}
           {(data?.done_today ?? []).map(row)}
         </div>
-        <div className="note" style={{ padding: '8px 12px 10px' }}>
-          Built by code from your calendar, inbox and to do list · 0 tokens
-        </div>
       </div>
       <div className="asc vr" aria-hidden="true">
         {VRULE}
