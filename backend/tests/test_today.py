@@ -37,7 +37,7 @@ def test_digest_ranks_tasks_and_lists_deadlines(conn):
     none = add_task(conn, "no due date")
     d = digest(conn, NOW, NY)
     assert d["date"] == "2026-12-05"
-    assert [t["id"] for t in d["deadlines"]] == [late, today, d11]
+    assert [t["id"] for t in d["deadlines"]] == [late, today, d11, d12]
     assert [(t["id"], t["score"]) for t in d["tasks"]] == [
         (late, 125),
         (today, 115),
@@ -168,3 +168,16 @@ DAY_MS = 86_400_000
 def test_today_has_no_internship_section(conn):
     """G3: application deadlines and stale applications left Today with the pipeline (G7)."""
     assert "apps" not in digest(conn, NOW, NY)
+
+
+def test_deadlines_list_every_due_date_up_to_fifty(conn):
+    """V7-T2: not only this week: a far one is listed, by date, late first, at most 50."""
+    far = add_task(conn, "far", "2027-02-03")
+    late = add_task(conn, "late", "2026-11-30")
+    for i in range(55):
+        add_task(conn, f"t{i}", "2026-12-20")
+    d = digest(conn, NOW, NY)
+    assert len(d["deadlines"]) == 50
+    assert d["deadlines"][0]["id"] == late
+    assert far not in [t["id"] for t in d["deadlines"]]
+    assert all(a["due"] <= b["due"] for a, b in zip(d["deadlines"], d["deadlines"][1:], strict=False))

@@ -14,8 +14,9 @@ import { layout } from '../calendar/layout'
 import { isoDate, untilLabel } from '../calendar/week'
 import { inField, isComposing } from '../keys'
 import { openUrl } from '../shell'
+import { deadlineParts } from '../tasks/deadline'
 import { DueLine } from '../tasks/DueLine'
-import { boxCode, dueText, leftLabel, taskMeta, weekday } from '../tasks/labels'
+import { dueText, taskMeta, weekday } from '../tasks/labels'
 import { formatTask, parseTask } from '../tasks/parse'
 import { clock } from '../time'
 import { emit, onUi } from '../ui'
@@ -29,7 +30,6 @@ import './today.css'
 const FROM = 8
 const TO = 22
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
 type Props = {
   /** Today is the page shown and the palette is closed, so its keys are live. */
@@ -250,20 +250,26 @@ export default function Today({ active, lastSync, shown }: Props) {
 
   return (
     <>
-      <div className="pane" style={{ flex: '0 0 340px' }}>
-        <SectionHead ix="01" title="Deadlines this week" meta={data ? String(data.deadlines.length) : undefined} />
+      <div className="pane today-left" style={{ flex: '0 0 340px' }}>
+        <SectionHead ix="01" title="Deadlines" meta={data ? String(data.deadlines.length) : undefined} />
         <div className="sb">
-          {(data?.deadlines ?? []).map((t) => (
-            <div key={t.id} className="tr dl">
-              <span className="k">{t.due ? DOW[weekday(t.due)] : ''}</span>
-              <span className="dl-title">
-                {t.title}
-                {t.box ? <span className="k"> · {boxCode(t.box)}</span> : null}
-              </span>
-              <span className={t.hot ? 'v' : 'k'}>{t.due ? leftLabel(t.due, today) : ''}</span>
-            </div>
-          ))}
-          {data && data.deadlines.length === 0 ? <div className="k">No deadlines this week</div> : null}
+          {(data?.deadlines ?? []).map((t) => {
+            const d = deadlineParts(t, today)
+            return (
+              <div key={t.id} className="tr dl">
+                <span className="dl-title">{d.title}</span>
+                <span className="dl-arrow">→</span>
+                <span className={d.late ? 'dl-when late' : 'dl-when'}>[{d.when}]</span>
+                {d.notes ? (
+                  <>
+                    <span className="dl-arrow">→</span>
+                    <span className="dl-notes">{d.notes}</span>
+                  </>
+                ) : null}
+              </div>
+            )
+          })}
+          {data && data.deadlines.length === 0 ? <div className="k">No deadlines</div> : null}
         </div>
         {data && data.prep.due > 0 ? (
           <>

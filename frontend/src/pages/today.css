@@ -35,13 +35,41 @@
 .pg .task-edit {
   border-bottom: 1px solid var(--bright);
 }
+/* V7-T2: title → [Due Dec. 10] → notes; the title and notes give way, the date always shows. */
 .pg .dl {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
 }
 .pg .dl-title {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.pg .dl-arrow {
+  flex: none;
+  color: var(--dim);
+}
+.pg .dl-when {
+  flex: none;
+  color: var(--due-teal);
+}
+.pg .dl-when.late {
+  color: var(--due);
+}
+.pg .dl-notes {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dim);
+}
+/* DEC2: on Today, due dates read in teal and don't flash. */
+.pg .today-left .due {
+  color: var(--due-teal);
+  animation: none;
 }
 .pg .todo-add {
   display: flex;

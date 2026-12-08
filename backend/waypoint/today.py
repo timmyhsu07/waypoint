@@ -1,7 +1,7 @@
 """O4 + A1: the Today digest. A template filled by code from SQLite alone: no model call, no Google call.
 
-It holds what the Today page shows: open tasks ranked by priority (D4), the ones done today, deadlines in the
-next 7 days (overdue included), today's events (B1), the next event, and the unread count with
+It holds what the Today page shows: open tasks ranked by priority (D4), the ones done today, every open
+deadline (late ones first, V7-T2), today's events (B1), the next event, and the unread count with
 the newest unread threads, and LeetCode reviews due (H2).
 "Today" is the local date; done today means local midnight to midnight.
 """
@@ -17,7 +17,7 @@ from waypoint.prep import store as prep
 from waypoint.priority import rank, scored
 from waypoint.tasks import task_rows
 
-DEADLINE_DAYS = 6
+DEADLINE_ROWS = 50
 MAIL_ROWS = 5
 
 
@@ -38,9 +38,8 @@ def digest(conn, now: datetime, tz: tzinfo | None = None) -> dict:
         today,
         tz,
     )
-    last = (today + timedelta(days=DEADLINE_DAYS)).isoformat()
-    # sorted() is stable: tasks due the same day keep their priority order.
-    deadlines = sorted((t for t in tasks if t["due"] and t["due"] <= last), key=lambda t: t["due"])
+    # T2: every open to do with a due date, late first; sorted() is stable, so a day keeps priority order.
+    deadlines = sorted((t for t in tasks if t["due"]), key=lambda t: t["due"])[:DEADLINE_ROWS]
     unread = conn.execute("SELECT COUNT(*) FROM mail_threads WHERE unread = 1").fetchone()[0]
     # DEC5: flagged threads that are still in the inbox.
     priority = conn.execute(
