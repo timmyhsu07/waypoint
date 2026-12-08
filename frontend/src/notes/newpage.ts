@@ -1,0 +1,35 @@
+// V7-N4, N5: "+ New page" inside a workspace folder: the page is <dir>/<prefix><title>.md, and a name that is
+// taken gets " 2", " 3" (never an overwrite).
+
+const NAME = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,59}$/
+
+/** The two research folders, always on screen. */
+export const RESEARCH_DIRS = ['workspaces/research/time-series', 'workspaces/research/glimpse']
+
+/** What a folder is called on screen when it isn't its own name. */
+export const FOLDER_LABELS: Record<string, string> = {
+  'workspaces/research/time-series': 'Time Series',
+  'workspaces/research/glimpse': 'GLIMPSE',
+}
+
+/** Folders whose rows get "+ New page". */
+export const NEW_PAGE_DIRS = [...RESEARCH_DIRS]
+
+/** Local date as YYYY-MM-DD. */
+export function today(d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/** The path for a new page, or null when the title is empty or the name is one the backend would refuse. */
+export function newPagePath(dir: string, title: string, taken: string[], prefix = ''): string | null {
+  const base = `${prefix}${title.trim().replace(/\.md$/i, '')}`.trim()
+  if (!title.trim() || !NAME.test(base) || base.length + 3 > 60) return null
+  const has = new Set(taken)
+  let name = base
+  for (let i = 2; has.has(`${dir}/${name}.md`); i++) {
+    name = `${base} ${i}`
+    if (name.length + 3 > 60) return null
+  }
+  return `${dir}/${name}.md`
+}

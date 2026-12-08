@@ -2,7 +2,9 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { NotePage } from '../api'
 import { isComposing } from '../keys'
 import { AGENDA_DIR, agendaName, nextAgendaWeek } from '../notes/agenda'
+import { FOLDER_LABELS, NEW_PAGE_DIRS, RESEARCH_DIRS } from '../notes/newpage'
 import { flatten, tree } from '../notes/tree'
+import NotesNewPage from './NotesNewPage'
 
 type Props = {
   pages: NotePage[]
@@ -20,7 +22,8 @@ export default function NotesTree({ pages, path, open, create, del }: Props) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [asking, setAsking] = useState(false)
   const [title, setTitle] = useState('')
-  const rows = useMemo(() => flatten(tree(pages, [AGENDA_DIR]), closed), [pages, closed])
+  const [newIn, setNewIn] = useState<string | null>(null)
+  const rows = useMemo(() => flatten(tree(pages, [AGENDA_DIR, ...RESEARCH_DIRS]), closed), [pages, closed])
 
   const flip = (dir: string) =>
     setClosed((c) => {
@@ -53,7 +56,7 @@ export default function NotesTree({ pages, path, open, create, del }: Props) {
               >
                 <span className="nt-name">
                   {guides(r.depth)}
-                  {closed.has(r.dir) ? '▸' : '▾'} {r.label}
+                  {closed.has(r.dir) ? '▸' : '▾'} {FOLDER_LABELS[r.dir] ?? r.label}
                 </span>
               </button>
               {r.dir === AGENDA_DIR ? (
@@ -61,7 +64,20 @@ export default function NotesTree({ pages, path, open, create, del }: Props) {
                   + Add week
                 </button>
               ) : null}
+              {NEW_PAGE_DIRS.includes(r.dir) ? (
+                <button className="chip nt-add" onClick={() => setNewIn(newIn === r.dir ? null : r.dir)}>
+                  + New page
+                </button>
+              ) : null}
             </div>
+            {newIn === r.dir ? (
+              <NotesNewPage
+                dir={r.dir}
+                taken={pages.map((p) => p.path)}
+                create={create}
+                onDone={() => setNewIn(null)}
+              />
+            ) : null}
             {r.dir === AGENDA_DIR && asking ? (
               <input
                 className="ta nt-ask"
