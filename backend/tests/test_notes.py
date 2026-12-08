@@ -77,14 +77,14 @@ def test_text_over_a_megabyte_is_refused(tmp_path):
 
 def test_paths_outside_the_folder_are_refused(tmp_path):
     n = Notes(tmp_path / "notes")
-    bad = ["../x.md", "/etc/x.md", "a\\b.md", "x.txt", "a/b/c/d.md", ".hidden.md", "a//b.md", "", "a/.md"]
+    bad = ["../x.md", "/etc/x.md", "a\\b.md", "x.txt", "a/b/c/d/e.md", ".hidden.md", "a//b.md", "", "a/.md"]
     for p in bad:
         assert not valid_path(p), p
         with pytest.raises(BadPath):
             n.create(p, "x")
         with pytest.raises(BadPath):
             n.read(p)
-    for p in ["a.md", "week/2026-w49.md", "a/b/c.md", "Big Ideas 2.md", "x" * 57 + ".md"]:
+    for p in ["a.md", "week/2026-w49.md", "a/b/c.md", "a/b/c/d.md", "Big Ideas 2.md", "x" * 57 + ".md"]:
         assert valid_path(p), p
     assert not valid_path("x" * 58 + ".md")
 

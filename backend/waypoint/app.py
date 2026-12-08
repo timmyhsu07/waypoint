@@ -90,6 +90,7 @@ def create_app(
         try:
             migrate(conn)
             if s.sync:  # I4: box pages catch up with to dos changed while Waypoint was off
+                await asyncio.to_thread(todo_pages.migrate_boxes, app.state.notes, app.state.notes_git)
                 todo_pages.sync_all(conn, app.state.notes)
         finally:
             conn.close()

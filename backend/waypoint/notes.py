@@ -51,7 +51,7 @@ class Stale(Exception):
 
 def valid_path(p: str) -> bool:
     parts = p.split("/")
-    if not 1 <= len(parts) <= 3 or not parts[-1].endswith(".md") or parts[-1] == ".md":
+    if not 1 <= len(parts) <= 4 or not parts[-1].endswith(".md") or parts[-1] == ".md":
         return False
     return all(NAME.match(part) and part != ".." for part in parts)
 
@@ -218,6 +218,12 @@ class NotesGit:
             if r is not None and r.stdout.strip().isdigit():
                 self.last_commit_ms = int(r.stdout.strip()) * 1000
         return self.ok
+
+    def mv(self, src: str, dst: str) -> bool:
+        """git mv of a tracked page; False (nothing moved) when not a repo or not tracked."""
+        if not self.ensure_repo():
+            return False
+        return self._run("mv", "--", src, dst) is not None
 
     def commit_if_dirty(self) -> bool:
         if not self.ensure_repo():
