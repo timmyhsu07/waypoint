@@ -252,6 +252,13 @@ MIGRATIONS: list[str] = [
     """,
     # 19: a to do's optional notes (V7-T1)
     "ALTER TABLE tasks ADD COLUMN notes TEXT;",
+    # 20: the vault's problem notes, read only (V7-P3a); done_ms is when a problem was marked done
+    """
+    CREATE TABLE prep_notes (
+      slug TEXT PRIMARY KEY, path TEXT NOT NULL, number INTEGER, category TEXT, title TEXT NOT NULL,
+      done INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL, neet_slug TEXT, mtime_ms INTEGER NOT NULL);
+    ALTER TABLE problems ADD COLUMN done_ms INTEGER;
+    """,
 ]
 
 

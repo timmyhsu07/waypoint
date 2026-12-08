@@ -11,8 +11,9 @@ from pydantic import BaseModel, Field
 
 from waypoint.db import connect
 from waypoint.deps import Conn
-from waypoint.prep import stats, store, timer
+from waypoint.prep import obsidian, stats, store, timer
 from waypoint.prep.leetcode import fill_details
+from waypoint.prep.vault_settings import vault_settings
 
 router = APIRouter(prefix="/api/prep")
 
@@ -52,7 +53,43 @@ def get_prep(conn: Conn) -> dict:
         "coverage": stats.coverage(conn, today),
         "week": stats.week_minutes(conn, today),
         "timer": timer.state(conn),
+        "notes": store.note_slugs(conn),
     }
+
+
+@router.post("/sync")
+def sync(conn: Conn) -> dict:
+    """Read the vault's problem notes (read only) and take its done state."""
+    vs = vault_settings(conn)
+    if not (vs.vault / vs.folder).is_dir():
+        raise HTTPException(404, "No vault at the set path")
+    notes, counts = obsidian.read_vault(vs.vault, vs.folder)
+    result = obsidian.import_notes(conn, notes, int(time.time() * 1000))
+    return {"read": counts["read"], "skipped": counts["skipped"] + counts["unreadable"], **result}
+
+
+@router.get("/notes/{slug}")
+def get_note(slug: str, conn: Conn) -> dict:
+    row = conn.execute(
+        "SELECT n.title, n.number, n.category, n.done, n.body, p.done_ms FROM prep_notes n"
+        " LEFT JOIN problems p ON p.slug = n.slug WHERE n.slug = ?",
+        (slug,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "No such note")
+    out = dict(row)
+    out["done"] = bool(out["done"]) or out.pop("done_ms") is not None
+    out.pop("done_ms", None)
+    return out
+
+
+@router.post("/problems/{slug}/done")
+def post_done(slug: str, conn: Conn) -> dict:
+    slug = store.resolve_slug(conn, slug)
+    if store.problem(conn, slug) is None:
+        raise HTTPException(404, "No such problem")
+    store.mark_done(conn, slug, int(time.time() * 1000))
+    return store.problem(conn, slug)
 
 
 @router.post("/timer/start")
@@ -85,6 +122,7 @@ def post_attempt(body: AttemptIn, conn: Conn, request: Request, background: Back
     slug = store.slug_from(body.problem)
     if slug is None:
         raise HTTPException(422, "Use a LeetCode or NeetCode problem URL")
+    slug = store.resolve_slug(conn, slug)
     store.ensure_problem(conn, slug)
     attempt = body.model_dump(exclude={"problem"}) | {
         "slug": slug,

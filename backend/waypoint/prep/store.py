@@ -42,6 +42,7 @@ def _problem_dict(row: sqlite3.Row) -> dict:
     d["tags"] = tags
     d["patterns"] = json.loads(override) if override is not None else patterns_for(tags, d["title"])
     d["patterns_set"] = override is not None
+    d["done"] = d["done_ms"] is not None
     return d
 
 
@@ -54,6 +55,24 @@ def problem(conn: sqlite3.Connection, slug: str) -> dict | None:
     return _problem_dict(row) if row else None
 
 
+def resolve_slug(conn: sqlite3.Connection, slug: str) -> str:
+    """A NeetCode slug that differs from LeetCode's becomes the LeetCode slug of the note that links it."""
+    if conn.execute("SELECT 1 FROM prep_notes WHERE slug = ?", (slug,)).fetchone():
+        return slug
+    row = conn.execute("SELECT slug FROM prep_notes WHERE neet_slug = ? ORDER BY slug", (slug,)).fetchone()
+    return row["slug"] if row else slug
+
+
+def mark_done(conn: sqlite3.Connection, slug: str, now_ms: int) -> None:
+    """Mark a problem done; a problem already done keeps its first time."""
+    conn.execute("UPDATE problems SET done_ms = ? WHERE slug = ? AND done_ms IS NULL", (now_ms, slug))
+    conn.commit()
+
+
+def note_slugs(conn: sqlite3.Connection) -> list[str]:
+    return [r["slug"] for r in conn.execute("SELECT slug FROM prep_notes ORDER BY slug")]
+
+
 def ensure_problem(
     conn: sqlite3.Connection,
     slug: str,
@@ -62,6 +81,7 @@ def ensure_problem(
     tags: list[str] | None = None,
 ) -> dict:
     """The problem, added if new; details given here fill in what it lacks."""
+    slug = resolve_slug(conn, slug)
     conn.execute(
         "INSERT OR IGNORE INTO problems (slug, title, url, added_ms) VALUES (?, ?, ?, ?)",
         (slug, title or _title(slug), url_for(slug), int(time.time() * 1000)),
@@ -121,7 +141,8 @@ def add_attempt(conn: sqlite3.Connection, attempt: dict, today: date) -> dict | 
 def due(conn: sqlite3.Connection, today: date) -> dict:
     """Due reviews, oldest first, at most 5, and how many more there are."""
     rows = conn.execute(
-        "SELECT r.slug, r.step, r.due_date, p.title, p.difficulty, p.url FROM reviews r"
+        "SELECT r.slug, r.step, r.due_date, p.title, p.difficulty, p.url, p.done_ms IS NOT NULL AS done"
+        " FROM reviews r"
         " JOIN problems p ON p.slug = r.slug WHERE r.due_date <= ? ORDER BY r.due_date, r.slug",
         (today.isoformat(),),
     ).fetchall()
@@ -131,7 +152,8 @@ def due(conn: sqlite3.Connection, today: date) -> dict:
 def recent(conn: sqlite3.Connection, limit: int = 30) -> list[dict]:
     """Attempts, newest first, with their problem's title, difficulty and patterns."""
     rows = conn.execute(
-        "SELECT a.*, p.title, p.difficulty FROM attempts a JOIN problems p ON p.slug = a.slug"
+        "SELECT a.*, p.title, p.difficulty, p.done_ms IS NOT NULL AS done FROM attempts a"
+        " JOIN problems p ON p.slug = a.slug"
         " ORDER BY a.at_ms DESC, a.id DESC LIMIT ?",
         (limit,),
     ).fetchall()
@@ -139,6 +161,7 @@ def recent(conn: sqlite3.Connection, limit: int = 30) -> list[dict]:
     for r in rows:
         d = dict(r)
         d["hint"] = bool(d["hint"])
+        d["done"] = bool(d["done"])
         d["patterns"] = problem(conn, d["slug"])["patterns"]
         out.append(d)
     return out

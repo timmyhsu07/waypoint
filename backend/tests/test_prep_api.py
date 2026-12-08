@@ -95,7 +95,7 @@ def test_add_an_attempt_and_read_it_back(client):
     assert r.status_code == 201, r.text
     assert (r.json()["slug"], r.json()["source"]) == ("two-sum", "manual")
     body = client.get("/api/prep").json()
-    assert set(body) == {"due", "more", "recent", "coverage", "week", "timer"}
+    assert set(body) == {"due", "more", "recent", "coverage", "week", "timer", "notes"}
     assert [a["slug"] for a in body["recent"]] == ["two-sum"]
     assert body["recent"][0]["title"] == "Two Sum"
     assert body["week"]["minutes"] == 20
