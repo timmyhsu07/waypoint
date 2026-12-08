@@ -1,9 +1,13 @@
-"""V7-P3a (DEC8): read the vault's problem notes, read only. Logs counts only, never text, titles or paths."""
+"""V7-P3a, P3b (DEC8): read the vault's problem notes; the only write is a note's `status:` line, set to done.
+Logs counts only, never text, titles or paths."""
 
 from __future__ import annotations
 
+import hashlib
+import os
 import re
 import sqlite3
+import tempfile
 from pathlib import Path
 
 from waypoint.prep import store
@@ -32,9 +36,43 @@ def _frontmatter(text: str) -> tuple[dict[str, str], str]:
     return {}, text
 
 
+def _lines(text: str) -> list[str]:
+    """Lines with their endings kept, split on \\n only."""
+    return re.findall(r"[^\n]*\n|[^\n]+", text)
+
+
+# Top-level only (as _frontmatter reads it): a nested `  status:` is some other key.
+STATUS_KEY = re.compile(r"^status[ \t]*:", re.I)
+# The value, then an optional trailing comment kept as it is, then the line ending.
+STATUS_LINE = re.compile(r"^(status[ \t]*:[ \t]*)([^\r\n]*?)([ \t]+#[^\r\n]*)?(\r?\n)?$", re.I)
+
+
+def _split_frontmatter(text: str) -> tuple[list[str], int] | None:
+    """The lines, and the index of the closing --- line; None when there is no frontmatter."""
+    lines = _lines(text)
+    if not lines or lines[0].strip() != "---":
+        return None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            return lines, i
+    return None
+
+
+def _status_line(text: str) -> str | None:
+    found = _split_frontmatter(text)
+    if found is None:
+        return None
+    lines, end = found
+    for line in lines[1:end]:
+        if STATUS_KEY.match(line):
+            return line.rstrip("\r\n")
+    return None
+
+
 def _parse(path: Path, rel: str) -> dict | None:
     """One note, or None when it has no LeetCode link."""
-    text = path.read_text(encoding="utf-8")
+    raw = path.read_bytes()
+    text = raw.decode("utf-8").replace("\r\n", "\n")
     meta, body = _frontmatter(text)
     m = LEETCODE.search(body)
     if m is None:
@@ -67,6 +105,9 @@ def _parse(path: Path, rel: str) -> dict | None:
         "checklist": [c.lower() == "x" for c in checks],
         "done": done,
         "mtime_ms": int(path.stat().st_mtime * 1000),
+        "sha": hashlib.sha256(raw).hexdigest(),
+        "status_line": _status_line(text),
+        "has_frontmatter": _split_frontmatter(text) is not None,
     }
 
 
@@ -139,3 +180,88 @@ def import_notes(conn: sqlite3.Connection, notes: list[dict], now_ms: int) -> di
             store.mark_done(conn, n["slug"], now_ms)
     conn.commit()
     return {"imported": imported, "done_from_vault": done_from_vault}
+
+
+def plan_done(vault: Path, folder: str, notes: list[dict], done_slugs: set[str]) -> list[dict]:
+    """The notes to change: done in Waypoint, own status not done. Changes nothing."""
+    changes = []
+    for n in notes:
+        if n["slug"] in done_slugs and n["status"] != "done":
+            changes.append({"path": n["path"], "before": n["status_line"], "after": "status: done"})
+    return changes
+
+
+def read_versions(notes: list[dict]) -> dict[str, str]:
+    return {n["path"]: n["sha"] for n in notes}
+
+
+def _with_status_done(raw: bytes) -> bytes | None:
+    """The file's bytes with only the status value set to done; None when it has no frontmatter or more
+    than one status line (which one counts is unclear, so it is left alone)."""
+    found = _split_frontmatter(raw.decode("utf-8"))
+    if found is None:
+        return None
+    lines, end = found
+    at = [i for i in range(1, end) if STATUS_KEY.match(lines[i])]
+    if len(at) > 1:
+        return None
+    if at:
+        m = STATUS_LINE.match(lines[at[0]])
+        if m is None:
+            return None
+        lines[at[0]] = f"{m.group(1)}done{m.group(3) or ''}{m.group(4) or ''}"
+    else:
+        prev = lines[end - 1] if end > 1 else lines[end]
+        ending = prev[len(prev.rstrip("\r\n")) :] or "\n"
+        lines.insert(end, f"status: done{ending}")
+    return "".join(lines).encode("utf-8")
+
+
+class _ChangedNow(Exception):
+    pass
+
+
+def write_done(vault: Path, folder: str, changes: list[dict], versions: dict[str, str]) -> dict:
+    """Set `status: done` in each changed note. A note changed since it was read, or without frontmatter,
+    is skipped. Everything else in the file keeps its bytes. Counts only."""
+    out = {"written": 0, "skipped_changed": 0, "skipped_no_frontmatter": 0}
+    try:
+        top = vault.resolve()
+        root = (vault / folder).resolve()
+    except (OSError, RuntimeError):
+        return out
+    if root == top or not root.is_relative_to(top):  # the folder must be a folder inside the vault
+        out["skipped_changed"] = len(changes)
+        return out
+    for c in changes:
+        try:
+            path = root / c["path"]
+            real = path.resolve()
+            if not real.is_relative_to(root) or not real.is_file():
+                out["skipped_changed"] += 1
+                continue
+            raw = real.read_bytes()
+            if hashlib.sha256(raw).hexdigest() != versions.get(c["path"]):
+                out["skipped_changed"] += 1
+                continue
+            new = _with_status_done(raw)
+            if new is None:
+                out["skipped_no_frontmatter"] += 1
+                continue
+            fd, tmp = tempfile.mkstemp(dir=real.parent, prefix=".waypoint-", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    f.write(new)
+                    f.flush()
+                    os.fsync(f.fileno())  # on disk before it replaces the note
+                os.chmod(tmp, real.stat().st_mode & 0o7777)
+                if hashlib.sha256(real.read_bytes()).hexdigest() != versions.get(c["path"]):
+                    raise _ChangedNow  # saved by Obsidian a moment ago: keep that save
+                os.replace(tmp, real)
+            except BaseException:
+                Path(tmp).unlink(missing_ok=True)
+                raise
+            out["written"] += 1
+        except (_ChangedNow, OSError, RuntimeError, UnicodeDecodeError):
+            out["skipped_changed"] += 1
+    return out

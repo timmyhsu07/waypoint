@@ -78,7 +78,16 @@ def test_sync_and_note_routes(client):
     set_vault(client, VAULT)
     r = client.post("/api/prep/sync")
     assert r.status_code == 200
-    assert r.json() == {"read": 5, "imported": 4, "done_from_vault": 3, "skipped": 1}
+    assert r.json() == {
+        "read": 5,
+        "imported": 4,
+        "done_from_vault": 3,
+        "skipped": 1,
+        "written": 0,
+        "skipped_changed": 0,
+        "skipped_no_frontmatter": 0,
+        "would_write": 2,
+    }
     note = client.get("/api/prep/notes/two-sum").json()
     assert note["title"] == "Two Sum" and note["done"] and note["number"] == 1
     assert client.get("/api/prep/notes/nope").status_code == 404
@@ -141,3 +150,110 @@ def test_note_route_agrees_with_sticky_done_and_done_route_resolves(client):
     client.post("/api/prep/attempts", json={"problem": "valid-palindrome", "verdict": "Accepted"})
     assert client.post("/api/prep/problems/is-palindrome/done").json()["slug"] == "valid-palindrome"
     assert client.get("/api/prep/notes/valid-palindrome").json()["done"] is True
+
+
+def vault_copy(tmp_path):
+    vault = tmp_path / "v"
+    shutil.copytree(VAULT, vault)
+    return vault, vault / "NeetCode 150"
+
+
+def done_everywhere(client):
+    for slug in ("valid-palindrome", "two-sum", "valid-anagram", "contains-duplicate"):
+        client.post("/api/prep/attempts", json={"problem": slug, "verdict": "Accepted"})
+        client.post(f"/api/prep/problems/{slug}/done")
+
+
+def test_write_back_is_off_by_default_and_preview_writes_nothing(client, tmp_path):
+    vault, root = vault_copy(tmp_path)
+    set_vault(client, vault)
+    client.post("/api/prep/sync")
+    done_everywhere(client)
+    target = root / "02 Two Pointers" / "004 Valid Palindrome.md"
+    before = target.read_bytes()
+    r = client.post("/api/prep/sync").json()
+    assert r["written"] == 0 and r["would_write"] == 3
+    p = client.get("/api/prep/sync/preview").json()
+    assert p["write"] is False
+    assert {c["path"] for c in p["changes"]} >= {"02 Two Pointers/004 Valid Palindrome.md"}
+    assert target.read_bytes() == before
+
+
+def test_write_back_sets_only_the_status_line(client, tmp_path):
+    vault, root = vault_copy(tmp_path)
+    set_vault(client, vault)
+    client.post("/api/prep/sync")
+    done_everywhere(client)
+    cat = root / "01 Arrays & Hashing"
+    dup = cat / "003 Contains Duplicate.md"
+    ana = cat / "002 Anagram - Done.md"
+    pal = root / "02 Two Pointers" / "004 Valid Palindrome.md"
+    dup_before, ana_before, pal_before = dup.read_bytes(), ana.read_bytes(), pal.read_bytes()
+    assert client.put("/api/prep/sync/write", json={"on": True}).json() == {"write": True}
+    r = client.post("/api/prep/sync").json()
+    assert r["written"] == 3 and r["would_write"] == 0
+    assert ana.exists() and ana.name == "002 Anagram - Done.md"
+    for f, old in ((dup, dup_before), (ana, ana_before), (pal, pal_before)):
+        assert f.read_bytes() == old.replace(b"status: not-started", b"status: done")
+    assert client.post("/api/prep/sync").json()["written"] == 0
+    assert not list(root.rglob(".waypoint-*"))
+
+
+def test_missing_key_is_added_and_crlf_is_kept(tmp_path):
+    vault, root = vault_copy(tmp_path)
+    cat = root / "02 Two Pointers"
+    note = (
+        b"---\r\nnumber: 9\r\ncategory: X\r\n---\r\n# T\r\n"
+        b"[LeetCode](https://leetcode.com/problems/crlf-one/)\r\n"
+    )
+    (cat / "009 Crlf.md").write_bytes(note)
+    notes, _ = obsidian.read_vault(vault, "NeetCode 150")
+    changes = obsidian.plan_done(vault, "NeetCode 150", notes, {"crlf-one"})
+    assert changes == [{"path": "02 Two Pointers/009 Crlf.md", "before": None, "after": "status: done"}]
+    r = obsidian.write_done(vault, "NeetCode 150", changes, obsidian.read_versions(notes))
+    assert r["written"] == 1
+    assert (cat / "009 Crlf.md").read_bytes() == note.replace(b"---\r\n# T", b"status: done\r\n---\r\n# T")
+
+
+def test_no_frontmatter_is_skipped_and_changed_since_read_is_skipped(tmp_path):
+    vault, root = vault_copy(tmp_path)
+    cat = root / "02 Two Pointers"
+    bare = b"# T\n[LeetCode](https://leetcode.com/problems/bare-one/)\n"
+    (cat / "020 Bare.md").write_bytes(bare)
+    notes, _ = obsidian.read_vault(vault, "NeetCode 150")
+    changes = obsidian.plan_done(vault, "NeetCode 150", notes, {"bare-one", "valid-palindrome"})
+    changed = cat / "004 Valid Palindrome.md"
+    changed.write_bytes(changed.read_bytes() + b"\nmore\n")
+    edited = changed.read_bytes()
+    r = obsidian.write_done(vault, "NeetCode 150", changes, obsidian.read_versions(notes))
+    assert r == {"written": 0, "skipped_changed": 1, "skipped_no_frontmatter": 1}
+    assert (cat / "020 Bare.md").read_bytes() == bare and changed.read_bytes() == edited
+
+
+def test_only_the_top_level_status_value_changes(tmp_path):
+    vault, root = vault_copy(tmp_path)
+    cat = root / "02 Two Pointers"
+    link = b"[LeetCode](https://leetcode.com/problems/%s/)\n"
+    nested = b"---\nmeta:\n  status: x\nstatus: todo  # why\n---\n# T\n" + link % b"nested-one"
+    twice = b"---\nstatus: a\nstatus: b\n---\n# T\n" + link % b"twice-one"
+    (cat / "030 Nested.md").write_bytes(nested)
+    (cat / "031 Twice.md").write_bytes(twice)
+    notes, _ = obsidian.read_vault(vault, "NeetCode 150")
+    changes = obsidian.plan_done(vault, "NeetCode 150", notes, {"nested-one", "twice-one"})
+    r = obsidian.write_done(vault, "NeetCode 150", changes, obsidian.read_versions(notes))
+    assert r == {"written": 1, "skipped_changed": 0, "skipped_no_frontmatter": 1}
+    assert (cat / "030 Nested.md").read_bytes() == nested.replace(
+        b"status: todo  # why", b"status: done  # why"
+    )
+    assert (cat / "031 Twice.md").read_bytes() == twice
+
+
+def test_a_folder_outside_the_vault_is_never_written(tmp_path):
+    vault, root = vault_copy(tmp_path)
+    notes, _ = obsidian.read_vault(vault, "NeetCode 150")
+    changes = obsidian.plan_done(vault, "NeetCode 150", notes, {n["slug"] for n in notes})
+    before = {p: p.read_bytes() for p in root.rglob("*.md")}
+    for folder in ("", ".", "..", str(tmp_path)):
+        r = obsidian.write_done(vault, folder, changes, obsidian.read_versions(notes))
+        assert r["written"] == 0
+    assert before == {p: p.read_bytes() for p in root.rglob("*.md")}

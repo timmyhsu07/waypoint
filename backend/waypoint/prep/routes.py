@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from datetime import date
 from typing import Literal
@@ -57,15 +58,75 @@ def get_prep(conn: Conn) -> dict:
     }
 
 
-@router.post("/sync")
-def sync(conn: Conn) -> dict:
-    """Read the vault's problem notes (read only) and take its done state."""
+def _write_on(conn) -> bool:
+    row = conn.execute("SELECT value FROM settings WHERE key = 'prep_vault_write'").fetchone()
+    try:
+        return bool(row) and json.loads(row[0]) is True
+    except json.JSONDecodeError:
+        return False
+
+
+def _done_slugs(conn) -> set[str]:
+    return {r["slug"] for r in conn.execute("SELECT slug FROM problems WHERE done_ms IS NOT NULL")}
+
+
+def _vault(conn):
     vs = vault_settings(conn)
     if not (vs.vault / vs.folder).is_dir():
         raise HTTPException(404, "No vault at the set path")
+    return vs
+
+
+@router.post("/sync")
+def sync(conn: Conn) -> dict:
+    """Read the vault's problem notes and take its done state; with write-back on, set status: done in
+    the notes whose problem is done here (P3b)."""
+    vs = _vault(conn)
     notes, counts = obsidian.read_vault(vs.vault, vs.folder)
     result = obsidian.import_notes(conn, notes, int(time.time() * 1000))
-    return {"read": counts["read"], "skipped": counts["skipped"] + counts["unreadable"], **result}
+    changes = obsidian.plan_done(vs.vault, vs.folder, notes, _done_slugs(conn))
+    out = {
+        "read": counts["read"],
+        "skipped": counts["skipped"] + counts["unreadable"],
+        **result,
+        "written": 0,
+        "skipped_changed": 0,
+        "skipped_no_frontmatter": 0,
+        "would_write": 0,
+    }
+    if _write_on(conn):
+        out |= obsidian.write_done(vs.vault, vs.folder, changes, obsidian.read_versions(notes))
+    else:
+        out["would_write"] = len(changes)
+    return out
+
+
+@router.get("/sync/preview")
+def sync_preview(conn: Conn) -> dict:
+    vs = _vault(conn)
+    notes, _ = obsidian.read_vault(vs.vault, vs.folder)
+    return {
+        # As a sync would see it: Waypoint's done plus what the vault itself marks done (imported first).
+        "changes": obsidian.plan_done(
+            vs.vault, vs.folder, notes, _done_slugs(conn) | {n["slug"] for n in notes if n["done"]}
+        ),
+        "write": _write_on(conn),
+    }
+
+
+class WriteIn(BaseModel):
+    on: bool
+
+
+@router.put("/sync/write")
+def put_sync_write(body: WriteIn, conn: Conn) -> dict:
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES ('prep_vault_write', ?)"
+        " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (json.dumps(body.on),),
+    )
+    conn.commit()
+    return {"write": body.on}
 
 
 @router.get("/notes/{slug}")
