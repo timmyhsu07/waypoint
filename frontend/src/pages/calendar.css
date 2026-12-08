@@ -77,6 +77,8 @@
   flex-direction: column;
   justify-content: flex-start;
   min-height: 14px;
+  /* A size container, so its title can shrink with it (container units only measure ancestors). */
+  container-type: size;
   font: 500 11px/1.2 'IBM Plex Mono', monospace;
   padding: 3px 5px;
   overflow: hidden;
@@ -94,6 +96,25 @@
   letter-spacing: 0.1em;
   color: var(--event);
   white-space: nowrap;
+}
+.pg .b .t {
+  /* Shrinks with the block: 11 px at most, 8 px at least. */
+  font-size: clamp(8px, min(36cqh, 9cqw), 11px);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+/* A block too short for two lines drops its time line. */
+@container (max-height: 26px) {
+  .pg .b i {
+    display: none;
+  }
+  .pg .b .t {
+    -webkit-line-clamp: 1;
+  }
 }
 .pg .b:hover,
 .pg .b.on {

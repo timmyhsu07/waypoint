@@ -24,7 +24,7 @@ function blockStyle(p: Placed): CSSProperties {
     top: `${p.top}%`,
     height: `${p.height}%`,
     left: `calc(${(p.lane / p.lanes) * 100}% + 3px)`,
-    width: `calc(${100 / p.lanes}% - 6px)`,
+    width: `calc(${(p.span / p.lanes) * 100}% - 6px)`,
     borderLeftColor: color,
   }
 }
@@ -50,7 +50,7 @@ export function DayBlocks({
           onClick={() => onPick(p.event)}
         >
           <i>{eventTime(p.event)}</i>
-          {p.event.summary || '(no title)'}
+          <span className="t">{p.event.summary || '(no title)'}</span>
         </button>
       ))}
     </>
