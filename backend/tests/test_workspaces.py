@@ -7,6 +7,9 @@ from waypoint.workspaces import state_of
 
 
 def box(client, name: str) -> int:
+    for n in client.get("/api/nodes").json():  # the fixed workspaces already exist
+        if n["name"].lower() == name.lower():
+            return n["id"]
     return client.post("/api/nodes", json={"name": name}).json()["id"]
 
 
@@ -69,8 +72,9 @@ def test_list_counts_windows_todos_and_tabs(client, conn):
     add_items(conn, research, "https://a.example/1", "https://a.example/2")
 
     got = client.get("/api/workspaces").json()
-    assert [w["name"] for w in got] == ["Admin", "Research"]  # the same order as /api/nodes
-    admin, res = got
+    # the same order as /api/nodes: the five fixed workspaces and Admin
+    assert [w["name"] for w in got] == ["Academic", "Admin", "Internships", "Prep", "RealTorch", "Research"]
+    admin, res = got[1], got[5]
     assert (admin["id"], admin["open"], admin["closed"], admin["todos"], admin["tabs"]) == (empty, 0, 0, 0, 0)
     assert admin["state"] == "EMPTY"
     assert (res["id"], res["open"], res["closed"], res["todos"], res["tabs"]) == (research, 1, 1, 1, 2)
@@ -106,7 +110,7 @@ def test_park_mode_round_trip(client, conn):
 
 
 def test_deleting_a_box_drops_its_workspace(client, conn):
-    b = box(client, "Research")
+    b = box(client, "Scratch")
     rows = push(client, {"wid": 1, "app": "Preview"})
     file(client, rows[1], b)
     add_items(conn, b, "https://a.example/1")
@@ -207,12 +211,12 @@ def test_snapshot_saves_the_front_window(client, settings):
             ("https://a.example/3", "Tab 3", "Docs", False, "sleep"),
             ("https://a.example/4", "Tab 4", "Docs", False, "sleep"),
         ]
-        (w,) = client.get("/api/workspaces").json()
+        (w,) = [x for x in client.get("/api/workspaces").json() if x["id"] == b]
         assert (w["window_open"], w["state"]) == (True, "LIVE")
         r = client.post(f"/api/workspaces/{b}/snapshot", json={"window_id": 1})
         assert r.json() == {"saved": 1, "skipped": 0}
         assert [i[0] for i in saved(client, b)] == ["https://a.example/1"]
-    (w,) = client.get("/api/workspaces").json()
+    (w,) = [x for x in client.get("/api/workspaces").json() if x["id"] == b]
     assert (w["window_open"], w["state"]) == (False, "ASLEEP")  # Chrome gone: the tabs are parked
 
 
@@ -541,7 +545,8 @@ def test_open_returns_the_note(client):
     b = box(client, "Research")
     client.post(f"/api/workspaces/{b}/close", json={"note": "Left off at the proof"})
     assert client.post(f"/api/workspaces/{b}/open").json()["note"] == "Left off at the proof"
-    assert client.get("/api/workspaces").json()[0]["note"] == "Left off at the proof"
+    got = {w["id"]: w for w in client.get("/api/workspaces").json()}
+    assert got[b]["note"] == "Left off at the proof"
 
 
 def test_a_window_id_from_another_chrome_session_is_not_the_workspaces(client, settings, conn):

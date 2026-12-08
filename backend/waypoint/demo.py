@@ -219,7 +219,7 @@ THREADS = [
 
 CALENDARS = [
     ("demo-me", "Me", "#4a90d9", 1),
-    ("demo-classes", "Classes", "#e8a33a", 0),
+    ("demo-classes", "Academic", "#e8a33a", 0),
     ("demo-lab", "Lab", "#47ffa9", 0),
 ]
 
@@ -436,7 +436,7 @@ def _fake_auth(data_dir: Path) -> GoogleAuth:
 
 # Boxes and to dos from docs/design-brief.md section 10 and the T-Today draft (synthetic). Each is
 # (title, box, minutes, days from today or None, importance); the last one is done today.
-BOXES = ["Research", "Internships", "Prep", "Classes"]
+BOXES = ["Research", "Internships", "Prep", "Academic"]
 # Synthetic windows for the Map and the switcher: (app, title, box or None for Unsorted, stored, Space).
 WINDOWS = [
     ("Google Chrome", "GLIMPSE notebook · colab", "Research", False, 1),
@@ -451,8 +451,8 @@ WINDOWS = [
     ("Mail", "Recruiter thread", "Internships", True, 3),
     ("Google Chrome", "LeetCode · intervals", "Prep", False, 4),
     ("Notes", "patterns.md", "Prep", False, 4),
-    ("Google Chrome", "Canvas · Linear Algebra", "Classes", False, 1),
-    ("Preview", "pset9.pdf", "Classes", False, 1),
+    ("Google Chrome", "Canvas · Linear Algebra", "Academic", False, 1),
+    ("Preview", "pset9.pdf", "Academic", False, 1),
     ("Finder", "Downloads", None, False, 1),
     ("Spotify", "", None, True, 1),
 ]
@@ -460,9 +460,9 @@ TASKS = [
     ("GLIMPSE · UMAP ablation", "Research", 90, 2, 2),
     ("Jane Street OA", "Internships", 60, 4, 3),
     ("LeetCode review · intervals", "Prep", 30, 0, 2),
-    ("Pset 9 · linear algebra", "Classes", 120, 1, 2),
+    ("Pset 9 · linear algebra", "Academic", 120, 1, 2),
     ("Startup interview prep", "Internships", 45, 6, 2),
-    ("Final exam · algorithms", "Classes", 180, 13, 3),
+    ("Final exam · algorithms", "Academic", 180, 13, 3),
     ("Lab notebook backfill", "Research", 30, -2, 1),
     ("Fig drafts for lab sync", "Research", 45, None, 2),
 ]

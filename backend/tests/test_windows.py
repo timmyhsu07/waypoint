@@ -135,7 +135,7 @@ TEXTEDIT = "com.apple.TextEdit"
 DOC = "file:///tmp/a.txt"
 
 
-def node(conn, name: str = "RealTorch") -> int:
+def node(conn, name: str = "Scratch") -> int:
     with conn:
         return conn.execute("INSERT INTO nodes (name, created_ms) VALUES (?, 0)", (name,)).lastrowid
 

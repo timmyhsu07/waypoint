@@ -52,7 +52,7 @@ def test_the_demo_has_windows_in_its_boxes(tmp_path):
     per_box = {}
     for w in rows:
         per_box[names.get(w["node_id"], "Unsorted")] = per_box.get(names.get(w["node_id"], "Unsorted"), 0) + 1
-    assert set(per_box) == {"Research", "Internships", "Prep", "Classes", "Unsorted"}
+    assert set(per_box) == {"Research", "Internships", "Prep", "Academic", "Unsorted"}
     assert per_box["Research"] > 5  # more than a box shows
     assert {w["mode"] for w in rows} == {"bar", "stored"}
     assert len({w["wid"] for w in rows}) == len(rows)

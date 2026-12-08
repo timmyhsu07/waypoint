@@ -214,6 +214,32 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE workspace_state ADD COLUMN chrome_restore TEXT;
     """,
+    # 17: fixed workspaces (DEC3), their own place on the Map, and links per workspace.
+    """
+    ALTER TABLE nodes ADD COLUMN fixed INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE nodes ADD COLUMN map_x INTEGER;
+    ALTER TABLE nodes ADD COLUMN map_y INTEGER;
+    UPDATE nodes SET name = 'Academic' WHERE name = 'Classes'
+      AND NOT EXISTS (SELECT 1 FROM nodes WHERE name = 'Academic');
+    INSERT INTO nodes (name, created_ms)
+      SELECT v.n, CAST(strftime('%s', 'now') AS INTEGER) * 1000
+      FROM (SELECT 'Academic' AS n UNION ALL SELECT 'Research' UNION ALL SELECT 'Internships'
+            UNION ALL SELECT 'RealTorch' UNION ALL SELECT 'Prep') v
+      WHERE NOT EXISTS (SELECT 1 FROM nodes WHERE name = v.n);
+    UPDATE nodes SET name = 'Academic', fixed = 1 WHERE name = 'Academic';
+    UPDATE nodes SET name = 'Research', fixed = 1 WHERE name = 'Research';
+    UPDATE nodes SET name = 'Internships', fixed = 1 WHERE name = 'Internships';
+    UPDATE nodes SET name = 'RealTorch', fixed = 1 WHERE name = 'RealTorch';
+    UPDATE nodes SET name = 'Prep', fixed = 1 WHERE name = 'Prep';
+    CREATE TABLE links (
+        id INTEGER PRIMARY KEY,
+        node_id INTEGER NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        url TEXT NOT NULL,
+        created_ms INTEGER NOT NULL
+    );
+    CREATE INDEX links_node ON links(node_id);
+    """,
 ]
 
 

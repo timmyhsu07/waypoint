@@ -18,6 +18,7 @@ from waypoint import (
     applications,
     calendar,
     google_auth,
+    links,
     mail,
     nodes,
     notes,
@@ -191,6 +192,7 @@ def create_app(
 
     app.include_router(windows.router)
     app.include_router(nodes.router)
+    app.include_router(links.router)
     app.include_router(tabs.router)
     app.include_router(google_auth.router)
     app.include_router(sync.router)

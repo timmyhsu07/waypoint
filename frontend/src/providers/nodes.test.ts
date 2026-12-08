@@ -4,7 +4,7 @@ import type { View } from '../nav'
 import { nodesProvider } from './nodes'
 
 const nodes: NodeRow[] = [
-  { id: 2, name: 'Classes', windows: 0 },
+  { id: 2, name: 'Academic', windows: 0 },
   { id: 1, name: 'RealTorch', windows: 2 },
 ]
 
@@ -22,14 +22,14 @@ async function loaded(unsorted = 5) {
 test('lists categories then Unsorted with counts', async () => {
   const { p } = await loaded(1)
   expect(p.search('', null).map((i) => [i.code, i.title, i.sub])).toEqual([
-    ['BOX', 'Classes', '0 windows'],
+    ['BOX', 'Academic', '0 windows'],
     ['BOX', 'RealTorch', '2 windows'],
     ['UNSORTED', 'Unsorted', '1 window not in a box yet'],
   ])
   expect(p.search('real', null).map((i) => i.title)).toEqual(['RealTorch'])
   expect(p.names()).toEqual(
     new Map([
-      [2, 'Classes'],
+      [2, 'Academic'],
       [1, 'RealTorch'],
     ]),
   )

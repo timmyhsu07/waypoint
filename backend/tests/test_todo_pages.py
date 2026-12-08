@@ -66,7 +66,7 @@ def test_my_text_outside_the_block_stays():
 
 
 def test_creating_a_task_writes_its_box_page(client, settings):
-    box = client.post("/api/nodes", json={"name": "Research"}).json()
+    box = next(n for n in client.get("/api/nodes").json() if n["name"] == "Research")
     client.post("/api/tasks", json={"title": "Pset 8", "node_id": box["id"], "due": "2026-12-11"})
     client.post("/api/tasks", json={"title": "Loose end"})
     notes = Notes(settings.notes_dir)
@@ -82,21 +82,20 @@ def test_creating_a_task_writes_its_box_page(client, settings):
 
 
 def test_renaming_a_box_moves_its_page(client, settings):
-    box = client.post("/api/nodes", json={"name": "Research"}).json()
+    box = client.post("/api/nodes", json={"name": "Seminar"}).json()
     notes = Notes(settings.notes_dir)
-    page = notes.read("boxes/Research.md")
-    notes.write("boxes/Research.md", page["text"] + "\nmy idea\n", page["version"])
+    page = notes.read("boxes/Seminar.md")
+    notes.write("boxes/Seminar.md", page["text"] + "\nmy idea\n", page["version"])
     client.patch(f"/api/nodes/{box['id']}", json={"name": "Lab"})
     paths = [p["path"] for p in notes.list()]
-    assert "boxes/Research.md" not in paths
+    assert "boxes/Seminar.md" not in paths
     text = notes.read("boxes/Lab.md")["text"]
     assert text.startswith("# Lab\n") and "my idea" in text
 
 
 def test_unchanged_page_is_not_rewritten(conn, settings):
     notes = Notes(settings.notes_dir)
-    conn.execute("INSERT INTO nodes (name, created_ms) VALUES ('Research', 0)")
-    node_id = conn.execute("SELECT id FROM nodes").fetchone()[0]
+    node_id = conn.execute("SELECT id FROM nodes WHERE name = 'Research'").fetchone()[0]
     assert sync_box(conn, notes, node_id) is True
     assert sync_box(conn, notes, node_id) is False
 

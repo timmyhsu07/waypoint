@@ -15,7 +15,7 @@ def ids(client, status: str | None = None) -> list[int]:
 
 
 def test_add_and_list_a_task(client):
-    box = client.post("/api/nodes", json={"name": "Internships"}).json()
+    box = next(n for n in client.get("/api/nodes").json() if n["name"] == "Internships")
     t = add(
         client,
         title=" Jane Street OA ",
