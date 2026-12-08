@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { CalDay, CalEvent } from '../api'
-import { layout } from './layout'
+import { layout, MIN_DRAWN_MIN } from './layout'
 
 const SPAN = 14 * 60 // 08:00 to 22:00, in minutes
 const pct = (min: number) => (min / SPAN) * 100
@@ -87,4 +87,35 @@ test('all-day events go to the top row', () => {
 test('only events are placed: no free time (cut 2026-12-07)', () => {
   const { items } = layout(day([ev('maybe', at(14), at(15), { transparent: true })]))
   expect(items.map((i) => [i.kind, i.lane, i.lanes])).toEqual([['event', 0, 1]])
+})
+
+const lanesOf = (evs: CalEvent[]) =>
+  Object.fromEntries(layout(day(evs)).items.map((i) => [i.event?.id, [i.lane, i.lanes, i.span]]))
+
+test('a short event inside a long one gets its own lane', () => {
+  const by = lanesOf([ev('work', at(9), at(17)), ev('lab', at(13), at(15))])
+  expect(by).toEqual({ work: [0, 2, 1], lab: [1, 2, 1] })
+})
+
+test('partial overlap and three at once', () => {
+  expect(lanesOf([ev('a', at(9), at(11)), ev('b', at(10), at(12))])).toMatchObject({ a: [0, 2, 1], b: [1, 2, 1] })
+  const by = lanesOf([ev('a', at(9), at(12)), ev('b', at(9, 30), at(12)), ev('c', at(10), at(12))])
+  expect([by.a[0], by.b[0], by.c[0], by.a[1]]).toEqual([0, 1, 2, 3])
+})
+
+test('back-to-back 60-minute events share a lane', () => {
+  expect(lanesOf([ev('a', at(9), at(10)), ev('b', at(10), at(11))])).toEqual({ a: [0, 1, 1], b: [0, 1, 1] })
+})
+
+test('a 10-minute event followed 15 minutes later by another gets two lanes', () => {
+  expect(MIN_DRAWN_MIN).toBe(30)
+  expect(lanesOf([ev('a', at(9), at(9, 10)), ev('b', at(9, 15), at(10))])).toEqual({ a: [0, 2, 1], b: [1, 2, 1] })
+})
+
+test('span widens an event over a free lane beside it', () => {
+  const w = lanesOf([ev('a', at(9), at(10)), ev('b', at(9), at(12)), ev('c', at(9), at(9, 30))])
+  expect(w.b).toEqual([0, 3, 1])
+  const u = lanesOf([ev('l', at(9), at(11)), ev('m', at(9), at(9, 30)), ev('n', at(9), at(9, 30)), ev('o', at(10), at(11))])
+  expect(u.l[2]).toBe(1)
+  expect(u.o).toEqual([1, 3, 2])
 })

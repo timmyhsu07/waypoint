@@ -11,6 +11,8 @@ export type Placed = {
   height: number
   lane: number
   lanes: number
+  /** Lanes the block may widen over to the right (1 = its own lane only). */
+  span: number
   /** Set when the event is wholly before the first hour or after the last one. */
   edge?: 'before' | 'after'
   start: string
@@ -21,12 +23,15 @@ export type Placed = {
 /** A wholly-outside event's marker, in minutes of the grid. */
 const EDGE_MIN = 20
 
+/** An event is laid out as at least this long, as it draws at least about this tall. */
+export const MIN_DRAWN_MIN = 30
+
 function minutesInto(day: string, iso: string): number {
   const midnight = new Date(`${day}T00:00:00`).getTime()
   return (new Date(iso).getTime() - midnight) / 60_000
 }
 
-type Span = { s: number; e: number; item: Omit<Placed, 'top' | 'height' | 'lane' | 'lanes'> }
+type Span = { s: number; e: number; item: Omit<Placed, 'top' | 'height' | 'lane' | 'lanes' | 'span'> }
 
 export function layout(day: CalDay, from = 8, to = 22): { allDay: CalEvent[]; items: Placed[] } {
   const lo = from * 60
@@ -47,6 +52,7 @@ export function layout(day: CalDay, from = 8, to = 22): { allDay: CalEvent[]; it
     height: ((sp.e - sp.s) / (hi - lo)) * 100,
     lane,
     lanes: 1,
+    span: 1,
   })
   for (const ev of day.events) {
     if (ev.all_day) allDay.push(ev)
@@ -54,24 +60,35 @@ export function layout(day: CalDay, from = 8, to = 22): { allDay: CalEvent[]; it
   }
   const items: Placed[] = []
 
-  // Lanes: within each run of overlapping events, each takes the first lane free at its start.
-  spans.sort((a, b) => a.s - b.s || b.e - a.e)
-  let run: Placed[] = []
+  // Lanes use the drawn extent (at least MIN_DRAWN_MIN); a block widens over free lanes to its right.
+  const drawnEnd = (sp: Span) => (sp.item.edge ? sp.e : Math.max(sp.e, sp.s + MIN_DRAWN_MIN))
+  spans.sort((a, b) => a.s - b.s || drawnEnd(b) - drawnEnd(a))
+  let run: { p: Placed; s: number; e: number }[] = []
   let laneEnds: number[] = []
   let runEnd = -Infinity
   const close = () => {
-    for (const p of run) p.lanes = laneEnds.length
+    for (const r of run) {
+      r.p.lanes = laneEnds.length
+      let w = 1
+      while (r.p.lane + w < laneEnds.length) {
+        const l = r.p.lane + w
+        if (run.some((o) => o.p.lane === l && o.s < r.e && o.e > r.s)) break
+        w++
+      }
+      r.p.span = w
+    }
     run = []
     laneEnds = []
   }
   for (const sp of spans) {
+    const de = drawnEnd(sp)
     if (sp.s >= runEnd) close()
     let lane = laneEnds.findIndex((end) => end <= sp.s)
-    if (lane < 0) lane = laneEnds.push(sp.e) - 1
-    else laneEnds[lane] = sp.e
-    runEnd = run.length === 0 ? sp.e : Math.max(runEnd, sp.e)
+    if (lane < 0) lane = laneEnds.push(de) - 1
+    else laneEnds[lane] = de
+    runEnd = run.length === 0 ? de : Math.max(runEnd, de)
     const p = place(sp, lane)
-    run.push(p)
+    run.push({ p, s: sp.s, e: de })
     items.push(p)
   }
   close()
