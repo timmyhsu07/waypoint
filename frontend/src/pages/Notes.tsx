@@ -19,7 +19,7 @@ import {
 import { isoDate } from '../calendar/week'
 import { flusher } from '../flush'
 import { inField, isComposing } from '../keys'
-import { noteLink, todoLines, wikiTarget } from '../notes/links'
+import { wikiTarget } from '../notes/links'
 import { tree } from '../notes/tree'
 import { pagePath, weekBounds, weekProgress, weekTasks } from '../notes/week'
 import { DueLine } from '../tasks/DueLine'
@@ -34,8 +34,6 @@ import './notes.css'
 
 /** A save waits this long after typing stops. */
 const SAVE_AFTER_MS = 1000
-/** The backend's longest to do title. */
-const MAX_TITLE = 200
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'changed' | 'failed'
@@ -71,7 +69,7 @@ type Props = {
  * I1: Notes. Left: 01 This week (to dos due Monday to Sunday, an add field, progress) and 02 Pages (the tree,
  * a new page field). Center: 03 the open page, Edit or Preview; it saves a second after typing stops and on ⌘S,
  * and never over a file changed outside Waypoint. It opens on this week's page. Right (I2): 04 Backlinks, the
- * pages with a [[link]] here, and 05 Linked to dos, this page's open to dos and its - [ ] lines to make into one.
+ * pages with a [[link]] here (V7-N6 took out Linked to dos; the footer says only when git last committed).
  */
 export default function Notes({ active, shown }: Props) {
   const now = useNow()
@@ -343,22 +341,6 @@ export default function Notes({ active, shown }: Props) {
 
   const rows = useMemo(() => (index ? tree(index.pages) : []), [index])
 
-  // I2: open to dos linked to this page, then its unchecked lines not yet made into one.
-  const link = path ? noteLink(path) : null
-  const linked = tasks.filter((t) => t.link !== null && t.link === link)
-  const known = new Set(linked.map((t) => t.title.toLowerCase()))
-  const lines = path ? todoLines(text).filter((l) => !known.has(l.slice(0, MAX_TITLE).toLowerCase())) : []
-
-  const lineToTask = (line: string) => {
-    if (!link) return
-    createTask({ title: line.slice(0, MAX_TITLE), link })
-      .then(() => {
-        loadTasks()
-        emit({ type: 'tasks' })
-        say('Added to do')
-      })
-      .catch((e: unknown) => say(errorText(e)))
-  }
   const git = index?.git
   const gitLine = !git
     ? ''
@@ -473,7 +455,7 @@ export default function Notes({ active, shown }: Props) {
         </label>
         <div style={{ flex: 1 }} />
         <div className="note" style={{ padding: '8px 12px 10px' }}>
-          Markdown files in git · a new week page starts each Monday{gitLine ? ` · ${gitLine}` : ''}
+          {gitLine}
         </div>
       </div>
       <div className="asc vr" aria-hidden="true">
@@ -535,36 +517,6 @@ export default function Notes({ active, shown }: Props) {
             <button key={p} className="tr nt-node" onClick={() => void open(p)}>
               <span className="nt-name">← {p.replace(/\.md$/, '')}</span>
             </button>
-          ))}
-        </div>
-        <SectionHead
-          ix="05"
-          title="Linked to dos"
-          meta={path ? String(linked.filter((t) => t.status === 'open').length) : undefined}
-        />
-        <div className="sb nt-linked">
-          {path && linked.length === 0 && lines.length === 0 ? (
-            <div className="k">No to dos link here. A - [ ] line can become one.</div>
-          ) : null}
-          {linked
-            .filter((t) => t.status === 'open')
-            .map((t) => (
-              <div key={t.id} className="tr nt-wrow">
-                <button className="v" aria-label={`Done: ${t.title}`} onClick={() => toggle(t)}>
-                  [ ]
-                </button>
-                <span className="nt-wtitle">{t.title}</span>
-                <span className="k">TO DO</span>
-              </div>
-            ))}
-          {lines.map((l, i) => (
-            <div key={`${i}:${l}`} className="tr nt-wrow nt-line">
-              <span className="nt-mark">·</span>
-              <span className="nt-wtitle">{l}</span>
-              <button className="chip" aria-label={`Make a to do: ${l}`} onClick={() => lineToTask(l)}>
-                + To do
-              </button>
-            </div>
           ))}
         </div>
       </div>
