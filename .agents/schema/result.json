@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "files_changed", "test_cmd", "tests_passed", "summary", "risks", "questions"],
+  "properties": {
+    "status": { "type": "string", "enum": ["done", "partial", "blocked"] },
+    "files_changed": { "type": "array", "items": { "type": "string" } },
+    "test_cmd": { "type": "string" },
+    "tests_passed": { "type": "boolean" },
+    "summary": { "type": "string", "description": "At most 60 words." },
+    "risks": { "type": "array", "items": { "type": "string" } },
+    "questions": { "type": "array", "items": { "type": "string" } }
+  }
+}

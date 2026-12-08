@@ -35,3 +35,7 @@ app/build.noindex/
 
 # superpowers plan workspaces (scratch)
 .superpowers/
+
+# orchestrator run output
+.agents/out/
+.agents/backup/
