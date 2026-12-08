@@ -410,6 +410,7 @@ export default function Notes({ active, shown }: Props) {
           {index === null && !failed ? <div className="k">Loading</div> : null}
           <NotesTree
             pages={index?.pages ?? []}
+            nodes={nodes}
             path={path}
             open={(p) => void open(p)}
             create={createPath}

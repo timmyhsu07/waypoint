@@ -15,6 +15,13 @@ export const FOLDER_LABELS: Record<string, string> = {
 /** Folders whose rows get "+ New page". */
 export const NEW_PAGE_DIRS = [...RESEARCH_DIRS]
 
+/** N5: Internships and RealTorch hold plain pages, which can start with the date. */
+export const DATED_DIRS = ['workspaces/internships', 'workspaces/realtorch']
+export const ALL_NEW_PAGE_DIRS = [...NEW_PAGE_DIRS, ...DATED_DIRS]
+
+/** The one setting for both folders' Auto-date toggle. */
+export const AUTO_DATE_KEY = 'waypoint.notes.autoDate'
+
 /** Local date as YYYY-MM-DD. */
 export function today(d: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0')

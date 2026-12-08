@@ -1,13 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import type { NotePage } from '../api'
+import type { NodeRow, NotePage } from '../api'
 import { isComposing } from '../keys'
 import { AGENDA_DIR, agendaName, nextAgendaWeek } from '../notes/agenda'
-import { FOLDER_LABELS, NEW_PAGE_DIRS, RESEARCH_DIRS } from '../notes/newpage'
+import { ALL_NEW_PAGE_DIRS, AUTO_DATE_KEY, DATED_DIRS, FOLDER_LABELS, RESEARCH_DIRS, today } from '../notes/newpage'
+import { workspaceSlug } from '../notes/workspace'
 import { flatten, tree } from '../notes/tree'
 import NotesNewPage from './NotesNewPage'
 
 type Props = {
   pages: NotePage[]
+  /** The workspaces, to name their folders. */
+  nodes: NodeRow[]
   /** The open page. */
   path: string | null
   open: (path: string) => void
@@ -18,12 +21,18 @@ type Props = {
 }
 
 /** V7-N3: 02 Pages as an explorer: folders collapse, one indent and guide line per level, the open page barred. */
-export default function NotesTree({ pages, path, open, create, del }: Props) {
+export default function NotesTree({ pages, nodes, path, open, create, del }: Props) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [asking, setAsking] = useState(false)
   const [title, setTitle] = useState('')
   const [newIn, setNewIn] = useState<string | null>(null)
-  const rows = useMemo(() => flatten(tree(pages, [AGENDA_DIR, ...RESEARCH_DIRS]), closed), [pages, closed])
+  const [autoDate, setAutoDate] = useState(() => localStorage.getItem(AUTO_DATE_KEY) !== '0')
+  const folderName = (dir: string, label: string) => {
+    if (FOLDER_LABELS[dir]) return FOLDER_LABELS[dir]
+    const m = /^workspaces\/([^/]+)$/.exec(dir)
+    return (m && nodes.find((n) => workspaceSlug(n.name) === m[1])?.name) || label
+  }
+  const rows = useMemo(() => flatten(tree(pages, [AGENDA_DIR, ...RESEARCH_DIRS, ...DATED_DIRS]), closed), [pages, closed])
 
   const flip = (dir: string) =>
     setClosed((c) => {
@@ -56,7 +65,7 @@ export default function NotesTree({ pages, path, open, create, del }: Props) {
               >
                 <span className="nt-name">
                   {guides(r.depth)}
-                  {closed.has(r.dir) ? '▸' : '▾'} {FOLDER_LABELS[r.dir] ?? r.label}
+                  {closed.has(r.dir) ? '▸' : '▾'} {folderName(r.dir, r.label)}
                 </span>
               </button>
               {r.dir === AGENDA_DIR ? (
@@ -64,7 +73,7 @@ export default function NotesTree({ pages, path, open, create, del }: Props) {
                   + Add week
                 </button>
               ) : null}
-              {NEW_PAGE_DIRS.includes(r.dir) ? (
+              {ALL_NEW_PAGE_DIRS.includes(r.dir) ? (
                 <button className="chip nt-add" onClick={() => setNewIn(newIn === r.dir ? null : r.dir)}>
                   + New page
                 </button>
@@ -74,6 +83,21 @@ export default function NotesTree({ pages, path, open, create, del }: Props) {
               <NotesNewPage
                 dir={r.dir}
                 taken={pages.map((p) => p.path)}
+                prefix={DATED_DIRS.includes(r.dir) && autoDate ? `${today()} ` : ''}
+                extra={
+                  DATED_DIRS.includes(r.dir) ? (
+                    <button
+                      className={autoDate ? 'chip on' : 'chip'}
+                      aria-pressed={autoDate}
+                      onClick={() => {
+                        localStorage.setItem(AUTO_DATE_KEY, autoDate ? '0' : '1')
+                        setAutoDate(!autoDate)
+                      }}
+                    >
+                      Auto-date
+                    </button>
+                  ) : null
+                }
                 create={create}
                 onDone={() => setNewIn(null)}
               />

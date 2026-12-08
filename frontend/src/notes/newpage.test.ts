@@ -23,3 +23,8 @@ test('a prefix goes in front; bad names are refused', () => {
 test('today is the local date', () => {
   expect(today(new Date(2027, 0, 2))).toBe('2027-01-02')
 })
+
+test('an Auto-date prefix and a taken name', () => {
+  const dir = 'workspaces/internships'
+  expect(newPagePath(dir, 'Call', [`${dir}/2027-01-02 Call.md`], '2027-01-02 ')).toBe(`${dir}/2027-01-02 Call 2.md`)
+})
