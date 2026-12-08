@@ -337,6 +337,7 @@ Newest at the bottom. Each entry: date, decision, reason.
   - Calendar events get a done flag kept only in Waypoint's SQLite (Google stays read-only), set from the event info; done and past events get the DEC7 overlay.
   - Map box positions are stored apart from the Workspaces card positions (same `/api/nodes/{id}/place` route, with a board field), so moving a box on the Map never moves its card on Workspaces.
   - Prep's weekly hours are the practice timer's sessions plus the minutes already logged on attempts; new attempts no longer carry minutes (P2).
+  - DEC2's teal is the token `--due-teal` (#39d6c8): `--teal` already exists (#2ff3e0, the Models account states, K8) and keeps its color. `--done` holds each theme's DEC7 stripe color.
   - The version is 0.7 everywhere it shows: the header's Build, `/health` (0.7.0) and the app bundle.
 
 ## Open questions

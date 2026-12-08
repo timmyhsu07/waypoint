@@ -24,6 +24,8 @@
   --ok: #d0d0d0;
   --alert: #ffffff;
   --due: #ff3b3b;
+  --due-teal: #39d6c8;
+  --done: #ff2a2a;
   --teal: #2ff3e0;
   --event: #a3a3a3;
   --rule: #5a5a5a;
@@ -67,6 +69,8 @@
   --ok: #7aa7ff;
   --alert: #7aa7ff;
   --due: #ff7ac8;
+  --due-teal: #39d6c8;
+  --done: #b84dff;
   --teal: #2ff3e0;
   --event: #a8c4ff;
   --rule: #2c4fa3;
@@ -112,6 +116,8 @@
   --ok: #ff8a8f;
   --alert: #e34c52;
   --due: #ffd400;
+  --due-teal: #39d6c8;
+  --done: #ff6a1f;
   --teal: #2ff3e0;
   --event: #ff8a8f;
   --rule: #e34c52;
@@ -161,6 +167,8 @@
   --ok: #47ffa9;
   --alert: #ff5fd2;
   --due: #ff4747;
+  --due-teal: #39d6c8;
+  --done: #ff6a1f;
   --teal: #2ff3e0;
   --event: #5f7bff;
   --rule: #c08a1e;

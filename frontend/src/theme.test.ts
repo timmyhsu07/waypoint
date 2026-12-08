@@ -80,3 +80,14 @@ test('every theme has the same neon teal for account states (K8)', () => {
   expect(THEMES.map((t) => block(t.id)['--teal'])).toEqual(THEMES.map(() => '#2ff3e0'))
   expect(REQUIRED_VARS).toContain('teal')
 })
+
+test('0.7: every theme has the day bar and due teal, and its done stripe color (DEC2, DEC7)', () => {
+  expect(THEMES.map((t) => block(t.id)['--due-teal'])).toEqual(THEMES.map(() => '#39d6c8'))
+  expect(['mono', 'ice', 'arasaka', 'orbital'].map((id) => block(id)['--done'])).toEqual([
+    '#ff2a2a',
+    '#b84dff',
+    '#ff6a1f',
+    '#ff6a1f',
+  ])
+  expect(REQUIRED_VARS).toEqual(expect.arrayContaining(['due-teal', 'done']))
+})
