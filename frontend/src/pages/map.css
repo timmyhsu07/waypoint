@@ -10,11 +10,12 @@
 .pg .map-area {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
 }
 .pg .map-ground {
   position: relative;
-  margin: 0 auto;
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px),
@@ -80,6 +81,10 @@
 .pg .map-box.route .map-head {
   background: var(--route);
   color: var(--bg); /* every theme's route color is light */
+}
+.pg .map-head {
+  cursor: grab;
+  user-select: none;
 }
 .pg button.map-head:hover {
   filter: brightness(1.15);

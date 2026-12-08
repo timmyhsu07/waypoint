@@ -71,3 +71,61 @@ export function mapLayout(boxes: { id: BoxId; name: string }[], width: number): 
   const roads = placed.flatMap((b, i) => roadTo(hub, b, cells[i].dc, cells[i].dr, b.id))
   return { hub, boxes: placed, roads, width: Math.max(width, left + cols * CELL_W), height: (bottom - top + 1) * CELL_H }
 }
+
+export type Pt = { x: number; y: number }
+/** Places kept by the user: the hub's, and each box's by id. */
+export type SavedPlaces = { hub?: Pt | null; boxes?: Map<BoxId, Pt> }
+
+function overlapMid(a1: number, a2: number, b1: number, b2: number): number | null {
+  const lo = Math.max(a1, b1)
+  const hi = Math.min(a2, b2)
+  return hi >= lo ? Math.round((lo + hi) / 2) : null
+}
+
+/** A road for a box that moved (or whose hub moved): straight when the two overlap on one axis, else an elbow. */
+function elbowRoad(hub: Rect, box: Rect, to: BoxId): Road[] {
+  const seg = (x1: number, y1: number, x2: number, y2: number): Road => ({ x1, y1, x2, y2, to })
+  const mx = overlapMid(hub.x, hub.x + hub.w, box.x, box.x + box.w)
+  if (mx !== null) {
+    return box.y >= hub.y + hub.h ? [seg(mx, hub.y + hub.h, mx, box.y)] : [seg(mx, hub.y, mx, box.y + box.h)]
+  }
+  const my = overlapMid(hub.y, hub.y + hub.h, box.y, box.y + box.h)
+  if (my !== null) {
+    return box.x >= hub.x + hub.w ? [seg(hub.x + hub.w, my, box.x, my)] : [seg(hub.x, my, box.x + box.w, my)]
+  }
+  const hy = hub.y + hub.h / 2
+  const bx = box.x + box.w / 2
+  const out = box.x > hub.x ? hub.x + hub.w : hub.x
+  const edge = box.y > hub.y ? box.y : box.y + box.h
+  return [seg(out, hy, bx, hy), seg(bx, hy, bx, edge)]
+}
+
+/** The plan with saved places applied: the hub and any box with a place move there, the rest keep their cell. */
+export function placeMap(plan: MapLayout, saved: SavedPlaces): MapLayout {
+  const hub = saved.hub ? { ...plan.hub, x: Math.max(0, saved.hub.x), y: Math.max(0, saved.hub.y) } : plan.hub
+  const hubMoved = hub.x !== plan.hub.x || hub.y !== plan.hub.y
+  const boxes = plan.boxes.map((b) => {
+    const at = saved.boxes?.get(b.id)
+    return at ? { ...b, x: Math.max(0, at.x), y: Math.max(0, at.y) } : b
+  })
+  const roads = boxes.flatMap((b, i) => {
+    const o = plan.boxes[i]
+    if (!hubMoved && b.x === o.x && b.y === o.y) return plan.roads.filter((r) => r.to === b.id)
+    return elbowRoad(hub, b, b.id)
+  })
+  const right = Math.max(plan.width, hub.x + hub.w, ...boxes.map((b) => b.x + b.w))
+  const bottom = Math.max(plan.height, hub.y + hub.h, ...boxes.map((b) => b.y + b.h))
+  return { hub, boxes, roads, width: right, height: bottom }
+}
+
+/**
+ * What one drag saves: the dragged place, plus the current place of the hub and every box with no saved place
+ * yet, so a resize or a panel toggle never re-flows them afterwards. `plan` is the map as drawn before the drag.
+ */
+export function placesToSave(plan: MapLayout, saved: SavedPlaces, who: BoxId | 'hub', to: Pt): [BoxId | 'hub', Pt][] {
+  const at: Pt = { x: Math.max(0, to.x), y: Math.max(0, to.y) }
+  const pins: [BoxId | 'hub', Pt][] = []
+  if (who !== 'hub' && !saved.hub) pins.push(['hub', { x: plan.hub.x, y: plan.hub.y }])
+  for (const b of plan.boxes) if (b.id !== who && !saved.boxes?.has(b.id)) pins.push([b.id, { x: b.x, y: b.y }])
+  return [[who, at], ...pins]
+}
