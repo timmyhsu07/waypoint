@@ -180,3 +180,29 @@ def test_week_endpoint_takes_up_to_42_days(client):
     for bad in (0, 43):
         r = client.get("/api/calendar/week", params={"start": "2026-11-30", "days": bad})
         assert r.status_code == 422
+
+
+def test_done_flag_survives_a_sync_and_unknown_is_404(client, settings):
+    from waypoint.db import connect
+
+    today = date.today()
+    monday = date.fromordinal(today.toordinal() - today.weekday())
+    start = datetime.fromisoformat(f"{monday.isoformat()}T10:00:00").astimezone().isoformat()
+    end = datetime.fromisoformat(f"{monday.isoformat()}T11:00:00").astimezone().isoformat()
+    c = connect(settings.db_path)
+    try:
+        sync_calendar(c, FakeApi(routes([event("e1", start, end)])), today)
+        body = {"calendar_id": "me@example.com", "event_id": "e1", "done": True}
+        assert client.put("/api/calendar/done", json=body).status_code == 200
+        sync_calendar(c, FakeApi(routes([event("e1", start, end)])), today)
+    finally:
+        c.close()
+    week_ = client.get("/api/calendar/week", params={"start": monday.isoformat()}).json()
+    flags = [e["done"] for d in week_["days"] for e in d["events"]]
+    assert flags == [True]
+    body["done"] = False
+    client.put("/api/calendar/done", json=body)
+    week_ = client.get("/api/calendar/week", params={"start": monday.isoformat()}).json()
+    assert [e["done"] for d in week_["days"] for e in d["events"]] == [False]
+    body["event_id"] = "nope"
+    assert client.put("/api/calendar/done", json=body).status_code == 404

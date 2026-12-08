@@ -22,6 +22,7 @@ from typing import Annotated, Literal
 import requests
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from google.auth.exceptions import TransportError
+from pydantic import BaseModel
 
 from waypoint.deps import Conn
 from waypoint.gmail_links import thread_url
@@ -297,13 +298,15 @@ TRIAGE_COLUMNS = "last_id, triage, triage_by, triage_id"
 @router.get("")
 def list_mail(
     conn: Conn,
-    filter: Literal["all", "unread"] = "all",
+    filter: Literal["all", "unread", "priority"] = "all",
     limit: Annotated[int, Query(ge=1, le=INBOX_LIMIT)] = INBOX_LIMIT,
 ) -> dict:
-    where = "WHERE unread = 1" if filter == "unread" else ""
+    where = {"unread": "WHERE unread = 1", "priority": "WHERE f.thread_id IS NOT NULL"}.get(filter, "")
+    cols = ", ".join(f"t.{c}" for c in f"{LIST_COLUMNS}, {TRIAGE_COLUMNS}".split(", "))
     rows = conn.execute(
-        f"SELECT {LIST_COLUMNS}, {TRIAGE_COLUMNS} FROM mail_threads {where}"
-        " ORDER BY date_ms DESC, thread_id LIMIT ?",
+        f"SELECT {cols}, f.thread_id IS NOT NULL AS priority FROM mail_threads t"
+        f" LEFT JOIN mail_flags f ON f.thread_id = t.thread_id {where}"
+        " ORDER BY t.date_ms DESC, t.thread_id LIMIT ?",
         (limit,),
     ).fetchall()
     now = int(time.time() * 1000)
@@ -311,8 +314,37 @@ def list_mail(
     out = []
     for r in rows:
         label, by = shown(r, now)
-        out.append({**{k: r[k] for k in keep}, "unread": bool(r["unread"]), "triage": label, "triage_by": by})
+        out.append(
+            {
+                **{k: r[k] for k in keep},
+                "unread": bool(r["unread"]),
+                "priority": bool(r["priority"]),
+                "triage": label,
+                "triage_by": by,
+            }
+        )
     return {"threads": out}
+
+
+class PriorityBody(BaseModel):
+    on: bool
+
+
+@router.put("/{thread_id}/priority")
+def set_priority(thread_id: ThreadId, body: PriorityBody, conn: Conn) -> dict:
+    """DEC5: flags or unflags a thread. The flag has its own table, so a sync keeps it."""
+    if conn.execute("SELECT 1 FROM mail_threads WHERE thread_id = ?", (thread_id,)).fetchone() is None:
+        raise HTTPException(404, "No such thread in the inbox")
+    with conn:
+        if body.on:
+            conn.execute(
+                "INSERT INTO mail_flags (thread_id, priority_ms) VALUES (?, ?)"
+                " ON CONFLICT(thread_id) DO UPDATE SET priority_ms = excluded.priority_ms",
+                (thread_id, int(time.time() * 1000)),
+            )
+        else:
+            conn.execute("DELETE FROM mail_flags WHERE thread_id = ?", (thread_id,))
+    return {"thread_id": thread_id, "priority": body.on}
 
 
 @router.get("/threads/{thread_id}")

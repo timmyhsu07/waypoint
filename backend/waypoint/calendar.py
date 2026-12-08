@@ -9,11 +9,13 @@ bound, so the window is replaced whole in one transaction. Times are the Mac's l
 # No `from __future__ import annotations` here: FastAPI resolves route annotations at runtime.
 
 import sqlite3
+import time as clock
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel
 
 from waypoint.deps import Conn
 from waypoint.google_api import GoogleApi
@@ -134,7 +136,7 @@ def sync_calendar(
     return len(shown), len(rows)
 
 
-def _event_out(e: sqlite3.Row, cals: dict, tz: tzinfo | None) -> dict:
+def _event_out(e: sqlite3.Row, cals: dict, tz: tzinfo | None, done: bool = False) -> dict:
     cal = cals.get(e["calendar_id"])
     timed = not e["all_day"]
     return {
@@ -150,7 +152,12 @@ def _event_out(e: sqlite3.Row, cals: dict, tz: tzinfo | None) -> dict:
         "status": e["status"],
         "transparent": bool(e["transparent"]),
         "declined": bool(e["declined"]),
+        "done": done,
     }
+
+
+def _done_keys(conn: sqlite3.Connection) -> set[tuple[str, str]]:
+    return {(r[0], r[1]) for r in conn.execute("SELECT calendar_id, event_id FROM event_done")}
 
 
 def calendars_by_id(conn: sqlite3.Connection) -> dict:
@@ -164,7 +171,11 @@ def day_view(conn: sqlite3.Connection, day: date, cals: dict, tz: tzinfo | None 
         "SELECT * FROM events WHERE start_ms < ? AND end_ms > ? ORDER BY all_day DESC, start_ms, id",
         (hi, lo),
     ).fetchall()
-    return {"date": day.isoformat(), "events": [_event_out(e, cals, tz) for e in rows]}
+    done = _done_keys(conn)
+    return {
+        "date": day.isoformat(),
+        "events": [_event_out(e, cals, tz, (e["calendar_id"], e["id"]) in done) for e in rows],
+    }
 
 
 def next_event(conn: sqlite3.Connection, now: datetime, cals: dict, tz: tzinfo | None = None) -> dict | None:
@@ -174,7 +185,9 @@ def next_event(conn: sqlite3.Connection, now: datetime, cals: dict, tz: tzinfo |
         " ORDER BY start_ms, id LIMIT 1",
         (_ms(now),),
     ).fetchone()
-    return _event_out(nxt, cals, tz) if nxt else None
+    if nxt is None:
+        return None
+    return _event_out(nxt, cals, tz, (nxt["calendar_id"], nxt["id"]) in _done_keys(conn))
 
 
 def week(
@@ -209,6 +222,35 @@ router = APIRouter(prefix="/api/calendar")
 @router.get("/week")
 def get_week(conn: Conn, start: date | None = None, days: Annotated[int, Query(ge=1, le=42)] = 7) -> dict:
     return week(conn, start or monday_of(date.today()), days=days)
+
+
+class DoneBody(BaseModel):
+    calendar_id: str
+    event_id: str
+    done: bool
+
+
+@router.put("/done")
+def set_done(body: DoneBody, conn: Conn) -> dict:
+    """Marks an event done or not. The mark has its own table, so a sync keeps it."""
+    row = conn.execute(
+        "SELECT 1 FROM events WHERE calendar_id = ? AND id = ?", (body.calendar_id, body.event_id)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "No such event")
+    with conn:
+        if body.done:
+            conn.execute(
+                "INSERT INTO event_done (calendar_id, event_id, done_ms) VALUES (?, ?, ?)"
+                " ON CONFLICT(calendar_id, event_id) DO UPDATE SET done_ms = excluded.done_ms",
+                (body.calendar_id, body.event_id, int(clock.time() * 1000)),
+            )
+        else:
+            conn.execute(
+                "DELETE FROM event_done WHERE calendar_id = ? AND event_id = ?",
+                (body.calendar_id, body.event_id),
+            )
+    return {"calendar_id": body.calendar_id, "event_id": body.event_id, "done": body.done}
 
 
 @router.post("/open")

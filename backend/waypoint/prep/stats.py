@@ -62,5 +62,9 @@ def week_minutes(conn: sqlite3.Connection, today: date, tz: tzinfo | None = None
         "SELECT COALESCE(SUM(minutes), 0) FROM attempts WHERE at_ms >= ? AND at_ms < ?",
         (int(lo.timestamp() * 1000), int(hi.timestamp() * 1000)),
     ).fetchone()[0]
+    minutes += conn.execute(
+        "SELECT COALESCE(SUM(minutes), 0) FROM prep_sessions WHERE start_ms >= ? AND start_ms < ?",
+        (int(lo.timestamp() * 1000), int(hi.timestamp() * 1000)),
+    ).fetchone()[0]
     year, week, _ = today.isocalendar()
     return {"week": f"{year}-W{week:02d}", "minutes": minutes, "target": WEEK_TARGET}

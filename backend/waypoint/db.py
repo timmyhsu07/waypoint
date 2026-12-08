@@ -240,6 +240,16 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX links_node ON links(node_id);
     """,
+    # 18: flags that outlive a sync (sync replaces mail_threads and events): an inbox priority flag (DEC5), a
+    # calendar event's done mark, and Prep practice sessions timed outside an attempt.
+    """
+    CREATE TABLE mail_flags (thread_id TEXT PRIMARY KEY, priority_ms INTEGER NOT NULL);
+    CREATE TABLE event_done (
+      calendar_id TEXT NOT NULL, event_id TEXT NOT NULL, done_ms INTEGER NOT NULL,
+      PRIMARY KEY (calendar_id, event_id));
+    CREATE TABLE prep_sessions (
+      id INTEGER PRIMARY KEY, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, minutes INTEGER NOT NULL);
+    """,
 ]
 
 

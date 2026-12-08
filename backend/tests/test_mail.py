@@ -216,6 +216,7 @@ def test_mail_list_filters_unread(client, settings):
         "snippet",
         "unread",
         "count",
+        "priority",
         "triage",
         "triage_by",
     }
@@ -395,3 +396,27 @@ def test_a_thread_moved_out_of_primary_leaves(conn):
     api = FakeApi({"gmail/v1/users/me/history": history, "gmail/v1/users/me/threads/t1": moved})
     assert sync_gmail(conn, api) == 1
     assert set(rows(conn)) == {"t2"}
+
+
+def test_priority_flag_filter_and_sync(client, settings):
+    from waypoint.db import connect
+
+    c = connect(settings.db_path)
+    try:
+        sync_gmail(c, FakeApi(gmail_routes(T1, T2)))
+        assert client.put("/api/mail/t1/priority", json={"on": True}).json()["priority"] is True
+        got = {t["thread_id"]: t["priority"] for t in client.get("/api/mail").json()["threads"]}
+        assert got == {"t1": True, "t2": False}
+        only = client.get("/api/mail", params={"filter": "priority"}).json()["threads"]
+        assert [t["thread_id"] for t in only] == ["t1"]
+        sync_gmail(c, _resync(c, T1, T2))
+        only = client.get("/api/mail", params={"filter": "priority"}).json()["threads"]
+        assert [t["thread_id"] for t in only] == ["t1"]
+        client.put("/api/mail/t1/priority", json={"on": False})
+        assert client.get("/api/mail", params={"filter": "priority"}).json()["threads"] == []
+    finally:
+        c.close()
+
+
+def test_priority_unknown_thread_is_404(client):
+    assert client.put("/api/mail/nope/priority", json={"on": True}).status_code == 404
