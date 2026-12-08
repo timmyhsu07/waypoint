@@ -20,7 +20,6 @@ import { isoDate } from '../calendar/week'
 import { flusher } from '../flush'
 import { inField, isComposing } from '../keys'
 import { wikiTarget } from '../notes/links'
-import { tree } from '../notes/tree'
 import { pagePath, weekBounds, weekProgress, weekTasks } from '../notes/week'
 import { DueLine } from '../tasks/DueLine'
 import { parseTask } from '../tasks/parse'
@@ -29,6 +28,7 @@ import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import NotePreview from './NotePreview'
 import NotesLinks from './NotesLinks'
+import NotesTree from './NotesTree'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 import './notes.css'
@@ -288,9 +288,7 @@ export default function Notes({ active, shown }: Props) {
   }
 
   /** Makes the page (or finds it made) and opens it; a name the backend would refuse gets a status instead. */
-  const createAndOpen = (name: string, done?: () => void): void => {
-    const p = pagePath(name)
-    if (p === null) return say('A page name is letters, digits, space, _ . - and up to two folders: research/glimpse')
+  const createPath = (p: string, done?: () => void): void => {
     createNote(p).then(
       () => {
         done?.()
@@ -303,6 +301,11 @@ export default function Notes({ active, shown }: Props) {
         void open(p)
       },
     )
+  }
+  const createAndOpen = (name: string, done?: () => void): void => {
+    const p = pagePath(name)
+    if (p === null) return say('A page name is letters, digits, space, _ . - and up to two folders: research/glimpse')
+    createPath(p, done)
   }
 
   const addPage = () => createAndOpen(newName, () => setNewName(''))
@@ -340,7 +343,6 @@ export default function Notes({ active, shown }: Props) {
       .catch((e: unknown) => say(errorText(e)))
   }
 
-  const rows = useMemo(() => (index ? tree(index.pages) : []), [index])
 
   const git = index?.git
   const gitLine = !git
@@ -406,37 +408,22 @@ export default function Notes({ active, shown }: Props) {
         <div className="sb nt-tree">
           {failed ? <div className="k">Couldn't read the notes: {failed}</div> : null}
           {index === null && !failed ? <div className="k">Loading</div> : null}
-          {rows.map((r) =>
-            r.kind === 'folder' ? (
-              <div key={`d:${r.dir}`} className="tr nt-node k">
-                <span>▾ {r.label}</span>
-              </div>
-            ) : (
-              <div key={r.path} className={r.path === path ? 'nt-prow on' : 'nt-prow'}>
-                <button
-                  className={r.path === path ? 'tr nt-node on' : 'tr nt-node'}
-                  aria-current={r.path === path ? 'page' : undefined}
-                  onClick={() => void open(r.path)}
-                >
-                  <span className="nt-name">
-                    {r.depth ? '   ' : ''}
-                    {r.label}
-                  </span>
-                  <span className="k">{r.bytes}B</span>
-                </button>
-                {r.path === path ? (
-                  <button
-                    className={confirmDelete ? 'nt-del on' : 'nt-del'}
-                    aria-label={confirmDelete ? `Delete ${r.label} now` : `Delete ${r.label}`}
-                    onClick={remove}
-                    onBlur={() => setConfirmDelete(false)}
-                  >
-                    {confirmDelete ? 'Delete?' : '✕'}
-                  </button>
-                ) : null}
-              </div>
-            ),
-          )}
+          <NotesTree
+            pages={index?.pages ?? []}
+            path={path}
+            open={(p) => void open(p)}
+            create={createPath}
+            del={(label) => (
+              <button
+                className={confirmDelete ? 'nt-del on' : 'nt-del'}
+                aria-label={confirmDelete ? `Delete ${label} now` : `Delete ${label}`}
+                onClick={remove}
+                onBlur={() => setConfirmDelete(false)}
+              >
+                {confirmDelete ? 'Delete?' : '✕'}
+              </button>
+            )}
+          />
         </div>
         <label className="nt-field">
           <span className="v">+</span>

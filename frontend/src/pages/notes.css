@@ -248,3 +248,31 @@
 .pg .nt-lk-err {
   color: var(--due, var(--accent));
 }
+.pg .nt-guide {
+  display: inline-block;
+  width: 12px;
+  height: 1.3em;
+  margin-right: 2px;
+  vertical-align: bottom;
+  border-left: 1px solid var(--line);
+}
+.pg .nt-file .nt-node {
+  color: var(--dim);
+}
+.pg .nt-file.on .nt-node {
+  color: inherit;
+}
+.pg .nt-file.on {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.pg .nt-add {
+  flex: none;
+  align-self: center;
+}
+.pg .nt-ask {
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 3px 6px;
+  margin: 2px 0;
+}
