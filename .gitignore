@@ -39,3 +39,6 @@ app/build.noindex/
 # orchestrator run output
 .agents/out/
 .agents/backup/
+
+# Raw personal testing notes stay on this Mac (build 0.7)
+docs/testing-notes-*.md

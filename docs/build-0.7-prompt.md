@@ -1,6 +1,6 @@
 # Build 0.7 batch (run with the orchestrator workflow in CLAUDE.md)
 
-Raw notes: docs/testing-notes-0.7.md. Reference images: docs/refs/. Design rules: docs/design-brief.md and AGENTS.md. Where my notes conflict with the brief, follow my notes and record the change in docs/decisions.md (dated).
+Raw notes: docs/testing-notes-0.7.md (kept on this Mac only, not in git). Reference images: docs/refs/. Design rules: docs/design-brief.md and AGENTS.md. Where my notes conflict with the brief, follow my notes and record the change in docs/decisions.md (dated).
 
 ## Decisions (edit before running; DEC ids so they don't clash with feature IDs)
 DEC1 Day bar on Today: base = share of waking hours elapsed (08:00 to 24:00); each event today that has ended adds 20%; cap 100%. Pure function with tests.
