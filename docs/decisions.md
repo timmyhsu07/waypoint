@@ -345,6 +345,8 @@ Newest at the bottom. Each entry: date, decision, reason.
     - Obsidian write-back (P3b) is a setting that starts off and is turned on from Prep after a preview; a note with two status lines, no frontmatter, or a save since the sync read it is skipped. The vault folder was backed up to .agents/backup/ (not in git) before the first write.
     - A problem added by a NeetCode URL whose slug differs from LeetCode's is stored under the LeetCode slug once a synced note links both.
 
+- 2026-12-12: the build is 0.9 everywhere it shows (the header's Build, `/health` 0.9.0, the app bundle), Tim's call after the 0.7 batch, the Gmail address fix, the security fixes and the menu bar app.
+
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?

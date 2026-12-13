@@ -5,7 +5,7 @@ from waypoint.app import create_app
 
 def test_health(client):
     r = client.get("/health")
-    assert r.status_code == 200 and r.json() == {"ok": True, "version": "0.7.0", "db": "ok", "windows": False}
+    assert r.status_code == 200 and r.json() == {"ok": True, "version": "0.9.0", "db": "ok", "windows": False}
 
 
 def test_health_says_when_a_window_list_has_come_since_the_start(client):

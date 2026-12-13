@@ -22,7 +22,7 @@ import { emit, onUi } from './ui'
 import { useLook } from './useLook'
 import { useTimer } from './useTimer'
 
-const BUILD = '0.7'
+const BUILD = '0.9'
 const STATUS_MS = 4000
 /** On show, sync Google if the last sync is older than this (seconds). */
 const SHOW_SYNC_AGE_S = 60
