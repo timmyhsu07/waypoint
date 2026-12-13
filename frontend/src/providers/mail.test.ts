@@ -64,13 +64,13 @@ test('Original shows the thread in Gmail', async () => {
   expect(originals).toEqual(['t1'])
 })
 
-test('a thread that needs a reply is tagged REPLY before UNREAD', async () => {
+test('unread mail is tagged UNREAD; triage labels give no tag (triage is off)', async () => {
   const p = await provider([
     thread('t1', 'Lab sync agenda', 'Ada', { unread: true, triage: 'reply' }),
     thread('t2', 'Lab sync notes', 'Bob', { unread: true, triage: 'fyi' }),
   ])
   expect(Object.fromEntries(p.search('lab', null).map((r) => [r.key, r.tag]))).toEqual({
-    'mail:t1': 'REPLY',
+    'mail:t1': 'UNREAD',
     'mail:t2': 'UNREAD',
   })
 })

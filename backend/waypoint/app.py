@@ -121,13 +121,10 @@ def create_app(
     app.state.api_factory = google_auth.session_api
     app.state.sheets_factory = sheets.session_sheets  # G2: tests pass a fake Sheet
     # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
-    # C1: triage after each sync, through the router (looked up per round, like the two above).
+    # C1 triage is off since 0.7 (Tim, 2026-12-12): a sync labels nothing and calls no model.
     app.state.triage = triage.Triager(lambda: app.state.llm)
     app.state.syncer = sync.Syncer(
-        s.db_path,
-        lambda: app.state.google,
-        lambda creds: app.state.api_factory(creds),
-        after=lambda conn: app.state.triage.round(conn),
+        s.db_path, lambda: app.state.google, lambda creds: app.state.api_factory(creds)
     )
     # H1: a new problem's details come from LeetCode's public API; off with the sync (tests, the demo).
     app.state.leetcode = LeetCode() if s.sync else None

@@ -323,18 +323,12 @@ def test_one_round_at_a_time(conn):
     assert llm.calls == []
 
 
-def test_triage_now_goes_through_the_router(client, conn):
+def test_triage_is_off(client, conn):
     put(conn, "a", date_ms=int(time.time() * 1000) - MIN)
     client.app.state.llm.backends["claude"].answers.append(answer((1, "reply")))
-    r = client.post("/api/mail/triage")
-    assert r.status_code == 200
-    assert (r.json()["labeled"], r.json()["waiting"], r.json()["error"]) == (1, 0, None)
-    run = conn.execute("SELECT job, feature_id, backend FROM runs").fetchall()
-    assert [tuple(x) for x in run] == [("triage", "C1", "claude")]
-    st = client.get("/api/mail/triage").json()
-    assert (st["labeled"], st["waiting"], st["running"]) == (1, 0, False)
-    with client.app.state.triage._lock:
-        assert client.post("/api/mail/triage").status_code == 409
+    assert client.post("/api/mail/triage").status_code == 410
+    assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
+    assert client.app.state.syncer._after is None  # a sync labels nothing
 
 
 def test_a_full_batch_fits_the_jobs_output_cap():

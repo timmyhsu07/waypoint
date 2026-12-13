@@ -8,7 +8,6 @@ sender → FYI. A correction (1, 2, 3 in the Inbox) labels only that thread, "by
 
 # No `from __future__ import annotations` here: FastAPI resolves route annotations at runtime.
 
-import asyncio
 import json
 import re
 import sqlite3
@@ -20,7 +19,6 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, HTTPException, Path, Request
 from pydantic import BaseModel
 
-from waypoint.db import connect
 from waypoint.deps import Conn
 from waypoint.google_api import get_state, set_state
 from waypoint.llm.router import RouterError
@@ -275,23 +273,9 @@ def triage_status(request: Request, conn: Conn) -> dict:
 
 
 @router.post("/triage")
-async def triage_now(request: Request) -> dict:
-    """Triage now: rules, then the model at once for whatever waits."""
-    t: Triager = request.app.state.triage
-    if t.running:
-        raise HTTPException(409, RUNNING)
-
-    def run() -> dict | None:
-        conn = connect(request.app.state.settings.db_path)
-        try:
-            return None if t.round(conn, force=True) is None else t.status(conn)
-        finally:
-            conn.close()
-
-    out = await asyncio.to_thread(run)
-    if out is None:
-        raise HTTPException(409, RUNNING)
-    return out
+def triage_now() -> dict:
+    """Triage is off since 0.7 (Tim, 2026-12-12): nothing runs, no rule and no model call."""
+    raise HTTPException(410, "Triage is off")
 
 
 class Correction(BaseModel):

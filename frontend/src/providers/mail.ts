@@ -24,7 +24,7 @@ function toItem(t: MailThread): Item {
     code: 'MAIL',
     title: t.subject.trim() === '' ? '(no subject)' : t.subject,
     sub: t.from_name || t.from_addr,
-    tag: t.triage === 'reply' ? 'REPLY' : t.unread ? 'UNREAD' : undefined,
+    tag: t.unread ? 'UNREAD' : undefined, // triage is off since 0.7: no REPLY tag
   }
 }
 
