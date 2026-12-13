@@ -41,7 +41,7 @@
 
 ## Global Constraints
 
-- **Account and scopes.** Account `me@example.com` only. Scopes exactly `https://www.googleapis.com/auth/gmail.readonly` and `https://www.googleapis.com/auth/calendar.readonly`. Nothing sends, modifies, labels or deletes mail or events.
+- **Account and scopes.** My Gmail account only. Scopes exactly `https://www.googleapis.com/auth/gmail.readonly` and `https://www.googleapis.com/auth/calendar.readonly`. Nothing sends, modifies, labels or deletes mail or events.
 - **Secrets.**
   - Client JSON: `<data_dir>/google-client.json`, mode 0600.
   - Token JSON: Keychain, service `Waypoint`, account `google`.
@@ -103,7 +103,7 @@
 
 **Interfaces:**
 - Produces:
-  - `SCOPES: list[str]` and `ACCOUNT = "me@example.com"`.
+  - `SCOPES: list[str]` and `GoogleAuth.account()` (the address in `google-account.txt`, else the stored sign-in).
   - `class TokenStore(Protocol)`: `load() -> dict | None`, `save(token: dict) -> None`, `clear() -> None`. Also `KeychainStore(TokenStore)`, service `Waypoint`, account `google`.
   - `class NotConnected(Exception)`.
   - `class GoogleAuth`, built as `GoogleAuth(client_path: Path, store: TokenStore, run_flow: Callable[[dict, list[str]], dict])`, with:
@@ -301,8 +301,8 @@
   - Found: the extension sets the URL to its base plus `hash`, makes it active, and focuses its window.
   - Not found: it creates `url` in the last focused window.
 - **Routes:**
-  - `POST /api/mail/threads/{id}/original`: Gmail at `#all/<thread_id>`, falling back to `#search/rfc822msgid:<Message-ID>` if the live check shows the thread link doesn't land. New tab: `https://mail.google.com/mail/u/me@example.com/<hash>`.
-  - `POST /api/calendar/open`: focuses the Calendar tab, or opens `https://calendar.google.com/calendar/r?authuser=me%40example.com`.
+  - `POST /api/mail/threads/{id}/original`: Gmail at `#all/<thread_id>`, falling back to `#search/rfc822msgid:<Message-ID>` if the live check shows the thread link doesn't land. New tab: `https://mail.google.com/mail/u/<my address>/<hash>`.
+  - `POST /api/calendar/open`: focuses the Calendar tab, or opens `https://calendar.google.com/calendar/r?authuser=<my address>`.
 - **Page:** after either, posts `activate` for Chrome and records the hand-off (Task 3).
 
 - [ ] **Step 1: Failing tests:**
@@ -357,7 +357,7 @@
   2. Type part of a known inbox subject. Expected: the selected row is `MAIL`. Press Enter. Expected: the palette closes, the Inbox reader shows that thread, and the subject matches.
   3. Press `O`. Expected:
      - Waypoint hides and Chrome is frontmost.
-     - The focused window's AX title contains the thread's subject and `me@example.com`.
+     - The focused window's AX title contains the thread's subject and my address.
      - Record the time.
      - If the thread link doesn't land, switch to the rfc822msgid hash, ledger the ruling, and re-run.
   4. Press the hotkey. Expected: the Inbox reader is back on the same thread, without the palette.

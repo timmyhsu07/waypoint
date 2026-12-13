@@ -10,7 +10,7 @@ from pathlib import Path
 from google.auth.exceptions import TransportError
 
 from waypoint.google_api import GoogleError
-from waypoint.google_auth import ACCOUNT, SCOPES, GoogleAuth
+from waypoint.google_auth import ACCOUNT_FILE, SCOPES, GoogleAuth
 
 TOKEN = {
     "token": "ya29.fake-access-token",
@@ -29,6 +29,7 @@ CLIENT = {
         "redirect_uris": ["http://localhost"],
     }
 }
+ACCOUNT = "me@example.com"  # a dummy address; the real one is never in the repo
 SECRETS = ("ya29.", "1//", "fake-client-secret")
 
 
@@ -61,8 +62,12 @@ def make_auth(
     email: str = ACCOUNT,
     refresh=None,
     revoked: list | None = None,
+    account: str | None = ACCOUNT,
 ) -> GoogleAuth:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     path = tmp_path / "google-client.json"
+    if account is not None:
+        (tmp_path / ACCOUNT_FILE).write_text(account + "\n")
     if client:
         path.write_text(json.dumps(CLIENT))
     return GoogleAuth(
@@ -72,6 +77,7 @@ def make_auth(
         fetch_email=lambda creds: email,
         refresh=refresh or (lambda creds: None),
         revoke=revoked.append if revoked is not None else (lambda token: None),
+        account_path=tmp_path / ACCOUNT_FILE,
     )
 
 

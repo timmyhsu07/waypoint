@@ -11,6 +11,7 @@ sign-in replaces it without a revoke, since Google ends the whole grant on one (
 # No `from __future__ import annotations` here: FastAPI resolves route annotations at runtime.
 
 import json
+import re
 import socketserver
 import threading
 import webbrowser
@@ -39,8 +40,9 @@ SCOPES = [
     "https://www.googleapis.com/auth/calendar.readonly",
     SHEETS_SCOPE,  # G2: Google has no narrower scope for one Sheet; only sheets.py uses it, on one tab
 ]
-ACCOUNT = "me@example.com"
 CLIENT_FILE = "google-client.json"
+ACCOUNT_FILE = "google-account.txt"
+ADDRESS = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 KEYCHAIN_SERVICE = "Waypoint"
 KEYCHAIN_ACCOUNT = "google"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
@@ -144,7 +146,7 @@ class LoopbackReceiver:
         self._server.server_close()
 
 
-def run_flow(client_config: dict, scopes: list[str]) -> dict:
+def run_flow(client_config: dict, scopes: list[str], login_hint: str | None = None) -> dict:
     """The consent page in the default browser, answered on a loopback port; returns the authorized-user
     JSON. Prints nothing: the sign-in URL would put the account in the backend log."""
     from google_auth_oauthlib.flow import InstalledAppFlow
@@ -153,7 +155,7 @@ def run_flow(client_config: dict, scopes: list[str]) -> dict:
     rx = LoopbackReceiver()
     try:
         flow.redirect_uri = f"http://127.0.0.1:{rx.port}/"
-        url, _state = flow.authorization_url(login_hint=ACCOUNT, prompt="consent", access_type="offline")
+        url, _state = flow.authorization_url(login_hint=login_hint, prompt="consent", access_type="offline")
         webbrowser.open(url, new=1, autoraise=True)
         answer = rx.wait(SIGN_IN_TIMEOUT_S)
         # oauthlib insists on https even for the loopback redirect.
@@ -210,8 +212,10 @@ class GoogleAuth:
         fetch_email: Callable[[Credentials], str] = fetch_email,
         refresh: Callable[[Credentials], None] = refresh,
         revoke: Callable[[str], None] = revoke_token,
+        account_path: Path | None = None,
     ) -> None:
         self.client_path = client_path
+        self._account_path = account_path
         self._store = store
         self._run_flow = run_flow
         self._fetch_email = fetch_email
@@ -233,6 +237,20 @@ class GoogleAuth:
     def _set(self, data: dict | None, creds: Credentials | None, error: str | None) -> None:
         with self._lock:
             self._data, self._loaded, self._creds, self._error = data, True, creds, error
+
+    def account(self) -> str | None:
+        """The one Gmail address that may sign in: the first line of google-account.txt in the data dir,
+        else the stored sign-in's address, else None. Never logged."""
+        if self._account_path is not None:
+            try:
+                lines = self._account_path.read_text().strip().splitlines()
+            except (OSError, UnicodeDecodeError):
+                lines = []
+            line = lines[0].strip().lower() if lines else ""
+            if ADDRESS.fullmatch(line):
+                return line
+        email = (self._token() or {}).get("email")
+        return email.lower() if isinstance(email, str) and email else None
 
     def status(self) -> dict:
         data = self._token()
@@ -261,6 +279,12 @@ class GoogleAuth:
         return True
 
     def _sign_in(self) -> None:
+        account = self.account()
+        if account is None:
+            self._error = SIGN_IN_FAILED.format(
+                f"put your Gmail address in {ACCOUNT_FILE} in the data folder"
+            )
+            return
         try:
             token = self._run_flow(json.loads(self.client_path.read_text()), SCOPES)
             creds = Credentials.from_authorized_user_info(token, SCOPES)
@@ -268,7 +292,7 @@ class GoogleAuth:
         except Exception as e:
             self._error = SIGN_IN_FAILED.format(_reason(e))
             return
-        if email.lower() != ACCOUNT:
+        if email.lower() != account:
             if token.get("refresh_token"):
                 self._revoke(token["refresh_token"])
             self._error = SIGN_IN_FAILED.format("signed in as another account")
@@ -321,7 +345,13 @@ def sheets_allowed(creds: Credentials) -> bool:
 
 
 def default_auth(data_dir: Path) -> GoogleAuth:
-    return GoogleAuth(data_dir / CLIENT_FILE, KeychainStore(), run_flow)
+    auth = GoogleAuth(
+        data_dir / CLIENT_FILE,
+        KeychainStore(),
+        lambda cfg, scopes: run_flow(cfg, scopes, auth.account()),
+        account_path=data_dir / ACCOUNT_FILE,
+    )
+    return auth
 
 
 def session_api(creds: Credentials) -> GoogleApi:

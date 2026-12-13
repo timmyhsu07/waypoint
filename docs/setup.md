@@ -17,7 +17,7 @@ Tick each line. Commands run in Terminal on the Mac.
 - [ ] `make hooks`: commits need a title and a body (`.githooks/commit-msg`); `git commit` opens the `.gitmessage` template.
 
 ## Google Cloud (for S4 and K1), about 10 minutes
-0. Since 2026-01-29 Google Cloud requires 2-Step Verification on the account (myaccount.google.com > Security > 2-Step Verification), and the first visit asks you to accept the Cloud Terms of Service. Account: me@example.com.
+0. Since 2026-01-29 Google Cloud requires 2-Step Verification on the account (myaccount.google.com > Security > 2-Step Verification), and the first visit asks you to accept the Cloud Terms of Service. Account: my Gmail account (optionally its address in `google-account.txt` in the data dir).
 1. console.cloud.google.com > New project "Waypoint".
 2. APIs & Services > Library: enable "Gmail API" and "Google Calendar API".
 3. OAuth consent screen: External, app name "Waypoint", your email as support and developer contact. Publishing status: In production, unverified (decided 2026-12-03: Testing signs you out every 7 days). The first sign-in shows "Google hasn't verified this app"; continue past it. If the app was ever in Testing, delete the stored token and sign in again after publishing: tokens issued in Testing keep their 7-day expiry. Don't link a billing account to this project (nothing can be charged; Gmail and Calendar are free within quota).

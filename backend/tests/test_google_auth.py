@@ -4,10 +4,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 from google.auth.exceptions import RefreshError
-from google_fixtures import SECRETS, TOKEN, MemoryStore, make_auth, settle, stored
+from google_fixtures import ACCOUNT, SECRETS, TOKEN, MemoryStore, make_auth, settle, stored
 
 from waypoint.app import create_app
-from waypoint.google_auth import ACCOUNT, SCOPES, SHEETS_SCOPE, NotConnected, sheets_allowed
+from waypoint.google_auth import SCOPES, SHEETS_SCOPE, NotConnected, sheets_allowed
 
 
 def api(settings, auth):
@@ -187,6 +187,39 @@ def test_disconnect_clears_and_revokes(settings, tmp_path):
     assert revoked == [TOKEN["refresh_token"]]
     with pytest.raises(NotConnected):
         auth.credentials()
+
+
+def test_the_account_comes_from_the_file(tmp_path):
+    auth = make_auth(
+        tmp_path, store=MemoryStore(stored(email="other@example.com")), account="  Me@Example.com \n"
+    )
+    assert auth.account() == ACCOUNT
+
+
+def test_the_account_comes_from_the_stored_sign_in(tmp_path):
+    auth = make_auth(tmp_path, store=MemoryStore(stored(email="Me@Example.com")), account=None)
+    assert auth.account() == ACCOUNT
+
+
+def test_no_account_without_a_file_or_a_sign_in(tmp_path):
+    assert make_auth(tmp_path, account=None).account() is None
+
+
+def test_a_bad_line_in_the_file_is_ignored(tmp_path):
+    auth = make_auth(tmp_path, account="not an address")
+    assert auth.account() is None
+    auth = make_auth(tmp_path / "b", store=MemoryStore(stored()), account="nope")
+    assert auth.account() == ACCOUNT
+
+
+def test_sign_in_with_no_account_is_refused_before_any_flow(tmp_path):
+    runs = []
+    auth = make_auth(tmp_path, account=None, flow=lambda cfg, scopes: runs.append(1))
+    auth.connect()
+    status = settle(auth)
+    assert runs == []
+    assert "google-account.txt" in status["error"]
+    assert status["connected"] is False
 
 
 def test_a_failed_sign_in_says_why(tmp_path):

@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 from waypoint.deps import Conn
 from waypoint.google_api import GoogleApi
-from waypoint.google_auth import ACCOUNT
+from waypoint.google_auth import NOT_CONNECTED
 
 BACK_DAYS, AHEAD_DAYS = 7, 35
 
@@ -256,7 +256,10 @@ def set_done(body: DoneBody, conn: Conn) -> dict:
 @router.post("/open")
 async def open_calendar(request: Request) -> dict:
     """B4: shows Google Calendar: its most recent tab, or a new one for the account (the extension's show)."""
+    account = request.app.state.google.account()
+    if account is None:
+        raise HTTPException(409, NOT_CONNECTED)
     answer = await request.app.state.tabs.request(
-        "show", match=CALENDAR_MATCH, title_hint=None, hash=None, url=calendar_url(ACCOUNT)
+        "show", match=CALENDAR_MATCH, title_hint=None, hash=None, url=calendar_url(account)
     )
     return {"ok": True, "created": bool(answer.get("created"))}

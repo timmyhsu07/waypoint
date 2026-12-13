@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from waypoint.deps import Conn
 from waypoint.gmail_links import thread_url
 from waypoint.google_api import GoogleApi, GoogleError, get_state, set_state
-from waypoint.google_auth import ACCOUNT, api_for
+from waypoint.google_auth import NOT_CONNECTED, api_for
 from waypoint.triage import shown
 
 INBOX_LIMIT = 100
@@ -369,7 +369,10 @@ async def original(thread_id: ThreadId, request: Request, conn: Conn) -> dict:
     row = conn.execute("SELECT message_id FROM mail_threads WHERE thread_id = ?", (thread_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "No such thread in the inbox")
-    match, hint, hash_, url = thread_url(ACCOUNT, thread_id, row["message_id"] or "")
+    account = request.app.state.google.account()
+    if account is None:
+        raise HTTPException(409, NOT_CONNECTED)
+    match, hint, hash_, url = thread_url(account, thread_id, row["message_id"] or "")
     answer = await request.app.state.tabs.request(
         "show", match=match, title_hint=hint, hash=hash_, url=url, group=GMAIL_GROUP
     )

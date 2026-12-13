@@ -3,12 +3,11 @@ import time
 
 import pytest
 import requests
-from google_fixtures import FakeApi, b64, gmail_routes, message, part, thread
+from google_fixtures import ACCOUNT, FakeApi, b64, gmail_routes, message, part, thread
 from tab_fixtures import post_in_thread, sock
 
 from waypoint.gmail_links import thread_url
 from waypoint.google_api import GoogleError, get_state, set_state
-from waypoint.google_auth import ACCOUNT
 from waypoint.mail import PRIMARY_QUERY, fetch_thread, parse_message, sync_gmail, thread_row
 
 T1 = thread("t1", message("m1", "t1", subject="Lab sync notes", labels=("INBOX", "UNREAD"), date_ms=2000))

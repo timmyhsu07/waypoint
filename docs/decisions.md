@@ -49,7 +49,7 @@ Newest at the bottom. Each entry: date, decision, reason.
 ## 2026-12-03
 - Milestones M0-M7 replace the day-by-day schedule (docs/dev-plan.md); dates stay as targets. Claude builds every milestone; I answer questions and do what only I can (permissions, my accounts). Reason: faster than one session per evening block, same order and cut lines.
 - Git: milestone work on the `prototype` branch, one commit per feature ID; `main` fast-forwards when a milestone's "done when" passes.
-- Google account: me@example.com (my productive professional account). Its Gmail and Calendar tabs live in Chrome's "Timothy" profile (Default), where it is Google account index 1; the extension goes in that profile.
+- Google account: my Gmail account (my productive professional account; its address is in `google-account.txt` in the data dir, or comes from the stored sign-in). Its Gmail and Calendar tabs live in Chrome's "Timothy" profile (Default), where it is Google account index 1; the extension goes in that profile.
 - OAuth app published for personal use without Google's review, not left in Testing. Reason: Testing mode expires refresh tokens after 7 days. Cost: a one-time "Google hasn't verified this app" screen; 100-user cap.
 - Google Cloud has enforced 2-Step Verification for console access since 2026-01-29; timmyhsu07 needs it on (and the Cloud terms accepted) before the OAuth client can be created.
 - Hotkey: Ctrl-Option-Space. Raycast keeps Option-Space.

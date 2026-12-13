@@ -108,15 +108,11 @@ def test_it_refuses_a_database_that_is_not_a_demo(tmp_path):
     assert main([str(Path(tmp_path) / "fresh"), "--seed-only"]) == 0
 
 
-def test_the_demo_never_shows_the_real_account(tmp_path):
-    from waypoint.google_auth import ACCOUNT
-
+def test_the_demo_uses_its_own_account(tmp_path):
     app = demo_app(tmp_path)
     with TestClient(app, base_url="http://127.0.0.1:8797") as c:
         assert c.get("/api/google/status").json()["email"] == "me@example.com"
-        threads = c.get("/api/mail").json()["threads"]
-        bodies = [c.get(f"/api/mail/threads/{t['thread_id']}").text for t in threads]
-    assert ACCOUNT not in repr(threads) + "".join(bodies)
+        assert c.get("/api/google/status").json()["connected"] is True
 
 
 def test_the_demo_has_runs_and_a_cooldown(tmp_path):
