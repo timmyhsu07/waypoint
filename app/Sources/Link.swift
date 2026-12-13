@@ -79,6 +79,26 @@ enum Link {
     /// backend's pause runs out after 900 s unless renewed, so the app says so again this often.
     static let pauseRenewS: TimeInterval = 300
 
+    /// Tim, 2026-12-12: the app stays running in the menu bar. A quit request (Cmd-Q, the Dock's Quit) only closes
+    /// the window; it really quits for a logout, restart or shutdown, so it never holds those up. Force Quit and the
+    /// installer's kill end it as always. `reason` is the quit Apple event's kAEQuitReason, nil when it has none.
+    static let systemQuitReasons: Set<String> = ["logo", "rlgo", "rest", "shut", "rrst", "rsdn"]
+
+    static func quitAllowed(reason: UInt32?) -> Bool {
+        guard let reason else { return false }
+        return systemQuitReasons.contains(fourCC(reason))
+    }
+
+    static func fourCC(_ code: UInt32) -> String {
+        String(bytes: [24, 16, 8, 0].map { UInt8((code >> $0) & 0xff) }, encoding: .macOSRoman) ?? ""
+    }
+
+    /// The menu bar item's page rows, in this order; each opens the window on that page.
+    static let menuPages: [(title: String, page: String)] = [
+        ("Today", "today"), ("Map", "map"), ("Workspaces", "workspaces"), ("Inbox", "inbox"),
+        ("Calendar", "calendar"), ("Prep", "prep"), ("Notes", "notes"),
+    ]
+
     /// K7: after full screen ends for a close, when to (try to) minimize.
     static let minimizeTriesS: [TimeInterval] = [0.3, 1.0, 2.0]
     /// K7: back from the Dock, how long after its animation to go full screen again.

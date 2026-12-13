@@ -1,12 +1,15 @@
 // M11 (K7 phase 2, window part): Waypoint.app, a normal Mac window over the same React UI the backend serves at
 // 127.0.0.1:8787 (`?shell=app`, every page). Dock icon, Cmd-Tab, resize and minimize; the frame is remembered.
-// Close (red button, Cmd-W) minimizes it to the Dock (K7) and Cmd-Q quits; neither touches the backend
-// (LaunchAgent) or the hotkey and switcher popup (Hammerspoon). The popup opens it with
+// It always runs in the menu bar (Tim, 2026-12-12): close (red button, Cmd-W) and Cmd-Q or the Dock's Quit put the
+// window away and drop the Dock icon, the yellow button minimizes to the Dock, and the menu bar W brings it back on
+// any page. Only Force Quit (and logout, restart or shutdown) ends it; it starts again at login. Nothing here
+// touches the backend (LaunchAgent) or the hotkey and switcher popup (Hammerspoon). The popup opens it with
 // `waypoint://open?page=&id=`; macOS hands a link to the running copy. Window actions from the page (jump, store,
 // close, quit, reopen, sweep) go to Hammerspoon as a distributed notification; Hammerspoon acts only on windows
 // the backend lists. Nothing here is logged.
 
 import AppKit
+import ServiceManagement
 import WebKit
 
 @MainActor
@@ -25,8 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var pending: Link.Target?
     /// K7: a close from full screen, waiting for full screen to end, and its way back.
     private var closer = Link.Closer()
-    /// O1: while minimized, renews the page's pause of the Google sync.
+    /// O1: while minimized or put away, renews the page's pause of the Google sync.
     private var pauseRenew: Timer?
+    /// The menu bar W: open the window, or open it on a page.
+    private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMenu()
@@ -54,7 +59,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         window.setFrameAutosaveName("Waypoint") // restores the last size and place, and saves each change
 
         web.load(URLRequest(url: base))
-        show()
+        makeStatusItem()
+        // Back after a restart: a login item (the user can turn it off in System Settings > General > Login Items).
+        if SMAppService.mainApp.status != .enabled { try? SMAppService.mainApp.register() }
+        if launchedAtLogin() { putAway() } else { show() }
+    }
+
+    private func launchedAtLogin() -> Bool {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        return event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
     }
 
     // MARK: Opening and closing
@@ -78,8 +92,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// I1: Cmd-Q lets the page save a note typed a moment ago (it saves 1 s after typing), waiting at most 2 s.
+    /// Cmd-Q and the Dock's Quit only put the window away; a logout, restart or shutdown really quits (Link.quitAllowed).
+    /// I1: before that, the page saves a note typed a moment ago (it saves 1 s after typing), waiting at most 2 s.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let why = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: kAEQuitReason)
+        guard Link.quitAllowed(reason: why.map { $0.typeCodeValue }) else {
+            putAway()
+            return .terminateCancel
+        }
         guard ready, let web else { return .terminateNow }
         if window.isMiniaturized { tellMinimized(false) } // the sync goes on without the app
         let once = Link.Once()
@@ -89,14 +109,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         return .terminateLater
     }
 
-    /// K7: close minimizes to the Dock, the page loaded and warm for the next open. From full screen it leaves
-    /// full screen first, so no black Space stays behind, and goes back to full screen when it comes back.
+    /// Close puts the window away to the menu bar, the page loaded and warm for the next open (K7's minimize step
+    /// is now this). From full screen it leaves full screen first, so no black Space stays behind, and goes back
+    /// to full screen when it comes back.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         switch closer.close(fullScreen: sender.styleMask.contains(.fullScreen)) {
         case .leaveFullScreen: sender.toggleFullScreen(nil)
-        case .minimize: sender.miniaturize(nil)
+        case .minimize: putAway()
         }
         return false
+    }
+
+    /// The window goes away and the Dock icon with it; the menu bar W stays. The page saves a note being typed.
+    private func putAway() {
+        if ready { web.callAsyncJavaScript(Link.flushScript, arguments: [:], in: nil, in: .page) { _ in } }
+        window.orderOut(nil)
+        NSApp.setActivationPolicy(.accessory)
+        away(true)
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
@@ -104,9 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let asked = closer.generation
         for delay in Link.minimizeTriesS {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                guard let self, self.closer.stillMinimize(asked: asked, isMiniaturized: self.window.isMiniaturized)
+                guard let self, self.closer.stillMinimize(asked: asked, isMiniaturized: !self.window.isVisible)
                 else { return }
-                self.window.miniaturize(nil)
+                self.putAway()
             }
         }
     }
@@ -117,23 +146,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     /// O1: the Google sync pauses while the window is in the Dock, renewed until it comes back.
     func windowDidMiniaturize(_ notification: Notification) {
-        tellMinimized(true)
+        away(true)
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        away(false)
+        backToFullScreen()
+    }
+
+    /// O1: the Google sync pauses while the window is minimized or put away, renewed until it comes back.
+    private func away(_ yes: Bool) {
         pauseRenew?.invalidate()
+        pauseRenew = nil
+        tellMinimized(yes)
+        guard yes else { return }
         pauseRenew = Timer.scheduledTimer(withTimeInterval: Link.pauseRenewS, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tellMinimized(true) }
         }
     }
 
-    func windowDidDeminiaturize(_ notification: Notification) {
-        pauseRenew?.invalidate()
-        pauseRenew = nil
-        tellMinimized(false)
-        // After the Dock's animation has settled; going full screen inside it is dropped or undone.
-        if closer.restored() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Link.fullScreenDelayS) { [weak self] in
-                guard let self, !self.window.isMiniaturized, !self.window.styleMask.contains(.fullScreen) else { return }
-                self.window.toggleFullScreen(nil)
-            }
+    /// Closed from full screen: full screen again once the window is back (after the Dock's animation has settled;
+    /// going full screen inside it is dropped or undone).
+    private func backToFullScreen() {
+        guard closer.restored() else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Link.fullScreenDelayS) { [weak self] in
+            guard let self, !self.window.isMiniaturized, !self.window.styleMask.contains(.fullScreen) else { return }
+            self.window.toggleFullScreen(nil)
         }
     }
 
@@ -143,9 +181,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     private func show() {
+        let wasAway = !window.isVisible && !window.isMiniaturized
+        NSApp.setActivationPolicy(.regular)
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        if wasAway {
+            away(false)
+            backToFullScreen()
+        }
+    }
+
+    // MARK: Menu bar
+
+    private func makeStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let image = NSImage(systemSymbolName: "w.square", accessibilityDescription: "Waypoint")
+        image?.isTemplate = true
+        item.button?.image = image
+        let menu = NSMenu()
+        let open = NSMenuItem(title: "Open Waypoint", action: #selector(openFromMenu(_:)), keyEquivalent: "")
+        open.target = self
+        menu.addItem(open)
+        menu.addItem(.separator())
+        for (title, page) in Link.menuPages {
+            let row = NSMenuItem(title: title, action: #selector(openPageFromMenu(_:)), keyEquivalent: "")
+            row.target = self
+            row.representedObject = page
+            menu.addItem(row)
+        }
+        menu.addItem(.separator())
+        let close = NSMenuItem(title: "Close Window", action: #selector(closeFromMenu(_:)), keyEquivalent: "")
+        close.target = self
+        menu.addItem(close)
+        let note = NSMenuItem(title: "Keeps running: Force Quit stops it", action: nil, keyEquivalent: "")
+        note.isEnabled = false
+        menu.addItem(note)
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func openFromMenu(_ sender: Any?) {
+        show()
+    }
+
+    @objc private func openPageFromMenu(_ sender: NSMenuItem) {
+        guard let page = sender.representedObject as? String,
+            let url = URL(string: "waypoint://open?page=\(page)"), let target = Link.target(url)
+        else { return }
+        pending = target
+        show()
+        if window.isKeyWindow { deliver() }
+    }
+
+    @objc private func closeFromMenu(_ sender: Any?) {
+        window.performClose(nil)
     }
 
     /// A page still loading hears it on its ready instead.
@@ -235,7 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             failed = false
             retry?.invalidate()
             retry = nil
-            if window.isMiniaturized { tellMinimized(true) } // reloaded while in the Dock
+            if window.isMiniaturized || !window.isVisible { tellMinimized(true) } // reloaded while away
             deliver()
         case .ignore:
             break
@@ -281,7 +371,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
                 item("Show All", #selector(NSApplication.unhideAllApplications(_:)), ""),
                 .separator(),
-                item("Quit Waypoint", #selector(NSApplication.terminate(_:)), "q"),
+                item("Close to Menu Bar", #selector(NSApplication.terminate(_:)), "q"),
             ])
         _ = menu(
             "Edit",

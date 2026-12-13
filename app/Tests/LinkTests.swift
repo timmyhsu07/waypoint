@@ -155,6 +155,18 @@ struct LinkTests {
         check(Link.minimizedScript(false) == "window.waypointMinimized && window.waypointMinimized(false)", "back")
         check(Link.pauseRenewS > 0 && Link.pauseRenewS <= 450, "renewed at least twice within the backend's 900 s")
 
+        // The app stays running: a quit request closes the window, except for logout, restart and shutdown.
+        func code(_ s: String) -> UInt32 { s.utf8.reduce(0) { $0 << 8 | UInt32($1) } }
+        check(!Link.quitAllowed(reason: nil), "Cmd-Q or the Dock's Quit (no reason) only closes the window")
+        check(!Link.quitAllowed(reason: code("quia")), "another reason only closes the window")
+        for r in ["logo", "rlgo", "rest", "shut", "rrst", "rsdn"] {
+            check(Link.quitAllowed(reason: code(r)), "a system quit (\(r)) really quits")
+        }
+        check(Link.fourCC(code("shut")) == "shut", "four-char codes read back")
+        check(Link.menuPages.allSatisfy { p in
+            Link.target(URL(string: "waypoint://open?page=\(p.page)")!)?.page == p.page
+        }, "every menu bar page opens as a deep link")
+
         print("\(passed) passed, \(failed.count) failed")
         for name in failed { print("FAIL: \(name)") }
         exit(failed.isEmpty ? 0 : 1)
