@@ -93,6 +93,11 @@ def set_vault(client, path):
         " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         (json.dumps(str(path)),),
     )
+    c.execute(  # the fixture vault keeps its notes in "NeetCode 150", not the real default folder
+        "INSERT INTO settings (key, value) VALUES ('obsidian_folder', ?)"
+        " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (json.dumps("NeetCode 150"),),
+    )
     c.commit()
     c.close()
 

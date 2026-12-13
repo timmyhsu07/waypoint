@@ -8,8 +8,8 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_VAULT = "~/Technicals"
-DEFAULT_FOLDER = "NeetCode 150"
+DEFAULT_VAULT = "~/Documents/Obsidian Vault"
+DEFAULT_FOLDER = "30 Prep/NeetCode 150"
 
 
 @dataclass(frozen=True)

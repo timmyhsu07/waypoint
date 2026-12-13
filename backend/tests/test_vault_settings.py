@@ -11,7 +11,7 @@ def put(conn, key, value):
 
 def test_defaults(conn):
     v = vault_settings(conn)
-    assert v.vault == Path("~/Technicals").expanduser() and v.folder == "NeetCode 150"
+    assert v.vault == Path("~/Documents/Obsidian Vault").expanduser() and v.folder == "30 Prep/NeetCode 150"
 
 
 def test_overrides(conn, monkeypatch):
