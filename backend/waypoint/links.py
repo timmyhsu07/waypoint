@@ -15,6 +15,7 @@ from waypoint.deps import Conn
 
 MAX_URL = 2000
 MAX_TITLE = 120
+MAX_LINKS = 200
 
 router = APIRouter(prefix="/api")
 
@@ -33,6 +34,8 @@ class LinkIn(BaseModel):
             raise ValueError("not a web link") from None
         if parts.scheme not in ("http", "https") or not host:
             raise ValueError("a link must be http or https with a host")
+        if parts.username is not None or parts.password is not None:
+            raise ValueError("a link may not hold a user name or password")
         return v
 
 
@@ -64,6 +67,8 @@ def list_links(node_id: int, conn: Conn) -> list[dict]:
 @router.post("/nodes/{node_id}/links", status_code=201)
 def add_link(node_id: int, body: LinkIn, conn: Conn) -> dict:
     _node(conn, node_id)
+    if conn.execute("SELECT count(*) FROM links WHERE node_id = ?", (node_id,)).fetchone()[0] >= MAX_LINKS:
+        raise HTTPException(409, f"a workspace holds at most {MAX_LINKS} links")
     with conn:
         cur = conn.execute(
             "INSERT INTO links (node_id, title, url, created_ms) VALUES (?, ?, ?, ?)",

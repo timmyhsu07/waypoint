@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 from waypoint.prep import store
+from waypoint.prep.vault_settings import folder_in_vault, valid_vault
 
 LEETCODE = re.compile(r"\]\(https?://(?:www\.)?leetcode\.com/problems/([a-z0-9][a-z0-9-]*)", re.I)
 NEETCODE = re.compile(r"\]\(https?://(?:www\.)?neetcode\.io/problems/([a-z0-9][a-z0-9-]*)", re.I)
@@ -119,6 +120,8 @@ def read_vault(vault: Path, folder: str) -> tuple[list[dict], dict]:
         root = (vault / folder).resolve()
     except (OSError, RuntimeError):
         return [], counts
+    if not folder_in_vault(vault, folder):  # the folder must stay inside the vault
+        return [], counts
     notes: dict[str, dict] = {}
     if not root.is_dir():
         return [], counts
@@ -221,10 +224,15 @@ class _ChangedNow(Exception):
     pass
 
 
-def write_done(vault: Path, folder: str, changes: list[dict], versions: dict[str, str]) -> dict:
+def write_done(
+    vault: Path, folder: str, changes: list[dict], versions: dict[str, str], data_dir: Path | None = None
+) -> dict:
     """Set `status: done` in each changed note. A note changed since it was read, or without frontmatter,
     is skipped. Everything else in the file keeps its bytes. Counts only."""
     out = {"written": 0, "skipped_changed": 0, "skipped_no_frontmatter": 0}
+    if not valid_vault(vault, data_dir):  # nothing is written outside a real Obsidian vault
+        out["skipped_changed"] = len(changes)
+        return out
     try:
         top = vault.resolve()
         root = (vault / folder).resolve()

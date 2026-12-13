@@ -62,9 +62,10 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 # images over https only (Load images), nothing fetched or posted anywhere but this server, no framing.
 CSP = (
     "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; "
-    "connect-src 'self'; frame-ancestors 'none'"
+    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 )
 MAX_SETTING_BYTES = 10_000
+RESERVED_SETTING_PREFIXES = ("obsidian_", "prep_")
 SettingKey = Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
 
 UI_MISSING = """<!doctype html><title>Waypoint</title>
@@ -177,6 +178,8 @@ def create_app(
 
     @app.put("/api/settings/{key}")
     def put_setting(key: SettingKey, body: SettingValue, conn: Conn) -> dict:
+        if key.startswith(RESERVED_SETTING_PREFIXES):  # the vault path and write-back have their own routes
+            raise HTTPException(status_code=403, detail="set through its own route")
         encoded = json.dumps(body.value)
         if len(encoded.encode()) > MAX_SETTING_BYTES:
             raise HTTPException(status_code=413, detail=f"value over {MAX_SETTING_BYTES} bytes")

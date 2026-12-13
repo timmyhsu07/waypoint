@@ -1,11 +1,21 @@
 """V7-P3a: reading the vault's problem notes and taking their done state. Code only: no model call."""
 
+import json
 import shutil
 from pathlib import Path
 
+import pytest
+
+from waypoint.db import connect
 from waypoint.prep import obsidian, store
 
 VAULT = Path(__file__).parent / "fixtures" / "vault"
+
+
+@pytest.fixture(autouse=True)
+def home_is_tmp(tmp_path, monkeypatch):
+    # A vault must sit under the user's home and hold .obsidian: the home is the test's tmp dir.
+    monkeypatch.setenv("HOME", str(tmp_path))
 
 
 def read():
@@ -71,7 +81,20 @@ def test_a_neetcode_slug_becomes_the_notes_leetcode_slug(conn):
 
 
 def set_vault(client, path):
-    assert client.put("/api/settings/obsidian_vault", json={"value": str(path)}).status_code == 200
+    """Straight into the settings table (the generic route refuses obsidian_ keys); the shared fixture
+    vault sits outside the test's home, so it is copied in first."""
+    s = client.app.state.settings
+    if Path(path) == VAULT:
+        path = s.data_dir.parent / "vault-copy"
+        shutil.copytree(VAULT, path)
+    c = connect(s.db_path)
+    c.execute(
+        "INSERT INTO settings (key, value) VALUES ('obsidian_vault', ?)"
+        " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (json.dumps(str(path)),),
+    )
+    c.commit()
+    c.close()
 
 
 def test_sync_and_note_routes(client):
@@ -99,10 +122,10 @@ def test_sync_and_note_routes(client):
     assert client.post("/api/prep/problems/nope/done").status_code == 404
 
 
-def test_missing_vault_is_404(client, tmp_path):
+def test_missing_vault_is_refused(client, tmp_path):
     set_vault(client, tmp_path / "nowhere")
     r = client.post("/api/prep/sync")
-    assert r.status_code == 404 and r.json()["detail"] == "No vault at the set path"
+    assert r.status_code == 409 and r.json()["detail"] == "Not an Obsidian vault at the set path"
 
 
 def test_done_rules_case_and_checklist_count(tmp_path):

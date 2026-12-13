@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import time
 from datetime import date
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
@@ -14,7 +15,7 @@ from waypoint.db import connect
 from waypoint.deps import Conn
 from waypoint.prep import obsidian, stats, store, timer
 from waypoint.prep.leetcode import fill_details
-from waypoint.prep.vault_settings import vault_settings
+from waypoint.prep.vault_settings import folder_in_vault, valid_vault, vault_settings
 
 router = APIRouter(prefix="/api/prep")
 
@@ -70,18 +71,20 @@ def _done_slugs(conn) -> set[str]:
     return {r["slug"] for r in conn.execute("SELECT slug FROM problems WHERE done_ms IS NOT NULL")}
 
 
-def _vault(conn):
+def _vault(conn, request: Request):
     vs = vault_settings(conn)
-    if not (vs.vault / vs.folder).is_dir():
+    if not valid_vault(vs.vault, request.app.state.settings.data_dir):
+        raise HTTPException(409, "Not an Obsidian vault at the set path")
+    if not folder_in_vault(vs.vault, vs.folder) or not (vs.vault / vs.folder).is_dir():
         raise HTTPException(404, "No vault at the set path")
     return vs
 
 
 @router.post("/sync")
-def sync(conn: Conn) -> dict:
+def sync(conn: Conn, request: Request) -> dict:
     """Read the vault's problem notes and take its done state; with write-back on, set status: done in
     the notes whose problem is done here (P3b)."""
-    vs = _vault(conn)
+    vs = _vault(conn, request)
     notes, counts = obsidian.read_vault(vs.vault, vs.folder)
     result = obsidian.import_notes(conn, notes, int(time.time() * 1000))
     changes = obsidian.plan_done(vs.vault, vs.folder, notes, _done_slugs(conn))
@@ -95,15 +98,21 @@ def sync(conn: Conn) -> dict:
         "would_write": 0,
     }
     if _write_on(conn):
-        out |= obsidian.write_done(vs.vault, vs.folder, changes, obsidian.read_versions(notes))
+        out |= obsidian.write_done(
+            vs.vault,
+            vs.folder,
+            changes,
+            obsidian.read_versions(notes),
+            request.app.state.settings.data_dir,
+        )
     else:
         out["would_write"] = len(changes)
     return out
 
 
 @router.get("/sync/preview")
-def sync_preview(conn: Conn) -> dict:
-    vs = _vault(conn)
+def sync_preview(conn: Conn, request: Request) -> dict:
+    vs = _vault(conn, request)
     notes, _ = obsidian.read_vault(vs.vault, vs.folder)
     return {
         # As a sync would see it: Waypoint's done plus what the vault itself marks done (imported first).
@@ -112,6 +121,29 @@ def sync_preview(conn: Conn) -> dict:
         ),
         "write": _write_on(conn),
     }
+
+
+class VaultIn(BaseModel):
+    vault: str = Field(max_length=500)
+    folder: str = Field(max_length=200)
+
+
+@router.put("/vault")
+def put_vault(body: VaultIn, conn: Conn, request: Request) -> dict:
+    """The only way to set the vault: it must be a real Obsidian vault, and the folder inside it."""
+    path = Path(body.vault).expanduser()
+    if not valid_vault(path, request.app.state.settings.data_dir):
+        raise HTTPException(409, "Not an Obsidian vault at the set path")
+    if not folder_in_vault(path, body.folder):
+        raise HTTPException(422, "The folder must be inside the vault")
+    for key, value in (("obsidian_vault", body.vault), ("obsidian_folder", body.folder)):
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?)"
+            " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, json.dumps(value)),
+        )
+    conn.commit()
+    return {"vault": body.vault, "folder": body.folder}
 
 
 class WriteIn(BaseModel):
