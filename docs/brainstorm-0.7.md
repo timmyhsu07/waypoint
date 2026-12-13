@@ -7,7 +7,7 @@ Options only: nothing here is built. Every option uses data Waypoint already kee
 1. **Free time left.** The gaps between today's remaining events until midnight, beside the minutes of to dos due today: `2h 10m free · 3h of to dos due`. Data: events, tasks.minutes and due.
 2. **Week load.** The next 7 days as ASCII bars: event hours plus to do minutes due each day, so a heavy Thursday shows early. Data: events, tasks.
 3. **Practice.** The Prep timer's START / STOP and this week's hours against 12 h, so practice starts from the first page. Data: prep_sessions, the timer setting (P1).
-4. **Priority mail.** Threads flagged Priority (DEC5) and the Needs reply count, oldest first; a row opens the thread. Data: mail_flags, mail_threads.
+4. **Priority mail.** Threads flagged Priority (DEC5), oldest first; a row opens the thread (triage is off, so no Needs reply count). Data: mail_flags, mail_threads.
 5. **Workspaces at a glance.** Each fixed workspace with its LIVE / ASLEEP state and open to do count; a row opens it. Data: nodes, windows, tasks.
 6. **Done yesterday.** To dos finished and events marked done yesterday, as a short log. Data: tasks.done_ms, event_done.
 
