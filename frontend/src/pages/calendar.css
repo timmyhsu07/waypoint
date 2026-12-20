@@ -305,3 +305,77 @@
   color: var(--done);
   border-color: var(--done);
 }
+
+/* SP-C1: the mini month in the right bar. */
+.pg .cal-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.pg .cal-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.pg .cal-mini-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0;
+  border: 1px solid transparent;
+  font: 500 11px/1.2 'IBM Plex Mono', monospace;
+  color: var(--fg);
+}
+.pg .cal-mini-day i {
+  height: 8px;
+  font-style: normal;
+  font-size: 10px;
+  line-height: 8px;
+  color: var(--accent);
+}
+.pg .cal-mini-day.out {
+  color: var(--dim);
+}
+.pg .cal-mini-day.today {
+  background: var(--accent);
+  color: var(--bg);
+}
+.pg .cal-mini-day.today i {
+  color: var(--bg);
+}
+.pg .cal-mini-day:hover,
+.pg .cal-mini-day.on {
+  border-color: var(--bright);
+}
+.pg .cal-col.pick {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* SP-C2: the practice lane, a narrow hatched strip at a day column's left edge, under the events. */
+.pg .cal-lane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  z-index: 1;
+  pointer-events: none;
+}
+.pg .cal-lane-block {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: auto;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--accent) 45%, transparent) 0,
+    color-mix(in srgb, var(--accent) 45%, transparent) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+.pg .cal-prow {
+  grid-template-columns: 130px minmax(0, 1fr);
+}

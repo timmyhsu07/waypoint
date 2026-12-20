@@ -10,8 +10,11 @@ import { eventDate } from '../providers/calendar'
 import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import { DayBlocks, HourLines } from './DayColumn'
+import { MiniMonth, PracticeList } from './CalendarPanels'
 import { EventInfo } from './EventInfo'
 import { MonthGrid } from './MonthGrid'
+import { PracticeLane } from './PracticeLane'
+import { usePractice } from './usePractice'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
 
@@ -53,10 +56,13 @@ export default function Calendar({ active, lastSync }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CalEvent | null>(null)
   const [pickedDay, setPickedDay] = useState<string | null>(null)
+  // A day clicked in the mini month, shown only for the week it opened.
+  const [miniPick, setMiniPick] = useState<{ date: string; offset: number } | null>(null)
   // Moves after an event is marked done, so the week reloads.
   const [version, setVersion] = useState(0)
 
   const start = addDays(thisMonday, weekOffset * 7)
+  const practice = usePractice(start, active, now)
   const month = monthStart(now, monthOffset)
   const grid = useMemo(() => monthGrid(month), [month])
   const range = view === 'week' ? { start, days: 7 } : { start: grid[0], days: grid.length }
@@ -112,7 +118,7 @@ export default function Calendar({ active, lastSync }: Props) {
         apply(!done)
         emit({ type: 'status', text: errorText(err) })
       })
-  }, [])
+  }, [setData, setPicked, setVersion])
 
   const googleCalendar = useCallback(() => {
     handOff(openGoogleCalendar, 'Google Calendar is open').catch((e: unknown) =>
@@ -125,7 +131,7 @@ export default function Calendar({ active, lastSync }: Props) {
       if (view === 'week') setWeekOffset((o) => o + by)
       else setMonthOffset((o) => o + by)
     },
-    [view],
+    [view, setWeekOffset, setMonthOffset],
   )
   const openWeek = (date: string) => {
     setWeekOffset(weeksFrom(thisMonday, date))
@@ -245,7 +251,11 @@ export default function Calendar({ active, lastSync }: Props) {
             <div className="cal-grid">
               <HourLines from={FROM} to={TO} />
               {days.map(({ day, items }) => (
-                <div key={day.date} className={day.date === today ? 'cal-col today' : 'cal-col'}>
+                <div
+                  key={day.date}
+                  className={['cal-col', day.date === today ? 'today' : '', miniPick && miniPick.offset === weekOffset && day.date === miniPick.date ? 'pick' : ''].join(' ').trim()}
+                >
+                  <PracticeLane sessions={practice?.sessions ?? []} date={day.date} from={FROM} to={TO} />
                   <DayBlocks items={items} pickedKey={pickedKey} onPick={setPicked} now={now.getTime()} />
                 </div>
               ))}
@@ -283,9 +293,27 @@ export default function Calendar({ active, lastSync }: Props) {
             </div>
           </>
         ) : null}
+        <SectionHead ix={dayList ? '04' : '03'} title="Mini month" />
+        <div className="sb">
+          <MiniMonth
+            now={now}
+            lastSync={lastSync}
+            pickedDay={miniPick && miniPick.offset === weekOffset ? miniPick.date : null}
+            onDay={(date) => {
+              const offset = weeksFrom(thisMonday, date)
+              setWeekOffset(offset)
+              setMiniPick({ date, offset })
+              setView('week')
+            }}
+          />
+        </div>
+        <SectionHead ix={dayList ? '05' : '04'} title="Practice" />
+        <div className="sb">
+          <PracticeList practice={practice} />
+        </div>
         {picked ? (
           <>
-            <SectionHead ix={dayList ? '04' : '03'} title="Event" />
+            <SectionHead ix={dayList ? '06' : '05'} title="Event" />
             <div className="sb">
               <EventInfo e={picked} onDone={markDone} />
             </div>
