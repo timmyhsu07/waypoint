@@ -219,6 +219,22 @@ class NotesGit:
                 self.last_commit_ms = int(r.stdout.strip()) * 1000
         return self.ok
 
+    def history(self, path: str, limit: int = 5) -> dict:
+        """Commit times (seconds to ms) of one page, newest first. Read only: never inits a repo."""
+        none = {"ok": False, "count": 0, "last_ms": None, "recent": []}
+        if not (self.root / ".git").is_dir():
+            return none
+        r = self._run("log", "--follow", "--format=%ct", "--", path)
+        if r is None:
+            return none
+        times = [int(t) * 1000 for t in r.stdout.split() if t.isdigit()]
+        return {
+            "ok": True,
+            "count": len(times),
+            "last_ms": times[0] if times else None,
+            "recent": times[:limit],
+        }
+
     def mv(self, src: str, dst: str) -> bool:
         """git mv of a tracked page; False (nothing moved) when not a repo or not tracked."""
         if not self.ensure_repo():
@@ -347,6 +363,18 @@ def ensure_week(request: Request) -> dict:
 def read_page(request: Request, path: PathQuery) -> dict:
     page = _call(_notes(request).read, path)
     return page | {"backlinks": backlinks(_notes(request), path)}
+
+
+@router.get("/history")
+def page_history(request: Request, path: PathQuery) -> dict:
+    _call(_notes(request)._file, path)
+    return request.app.state.notes_git.history(path)
+
+
+@router.get("/recent")
+def recent_pages(request: Request) -> dict:
+    pages = sorted(_notes(request).list(), key=lambda p: p["mtime_ms"], reverse=True)[:8]
+    return {"pages": [{"path": p["path"], "mtime_ms": p["mtime_ms"]} for p in pages]}
 
 
 @router.put("/page")
