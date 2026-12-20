@@ -615,15 +615,35 @@ export async function getPrep(): Promise<Prep> {
   return (await ok(await fetch('/api/prep'))).json()
 }
 
+/** SP-F1 (DEC3): the one practice timer that Prep, Today and Calendar share. */
+export type PracticeSession = { start_ms: number; end_ms: number; minutes: number; closed?: boolean }
+export type Practice = {
+  running: boolean
+  started_ms: number | null
+  cap_minutes: number
+  week: PrepWeek
+  /** Sessions that started in the range asked for (default this ISO week), oldest first. */
+  sessions: PracticeSession[]
+}
+
+export async function getPractice(range?: { from_ms: number; to_ms: number }): Promise<Practice> {
+  const q = range ? `?from_ms=${range.from_ms}&to_ms=${range.to_ms}` : ''
+  return (await ok(await fetch(`/api/practice${q}`))).json()
+}
+
 /** Starts the practice timer (409 if it runs). */
-export async function startPrepTimer(): Promise<PrepTimer> {
-  return (await send('POST', '/api/prep/timer/start')).json()
+export async function startPractice(): Promise<Practice> {
+  return (await send('POST', '/api/practice/start')).json()
 }
 
 /** Stops it; the session is null when it ran under a minute. */
-export async function stopPrepTimer(): Promise<{ session: { minutes: number } | null }> {
-  return (await send('POST', '/api/prep/timer/stop')).json()
+export async function stopPractice(): Promise<Practice & { session: PracticeSession | null }> {
+  return (await send('POST', '/api/practice/stop')).json()
 }
+
+/** Prep's names for the same timer. */
+export const startPrepTimer = startPractice
+export const stopPrepTimer = stopPractice
 
 /** Logs an attempt now; refused with "Already logged" for the same problem and verdict within a minute. */
 export async function addAttempt(a: AttemptIn): Promise<PrepAttempt> {
@@ -865,6 +885,18 @@ export async function ensureWeek(): Promise<{ path: string; created: boolean }> 
 
 export async function getNote(path: string): Promise<NoteDoc> {
   return (await ok(await fetch(`/api/notes/page?path=${encodeURIComponent(path)}`))).json()
+}
+
+/** SP-F2 (DEC10): a page's commit times in the notes repo, newest first (times only). */
+export type NoteHistory = { ok: boolean; count: number; last_ms: number | null; recent: number[] }
+
+export async function getNoteHistory(path: string): Promise<NoteHistory> {
+  return (await ok(await fetch(`/api/notes/history?path=${encodeURIComponent(path)}`))).json()
+}
+
+/** SP-F2 (DEC9): the 8 pages saved last, newest first. */
+export async function getRecentNotes(): Promise<{ pages: { path: string; mtime_ms: number }[] }> {
+  return (await ok(await fetch('/api/notes/recent'))).json()
 }
 
 export async function saveNote(path: string, text: string, base: string): Promise<{ version: string }> {
