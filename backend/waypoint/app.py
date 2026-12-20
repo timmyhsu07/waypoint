@@ -22,6 +22,7 @@ from waypoint import (
     mail,
     nodes,
     notes,
+    practice,
     sheets,
     spotify,
     status,
@@ -110,7 +111,9 @@ def create_app(
         if s.sync:
             await asyncio.to_thread(app.state.notes_git.ensure_repo)
             notes_task = asyncio.create_task(notes.loop(app.state.notes_git))
+        practice_task = asyncio.create_task(practice.loop(s.db_path))
         yield
+        practice_task.cancel()
         if task is not None:
             task.cancel()
         if notes_task is not None:
@@ -213,6 +216,7 @@ def create_app(
     app.include_router(today.router)
     app.include_router(accounts.router)
     app.include_router(prep.router)
+    app.include_router(practice.router)
     app.include_router(workspaces.router)
     app.include_router(applications.router)
     app.include_router(story.router)

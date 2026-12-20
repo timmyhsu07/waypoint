@@ -35,7 +35,7 @@ def test_under_a_minute_saves_nothing(conn):
 
 def test_forgotten_timer_is_capped(conn):
     timer.start(conn, T0)
-    assert timer.stop(conn, T0 + 20 * 60 * MIN)["minutes"] == 360
+    assert timer.stop(conn, T0 + 20 * 60 * MIN)["minutes"] == 240
 
 
 def test_stop_without_start_is_refused(conn):
@@ -51,7 +51,7 @@ def test_week_total_includes_a_stopped_session(conn):
 
 
 def test_routes(client):
-    assert client.get("/api/prep").json()["timer"] == {"running": False, "started_ms": None}
+    assert client.get("/api/prep").json()["timer"] == {"running": False, "started_ms": None, "closed": None}
     assert client.post("/api/prep/timer/stop").status_code == 409
     assert client.post("/api/prep/timer/start").status_code == 200
     assert client.post("/api/prep/timer/start").status_code == 409

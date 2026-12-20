@@ -54,7 +54,7 @@ def get_prep(conn: Conn) -> dict:
         "recent": store.recent(conn),
         "coverage": stats.coverage(conn, today),
         "week": stats.week_minutes(conn, today),
-        "timer": timer.state(conn),
+        "timer": timer.view(conn, int(time.time() * 1000)),
         "notes": store.note_slugs(conn),
     }
 
