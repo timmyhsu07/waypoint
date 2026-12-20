@@ -137,7 +137,7 @@
   opacity: 0.8;
 }
 .pg .b.all {
-  position: static;
+  position: relative; /* in the row, but it holds its past-event stripes (::after) */
   width: 100%;
   white-space: nowrap;
   text-overflow: ellipsis;
