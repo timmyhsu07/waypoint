@@ -276,3 +276,20 @@
   padding: 3px 6px;
   margin: 2px 0;
 }
+.pg .nt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.pg .nt-tabs .chip {
+  padding: 3px 4px;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.pg .nt-panel {
+  overflow: auto;
+}
+.pg .nt-panel .nt-lk-open {
+  white-space: pre;
+}

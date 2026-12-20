@@ -7,6 +7,8 @@ import {
   getNodes,
   getNote,
   getNotes,
+  getSettings,
+  putSetting,
   getTasks,
   NoteChanged,
   saveNote,
@@ -28,6 +30,9 @@ import { emit, onUi } from '../ui'
 import { useNow } from '../useNow'
 import NotePreview from './NotePreview'
 import NotesLinks from './NotesLinks'
+import { isNotesTab, NOTES_TABS, type NotesTab } from '../panels/notesTabs'
+import { outline } from '../panels/sidepanels'
+import NotesPanels from './NotesPanels'
 import NotesTree from './NotesTree'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
@@ -91,6 +96,9 @@ export default function Notes({ active, shown }: Props) {
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [links, setLinks] = useState<string[]>([])
+  const [tab, setTabState] = useState<NotesTab>('links')
+  const taRef = useRef<HTMLTextAreaElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
 
   // The page as the editor holds it, as last saved, and the file version that save matches.
   const pathRef = useRef<string | null>(null)
@@ -223,6 +231,18 @@ export default function Notes({ active, shown }: Props) {
     [open],
   )
 
+  useEffect(() => {
+    getSettings()
+      .then((s) => {
+        if (isNotesTab(s.notes_tab)) setTabState(s.notes_tab)
+      })
+      .catch(() => {})
+  }, [])
+  const setTab = useCallback((t: NotesTab) => {
+    setTabState(t)
+    putSetting('notes_tab', t).catch(() => {})
+  }, [])
+
   // A focuses the This week field (not while typing in a field).
   useEffect(() => {
     if (!active) return
@@ -231,11 +251,14 @@ export default function Notes({ active, shown }: Props) {
       if (e.key === 'a' || e.key === 'A') {
         e.preventDefault()
         wkRef.current?.focus()
+      } else if (e.key >= '1' && e.key <= '6') {
+        e.preventDefault()
+        setTab(NOTES_TABS[Number(e.key) - 1].id)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active])
+  }, [active, setTab])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
   // The window hiding, the page unloading, or Waypoint.app quitting saves now, not after the timer.
@@ -315,6 +338,28 @@ export default function Notes({ active, shown }: Props) {
     const target = wikiTarget(name, index?.pages ?? [])
     if (target) void open(target)
     else createAndOpen(name)
+  }
+
+  // SP-N2: Outline click. The heading is found again in the text as it is now (the list lags typing by
+  // 300 ms). Edit: the caret goes to its line start and the browser scrolls it in; Preview: it scrolls in.
+  const goHeading = (title: string, line: number) => {
+    const fresh = outline(text).filter((h) => h.title === title)
+    if (fresh.length === 0) return
+    let k = 0
+    fresh.forEach((h, i) => {
+      if (Math.abs(h.line - line) < Math.abs(fresh[k].line - line)) k = i
+    })
+    const ta = taRef.current
+    if (mode === 'edit' && ta) {
+      const at = text.split('\n').slice(0, fresh[k].line).reduce((a, l) => a + l.length + 1, 0)
+      ta.focus()
+      ta.setSelectionRange(at, at)
+    } else {
+      const hits = Array.from(bodyRef.current?.querySelectorAll('[data-t]') ?? []).filter(
+        (el) => (el.getAttribute('data-t') ?? '').trim() === title,
+      )
+      hits[Math.min(k, hits.length - 1)]?.scrollIntoView({ block: 'start' })
+    }
   }
 
   const week = useMemo(() => weekTasks(tasks, bounds.start, bounds.end), [tasks, bounds])
@@ -480,7 +525,7 @@ export default function Notes({ active, shown }: Props) {
             </span>
           ) : null}
         </div>
-        <div className="nt-body">
+        <div className="nt-body" ref={bodyRef}>
           {path === null ? (
             <div className="k">Pick a page, or type a name under Pages</div>
           ) : mode === 'edit' ? (
@@ -489,6 +534,7 @@ export default function Notes({ active, shown }: Props) {
               value={text}
               spellCheck={false}
               aria-label="Page text"
+              ref={taRef}
               onChange={(e) => onText(e.target.value)}
               onKeyDown={onEditorKey}
             />
@@ -504,7 +550,20 @@ export default function Notes({ active, shown }: Props) {
         <span className="end">╩</span>
       </div>
       <div className="pane nt-right">
-        <NotesLinks path={path} nodes={nodes} />
+        <NotesPanels
+          tab={tab}
+          setTab={setTab}
+          path={path}
+          text={text}
+          index={index}
+          backlinks={links}
+          savedAt={savedAt}
+          now={now.getTime()}
+          open={(p) => void open(p)}
+          create={createAndOpen}
+          goHeading={goHeading}
+          linksPanel={<NotesLinks path={path} nodes={nodes} />}
+        />
       </div>
     </>
   )

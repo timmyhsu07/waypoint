@@ -50,7 +50,7 @@ export default function NotePreview({ text, onWiki }: { text: string } & WikiPro
       {bs.map((b, i) => {
         if (b.type === 'h') {
           return (
-            <div key={i} className={`nt-h${b.level}`}>
+            <div key={i} className={`nt-h${b.level}`} data-t={b.text}>
               <Inline text={b.text} onWiki={onWiki} />
             </div>
           )
