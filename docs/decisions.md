@@ -351,6 +351,8 @@ Newest at the bottom. Each entry: date, decision, reason.
 
 - 2026-12-15: design gallery at `/gallery/`, a second Vite entry (`frontend/gallery/index.html`, code in `frontend/src/gallery/`). Five directions are working variants on one sample day (`sample.ts`; shared state in `demo.ts`, using the app's own to do parser), each with all eight pages, the switcher and one Customize panel with Reset, saved in localStorage: Topographic, Abstract black on white, Abstract white on black, Code editor (a faithful port of Style 1, Tim's call) and Block grid. Nothing in it calls the API; the app at `/` is unchanged. The backend answers `/gallery/` with `frame-ancestors 'self'` (its previews are same-origin iframes); every other response keeps `'none'` (Z8). Vite no longer inlines fonts as `data:` URLs, which the CSP refuses.
 
+- 2026-12-20: build 0.9's side panels (docs/build-0.9-prompt.md), Tim's answers at Phase 0: the panels use the live look and its components, since Style 1 lives only in the gallery (they move with the pages when Style 1 is ported); a workspace's square on Today is colored by its state (no workspace color exists); one practice timer, `/api/practice` over prep/timer.py, which Prep's old routes share; a session closes at 4 h (was 6) with a Log row, closed by a 60 s check or the next start, while GETs only show it closed (no GET changes state); Notes' right side is six tabs that wrap when narrow. Codex refused its configured model on the ChatGPT plan, so the implementer subagent did F1-F3 (CLAUDE.md fallback).
+
 ## Open questions
 - v1 is 30 features (added N9, N10, K7, O1, O4, P1, P2). Consider moving C1, G2 and G1-G3 or H1 to after v1, and whether C5-C8 and B4-B6 join v1.
 - Space mapping (N7): worth private-API risk later, or never?

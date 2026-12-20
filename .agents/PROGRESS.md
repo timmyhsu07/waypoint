@@ -74,15 +74,17 @@ Status: todo, brief, running, review, done, blocked.
 # Build 0.9: side panels (docs/build-0.9-prompt.md)
 
 ## Log
-- 2026-12-20: Phase 0 done (scout). Waiting for Tim on the file map, the F1-F3 scopes, the wave plan and 4 questions (Q1 look, Q2 uncommitted gallery work, Q3 workspace color, Q4 4 h cap without a state-changing GET).
+- 2026-12-20: Phase 0 done (scout). Tim said yes to all four: build in the live look (Style 1 is only in the gallery); gallery work committed first (bf486d0); workspace square colored by state; 4 h cap closed by a 60 s check or the next start, GETs read only.
+- 2026-12-20: Codex refuses its configured model (gpt-6.2-sol not on the ChatGPT plan), so F1-F3 went to the implementer subagent (CLAUDE.md fallback). Foundations done; Wave A (Today, Calendar, Notes) ran in parallel.
+- 2026-12-20: Wave A done. Reviews: Today LGTM (2 minor), Calendar 5 findings, Notes 5 findings; demo screenshots found 6 layout bugs; one fix round each, then lint 0. Also fixed C3's past all-day stripes covering the whole Calendar (53bdbf0). make test 571, 444, 100 passed; build ok; checked in all four themes; practice start on Today, seen on Prep and Calendar, stopped on Prep. Build 0.9 side panels finished.
 
 ## Items
 | Item | Brief | Who | Files | State |
 |---|---|---|---|---|
-| F1 | T-037 | codex | be/prep/timer.py:9,35-55 (cap 240, Log via runlog.py:25); new be/practice.py (GET /api/practice, POST start/stop); bt/test_practice.py | planned |
-| F2 | T-038 | codex | be/notes.py:179-258 (NotesGit), :108 mtime_ms; new routes GET /api/notes/history, /api/notes/recent; bt/test_notes_history.py | planned |
-| F3 | T-039 | codex | new fe/panels/sidepanels.ts + .test.ts (DEC1, 2, 5, 7, 8, 11) | planned |
-| P | T-040 | me | fe/api.ts:591-624 (practice client); Prep.tsx:228,291,469 | planned |
-| SP-T1-4 | T-041 | impl | fe/pages/Today.tsx:364-383 + new fe/pages/TodayPanels.tsx | planned |
-| SP-C1-2 | T-042 | impl | fe/pages/Calendar.tsx:49-59,264-288; DayColumn.tsx; new fe/pages/CalendarPanels.tsx | planned |
-| SP-N1-6 | T-043 | impl | fe/pages/Notes.tsx:463-507; NotesLinks.tsx; NotePreview.tsx; new fe/pages/NotesPanels.tsx | planned |
+| F1 | T-037 | impl | be/prep/timer.py:9,35-55 (cap 240, Log via runlog.py:25); new be/practice.py (GET /api/practice, POST start/stop); bt/test_practice.py | done 0d05c00 |
+| F2 | T-038 | impl | be/notes.py:179-258 (NotesGit), :108 mtime_ms; new routes GET /api/notes/history, /api/notes/recent; bt/test_notes_history.py | done 144a3c6 |
+| F3 | T-039 | impl | new fe/panels/sidepanels.ts + .test.ts (DEC1, 2, 5, 7, 8, 11) | done e611146 |
+| P | T-040 | me | fe/api.ts:591-624 (practice client); Prep.tsx:228,291,469 | done 606b1a9 (+ demo sessions 488507d) |
+| SP-T1-4 | T-041 | impl | fe/pages/Today.tsx:364-383 + new fe/pages/TodayPanels.tsx | done 94e93ac |
+| SP-C1-2 | T-042 | impl | fe/pages/Calendar.tsx:49-59,264-288; DayColumn.tsx; new fe/pages/CalendarPanels.tsx | done 068c71a |
+| SP-N1-6 | T-043 | impl | fe/pages/Notes.tsx:463-507; NotesLinks.tsx; NotePreview.tsx; new fe/pages/NotesPanels.tsx | done 3d30fd3 |
