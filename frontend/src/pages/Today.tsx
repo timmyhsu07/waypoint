@@ -26,6 +26,7 @@ import { DayBlocks, HourLines } from './DayColumn'
 import { EventInfo } from './EventInfo'
 import { VRULE } from './rules'
 import { SectionHead } from './SectionHead'
+import { TodayPanels } from './TodayPanels'
 import './today.css'
 
 const FROM = 8
@@ -386,6 +387,7 @@ export default function Today({ active, lastSync, shown }: Props) {
             </div>
           </>
         ) : null}
+        <TodayPanels first={picked ? 6 : 5} now={now} refresh={`${lastSync}/${shown}/${version}/${todayKey}`} />
       </div>
     </>
   )

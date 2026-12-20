@@ -1,0 +1,38 @@
+.tp-row {
+  display: flex;
+  gap: 8px;
+  white-space: pre;
+}
+.tp-hot {
+  color: var(--hot);
+}
+.tp-ws {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tp-ws .tp-name {
+  flex: 1;
+}
+.ws-live {
+  color: var(--accent);
+}
+.ws-mixed {
+  color: inherit;
+}
+.ws-dim {
+  color: var(--dim);
+}
+.tp-ws .tp-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
