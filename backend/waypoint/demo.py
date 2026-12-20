@@ -689,9 +689,18 @@ PROBLEMS = [
 
 
 def _seed_prep(conn, today: date, now: datetime) -> None:
-    for table in ("reviews", "attempts", "problems"):
+    for table in ("reviews", "attempts", "problems", "prep_sessions"):
         conn.execute(f"DELETE FROM {table}")
     added = int(now.timestamp() * 1000)
+    # SP-C2: a few practice timer sessions this week and last, so Calendar's practice lane has blocks.
+    for ago, hour, minute, minutes in ((1, 19, 10, 45), (2, 20, 0, 90), (3, 9, 30, 60), (8, 18, 0, 50)):
+        day = today - timedelta(days=ago)
+        start = datetime(day.year, day.month, day.day, hour, minute)
+        end = start + timedelta(minutes=minutes)
+        conn.execute(
+            "INSERT INTO prep_sessions (start_ms, end_ms, minutes) VALUES (?, ?, ?)",
+            (int(start.timestamp() * 1000), int(end.timestamp() * 1000), minutes),
+        )
     for slug, title, difficulty, tags, attempts, review in PROBLEMS:
         conn.execute(
             "INSERT INTO problems (slug, title, difficulty, lc_tags, url, added_ms)"
