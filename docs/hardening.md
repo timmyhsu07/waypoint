@@ -168,6 +168,7 @@ Email HTML:
 The UI itself:
 - Response headers on 8787:
   - `Content-Security-Policy: default-src 'self'; connect-src 'self' ws://127.0.0.1:8787; img-src 'self' data:; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'`
+  - Exception (2026-12-15): responses under `/gallery/` (the design gallery, sample data only, no API calls) send `frame-ancestors 'self'` so it can preview its variants in same-origin iframes; everything else keeps `'none'`.
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: no-referrer`
 - React escapes text by default. `dangerouslySetInnerHTML` is banned outside the email frame by a lint rule.

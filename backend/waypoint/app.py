@@ -64,6 +64,15 @@ CSP = (
     "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; "
     "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 )
+# The design gallery (/gallery/, sample data only, no API calls) previews its variants in iframes of itself,
+# so its pages may be framed by this origin and no other. Every other response keeps frame-ancestors 'none'.
+GALLERY_CSP = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+
+
+def csp_for(path: str) -> str:
+    return GALLERY_CSP if path.startswith("/gallery/") else CSP
+
+
 MAX_SETTING_BYTES = 10_000
 RESERVED_SETTING_PREFIXES = ("obsidian_", "prep_")
 SettingKey = Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
@@ -157,7 +166,7 @@ def create_app(
     @app.middleware("http")
     async def content_security_policy(request: Request, call_next):
         response = await call_next(request)
-        response.headers["Content-Security-Policy"] = CSP
+        response.headers["Content-Security-Policy"] = csp_for(request.url.path)
         return response
 
     # Added last so it runs first: anything not addressed to this machine by name is refused.

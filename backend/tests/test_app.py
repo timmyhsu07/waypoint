@@ -62,3 +62,12 @@ CSP = (
 def test_the_ui_is_served_with_a_csp(client):
     assert client.get("/").headers["content-security-policy"] == CSP
     assert client.get("/health").headers["content-security-policy"] == CSP
+
+
+def test_only_the_design_gallery_can_be_framed_and_only_by_waypoint(client):
+    # The gallery previews its variants in same-origin iframes; everything else stays unframeable (Z8).
+    gallery = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+    assert client.get("/gallery/").headers["content-security-policy"] == gallery
+    assert client.get("/gallery/?v=topographic&embed=1").headers["content-security-policy"] == gallery
+    for path in ("/", "/health", "/galleryx", "/api/settings", "/gallery/../"):
+        assert client.get(path).headers["content-security-policy"] == CSP

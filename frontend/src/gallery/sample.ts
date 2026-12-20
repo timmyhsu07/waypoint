@@ -1,0 +1,342 @@
+// Design gallery: the one set of sample content every variant shows (build 0.7 workspaces, Mon 14 Dec 2026,
+// 5:20 PM), so the directions can be compared on the same day. Nothing here comes from the API.
+
+export type WorkspaceId = 'research' | 'academic' | 'internships' | 'realtorch' | 'prep'
+export type WindowMode = 'live' | 'asleep'
+
+export type SampleWindow = { app: string; title: string; mode: WindowMode; memGb: number }
+export type SampleWorkspace = {
+  id: WorkspaceId
+  name: string
+  short: string
+  sub: string
+  memGb: number
+  windows: SampleWindow[]
+}
+export type SampleTodo = {
+  id: string
+  text: string
+  ws: WorkspaceId
+  length: string
+  when: string
+  urgent: boolean
+  done: boolean
+}
+/** Hours as decimals (17.5 = 5:30 PM). `day` 0 is Monday 14 Dec. */
+export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline' }
+export type SampleMail = {
+  id: string
+  from: string
+  subject: string
+  age: string
+  needsReply: boolean
+  ws: WorkspaceId
+  body: string[]
+  suggested: string
+}
+export type SampleReview = { problem: string; pattern: string; due: string; step: number }
+export type SamplePattern = { name: string; solved: number; total: number }
+export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number }
+export type SampleNote = { id: string; title: string; folder: string; edited: string; blocks: NoteBlock[] }
+export type NoteBlock =
+  | { kind: 'p'; text: string }
+  | { kind: 'h'; text: string }
+  | { kind: 'check'; text: string; done: boolean }
+export type SampleAccount = { name: string; via: string; connected: boolean; note: string }
+export type SampleJob = { job: string; models: string[]; fallback: string }
+export type SampleRun = { time: string; job: string; via: string; tokens: string }
+export type SampleTrack = { title: string; artist: string; album: string; lengthS: number }
+export type SwitchKind = 'workspace' | 'window' | 'tab' | 'todo' | 'mail' | 'command'
+export type SampleSwitchRow = { group: string; kind: SwitchKind; label: string; meta: string; target: string }
+
+/** The fixed moment every variant shows. */
+export const NOW = {
+  iso: '2026-12-14',
+  hour: 17 + 20 / 60,
+  weekday: 'Monday',
+  dateLong: 'Monday, 14 December',
+  dateShort: 'Mon 14 Dec',
+  time: '5:20 PM',
+  week: 50,
+  weekLabel: 'Week 50',
+  weekRange: '14 to 20 December',
+  place: 'New Brunswick, NJ',
+  coords: '40.5008° N, 74.4474° W',
+}
+
+export const WORKSPACES: SampleWorkspace[] = [
+  {
+    id: 'research', name: 'Research', short: 'RES', sub: 'GLIMPSE and time series', memGb: 1.9,
+    windows: [
+      { app: 'VS Code', title: 'glimpse', mode: 'live', memGb: 0.62 },
+      { app: 'Chrome', title: 'UMAP paper', mode: 'live', memGb: 0.41 },
+      { app: 'Terminal', title: 'ts-baseline', mode: 'live', memGb: 0.18 },
+      { app: 'Zotero', title: 'library', mode: 'asleep', memGb: 0.69 },
+    ],
+  },
+  {
+    id: 'academic', name: 'Academic', short: 'ACA', sub: 'Fall 2026, 4 courses', memGb: 1.1,
+    windows: [
+      { app: 'Canvas', title: 'CS 344', mode: 'live', memGb: 0.38 },
+      { app: 'Notability', title: 'Linear algebra', mode: 'asleep', memGb: 0.27 },
+      { app: 'Chrome', title: 'Algorithms notes', mode: 'live', memGb: 0.45 },
+    ],
+  },
+  {
+    id: 'internships', name: 'Internships', short: 'INT', sub: 'Summer 2027 pipeline', memGb: 0.9,
+    windows: [
+      { app: 'Sheets', title: 'Tracker', mode: 'live', memGb: 0.33 },
+      { app: 'Chrome', title: 'Jane Street portal', mode: 'live', memGb: 0.29 },
+      { app: 'Chrome', title: 'Two Sigma', mode: 'asleep', memGb: 0.28 },
+    ],
+  },
+  {
+    id: 'realtorch', name: 'RealTorch', short: 'RTX', sub: 'Winter break build', memGb: 1.4,
+    windows: [
+      { app: 'Slack', title: 'RealTorch', mode: 'live', memGb: 0.52 },
+      { app: 'VS Code', title: 'realtorch-web', mode: 'asleep', memGb: 0.61 },
+      { app: 'Linear', title: 'Sprint 3', mode: 'live', memGb: 0.27 },
+    ],
+  },
+  {
+    id: 'prep', name: 'Prep', short: 'PRE', sub: 'NeetCode 150 and mocks', memGb: 0.7,
+    windows: [
+      { app: 'Chrome', title: 'LeetCode', mode: 'asleep', memGb: 0.44 },
+      { app: 'Obsidian', title: 'NeetCode 150', mode: 'asleep', memGb: 0.26 },
+    ],
+  },
+]
+
+/** Memory budget per workspace, in GB. */
+export const MEM_BUDGET_GB = 2
+
+export const TODOS: SampleTodo[] = [
+  { id: 't1', text: 'UMAP ablation, 3 seeds', ws: 'research', length: '90m', when: 'Fri', urgent: false, done: false },
+  { id: 't2', text: 'Jane Street OA', ws: 'internships', length: '60m', when: 'Sun', urgent: true, done: false },
+  { id: 't3', text: 'Algorithms final, DP review', ws: 'academic', length: '2h', when: 'Tue', urgent: true, done: false },
+  { id: 't4', text: 'Merge Intervals review', ws: 'prep', length: '30m', when: 'Today', urgent: false, done: false },
+  { id: 't5', text: 'Linear algebra pset 9', ws: 'academic', length: '3h', when: 'Thu', urgent: false, done: false },
+  { id: 't6', text: 'Time series baseline write-up', ws: 'research', length: '1h', when: 'Wed', urgent: false, done: false },
+  { id: 't7', text: 'Two Sigma follow-up', ws: 'internships', length: '15m', when: 'Stale 9d', urgent: false, done: false },
+  { id: 't8', text: 'RealTorch onboarding doc', ws: 'realtorch', length: '45m', when: 'Wed', urgent: false, done: false },
+  { id: 't9', text: 'Course Schedule, redo', ws: 'prep', length: '25m', when: 'Wed', urgent: false, done: true },
+]
+
+/** Today's events (Monday). */
+export const EVENTS: SampleEvent[] = [
+  { day: 0, start: 9.5, end: 10.75, title: 'CS 344 lecture', ws: 'academic', kind: 'event' },
+  { day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: 'research', kind: 'event' },
+  { day: 0, start: 15, end: 16.5, title: 'Algorithms review session', ws: 'academic', kind: 'event' },
+  { day: 0, start: 19, end: 19.75, title: 'Mock interview', ws: 'prep', kind: 'event' },
+]
+
+/** Today's free blocks, between 8 AM and 10 PM. */
+export const FREE: { start: number; end: number }[] = [
+  { start: 10.75, end: 13 },
+  { start: 13.75, end: 15 },
+  { start: 16.5, end: 19 },
+]
+
+export const WEEK_DAYS = ['Mon 14', 'Tue 15', 'Wed 16', 'Thu 17', 'Fri 18', 'Sat 19', 'Sun 20']
+
+export const WEEK: SampleEvent[] = [
+  ...EVENTS,
+  { day: 1, start: 8.5, end: 11.5, title: 'Algorithms final', ws: 'academic', kind: 'deadline' },
+  { day: 1, start: 14, end: 15, title: 'Imaging lab meeting', ws: 'research', kind: 'event' },
+  { day: 2, start: 10, end: 10.5, title: 'RealTorch standup', ws: 'realtorch', kind: 'event' },
+  { day: 2, start: 16, end: 17, title: 'Time series check-in', ws: 'research', kind: 'event' },
+  { day: 3, start: 18, end: 19, title: 'CSO e-board', ws: 'academic', kind: 'event' },
+  { day: 3, start: 21, end: 22, title: 'Pset 9 due', ws: 'academic', kind: 'deadline' },
+  { day: 4, start: 11, end: 12, title: 'GLIMPSE group', ws: 'research', kind: 'event' },
+  { day: 5, start: 11, end: 12, title: 'Mock interview', ws: 'prep', kind: 'event' },
+  { day: 6, start: 20, end: 22, title: 'Jane Street OA due', ws: 'internships', kind: 'deadline' },
+]
+
+export const MAIL: SampleMail[] = [
+  {
+    id: 'm1', from: 'RealTorch', subject: 'Winter break start date', age: '1d', needsReply: true, ws: 'realtorch',
+    body: ['Hi Tim,', 'Can you start on Dec 23, or would the 28th work better?', 'We would pair you with the web team for the first week.'],
+    suggested: 'Thanks! Dec 28 works best for me, after finals.',
+  },
+  {
+    id: 'm2', from: 'Imaging lab', subject: 'Segmentation QC, batch 3', age: '3h', needsReply: true, ws: 'research',
+    body: ['Batch 3 is up on the drive.', 'Could you run QC before Thursday and flag slides under 0.8 Dice?'],
+    suggested: 'Will do, I can have the QC done by Wednesday night.',
+  },
+  {
+    id: 'm3', from: 'Jane Street Recruiting', subject: 'Your online assessment link', age: '2h', needsReply: false, ws: 'internships',
+    body: ['Your assessment is ready.', 'Complete it by Sunday, Dec 20 at 11:59 PM ET.'],
+    suggested: '',
+  },
+  {
+    id: 'm4', from: 'Research Lab', subject: 'Lab sync moved to 1 PM', age: '4h', needsReply: false, ws: 'research',
+    body: ["Today's sync is at 1 PM in the usual room."],
+    suggested: '',
+  },
+  {
+    id: 'm5', from: 'Rutgers Registrar', subject: 'Spring 2027 registration window', age: '1d', needsReply: false, ws: 'academic',
+    body: ['Your registration window opens Dec 16 at 9 AM.'],
+    suggested: '',
+  },
+]
+
+export const REVIEWS: SampleReview[] = [
+  { problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 3 },
+  { problem: 'Coin Change', pattern: 'DP 1D', due: '1d late', step: 2 },
+  { problem: 'Course Schedule', pattern: 'Graphs', due: 'Wed', step: 2 },
+  { problem: 'LRU Cache', pattern: 'Linked list', due: 'Fri', step: 1 },
+]
+
+export const PATTERNS: SamplePattern[] = [
+  { name: 'Arrays', solved: 9, total: 9 }, { name: 'Two pointers', solved: 5, total: 5 },
+  { name: 'Sliding window', solved: 4, total: 6 }, { name: 'Stack', solved: 5, total: 7 },
+  { name: 'Binary search', solved: 3, total: 7 }, { name: 'Linked list', solved: 6, total: 11 },
+  { name: 'Trees', solved: 8, total: 15 }, { name: 'Tries', solved: 1, total: 3 },
+  { name: 'Heap', solved: 2, total: 7 }, { name: 'Backtracking', solved: 3, total: 9 },
+  { name: 'Graphs', solved: 4, total: 13 }, { name: 'DP 1D', solved: 3, total: 12 },
+  { name: 'DP 2D', solved: 1, total: 11 }, { name: 'Intervals', solved: 4, total: 6 },
+  { name: 'Greedy', solved: 4, total: 8 }, { name: 'Bit', solved: 2, total: 8 },
+]
+
+export const ATTEMPTS: SampleAttempt[] = [
+  { day: 'Sun', problem: 'Merge Intervals', result: 'Accepted', tries: 3 },
+  { day: 'Sun', problem: 'Coin Change', result: 'Wrong answer', tries: 1 },
+  { day: 'Sat', problem: 'Course Schedule', result: 'Accepted', tries: 4 },
+  { day: 'Fri', problem: 'Top K Frequent', result: 'Accepted', tries: 4 },
+]
+
+export const PREP_HOURS = { done: 6.5, target: 10, nextMock: 'Sat 11:00 AM' }
+
+export const NOTES: SampleNote[] = [
+  {
+    id: 'week-50', title: 'Week 50', folder: 'This week', edited: '4:40 PM',
+    blocks: [
+      { kind: 'p', text: 'Finals week. Algorithms on Tuesday, then the OA before Sunday night.' },
+      { kind: 'h', text: 'Goals' },
+      { kind: 'check', text: 'Algorithms final, DP review', done: false },
+      { kind: 'check', text: 'Jane Street OA', done: false },
+      { kind: 'check', text: 'UMAP ablation with 3 seeds', done: false },
+      { kind: 'check', text: 'Course Schedule redo', done: true },
+      { kind: 'h', text: 'Notes' },
+      { kind: 'p', text: 'Ablation: seed 2 drifts after epoch 40. Try a lower learning rate before adding seeds.' },
+      { kind: 'p', text: 'RealTorch wants a start date. Ask about Dec 28 so finals are done.' },
+    ],
+  },
+  {
+    id: 'glimpse-log', title: 'GLIMPSE log', folder: 'Research', edited: 'Fri',
+    blocks: [
+      { kind: 'p', text: 'UMAP with n_neighbors 15 keeps the cluster boundaries; 50 smears the two smallest groups together.' },
+      { kind: 'h', text: 'Next' },
+      { kind: 'check', text: 'Run the ablation with 3 seeds', done: false },
+      { kind: 'check', text: 'Plot trustworthiness per seed', done: false },
+    ],
+  },
+  {
+    id: 'time-series', title: 'Time series', folder: 'Research', edited: 'Thu',
+    blocks: [
+      { kind: 'p', text: 'Baseline: seasonal naive beats the LSTM on 3 of 5 series. Write that up before trying anything bigger.' },
+    ],
+  },
+  {
+    id: 'oa-prep', title: 'OA prep', folder: 'Internships', edited: 'Sun',
+    blocks: [
+      { kind: 'p', text: 'Two problems in 90 minutes. Warm up with two mediums the same morning.' },
+      { kind: 'check', text: 'Practice timed set on Saturday', done: false },
+    ],
+  },
+  {
+    id: 'algo-dp', title: 'Algorithms DP', folder: 'Academic', edited: 'Sat',
+    blocks: [
+      { kind: 'p', text: 'Knapsack, LIS, edit distance, matrix chain. State, transition, base case, order.' },
+    ],
+  },
+  {
+    id: 'onboarding', title: 'Onboarding', folder: 'RealTorch', edited: 'Wed',
+    blocks: [{ kind: 'p', text: 'Repo access, design system, first ticket on the web team.' }],
+  },
+]
+
+export const BACKLINKS = ['GLIMPSE log', 'OA prep', 'Algorithms DP']
+
+export const ACCOUNTS: SampleAccount[] = [
+  { name: 'Claude Pro', via: 'claude -p', connected: true, note: 'Test passed in 2.4 s' },
+  { name: 'Anthropic API', via: 'Key in Keychain', connected: true, note: 'Backup only' },
+  { name: 'Ollama', via: '127.0.0.1:11434', connected: false, note: 'Not running' },
+]
+
+/** Each job's models in the order they are tried; clicking cycles the first one. */
+export const JOBS: SampleJob[] = [
+  { job: 'Parse event', models: ['Haiku 5.5', 'Sonnet 5.5'], fallback: 'Pro, then API' },
+  { job: 'Draft reply', models: ['Sonnet 5.5', 'Haiku 5.5'], fallback: 'Pro, then API' },
+  { job: 'Story check', models: ['ChatGPT', 'Haiku 5.5'], fallback: 'ChatGPT login' },
+  { job: 'Shutdown note', models: ['Haiku 5.5', 'Sonnet 5.5'], fallback: 'Pro' },
+]
+export const MODEL_CHOICES = ['Haiku 5.5', 'Sonnet 5.5', 'Opus 5.5', 'ChatGPT', 'Gemini']
+
+export const RUNS: SampleRun[] = [
+  { time: '5:02 PM', job: 'Parse event', via: 'Pro', tokens: '0.3K' },
+  { time: '3:40 PM', job: 'Story check', via: 'ChatGPT', tokens: '1.1K' },
+  { time: '11:18 AM', job: 'Draft reply', via: 'Pro', tokens: '1.4K' },
+  { time: '9:01 AM', job: 'Shutdown note', via: 'Pro', tokens: '0.3K' },
+]
+
+/** Token cap in thousands; tokens used today. */
+export const TOKEN_CAP_K = 50
+export const TOKENS_TODAY_K = 3.1
+/** Tokens per day, 1 to 14 Dec, in thousands. */
+export const TOKENS_14D = [2.1, 3.4, 1.2, 4.8, 6.9, 3.3, 0.4, 2.7, 5.1, 3.9, 2.2, 4.4, 1.8, 3.1]
+
+export const TRACKS: SampleTrack[] = [
+  { title: 'Low Orbit', artist: 'Kaito Mori', album: 'Signal Fade', lengthS: 238 },
+  { title: 'Night Shift', artist: 'Ana Lune', album: 'Glasshouse', lengthS: 201 },
+  { title: 'Paper Planes', artist: 'Oslo Park', album: 'Weekday', lengthS: 255 },
+]
+export const TRACK_START_S = 105
+
+export type LogEntry = { time: string; verb: string; what: string }
+export const LOG: LogEntry[] = [
+  { time: '5:14 PM', verb: 'Filed', what: 'Chrome to Research' },
+  { time: '5:02 PM', verb: 'Synced', what: 'Gmail, 2 new' },
+  { time: '4:48 PM', verb: 'Parsed', what: 'Lunch with lab' },
+  { time: '4:30 PM', verb: 'Done', what: 'Merge Intervals review' },
+  { time: '4:05 PM', verb: 'Slept', what: 'Prep, freed 0.7 GB' },
+]
+
+/** Today's headline numbers. */
+export const STATS = { freeHours: 6.0, repliesWaiting: 2, tokensToday: '3.1K', memoryGb: 6.0 }
+
+/** The switcher's rows before typing; `target` is a screen, a workspace id, a mail id or a command. */
+export const SWITCH_ROWS: SampleSwitchRow[] = [
+  { group: 'Workspaces', kind: 'workspace', label: 'Research', meta: '4 windows', target: 'research' },
+  { group: 'Workspaces', kind: 'workspace', label: 'Internships', meta: '3 windows', target: 'internships' },
+  { group: 'Workspaces', kind: 'workspace', label: 'Academic', meta: '3 windows', target: 'academic' },
+  { group: 'Windows', kind: 'window', label: 'Jane Street portal', meta: 'Chrome, Internships', target: 'internships' },
+  { group: 'Windows', kind: 'window', label: 'glimpse', meta: 'VS Code, Research', target: 'research' },
+  { group: 'Tabs', kind: 'tab', label: 'LeetCode, Merge Intervals', meta: 'Chrome, Prep', target: 'prep' },
+  { group: 'To do', kind: 'todo', label: 'Jane Street OA', meta: 'Sun, 60m', target: 'today' },
+  { group: 'Mail', kind: 'mail', label: 'Your online assessment link', meta: 'Jane Street Recruiting', target: 'm3' },
+  { group: 'Commands', kind: 'command', label: 'Start focus', meta: '25 min timer', target: 'focus' },
+  { group: 'Commands', kind: 'command', label: 'Park Prep', meta: 'Sleep 2 windows', target: 'park-prep' },
+  { group: 'Commands', kind: 'command', label: 'Open Calendar', meta: 'This week', target: 'calendar' },
+]
+
+/** 8 AM to 10 PM, the hours every day view spans. */
+export const DAY_START = 8
+export const DAY_END = 22
+
+/** 12-hour label for a decimal hour: 17.5 -> "5:30 PM", 9 -> "9 AM" (compact drops ":00"). */
+export function hourLabel12(h: number, compact = false): string {
+  const total = Math.round(h * 60)
+  const hh = Math.floor(total / 60) % 24
+  const mm = total % 60
+  const ap = hh < 12 ? 'AM' : 'PM'
+  const h12 = hh % 12 === 0 ? 12 : hh % 12
+  if (compact && mm === 0) return `${h12} ${ap}`
+  return `${h12}:${String(mm).padStart(2, '0')} ${ap}`
+}
+
+export function workspaceOf(id: WorkspaceId): SampleWorkspace {
+  const ws = WORKSPACES.find((w) => w.id === id)
+  if (!ws) throw new Error(`unknown workspace ${id}`)
+  return ws
+}

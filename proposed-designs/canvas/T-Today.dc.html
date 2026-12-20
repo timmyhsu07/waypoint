@@ -431,7 +431,7 @@ textarea.ta:focus{border-color:var(--accent)}
 <div class="tr" style="grid-template-columns: 1fr auto"><span>{{f.label}}</span><button class="{{f.cls}}" onClick="{{f.pick}}">{{f.action}}</button></div>
 </sc-for></div>
 <div class="sh"><span class="rl" style="flex: 0 0 auto">──</span><span class="ix">08</span><span>Next event</span><span class="rl">────────────────────────────────────────────────────────────────────────────────</span></div>
-<div class="sb"><div class="big" style="font-size: 44px">13:43</div><div>Lab sync · research</div><div class="k">in 2 h 26 min · TRACE AI Lab room</div></div>
+<div class="sb"><div class="big" style="font-size: 44px">13:43</div><div>Lab sync · research</div><div class="k">in 2 h 26 min · Research Lab room</div></div>
 </div>
 </div>
 <div class="asc hr" aria-hidden="true">════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════</div>
@@ -532,7 +532,7 @@ class Component extends DCLogic {
       deadlines: DL.map(([d, l, left, hot]) => ({ day: d, label: l, left, cls: hot ? 'v' : 'k' })),
       reviewLabel: s.reviewed ? 'Reviewed · next in 14 d' : 'Mark reviewed', reviewDone: () => this.act('REVIEW', s.reviewed ? 'UNDO' : 'MERGE INTERVALS · NEXT 14 D', { reviewed: !s.reviewed }),
       hours, blocks, freeText: freeH + ' h free',
-      mail: [{ subj: 'Next steps for your application', from: 'Recruiting' }, { subj: 'Office hours moved to Thursday', from: 'CS 344 TA' }, { subj: 'Lab sync agenda', from: 'TRACE AI Lab' }, { subj: 'Dependabot alert in waypoint', from: 'GitHub' }],
+      mail: [{ subj: 'Next steps for your application', from: 'Recruiting' }, { subj: 'Office hours moved to Thursday', from: 'CS 344 TA' }, { subj: 'Lab sync agenda', from: 'Research Lab' }, { subj: 'Dependabot alert in waypoint', from: 'GitHub' }],
       free: FREE.map(([, , l], i) => ({ label: l, action: s.planned[i] ? '[PLANNED]' : '[PLAN ' + TOP[i].label.split(' ')[0].toUpperCase() + ']', cls: s.planned[i] ? 'opt on' : 'opt',
         pick: () => this.act(s.planned[i] ? 'UNPLAN' : 'PLAN', TOP[i].label.toUpperCase(), { planned: Object.assign({}, s.planned, { [i]: !s.planned[i] }) }) }))
     };
