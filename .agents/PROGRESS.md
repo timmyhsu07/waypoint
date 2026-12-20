@@ -70,3 +70,19 @@ Status: todo, brief, running, review, done, blocked.
 | P3b | T-031 | codex | write-back + backup; CHECKPOINT: show 3 notes first | done 580dcb0 (write-back OFF); CHECKPOINT shown to Tim 2026-12-07, waiting for yes/no before turning it on |
 | P3c | T-032 | impl | Prep.tsx SYNC button, note view | done 1af5661 |
 | DEC9 | T-033 | me | docs/brainstorm-0.7.md | done ce5b423 |
+
+# Build 0.9: side panels (docs/build-0.9-prompt.md)
+
+## Log
+- 2026-12-20: Phase 0 done (scout). Waiting for Tim on the file map, the F1-F3 scopes, the wave plan and 4 questions (Q1 look, Q2 uncommitted gallery work, Q3 workspace color, Q4 4 h cap without a state-changing GET).
+
+## Items
+| Item | Brief | Who | Files | State |
+|---|---|---|---|---|
+| F1 | T-037 | codex | be/prep/timer.py:9,35-55 (cap 240, Log via runlog.py:25); new be/practice.py (GET /api/practice, POST start/stop); bt/test_practice.py | planned |
+| F2 | T-038 | codex | be/notes.py:179-258 (NotesGit), :108 mtime_ms; new routes GET /api/notes/history, /api/notes/recent; bt/test_notes_history.py | planned |
+| F3 | T-039 | codex | new fe/panels/sidepanels.ts + .test.ts (DEC1, 2, 5, 7, 8, 11) | planned |
+| P | T-040 | me | fe/api.ts:591-624 (practice client); Prep.tsx:228,291,469 | planned |
+| SP-T1-4 | T-041 | impl | fe/pages/Today.tsx:364-383 + new fe/pages/TodayPanels.tsx | planned |
+| SP-C1-2 | T-042 | impl | fe/pages/Calendar.tsx:49-59,264-288; DayColumn.tsx; new fe/pages/CalendarPanels.tsx | planned |
+| SP-N1-6 | T-043 | impl | fe/pages/Notes.tsx:463-507; NotesLinks.tsx; NotePreview.tsx; new fe/pages/NotesPanels.tsx | planned |
