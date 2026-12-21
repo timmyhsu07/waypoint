@@ -559,6 +559,9 @@ export type DueReview = {
   due_date: string
   /** P3: marked done (here or in the Obsidian notes). */
   done?: boolean
+  /** ST-G4: the problem's patterns and the last attempt's confidence (1 to 4), if any. */
+  patterns?: string[]
+  confidence?: number | null
 }
 
 export type PrepAttempt = {
