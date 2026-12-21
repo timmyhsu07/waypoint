@@ -2,7 +2,6 @@
 // never sends mail, so there is no reply box: the reader offers the original, Open in Gmail and a priority flag.
 
 import { useState } from 'react'
-import { STATUS, WORKSPACES } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { ATTACH, EARLIER, MAIL_LINKS, MSG_COUNT, UNREAD } from './data'
 import { Head, Seg, useKeys, useOpenWs } from './parts'
@@ -14,7 +13,7 @@ export function InboxScreen({ d }: { d: Demo }) {
   const counts = v.mailCounts
   const openWs = useOpenWs(d)
   const [loaded, setLoaded] = useState(false)
-  const failed = STATUS.find((x) => x.name === 'Google sync')?.ok === false
+  const failed = d.state.data.status.find((x) => x.name === 'Google sync')?.ok === false
   const at = list.findIndex((x) => x.id === m.id)
   const step = (by: number) => {
     const n = list[Math.max(0, Math.min(list.length - 1, (at < 0 ? 0 : at) + by))]
@@ -30,7 +29,7 @@ export function InboxScreen({ d }: { d: Demo }) {
   const earlier = EARLIER[m.id] ?? []
   const attachments = ATTACH[m.id] ?? []
   const links = MAIL_LINKS[m.id] ?? []
-  const ws = WORKSPACES.find((w) => w.id === m.ws)
+  const ws = d.state.data.workspaces.find((w) => w.id === m.ws)
 
   return (
     <div className="ad-screen">
@@ -176,7 +175,7 @@ export function InboxScreen({ d }: { d: Demo }) {
               <span>Workspace</span>
               <span>
                 <button type="button" className="ad-link" onClick={() => openWs(m.ws)}>
-                  {ws?.name}
+                  {ws?.name ?? m.ws}
                 </button>
               </span>
             </li>

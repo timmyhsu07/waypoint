@@ -4,11 +4,10 @@
 
 import { useState } from 'react'
 import { asciiBar } from '../../demo'
-import { EVENTS, JOBS, MEM_BUDGET_GB, NOW, STATS, STATUS, TOKENS_14D } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { Canvas, dragProps, useZoom, wasDragged } from './canvas'
-import { TOKENS_30D, UNREAD, JOB_SHARE, windowRows, type WinRow } from './data'
-import { ringPoint } from './helpers'
+import { TOKENS_BEFORE, UNREAD, JOB_SHARE, windowRows, type WinRow } from './data'
+import { nowOf, ringPoint } from './helpers'
 import { Head, Seg, TodoList } from './parts'
 import { useLocal } from './store'
 
@@ -59,8 +58,9 @@ function Hub({ d }: { d: Demo }) {
   const z = useZoom()
   const pos = s.places['map:hub'] ?? { x: EXTENT.w / 2 - 120, y: EXTENT.h / 2 - 90, w: 240, h: 0 }
   const left = d.view.todos.filter((t) => !t.done).length
-  const eventsLeft = EVENTS.filter((e) => e.end > NOW.hour).length
-  const unread = Object.keys(UNREAD).length
+  const NOW = nowOf(d.state.data.now)
+  const eventsLeft = d.state.data.events.filter((e) => e.end > NOW.hour).length
+  const unread = d.state.data.mail.filter((m) => UNREAD[m.id]).length
   const drag = dragProps(
     () => pos,
     (x, y) => up((c) => ({ places: { ...c.places, 'map:hub': { ...pos, x, y } } })),
@@ -197,6 +197,7 @@ function Panel({ d, id, title, aside, children }: { d: Demo; id: 'stats' | 'toke
 
 function StatsPanel({ d }: { d: Demo }) {
   const dc = d.view.doneCount
+  const { stats: STATS, memBudgetGb } = d.state.data
   return (
     <Panel d={d} id="stats" title="Stats">
       <ul className="ad-rows">
@@ -204,7 +205,7 @@ function StatsPanel({ d }: { d: Demo }) {
         <li className="ad-kv"><span>To dos done</span><span>{dc.done} of {dc.total}</span></li>
         <li className="ad-kv"><span>Replies waiting</span><span>{STATS.repliesWaiting}</span></li>
         <li className="ad-kv"><span>Tokens today</span><span>{STATS.tokensToday}</span></li>
-        <li className="ad-kv"><span>Window memory</span><span>{STATS.memoryGb.toFixed(1)} of {MEM_BUDGET_GB * 5} GB</span></li>
+        <li className="ad-kv"><span>Window memory</span><span>{STATS.memoryGb.toFixed(1)} of {memBudgetGb * 5} GB</span></li>
       </ul>
     </Panel>
   )
@@ -212,25 +213,29 @@ function StatsPanel({ d }: { d: Demo }) {
 
 function TokensPanel({ d }: { d: Demo }) {
   const [range, setRange] = useState<7 | 14 | 30>(14)
-  const series = (range === 30 ? TOKENS_30D : TOKENS_14D).slice(-range)
+  const { tokens14d, jobs: JOBS, now } = d.state.data
+  const series = (range === 30 ? [...TOKENS_BEFORE, ...tokens14d] : tokens14d).slice(-range)
   const [pick, setPick] = useState<number | null>(null)
-  const at = Math.min(pick ?? series.length - 1, series.length - 1)
-  const max = Math.max(...series)
-  const dayLabel = (i: number) => new Date(2026, 11, 14 - (series.length - 1 - i)).toLocaleString('en-US', { day: 'numeric', month: 'short' })
+  const at = Math.max(0, Math.min(pick ?? series.length - 1, series.length - 1))
+  const max = Math.max(1, ...series)
+  const shown = series[at] ?? 0
+  const today = new Date(now)
+  const dayLabel = (i: number) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() - (series.length - 1 - i)).toLocaleString('en-US', { day: 'numeric', month: 'short' })
   return (
-    <Panel d={d} id="tokens" title="Tokens" aside={`${series[at]}K, ${dayLabel(at)}`}>
+    <Panel d={d} id="tokens" title="Tokens" aside={series.length ? `${shown}K, ${dayLabel(at)}` : 'No days yet'}>
       <Seg label="Range" value={range} options={[[7, '7D'], [14, '14D'], [30, '30D']]} onPick={(r) => { setRange(r); setPick(null) }} />
       <div className="ad-bars ad-bars-pick" role="group" aria-label="Tokens per day">
         {series.map((k, i) => (
           <button key={i} type="button" className={i === at ? 'is-today' : undefined} style={{ height: `${(k / max) * 100}%` }} onClick={() => setPick(i)} aria-label={`${dayLabel(i)}, ${k}K`} aria-pressed={i === at} />
         ))}
       </div>
-      <p className="ad-meta">By job, {dayLabel(at)}</p>
+      <p className="ad-meta">By job{series.length ? `, ${dayLabel(at)}` : ''}</p>
       <ul className="ad-rows">
         {JOBS.map((j, i) => (
           <li key={j.job} className="ad-kv">
             <span>{j.job}</span>
-            <span>{(series[at] * JOB_SHARE[i]).toFixed(1)}K</span>
+            <span>{(shown * (JOB_SHARE[i] ?? 0)).toFixed(1)}K</span>
           </li>
         ))}
       </ul>
@@ -280,7 +285,7 @@ function PlayingPanel({ d }: { d: Demo }) {
 }
 
 function StatusPanel({ d }: { d: Demo }) {
-  const by = (n: string) => STATUS.find((x) => x.name === n)
+  const by = (n: string) => d.state.data.status.find((x) => x.name === n)
   const rows: { name: string; src: string; go: () => void; extra?: React.ReactNode }[] = [
     { name: 'Gmail', src: 'Google sync', go: () => d.go('inbox') },
     { name: 'Calendar', src: 'Google sync', go: () => d.go('calendar') },

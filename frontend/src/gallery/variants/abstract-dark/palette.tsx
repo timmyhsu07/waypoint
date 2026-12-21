@@ -4,10 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKey } from 'react'
 import { SCREENS, eventKey, problemTitle, workspaceList, type Screen } from '../../demo'
-import { MAIL, NOTES, STATUS, WEEK_DAYS, WORKSPACES, WS_TABS, hourLabel12 } from '../../sample'
+import { hourLabel12 } from '../../sample'
 import { THEMES } from '../../../themes'
 import type { Demo } from '../../useDemo'
 import { windowRows, type WinRow } from './data'
+import { dayHead } from './helpers'
 import { useLocal } from './store'
 
 const TABS = [
@@ -81,13 +82,13 @@ export function Palette({ d }: { d: Demo }) {
     } else {
       wsNames.forEach((w) => all.push({ id: `ws:${w.id}`, group: 'workspaces', kind: 'ws', label: w.name, meta: `${w.word}${w.fixed ? ', fixed' : ''}`, ref: w.id }))
       wins.forEach((w) => all.push(winRow(w)))
-      WORKSPACES.forEach((ws) =>
-        (d.state.wsTabs[ws.id] ?? WS_TABS[ws.id]).forEach((t, i) => all.push({ id: `tab:${ws.id}:${i}`, group: 'tabs', kind: 'tab', label: t.title, meta: `${t.site}, ${ws.name}`, ref: `${ws.id}:${i}` })),
+      d.state.data.workspaces.forEach((ws) =>
+        (d.state.wsTabs[ws.id] ?? d.state.data.savedTabs[ws.id] ?? []).forEach((t, i) => all.push({ id: `tab:${ws.id}:${i}`, group: 'tabs', kind: 'tab', label: t.title, meta: `${t.site}, ${ws.name}`, ref: `${ws.id}:${i}` })),
       )
       d.view.todos.forEach((t) => all.push({ id: `todo:${t.id}`, group: 'todos', kind: 'todo', label: t.text, meta: `${t.done ? 'Done' : t.when}${t.length ? `, ${t.length}` : ''}`, ref: t.id }))
-      MAIL.forEach((m) => all.push({ id: `mail:${m.id}`, group: 'inbox', kind: 'mail', label: m.subject, meta: m.from, ref: m.id }))
-      d.view.week.events.forEach((e) => all.push({ id: `ev:${eventKey(e)}`, group: 'calendar', kind: 'event', label: e.title, meta: `${WEEK_DAYS[e.day]}, ${hourLabel12(e.start)}`, ref: eventKey(e) }))
-      NOTES.forEach((n) => all.push({ id: `note:${n.id}`, group: 'notes', kind: 'note', label: n.title, meta: n.folder, ref: n.id }))
+      d.state.data.mail.forEach((m) => all.push({ id: `mail:${m.id}`, group: 'inbox', kind: 'mail', label: m.subject, meta: m.from, ref: m.id }))
+      d.view.week.events.forEach((e) => all.push({ id: `ev:${eventKey(e)}`, group: 'calendar', kind: 'event', label: e.title, meta: `${dayHead(d.state.data.now, e.day)}, ${hourLabel12(e.start)}`, ref: eventKey(e) }))
+      d.state.data.notes.forEach((n) => all.push({ id: `note:${n.id}`, group: 'notes', kind: 'note', label: n.title, meta: n.folder, ref: n.id }))
       d.view.reviews.forEach((r) => all.push({ id: `prep:${r.problem}`, group: 'prep', kind: 'prep', label: r.problem, meta: `${r.pattern}, due ${r.due}`, ref: r.problem }))
       SCREENS.forEach((p) => all.push({ id: `cmd:page:${p.id}`, group: 'commands', kind: 'cmd', label: `Open ${p.label}`, meta: 'Page', ref: `page:${p.id}` }))
       THEMES.forEach((t) => all.push({ id: `cmd:theme:${t.id}`, group: 'commands', kind: 'cmd', label: `Theme ${t.label}`, meta: 'Look', ref: `theme:${t.id}` }))
@@ -294,7 +295,7 @@ export function Palette({ d }: { d: Demo }) {
   }
 
   const crumbs = ['Search', tab ? TAB_LABEL[tab] : null, box ? nameOf(box) : null, mode ? { rename: 'Rename', new: 'New box', move: 'Move' }[mode.kind] : null].filter(Boolean)
-  const down = STATUS.find((x) => x.name === 'Backend')?.ok === false
+  const down = d.state.data.status.find((x) => x.name === 'Backend')?.ok === false
 
   return (
     <>

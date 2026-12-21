@@ -2,10 +2,11 @@
 // windows, places, attachments, token splits). Nothing here is real.
 
 import type { WorkspaceId } from '../../sample'
-import { MAIL, TOKENS_14D } from '../../sample'
 
 export const BUILD = '0.9'
 export const USER = 'tim.h'
+export const PLACE = 'New Brunswick, NJ'
+export const COORDS = '40.5008° N, 74.4474° W'
 
 /** Windows that were closed, per workspace (a CLOSED row reopens). */
 export const CLOSED_WINS: { ws: WorkspaceId; app: string; title: string }[] = [
@@ -52,6 +53,7 @@ export const PLACES: Record<string, string> = {
   'Mock interview': 'Video call',
 }
 export const EVENT_CAL: Record<string, string> = { academic: 'Classes', research: 'Lab', prep: 'Prep', realtorch: 'RealTorch', internships: 'Internships' }
+export const calOf = (ws: string) => EVENT_CAL[ws] ?? 'Calendar'
 
 export const MSG_COUNT: Record<string, number> = { m1: 3, m2: 1, m3: 1, m4: 1, m5: 2 }
 export const UNREAD: Record<string, boolean> = { m2: true, m3: true, m4: true }
@@ -64,7 +66,6 @@ export const EARLIER: Record<string, { from: string; time: string; text: string 
   m1: [{ from: 'RealTorch', time: 'Fri 11 Dec, 10:20 AM', text: 'We would love to have you for winter break.' }],
   m5: [{ from: 'Rutgers Registrar', time: 'Fri 11 Dec, 9:00 AM', text: 'Advising holds are lifted.' }],
 }
-export const MAIL_TIME: Record<string, string> = Object.fromEntries(MAIL.map((m) => [m.id, m.age]))
 
 export const LEVEL: Record<string, string> = { 'Merge Intervals': 'Medium', 'Coin Change': 'Medium', 'Course Schedule': 'Medium', 'LRU Cache': 'Medium', 'Top K Frequent': 'Medium' }
 export const levelOf = (p: string) => LEVEL[p] ?? 'Easy'
@@ -98,13 +99,6 @@ export const JOB_DETAIL: Record<string, string> = {
   'Story check': 'Reads zero2sudo story frames once, on a click.',
   'Shutdown note': 'One line for where you left off.',
 }
-export const RUN_LOG: { time: string; job: string; model: string; ok: boolean; result: string }[] = [
-  { time: '5:05 PM', job: 'Story check', model: 'ChatGPT', ok: false, result: 'Failed, rate limited' },
-  { time: '5:02 PM', job: 'Parse event', model: 'Haiku 5.5', ok: true, result: 'Done, 0.3K' },
-  { time: '3:40 PM', job: 'Story check', model: 'ChatGPT', ok: true, result: 'Done, 1.1K' },
-  { time: '11:18 AM', job: 'Shutdown note', model: 'Haiku 5.5', ok: true, result: 'Done, 1.4K' },
-  { time: '9:01 AM', job: 'Shutdown note', model: 'Haiku 5.5', ok: true, result: 'Done, 0.3K' },
-]
 
 export const WS_LAST: Record<string, { opened: string; closed: string }> = {
   research: { opened: 'Today, 9:02 AM', closed: 'Sun, 11:40 PM' },
@@ -116,7 +110,7 @@ export const WS_LAST: Record<string, { opened: string; closed: string }> = {
 
 /** The map's token split by job, per day: shares of that day's total. */
 export const JOB_SHARE = [0.4, 0.3, 0.2, 0.1]
-export const TOKENS_30D = [1.9, 2.6, 3.2, 0.8, 2.4, 4.1, 3.0, 1.1, 2.2, 3.7, 4.0, 2.9, 1.5, 0.9, 2.8, 3.6, ...TOKENS_14D]
+export const TOKENS_BEFORE = [1.9, 2.6, 3.2, 0.8, 2.4, 4.1, 3.0, 1.1, 2.2, 3.7, 4.0, 2.9, 1.5, 0.9, 2.8, 3.6]
 
 export const NOTE_AGO: Record<string, string> = { 'week-50': '40 min', 'glimpse-log': '3 days', 'time-series': '4 days', 'oa-prep': '1 day', 'algo-dp': '2 days', onboarding: '5 days' }
 export const COMMIT_EXTRA = { total: 218, fifth: 'Sun 6:00 PM' }

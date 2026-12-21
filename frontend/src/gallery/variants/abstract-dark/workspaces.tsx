@@ -3,7 +3,6 @@
 // Internships tools at the right.
 
 import { useRef, useState } from 'react'
-import { NOTES, NOTE_WS, STORY_CHECK, WORKSPACES, MEM_BUDGET_GB } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { Canvas, dragProps, useZoom, wasDragged } from './canvas'
 import { WS_LAST, windowRows, type WinRow } from './data'
@@ -25,13 +24,13 @@ export function WorkspacesScreen({ d }: { d: Demo }) {
   const [newName, setNewName] = useState('')
   const list = v.workspaceList
   const sel = list.find((w) => w.id === s.sel) ?? list[0]
-  useKeys({ a: () => fieldRefs.current[sel.id]?.focus() })
+  useKeys({ a: () => (sel ? fieldRefs.current[sel.id]?.focus() : undefined) })
 
   const wins = windowRows(v.workspaces, s.closed)
 
   return (
     <div className="ad-screen">
-      <Detail d={d} card={sel} wins={wins.filter((w) => (s.boxOf[w.key] ?? w.ws) === sel.id)} />
+      {sel ? <Detail d={d} card={sel} wins={wins.filter((w) => (s.boxOf[w.key] ?? w.ws) === sel.id)} /> : <section className="ad-side" aria-label="No workspace" />}
 
       <section className="ad-center is-canvas" aria-label="Workspace board">
         <div className="ad-wsbar">
@@ -80,14 +79,14 @@ export function WorkspacesScreen({ d }: { d: Demo }) {
               card={w}
               index={i}
               wins={wins.filter((x) => (s.boxOf[x.key] ?? x.ws) === w.id)}
-              selected={w.id === sel.id}
+              selected={w.id === sel?.id}
               registerField={(el) => (fieldRefs.current[w.id] = el)}
             />
           ))}
         </Canvas>
       </section>
 
-      <Right d={d} card={sel} />
+      {sel ? <Right d={d} card={sel} /> : <section className="ad-side" aria-label="No workspace" />}
     </div>
   )
 }
@@ -103,7 +102,7 @@ function BoardCard({ d, card, index, wins, selected, registerField }: { d: Demo;
   const set = (patch: Partial<typeof pos>) => up((c) => ({ places: { ...c.places, [`board:${card.id}`]: { ...pos, ...patch } } }))
   const select = () => {
     up({ sel: card.id })
-    const i = WORKSPACES.findIndex((w) => w.id === card.id)
+    const i = d.state.data.workspaces.findIndex((w) => w.id === card.id)
     if (i >= 0) d.selectWorkspace(i)
   }
   const head = dragProps(() => pos, (x, y) => set({ x, y }), z)
@@ -115,7 +114,7 @@ function BoardCard({ d, card, index, wins, selected, registerField }: { d: Demo;
     } else if (r.state === 'HIDDEN' && r.index !== null) d.flipWindow(r.ws, r.index)
     else d.doAct('Showed', r.title)
   }
-  const fixedWs = WORKSPACES.some((w) => w.id === card.id)
+  const fixedWs = d.state.data.workspaces.some((w) => w.id === card.id)
   return (
     <article className={`ad-card${selected ? ' is-sel' : ''}`} style={{ left: pos.x, top: pos.y, width: pos.w, height: pos.h }} aria-label={card.name}>
       <button
@@ -186,7 +185,7 @@ function BoardCard({ d, card, index, wins, selected, registerField }: { d: Demo;
 
 function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
   const { s, up } = useLocal()
-  const fixedIndex = WORKSPACES.findIndex((w) => w.id === card.id)
+  const fixedIndex = d.state.data.workspaces.findIndex((w) => w.id === card.id)
   const view = d.view.workspaces.find((w) => w.id === card.id)
   const [closing, setClosing] = useState(false)
   const [note, setNote] = useState('')
@@ -209,7 +208,7 @@ function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
           {view?.sub ?? 'A workspace you made'}
         </p>
         <p className="ad-meta" style={{ marginTop: 8 }}>
-          {view ? `${view.memGb.toFixed(1)} of ${MEM_BUDGET_GB} GB, ${live.toFixed(2)} GB live` : 'No windows yet'}
+          {view ? `${view.memGb.toFixed(1)} of ${d.state.data.memBudgetGb} GB, ${live.toFixed(2)} GB live` : 'No windows yet'}
         </p>
       </div>
 
@@ -365,6 +364,7 @@ function Right({ d, card }: { d: Demo; card: Card }) {
   const [title, setTitle] = useState('')
   const [sheet, setSheet] = useState('')
   const todos = d.view.todos.filter((t) => t.ws === card.id)
+  const { notes: NOTES, noteWs: NOTE_WS, storyCheck: STORY_CHECK } = d.state.data
   const folder = (n: (typeof NOTES)[number]) => NOTE_WS[n.folder] === card.id && n.folder !== 'This week'
   const notes = [...NOTES.filter(folder), ...s.pages.filter((p) => p.folder === card.name).map((p) => ({ id: p.id, title: p.title }))]
   return (

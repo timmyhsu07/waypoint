@@ -3,26 +3,22 @@
 
 import { eventKey, mmss } from '../../demo'
 import { ALL_DAY } from './data'
-import { DAY_END, DAY_START, NOW, WEEK, WEEK_DAYS, hourLabel12, type SampleEvent } from '../../sample'
+import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
 import type { Demo } from '../../useDemo'
+import { dayHead, daysFromMonday, nowOf } from './helpers'
 import { Head, Seg, useKeys } from './parts'
 import { useLocal } from './store'
 
 const DAY_COUNT = DAY_END - DAY_START
-const MON = Date.UTC(2026, 11, 14)
+/** The week offset (0 is the shown week) that holds a date. */
+const weekOf = (now: number, y: number, m: number, day: number) => Math.floor(daysFromMonday(now, y, m, day) / 7)
 
-/** The week offset (0 is week 50) that holds a date. */
-const weekOf = (y: number, m: number, day: number) => Math.floor((Date.UTC(y, m, day) - MON) / 86400000 / 7)
-
-function dayHeads(offset: number): string[] {
-  if (offset === 0) return WEEK_DAYS
-  return Array.from({ length: 7 }, (_, i) => {
-    const dt = new Date(2026, 11, 14 + 7 * offset + i)
-    return `${dt.toLocaleString('en-US', { weekday: 'short' })} ${dt.getDate()}`
-  })
+function dayHeads(now: number, offset: number): string[] {
+  return Array.from({ length: 7 }, (_, i) => dayHead(now, 7 * offset + i))
 }
 
-const isPast = (e: SampleEvent, off: number) => off < 0 || (off === 0 && e.day === 0 && e.end <= NOW.hour)
+const isPast = (e: SampleEvent, off: number, now: { hour: number; dayIdx: number }) =>
+  off < 0 || (off === 0 && (e.day < now.dayIdx || (e.day === now.dayIdx && e.end <= now.hour)))
 
 export function CalendarScreen({ d }: { d: Demo }) {
   const { s, up } = useLocal()
@@ -34,7 +30,8 @@ export function CalendarScreen({ d }: { d: Demo }) {
   useKeys({ w: () => d.setCalView('week'), m: () => d.setCalView('month'), ArrowLeft: () => step(-1), ArrowRight: () => step(1) })
 
   const wk = d.view.week
-  const monthFirst = new Date(2026, 11 + mo, 1)
+  const nowAt = new Date(d.state.data.now)
+  const monthFirst = new Date(nowAt.getFullYear(), nowAt.getMonth() + mo, 1)
   const title = view === 'week' ? wk.label : `${monthFirst.toLocaleString('en-US', { month: 'long' })} ${monthFirst.getFullYear()}`
   const sub = view === 'week' ? wk.range : 'Read only'
 
@@ -76,7 +73,8 @@ export function CalendarScreen({ d }: { d: Demo }) {
 function Week({ d }: { d: Demo }) {
   const wk = d.view.week
   const off = d.state.weekOffset
-  const heads = dayHeads(off)
+  const NOW = nowOf(d.state.data.now)
+  const heads = dayHeads(d.state.data.now, off)
   const added = new Set(d.state.addedEvents)
   const p = d.view.practice
   return (
@@ -93,7 +91,7 @@ function Week({ d }: { d: Demo }) {
         </div>
         {heads.map((h, day) => (
           <div key={h}>
-            <div className={`ad-day-head${off === 0 && day === 0 ? ' is-today' : ''}`} aria-current={off === 0 && day === 0 ? 'date' : undefined}>
+            <div className={`ad-day-head${off === 0 && day === NOW.dayIdx ? ' is-today' : ''}`} aria-current={off === 0 && day === NOW.dayIdx ? 'date' : undefined}>
               {h}
             </div>
             <div className="ad-day-col">
@@ -108,7 +106,7 @@ function Week({ d }: { d: Demo }) {
                       type="button"
                       aria-pressed={d.state.pickedEvent === k}
                       onClick={() => d.pickEvent(d.state.pickedEvent === k ? null : k)}
-                      className={`ad-ev${e.kind === 'deadline' ? ' is-deadline' : ''}${added.has(e) ? ' is-added' : ''}${e.end - e.start < 1 ? ' is-short' : ''}${isPast(e, off) || done ? ' is-striped' : ''}${d.state.pickedEvent === k ? ' is-picked' : ''}`}
+                      className={`ad-ev${e.kind === 'deadline' ? ' is-deadline' : ''}${added.has(e) ? ' is-added' : ''}${e.end - e.start < 1 ? ' is-short' : ''}${isPast(e, off, NOW) || done ? ' is-striped' : ''}${d.state.pickedEvent === k ? ' is-picked' : ''}`}
                       style={{ top: `calc(${e.start - DAY_START} * var(--hh) + 1px)`, height: `calc(${Math.max(0.55, e.end - e.start)} * var(--hh) - 2px)` }}
                     >
                       {e.end - e.start < 1 ? (
@@ -131,13 +129,13 @@ function Week({ d }: { d: Demo }) {
                     </button>
                   )
                 })}
-              {off === 0 && day === 0 ? <span className="ad-cal-now" style={{ top: `calc(${NOW.hour - DAY_START} * var(--hh))` }} aria-label={`Now, ${NOW.time}`} role="img" /> : null}
+              {off === 0 && day === NOW.dayIdx ? <span className="ad-cal-now" style={{ top: `calc(${NOW.hour - DAY_START} * var(--hh))` }} aria-label={`Now, ${NOW.time}`} role="img" /> : null}
             </div>
           </div>
         ))}
         {!wk.sample ? (
           <div className="ad-cal-empty">
-            <p>Nothing here: the sample covers week 50 only.</p>
+            <p>Nothing here.</p>
           </div>
         ) : null}
       </div>
@@ -154,7 +152,7 @@ function Week({ d }: { d: Demo }) {
                       {x.minutes / 60} h
                     </span>
                   ))}
-                {p.running && day === 0 ? (
+                {p.running && day === NOW.dayIdx ? (
                   <span className="ad-lane-bar is-running" style={{ width: `${Math.min(100, 12 + (d.state.practice.startedS ?? 0) / 6)}%` }}>
                     {p.elapsed}
                   </span>
@@ -192,15 +190,20 @@ function Week({ d }: { d: Demo }) {
 
 function Month({ d }: { d: Demo }) {
   const { s } = useLocal()
+  const week = d.state.data.week
   const mo = s.monthOffset
-  const first = new Date(2026, 11 + mo, 1)
-  const days = new Date(2026, 11 + mo + 1, 0).getDate()
+  const nowD = new Date(d.state.data.now)
+  const first = new Date(nowD.getFullYear(), nowD.getMonth() + mo, 1)
+  const days = new Date(nowD.getFullYear(), nowD.getMonth() + mo + 1, 0).getDate()
   const lead = (first.getDay() + 6) % 7
   const goWeek = (day: number) => {
-    d.thisWeek(d.state.weekOffset - weekOf(first.getFullYear(), first.getMonth(), day))
+    d.thisWeek(d.state.weekOffset - weekOf(nowD.getTime(), first.getFullYear(), first.getMonth(), day))
     d.setCalView('week')
   }
-  const events = (day: number) => (mo === 0 && day >= 14 && day <= 20 ? WEEK.filter((e) => e.day === day - 14) : [])
+  const events = (day: number) => {
+    const idx = daysFromMonday(nowD.getTime(), first.getFullYear(), first.getMonth(), day)
+    return mo === 0 && idx >= 0 && idx <= 6 ? week.filter((e) => e.day === idx) : []
+  }
   return (
     <div className="ad-month" role="grid" aria-label="Month">
       {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n) => (
@@ -214,7 +217,7 @@ function Month({ d }: { d: Demo }) {
       {Array.from({ length: days }, (_, i) => {
         const day = i + 1
         const ev = events(day)
-        const isToday = mo === 0 && day === 14
+        const isToday = mo === 0 && day === nowD.getDate()
         return (
           <div key={day} className={`ad-month-cell${isToday ? ' is-today' : ''}`} role="gridcell">
             <button type="button" className="ad-month-date" onClick={() => goWeek(day)} aria-label={`Open the week of ${first.toLocaleString('en-US', { month: 'long' })} ${day}`}>
@@ -242,11 +245,13 @@ function Side({ d }: { d: Demo }) {
   const picked = v.pickedEvent
   const mm = v.miniMonth
   const p = v.practice
-  const now = WEEK.filter((e) => e.day === 0 && e.start > NOW.hour).sort((a, b) => a.start - b.start)[0]
-  const dayIdx = picked ? picked.day : 0
+  const NOW = nowOf(d.state.data.now)
+  const WEEK = d.state.data.week
+  const now = WEEK.filter((e) => e.day === NOW.dayIdx && e.start > NOW.hour).sort((a, b) => a.start - b.start)[0]
+  const dayIdx = picked ? picked.day : NOW.dayIdx
   const dayEvents = WEEK.filter((e) => e.day === dayIdx).sort((a, b) => a.start - b.start)
   const goDay = (day: number) => {
-    d.thisWeek(d.state.weekOffset - weekOf(2026, 11 + d.state.miniMonth, day))
+    d.thisWeek(d.state.weekOffset - weekOf(d.state.data.now, NOW.year, new Date(d.state.data.now).getMonth() + d.state.miniMonth, day))
     d.setCalView('week')
   }
   return (
@@ -266,7 +271,7 @@ function Side({ d }: { d: Demo }) {
       </div>
 
       <div>
-        <Head aside={WEEK_DAYS[dayIdx]}>{picked ? "Picked day's events" : "Today's events"}</Head>
+        <Head aside={dayHead(d.state.data.now, dayIdx)}>{picked ? "Picked day's events" : "Today's events"}</Head>
         <ul className="ad-rows">
           {dayEvents.map((e) => (
             <li key={eventKey(e)} className="ad-kv">
@@ -283,7 +288,7 @@ function Side({ d }: { d: Demo }) {
           <>
             <p>{picked.title}</p>
             <p className="ad-meta">
-              {WEEK_DAYS[picked.day]}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}
+              {dayHead(d.state.data.now, picked.day)}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}
             </p>
             <button type="button" className={`ad-btn${picked.done ? ' is-primary' : ''}`} style={{ marginTop: 8 }} aria-pressed={picked.done} onClick={() => d.toggleEventDone(picked.key)}>
               {picked.done ? '[DONE]' : '[NOT DONE]'}
@@ -309,7 +314,7 @@ function Side({ d }: { d: Demo }) {
           ))}
           {Array.from({ length: mm.lead }, (_, i) => <span key={`b${i}`} />)}
           {mm.cells.map((c) => {
-            const idx = c.day - 14
+            const idx = daysFromMonday(d.state.data.now, NOW.year, new Date(d.state.data.now).getMonth(), c.day)
             const heavy = d.state.miniMonth === 0 && idx >= 0 && idx < 7 && (v.weekLoad[idx]?.hours ?? 0) > 8
             return (
               <button key={c.day} type="button" className={`ad-mini-day${c.today ? ' is-today' : ''}`} onClick={() => goDay(c.day)} aria-label={`Show the week of ${mm.label} ${c.day}${c.dot ? ', busy' : ''}${heavy ? ', over 8 hours' : ''}`}>
@@ -326,7 +331,7 @@ function Side({ d }: { d: Demo }) {
         <ul className="ad-rows">
           {p.sessions.map((x, i) => (
             <li key={i} className="ad-kv">
-              <span>{WEEK_DAYS[x.day]}, {hourLabel12(x.start)}</span>
+              <span>{dayHead(d.state.data.now, x.day)}, {hourLabel12(x.start)}</span>
               <span>{x.minutes / 60} h</span>
             </li>
           ))}

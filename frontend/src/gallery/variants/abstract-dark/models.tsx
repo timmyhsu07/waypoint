@@ -2,14 +2,13 @@
 // order; the accounts, the API key and cooldowns at the left; the run log at the right.
 
 import { useEffect, useState } from 'react'
-import { ACCOUNTS, COOLDOWNS, TOKENS_14D, TOKENS_TODAY_K } from '../../sample'
 import type { Demo } from '../../useDemo'
-import { ACCOUNT_METRICS, JOB_DETAIL, RUN_LOG, SPEND_TODAY, TEST_RESULT } from './data'
+import { ACCOUNT_METRICS, JOB_DETAIL, SPEND_TODAY, TEST_RESULT } from './data'
 import { Head } from './parts'
 
-const MAX_DAY = Math.max(...TOKENS_14D)
-
 export function ModelsScreen({ d }: { d: Demo }) {
+  const { accounts: ACCOUNTS, cooldowns: COOLDOWNS, tokens14d: TOKENS_14D, tokensTodayK: TOKENS_TODAY_K, runs } = d.state.data
+  const MAX_DAY = Math.max(1, ...TOKENS_14D)
   const cap = d.state.capK
   const over = TOKENS_TODAY_K > cap
   const [tested, setTested] = useState<Record<string, string>>({})
@@ -36,7 +35,7 @@ export function ModelsScreen({ d }: { d: Demo }) {
           <Head id="ad-accounts">Accounts</Head>
           <ul className="ad-rows">
             {ACCOUNTS.map((a) => {
-              const m = ACCOUNT_METRICS[a.name]
+              const m = ACCOUNT_METRICS[a.name] ?? { calls: 0, tokens: '0', spend: '$0.00' }
               const isOpen = openAcct === a.name
               return (
                 <li key={a.name} className="ad-acct">
@@ -56,7 +55,7 @@ export function ModelsScreen({ d }: { d: Demo }) {
                       className="ad-btn ad-mini"
                       onClick={() => {
                         d.testAccount(a.name)
-                        setTested({ ...tested, [a.name]: TEST_RESULT[a.name] })
+                        setTested({ ...tested, [a.name]: TEST_RESULT[a.name] ?? 'passed' })
                       }}
                     >
                       Test
@@ -126,7 +125,7 @@ export function ModelsScreen({ d }: { d: Demo }) {
             </span>
           </p>
           <div className="ad-scale" role="img" aria-label={`${TOKENS_TODAY_K}K of ${cap}K tokens`}>
-            <span className="ad-scale-fill" style={{ width: `${Math.min(1, TOKENS_TODAY_K / cap) * 100}%`, minWidth: 2 }} />
+            <span className="ad-scale-fill" style={{ width: `${Math.min(1, cap > 0 ? TOKENS_TODAY_K / cap : 1) * 100}%`, minWidth: 2 }} />
             {Array.from({ length: 11 }, (_, i) => (
               <span key={i} className="ad-scale-tick" style={{ left: `${i * 10}%` }} />
             ))}
@@ -170,7 +169,7 @@ export function ModelsScreen({ d }: { d: Demo }) {
                   </div>
                   {isOpen ? (
                     <div className="ad-detail">
-                      <p className="ad-meta">{JOB_DETAIL[j.job]}</p>
+                      <p className="ad-meta">{JOB_DETAIL[j.job] ?? ''}</p>
                       <ol className="ad-rows">
                         {j.models.map((m, i) => (
                           <li key={`${m}${i}`} className="ad-kv">
@@ -209,16 +208,17 @@ export function ModelsScreen({ d }: { d: Demo }) {
         <div>
           <Head id="ad-runs">Run log</Head>
           <ul className="ad-rows">
-            {RUN_LOG.map((r, i) => (
-              <li key={i} style={{ padding: '8px 0' }} className={r.ok ? undefined : 'is-fail'}>
+            {runs.length === 0 ? <li className="ad-t3">No runs yet.</li> : null}
+            {runs.map((r, i) => (
+              <li key={i} style={{ padding: '8px 0' }}>
                 <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                   <span>{r.job}</span>
                   <span className="ad-num ad-t2" style={{ fontSize: 'var(--f-meta)' }}>
                     {r.time}
                   </span>
                 </span>
-                <span className={`ad-meta${r.ok ? '' : ' ad-warn'}`}>
-                  {r.model}, {r.result}
+                <span className="ad-meta">
+                  {r.via}, Done, {r.tokens}
                 </span>
               </li>
             ))}

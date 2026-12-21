@@ -4,25 +4,26 @@
 import { useRef, useState } from 'react'
 import { eventKey, mmss } from '../../demo'
 import { parseTask } from '../../../tasks/parse'
-import { EVENTS, FREE, NOW, WEEK_DAYS, WORKSPACES, hourLabel12 } from '../../sample'
+import { hourLabel12 } from '../../sample'
 import type { Demo } from '../../useDemo'
-import { ALL_DAY, EVENT_CAL, PLACES } from './data'
-import { agenda, dayFrac, durationLabel, nextEvent } from './helpers'
+import { ALL_DAY, PLACES, calOf } from './data'
+import { agenda, dayFrac, durationLabel, nextEvent, nowOf } from './helpers'
 import { CHECK, Head, useKeys, useOpenWs } from './parts'
 import { useLocal } from './store'
 
 const HOURS = Array.from({ length: 15 }, (_, i) => 8 + i)
-const BOXES = WORKSPACES.map((w, i) => ({ id: i + 1, name: w.name }))
 
-function dueLabel(iso: string | null): string {
+function dueLabel(iso: string | null, today: string): string {
   if (!iso) return 'No day'
-  if (iso === NOW.iso) return 'Today'
+  if (iso === today) return 'Today'
   const dt = new Date(`${iso}T12:00:00`)
   return `${dt.toLocaleString('en-US', { weekday: 'short' })} ${dt.getMonth() + 1}.${dt.getDate()}`
 }
 const lenLabel = (m: number | null) => (m === null ? 'No length' : m >= 60 && m % 30 === 0 ? `${m / 60} h` : `${m} min`)
 
 function AddTodo({ d }: { d: Demo }) {
+  const NOW = nowOf(d.state.data.now)
+  const BOXES = d.state.data.workspaces.map((w, i) => ({ id: i + 1, name: w.name }))
   const [text, setText] = useState('')
   const ref = useRef<HTMLInputElement | null>(null)
   useKeys({ a: () => ref.current?.focus() })
@@ -61,8 +62,8 @@ function AddTodo({ d }: { d: Demo }) {
         ) : parsed.ok ? (
           <>
             <li className="ad-kv"><span>Title</span><span>{parsed.task.title}</span></li>
-            <li className="ad-kv"><span>Box</span><span>{parsed.task.node_id ? BOXES[parsed.task.node_id - 1].name : 'None'}</span></li>
-            <li className="ad-kv"><span>Due</span><span>{dueLabel(parsed.task.due)}</span></li>
+            <li className="ad-kv"><span>Box</span><span>{parsed.task.node_id ? BOXES[parsed.task.node_id - 1]?.name ?? 'None' : 'None'}</span></li>
+            <li className="ad-kv"><span>Due</span><span>{dueLabel(parsed.task.due, NOW.iso)}</span></li>
             <li className="ad-kv"><span>Length</span><span>{lenLabel(parsed.task.minutes)}</span></li>
             <li className="ad-kv"><span>Priority</span><span>{parsed.task.importance === 3 ? 'High' : parsed.task.importance === 1 ? 'Low' : 'Normal'}</span></li>
           </>
@@ -134,6 +135,8 @@ export function TodayScreen({ d }: { d: Demo }) {
   const v = d.view
   const { s } = useLocal()
   const openWs = useOpenWs(d)
+  const { events: EVENTS, free: FREE, weekDays: WEEK_DAYS } = d.state.data
+  const NOW = nowOf(d.state.data.now)
   const next = nextEvent(EVENTS, NOW.hour)
   const rows = agenda(EVENTS, FREE, NOW.hour)
   const pct = (h: number) => `${dayFrac(h) * 100}%`
@@ -178,7 +181,7 @@ export function TodayScreen({ d }: { d: Demo }) {
             <span className="ad-meta">Next event, in {durationLabel(next.start - NOW.hour)}</span>
             <span className="ad-next-title">{next.title}</span>
             <span className="ad-t2">
-              {hourLabel12(next.start)} to {hourLabel12(next.end)}, {EVENT_CAL[next.ws]}
+              {hourLabel12(next.start)} to {hourLabel12(next.end)}, {calOf(next.ws)}
             </span>
             <span className="ad-meta">{PLACES[next.title] ?? 'No place'}</span>
           </div>
@@ -230,7 +233,7 @@ export function TodayScreen({ d }: { d: Demo }) {
             <span className="ad-meta">Event details</span>
             <span className="ad-next-title">{picked.title}</span>
             <span className="ad-t2">
-              {WEEK_DAYS[picked.day]}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}, {EVENT_CAL[picked.ws]}
+              {WEEK_DAYS[picked.day] ?? ''}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}, {calOf(picked.ws)}
             </span>
             <span className="ad-meta">{PLACES[picked.title] ?? 'No place'}{picked.done ? ', done' : ''}</span>
           </div>

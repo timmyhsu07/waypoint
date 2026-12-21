@@ -1,7 +1,7 @@
 // Abstract, white on black: small pure helpers for the instrument frame (the day scale, the ring of
 // workspaces, the agenda, the screen keys, a note's linked to dos). Tested in helpers.test.ts.
 
-import { SCREENS, type Screen } from '../../demo'
+import { SCREENS, clockOf, type Screen } from '../../demo'
 import { DAY_END, DAY_START, type SampleEvent, type WorkspaceId } from '../../sample'
 
 /** Where an hour sits on the 8 AM to 10 PM scale, 0 to 1. */
@@ -107,4 +107,38 @@ export function linkedTodos<T extends { id: string; text: string; ws: WorkspaceI
 /** Memory of a workspace's live windows, in GB. */
 export function liveMemGb(windows: { memGb: number; mode: 'live' | 'asleep' }[]): number {
   return Math.round(windows.filter((w) => w.mode === 'live').reduce((a, w) => a + w.memGb, 0) * 100) / 100
+}
+
+/** The shown moment's words, from the data's `now` (epoch ms): "Mon 14 Dec", "Monday, 14 December", "5:20 PM". */
+export function nowOf(ms: number) {
+  const c = clockOf(ms)
+  const dt = new Date(ms)
+  const weekday = dt.toLocaleString('en-US', { weekday: 'long' })
+  const month = dt.toLocaleString('en-US', { month: 'long' })
+  return {
+    iso: c.iso,
+    hour: c.hour,
+    time: c.time,
+    dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`,
+    dateLong: `${weekday}, ${c.date} ${month}`,
+    /** 0 for Monday through 6 for Sunday. */
+    dayIdx: (dt.getDay() + 6) % 7,
+    month,
+    year: c.year,
+    date: c.date,
+  }
+}
+export type NowWords = ReturnType<typeof nowOf>
+
+/** "Mon 14" for the day `by` days after the Monday of the shown week. */
+export function dayHead(ms: number, by: number): string {
+  const m = clockOf(ms).monday
+  const dt = new Date(m.getFullYear(), m.getMonth(), m.getDate() + by)
+  return `${dt.toLocaleString('en-US', { weekday: 'short' })} ${dt.getDate()}`
+}
+
+/** How many days a calendar date is after the Monday of the shown week (negative before it). */
+export function daysFromMonday(ms: number, year: number, month: number, day: number): number {
+  const m = clockOf(ms).monday
+  return Math.round((Date.UTC(year, month, day) - Date.UTC(m.getFullYear(), m.getMonth(), m.getDate())) / 86400000)
 }

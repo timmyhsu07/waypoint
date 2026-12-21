@@ -15,15 +15,14 @@ import './abstract-dark-ur.css'
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCustomize } from '../../customize'
 import { FOCUS_S, SCREENS, isScreen, mmss, type NotesTabId, type Screen } from '../../demo'
-import { NOW, STATUS } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
-import { BUILD, USER } from './data'
+import { BUILD, PLACE, COORDS, USER } from './data'
 import { Control } from './control'
 import { Palette } from './palette'
 import { inField } from './parts'
-import { screenForKey, stepScreen } from './helpers'
+import { nowOf, screenForKey, stepScreen } from './helpers'
 import { ScreenView } from './screens'
 import { LocalProvider } from './store'
 
@@ -39,8 +38,8 @@ export default function Variant(props: VariantProps) {
   )
 }
 
-function Shell({ initialScreen, embed }: VariantProps) {
-  const d = useDemo(initialScreen)
+function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
+  const d = (useData ?? useDemo)(initialScreen)
   const custom = useCustomize('abstract-dark', DEFAULTS)
   const pop = usePopover()
   const [navOpen, setNavOpen] = useState(false)
@@ -48,6 +47,8 @@ function Shell({ initialScreen, embed }: VariantProps) {
   const screen = d.state.screen
   const switcherOpen = d.state.switcherOpen
   const { look } = d.state
+  const NOW = nowOf(d.state.data.now)
+  const STATUS = d.state.data.status
 
   // The last page is remembered: a plain open lands on it, and every change saves it.
   useEffect(() => {
@@ -111,6 +112,7 @@ function Shell({ initialScreen, embed }: VariantProps) {
       data-size={custom.values.size}
       data-motion={custom.values.motion}
       data-theme={look.theme}
+      data-style-theme={theme}
       data-scan={look.scanlines ? 'on' : 'off'}
       data-glow={look.glow ? 'on' : 'off'}
       style={zoom === 1 ? undefined : { zoom, width: `${100 / zoom}%`, height: `${100 / zoom}%` }}
@@ -180,9 +182,9 @@ function Shell({ initialScreen, embed }: VariantProps) {
       <footer className="ad-bottom">
         <div className="ad-coords">
           <span>
-            <b>{NOW.place}</b>
+            <b>{PLACE}</b>
           </span>
-          <span className="ad-coords-geo">{NOW.coords}</span>
+          <span className="ad-coords-geo">{COORDS}</span>
           <span>
             {NOW.dateShort}, {NOW.time}
           </span>

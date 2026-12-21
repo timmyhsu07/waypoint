@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { problemTitle } from '../../demo'
-import { PATTERNS, PREP_SYNC } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { NOTE_TEXT, PATTERN_META, levelOf } from './data'
 import { Head, Seg, useKeys } from './parts'
@@ -11,12 +10,14 @@ import { Head, Seg, useKeys } from './parts'
 type Verdict = 'Accepted' | 'Not accepted' | 'Hint'
 const VERDICTS: [Verdict, string][] = [['Accepted', 'Accepted'], ['Not accepted', 'Not accepted'], ['Hint', 'Hint']]
 const CONF: [number, string][] = [[1, '1'], [2, '2'], [3, '3'], [4, '4']]
-const COVERAGE = [...PATTERNS].sort((a, b) => a.solved / a.total - b.solved / b.total)
+const ratio = (p: { solved: number; total: number }) => (p.total > 0 ? p.solved / p.total : 0)
 
 export function PrepScreen({ d }: { d: Demo }) {
   const v = d.view
   const reviews = v.reviews
   const prep = v.prep
+  const PREP_SYNC = d.state.data.prepSync
+  const COVERAGE = [...d.state.data.patterns].sort((a, b) => ratio(a) - ratio(b))
   const [reviewing, setReviewing] = useState<string | null>(null)
   const [verdict, setVerdict] = useState<Verdict>('Accepted')
   const [conf, setConf] = useState(3)
@@ -64,7 +65,7 @@ export function PrepScreen({ d }: { d: Demo }) {
                 <li key={p.name} className="ad-cov ad-cov-4">
                   <span>{p.name}</span>
                   <span className="ad-cov-bar" aria-hidden="true">
-                    <span style={{ width: `${(p.solved / p.total) * 100}%` }} />
+                    <span style={{ width: `${ratio(p) * 100}%` }} />
                   </span>
                   <span className="ad-num ad-t2" style={{ textAlign: 'right', fontSize: 'var(--f-meta)' }}>
                     {p.solved}/{p.total}

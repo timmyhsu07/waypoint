@@ -4,9 +4,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import type { NotesTabId } from '../../demo'
-import { NOTES, NOTE_COMMITS, NOTE_PATHS, NOTE_WS, NOW, WS_LINKS, WORKSPACES, type WorkspaceId } from '../../sample'
+import type { WorkspaceId } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { COMMIT_EXTRA, NOTE_AGO } from './data'
+import { nowOf } from './helpers'
 import { CHECK, Head, useKeys } from './parts'
 import {
   buildTree,
@@ -32,15 +33,16 @@ const TABS: [NotesTabId, string][] = [
   ['history', 'History'],
   ['stats', 'Stats'],
 ]
-const BOXES = WORKSPACES.map((w, i) => ({ id: i + 1, name: w.name }))
+const BLANK_PAGE: NotePage = { id: 'blank', title: 'Untitled', folder: 'Pages', path: 'untitled.md' }
 const WS_FOLDERS: Record<string, WorkspaceId> = { Research: 'research', Academic: 'academic', Internships: 'internships', RealTorch: 'realtorch' }
 
 export function NotesScreen({ d }: { d: Demo }) {
   const { s, up } = useLocal()
-  const pages: NotePage[] = useMemo(
-    () => [...NOTES.map((n) => ({ id: n.id, title: n.title, folder: n.folder, path: NOTE_PATHS[n.id] })), ...s.pages].filter((p) => !s.gone[p.id]),
-    [s.pages, s.gone],
-  )
+  const { notes: NOTES, notePaths: NOTE_PATHS } = d.state.data
+  const pages: NotePage[] = useMemo(() => {
+    const all = [...NOTES.map((n) => ({ id: n.id, title: n.title, folder: n.folder, path: NOTE_PATHS[n.id] ?? `${n.id}.md` })), ...s.pages].filter((p) => !s.gone[p.id])
+    return all.length ? all : [BLANK_PAGE]
+  }, [NOTES, NOTE_PATHS, s.pages, s.gone])
   const curId = s.openExtra && pages.some((p) => p.id === s.openExtra) ? s.openExtra : pages.some((p) => p.id === d.state.noteId) ? d.state.noteId : pages[0].id
   const page = pages.find((p) => p.id === curId) ?? pages[0]
   const textOf = (id: string) => s.texts[id] ?? serialize(NOTES.find((n) => n.id === id)?.blocks ?? [])
@@ -75,7 +77,7 @@ export function NotesScreen({ d }: { d: Demo }) {
       <nav className="ad-side" aria-label="Notes">
         <WeekList d={d} />
         <Tree pages={pages} curId={page.id} textOf={textOf} open={open} />
-        <NewPages pages={pages} page={page} make={make} />
+        <NewPages pages={pages} page={page} make={make} iso={nowOf(d.state.data.now).iso} />
       </nav>
 
       <section className="ad-center ad-notes-center" aria-label="The open page">
@@ -100,7 +102,7 @@ function WeekList({ d }: { d: Demo }) {
   const add = () => {
     const line = text.trim()
     if (!line) return
-    const p = parseTask(line, BOXES, NOW.iso)
+    const p = parseTask(line, d.state.data.workspaces.map((w, i) => ({ id: i + 1, name: w.name })), nowOf(d.state.data.now).iso)
     d.addTodo(p.ok && !p.task.due ? `${line} sun` : line)
     setText('')
   }
@@ -174,7 +176,7 @@ function Tree({ pages, curId, textOf, open }: { pages: NotePage[]; curId: string
   )
 }
 
-function NewPages({ pages, page, make }: { pages: NotePage[]; page: NotePage; make: (t: string, folder: string, path: string, body?: string) => string }) {
+function NewPages({ pages, page, make, iso }: { pages: NotePage[]; page: NotePage; iso: string; make: (t: string, folder: string, path: string, body?: string) => string }) {
   const [top, setTop] = useState('')
   const [inWs, setInWs] = useState('')
   const [dated, setDated] = useState(true)
@@ -193,7 +195,7 @@ function NewPages({ pages, page, make }: { pages: NotePage[]; page: NotePage; ma
             e.preventDefault()
             const t = inWs.trim()
             if (!t) return
-            make(t, folder, `workspaces/${WS_FOLDERS[folder]}/${dated ? `${NOW.iso} ` : ''}${slugOf(t)}.md`)
+            make(t, folder, `workspaces/${WS_FOLDERS[folder]}/${dated ? `${iso} ` : ''}${slugOf(t)}.md`)
             setInWs('')
           }}
         >
@@ -294,7 +296,7 @@ function PageView({
   return (
     <article className="ad-note">
       <p className="ad-meta">
-        {page.path}, last commit {NOTE_COMMITS[0].time}
+        {page.path}, last commit {d.state.data.noteCommits[0]?.time ?? 'none yet'}
       </p>
       <h2 className="ad-display ad-note-title" style={{ marginTop: 14 }}>
         {page.title}
@@ -401,7 +403,7 @@ function NoteTabs({
 }) {
   const { s } = useLocal()
   const tab = d.state.notesTab
-  const wsId: WorkspaceId = (NOTE_WS[page.folder] ?? WS_FOLDERS[page.folder] ?? 'research') as WorkspaceId
+  const wsId: WorkspaceId = (d.state.data.noteWs[page.folder] ?? WS_FOLDERS[page.folder] ?? 'research') as WorkspaceId
   const out = linksOut(text)
   const counts = checkCounts(text)
   const recent = useMemo(() => {
@@ -410,7 +412,8 @@ function NoteTabs({
     return [...saved.map((id) => ({ id, ago: 'just now' })), ...rest.map((p) => ({ id: p.id, ago: NOTE_AGO[p.id] ? `${NOTE_AGO[p.id]} ago` : 'today' }))].slice(0, 8)
   }, [pages, s.savedAt])
   const title = (id: string) => pages.find((p) => p.id === id)?.title ?? id
-  const commits = [...NOTE_COMMITS.map((c) => c.time), COMMIT_EXTRA.fifth].slice(0, 5)
+  const NOTE_COMMITS = d.state.data.noteCommits
+  const commits = [...NOTE_COMMITS.map((c) => c.time), ...(NOTE_COMMITS.length ? [COMMIT_EXTRA.fifth] : [])].slice(0, 5)
 
   return (
     <div>
@@ -489,7 +492,7 @@ function NoteTabs({
         ) : null}
         {tab === 'history' ? (
           <ul className="ad-rows">
-            <li className="ad-kv"><span>Last commit</span><span>{NOTE_COMMITS[0].time}</span></li>
+            <li className="ad-kv"><span>Last commit</span><span>{NOTE_COMMITS[0]?.time ?? 'none yet'}</span></li>
             <li className="ad-kv"><span>Commits</span><span>{COMMIT_EXTRA.total}</span></li>
             {commits.map((t, i) => (
               <li key={i} className="ad-kv"><span className="ad-t3">{i === 0 ? 'Latest' : `Before ${i}`}</span><span>{t}</span></li>
@@ -501,7 +504,7 @@ function NoteTabs({
             <li className="ad-kv"><span>Words</span><span>{wordCount(text)}</span></li>
             <li className="ad-kv"><span>Open checklist lines</span><span>{counts.open}</span></li>
             <li className="ad-kv"><span>Done checklist lines</span><span>{counts.done}</span></li>
-            <li className="ad-kv"><span>Last saved</span><span>{s.savedAt[page.id] ?? NOTES.find((n) => n.id === page.id)?.edited ?? 'just now'}</span></li>
+            <li className="ad-kv"><span>Last saved</span><span>{s.savedAt[page.id] ?? d.state.data.notes.find((n) => n.id === page.id)?.edited ?? 'just now'}</span></li>
           </ul>
         ) : null}
       </div>
@@ -511,7 +514,7 @@ function NoteTabs({
 
 function LinksTab({ d, wsId }: { d: Demo; wsId: WorkspaceId }) {
   const { s, up } = useLocal()
-  const list = s.links[wsId] ?? WS_LINKS[wsId].map((l) => ({ label: l.label, url: l.url }))
+  const list = s.links[wsId] ?? (d.state.data.wsLinks[wsId] ?? []).map((l) => ({ label: l.label, url: l.url }))
   const [edit, setEdit] = useState<number | null>(null)
   const [label, setLabel] = useState('')
   const [url, setUrl] = useState('')
