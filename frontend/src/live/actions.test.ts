@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { harness } from './fixtures'
+import { reduce } from '../gallery/demo'
+import { SOURCE, harness } from './fixtures'
 
 const named = (h: ReturnType<typeof harness>, name: string) => h.calls.filter((c) => c[0] === name).map((c) => c[1])
 
@@ -70,29 +71,81 @@ describe('live actions call their routes and reload their group', () => {
     expect(h.reloaded.length).toBe(reloads)
   })
 
-  it('prep', async () => {
+  it('prep: results come from the design, never invented', async () => {
     const h = harness()
     await h.actions.review?.('Merge Intervals')
+    expect(h.calls.length).toBe(0)
     await h.actions.reviewResult?.('Coin Change', 'Wrong answer', 9)
-    await h.actions.addProblem?.('two-sum')
+    await h.actions.addProblem?.('https://leetcode.com/problems/two-sum/', 'Accepted', 3)
     expect(named(h, 'addAttempt')).toEqual([
-      [{ problem: 'merge-intervals', verdict: 'Accepted' }],
       [{ problem: 'coin-change', verdict: 'Wrong Answer', confidence: 4 }],
-      [{ problem: 'two-sum', verdict: 'Accepted' }],
+      [{ problem: 'two-sum', verdict: 'Accepted', confidence: 3 }],
     ])
+    await h.actions.addProblem?.('not a link!', 'Accepted')
+    expect(h.s().status).toBe('Not a LeetCode or NeetCode link ')
+    await h.actions.addProblem?.('two-sum')
+    expect(h.s().status).toBe('Pick a result before adding')
+    expect(named(h, 'addAttempt').length).toBe(2)
     await h.actions.prepSync?.()
     await h.actions.setWriteBack?.(true)
     await h.actions.editPatterns?.('Merge Intervals', 'Intervals')
     expect(named(h, 'syncPrep').length).toBe(1)
     expect(named(h, 'setPrepWrite')).toEqual([[true]])
     expect(named(h, 'setPatterns')).toEqual([['merge-intervals', ['Intervals']]])
-    expect(h.s().writeBack).toBe(true)
-    await h.actions.practiceStart?.()
-    expect(h.s().practice.running).toBe(true)
-    await h.actions.togglePrepTimer?.()
-    expect(named(h, 'startPractice').length).toBe(1)
-    expect(named(h, 'stopPractice').length).toBe(1)
     expect(h.reloaded.at(-1)).toEqual(['prep'])
+  })
+
+  it('practice follows the server: no start while it runs, no stop while it does not', async () => {
+    const h = harness()
+    await h.actions.practiceStop?.()
+    expect(named(h, 'stopPractice').length).toBe(0)
+    await h.actions.practiceStart?.()
+    await h.actions.togglePrepTimer?.()
+    expect(named(h, 'startPractice').length).toBe(2)
+    const r = harness({ ...SOURCE, practice: { ...SOURCE.practice, running: true } })
+    await r.actions.practiceStart?.()
+    expect(named(r, 'startPractice').length).toBe(0)
+    expect(r.s().status).toBe('Practice timer is already running')
+    await r.actions.togglePrepTimer?.()
+    expect(named(r, 'stopPractice').length).toBe(1)
+    const bad = harness(undefined, ['startPractice'])
+    await bad.actions.practiceStart?.()
+    expect(bad.s().status).toBe("Couldn't save practice timer")
+    expect(bad.reloaded.at(-1)).toEqual(['prep'])
+  })
+
+  it('a load takes key, write-back, practice and focus from the server', () => {
+    const h = harness()
+    const s = reduce(h.s(), { type: 'data', data: {}, fresh: true, server: { keySaved: true, writeBack: true, practice: { running: true, startedS: 30 }, focus: { running: true, leftS: 900, what: 'x' } } })
+    expect([s.keySaved, s.writeBack, s.practice.running, s.practice.startedS, s.focus.leftS]).toEqual([true, true, true, 30, 900])
+    const t = reduce(s, { type: 'data', data: {}, fresh: true, server: { keySaved: false, writeBack: false, practice: { running: false, startedS: null } } })
+    expect([t.keySaved, t.writeBack, t.practice.running]).toEqual([false, false, false])
+  })
+
+  it('acts on the item by id, and says so when it is gone', async () => {
+    const h = harness()
+    h.ids.tabs.research = [2, 1]
+    await h.actions.setTabMode?.('research', 0, 'close')
+    expect(named(h, 'setParkMode')).toEqual([[1, 2, 'close']])
+    h.ids.tabs.research = [999]
+    await h.actions.forgetTab?.('research', 0)
+    expect(named(h, 'removeWorkspaceItem').length).toBe(0)
+    expect(h.s().status).toBe('That item changed; reloaded')
+    expect(h.reloaded.at(-1)).toEqual(['workspaces'])
+    h.ids.suggestions = [42]
+    await h.actions.addSuggestion?.(0)
+    await h.actions.skipSuggestion?.(0)
+    expect(named(h, 'addSuggestion').length + named(h, 'skipSuggestion').length).toBe(0)
+    expect(h.s().status).toBe('That item changed; reloaded')
+    h.ids.events['0:13:Lab sync'] = { calendar_id: 'c', id: 'gone' }
+    await h.actions.toggleEventDone?.('0:13:Lab sync')
+    expect(named(h, 'setEventDone').length).toBe(0)
+    h.ids.windows.research = [77, 1]
+    await h.actions.flipWindow?.('research', 0)
+    expect(h.sent.length).toBe(0)
+    h.ids.windows.research = [2, 1]
+    await h.actions.flipWindow?.('research', 1)
+    expect(h.sent).toEqual([{ type: 'store', wid: 1 }])
   })
 
   it('models, key and internships', async () => {
@@ -108,6 +161,9 @@ describe('live actions call their routes and reload their group', () => {
     expect(named(h, 'testModel')).toEqual([['claude']])
     await h.actions.saveKey?.('sk-test-key')
     await h.actions.saveKey?.('')
+    await h.actions.saveKey?.(false)
+    expect(named(h, 'removeApiKey').length).toBe(0)
+    await h.actions.removeKey?.()
     expect(named(h, 'saveApiKey')).toEqual([['sk-test-key']])
     expect(named(h, 'removeApiKey').length).toBe(1)
     await h.actions.checkStory?.()
@@ -124,11 +180,15 @@ describe('live actions call their routes and reload their group', () => {
     await h.actions.nextTrack?.()
     expect(h.sent).toEqual([{ type: 'spotify', action: 'toggle' }, { type: 'spotify', action: 'next' }])
     expect(h.reloaded.at(-1)).toEqual(['tracks'])
-    h.actions.toggleFocus?.()
+    await h.actions.toggleFocus?.()
     expect((h.sent.at(-1) as { ends_ms: number | null }).ends_ms).toEqual(expect.any(Number))
-    expect(h.s().focus.running).toBe(true)
-    h.actions.toggleFocus?.()
-    expect(h.sent.at(-1)).toEqual({ type: 'timer', ends_ms: null })
+    expect((named(h, 'putSetting')[0] as [string, { state: string }])[1].state).toBe('running')
+    expect(h.reloaded.at(-1)).toEqual(['timer'])
+    const r = harness({ ...SOURCE, settings: { timer: { state: 'running', ends_ms: Date.now() + 600_000, left_s: 1500, task: null } } })
+    await r.actions.toggleFocus?.()
+    expect(r.sent.at(-1)).toEqual({ type: 'timer', ends_ms: null })
+    await h.actions.startTodo?.('11')
+    expect((named(h, 'putSetting')[1] as [string, { task: { id: number } }])[1].task.id).toBe(11)
   })
 
   it('a rejected call says Couldn\'t save and still reloads', async () => {

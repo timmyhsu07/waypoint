@@ -109,7 +109,8 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
         act({ type: 'reviewResult', problem, result, confidence }),
       setPrepUrl: (text: string) => act({ type: 'prepUrl', text }),
       /** Adds from `text`, or from the Prep link field when called with nothing. */
-      addProblem: (text?: string) => act({ type: 'addProblem', text }),
+      addProblem: (text?: string, _result?: demo.ReviewResult['result'], _confidence?: number) => act({ type: 'addProblem', text }),
+      removeKey: () => act({ type: 'saveKey', saved: false }),
       prepSync: () => act({ type: 'prepSync' }),
       setWriteBack: (on: boolean) => act({ type: 'writeBack', on }),
       editPatterns: (problem: string, pattern: string) => act({ type: 'editPatterns', problem, pattern }),

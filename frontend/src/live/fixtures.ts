@@ -3,9 +3,9 @@
 import { initialState, reduce } from '../gallery/demo'
 import type { DemoAction, DemoState } from '../gallery/demo'
 import type { ShellMessage } from '../shell'
-import { makeLiveActions } from './actions'
+import { makeLiveActions, weekEvents } from './actions'
 import type { Group } from './actions'
-import { emptyData, toInternships, toMail, toModels, toPrep, toTodos, toWeekData, toWorkspaceData } from './toData'
+import { emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toPrep, toTodos, toWeekData, toWorkspaceData } from './toData'
 import type {
   LinkRow, MailThread, ModelsStatus, NodeRow, NoteDoc, NotesIndex, Practice, Prep, SpotifyState, Status, StoryCheck,
   Suggestion, Task, Usage, Week, WindowRow, Workspace, WorkspaceItem,
@@ -166,10 +166,13 @@ export type Call = [name: string, args: unknown[]]
 export type Source = {
   workspaces: Workspace[]; nodes: NodeRow[]; windows: WindowRow[]; items: Record<number, WorkspaceItem[]>; tasks: Task[]
   mail: MailThread[]; week: Week; prep: Prep; models: ModelsStatus; suggestions: Suggestion[]
+  /** What GET /api/practice answers: set `running` to test a session started elsewhere. */
+  practice: Practice
+  settings: Record<string, unknown>
 }
 export const SOURCE: Source = {
   workspaces: WORKSPACES, nodes: NODES, windows: WINDOWS, items: ITEMS, tasks: TASKS, mail: MAIL, week: WEEK, prep: PREP,
-  models: MODELS, suggestions: SUGGESTIONS,
+  models: MODELS, suggestions: SUGGESTIONS, practice: PRACTICE, settings: {},
 }
 
 /** Every call is recorded; reads answer from `src`, writes answer with a plausible reply; `failing` names calls that reject. */
@@ -183,6 +186,8 @@ export function fakeApi(calls: Call[], src: Source = SOURCE, failing: string[] =
     getWeek: () => src.week,
     getModels: () => src.models,
     getSuggestions: () => src.suggestions,
+    getPractice: () => src.practice,
+    getSettings: () => src.settings,
     updateTask: () => src.tasks[0],
     openWorkspace: () => ({ opened: 1, reused: 0, window_id: null, restored: false, note: null, reopen: [] }),
     closeWorkspace: () => ({ saved: 2, closed: 1, slept: 1, live: 0, kept: false, close_wids: [], quit_wids: [] }),
@@ -215,11 +220,18 @@ export function harness(src: Source = SOURCE, failing: string[] = []) {
     ...toInternships(STORY, src.suggestions, NOW),
     ...toPrep(src.prep, PRACTICE, NOW),
   }
+  const ids = {
+    ...emptyIds(),
+    ...workspaceIds({ workspaces: src.workspaces, nodes: src.nodes, windows: src.windows, items: src.items, links: LINKS }),
+    suggestions: src.suggestions.map((x) => x.id),
+    events: Object.fromEntries(weekEvents(src.week, NOW).map((e) => [e.key, { calendar_id: e.raw.calendar_id, id: e.raw.id }])),
+  }
   let state: DemoState = initialState('today', data)
   const actions = makeLiveActions(fakeApi(calls, src, failing), { post: (m) => sent.push(m) }, async (g) => void reloaded.push(g), {
     get: () => state,
+    ids: () => ids,
     act: (a: DemoAction) => void (state = reduce(state, a)),
     wait: async () => {},
   })
-  return { actions, calls, sent, reloaded, s: () => state }
+  return { actions, calls, sent, reloaded, ids, s: () => state }
 }

@@ -7,12 +7,14 @@ import * as api from '../api'
 import { post } from '../shell'
 import type { Group } from './actions'
 import { makeLiveActions, mondayKey, weekEvents } from './actions'
+import { timerFrom } from '../timer'
+import type { ServerState } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
 import { useDemo } from '../gallery/useDemo'
 import type { Screen } from '../gallery/demo'
 import type { DemoData } from '../gallery/sample'
 import {
-  emptyData, toInternships, toMail, toModels, toNotes, toPrep, toStats, toStatus, toTodos, toTracks, toWeekData,
+  emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toNotes, toPrep, toStats, toStatus, toTodos, toTracks, toWeekData,
   toWorkspaceData,
 } from './toData'
 
@@ -25,7 +27,9 @@ type Part = Partial<DemoData>
 const settled = async <T,>(list: Promise<T>[]): Promise<T[]> =>
   (await Promise.allSettled(list)).flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
 
-type Loaded = Part & { eventDone?: Record<string, boolean> }
+import type { Ids } from './toData'
+
+type Loaded = Part & { eventDone?: Record<string, boolean>; server?: ServerState; ids?: Partial<Ids> }
 
 /** One loader per group of fields. Each is independent: a failing route rejects only its own group. */
 const LOADERS: Record<Group, (now: number) => Promise<Loaded>> = {
@@ -37,13 +41,18 @@ const LOADERS: Record<Group, (now: number) => Promise<Loaded>> = {
       ...workspaces.map(async (w) => void (items[w.id] = await api.getWorkspaceItems(w.id))),
       ...nodes.map(async (n) => void (links[n.id] = await api.getLinks(n.id))),
     ])
-    return toWorkspaceData({ workspaces, nodes, windows, items, links })
+    return { ...toWorkspaceData({ workspaces, nodes, windows, items, links }), ids: workspaceIds({ workspaces, nodes, windows, items, links }) }
   },
   todos: async (now) => toTodos(await api.getTasks('open'), now),
   mail: async (now) => toMail(await api.getMail('all'), now),
   week: async (now) => {
     const week = await api.getWeek(mondayKey(now), 7)
-    return { ...toWeekData(week, now), eventDone: Object.fromEntries(weekEvents(week, now).map((e) => [e.key, !!e.raw.done])) }
+    const events = weekEvents(week, now)
+    return {
+      ...toWeekData(week, now),
+      eventDone: Object.fromEntries(events.map((e) => [e.key, !!e.raw.done])),
+      ids: { events: Object.fromEntries(events.map((e) => [e.key, { calendar_id: e.raw.calendar_id, id: e.raw.id }])) },
+    }
   },
   notes: async (now) => {
     const [index, nodes] = await Promise.all([api.getNotes(), api.getNodes()])
@@ -54,18 +63,25 @@ const LOADERS: Record<Group, (now: number) => Promise<Loaded>> = {
   },
   prep: async (now) => {
     const [prep, practice] = await Promise.all([api.getPrep(), api.getPractice()])
-    return toPrep(prep, practice, now)
+    const write = await api.getPrepSyncPreview().then((p) => p.write, () => undefined)
+    const startedS = practice.running && practice.started_ms !== null ? Math.max(0, Math.round((now - practice.started_ms) / 1000)) : null
+    return { ...toPrep(prep, practice, now), server: { practice: { running: practice.running, startedS }, ...(write === undefined ? {} : { writeBack: write }) } }
   },
   models: async (now) => {
     const [models, usage] = await Promise.all([api.getModels(), api.getUsage(14)])
-    return toModels(models, usage, now)
+    return { ...toModels(models, usage, now), server: { keySaved: models.providers.some((p) => p.id === 'anthropic' && p.connected) } }
   },
   status: async () => ({ status: toStatus(await api.getStatus()) }),
   internships: async (now) => {
     const [check, suggestions] = await Promise.all([api.getStoryCheck(), api.getSuggestions()])
-    return toInternships(check, suggestions, now)
+    return { ...toInternships(check, suggestions, now), ids: { suggestions: suggestions.map((x) => x.id) } }
   },
   tracks: async () => toTracks(await api.getSpotify()),
+  timer: async (now) => {
+    const t = timerFrom((await api.getSettings()).timer, now)
+    const left = t.state === 'running' && t.ends_ms !== null ? Math.max(0, Math.round((t.ends_ms - now) / 1000)) : t.left_s
+    return { server: { focus: { running: t.state === 'running', leftS: left, what: t.task?.title ?? null } } }
+  },
 }
 const ALL = Object.keys(LOADERS) as Group[]
 
@@ -74,6 +90,7 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
   const { act } = demo
   const alive = useRef(true)
   const acc = useRef<DemoData>(emptyData())
+  const idsRef = useRef<Ids>(emptyIds())
 
   /** Loads the groups (all by default). A load is fresh: what the reducer kept on top of the data is dropped. */
   const load = useCallback(
@@ -83,10 +100,11 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       act({ type: 'data', data: { now } })
       await Promise.allSettled(
         groups.map(async (group) => {
-          const { eventDone, ...part } = await LOADERS[group](now)
+          const { eventDone, server, ids, ...part } = await LOADERS[group](now)
           if (!alive.current) return
+          if (ids) idsRef.current = { ...idsRef.current, ...ids }
           acc.current = { ...acc.current, ...part }
-          act({ type: 'data', data: { ...part, stats: toStats(acc.current) }, fresh: true, eventDone })
+          act({ type: 'data', data: { ...part, stats: toStats(acc.current) }, fresh: true, eventDone, server })
         }),
       )
     },
@@ -97,7 +115,7 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
   useEffect(() => {
     latest.current = demo.state
   })
-  const overrides = useMemo(() => makeLiveActions(api, { post }, (groups) => load(groups), { get: () => latest.current, act }), [load, act])
+  const overrides = useMemo(() => makeLiveActions(api, { post }, (groups) => load(groups), { get: () => latest.current, ids: () => idsRef.current, act }), [load, act])
 
   useEffect(() => {
     alive.current = true

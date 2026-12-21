@@ -365,3 +365,27 @@ export function toTracks(s: SpotifyState): Pick<DemoData, 'tracks' | 'trackStart
   const track: SampleTrack = { title: s.title, artist: s.artist ?? '', album: s.album ?? '', lengthS: Math.round(s.duration_s ?? 0) }
   return { tracks: [track], trackStartS: Math.round(s.position_s ?? 0) }
 }
+
+// ---- ST-F4: the server ids behind what the designs show by position, so an action finds its item by id
+
+export type Ids = {
+  /** Open windows' row ids by workspace slug, in the order toWorkspaceData lists them. */
+  windows: Record<string, number[]>
+  /** Saved tabs' item ids by workspace slug. */
+  tabs: Record<string, number[]>
+  suggestions: number[]
+  /** Shown events by the gallery's key. */
+  events: Record<string, { calendar_id: string; id: string }>
+}
+export const emptyIds = (): Ids => ({ windows: {}, tabs: {}, suggestions: [], events: {} })
+
+export function workspaceIds(i: WorkspaceInput): Pick<Ids, 'windows' | 'tabs'> {
+  const windows: Ids['windows'] = {}
+  const tabs: Ids['tabs'] = {}
+  for (const w of i.workspaces) {
+    const slug = slugOf(w.name)
+    windows[slug] = i.windows.filter((x) => x.node_id === w.id && x.mode !== 'closed').map((x) => x.id)
+    tabs[slug] = (i.items[w.id] ?? []).map((t) => t.id)
+  }
+  return { windows, tabs }
+}

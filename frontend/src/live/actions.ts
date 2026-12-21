@@ -5,21 +5,26 @@
 
 import type * as Api from '../api'
 import type { CalEvent, Week } from '../api'
-import { FOCUS_S, clockOf, eventKey } from '../gallery/demo'
+import { clockOf, eventKey } from '../gallery/demo'
 import type { DemoAction, DemoState } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
 import type { ShellMessage } from '../shell'
+import { slugFrom } from '../prep/labels'
 import { parseTask } from '../tasks/parse'
+import { pause, start, timerFrom } from '../timer'
 import { afterClose, afterOpen } from '../workspaces/labels'
 import { slugOf, toWeekData } from './toData'
+import type { Ids } from './toData'
 
 export type ApiLike = typeof Api
 export type ShellLike = { post: (m: ShellMessage) => void }
 /** One group of fields the loader reads together (see useLive.ts). */
-export type Group = 'workspaces' | 'todos' | 'mail' | 'week' | 'notes' | 'prep' | 'models' | 'status' | 'internships' | 'tracks'
+export type Group = 'workspaces' | 'todos' | 'mail' | 'week' | 'notes' | 'prep' | 'models' | 'status' | 'internships' | 'tracks' | 'timer'
 export type Reload = (groups: Group[]) => Promise<void>
 export type Env = {
   get: () => DemoState
+  /** The server ids behind what is shown, from the last load. */
+  ids: () => Ids
   act: (a: DemoAction) => void
   /** Pause before a reload after a shell message, so Hammerspoon can push its window list (default 600 ms). */
   wait?: (ms: number) => Promise<void>
@@ -29,6 +34,9 @@ type Overrides = Partial<Omit<Demo, 'state' | 'act' | 'view' | 'live'>>
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
+/** The item an action meant is gone or changed since the last load. */
+class Stale extends Error {}
+export const STALE_LINE: [string, string] = ['That item changed;', 'reloaded']
 const CAP_MIN_K = 10
 const CAP_MAX_K = 200
 
@@ -55,8 +63,9 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       const line = done(r)
       if (line) say(line[0], line[1])
       if (settle) await wait(600)
-    } catch {
-      say("Couldn't save", label)
+    } catch (e) {
+      if (e instanceof Stale) say(...STALE_LINE)
+      else say("Couldn't save", label)
     }
     await reload(groups)
   }
@@ -67,16 +76,29 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     return w
   }
   const selected = () => env.get().data.workspaces[env.get().wsIndex]?.id
-  /** A workspace's open windows, in the order toData shows them. */
+  /** A workspace's open windows now (for Park). */
   const openWindows = async (slug: string | undefined) => {
     const w = await realWs(slug)
     return (await api.getWindows()).filter((x) => x.node_id === w.id && x.mode !== 'closed')
   }
+  /** The window shown at `index`, found by its id; Stale when it is gone or no longer open in that workspace. */
+  const windowAt = async (slug: string, index: number) => {
+    const id = env.ids().windows[slug]?.[index]
+    const row = (await openWindows(slug)).find((x) => x.id === id)
+    if (id === undefined || !row) throw new Stale()
+    return row
+  }
   const tabItem = async (slug: string, index: number) => {
     const w = await realWs(slug)
-    const item = (await api.getWorkspaceItems(w.id))[index]
-    if (!item) throw new Error('no tab')
+    const id = env.ids().tabs[slug]?.[index]
+    const item = (await api.getWorkspaceItems(w.id)).find((x) => x.id === id)
+    if (id === undefined || !item) throw new Stale()
     return { w, item }
+  }
+  const suggestionId = async (index: number) => {
+    const id = env.ids().suggestions[index]
+    if (id === undefined || !(await api.getSuggestions()).some((x) => x.id === id)) throw new Stale()
+    return id
   }
   const slugOfProblem = async (title: string) => {
     const prep = await api.getPrep()
@@ -91,25 +113,33 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     const k = Math.max(CAP_MIN_K, Math.min(CAP_MAX_K, env.get().capK + byK))
     return run('cap', ['models'], () => api.setDailyCap(k * 1000), () => ['Set', `daily cap to ${k}K tokens`])
   }
-  const startFocus = () => {
-    env.act({ type: 'focus' })
-    shell.post({ type: 'timer', ends_ms: Date.now() + FOCUS_S * 1000 })
+  /** The footer timer as the Terminal keeps it: the 'timer' setting, then Hammerspoon's end time. */
+  const setTimer = async (change: (t: ReturnType<typeof timerFrom>, now: number) => ReturnType<typeof timerFrom>) => {
+    const now = Date.now()
+    const t = change(timerFrom((await api.getSettings()).timer, now), now)
+    await api.putSetting('timer', t)
+    shell.post({ type: 'timer', ends_ms: t.state === 'running' ? t.ends_ms : null })
+    return t
   }
   const spotify = (action: 'toggle' | 'next' | 'prev' | 'open') => async () => {
     shell.post({ type: 'spotify', action })
     await wait(600)
     await reload(['tracks'])
   }
-  const practice = (running: boolean) =>
+  /** The practice timer: the server says whether it runs, so a session started elsewhere is respected. */
+  const practice = (want: 'start' | 'stop' | 'toggle') =>
     run(
       'practice timer',
       ['prep'],
       async () => {
-        if (running) await api.stopPractice()
-        else await api.startPractice()
-        env.act({ type: running ? 'practiceStop' : 'practiceStart' })
+        const running = (await api.getPractice()).running
+        const stop = want === 'stop' || (want === 'toggle' && running)
+        if (stop && running) await api.stopPractice()
+        else if (!stop && !running) await api.startPractice()
+        else return stop ? 'idle' : 'busy'
+        return stop ? 'stopped' : 'started'
       },
-      () => null,
+      (r) => (r === 'started' ? ['Started', 'practice timer'] : r === 'stopped' ? ['Stopped', 'practice timer'] : ['Practice timer', r === 'busy' ? 'is already running' : 'is not running']),
     )
 
   return {
@@ -132,23 +162,20 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         (added) => (added ? ['Added', '1 to do'] : ["Couldn't add", 'the to do']),
       ),
     startTodo: (id) => {
-      if (!env.get().data.todos.some((t) => t.id === id)) return
-      if (!env.get().focus.running) startFocus()
+      const todo = env.get().data.todos.find((t) => t.id === id)
+      if (!todo) return Promise.resolve()
+      return run('focus timer', ['timer'], () => setTimer((t, now) => start(t, now, { id: Number(id), title: todo.text })), () => ['Started', 'focus on 1 to do'])
     },
-    toggleFocus: () => {
-      if (env.get().focus.running) {
-        env.act({ type: 'focus' })
-        shell.post({ type: 'timer', ends_ms: null })
-      } else startFocus()
-    },
+    toggleFocus: () =>
+      run('focus timer', ['timer'], () => setTimer((t, now) => (t.state === 'running' ? pause(t, now) : start(t, now))), (t) => [t.state === 'running' ? 'Started' : 'Paused', 'focus timer']),
     // ---- workspaces and windows
     flipWindow: (ws, index) =>
       run(
         'window',
         ['workspaces'],
         async () => {
-          const row = (await openWindows(ws))[index]
-          if (!row || row.wid === null) throw new Error('no window')
+          const row = await windowAt(ws, index)
+          if (row.wid === null) throw new Stale()
           shell.post(row.mode === 'bar' ? { type: 'store', wid: row.wid } : { type: 'focus', wid: row.wid, space: row.space })
           return row.mode === 'bar'
         },
@@ -236,8 +263,9 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         ['week'],
         async () => {
           const now = env.get().data.now
-          const hit = weekEvents(await api.getWeek(mondayKey(now), 7), now).find((e) => e.key === key)
-          if (!hit) throw new Error('no event')
+          const id = env.ids().events[key]
+          const hit = id && weekEvents(await api.getWeek(mondayKey(now), 7), now).find((e) => e.raw.calendar_id === id.calendar_id && e.raw.id === id.id)
+          if (!hit) throw new Stale()
           await api.setEventDone(hit.raw, !hit.raw.done)
           return !hit.raw.done
         },
@@ -246,8 +274,8 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     setEventText: () => {},
     addEvent: () => {},
     // ---- prep
-    review: (problem) =>
-      run('review', ['prep'], async () => api.addAttempt({ problem: await slugOfProblem(problem), verdict: 'Accepted' }), () => ['Logged', '1 review']),
+    // review(problem) only opens the design's form; the result is logged by reviewResult
+    review: () => {},
     reviewResult: (problem, result, confidence) =>
       run(
         'review',
@@ -256,26 +284,34 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
           api.addAttempt({ problem: await slugOfProblem(problem), verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer', confidence: Math.max(1, Math.min(4, confidence)) }),
         () => ['Logged', '1 review'],
       ),
-    addProblem: (text) => {
-      const problem = (text ?? env.get().prepUrl).trim()
-      env.act({ type: 'prepUrl', text: '' })
-      if (!problem) {
-        say("Couldn't add", 'the problem')
+    addProblem: (text, result, confidence) => {
+      const slug = slugFrom(text ?? env.get().prepUrl)
+      if (slug === null) {
+        say('Not a LeetCode or NeetCode link')
         return Promise.resolve()
       }
-      return run('problem', ['prep'], () => api.addAttempt({ problem, verdict: 'Accepted' }), () => ['Added', '1 problem'])
+      if (result === undefined) {
+        say('Pick a result', 'before adding')
+        return Promise.resolve()
+      }
+      return run(
+        'problem',
+        ['prep'],
+        async () => {
+          await api.addAttempt({ problem: slug, verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer', ...(confidence === undefined ? {} : { confidence: Math.max(1, Math.min(4, confidence)) }) })
+          env.act({ type: 'prepUrl', text: '' })
+        },
+        () => ['Added', '1 problem'],
+      )
     },
     prepSync: () => run('Prep sync', ['prep', 'todos'], () => api.syncPrep(), (r) => ['Synced', `Obsidian notes, ${r.done_from_vault} marked done`]),
     setWriteBack: (on) =>
-      run('write-back', ['prep'], async () => {
-        await api.setPrepWrite(on)
-        env.act({ type: 'writeBack', on })
-      }, () => null),
+      run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian']),
     editPatterns: (problem, pattern) =>
       run('patterns', ['prep'], async () => api.setPatterns(await slugOfProblem(problem), pattern.trim() ? [pattern.trim()] : null), () => ['Set', '1 problem patterns']),
-    togglePrepTimer: () => practice(env.get().practice.running),
-    practiceStart: () => practice(false),
-    practiceStop: () => practice(true),
+    togglePrepTimer: () => practice('toggle'),
+    practiceStart: () => practice('start'),
+    practiceStop: () => practice('stop'),
     // ---- models
     capUp: () => setCap(10),
     capDown: () => setCap(-10),
@@ -313,27 +349,18 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         },
         (ok) => ['Tested', `1 account, ${ok ? 'passed' : 'failed'}`],
       ),
-    /** The key's text is passed straight to the Keychain route: never kept, logged or shown. */
+    /** The key's text goes straight to the Keychain route: never kept, logged or shown. Empty text or a flag does nothing. */
     saveKey: (key) => {
-      if (key === true) return
-      const text = typeof key === 'string' ? key : ''
-      return run(
-        'API key',
-        ['models'],
-        async () => {
-          if (text) await api.saveApiKey(text)
-          else await api.removeApiKey()
-          env.act({ type: 'saveKey', saved: text !== '' })
-        },
-        () => null,
-      )
+      if (typeof key !== 'string' || key === '') return
+      return run('API key', ['models'], () => api.saveApiKey(key), () => ['Saved', 'API key'])
     },
+    removeKey: () => run('API key', ['models'], () => api.removeApiKey(), () => ['Removed', 'API key']),
     // ---- internships (the check is the user's click)
     checkStory: () => run('story check', ['internships'], () => api.startStoryCheck(), () => ['Started', 'zero2sudo story check']),
     addSuggestion: (index) =>
-      run('suggestion', ['internships'], async () => api.addSuggestion(((await api.getSuggestions())[index] ?? { id: -1 }).id), () => ['Added', '1 internship to the Sheet']),
+      run('suggestion', ['internships'], async () => api.addSuggestion(await suggestionId(index)), () => ['Added', '1 internship to the Sheet']),
     skipSuggestion: (index) =>
-      run('suggestion', ['internships'], async () => api.skipSuggestion(((await api.getSuggestions())[index] ?? { id: -1 }).id), () => ['Skipped', '1 internship']),
+      run('suggestion', ['internships'], async () => api.skipSuggestion(await suggestionId(index)), () => ['Skipped', '1 internship']),
     // ---- Spotify, through the shell
     togglePlay: spotify('toggle'),
     prevTrack: spotify('prev'),

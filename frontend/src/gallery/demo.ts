@@ -57,6 +57,14 @@ export const DEFAULT_PANELS: Record<PanelKey, boolean> = { stats: true, tokens: 
 const jobOrderSeed = (data: DemoData) => Object.fromEntries(data.jobs.map((j) => [j.job, [...j.models]]))
 export const FOCUS_S = 25 * 60
 
+/** What the server says about state the data does not carry (live app): the key, write-back, practice, focus timer. */
+export type ServerState = {
+  keySaved?: boolean
+  writeBack?: boolean
+  practice?: { running: boolean; startedS: number | null }
+  focus?: { running: boolean; leftS: number; what: string | null }
+}
+
 export type DemoState = {
   /** Everything the screens show; the live app swaps this for real data (action `data`). */
   data: DemoData
@@ -256,7 +264,7 @@ export type DemoAction =
   | { type: 'suggestion'; index: number; verdict: 'added' | 'skipped' }
   | { type: 'checkStory' }
   /** Replaces part of the data (the live app pushes real data this way); keeps every other field. */
-  | { type: 'data'; data: Partial<DemoData>; fresh?: boolean; eventDone?: Record<string, boolean> }
+  | { type: 'data'; data: Partial<DemoData>; fresh?: boolean; eventDone?: Record<string, boolean>; server?: ServerState }
 
 /** The shown moment's dates and words, worked out from `data.now` (local time). Week 1 starts on Jan 1. */
 export function clockOf(now: number) {
@@ -574,7 +582,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'checkStory':
       return logged(s, 'Checked', 'zero2sudo story, nothing new since 3:40 PM')
     case 'data':
-      return mergeData(s, a.data, a.fresh === true, a.eventDone)
+      return mergeData(s, a.data, a.fresh === true, a.eventDone, a.server)
   }
 }
 
@@ -583,7 +591,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
  * priority, the cap, practice, the track position) is seeded here for new ids only, so a reload never wipes an edit;
  * selections are kept in range.
  */
-function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDone?: Record<string, boolean>): DemoState {
+function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDone?: Record<string, boolean>, server?: ServerState): DemoState {
   const data = { ...s.data, ...part }
   const n: DemoState = { ...s, data }
   // A fresh load (the live app, ST-F4) drops what the reducer kept on top of the data, so the screen shows the server.
@@ -599,13 +607,20 @@ function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDo
   if (part.reviews && fresh) Object.assign(n, { reviewed: {}, reviewResult: {}, patternEdit: {}, prepAdded: [], addedProblems: [] })
   if (part.suggested && fresh) n.suggestions = {}
   if (eventDone) n.eventDone = keep(eventDone, s.eventDone)
+  if (server?.keySaved !== undefined) n.keySaved = server.keySaved
+  if (server?.writeBack !== undefined) n.writeBack = server.writeBack
+  if (server?.practice) n.practice = { ...s.practice, running: server.practice.running, startedS: server.practice.startedS }
+  if (server?.focus) {
+    n.focus = { running: server.focus.running, leftS: server.focus.leftS }
+    n.focusWhat = server.focus.what
+  }
   if (part.jobs) {
     n.jobOrder = keep(jobOrderSeed(data), s.jobOrder)
     n.jobModel = keep(Object.fromEntries(data.jobs.map((j) => [j.job, j.models[0]])), s.jobModel)
   }
   if (part.tokenCapK !== undefined && (fresh || s.capK === s.data.tokenCapK)) n.capK = part.tokenCapK
-  if (part.practiceSeed && !s.practice.running) {
-    n.practice = { ...s.practice, weekMin: part.practiceSeed.reduce((t, x) => t + x.minutes, 0), sessions: part.practiceSeed.map((x) => ({ ...x })) }
+  if (part.practiceSeed && !n.practice.running) {
+    n.practice = { ...n.practice, weekMin: part.practiceSeed.reduce((t, x) => t + x.minutes, 0), sessions: part.practiceSeed.map((x) => ({ ...x })) }
   }
   if (part.trackStartS !== undefined && !s.track.playing) n.track = { ...s.track, posS: part.trackStartS }
   if (part.tracks) n.track = { ...n.track, index: part.tracks.length ? Math.min(n.track.index, part.tracks.length - 1) : 0 }

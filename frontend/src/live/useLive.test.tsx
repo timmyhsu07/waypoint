@@ -27,6 +27,8 @@ vi.mock('../api', () => ({
   getStoryCheck: async () => f.STORY,
   getSuggestions: async () => f.SUGGESTIONS,
   getSpotify: async () => f.SPOTIFY,
+  getSettings: async () => ({}),
+  getPrepSyncPreview: async () => ({ changes: [], write: true }),
 }))
 
 import { useLive } from './useLive'

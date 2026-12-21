@@ -34,11 +34,11 @@ describe('privacy', () => {
         () => a.deleteWorkspace?.('side-quest'), () => a.togglePriority?.('th1'), () => a.syncMail?.(), () => a.openInGmail?.(),
         () => a.setDraft?.('th1', 'TYPEDMARK'), () => a.saveDraft?.(), () => a.setEventText?.('TYPEDMARK'), () => a.addEvent?.(),
         () => a.toggleEventDone?.('0:13:EVMARK1'), () => a.review?.('PROBMARK1'), () => a.reviewResult?.('PROBMARK2', 'Accepted', 3),
-        () => a.addProblem?.('https://leetcode.com/problems/two-sum/'), () => a.prepSync?.(), () => a.setWriteBack?.(true),
+        () => a.addProblem?.('https://leetcode.com/problems/two-sum/', 'Accepted', 2), () => a.prepSync?.(), () => a.setWriteBack?.(true),
         () => a.editPatterns?.('PROBMARK1', 'TYPEDMARK'), () => a.practiceStart?.(), () => a.practiceStop?.(), () => a.togglePrepTimer?.(),
         () => a.capUp?.(), () => a.capDown?.(), () => a.cycleModel?.('Draft reply'), () => a.jobUp?.('Draft reply', 1),
         () => a.jobRemove?.('Draft reply', 0), () => a.jobBackup?.('Draft reply'), () => a.jobReset?.('Draft reply'),
-        () => a.testAccount?.('Claude Pro'), () => a.saveKey?.(KEY), () => a.saveKey?.(''), () => a.checkStory?.(),
+        () => a.testAccount?.('Claude Pro'), () => a.saveKey?.(KEY), () => a.removeKey?.(), () => a.checkStory?.(),
         () => a.addSuggestion?.(0), () => a.skipSuggestion?.(0), () => a.togglePlay?.(), () => a.prevTrack?.(), () => a.nextTrack?.(),
         () => a.openSpotify?.(), () => a.doAct?.('Opened', 'PROBMARK1 TYPEDMARK'),
       ]
