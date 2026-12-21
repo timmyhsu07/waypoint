@@ -10,7 +10,7 @@ import { href } from './route'
 // A phone-sized frame (390 wide, up to 844 tall), so the variant's own small-screen rules apply.
 const PHONE = { w: 390 }
 
-export default function FullView({ id, screen }: { id: string; screen: Screen }) {
+export default function FullView({ id, screen, theme }: { id: string; screen: Screen; theme?: string }) {
   const i = VARIANTS.findIndex((v) => v.meta.id === id)
   const entry = VARIANTS[i]
   const prev = VARIANTS[(i - 1 + VARIANTS.length) % VARIANTS.length]
@@ -19,12 +19,12 @@ export default function FullView({ id, screen }: { id: string; screen: Screen })
   const fresh = params.get('fresh') === '1' ? '1' : undefined
   const [phone, setPhone] = useState(params.get('device') === 'phone')
   const screenParam = screen === 'map' ? undefined : screen
-  const src = href({ v: id, bare: '1', screen: screenParam, fresh })
+  const src = href({ v: id, bare: '1', screen: screenParam, fresh, theme })
   const frame = useRef<HTMLIFrameElement | null>(null)
 
   useEffect(() => {
-    window.history.replaceState(null, '', href({ v: id, screen: screenParam, fresh, device: phone ? 'phone' : undefined }))
-  }, [id, screenParam, fresh, phone])
+    window.history.replaceState(null, '', href({ v: id, screen: screenParam, fresh, theme, device: phone ? 'phone' : undefined }))
+  }, [id, screenParam, fresh, theme, phone])
 
   useEffect(() => {
     document.title = `${entry.meta.name}, Waypoint designs`
