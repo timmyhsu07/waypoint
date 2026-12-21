@@ -104,7 +104,11 @@ Status: todo, brief, running, review, done, blocked.
 - 2026-12-20: Phase 0 scout done (map below). Tim chose G1 option a and b both: memory per window from the backend (ST-G1b), window and tab counts as the fallback.
 - 2026-12-21: precondition 2 met. Codex mapped topographic (75f7efb) then hit its usage limit; implementer subagents mapped contour, abstract-dark, code-editor; UR-2 turned the coverage test on (a2d8087). Codex now runs only with Tim's OK, once Claude's usage runs out; its runs open in VS Code's Codex panel (U2).
 - Build 0.10 work happens on branch build-0.10 in the worktree ~/Programming/waypoint-st (run-ur.sh type-checked the whole main tree). Setting keys must match ^[a-z][a-z0-9_]{0,39}$, so DEC4's keys are style, theme_<style>, look_<style>_<key>.
-- Wave A: G4 b8f0009, F0 d1bcc56 (DemoData bundle in state: the designs' data lived in sample.ts constants, so useLive needs it swappable), F1 0b930ae, G1b 806deb9, F3-0 2ad7cf1 (props + sample-import check); F2 (T-053) running; F3 per design T-054..T-057 next.
+- Wave A: G4 b8f0009, F0 d1bcc56 (DemoData bundle in state: the designs' data lived in sample.ts constants, so useLive needs it swappable), F1 0b930ae, G1b 806deb9, F3-0 2ad7cf1 (props + sample-import check); F2 aa64212. T-054..T-057 landed in 60166f0, 487794f, 3261baa and 2af3c7c.
+- 2026-12-21 Wave B: T-058 22c6b44 and a274aa4. Live actions use API routes and the shell. Privacy tests check log output.
+- Wave C: host 82e4799, Terminal 74e247e, Code editor 6036aef, Customize and gallery 19e30f6. Resumed Claude's partial Topographic work in waypoint-st. T-060 f911318, T-061 f94b961, T-062 f0ab21e. Each design has live Style and Theme controls, stable workspace placement and password actions.
+- Wave D fixes: Code editor key handling and fixtures 1728d9f, shell navigation f6f209e, host height 1f9709e, Code editor demo guards c130378, Contour layout 323a186, Abstract selection and auto-fit 9993318, Today draft across all five styles d7a2931, shared focus timer d699e77.
+- Final local checks: make test passed (576 backend, 662 frontend, 100 Swift); make lint exited 0 with warnings; make build passed. No install, launch agent changes, merge or push.
 
 ## Phase 0 map (fe = frontend/src, be = backend/waypoint)
 - useDemo: fe/gallery/useDemo.ts:11-138 returns { state, ...actions, view }; state DemoState demo.ts:83-141, view viewOf demo.ts:975-1004. Variants read d.state.* too (e.g. topographic/index.tsx:128), so useLive exposes state and view.
@@ -116,11 +120,27 @@ Status: todo, brief, running, review, done, blocked.
 - Direct sample imports (DEC2): every variant imports data from sample.ts (code-editor 11 files, topographic 13, contour 10, abstract-dark 4); full list from the scout is redone after the coverage maps land.
 
 ## Gaps
-- G1 per-workspace and per-window memory (memGb, memShare; Contour summit height, maps): no data anywhere. Needs a new route or a substitute. ASKED.
+- G1 per-workspace and per-window memory (memGb, memShare; Contour summit height, maps): resolved by G1b. Use counts when process RSS is unavailable.
 - G2 add calendar event: Google is read only. Hidden in the live app (DEC6).
 - G3 mail draft and save: forbidden (docs/ui-requirements.md:122). Removed from live.
-- G4 due review pattern and confidence: extend GET /api/prep due rows (existing route), item F2b.
+- G4 due review pattern and confidence: resolved by b8f0009 on the existing route.
 - G5 next mock (PREP_HOURS.nextMock): no data. Hidden.
-- G6 API key: variants have no key text; each style's Models page needs a password field to PUT /api/models/anthropic/key.
+- G6 API key: resolved. Password inputs pass the value directly to saveKey and remove through removeKey. Tested with mocks only.
 - G7 suggestion place: not in Suggestion. Hidden.
 - Derived client side, not gaps: short and sub labels, attempt tries, free hours, outline/stats/links out, in-app action log.
+
+
+### DEC6 live review, 2026-12-21
+The 112-ID maps cover gallery locations. Some controls there only simulate actions. In the live designs these are hidden or read-only where unsupported. Use Terminal for full editing. The following IDs have partial support in at least one new design.
+
+- UR-NOT-03..07, UR-NOT-10..12, UR-WS-13: no live note creation, deletion, saving, conflict handling or link edits. Notes are read-only.
+- UR-TOD-02/04, UR-PRP-01/06..08: task editing and deletion, opening problems and viewing vault notes are incomplete.
+- UR-INB-02/04/05/08, UR-CAL-01/02/04/07: mail metadata, attachments, sandboxed Original, links, calendar navigation and external launch. No drafts or sends.
+- UR-SW-04..10/12, UR-MAP-01/04..06/10, UR-WS-03/05/10/12..15: some window, tab, search, board layout, Sheet and history operations lack live equivalents. Topographic has ten added town slots, then list access.
+- UR-CT-04/05, UR-MAP-08, UR-MOD-01/04/06/07: some look options, token ranges, job breakdowns, spend and provider details lack data.
+- DEC7: Today add line survives the full style cycle. Other local forms and selections across Terminal still need individual checks. Passwords must never transfer.
+
+### Wave D verification
+- Demo only, WAYPOINT_SYNC=0 on port 8797. gstack browse captured 336 screenshots (14 themes × 8 pages × 1440×900, 1280×860 and 1280×800). The 1280×860 size matches the Swift window, simulated in Chromium. Checked screenshot dimensions, active style/theme classes, rendered text and document overflow. Selected screens reviewed visually. Local results in ignored .agents/out/screens010/.
+- Cycled the five styles on all eight pages with the controls. 40 transitions retained the page. Theme changed on multi-theme styles and Abstract's single choice was disabled. Slowest control availability was 351 ms. This does not establish the 300 ms first-paint goal.
+- Still open: verify each mapped action in a live session, contrast on every actual backing, first paint and native shell timings. Do not treat gallery mapping tests as live feature sign-off. No personal accounts, model calls or machine window changes needed for this demo.
