@@ -20,6 +20,8 @@ import { rootClass } from './control'
 import { THEMES } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
+import { styleRootClass } from './styles/styles'
+import { useStyle } from './styles/useStyle'
 import { useTimer } from './useTimer'
 
 const BUILD = '0.9'
@@ -38,6 +40,7 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
+  const { style, theme: styleTheme } = useStyle(look, changeLook)
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
@@ -211,8 +214,9 @@ export default function App() {
   }, [openPalette, paletteOpen])
 
   useEffect(() => {
-    document.documentElement.className = rootClass(look)
-  }, [look])
+    document.documentElement.className =
+      style === 'terminal' ? rootClass(look) + ' st-terminal' : styleRootClass(style, styleTheme)
+  }, [look, style, styleTheme])
 
   useEffect(() => {
     document.documentElement.style.zoom = look.zoom === 100 ? '' : String(look.zoom / 100)
