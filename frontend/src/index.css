@@ -35,3 +35,9 @@ input {
 input::placeholder {
   color: var(--dim);
 }
+
+/* Designs size their scrolling panes against the host's content height. */
+.style-host {
+  height: 100%;
+  min-height: 0;
+}
