@@ -11,7 +11,7 @@ export type Demo = ReturnType<typeof useDemo>
 export function useDemo(initialScreen: Screen = 'map') {
   const [s, dispatch] = useReducer(demo.reduce, initialScreen, demo.initialState)
 
-  const ticking = s.focus.running || s.track.playing
+  const ticking = s.focus.running || s.track.playing || s.practice.running
   useEffect(() => {
     if (!ticking) return
     const id = window.setInterval(() => dispatch({ type: 'tick' }), 1000)
@@ -82,6 +82,38 @@ export function useDemo(initialScreen: Screen = 'map') {
       prevTrack: () => act({ type: 'track', by: -1 }),
       nextTrack: () => act({ type: 'track', by: 1 }),
       openSpotify: () => act({ type: 'openSpotify' }),
+      doAct: (verb: string, what: string) => act({ type: 'act', verb, what }),
+      togglePriority: (id: string) => act({ type: 'togglePriority', id }),
+      practiceStart: () => act({ type: 'practiceStart' }),
+      practiceStop: () => act({ type: 'practiceStop' }),
+      setCalView: (view: demo.CalView) => act({ type: 'calView', view }),
+      toggleEventDone: (key: string) => act({ type: 'eventDone', key }),
+      moveMiniMonth: (by: number) => act({ type: 'miniMonth', by }),
+      pickEvent: (key: string | null) => act({ type: 'pickEvent', key }),
+      setNotesTab: (tab: demo.NotesTabId) => act({ type: 'notesTab', tab }),
+      setNoteMode: (mode: 'edit' | 'preview') => act({ type: 'noteMode', mode }),
+      setControlOpen: (open: boolean) => act({ type: 'controlOpen', open }),
+      setLook: (patch: Partial<demo.Look>) => act({ type: 'look', patch }),
+      resetLook: () => act({ type: 'resetLook' }),
+      setPanel: (id: demo.PanelKey, on: boolean) => act({ type: 'panel', id, on }),
+      closeWorkspace: (id: string, note: string) => act({ type: 'closeWorkspace', id, note }),
+      cycleTabMode: (ws: string, index: number) => act({ type: 'cycleTabMode', ws, index }),
+      forgetTab: (ws: string, index: number) => act({ type: 'forgetTab', ws, index }),
+      addWorkspace: (name: string) => act({ type: 'addWorkspace', name }),
+      renameWorkspace: (id: string, name: string) => act({ type: 'renameWorkspace', id, name }),
+      deleteWorkspace: (id: string) => act({ type: 'deleteWorkspace', id }),
+      reviewResult: (problem: string, result: demo.ReviewResult['result'], confidence: number) =>
+        act({ type: 'reviewResult', problem, result, confidence }),
+      setPrepUrl: (text: string) => act({ type: 'prepUrl', text }),
+      addProblem: () => act({ type: 'addProblem' }),
+      prepSync: () => act({ type: 'prepSync' }),
+      setWriteBack: (on: boolean) => act({ type: 'writeBack', on }),
+      editPatterns: (problem: string, pattern: string) => act({ type: 'editPatterns', problem, pattern }),
+      saveKey: (saved: boolean) => act({ type: 'saveKey', saved }),
+      jobUp: (job: string, index: number) => act({ type: 'jobUp', job, index }),
+      jobRemove: (job: string, index: number) => act({ type: 'jobRemove', job, index }),
+      jobBackup: (job: string) => act({ type: 'jobBackup', job }),
+      jobReset: (job: string) => act({ type: 'jobReset', job }),
     }),
     [act],
   )
@@ -90,13 +122,21 @@ export function useDemo(initialScreen: Screen = 'map') {
 }
 
 /** Everything a screen draws, computed from the state. */
-function selectors(s: DemoState) {
+export function selectors(s: DemoState) {
   return {
     todos: demo.todos(s),
     doneCount: demo.doneCount(s),
     workspaces: demo.workspaces(s),
     workspace: demo.workspaceView(s, s.wsIndex),
     mails: demo.mails(s),
+    mailCounts: demo.mailCounts(s),
+    practice: demo.practiceView(s),
+    miniMonth: demo.miniMonthView(s),
+    pickedEvent: demo.pickedEvent(s),
+    notePanels: demo.notePanels(s),
+    freeTime: demo.freeTime(s),
+    weekLoad: demo.weekLoad(s),
+    workspaceList: demo.workspaceList(s),
     mail: demo.mail(s),
     week: demo.week(s),
     reviews: demo.reviews(s),

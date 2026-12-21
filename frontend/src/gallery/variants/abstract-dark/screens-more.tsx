@@ -10,8 +10,7 @@ export function InboxScreen({ d }: { d: Demo }) {
   const v = d.view
   const m = v.mail
   const filters: [Parameters<Demo['setMailFilter']>[0], string][] = [
-    ['reply', 'Needs reply'],
-    ['fyi', 'FYI'],
+    ['priority', 'Needs reply / priority'],
     ['all', 'All'],
   ]
   const wsIndex = WORKSPACES.findIndex((w) => w.id === m.ws)

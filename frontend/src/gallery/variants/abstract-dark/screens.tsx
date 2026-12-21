@@ -137,7 +137,7 @@ function MapScreen({ d }: { d: Demo }) {
                 label="Replies waiting"
                 hint="Open the Inbox"
                 onClick={() => {
-                  d.setMailFilter('reply')
+                  d.setMailFilter('priority')
                   d.go('inbox')
                 }}
               />
@@ -360,7 +360,7 @@ function TodayScreen({ d }: { d: Demo }) {
                   type="button"
                   className="ad-link"
                   onClick={() => {
-                    d.setMailFilter('reply')
+                    d.setMailFilter('priority')
                     d.go('inbox')
                   }}
                 >

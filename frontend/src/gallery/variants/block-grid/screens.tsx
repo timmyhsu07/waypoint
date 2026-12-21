@@ -97,7 +97,7 @@ function MapCells({ d }: { d: Demo }) {
       value: String(STATS.repliesWaiting),
       label: 'Replies waiting',
       go: () => {
-        d.setMailFilter('reply')
+        d.setMailFilter('priority')
         d.go('inbox')
       },
     },
@@ -329,8 +329,7 @@ function NotesCells({ d }: { d: Demo }) {
 function InboxCells({ d }: { d: Demo }) {
   const m = d.view.mail
   const filters = [
-    { id: 'reply', label: 'Needs reply' },
-    { id: 'fyi', label: 'FYI' },
+    { id: 'priority', label: 'Needs reply / priority' },
     { id: 'all', label: 'All' },
   ] as const
   return (

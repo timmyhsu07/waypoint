@@ -471,10 +471,10 @@ function inboxDoc(ctx: Ctx): Line[] {
   const v = ctx.view
   const f = ctx.state.mailFilter
   const n = ctx.narrow
-  const filt = (id: 'reply' | 'fyi' | 'all', label: string) => s(f === id ? `[${label}]` : ` ${label} `, f === id ? 'br' : 'dim', `filter:${id}`)
+  const filt = (id: 'priority' | 'all', label: string) => s(f === id ? `[${label}]` : ` ${label} `, f === id ? 'br' : 'dim', `filter:${id}`)
   const L: Line[] = [
     ln(s('$ waypoint mail --primary', 'fn')),
-    ln(filt('reply', 'needs-reply'), s(' '), filt('fyi', 'fyi'), s(' '), filt('all', 'all')),
+    ln(filt('priority', 'priority'), s(' '), filt('all', 'all')),
     blank(),
   ]
   for (const m of v.mails) {

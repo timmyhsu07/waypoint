@@ -3,14 +3,19 @@
 // sleep and wake, mail saves drafts and never sends, the switcher filters and runs a row.
 
 import { parseTask } from '../tasks/parse'
+import type { ThemeId } from '../themes'
 import {
   JOBS,
   LOG,
   MAIL,
   MEM_BUDGET_GB,
   MODEL_CHOICES,
+  FIXED_WS,
   NOTES,
+  NOTE_COMMITS,
+  NOTE_WS,
   NOW,
+  PRACTICE_SEED,
   REVIEWS,
   SWITCH_ROWS,
   TODOS,
@@ -18,11 +23,18 @@ import {
   TRACKS,
   TRACK_START_S,
   WEEK,
+  WEEK_DAYS,
+  FREE,
   WORKSPACES,
+  WS_LEFT_OFF,
+  WS_LINKS,
+  WS_TABS,
   hourLabel12,
   type LogEntry,
   type SampleEvent,
   type SampleSwitchRow,
+  type SampleTab,
+  type TabMode,
   type SampleTodo,
   type WindowMode,
   type WorkspaceId,
@@ -46,7 +58,20 @@ export function isScreen(v: unknown): v is Screen {
   return SCREENS.some((s) => s.id === v)
 }
 
-export type MailFilter = 'reply' | 'fyi' | 'all'
+export type MailFilter = 'all' | 'priority'
+export type CalView = 'week' | 'month'
+export type NotesTabId = 'links' | 'outline' | 'both' | 'recent' | 'history' | 'stats'
+export type PanelKey = 'stats' | 'tokens' | 'playing' | 'status' | 'log'
+export type Look = { theme: ThemeId; wordmark: 'full' | 'w'; timerShown: boolean; scanlines: boolean; glow: boolean; zoom: number }
+export type PracticeSession = { day: number; start: number; minutes: number }
+export type Practice = { running: boolean; startedS: number | null; weekMin: number; sessions: PracticeSession[] }
+export type ReviewResult = { result: 'Accepted' | 'Wrong answer'; confidence: number }
+export type WsExtra = { id: string; name: string }
+export type ActAction = { type: 'act'; verb: string; what: string }
+
+export const DEFAULT_LOOK: Look = { theme: 'mono', wordmark: 'full', timerShown: true, scanlines: true, glow: true, zoom: 100 }
+export const DEFAULT_PANELS: Record<PanelKey, boolean> = { stats: true, tokens: true, playing: true, status: false, log: false }
+const jobOrderSeed = () => Object.fromEntries(JOBS.map((j) => [j.job, [...j.models]]))
 export const FOCUS_S = 25 * 60
 
 export type DemoState = {
@@ -71,6 +96,30 @@ export type DemoState = {
   jobModel: Record<string, string>
   focus: { running: boolean; leftS: number }
   track: { playing: boolean; posS: number; index: number }
+  priority: Record<string, boolean>
+  practice: Practice
+  calView: CalView
+  eventDone: Record<string, boolean>
+  miniMonth: number
+  pickedEvent: string | null
+  notesTab: NotesTabId
+  noteMode: 'edit' | 'preview'
+  controlOpen: boolean
+  look: Look
+  panels: Record<PanelKey, boolean>
+  wsLeftOff: Record<string, string>
+  wsTabs: Record<string, SampleTab[]>
+  wsExtra: WsExtra[]
+  wsRename: Record<string, string>
+  wsGone: Record<string, boolean>
+  reviewResult: Record<string, ReviewResult>
+  prepAdded: string[]
+  prepUrl: string
+  prepSynced: boolean
+  writeBack: boolean
+  patternEdit: Record<string, string>
+  keySaved: boolean
+  jobOrder: Record<string, string[]>
   log: LogEntry[]
   /** The last action, for a status line; null when nothing happened yet. */
   status: string | null
@@ -99,6 +148,35 @@ export function initialState(screen: Screen = 'map'): DemoState {
     jobModel: Object.fromEntries(JOBS.map((j) => [j.job, j.models[0]])),
     focus: { running: false, leftS: FOCUS_S },
     track: { playing: false, posS: TRACK_START_S, index: 0 },
+    priority: { m1: true, m2: true },
+    practice: {
+      running: false,
+      startedS: null,
+      weekMin: PRACTICE_SEED.reduce((n, x) => n + x.minutes, 0),
+      sessions: PRACTICE_SEED.map((x) => ({ ...x })),
+    },
+    calView: 'week',
+    eventDone: {},
+    miniMonth: 0,
+    pickedEvent: null,
+    notesTab: 'links',
+    noteMode: 'edit',
+    controlOpen: false,
+    look: { ...DEFAULT_LOOK },
+    panels: { ...DEFAULT_PANELS },
+    wsLeftOff: { ...WS_LEFT_OFF },
+    wsTabs: Object.fromEntries(Object.entries(WS_TABS).map(([k, v]) => [k, v.map((x) => ({ ...x }))])),
+    wsExtra: [],
+    wsRename: {},
+    wsGone: {},
+    reviewResult: {},
+    prepAdded: [],
+    prepUrl: '',
+    prepSynced: false,
+    writeBack: false,
+    patternEdit: {},
+    keySaved: true,
+    jobOrder: jobOrderSeed(),
     log: LOG,
     status: null,
   }
@@ -133,6 +211,37 @@ export type DemoAction =
   | { type: 'track'; by: number }
   | { type: 'openSpotify' }
   | { type: 'tick' }
+  | ActAction
+  | { type: 'togglePriority'; id: string }
+  | { type: 'practiceStart' }
+  | { type: 'practiceStop' }
+  | { type: 'calView'; view: CalView }
+  | { type: 'eventDone'; key: string }
+  | { type: 'miniMonth'; by: number }
+  | { type: 'pickEvent'; key: string | null }
+  | { type: 'notesTab'; tab: NotesTabId }
+  | { type: 'noteMode'; mode: 'edit' | 'preview' }
+  | { type: 'controlOpen'; open: boolean }
+  | { type: 'look'; patch: Partial<Look> }
+  | { type: 'resetLook' }
+  | { type: 'panel'; id: PanelKey; on: boolean }
+  | { type: 'closeWorkspace'; id: string; note: string }
+  | { type: 'cycleTabMode'; ws: string; index: number }
+  | { type: 'forgetTab'; ws: string; index: number }
+  | { type: 'addWorkspace'; name: string }
+  | { type: 'renameWorkspace'; id: string; name: string }
+  | { type: 'deleteWorkspace'; id: string }
+  | { type: 'reviewResult'; problem: string; result: ReviewResult['result']; confidence: number }
+  | { type: 'prepUrl'; text: string }
+  | { type: 'addProblem' }
+  | { type: 'prepSync' }
+  | { type: 'writeBack'; on: boolean }
+  | { type: 'editPatterns'; problem: string; pattern: string }
+  | { type: 'saveKey'; saved: boolean }
+  | { type: 'jobUp'; job: string; index: number }
+  | { type: 'jobRemove'; job: string; index: number }
+  | { type: 'jobBackup'; job: string }
+  | { type: 'jobReset'; job: string }
 
 const clockNow = () => NOW.time
 
@@ -228,7 +337,8 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       const now = s.jobModel[a.job]
       if (now === undefined) return s
       const next = MODEL_CHOICES[(MODEL_CHOICES.indexOf(now) + 1) % MODEL_CHOICES.length]
-      return logged(s, 'Changed', `${a.job} to ${next}`, { jobModel: { ...s.jobModel, [a.job]: next } })
+      const order = [next, ...(s.jobOrder[a.job] ?? []).slice(1).filter((m) => m !== next)]
+      return logged(s, 'Changed', `${a.job} to ${next}`, { jobModel: { ...s.jobModel, [a.job]: next }, jobOrder: { ...s.jobOrder, [a.job]: order } })
     }
     case 'focus':
       return s.focus.running
@@ -253,9 +363,132 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
         const posS = s.track.posS + 1
         next = posS >= len ? { ...next, track: { playing: true, index: (s.track.index + 1) % TRACKS.length, posS: 0 } } : { ...next, track: { ...s.track, posS } }
       }
+      if (s.practice.running && s.practice.startedS !== null) next = { ...next, practice: { ...next.practice, startedS: s.practice.startedS + 1 } }
       return next
     }
+    case 'act':
+      return logged(s, a.verb, a.what)
+    case 'togglePriority': {
+      const on = !s.priority[a.id]
+      const m = MAIL.find((x) => x.id === a.id)
+      return logged(s, on ? 'Flagged' : 'Unflagged', m?.subject ?? 'thread', { priority: { ...s.priority, [a.id]: on } })
+    }
+    case 'practiceStart':
+      return s.practice.running ? s : logged(s, 'Started', 'practice timer', { practice: { ...s.practice, running: true, startedS: 0 } })
+    case 'practiceStop': {
+      if (!s.practice.running) return s
+      const minutes = Math.max(1, Math.round((s.practice.startedS ?? 0) / 60))
+      const session = { day: 0, start: Math.floor(NOW.hour), minutes }
+      return logged(s, 'Logged', `${minutes} min of practice`, {
+        practice: { running: false, startedS: null, weekMin: s.practice.weekMin + minutes, sessions: [...s.practice.sessions, session] },
+      })
+    }
+    case 'calView':
+      return { ...s, calView: a.view }
+    case 'eventDone': {
+      const was = !!s.eventDone[a.key]
+      return logged(s, was ? 'Reopened' : 'Done', 'event', { eventDone: { ...s.eventDone, [a.key]: !was } })
+    }
+    case 'miniMonth':
+      return { ...s, miniMonth: s.miniMonth + a.by }
+    case 'pickEvent':
+      return { ...s, pickedEvent: a.key }
+    case 'notesTab':
+      return { ...s, notesTab: a.tab }
+    case 'noteMode':
+      return { ...s, noteMode: a.mode }
+    case 'controlOpen':
+      return { ...s, controlOpen: a.open }
+    case 'look': {
+      const look = { ...s.look, ...a.patch }
+      look.zoom = Math.max(70, Math.min(130, Math.round(look.zoom)))
+      return { ...s, look }
+    }
+    case 'resetLook':
+      return logged(s, 'Reset', 'look', { look: { ...DEFAULT_LOOK }, panels: { ...DEFAULT_PANELS } })
+    case 'panel':
+      return { ...s, panels: { ...s.panels, [a.id]: a.on } }
+    case 'closeWorkspace': {
+      const ws = WORKSPACES.find((w) => w.id === a.id)
+      const modes = { ...s.modes }
+      ws?.windows.forEach((_, i) => (modes[modeKey(ws.id, i)] = 'asleep'))
+      return logged(s, 'Closed', wsLabel(s, a.id), { modes, wsLeftOff: { ...s.wsLeftOff, [a.id]: a.note.trim() || 'No note' } })
+    }
+    case 'cycleTabMode': {
+      const tabs = s.wsTabs[a.ws] ?? []
+      if (!tabs[a.index]) return s
+      const order: TabMode[] = ['close', 'sleep', 'live']
+      const mode = order[(order.indexOf(tabs[a.index].mode) + 1) % order.length]
+      return { ...s, wsTabs: { ...s.wsTabs, [a.ws]: tabs.map((x, i) => (i === a.index ? { ...x, mode } : x)) } }
+    }
+    case 'forgetTab': {
+      const tabs = s.wsTabs[a.ws] ?? []
+      if (!tabs[a.index]) return s
+      return logged(s, 'Forgot', `tab ${tabs[a.index].title}`, { wsTabs: { ...s.wsTabs, [a.ws]: tabs.filter((_, i) => i !== a.index) } })
+    }
+    case 'addWorkspace': {
+      const name = a.name.trim()
+      if (!name) return { ...s, status: 'Name the workspace' }
+      const id = `w${s.wsExtra.length + 1}`
+      return logged(s, 'Added', `workspace ${name}`, { wsExtra: [...s.wsExtra, { id, name }], wsTabs: { ...s.wsTabs, [id]: [] }, wsLeftOff: { ...s.wsLeftOff, [id]: '' } })
+    }
+    case 'renameWorkspace': {
+      const name = a.name.trim()
+      if (FIXED_WS.includes(a.id as WorkspaceId)) return { ...s, status: `${wsLabel(s, a.id)} is fixed` }
+      if (!name) return s
+      return logged(s, 'Renamed', `workspace to ${name}`, { wsRename: { ...s.wsRename, [a.id]: name } })
+    }
+    case 'deleteWorkspace':
+      if (FIXED_WS.includes(a.id as WorkspaceId)) return { ...s, status: `${wsLabel(s, a.id)} is fixed` }
+      return logged(s, 'Deleted', `workspace ${wsLabel(s, a.id)}`, { wsGone: { ...s.wsGone, [a.id]: true } })
+    case 'reviewResult':
+      return logged(s, 'Reviewed', `${a.problem}, ${a.result}, confidence ${a.confidence}`, {
+        reviewed: { ...s.reviewed, [a.problem]: true },
+        reviewResult: { ...s.reviewResult, [a.problem]: { result: a.result, confidence: Math.max(1, Math.min(5, a.confidence)) } },
+      })
+    case 'prepUrl':
+      return { ...s, prepUrl: a.text }
+    case 'addProblem': {
+      const m = /(?:leetcode|neetcode)\.[a-z]+\/(?:problems\/)?([a-z0-9-]+)/i.exec(s.prepUrl.trim())
+      if (!m) return { ...s, status: 'Paste a LeetCode or NeetCode link' }
+      return logged(s, 'Added', `problem ${m[1]}`, { prepAdded: [...s.prepAdded, m[1]], prepUrl: '' })
+    }
+    case 'prepSync':
+      return logged(s, 'Synced', s.writeBack ? 'Obsidian notes, wrote done back' : 'Obsidian notes', { prepSynced: true })
+    case 'writeBack':
+      return logged(s, a.on ? 'Turned on' : 'Turned off', 'write done to Obsidian', { writeBack: a.on })
+    case 'editPatterns':
+      return logged(s, 'Set', `${a.problem} patterns to ${a.pattern}`, { patternEdit: { ...s.patternEdit, [a.problem]: a.pattern } })
+    case 'saveKey':
+      return logged(s, a.saved ? 'Saved' : 'Removed', 'API key', { keySaved: a.saved })
+    case 'jobUp': {
+      const o = [...(s.jobOrder[a.job] ?? [])]
+      if (a.index < 1 || a.index >= o.length) return s
+      ;[o[a.index - 1], o[a.index]] = [o[a.index], o[a.index - 1]]
+      return setOrder(s, a.job, o)
+    }
+    case 'jobRemove': {
+      const o = (s.jobOrder[a.job] ?? []).filter((_, i) => i !== a.index)
+      return o.length === 0 ? s : setOrder(s, a.job, o)
+    }
+    case 'jobBackup': {
+      const o = s.jobOrder[a.job] ?? []
+      const add = MODEL_CHOICES.find((m) => !o.includes(m))
+      return add ? setOrder(s, a.job, [...o, add]) : s
+    }
+    case 'jobReset': {
+      const j = JOBS.find((x) => x.job === a.job)
+      return j ? setOrder(s, a.job, [...j.models]) : s
+    }
   }
+}
+
+function setOrder(s: DemoState, job: string, order: string[]): DemoState {
+  return logged(s, 'Changed', `${job} models`, { jobOrder: { ...s.jobOrder, [job]: order }, jobModel: { ...s.jobModel, [job]: order[0] } })
+}
+
+function wsLabel(s: DemoState, id: string): string {
+  return s.wsRename[id] ?? WORKSPACES.find((w) => w.id === id)?.name ?? s.wsExtra.find((w) => w.id === id)?.name ?? id
 }
 
 // ---- to dos
@@ -344,7 +577,12 @@ export function workspaces(s: DemoState): WorkspaceView[] {
 // ---- mail
 
 export function mails(s: DemoState) {
-  return MAIL.filter((m) => s.mailFilter === 'all' || (s.mailFilter === 'reply' ? m.needsReply : !m.needsReply))
+  return MAIL.filter((m) => s.mailFilter === 'all' || !!s.priority[m.id])
+}
+
+/** Each tab's count: ALL and NEEDS REPLY / PRIORITY. */
+export function mailCounts(s: DemoState): Record<MailFilter, number> {
+  return { all: MAIL.length, priority: MAIL.filter((m) => s.priority[m.id]).length }
 }
 
 export function mail(s: DemoState) {
@@ -392,7 +630,7 @@ export function parseEvent(text: string): SampleEvent | null {
 // ---- prep, notes, models
 
 export function reviews(s: DemoState) {
-  return REVIEWS.map((r) => ({ ...r, reviewed: !!s.reviewed[r.problem] }))
+  return REVIEWS.map((r) => ({ ...r, pattern: s.patternEdit[r.problem] ?? r.pattern, reviewed: !!s.reviewed[r.problem], result: s.reviewResult[r.problem] ?? null }))
 }
 
 export function note(s: DemoState) {
@@ -400,7 +638,104 @@ export function note(s: DemoState) {
 }
 
 export function jobs(s: DemoState) {
-  return JOBS.map((j) => ({ ...j, model: s.jobModel[j.job] ?? j.models[0] }))
+  return JOBS.map((j) => ({ ...j, models: s.jobOrder[j.job] ?? j.models, model: s.jobModel[j.job] ?? j.models[0] }))
+}
+
+// ---- calendar extras, notes tabs, practice, free time, workspace words
+
+export const eventKey = (e: SampleEvent) => `${e.day}:${e.start}:${e.title}`
+
+/** The mini month: day numbers of the shown month with a dot on days that have events (sample week only). */
+export function miniMonthView(s: DemoState) {
+  const first = new Date(2026, 11 + s.miniMonth, 1)
+  const days = new Date(2026, 11 + s.miniMonth + 1, 0).getDate()
+  const label = `${first.toLocaleString('en-US', { month: 'long' })} ${first.getFullYear()}`
+  const lead = (first.getDay() + 6) % 7
+  const cells = Array.from({ length: days }, (_, i) => {
+    const d = i + 1
+    const inWeek = s.miniMonth === 0 && d >= 14 && d <= 20
+    return { day: d, today: s.miniMonth === 0 && d === 14, dot: inWeek }
+  })
+  return { label, lead, cells }
+}
+
+export function pickedEvent(s: DemoState): (SampleEvent & { key: string; done: boolean }) | null {
+  const e = week({ ...s, weekOffset: 0 }).events.find((x) => eventKey(x) === s.pickedEvent)
+  return e ? { ...e, key: eventKey(e), done: !!s.eventDone[eventKey(e)] } : null
+}
+
+export function notePanels(s: DemoState) {
+  const n = note(s)
+  const text = n.blocks.map((b) => b.text).join('\n')
+  const outline = n.blocks.filter((b) => b.kind === 'h').map((b) => b.text)
+  const linksOut = [...text.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => ({ name: m[1], missing: !NOTES.some((x) => x.title === m[1]) }))
+  const backlinks = NOTES.filter((x) => x.id !== n.id && x.blocks.some((b) => b.text.includes(`[[${n.title}]]`))).map((x) => x.title)
+  const wsId = NOTE_WS[n.folder] ?? 'research'
+  return {
+    links: WS_LINKS[wsId],
+    outline,
+    linksOut,
+    backlinks,
+    recent: NOTES.map((x) => ({ id: x.id, title: x.title, edited: x.edited })),
+    history: NOTE_COMMITS,
+    stats: {
+      words: text.split(/\s+/).filter(Boolean).length,
+      open: n.blocks.filter((b) => b.kind === 'check' && !b.done).length,
+      done: n.blocks.filter((b) => b.kind === 'check' && b.done).length,
+    },
+  }
+}
+
+export function practiceView(s: DemoState) {
+  const live = s.practice.running ? Math.round((s.practice.startedS ?? 0) / 60) : 0
+  const hours = Math.round(((s.practice.weekMin + live) / 60) * 10) / 10
+  return { running: s.practice.running, elapsed: mmss(s.practice.startedS ?? 0), hours, target: '12-15 h', sessions: s.practice.sessions }
+}
+
+const lengthMin = (l: string) => (l.endsWith('h') ? parseFloat(l) * 60 : l.endsWith('m') ? parseFloat(l) : 0)
+
+/** Free time left today after the sample events, and the to dos due today. */
+export function freeTime(s: DemoState) {
+  const after = (x: { start: number; end: number }) => Math.max(0, x.end - Math.max(x.start, NOW.hour))
+  const freeMin = Math.round(FREE.reduce((n, f) => n + after(f), 0) * 60)
+  const dueMin = todos(s).filter((t) => !t.done && t.when === 'Today').reduce((n, t) => n + lengthMin(t.length), 0)
+  const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`)
+  return { freeMin, dueMin, text: `${fmt(freeMin)} free, ${fmt(dueMin)} of to dos due` }
+}
+
+/** Each day's hours of events plus to dos due that day, with a text bar. */
+export function weekLoad(s: DemoState) {
+  const list = week({ ...s, weekOffset: 0 }).events
+  return WEEK_DAYS.map((label, day) => {
+    const short = label.slice(0, 3)
+    const ev = list.filter((e) => e.day === day && e.kind === 'event').reduce((n, e) => n + (e.end - e.start), 0)
+    const td = todos(s).filter((t) => !t.done && t.when === short).reduce((n, t) => n + lengthMin(t.length) / 60, 0)
+    const hours = Math.round((ev + td) * 10) / 10
+    const filled = Math.min(9, Math.round((hours / 8) * 10))
+    return { label: short.toUpperCase(), hours, hot: hours > 8, bar: '#'.repeat(filled) + '.'.repeat(10 - filled), text: `${hours}h` }
+  })
+}
+
+export type WsWord = 'LIVE' | 'MIXED' | 'ASLEEP' | 'EMPTY'
+export function wsWord(s: DemoState, id: string): WsWord {
+  const i = WORKSPACES.findIndex((w) => w.id === id)
+  if (i < 0) return (s.wsTabs[id] ?? []).length === 0 ? 'EMPTY' : 'MIXED'
+  return workspaceView(s, i).state.toUpperCase() as WsWord
+}
+
+/** Every workspace the user sees: the five fixed ones plus added, minus deleted, with renames applied. */
+export function workspaceList(s: DemoState) {
+  const all = [...WORKSPACES.map((w) => ({ id: w.id as string, name: w.name })), ...s.wsExtra]
+  return all
+    .filter((w) => !s.wsGone[w.id])
+    .map((w) => ({
+      id: w.id,
+      name: s.wsRename[w.id] ?? w.name,
+      fixed: FIXED_WS.includes(w.id as WorkspaceId),
+      word: wsWord(s, w.id),
+      leftOff: s.wsLeftOff[w.id] ?? '',
+      tabs: s.wsTabs[w.id] ?? [],
+    }))
 }
 
 // ---- now playing and focus

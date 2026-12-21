@@ -220,6 +220,8 @@ export const NOTES: SampleNote[] = [
       { kind: 'h', text: 'Notes' },
       { kind: 'p', text: 'Ablation: seed 2 drifts after epoch 40. Try a lower learning rate before adding seeds.' },
       { kind: 'p', text: 'RealTorch wants a start date. Ask about Dec 28 so finals are done.' },
+      { kind: 'h', text: 'Links' },
+      { kind: 'p', text: 'See [[GLIMPSE log]] and [[Winter plan]] for the longer picture.' },
     ],
   },
   {
@@ -240,6 +242,7 @@ export const NOTES: SampleNote[] = [
   {
     id: 'oa-prep', title: 'OA prep', folder: 'Internships', edited: 'Sun',
     blocks: [
+      { kind: 'h', text: 'Plan' },
       { kind: 'p', text: 'Two problems in 90 minutes. Warm up with two mediums the same morning.' },
       { kind: 'check', text: 'Practice timed set on Saturday', done: false },
     ],
@@ -257,6 +260,56 @@ export const NOTES: SampleNote[] = [
 ]
 
 export const BACKLINKS = ['GLIMPSE log', 'OA prep', 'Algorithms DP']
+
+/** Website links per workspace (Notes' Links tab). */
+export const WS_LINKS: Record<WorkspaceId, { label: string; url: string }[]> = {
+  research: [{ label: 'UMAP docs', url: 'umap-learn.example.org' }, { label: 'Paper library', url: 'library.example.org' }],
+  academic: [{ label: 'Course page', url: 'canvas.example.edu/cs344' }, { label: 'Registrar', url: 'registrar.example.edu' }],
+  internships: [{ label: 'Tracker sheet', url: 'sheets.example.com/tracker' }, { label: 'Portal', url: 'careers.example.com' }],
+  realtorch: [{ label: 'Team board', url: 'board.example.com/sprint3' }],
+  prep: [{ label: 'Problem list', url: 'practice.example.com/150' }],
+}
+
+/** Which workspace each note belongs to, by folder. */
+export const NOTE_WS: Record<string, WorkspaceId> = {
+  Research: 'research', Academic: 'academic', Internships: 'internships', RealTorch: 'realtorch', 'This week': 'research',
+}
+
+/** The notes repo's recent commits (Notes' History tab). */
+export const NOTE_COMMITS = [
+  { time: '5:00 PM', note: 'Week 50', files: 1 },
+  { time: '4:30 PM', note: 'GLIMPSE log', files: 2 },
+  { time: '1:00 PM', note: 'OA prep', files: 1 },
+  { time: 'Sun 9:00 PM', note: 'Algorithms DP', files: 1 },
+]
+
+/** What each workspace's last Close note said, and the saved tabs with their park mode. */
+export type TabMode = 'close' | 'sleep' | 'live'
+export type SampleTab = { title: string; mode: TabMode }
+export const WS_LEFT_OFF: Record<WorkspaceId, string> = {
+  research: 'Seed 2 drifts after epoch 40; try a lower rate.',
+  academic: 'DP review, up to edit distance.',
+  internships: 'Waiting on the OA window.',
+  realtorch: 'Onboarding doc half written.',
+  prep: 'Stopped after Merge Intervals.',
+}
+export const WS_TABS: Record<WorkspaceId, SampleTab[]> = {
+  research: [{ title: 'UMAP paper', mode: 'live' }, { title: 'Trust metrics', mode: 'sleep' }, { title: 'Seed notes', mode: 'close' }],
+  academic: [{ title: 'Algorithms notes', mode: 'sleep' }, { title: 'Pset 9', mode: 'close' }],
+  internships: [{ title: 'Portal', mode: 'live' }, { title: 'Offer letter FAQ', mode: 'close' }],
+  realtorch: [{ title: 'Sprint 3 board', mode: 'sleep' }],
+  prep: [{ title: 'Merge Intervals', mode: 'live' }, { title: 'Coin Change', mode: 'close' }],
+}
+/** The five fixed workspaces cannot be renamed or deleted. */
+export const FIXED_WS: WorkspaceId[] = ['research', 'academic', 'internships', 'realtorch', 'prep']
+
+/** Practice sessions this week: day 0 is Monday, start as a decimal hour. */
+export const PRACTICE_SEED = [
+  { day: 5, start: 10, minutes: 120 },
+  { day: 6, start: 9, minutes: 150 },
+  { day: 0, start: 16, minutes: 120 },
+]
+export const PRACTICE_TARGET_H = { min: 12, max: 15 }
 
 export const ACCOUNTS: SampleAccount[] = [
   { name: 'Claude Pro', via: 'claude -p', connected: true, note: 'Test passed in 2.4 s' },

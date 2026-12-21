@@ -38,8 +38,9 @@ describe('gallery demo state', () => {
   })
 
   it('filters mail and keeps a visible selection', () => {
-    const s = run(start(), { type: 'selectMail', id: 'm4' }, { type: 'mailFilter', filter: 'reply' })
-    expect(demo.mails(s).every((m) => m.needsReply)).toBe(true)
+    const s = run(start(), { type: 'selectMail', id: 'm4' }, { type: 'mailFilter', filter: 'priority' })
+    expect(demo.mails(s).every((m) => s.priority[m.id])).toBe(true)
+    expect(demo.mailCounts(s)).toEqual({ all: 5, priority: 2 })
     expect(s.mailId).toBe('m1')
   })
 
@@ -77,6 +78,90 @@ describe('gallery demo state', () => {
 
   it('draws a text progress bar', () => {
     expect(demo.asciiBar(0.5, 8)).toBe('[####....]')
+  })
+})
+
+describe('gallery requirement state', () => {
+  const st = (s: demo.DemoState, ...a: demo.DemoAction[]) => run(s, ...a)
+
+  it('logs a generic act', () => {
+    const s = st(start(), { type: 'act', verb: 'Synced', what: 'mail' })
+    expect(s.status).toBe('Synced mail')
+  })
+  it('toggles priority', () => {
+    const s = st(start(), { type: 'togglePriority', id: 'm3' })
+    expect(demo.mailCounts(s).priority).toBe(3)
+  })
+  it('runs one practice timer', () => {
+    let s = st(start(), { type: 'practiceStart' }, { type: 'practiceStart' })
+    for (let i = 0; i < 60; i++) s = st(s, { type: 'tick' })
+    s = st(s, { type: 'practiceStop' })
+    expect(s.practice).toMatchObject({ running: false, startedS: null, weekMin: 391 })
+    expect(s.practice.sessions).toHaveLength(4)
+  })
+  it('sets calendar state', () => {
+    const s = st(start(), { type: 'calView', view: 'month' }, { type: 'eventDone', key: 'k' }, { type: 'miniMonth', by: 1 }, { type: 'pickEvent', key: 'k' })
+    expect(s).toMatchObject({ calView: 'month', miniMonth: 1, pickedEvent: 'k' })
+    expect(s.eventDone.k).toBe(true)
+    expect(demo.miniMonthView(s).label).toBe('January 2027')
+  })
+  it('sets notes tab and mode, and every tab has content', () => {
+    const s = st(start(), { type: 'notesTab', tab: 'stats' }, { type: 'noteMode', mode: 'preview' })
+    expect(s).toMatchObject({ notesTab: 'stats', noteMode: 'preview' })
+    const p = demo.notePanels(s)
+    expect(p.outline.length).toBeGreaterThan(0)
+    expect(p.linksOut.some((l) => l.missing)).toBe(true)
+    expect(p.links.length).toBeGreaterThan(0)
+    expect(p.history.length).toBeGreaterThan(0)
+    expect(p.stats.open).toBeGreaterThan(0)
+  })
+  it('sets look and panels', () => {
+    let s = st(start(), { type: 'controlOpen', open: true }, { type: 'look', patch: { zoom: 200, theme: 'ice' } }, { type: 'panel', id: 'log', on: true })
+    expect(s.controlOpen).toBe(true)
+    expect(s.look).toMatchObject({ zoom: 130, theme: 'ice' })
+    expect(s.panels.log).toBe(true)
+    s = st(s, { type: 'resetLook' })
+    expect(s.look.zoom).toBe(100)
+  })
+  it('closes, edits and refuses workspaces', () => {
+    let s = st(start(), { type: 'closeWorkspace', id: 'research', note: 'Stopped at plots' })
+    expect(s.wsLeftOff.research).toBe('Stopped at plots')
+    expect(demo.wsWord(s, 'research')).toBe('ASLEEP')
+    s = st(s, { type: 'cycleTabMode', ws: 'research', index: 0 })
+    expect(s.wsTabs.research[0].mode).toBe('close')
+    s = st(s, { type: 'forgetTab', ws: 'research', index: 0 })
+    expect(s.wsTabs.research).toHaveLength(2)
+    s = st(s, { type: 'addWorkspace', name: 'Side project' })
+    expect(demo.wsWord(s, 'w1')).toBe('EMPTY')
+    s = st(s, { type: 'renameWorkspace', id: 'w1', name: 'Side' }, { type: 'renameWorkspace', id: 'prep', name: 'X' })
+    expect(demo.workspaceList(s).find((w) => w.id === 'w1')?.name).toBe('Side')
+    expect(demo.workspaceList(s).find((w) => w.id === 'prep')?.name).toBe('Prep')
+    s = st(s, { type: 'deleteWorkspace', id: 'prep' }, { type: 'deleteWorkspace', id: 'w1' })
+    expect(demo.workspaceList(s).map((w) => w.id)).toContain('prep')
+    expect(demo.workspaceList(s).map((w) => w.id)).not.toContain('w1')
+  })
+  it('handles prep actions', () => {
+    let s = st(start(), { type: 'reviewResult', problem: 'Coin Change', result: 'Accepted', confidence: 4 })
+    expect(demo.reviews(s)[1].result).toEqual({ result: 'Accepted', confidence: 4 })
+    s = st(s, { type: 'prepUrl', text: 'https://leetcode.com/problems/two-sum/' }, { type: 'addProblem' })
+    expect(s.prepAdded).toEqual(['two-sum'])
+    s = st(s, { type: 'prepSync' }, { type: 'writeBack', on: true }, { type: 'editPatterns', problem: 'Coin Change', pattern: 'DP 2D' })
+    expect(s).toMatchObject({ prepSynced: true, writeBack: true })
+    expect(demo.reviews(s)[1].pattern).toBe('DP 2D')
+  })
+  it('handles model order and key', () => {
+    let s = st(start(), { type: 'saveKey', saved: false }, { type: 'jobUp', job: 'Parse event', index: 1 })
+    expect(s.keySaved).toBe(false)
+    expect(demo.jobs(s)[0].models).toEqual(['Sonnet 5.5', 'Haiku 5.5'])
+    s = st(s, { type: 'jobBackup', job: 'Parse event' }, { type: 'jobRemove', job: 'Parse event', index: 0 })
+    expect(demo.jobs(s)[0].models).toEqual(['Haiku 5.5', 'Opus 5.5'])
+    s = st(s, { type: 'jobReset', job: 'Parse event' })
+    expect(demo.jobs(s)[0].model).toBe('Haiku 5.5')
+  })
+  it('computes free time and week load', () => {
+    const s = start()
+    expect(demo.freeTime(s).freeMin).toBe(100)
+    expect(demo.weekLoad(s)).toHaveLength(7)
   })
 })
 

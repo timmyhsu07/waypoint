@@ -1,16 +1,13 @@
 import { describe as group, expect, it } from 'vitest'
 import * as demo from '../../demo'
+import { selectors } from '../../useDemo'
 import { NOTES, TODOS } from '../../sample'
 import { Grid, MAP_W, describe, lineWidth, linkedTodos, mapLayout, page, trunc, type Ctx } from './doc'
 import { parseCommand } from './terminal'
 import { THEMES, TEXT_ROLES, contrast } from './themes'
 
 function ctxOf(s: demo.DemoState, narrow = false): Ctx {
-  const view = {
-    todos: demo.todos(s), doneCount: demo.doneCount(s), workspaces: demo.workspaces(s), workspace: demo.workspaceView(s, s.wsIndex),
-    mails: demo.mails(s), mail: demo.mail(s), week: demo.week(s), reviews: demo.reviews(s), note: demo.note(s), jobs: demo.jobs(s),
-    nowPlaying: demo.nowPlaying(s), focus: demo.focusView(s), switcherRows: demo.switcherRows(s), switcherAdd: demo.switcherEmptyAdd(s),
-  }
+  const view = selectors(s)
   return { view, state: s, narrow }
 }
 

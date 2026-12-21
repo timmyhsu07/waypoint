@@ -243,8 +243,7 @@ export function InboxScreen({ d }: { d: Demo }) {
   const f = d.state.mailFilter
   const waiting = d.view.mails.filter((x) => x.needsReply).length
   const filters: [typeof f, string][] = [
-    ['reply', 'Needs reply'],
-    ['fyi', 'FYI'],
+    ['priority', 'Needs reply / priority'],
     ['all', 'All'],
   ]
   return (
@@ -274,7 +273,7 @@ export function InboxScreen({ d }: { d: Demo }) {
               </li>
             ))}
           </ul>
-          {waiting === 0 && f === 'reply' && <p className="tp-ink3">Nothing needs a reply.</p>}
+          {waiting === 0 && f === 'priority' && <p className="tp-ink3">Nothing needs a reply.</p>}
         </section>
         <article className="tp-panel tp-reader" aria-label="Message">
           <p className="tp-ink3">

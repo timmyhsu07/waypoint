@@ -512,8 +512,7 @@ function NotesScreen({ d }: Props) {
 // ---- Inbox
 
 const FILTERS = [
-  ['reply', 'Needs reply'],
-  ['fyi', 'FYI'],
+  ['priority', 'Needs reply / priority'],
   ['all', 'All'],
 ] as const
 
@@ -522,7 +521,7 @@ function InboxScreen({ d }: Props) {
   const waiting = MAIL.filter((x) => x.needsReply).length
   const replyId = useId()
   const count = (f: (typeof FILTERS)[number][0]) =>
-    MAIL.filter((x) => f === 'all' || (f === 'reply' ? x.needsReply : !x.needsReply)).length
+    MAIL.filter((x) => f === 'all' || d.state.priority[x.id]).length
   return (
     <Page
       asideFirst
