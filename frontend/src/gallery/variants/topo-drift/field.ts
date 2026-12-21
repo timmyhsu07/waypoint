@@ -33,7 +33,7 @@ function boxFall(d: number, half: number, soft: number): number {
 
 export function contribution(s: Source, x: number, y: number): number {
   if (s.h === 0) return 0
-  if (s.shape === 'box') return s.h * boxFall(x - s.x, s.sx, 0.017) * boxFall(y - s.y, s.sy, s.sy * 0.9)
+  if (s.shape === 'box') return s.h * boxFall(x - s.x, s.sx * 0.8, 0.03) * boxFall(y - s.y, s.sy * 0.7, s.sy * 1.1)
   const dx = (x - s.x) / s.sx
   const dy = (y - s.y) / s.sy
   return s.h * Math.exp(-(dx * dx + dy * dy) / 2)
@@ -66,9 +66,17 @@ export function ground(x: number, y: number, aspect: number, rough: number): num
   return rough * (noise(X, Y) * 0.65 + noise(X * 2.1 + 7, Y * 2.1 + 3) * 0.35)
 }
 
+/** Bends where the data lands by a little noise, so rises and ridges read as land, not shapes. */
+export function warp(x: number, y: number, aspect: number): [number, number] {
+  const X = x * 5 * aspect
+  const Y = y * 5
+  return [x + (noise(X + 17, Y + 5) - 0.5) * 0.03, y + (noise(X + 3, Y + 29) - 0.5) * 0.09]
+}
+
 export function heightAt(sources: Source[], x: number, y: number, aspect: number, rough: number): number {
+  const [wx, wy] = warp(x, y, aspect)
   let lift = 0
-  for (const s of sources) lift += contribution(s, x, y)
+  for (const s of sources) lift += contribution(s, wx, wy)
   // Raised ground is smooth: the relief fades under data, so plateau tops stay flat.
   return lift + ground(x, y, aspect, rough) / (1 + lift * 24)
 }

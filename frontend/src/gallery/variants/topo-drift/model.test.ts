@@ -10,8 +10,9 @@ describe('topo-drift model', () => {
     const before = mapSources(viewOf(s0)).find((x) => x.id === 'ws:research')
     const s1 = reduce(s0, { type: 'flipWindow', ws: 'research', index: 0 })
     const after = mapSources(viewOf(s1)).find((x) => x.id === 'ws:research')
-    expect(before?.h).toBeCloseTo(1.21, 2)
-    expect(after?.h).toBeCloseTo(0.59, 2)
+    // Live memory plus 40% of what sleeping windows hold.
+    expect(before?.h).toBeCloseTo(1.21 + 0.69 * 0.4, 2)
+    expect(after?.h).toBeCloseTo(0.59 + 1.31 * 0.4, 2)
   })
 
   it('settles a to do peak when it is done', () => {
@@ -29,7 +30,7 @@ describe('topo-drift model', () => {
     const planned = plan(v.todos, free, NOW_H)
     expect(planned.map((p) => p.todo.id)).toEqual(['t4'])
     expect(planned[0].start).toBeCloseTo(NOW_H, 5)
-    expect(daySources(events, planned)).toHaveLength(events.length + 1)
+    expect(daySources(events, planned, v.todos)).toHaveLength(events.length + 1)
     // The planned to do takes its time out of the calm water.
     expect(calmSpans(free, planned).length).toBe(4)
     expect(calmSpans(free, planned.map((p) => ({ ...p, todo: { ...p.todo, done: true } }))).length).toBe(3)

@@ -38,6 +38,10 @@ export type TerrainProps = {
   unit?: (z: number) => string
   /** Flat calm water (free time): filled, and no lines drawn inside. */
   calm?: Calm[]
+  /** Rectangles (fractions of the ground) kept clear of lines: a gap cut for each label. */
+  gaps?: Calm[]
+  /** The readout when the pointer is away: what the page has selected. */
+  rest?: { name: string; detail: string; z: number } | null
   /** A source lit from focus elsewhere on the page. */
   lit?: Lit
   /** Draws the land faint (behind reading pages). */
@@ -80,6 +84,7 @@ function draw(
   dpr: number,
   unit: ((z: number) => string) | undefined,
   calm: Calm[] | undefined,
+  gaps: Calm[] | undefined,
 ) {
   const CW = W + 2 * DRIFT_MARGIN
   const CH = H + 2 * DRIFT_MARGIN
@@ -113,12 +118,17 @@ function draw(
     w: (c.x1 - c.x0) * W,
     h: (c.y1 - c.y0) * H,
   }))
+  const holes = [
+    ...calmPx,
+    ...(gaps ?? []).map((c) => ({ x: c.x0 * W + DRIFT_MARGIN - 6, y: c.y0 * H + DRIFT_MARGIN - 4, w: (c.x1 - c.x0) * W + 12, h: (c.y1 - c.y0) * H + 8 })),
+  ]
   ctx.save()
-  if (calmPx.length) {
-    // Lines stay out of calm water.
+  if (holes.length) {
+    // Lines stay out of calm water and out of the gaps cut for labels (the drift is under 14 px, so the
+    // gaps are padded and the canvas keeps them in place relative to the land).
     ctx.beginPath()
     ctx.rect(0, 0, CW, CH)
-    for (const c of calmPx) ctx.rect(c.x + c.w, c.y, -c.w, c.h)
+    for (const c of holes) ctx.rect(c.x + c.w, c.y, -c.w, c.h)
     ctx.clip('evenodd')
   }
   for (const lv of lines.levels) {
@@ -129,7 +139,7 @@ function draw(
       ctx.lineTo(s[i + 2] * sx, s[i + 3] * sy)
     }
     ctx.strokeStyle = lv.index ? p.index : p.line
-    ctx.lineWidth = lv.index ? 1.25 : 0.75
+    ctx.lineWidth = lv.index ? 1.25 : 0.9
     ctx.stroke()
   }
   ctx.restore()
@@ -161,14 +171,14 @@ function draw(
     const n = s.length / 4
     if (n < 12) continue
     const text = unit(lv.level * lines.step)
-    for (const at of [0.15, 0.5, 0.85]) {
+    for (const at of [0.1, 0.3, 0.5, 0.7, 0.9]) {
       const i = Math.floor(n * at) * 4
       const x = ((s[i] + s[i + 2]) / 2) * sx
       const y = ((s[i + 1] + s[i + 3]) / 2) * sy
       if (x < 60 || y < 40 || x > CW - 60 || y > CH - 40) continue
       if (placed.some((q) => Math.abs(q.x - x) < 70 && Math.abs(q.y - y) < 22)) continue
       const same = placed.filter((q) => q.level === lv.level)
-      if (same.length >= 2 || same.some((q) => Math.hypot(q.x - x, q.y - y) < 320)) continue
+      if (same.length >= 3 || same.some((q) => Math.hypot(q.x - x, q.y - y) < 260)) continue
       placed.push({ x, y, level: lv.level })
       const w = ctx.measureText(text).width + 8
       ctx.fillStyle = p.ground
@@ -199,10 +209,10 @@ function drawLit(ctx: CanvasRenderingContext2D, b: Built, p: Palette, level: num
   ctx.stroke()
 }
 
-type Hover = { level: number; source: Source | null; x: number; y: number } | null
+type Hover = { level: number; z: number; source: Source | null; x: number; y: number } | null
 
 function TerrainImpl(props: TerrainProps) {
-  const { sources, sig, palette, step, rough, drift, unit, calm, lit, faint, quiet, className } = props
+  const { sources, sig, palette, step, rough, drift, unit, calm, lit, faint, quiet, className, gaps, rest } = props
   const wrap = useRef<HTMLDivElement>(null)
   const base = useRef<HTMLCanvasElement>(null)
   const top = useRef<HTMLCanvasElement>(null)
@@ -215,10 +225,12 @@ function TerrainImpl(props: TerrainProps) {
   const sourcesRef = useRef(sources)
   const unitRef = useRef(unit)
   const calmRef = useRef(calm)
+  const gapsRef = useRef(gaps)
   useLayoutEffect(() => {
     sourcesRef.current = sources
     unitRef.current = unit
     calmRef.current = calm
+    gapsRef.current = gaps
   })
 
   useLayoutEffect(() => {
@@ -249,13 +261,13 @@ function TerrainImpl(props: TerrainProps) {
   }, [])
 
   const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1)
-  const calmKey = JSON.stringify(calm ?? [])
+  const calmKey = JSON.stringify([calm ?? [], gaps ?? []])
 
   const paint = useCallback(
     (b: Built) => {
       if (!size) return
       const ctx = base.current?.getContext('2d')
-      if (ctx) draw(ctx, b, palette, size.W, size.H, dpr, unitRef.current, calmRef.current)
+      if (ctx) draw(ctx, b, palette, size.W, size.H, dpr, unitRef.current, calmRef.current, gapsRef.current)
     },
     // calmKey stands for calm's content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -352,11 +364,7 @@ function TerrainImpl(props: TerrainProps) {
       const vy = (fy * (size.H + 2 * DRIFT_MARGIN) - DRIFT_MARGIN) / size.H
       const src = dominant(sourcesRef.current, vx, vy, step)
       const wr = w.getBoundingClientRect()
-      setHover((h) => {
-        if (level === null) return null
-        if (h && h.level === level && h.source?.id === src?.id) return { ...h, x: cx - wr.left, y: cy - wr.top }
-        return { level, source: src, x: cx - wr.left, y: cy - wr.top }
-      })
+      setHover(level === null ? null : { level, z, source: src, x: cx - wr.left, y: cy - wr.top })
     })
   }
   const onLeave = () => {
@@ -372,6 +380,21 @@ function TerrainImpl(props: TerrainProps) {
       <div className="td-land" aria-hidden="true">
         <canvas ref={base} width={CW * dpr} height={CH * dpr} style={{ width: CW, height: CH }} />
         <canvas ref={top} width={CW * dpr} height={CH * dpr} style={{ width: CW, height: CH }} />
+      </div>
+      <div className="td-readout" aria-live="polite">
+        {hover ? (
+          <>
+            <span>Elev {unit ? unit(hover.z) : `line ${hover.level}`}</span>
+            <span>{hover.source ? `${hover.source.name}, ${hover.source.detail}` : 'Open ground'}</span>
+          </>
+        ) : rest ? (
+          <>
+            <span>Elev {unit ? unit(rest.z) : `line ${levelOf(rest.z, step)}`}</span>
+            <span>
+              {rest.name}, {rest.detail}
+            </span>
+          </>
+        ) : null}
       </div>
       {hover && hover.source && (
         <div className="td-reading" style={{ left: hover.x, top: hover.y }} role="status">
@@ -398,5 +421,8 @@ export default memo(TerrainImpl, (a, b) =>
   a.faint === b.faint &&
   a.quiet === b.quiet &&
   (a.lit?.id ?? null) === (b.lit?.id ?? null) &&
-  JSON.stringify(a.calm ?? []) === JSON.stringify(b.calm ?? []),
+  JSON.stringify(a.calm ?? []) === JSON.stringify(b.calm ?? []) &&
+  JSON.stringify(a.gaps ?? []) === JSON.stringify(b.gaps ?? []) &&
+  JSON.stringify(a.rest ?? null) === JSON.stringify(b.rest ?? null),
 )
+

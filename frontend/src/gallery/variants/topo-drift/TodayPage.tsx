@@ -2,13 +2,13 @@
 // flat tops, to dos due today are planned into the free time after now as low rises, the rest of the free time
 // is calm water, and now is a light line. Below: the to dos, the next event and the week's load in profile.
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Demo } from '../../useDemo'
-import { CLOCK } from './clock'
 import { sourcesKey } from './field'
 import type { Opts } from './index'
-import { DAY_END, DAY_START, calmSpans, daySources, freeBlocks, freeLabelAt, hour12, hourX, plan, span, todayEvents } from './model'
+import { DAY_END, DAY_START, calmSpans, daySources, eventHeight, freeBlocks, freeLabelAt, hour12, hourX, plan, span, todayEvents } from './model'
 import type { Palette } from './palette'
+import { useGaps } from './gaps'
 import Terrain, { type Lit } from './Terrain'
 
 function AddTodo({ d }: { d: Demo }) {
@@ -72,10 +72,11 @@ function WeekProfile({ d }: { d: Demo }) {
 
 export function TodayPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
   const v = d.view
+  const CLOCK = { hour: v.now.hour, time: v.now.time, date: v.now.dateLong, week: v.now.weekLabel }
   const events = todayEvents(v)
   const free = freeBlocks(events)
   const planned = plan(v.todos, free, CLOCK.hour)
-  const sources = daySources(events, planned)
+  const sources = daySources(events, planned, v.todos)
   const sig = sourcesKey(sources)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stable = useMemo(() => sources, [sig])
@@ -86,6 +87,9 @@ export function TodayPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
   const done = v.doneCount
   const urgent = v.todos.filter((t) => t.urgent && !t.done).length
   const plannedAt = new Map(planned.map((x) => [x.todo.id, x]))
+  const over = useRef<HTMLDivElement>(null)
+  const gaps = useGaps(over, `${sig}|${calmAll.length}`)
+  const rest = next ? { name: next.title, detail: `next, ${hour12(next.start)} to ${hour12(next.end)}`, z: eventHeight(next, v.todos) } : null
   const hours = Array.from({ length: (DAY_END - DAY_START) / 2 + 1 }, (_, i) => DAY_START + i * 2)
 
   return (
@@ -99,8 +103,8 @@ export function TodayPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
       </div>
 
       <div className="td-band">
-        <Terrain sources={stable} sig={sig} palette={p} step={opts.fine ? 0.065 : 0.1} rough={0.1} drift={opts.drift} calm={calm} lit={lit} />
-        <div className="td-over">
+        <Terrain sources={stable} sig={sig} palette={p} step={opts.fine ? 0.065 : 0.1} rough={0.1} drift={opts.drift} calm={calm} gaps={gaps} rest={rest} lit={lit} />
+        <div className="td-over" ref={over}>
           {events.map((e) => {
             const id = `ev:${e.start}:${e.title}`
             return (
@@ -114,25 +118,27 @@ export function TodayPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
                 onPointerEnter={() => setLit({ id })}
                 onPointerLeave={() => setLit(null)}
               >
-                <b>{e.title}</b>
-                <span className="td-mono">{hour12(e.start)}</span>
+                <b data-gap>{e.title}</b>
+                <span className="td-mono" data-gap>
+                  {hour12(e.start)}
+                </span>
               </div>
             )
           })}
           {free.map((b) => (
-            <div key={b.start} className="td-free td-mono" style={{ left: `${freeLabelAt(b, calmAll) * 100}%` }}>
+            <div key={b.start} className="td-free td-mono" data-gap style={{ left: `${freeLabelAt(b, calmAll) * 100}%` }}>
               {span((b.end - b.start) * 60)} free
             </div>
           ))}
           {planned
             .filter((x) => !x.todo.done)
             .map((x) => (
-              <div key={x.todo.id} className="td-planned td-mono" style={{ left: `${hourX(x.start) * 100}%` }}>
+              <div key={x.todo.id} className="td-planned td-mono" data-gap style={{ left: `${hourX(x.end) * 100}%` }}>
                 {x.todo.text}
               </div>
             ))}
           <div className="td-now" style={{ left: `${hourX(CLOCK.hour) * 100}%` }}>
-            <span className="td-now-tag">Now {CLOCK.time}</span>
+            <span className="td-now-tag" data-gap>Now {CLOCK.time}</span>
           </div>
         </div>
       </div>

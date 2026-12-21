@@ -9,15 +9,6 @@ import { notesSources } from './model'
 import type { Palette } from './palette'
 import Terrain from './Terrain'
 
-/** The workspace a note's folder belongs to (the "This week" page sits with Research, as in the app). */
-const FOLDER_WS: Record<string, string> = {
-  Research: 'research',
-  Academic: 'academic',
-  Internships: 'internships',
-  RealTorch: 'realtorch',
-  'This week': 'research',
-}
-
 function Inline({ text, d }: { text: string; d: Demo }) {
   const parts = text.split(/(\[\[[^\]]+\]\])/g)
   const recent = d.view.notePanels.recent
@@ -45,8 +36,8 @@ export function NotesPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
   const v = d.view
   const n = v.note
   const panels = v.notePanels
-  const wsId = FOLDER_WS[n.folder] ?? 'research'
-  const ws = v.workspaces.find((w) => w.id === wsId) ?? v.workspaces[0]
+  // A note sits with the workspace named by its folder; the week's page sits with the first (Research).
+  const ws = v.workspaces.find((w) => w.name === n.folder) ?? v.workspaces[0]
   const sources = notesSources(ws)
   const sig = sourcesKey(sources)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,6 +48,9 @@ export function NotesPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
   return (
     <div className="td-page td-notes">
       <Terrain sources={stable} sig={sig} palette={p} step={opts.fine ? 0.08 : 0.12} rough={0.1} drift={opts.drift} faint quiet />
+      <div className="td-ghost-name" aria-hidden="true">
+        {ws.name}
+      </div>
       <div className="td-notes-grid">
         <nav className="td-pages" aria-label="Pages">
           <h2 className="td-label">Pages</h2>

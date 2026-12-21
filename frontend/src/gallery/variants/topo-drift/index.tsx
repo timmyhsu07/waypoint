@@ -184,14 +184,6 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
               {s.label}
             </button>
           ))}
-          <span className="td-off" aria-label="Not in this draft">
-            <span className="td-off-word">Not in this draft:</span>
-            {SCREENS.filter((s) => !IN_DRAFT.includes(s.id)).map((s) => (
-              <button key={s.id} type="button" className="td-tab" disabled>
-                {s.label}
-              </button>
-            ))}
-          </span>
         </nav>
         <div className="td-tools">
           <button type="button" className="td-btn td-btn-quiet" onClick={d.openSwitcher}>
@@ -209,8 +201,11 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
         {screen === 'notes' && <NotesPage d={d} p={p} opts={opts} />}
         {!IN_DRAFT.includes(screen) && <NotInDraft d={d} />}
       </main>
-      <footer className="td-foot" role="status">
-        {d.state.status ?? `${d.state.log[0].verb} ${d.state.log[0].what}, ${d.state.log[0].time}`}
+      <footer className="td-foot">
+        <span role="status">{d.state.status ?? `${d.state.log[0].verb} ${d.state.log[0].what}, ${d.state.log[0].time}`}</span>
+        <span className="td-off">
+          Not in this draft: {SCREENS.filter((s) => !IN_DRAFT.includes(s.id)).map((s) => s.label).join(', ')}
+        </span>
       </footer>
       {d.state.switcherOpen && <Switcher d={d} />}
     </div>

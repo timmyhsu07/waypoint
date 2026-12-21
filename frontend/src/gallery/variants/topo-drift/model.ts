@@ -67,17 +67,21 @@ function todoPeaks(ws: WorkspaceView, at: { x: number; y: number }, scale = 1): 
   })
 }
 
+export const asleepGb = (w: WorkspaceView) => w.windows.filter((x) => x.mode !== 'live').reduce((n, x) => n + x.memGb, 0)
+/** A rise's elevation: live memory, plus 40% of what sleeping windows still hold. */
+export const elevation = (w: WorkspaceView) => liveGb(w) + asleepGb(w) * 0.4
+
 function rise(ws: WorkspaceView, at: { x: number; y: number }, scale = 1): Source {
   const live = liveGb(ws)
   return {
     id: `ws:${ws.id}`,
     x: at.x,
     y: at.y,
-    h: Math.max(0.02, live),
+    h: Math.max(0.02, elevation(ws)),
     sx: 0.062 * scale,
     sy: 0.062 * scale * ASPECT,
     name: ws.name,
-    detail: `${gb(live)} live, ${ws.live} of ${ws.windows.length} windows awake`,
+    detail: `${gb(live)} live, ${gb(asleepGb(ws))} asleep`,
   }
 }
 
@@ -138,19 +142,27 @@ export function plan(todos: Todo[], free: Block[], now: number): Planned[] {
   return out
 }
 
-export function daySources(events: SampleEvent[], planned: Planned[]): Source[] {
+/** An event's height: its length, plus the load of open to dos in its workspace. */
+export function eventHeight(e: SampleEvent, todos: Todo[]): number {
+  const hours = e.end - e.start
+  const load = todos.filter((t) => !t.done && t.ws === e.ws).length
+  return 0.4 + 0.35 * Math.min(1, hours / 1.5) + 0.08 * Math.min(4, load)
+}
+
+export function daySources(events: SampleEvent[], planned: Planned[], todos: Todo[] = []): Source[] {
   const ev: Source[] = events.map((e) => {
     const hours = e.end - e.start
+    const load = todos.filter((t) => !t.done && t.ws === e.ws).length
     return {
       id: `ev:${e.start}:${e.title}`,
       x: (hourX(e.start) + hourX(e.end)) / 2,
       y: 0.5,
-      h: 0.55 + 0.45 * Math.min(1, hours / 1.5),
+      h: eventHeight(e, todos),
       sx: (hourX(e.end) - hourX(e.start)) / 2,
       sy: 0.2,
       shape: 'box',
       name: e.title,
-      detail: `${hour12(e.start)} to ${hour12(e.end)}, ${span(hours * 60)}`,
+      detail: `${hour12(e.start)} to ${hour12(e.end)}, ${span(hours * 60)}, ${load} open to do${load === 1 ? '' : 's'} in its workspace`,
     }
   })
   const td: Source[] = planned.map((p) => ({

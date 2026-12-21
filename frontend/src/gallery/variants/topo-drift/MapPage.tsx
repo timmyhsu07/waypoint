@@ -6,9 +6,8 @@ import { useMemo, useState } from 'react'
 import type { WorkspaceView } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { sourcesKey } from './field'
-import { CLOCK } from './clock'
 import type { Opts } from './index'
-import { RISES, gb, hour12, liveGb, mapSources, todayEvents } from './model'
+import { RISES, elevation, gb, hour12, liveGb, mapSources, todayEvents } from './model'
 import type { Palette } from './palette'
 import Terrain, { type Lit } from './Terrain'
 
@@ -113,6 +112,7 @@ function Plate({ d, ws, index, open, onOpen, onLit }: {
 
 export function MapPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
   const v = d.view
+  const CLOCK = { hour: v.now.hour, time: v.now.time, date: v.now.dateLong, week: v.now.weekLabel }
   const sources = mapSources(v)
   const sig = sourcesKey(sources)
   // Sources change only with the data; `sig` keeps the terrain from redrawing on unrelated renders.
@@ -120,6 +120,8 @@ export function MapPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
   const stable = useMemo(() => sources, [sig])
   const [lit, setLit] = useState<Lit>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const sel = v.workspace
+  const rest = { name: `${sel.name} peak`, detail: `${gb(liveGb(sel))} live, ${sel.live} of ${sel.windows.length} awake`, z: elevation(sel) }
 
   const events = todayEvents(v)
   const next = events.find((e) => e.start > CLOCK.hour)
@@ -129,7 +131,7 @@ export function MapPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
 
   return (
     <div className="td-page td-map">
-      <Terrain sources={stable} sig={sig} palette={p} step={opts.fine ? 0.08 : 0.12} rough={0.14} drift={opts.drift} unit={gbUnit} lit={lit} />
+      <Terrain sources={stable} sig={sig} palette={p} step={opts.fine ? 0.08 : 0.12} rough={0.14} drift={opts.drift} unit={gbUnit} lit={lit} rest={rest} />
       <div className="td-over">
         <section className="td-plate td-today" style={{ left: '50%', top: '57%' }}>
           <div className="td-mono">{CLOCK.week}, {CLOCK.time}</div>
