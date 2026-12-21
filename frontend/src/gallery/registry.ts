@@ -11,6 +11,11 @@ import contour, { orbitalMeta as contourOrbital } from './variants/contour/meta'
 import topoDrift from './variants/topo-drift/meta'
 import topoExpedition from './variants/topo-expedition/meta'
 import topoSurvey from './variants/topo-survey/meta'
+import purpleBrutalism from './variants/purple-brutalism/meta'
+import cybersigil from './variants/cybersigil/meta'
+import cyberHud from './variants/cyber-hud/meta'
+import sigilBrutalism from './variants/sigil-brutalism/meta'
+import contourCyber from './variants/contour-cyber/meta'
 
 export type VariantEntry = { meta: VariantMeta; Component: ComponentType<VariantProps> }
 
@@ -24,6 +29,11 @@ export const VARIANTS: VariantEntry[] = [
   { meta: topoDrift, Component: lazy(() => import('./variants/topo-drift/index')) },
   { meta: topoExpedition, Component: lazy(() => import('./variants/topo-expedition/index')) },
   { meta: topoSurvey, Component: lazy(() => import('./variants/topo-survey/index')) },
+  { meta: purpleBrutalism, Component: lazy(() => import('./variants/purple-brutalism/index')) },
+  { meta: cybersigil, Component: lazy(() => import('./variants/cybersigil/index')) },
+  { meta: cyberHud, Component: lazy(() => import('./variants/cyber-hud/index')) },
+  { meta: sigilBrutalism, Component: lazy(() => import('./variants/sigil-brutalism/index')) },
+  { meta: contourCyber, Component: lazy(() => import('./variants/contour-cyber/index')) },
 ]
 
 export function variantById(id: string | null): VariantEntry | null {
