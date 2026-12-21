@@ -2,7 +2,6 @@
 // row of stations (each with Test), each job's models in the order they are tried, the daily token cap
 // against today's tokens and the last 14 days, the cooldowns and the run log.
 
-import { ACCOUNTS, COOLDOWNS, RUNS, TOKENS_14D, TOKENS_TODAY_K } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { LandSil, Place, PlateHead } from './place'
 import { Sec } from './parts'
@@ -13,7 +12,8 @@ import { ModelsRequirements } from './requirements-ui'
 
 export function ModelsScreen({ d, compact, look }: { d: Demo; compact: boolean; look: Look }) {
   const cap = d.state.capK
-  const share = TOKENS_TODAY_K / cap
+  const { accounts: ACCOUNTS, cooldowns: COOLDOWNS, runs: RUNS, tokens14d: TOKENS_14D, tokensTodayK: TOKENS_TODAY_K } = d.state.data
+  const share = cap > 0 ? TOKENS_TODAY_K / cap : 0
   return (
     <Place
       id="models"

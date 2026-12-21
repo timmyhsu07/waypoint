@@ -1,18 +1,8 @@
 // Requirement-complete controls that deepen the round-two topographic screens without changing shared demo data.
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import {
-  ACCOUNTS,
-  EVENTS,
-  NOTE_COMMITS,
-  NOW,
-  PATTERNS,
-  PRACTICE_SEED,
-  RUNS,
-  WEEK_DAYS,
-  WORKSPACES,
-  hourLabel12,
-} from '../../sample'
+import { hourLabel12, type SampleEvent } from '../../sample'
+import { nowOf } from './now'
 import type { Demo } from '../../useDemo'
 import { useAKey } from './keys'
 import { Sec, TodoRow } from './parts'
@@ -48,7 +38,10 @@ export function CanvasTools({ d, name }: { d: Demo; name: string }) {
 }
 
 export function TodayRequirements({ d }: { d: Demo }) {
-  const [picked, setPicked] = useState(EVENTS.find((e) => e.start > NOW.hour) ?? EVENTS[0])
+  const EVENTS = d.state.data.events
+  const NOW = nowOf(d.state.data)
+  const [pickedRaw, setPicked] = useState<SampleEvent | undefined>(EVENTS.find((e) => e.start > NOW.hour) ?? EVENTS[0])
+  const picked = pickedRaw
   const p = d.view.practice
   const done = d.view.todos.filter((t) => t.done)
   const late = d.view.todos.filter((t) => !t.done && t.when.startsWith('Stale'))
@@ -57,15 +50,15 @@ export function TodayRequirements({ d }: { d: Demo }) {
     <div className="tp-require-grid tp-today-requirements">
       <Sec title="Day progress" aside={`${d.view.doneCount.done}/${d.view.doneCount.total} to dos`} id="tp-day-progress-h">
         <div className="tp-meter" role="progressbar" aria-valuenow={d.view.doneCount.done} aria-valuemax={d.view.doneCount.total}>
-          <span style={{ width: `${(d.view.doneCount.done / d.view.doneCount.total) * 100}%` }} />
+          <span style={{ width: `${(d.view.doneCount.total ? (d.view.doneCount.done / d.view.doneCount.total) * 100 : 0)}%` }} />
         </div>
         <p className="tp-ink2">{d.view.freeTime.text} ~ when a length is guessed.</p>
         {late.map((t) => <p className="tp-warning" key={t.id}>{t.text} · {t.when}</p>)}
       </Sec>
-      <Sec title="Review" aside={review.due} id="tp-today-review-h">
-        <p><strong>{review.problem}</strong> · {review.pattern}</p>
+      <Sec title="Review" aside={review?.due} id="tp-today-review-h">
+        {review ? <p><strong>{review.problem}</strong> · {review.pattern}</p> : <p className="tp-ink2">Nothing due.</p>}
         <div className="tp-actions">
-          <button type="button" className="tp-btn tp-btn-sm" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>Open ↗</button>
+          {review && <button type="button" className="tp-btn tp-btn-sm" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>Open ↗</button>}
           <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => d.go('prep')}>Prep</button>
         </div>
       </Sec>
@@ -83,8 +76,8 @@ export function TodayRequirements({ d }: { d: Demo }) {
         </div>
       </Sec>
       <Sec title="Event details" aside="Picked on the trail" id="tp-today-event-h">
-        <p><strong>{picked.title}</strong></p>
-        <p className="tp-ink2">{hourLabel12(picked.start)}–{hourLabel12(picked.end)} · {WORKSPACES.find((w) => w.id === picked.ws)?.name} calendar · Hill Center 252</p>
+        {picked ? <><p><strong>{picked.title}</strong></p>
+        <p className="tp-ink2">{hourLabel12(picked.start)}–{hourLabel12(picked.end)} · {d.view.workspaceList.find((w) => w.id === picked.ws)?.name ?? picked.ws} calendar</p></> : <p className="tp-ink2">No events today.</p>}
       </Sec>
       <Sec title="Done today" aside={`${done.length}`} id="tp-done-today-h">
         {done.length ? <ul className="tp-todos">{done.map((t) => <TodoRow key={t.id} t={t} d={d} />)}</ul> : <p className="tp-ink2">Nothing finished yet.</p>}
@@ -97,7 +90,7 @@ export function TodayRequirements({ d }: { d: Demo }) {
         <button type="button" className="tp-btn tp-btn-sm" onClick={p.running ? d.practiceStop : d.practiceStart}>{p.running ? 'Stop' : 'Start'}</button>
       </Sec>
       <Sec title="Workspaces at a glance" id="tp-ws-glance-h">
-        <ul className="tp-glance">{d.view.workspaceList.map((w, i) => <li key={w.id}><button type="button" onClick={() => i < WORKSPACES.length ? d.openWorkspace(i) : d.doAct('Opened', w.name)}><span className={`tp-state-dot is-${w.word.toLowerCase()}`} />{w.name}<b>{w.word}</b><span>{d.view.workspaces[i]?.todos.filter((t) => !t.done).length ?? 0}</span></button></li>)}</ul>
+        <ul className="tp-glance">{d.view.workspaceList.map((w, i) => <li key={w.id}><button type="button" onClick={() => i < d.view.workspaces.length ? d.openWorkspace(i) : d.doAct('Opened', w.name)}><span className={`tp-state-dot is-${w.word.toLowerCase()}`} />{w.name}<b>{w.word}</b><span>{d.view.workspaces[i]?.todos.filter((t) => !t.done).length ?? 0}</span></button></li>)}</ul>
       </Sec>
     </div>
   )
@@ -148,7 +141,9 @@ export function WorkspaceRequirements({ d }: { d: Demo }) {
 const monthDays = Array.from({ length: 31 }, (_, i) => i + 1)
 
 export function CalendarRequirements({ d }: { d: Demo }) {
-  const picked = d.view.pickedEvent ?? { ...EVENTS[1], key: `0:${EVENTS[1].start}:${EVENTS[1].title}`, done: false }
+  const { events: EVENTS, practiceSeed: PRACTICE_SEED, weekDays: WEEK_DAYS } = d.state.data
+  const first = EVENTS[1] ?? EVENTS[0]
+  const picked = d.view.pickedEvent ?? (first ? { ...first, key: `0:${first.start}:${first.title}`, done: false } : null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement
@@ -171,12 +166,12 @@ export function CalendarRequirements({ d }: { d: Demo }) {
         <div className="tp-month-grid">{monthDays.map((day) => <button key={day} type="button" className={day === 14 ? 'is-today' : undefined} onClick={() => { d.setCalView('week'); d.doAct('Opened', `week of December ${day}`) }}><b>{day}</b>{[14, 15, 18, 20].includes(day) && <span>{day === 14 ? 'Lab sync' : day === 15 ? 'Algorithms final' : 'Event'}</span>}{day === 18 && <small>+2 more</small>}</button>)}</div>
       </Sec>
       <Sec title="Next and picked day" id="tp-cal-next-h">
-        <p><strong>{hourLabel12(EVENTS[3].start)} · {EVENTS[3].title}</strong></p>
+        {(EVENTS[3] ?? EVENTS[0]) && <p><strong>{hourLabel12((EVENTS[3] ?? EVENTS[0]).start)} · {(EVENTS[3] ?? EVENTS[0]).title}</strong></p>}
         <ul className="tp-list">{EVENTS.map((e) => <li key={e.title}><button className="tp-link" type="button" onClick={() => d.pickEvent(`0:${e.start}:${e.title}`)}>{hourLabel12(e.start)} {e.title}</button></li>)}</ul>
       </Sec>
       <Sec title="Event details" id="tp-cal-event-h">
-        <p><strong>{picked.title}</strong> · {hourLabel12(picked.start)}–{hourLabel12(picked.end)}</p>
-        <button type="button" className="tp-btn tp-btn-sm" onClick={() => d.toggleEventDone(picked.key)}>{picked.done ? '[NOT DONE]' : '[DONE]'}</button>
+        {picked ? <><p><strong>{picked.title}</strong> · {hourLabel12(picked.start)}–{hourLabel12(picked.end)}</p>
+        <button type="button" className="tp-btn tp-btn-sm" onClick={() => d.toggleEventDone(picked.key)}>{picked.done ? '[NOT DONE]' : '[DONE]'}</button></> : <p className="tp-ink2">No event picked.</p>}
       </Sec>
       <Sec title="Mini month" aside={d.view.miniMonth.label} id="tp-mini-month-h">
         <div className="tp-actions"><button type="button" onClick={() => d.moveMiniMonth(-1)}>←</button><button type="button" onClick={() => d.moveMiniMonth(1)}>→</button></div>
@@ -185,7 +180,7 @@ export function CalendarRequirements({ d }: { d: Demo }) {
       </Sec>
       <Sec title="Practice lane" aside={`${d.view.practice.hours} / 12 h`} id="tp-cal-practice-h">
         <div className="tp-practice-lane">{PRACTICE_SEED.map((s, i) => <span key={i} style={{ left: `${(s.start / 24) * 100}%`, width: `${Math.max(5, (s.minutes / 60 / 24) * 100)}%` }}>{s.minutes}m</span>)}</div>
-        <ul className="tp-list">{d.view.practice.sessions.map((s, i) => <li key={i}>{WEEK_DAYS[s.day]} · {hourLabel12(s.start)} · {s.minutes} min</li>)}</ul>
+        <ul className="tp-list">{d.view.practice.sessions.map((s, i) => <li key={i}>{WEEK_DAYS[s.day] ?? ''} · {hourLabel12(s.start)} · {s.minutes} min</li>)}</ul>
       </Sec>
     </div>
   )
@@ -216,7 +211,7 @@ export function PrepRequirements({ d }: { d: Demo }) {
         <ul className="tp-list">{d.view.attempts.map((a, i) => <li className="tp-line" key={`${a.problem}${i}`}><span>{a.day} · {a.problem}<span className="tp-block tp-ink2">{i % 2 ? 'Medium' : 'Hard'} · {a.result} · confidence {Math.max(1, 4-i)} · {d.state.patternEdit[a.problem] ?? 'Intervals'}</span></span><span className="tp-actions"><button type="button" className="tp-link" onClick={() => setNote(a.problem)}>[NOTE]</button><button type="button" className="tp-link" onClick={() => d.review(a.problem)}>Mark done</button><button type="button" className="tp-link" onClick={() => d.editPatterns(a.problem, 'Two pointers')}>Change patterns</button></span></li>)}</ul>
       </Sec>
       <Sec title="Coverage details" aside="Weakest first" id="tp-coverage-details-h">
-        <ul className="tp-load-list">{[...PATTERNS].sort((a,b) => a.solved/a.total-b.solved/b.total).slice(0,8).map((p,i) => <li key={p.name}><span>{p.name}</span><span>{p.solved}/{p.total} · confidence {Math.max(1, 4-Math.floor(i/3))} · {i+1}d ago</span></li>)}</ul>
+        <ul className="tp-load-list">{[...d.state.data.patterns].sort((a,b) => (a.total ? a.solved/a.total : 0)-(b.total ? b.solved/b.total : 0)).slice(0,8).map((p,i) => <li key={p.name}><span>{p.name}</span><span>{p.solved}/{p.total} · confidence {Math.max(1, 4-Math.floor(i/3))} · {i+1}d ago</span></li>)}</ul>
       </Sec>
       {note && <section className="tp-note-overlay" aria-label={`${note} note`}><header><strong>{note} · read only</strong><button type="button" onClick={() => setNote(null)}>[CLOSE]</button></header><p>State the invariant, draw one example, then code the smallest transition.</p></section>}
     </div>
@@ -255,10 +250,10 @@ export function NotesRequirements({ d }: { d: Demo }) {
     <div className="tp-require-grid tp-notes-requirements">
       <Sec title="This week" aside={`${d.view.doneCount.done}/${d.view.doneCount.total} done`} id="tp-note-week-h">
         <form className="tp-add" onSubmit={(e) => { e.preventDefault(); d.addTodo(todo); setTodo('') }}><input ref={ref} value={todo} onChange={(e) => setTodo(e.target.value)} placeholder="Add; no day means Sunday" /><button className="tp-btn tp-btn-sm">Add</button></form>
-        <div className="tp-meter"><span style={{ width: `${(d.view.doneCount.done/d.view.doneCount.total)*100}%` }} /></div>
+        <div className="tp-meter"><span style={{ width: `${d.view.doneCount.total ? (d.view.doneCount.done/d.view.doneCount.total)*100 : 0}%` }} /></div>
         <ul className="tp-todos">{d.view.todos.filter((t) => ['Today','Tue','Wed','Thu','Fri','Sat','Sun'].includes(t.when)).map((t) => <TodoRow key={t.id} t={t} d={d} />)}</ul>
       </Sec>
-      <Sec title="Page actions" aside={`Last commit ${NOTE_COMMITS[0].time}`} id="tp-note-actions-h">
+      <Sec title="Page actions" aside={`Last commit ${d.state.data.noteCommits[0]?.time ?? 'none'}`} id="tp-note-actions-h">
         <form className="tp-add" onSubmit={(e) => { e.preventDefault(); d.doAct('Created', `${autoDate ? '2026-12-14 ' : ''}${pageName}`); setPageName('') }}><input value={pageName} onChange={(e) => setPageName(e.target.value)} placeholder="New page title" /><label><input type="checkbox" checked={autoDate} onChange={(e) => setAutoDate(e.target.checked)} /> Auto-date</label><button className="tp-btn tp-btn-sm">+ New page</button><button type="button" onClick={() => d.doAct('Added', 'Academic week')}>+ Add week</button></form>
         <button type="button" className="tp-btn tp-btn-quiet tp-gap-sm" onClick={() => deleteConfirm ? d.doAct('Deleted', d.view.note.title) : setDeleteConfirm(true)}>{deleteConfirm ? 'Confirm delete' : 'Delete page'}</button>
       </Sec>
@@ -274,6 +269,7 @@ export function NotesRequirements({ d }: { d: Demo }) {
 export function ModelsRequirements({ d }: { d: Demo }) {
   const [key, setKey] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const { accounts: ACCOUNTS, runs: RUNS } = d.state.data
   return (
     <div className="tp-require-grid tp-model-requirements">
       <Sec title="Account details" id="tp-model-account-h">

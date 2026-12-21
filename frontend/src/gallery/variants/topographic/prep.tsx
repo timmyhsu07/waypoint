@@ -4,7 +4,7 @@
 // practice timer against this week's 12 to 15 h, the log and the Obsidian sync.
 
 import { useRef, useState, type FormEvent } from 'react'
-import { PATTERNS, PREP_SYNC } from '../../sample'
+import type { SamplePattern } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { tintK } from './ground'
 import { Place, PlateHead, Tint } from './place'
@@ -16,21 +16,23 @@ import type { Look } from './spatial'
 import { PrepRequirements } from './requirements-ui'
 
 /** Weakest first: share solved, then the bigger gap. */
-const SORTED = [...PATTERNS].sort((a, b) => a.solved / a.total - b.solved / b.total || b.total - b.solved - (a.total - a.solved))
-const weak = (p: { solved: number; total: number }) => p.solved / p.total < 1 / 3
+const share = (p: { solved: number; total: number }) => (p.total > 0 ? p.solved / p.total : 0)
+const sorted = (patterns: SamplePattern[]) => [...patterns].sort((a, b) => share(a) - share(b) || b.total - b.solved - (a.total - a.solved))
+const weak = (p: { solved: number; total: number }) => share(p) < 1 / 3
 
-function geom(w: number, compact: boolean) {
+function geom(SORTED: SamplePattern[], w: number, compact: boolean) {
   const pad = compact ? 10 : 48
   const base = compact ? 110 : 206
   const rise = compact ? 80 : 152
-  return { pad, base, rise, ...ridge(SORTED.map((p) => p.solved / p.total), pad, w - pad, base, rise, compact ? 8 : 14) }
+  return { pad, base, rise, ...ridge(SORTED.map(share), pad, w - pad, base, rise, compact ? 8 : 14) }
 }
 
 export function PrepScreen({ d, compact, look }: { d: Demo; compact: boolean; look: Look }) {
   const pv = d.view.prep
   const silH = compact ? 128 : 270
   const p = look.palette
-  const weakCount = PATTERNS.filter(weak).length
+  const SORTED = sorted(d.state.data.patterns)
+  const weakCount = SORTED.filter(weak).length
   return (
     <Place
       id="prep"
@@ -40,7 +42,7 @@ export function PrepScreen({ d, compact, look }: { d: Demo; compact: boolean; lo
       silH={silH}
       plate={<PlateHead title="Prep" sub={`NeetCode 150 with spaced review. ${weakCount} weak patterns. Next mock ${pv.nextMock}.`} />}
       sil={(w, topo) => {
-        const g = geom(w, compact)
+        const g = geom(SORTED, w, compact)
         const line = smoothPath(g.pts, 0.5)
         const fill = closeBelow(`M 0 ${g.base} L ${line.slice(2)} L ${w} ${g.base}`, 0, w, silH + 2)
         const summit = g.base - 14 - g.rise
@@ -64,7 +66,7 @@ export function PrepScreen({ d, compact, look }: { d: Demo; compact: boolean; lo
       }}
       over={(w) => {
         if (compact) return null
-        const g = geom(w, compact)
+        const g = geom(SORTED, w, compact)
         return (
           <ol className="tp-peak-names" aria-label="Pattern coverage, weakest first">
             {SORTED.map((pt, i) => (
@@ -80,7 +82,7 @@ export function PrepScreen({ d, compact, look }: { d: Demo; compact: boolean; lo
         )
       }}
     >
-      {compact && <CoverageList />}
+      {compact && <CoverageList patterns={SORTED} />}
       <div className="tp-cols tp-prep-cols">
         <Reviews d={d} />
         <Practice d={d} />
@@ -94,7 +96,7 @@ export function PrepScreen({ d, compact, look }: { d: Demo; compact: boolean; lo
   )
 }
 
-function CoverageList() {
+function CoverageList({ patterns: SORTED }: { patterns: SamplePattern[] }) {
   return (
     <Sec title="Pattern coverage" aside="Weakest first" id="tp-cov-h">
       <ul className="tp-cov">
@@ -230,6 +232,7 @@ function Log({ d }: { d: Demo }) {
 }
 
 function Sync({ d }: { d: Demo }) {
+  const PREP_SYNC = d.state.data.prepSync
   return (
     <Sec title="Obsidian" id="tp-obs-h">
       <p className="tp-ink2">
@@ -237,7 +240,7 @@ function Sync({ d }: { d: Demo }) {
         {PREP_SYNC.wouldMarkDone.join(' and ')} done.
       </p>
       <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm tp-gap-sm" onClick={d.prepSync}>
-        [SYNC] {d.state.prepSynced ? '2 marked done' : 'Preview 2 changes'}
+        [SYNC] {d.state.prepSynced ? `${PREP_SYNC.wouldMarkDone.length} marked done` : `Preview ${PREP_SYNC.wouldMarkDone.length} changes`}
       </button>
     </Sec>
   )

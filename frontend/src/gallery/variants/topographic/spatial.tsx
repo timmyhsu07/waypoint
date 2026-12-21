@@ -4,12 +4,14 @@
 // workspace's whole panel beside it: windows, saved tabs and what Close does with each, links, to dos.
 
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { EVENTS, MEM_BUDGET_GB, NOW, STATS, STORY_CHECK, TOKENS_14D, WS_LINKS, type TabMode } from '../../sample'
+import type { TabMode } from '../../sample'
 import type { Demo } from '../../useDemo'
 import Landscape from './Landscape'
 import { stemLengths } from './labels'
 import { ICON } from './icons'
 import { Icon, NowPlaying, Section, TodoRow, Urgent } from './parts'
+import { nowOf } from './now'
+import { TOWNS } from './terrain/world'
 import { mapFar, mapSafeWide, townFar, townSafe } from './frames'
 import type { PanelId } from './panels'
 import type { Palette, SunSide } from './terrain/palette'
@@ -102,9 +104,10 @@ function WinRow({ d, ws, w, compact }: { d: Demo; ws: Demo['view']['workspace'];
 
 export function MapPins({ d, pins, compact }: { d: Demo; pins: Pins | null; compact: boolean }) {
   if (!pins) return null
-  const items: PinItem[] = pins.towns.map((p) => {
+  const items: PinItem[] = pins.towns.flatMap((p) => {
     const w = d.view.workspaces[p.town]
-    return {
+    if (!w) return []
+    return [{
       key: w.id,
       x: p.x,
       y: p.y,
@@ -133,7 +136,7 @@ export function MapPins({ d, pins, compact }: { d: Demo; pins: Pins | null; comp
           {w.next && <span className="tp-pin-next">Next: {w.next}</span>}
         </div>
       ),
-    }
+    }]
   })
   return <PinLayer pins={pins} items={items} base={compact ? 10 : 14} />
 }
@@ -142,7 +145,8 @@ export function BuildingPins({ d, pins }: { d: Demo; pins: Pins | null }) {
   if (!pins) return null
   const ws = d.view.workspace
   const items: PinItem[] = []
-  for (const p of pins.buildings) {
+  // A workspace past the land's towns has no buildings to label yet.
+  for (const p of d.state.wsIndex < TOWNS.length ? pins.buildings : []) {
     const win = ws.windows[p.index]
     if (!win) continue
     const live = win.mode === 'live'
@@ -172,6 +176,8 @@ export function BuildingPins({ d, pins }: { d: Demo; pins: Pins | null }) {
 
 function Headline({ d }: { d: Demo }) {
   const dc = d.view.doneCount
+  const { stats: STATS, events: EVENTS } = d.state.data
+  const NOW = nowOf(d.state.data)
   return (
     <div className="tp-headline" draggable onDragEnd={() => d.doAct('Moved', 'Today hub on Map')}>
       <p className="tp-date">{NOW.dateLong}</p>
@@ -271,7 +277,8 @@ function TownList({ d }: { d: Demo }) {
 
 function StatsPanel({ d }: { d: Demo }) {
   const dc = d.view.doneCount
-  const left = EVENTS.filter((e) => e.end > NOW.hour).length
+  const { stats: STATS, events: EVENTS } = d.state.data
+  const left = EVENTS.filter((e) => e.end > nowOf(d.state.data).hour).length
   const flagged = Object.values(d.state.priority).filter(Boolean).length
   const live = d.view.workspaces.reduce((s, w) => s + w.live, 0)
   const rows: [string, string, string][] = [
@@ -279,7 +286,7 @@ function StatsPanel({ d }: { d: Demo }) {
     ['Done', `${dc.done}/${dc.total}`, 'to dos'],
     ['Inbox', String(flagged), 'flagged'],
     ['Windows', String(live), 'open'],
-    ['Memory', STATS.memoryGb.toFixed(1), 'GB in 5 workspaces'],
+    ['Memory', STATS.memoryGb.toFixed(1), `GB in ${d.view.workspaces.length} workspaces`],
   ]
   return (
     <Section title="Stats" aside={<button type="button" className="tp-panel-close" onClick={() => d.setPanel('stats', false)} aria-label="Close Stats">×</button>} className="tp-cp">
@@ -300,24 +307,23 @@ function StatsPanel({ d }: { d: Demo }) {
 function TokensPanel({ d }: { d: Demo }) {
   const [range, setRange] = useState(14)
   const [day, setDay] = useState(14)
+  const TOKENS_14D = d.state.data.tokens14d
+  const dayLabel = (i: number) => {
+    const dt = new Date(d.state.data.now - (TOKENS_14D.length - 1 - i) * 86400000)
+    return `${dt.toLocaleString('en-US', { month: 'short' })} ${dt.getDate()}`
+  }
   return (
     <Section title="Tokens" aside={<><button type="button" className="tp-panel-close" onClick={() => d.setPanel('tokens', false)} aria-label="Close Tokens">×</button></>} className="tp-cp">
       <div className="tp-seg tp-seg-sm">{[7,14,30].map((n) => <button type="button" key={n} aria-pressed={range === n} onClick={() => setRange(n)}>{n}D</button>)}</div>
       <TokenRidge values={TOKENS_14D.slice(-Math.min(range, 14))} capK={d.state.capK} height={66} />
-      <label className="tp-token-day">Day <select value={day} onChange={(e) => setDay(Number(e.target.value))}>{TOKENS_14D.map((_, i) => <option key={i} value={i + 1}>Dec {i + 1}</option>)}</select></label>
-      <p className="tp-ink2">{TOKENS_14D[day - 1]}K · Parse event 45% · Story check 35% · Other 20%</p>
+      <label className="tp-token-day">Day <select value={day} onChange={(e) => setDay(Number(e.target.value))}>{TOKENS_14D.map((_, i) => <option key={i} value={i + 1}>{dayLabel(i)}</option>)}</select></label>
+      <p className="tp-ink2">{TOKENS_14D[day - 1] ?? 0}K · Parse event 45% · Story check 35% · Other 20%</p>
     </Section>
   )
 }
 
 function StatusPanel({ d }: { d: Demo }) {
-  const rows = [
-    { name: 'Gmail', ok: true, detail: 'Primary synced 2 min ago' },
-    { name: 'Calendar', ok: true, detail: 'Read only, synced 2 min ago' },
-    { name: 'Windows', ok: true, detail: '14 across all Spaces' },
-    { name: 'Chrome', ok: true, detail: 'Connected, 23 tabs' },
-    { name: 'Model', ok: false, detail: 'Ollama not running' },
-  ]
+  const rows = d.state.data.status
   const bad = rows.filter((s) => !s.ok).length
   return (
     <Section title="Status" aside={<>{bad ? `${bad} needs a look` : 'All up'}<button type="button" className="tp-panel-close" onClick={() => d.setPanel('status', false)} aria-label="Close Status">×</button></>} className="tp-cp">
@@ -330,7 +336,7 @@ function StatusPanel({ d }: { d: Demo }) {
               {s.ok ? '' : 'Down: '}
               {s.detail}
             </span>
-            <button type="button" className="tp-link" onClick={() => s.name === 'Gmail' ? d.go('inbox') : s.name === 'Calendar' ? d.go('calendar') : s.name === 'Model' ? d.go('models') : s.name === 'Windows' ? d.doAct('Swept', 'all Spaces') : d.doAct('Opened', 'Chrome tabs')}>{s.name === 'Windows' ? 'Sweep' : 'Open'}</button>
+            <button type="button" className="tp-link" onClick={() => /google|gmail/i.test(s.name) ? d.go('inbox') : /calendar/i.test(s.name) ? d.go('calendar') : /ollama|model/i.test(s.name) ? d.go('models') : /hammerspoon|window/i.test(s.name) ? d.doAct('Swept', 'all Spaces') : d.doAct('Opened', s.name)}>{/hammerspoon|window/i.test(s.name) ? 'Sweep' : 'Open'}</button>
           </li>
         ))}
       </ul>
@@ -339,7 +345,7 @@ function StatusPanel({ d }: { d: Demo }) {
 }
 
 function LogPanel({ d }: { d: Demo }) {
-  const logs = [...d.state.log, { time: '3:35 PM', verb: 'Opened', what: 'Research' }].slice(0, 6)
+  const logs = d.state.log.slice(0, 6)
   return (
     <Section title="Log" aside={<button type="button" className="tp-panel-close" onClick={() => d.setPanel('log', false)} aria-label="Close Log">×</button>} className="tp-cp">
       <ul className="tp-log">
@@ -454,7 +460,8 @@ function CloseForm({ d }: { d: Demo }) {
 }
 
 function Story({ d }: { d: Demo }) {
-  const [sheet, setSheet] = useState('https://sheets.example.com/tracker#gid=120')
+  const [sheet, setSheet] = useState('')
+  const STORY_CHECK = d.state.data.storyCheck
   return (
     <div className="tp-story">
       <div className="tp-sub-row">
@@ -494,7 +501,8 @@ function Story({ d }: { d: Demo }) {
 
 function WorkspacePanel({ d }: { d: Demo }) {
   const ws = d.view.workspace
-  const share = ws.memGb / MEM_BUDGET_GB
+  const MEM_BUDGET_GB = d.state.data.memBudgetGb
+  const share = MEM_BUDGET_GB > 0 ? ws.memGb / MEM_BUDGET_GB : 0
   const tabs = d.view.tabs
   return (
     <section className="tp-panel tp-ws-panel" aria-label={`${ws.name} workspace`}>
@@ -572,7 +580,7 @@ function WorkspacePanel({ d }: { d: Demo }) {
           )}
           <h3 className="tp-sub-h">Links</h3>
           <ul className="tp-links">
-            {WS_LINKS[ws.id].map((l) => (
+            {(d.state.data.wsLinks[ws.id] ?? []).map((l) => (
               <li key={l.label}>
                 <span>{l.label}</span>
                 <span className="tp-mono tp-ink2">{l.site}</span>
@@ -614,13 +622,13 @@ function TownStepper({ d }: { d: Demo }) {
   return (
     <nav className="tp-stepper" aria-label="Workspaces">
       <div className="tp-step-row">
-        <button type="button" className="tp-icon-btn" aria-label="Previous workspace" onClick={() => d.selectWorkspace((i - 1 + n) % n)}>
+        <button type="button" className="tp-icon-btn" aria-label="Previous workspace" onClick={() => n > 0 && d.selectWorkspace((i - 1 + n) % n)}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M10 3 5 8l5 5" />
           </svg>
         </button>
         <h1 className="tp-town-name">{d.view.workspace.name}</h1>
-        <button type="button" className="tp-icon-btn" aria-label="Next workspace" onClick={() => d.selectWorkspace((i + 1) % n)}>
+        <button type="button" className="tp-icon-btn" aria-label="Next workspace" onClick={() => n > 0 && d.selectWorkspace((i + 1) % n)}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="m6 3 5 5-5 5" />
           </svg>
@@ -643,7 +651,7 @@ export function WorkspacesScreen({ d, compact, look }: { d: Demo; compact: boole
     return (
       <div className="tp-screen tp-ws-m">
         <TownStepper d={d} />
-        <Landscape view={{ kind: 'town', town: d.state.wsIndex }} {...look} safe={townSafe} farFrac={townFar} className="tp-stage tp-stage-town">
+        <Landscape view={{ kind: 'town', town: Math.min(d.state.wsIndex, TOWNS.length - 1) }} {...look} safe={townSafe} farFrac={townFar} className="tp-stage tp-stage-town">
           {(pins) => <BuildingPins d={d} pins={pins} />}
         </Landscape>
         <WorkspacePanel d={d} />

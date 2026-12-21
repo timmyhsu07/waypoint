@@ -3,7 +3,6 @@
 // reader: cleaned or as sent, Load images on request, priority, attachments, and Open in Gmail.
 
 import { useEffect, useState } from 'react'
-import { STATS } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { LandSil, Place, PlateHead } from './place'
 import { ICON } from './icons'
@@ -65,7 +64,7 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
       band={BAND.inbox}
       silH={compact ? 60 : 78}
       plate={
-        <PlateHead title="Inbox" sub={`${STATS.repliesWaiting} threads need attention. Primary only. Read-only mail.`}>
+        <PlateHead title="Inbox" sub={`${d.state.data.stats.repliesWaiting} threads need attention. Primary only. Read-only mail.`}>
           {tools}
         </PlateHead>
       }

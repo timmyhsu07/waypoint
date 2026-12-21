@@ -2,12 +2,14 @@
 // top to bottom: events rise as plateaus tinted by the land's colors, deadlines as sharp peaks, today's
 // profile carries the Now line. Adding an event in plain words puts a new plateau on its day.
 
-import { DAY_END, DAY_START, NOW, WEEK_DAYS, hourLabel12, type SampleEvent } from '../../sample'
+import { clockOf } from '../../demo'
+import { DAY_END, DAY_START, hourLabel12, type DemoData, type SampleEvent } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { tintK, useSize } from './ground'
 import { LandSil, Place, PlateHead, Tint } from './place'
 import { blockProfile, closeBelow } from './profiles'
 import { BAND } from './frames'
+import { nowOf, type Now } from './now'
 import type { Look } from './spatial'
 import type { Palette } from './terrain/palette'
 import { fitLabels } from './weeklabels'
@@ -16,10 +18,11 @@ import { CalendarRequirements } from './requirements-ui'
 const SPAN = DAY_END - DAY_START
 const TICKS = [8, 10, 12, 14, 16, 18, 20, 22]
 
-function weekDays(offset: number): string[] {
-  if (offset === 0) return WEEK_DAYS
-  return WEEK_DAYS.map((label, i) => {
-    const dt = new Date(2026, 11, 14 + 7 * offset + i)
+function weekDays(data: DemoData, offset: number): string[] {
+  if (offset === 0) return data.weekDays
+  const monday = clockOf(data.now).monday
+  return data.weekDays.map((label, i) => {
+    const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * offset + i)
     return `${label.slice(0, 3)} ${dt.getDate()}`
   })
 }
@@ -57,13 +60,13 @@ export function CalendarScreen({ d, compact, look }: { d: Demo; compact: boolean
       sil={(w, topo) => <LandSil id="tp-cal" p={look.palette} a={[-4, 31]} b={[44, 36]} w={w} h={compact ? 64 : 84} topo={topo} />}
     >
       <p className="tp-all-day"><span className="tp-mono">ALL DAY</span> Finals week · read only</p>
-      <WeekRanges d={d} days={weekDays(off)} events={wk.events} today={wk.sample ? 0 : null} p={look.palette} compact={compact} />
+      <WeekRanges d={d} now={nowOf(d.state.data)} days={weekDays(d.state.data, off)} events={wk.events} today={wk.sample ? 0 : null} p={look.palette} compact={compact} />
       <CalendarRequirements d={d} />
     </Place>
   )
 }
 
-function WeekRanges({ d, days, events, today, p, compact }: { d: Demo; days: string[]; events: SampleEvent[]; today: number | null; p: Palette; compact: boolean }) {
+function WeekRanges({ d, now: NOW, days, events, today, p, compact }: { d: Demo; now: Now; days: string[]; events: SampleEvent[]; today: number | null; p: Palette; compact: boolean }) {
   const [ref, { w }] = useSize<HTMLDivElement>()
   if (compact) {
     return (

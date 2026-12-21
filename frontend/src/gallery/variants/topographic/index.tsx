@@ -14,7 +14,7 @@ import './places.css'
 import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCustomize } from '../../customize'
 import { FOCUS_S, SCREENS, mmss, type PanelKey, type Screen } from '../../demo'
-import { NOTES, NOW, WORKSPACES, type SwitchKind } from '../../sample'
+import { hourLabel12, type SwitchKind } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
@@ -29,10 +29,14 @@ import { PANELS, mapSafeFor, type PanelId } from './panels'
 import { Icon } from './parts'
 import { PrepScreen } from './prep'
 import { BuildingPins, MapPins, MapScreen, WorkspacesScreen, type Look } from './spatial'
+import { TOWNS } from './terrain/world'
 import { PALETTES, PALETTE_IDS, css, type Palette, type PaletteId, type SunSide } from './terrain/palette'
 import type { PlaceId, WindowState } from './terrain/scene'
 import { TodayScreen } from './today'
+import { folderWs, nowOf, type Now } from './now'
 
+const PLACE = 'New Brunswick, NJ'
+const COORDS = '40.5008° N, 74.4474° W'
 const DEFAULTS = { palette: 'alpine', contours: true, sun: 'evening', panels: 'tokens now status log' }
 
 function useCompact() {
@@ -54,7 +58,7 @@ function statePanels(d: Demo): PanelId[] {
   return PANELS.map((p) => p.id).filter((id) => d.state.panels[PANEL_KEY[id]])
 }
 
-function Customize({ c, palette, panels, d }: { c: Custom; palette: Palette; panels: PanelId[]; d: Demo }) {
+function Customize({ c, palette, panels, d, onPalette }: { c: Custom; palette: Palette; panels: PanelId[]; d: Demo; onPalette?: (id: string) => void }) {
   const pop = usePopover()
   const v = c.values
   const setControlOpen = d.setControlOpen
@@ -75,7 +79,7 @@ function Customize({ c, palette, panels, d }: { c: Custom; palette: Palette; pan
               const p = PALETTES[id]
               const strip = [p.waterDeep, p.stops[0][1], p.stops[2][1], p.stops[4][1], p.stops[6][1], p.peak]
               return (
-                <button key={id} type="button" role="radio" aria-checked={v.palette === id} className="tp-pal" onClick={() => c.set('palette', id)}>
+                <button key={id} type="button" role="radio" aria-checked={palette.id === id} className="tp-pal" onClick={() => (onPalette ? onPalette(id) : c.set('palette', id))}>
                   <span className="tp-pal-strip" aria-hidden="true">
                     {strip.map((s, i) => (
                       <span key={i} style={{ background: css(s) }} />
@@ -183,10 +187,15 @@ function Switcher({ d }: { d: Demo }) {
     { group: 'Commands', kind: 'command', label: 'Sweep all Spaces', meta: 'Windows', run: () => d.doAct('Swept', 'all Spaces') },
     { group: 'Commands', kind: 'command', label: 'Open Waypoint', meta: 'Popup command', run: () => d.doAct('Opened', 'Waypoint.app') },
   ]
+  const data = d.state.data
+  const hour = nowOf(data).hour
+  const event = data.events.find((e) => e.start > hour) ?? data.events[0]
+  const noteRow = data.notes[0]
+  const review = data.reviews[0]
   const extras: PaletteRow[] = [
-    { group: 'Calendar', kind: 'event', label: 'Mock interview', meta: 'Today, 7:00 PM', run: () => d.go('calendar') },
-    { group: 'Notes', kind: 'note', label: 'Week 50', meta: 'Saved 4:40 PM', run: () => d.go('notes') },
-    { group: 'Prep (lc)', kind: 'prep', label: 'Merge Intervals', meta: 'Review due', run: () => d.go('prep') },
+    ...(event ? [{ group: 'Calendar', kind: 'event' as const, label: event.title, meta: `Today, ${hourLabel12(event.start)}`, run: () => d.go('calendar') }] : []),
+    ...(noteRow ? [{ group: 'Notes', kind: 'note' as const, label: noteRow.title, meta: `Edited ${noteRow.edited}`, run: () => d.go('notes') }] : []),
+    ...(review ? [{ group: 'Prep (lc)', kind: 'prep' as const, label: review.problem, meta: 'Review due', run: () => d.go('prep') }] : []),
   ]
   const base: PaletteRow[] = d.view.switcherRows.map((r) => ({ group: r.group === 'Tabs' ? 'Chrome tabs' : r.group === 'To do' ? 'To dos' : r.group === 'Mail' ? 'Inbox' : r.group, kind: r.kind, label: r.label, meta: r.meta, run: () => d.runRow(r.index) }))
   const all = [...base.filter((r) => r.group !== 'Commands'), ...extras, ...commandRows]
@@ -316,10 +325,6 @@ function Nav({ d, compact }: { d: Demo; compact: boolean }) {
   )
 }
 
-const FOLDER_TOWN: Record<string, number> = Object.fromEntries(
-  ['Research', 'Academic', 'Internships', 'RealTorch'].map((f) => [f, WORKSPACES.findIndex((w) => w.name === f)]),
-)
-
 const LEGEND: Record<Screen, string> = {
   map: 'Building height is memory. Lit windows are open.',
   workspaces: 'Building height is memory. Lit windows are open.',
@@ -331,21 +336,24 @@ const LEGEND: Record<Screen, string> = {
   models: 'Every model call goes through the router.',
 }
 
-export default function Variant({ initialScreen, embed }: VariantProps) {
-  const d = useDemo(initialScreen)
+export default function Variant({ initialScreen, embed, useData, theme, onTheme }: VariantProps) {
+  const d = (useData ?? useDemo)(initialScreen)
   const [pausedFocus, setPausedFocus] = useState<{ leftS: number; what: string | null } | null>(null)
   const [resumeFrom, setResumeFrom] = useState<number | null>(null)
   const [resumeWhat, setResumeWhat] = useState<string | null>(null)
   const c = useCustomize('topographic', DEFAULTS)
   const compact = useCompact()
-  const palette = PALETTES[(c.values.palette as PaletteId) in PALETTES ? (c.values.palette as PaletteId) : 'alpine']
+  const chosen = theme ?? c.values.palette
+  const palette = PALETTES[(chosen as PaletteId) in PALETTES ? (chosen as PaletteId) : 'alpine']
   const sun: SunSide = c.values.sun === 'morning' ? 'morning' : 'evening'
   const panels = statePanels(d)
   const screen = d.state.screen
+  const now = nowOf(d.state.data)
   const wsList = d.view.workspaces
   const statesKey = wsList.map((w) => w.windows.map((x) => x.mode[0]).join('')).join('.')
   const states: WindowState[][] = useMemo(
-    () => wsList.map((w) => w.windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' }))),
+    // The land holds TOWNS.length towns; a workspace past them has no town yet (designed places come later).
+    () => wsList.slice(0, TOWNS.length).map((w) => w.windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' }))),
     // statesKey captures every window's mode.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [statesKey],
@@ -353,7 +361,10 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
   const look: Look = { palette, sun, contours: !!c.values.contours, states }
   const spatial = screen === 'map' || screen === 'workspaces'
   const place = spatial ? null : (screen as PlaceId)
-  const noteTown = place === 'notes' ? (FOLDER_TOWN[NOTES.find((n) => n.id === d.state.noteId)?.folder ?? ''] ?? -1) : undefined
+  const noteFolder = d.view.note.folder
+  const noteTownId = folderWs(noteFolder, wsList)
+  const noteTownAt = noteTownId ? wsList.findIndex((w) => w.id === noteTownId) : -1
+  const noteTown = place === 'notes' ? (noteTownAt >= 0 && noteTownAt < TOWNS.length ? noteTownAt : -1) : undefined
   const last = d.state.log[0]
   const status = d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')
   const focus = d.view.focus
@@ -430,14 +441,14 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
             )}
           </button>}
           {d.state.look.timerShown && <button type="button" className="tp-focus-reset" onClick={() => { if (focus.running) d.toggleFocus(); setPausedFocus(null); setResumeFrom(null); setResumeWhat(null); d.doAct('Reset', 'focus timer to 25:00') }}>Reset</button>}
-          <Customize c={c} palette={palette} panels={panels} d={d} />
+          <Customize c={c} palette={palette} panels={panels} d={d} onPalette={onTheme} />
         </div>
       </header>
 
       {!compact && (
         <div className={`tp-bg-layer${place ? ' is-band' : ''}`} aria-hidden={!spatial}>
           <Landscape
-            view={place ? { kind: 'place', place, town: noteTown } : screen === 'workspaces' ? { kind: 'town', town: d.state.wsIndex } : { kind: 'map' }}
+            view={place ? { kind: 'place', place, town: noteTown } : screen === 'workspaces' ? { kind: 'town', town: Math.min(d.state.wsIndex, TOWNS.length - 1) } : { kind: 'map' }}
             {...look}
             safe={place ? placeSafe : screen === 'workspaces' ? townSafe : mapSafeFor(panels)}
             farFrac={place ? placeFar : screen === 'workspaces' ? townFar : mapFar}
@@ -457,20 +468,20 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
         {screen === 'calendar' && <CalendarScreen d={d} compact={compact} look={look} />}
         {screen === 'prep' && <PrepScreen d={d} compact={compact} look={look} />}
         {screen === 'models' && <ModelsScreen d={d} compact={compact} look={look} />}
-        {compact && <Footer status={status} legend={LEGEND[screen]} />}
+        {compact && <Footer status={status} legend={LEGEND[screen]} now={now} />}
       </main>
-      {!compact && <Footer status={status} legend={LEGEND[screen]} />}
+      {!compact && <Footer status={status} legend={LEGEND[screen]} now={now} />}
 
       <Switcher d={d} />
     </div>
   )
 }
 
-function Footer({ status, legend }: { status: string; legend: string }) {
+function Footer({ status, legend, now }: { status: string; legend: string; now: Now }) {
   return (
     <footer className="tp-foot">
       <span className="tp-meta">
-        {NOW.place}, {NOW.coords}, {NOW.dateShort}, {NOW.time} · Google synced 2 min ago · Backend up
+        {PLACE}, {COORDS}, {now.dateShort}, {now.time} · Google synced 2 min ago · Backend up
       </span>
       <span className="tp-status" role="status" aria-live="polite">
         {status}
