@@ -20,7 +20,7 @@ import { rootClass } from './control'
 import { THEMES } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
-import { styleRootClass } from './styles/styles'
+import { STYLES, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
 import { StyleHost } from './styles/StyleHost'
 import { useTimer } from './useTimer'
@@ -41,7 +41,7 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
-  const { style, theme: styleTheme, setTheme: setStyleTheme, cycleStyle } = useStyle(look, changeLook)
+  const { style, theme: styleTheme, setTheme: setStyleTheme, setStyle, cycleStyle, reload: reloadStyle } = useStyle(look, changeLook)
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
@@ -123,6 +123,9 @@ export default function App() {
         if (ev.type === 'theme') {
           changeLook({ theme: ev.id })
           flash(`Theme: ${THEMES.find((t) => t.id === ev.id)?.label ?? ev.id}`)
+        } else if (ev.type === 'style') {
+          setStyle(ev.id)
+          flash(`Style: ${STYLES.find((s) => s.id === ev.id)?.label ?? ev.id}`)
         } else if (ev.type === 'page') {
           goPage(ev.page)
         } else if (ev.type === 'sync') {
@@ -146,7 +149,7 @@ export default function App() {
             .finally(refreshGoogle)
         }
       }),
-    [changeLook, flash, goPage, refreshGoogle, startTimer],
+    [changeLook, flash, goPage, refreshGoogle, setStyle, startTimer],
   )
 
   // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
@@ -164,6 +167,7 @@ export default function App() {
       if (IN_APP) {
         // The popup may have picked another theme since this window loaded.
         reloadLook()
+        reloadStyle()
         const link = targetEvent(target)
         const page = onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
         lastDay.current = today
@@ -186,7 +190,7 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [goPage, openPalette, reloadLook, syncIfStale])
+  }, [goPage, openPalette, reloadLook, reloadStyle, syncIfStale])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
@@ -250,6 +254,8 @@ export default function App() {
       look={look}
       onLook={changeLook}
       onReset={resetLook}
+      styleLabel={STYLES.find((s) => s.id === style)?.label ?? 'Terminal'}
+      onStyle={cycleStyle}
       onSearch={openPalette}
       timer={
         look.timerShown ? (

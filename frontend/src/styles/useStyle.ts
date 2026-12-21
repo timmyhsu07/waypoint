@@ -10,7 +10,7 @@ export function useStyle(look: Look, onLook: (patch: Partial<Look>) => void) {
     () => Object.fromEntries(STYLES.map((s) => [s.id, defaultTheme(s.id)])) as Record<StyleId, string>,
   )
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     getSettings()
       .then((s) => {
         const r = styleFrom(s)
@@ -19,6 +19,8 @@ export function useStyle(look: Look, onLook: (patch: Partial<Look>) => void) {
       })
       .catch(() => {})
   }, [])
+
+  useEffect(reload, [reload])
 
   const theme = style === 'terminal' ? look.theme : themes[style]
 
@@ -43,5 +45,5 @@ export function useStyle(look: Look, onLook: (patch: Partial<Look>) => void) {
   const cycleStyle = useCallback(() => setStyle(nextStyle(style)), [setStyle, style])
   const cycleTheme = useCallback(() => setTheme(nextTheme(style, theme)), [setTheme, style, theme])
 
-  return { style, theme, setStyle, setTheme, cycleStyle, cycleTheme }
+  return { style, theme, reload, setStyle, setTheme, cycleStyle, cycleTheme }
 }

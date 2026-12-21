@@ -64,6 +64,8 @@ type Props = {
   look: Look
   onLook: (patch: Partial<Look>) => void
   onReset: () => void
+  styleLabel: string
+  onStyle: () => void
 }
 
 /**
@@ -71,7 +73,7 @@ type Props = {
  * settings (theme, wordmark, timer, scanlines, glow); each change is saved at once. Esc or a click outside
  * closes it.
  */
-export default function ControlMenu({ look, onLook, onReset }: Props) {
+export default function ControlMenu({ look, onLook, onReset, styleLabel, onStyle }: Props) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
 
@@ -100,6 +102,20 @@ export default function ControlMenu({ look, onLook, onReset }: Props) {
       </button>
       {open ? (
         <div className="ctl" role="dialog" aria-label="Control panel">
+          <div className="srow">
+            <span className="k">Style</span>
+            <Opt on label={styleLabel} onPick={onStyle} />
+          </div>
+          <div className="srow" style={{ alignItems: 'start' }}>
+            <span className="k" style={{ paddingTop: 7 }}>
+              Theme
+            </span>
+            <div className="ctl-themes">
+              {THEMES.map((t) => (
+                <Opt key={t.id} on={look.theme === t.id} label={t.label} onPick={() => onLook({ theme: t.id })} />
+              ))}
+            </div>
+          </div>
           <div className="cm">
             <Icon name="stats" size={12} />
             <span>{'// panels on the right'}</span>
@@ -123,16 +139,6 @@ export default function ControlMenu({ look, onLook, onReset }: Props) {
           <div className="cm">
             <Icon name="settings" size={12} />
             <span>{'// settings'}</span>
-          </div>
-          <div className="srow" style={{ alignItems: 'start' }}>
-            <span className="k" style={{ paddingTop: 7 }}>
-              Theme
-            </span>
-            <div className="ctl-themes">
-              {THEMES.map((t) => (
-                <Opt key={t.id} on={look.theme === t.id} label={t.label} onPick={() => onLook({ theme: t.id })} />
-              ))}
-            </div>
           </div>
           <div className="srow">
             <span className="k">Wordmark</span>
