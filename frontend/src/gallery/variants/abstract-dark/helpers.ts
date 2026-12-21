@@ -143,16 +143,27 @@ export function daysFromMonday(ms: number, year: number, month: number, day: num
   return Math.round((Date.UTC(year, month, day) - Date.UTC(m.getFullYear(), m.getMonth(), m.getDate())) / 86400000)
 }
 
-/** Reserve a card's diagonal between adjacent centers even at the tightest point on the ring. */
-export function mapLayout(count: number) {
-  const slots = Math.max(5, count)
-  const radius = slots === 5 ? 250 : Math.ceil(165 / Math.sin(Math.PI / slots))
-  const rx = Math.max(380, radius)
-  const center = { x: rx + 140, y: radius + 115 }
+// Five permanent stations, with empty spaces between them for new workspaces.
+const stations = ['research', 'academic', 'internships', 'realtorch', 'prep']
+const slots = [0, 2, 4, 7, 9, 1, 3, 5, 6, 8, 10]
+
+export function mapLayout(workspaces: readonly { id: string }[]) {
+  let added = 0
+  const indices = workspaces.map(({ id }) => {
+    const fixed = stations.indexOf(id)
+    return fixed < 0 ? stations.length + added++ : fixed
+  })
+  // Adjacent centers must be farther apart than the diagonal of a 236 × 210 card.
+  const radius = 590
+  const ring = (i: number) => Math.floor(i / slots.length)
+  const outer = radius + ring(stations.length + added - 1) * 330
+  const center = { x: outer + 140, y: outer + 115 }
   const extent = { w: center.x * 2, h: center.y * 2 }
   const place = (index: number) => {
-    const pt = ringPoint(index, slots)
-    return { x: center.x + pt.x * rx - 118, y: center.y + pt.y * radius - 105, w: 236, h: 210 }
+    const i = indices[index]
+    const pt = ringPoint(slots[i % slots.length], slots.length)
+    const r = radius + ring(i) * 330
+    return { x: center.x + pt.x * r - 118, y: center.y + pt.y * r - 105, w: 236, h: 210 }
   }
   return { extent, center, place }
 }

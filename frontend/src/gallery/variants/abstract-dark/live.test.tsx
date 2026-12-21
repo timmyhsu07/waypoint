@@ -22,8 +22,9 @@ function useData(screen: Screen) {
 }
 
 it('fits every station and leaves the hub clear for one to six extra workspaces', () => {
-  for (let count = 6; count <= 11; count++) {
-    const { place, center, extent } = mapLayout(count)
+  for (let count = 5; count <= 12; count++) {
+    const workspaces = [...SAMPLE_DATA.workspaces, ...Array.from({ length: count - 5 }, (_, i) => ({ id: 'added' + i }))]
+    const { place, center, extent } = mapLayout(workspaces)
     const previous = [{ x: center.x - 120, y: center.y - 90, w: 240, h: 210 }]
     for (let i = 0; i < count; i++) {
       const a = place(i)
@@ -82,6 +83,61 @@ it('switches style and disables the only theme', async () => {
   } finally {
     await act(async () => root.unmount())
     host.remove()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('keeps the five fixed workspaces in place after additions and server reordering', () => {
+  const fixed = mapLayout(SAMPLE_DATA.workspaces)
+  const shuffled = [...data.workspaces].reverse()
+  const mixed = mapLayout(shuffled)
+  SAMPLE_DATA.workspaces.forEach((w, i) => {
+    expect(mixed.place(shuffled.indexOf(w))).toEqual(fixed.place(i))
+  })
+})
+
+it('highlights the same workspace as live actions before clicking a card', () => {
+  function useSelected(screen: Screen) {
+    const d = useData(screen)
+    const state = { ...d.state, wsIndex: 1 }
+    return { ...d, state, view: viewOf(state) }
+  }
+  const html = renderToString(<Variant initialScreen="workspaces" embed useData={useSelected} />)
+  expect(html).toMatch(/class="ad-card is-sel"[^>]*aria-label="Academic"/)
+})
+
+it('fits on resize until manually zoomed, then resumes after Fit', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  let resize = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(cb: () => void) { resize = cb }
+    observe() {}
+    disconnect() { resize = () => {} }
+  })
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  try {
+    await act(async () => root.render(<Variant initialScreen="map" embed useData={useData} />))
+    const canvas = host.querySelector<HTMLElement>('.ad-canvas')!
+    let width = 730
+    Object.defineProperties(canvas, {
+      clientWidth: { get: () => width },
+      clientHeight: { value: 800 },
+    })
+    const zoom = () => canvas.querySelector('output')?.textContent
+    await act(async () => resize())
+    expect(zoom()).toBe('50%')
+    width = 580
+    await act(async () => resize())
+    expect(zoom()).toBe('39%')
+    await act(async () => canvas.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!.click())
+    width = 730
+    await act(async () => resize())
+    expect(zoom()).toBe('64%')
+    await act(async () => Array.from(canvas.querySelectorAll('button')).find(b => b.textContent === 'Fit')!.click())
+    expect(zoom()).toBe('50%')
+  } finally {
+    await act(async () => root.unmount())
     vi.unstubAllGlobals()
   }
 })

@@ -23,7 +23,9 @@ export function WorkspacesScreen({ d }: { d: Demo }) {
   const [adding, setAdding] = useState(false)
   const [newName, setNewName] = useState('')
   const list = v.workspaceList
-  const sel = list.find((w) => w.id === s.sel) ?? list[0]
+  // Live actions resolve their target from wsIndex, including before the first click.
+  const selectedId = d.live ? d.state.data.workspaces[d.state.wsIndex]?.id : s.sel
+  const sel = list.find((w) => w.id === selectedId) ?? list[0]
   useKeys({ a: () => (sel ? fieldRefs.current[sel.id]?.focus() : undefined) })
 
   const wins = windowRows(v.workspaces, s.closed, d.live)

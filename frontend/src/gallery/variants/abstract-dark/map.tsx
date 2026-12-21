@@ -9,12 +9,13 @@ import { Canvas, dragProps, useZoom, wasDragged } from './canvas'
 import { TOKENS_BEFORE, UNREAD, JOB_SHARE, windowRows, type WinRow } from './data'
 import { nowOf, mapLayout } from './helpers'
 import { Head, Seg, TodoList } from './parts'
-import { useLocal } from './store'
+import { useLocal, type Place } from './store'
 
 
 export function MapScreen({ d }: { d: Demo }) {
   const v = d.view
   const { s } = useLocal()
+  const layout = mapLayout(v.workspaces)
   const p = d.state.panels
   const any = Object.values(p).some(Boolean)
   const wins = windowRows(v.workspaces, s.closed, d.live)
@@ -30,10 +31,10 @@ export function MapScreen({ d }: { d: Demo }) {
       </section>
 
       <section className="ad-center is-canvas" aria-label="The workspaces on the map">
-        <Canvas id="map" extent={mapLayout(v.workspaces.length).extent} label="Map canvas">
-          <Hub d={d} />
+        <Canvas id="map" extent={layout.extent} label="Map canvas">
+          <Hub d={d} center={layout.center} />
           {v.workspaces.map((w, i) => (
-            <Box key={w.id} d={d} index={i} wins={wins.filter((x) => (s.boxOf[x.key] ?? x.ws) === w.id)} />
+            <Box key={w.id} d={d} index={i} def={layout.place(i)} wins={wins.filter((x) => (s.boxOf[x.key] ?? x.ws) === w.id)} />
           ))}
         </Canvas>
       </section>
@@ -51,10 +52,9 @@ export function MapScreen({ d }: { d: Demo }) {
   )
 }
 
-function Hub({ d }: { d: Demo }) {
+function Hub({ d, center }: { d: Demo; center: { x: number; y: number } }) {
   const { s, up } = useLocal()
   const z = useZoom()
-  const { center } = mapLayout(d.view.workspaces.length)
   const pos = s.places['map:hub'] ?? { x: center.x - 120, y: center.y - 90, w: 240, h: 0 }
   const left = d.view.todos.filter((t) => !t.done).length
   const NOW = nowOf(d.state.data.now)
@@ -97,11 +97,10 @@ function Hub({ d }: { d: Demo }) {
   )
 }
 
-function Box({ d, index, wins }: { d: Demo; index: number; wins: WinRow[] }) {
+function Box({ d, index, wins, def }: { d: Demo; index: number; wins: WinRow[]; def: Place }) {
   const { s, up } = useLocal()
   const z = useZoom()
   const w = d.view.workspaces[index]
-  const def = mapLayout(d.view.workspaces.length).place(index)
   const pos = s.places[`map:${w.id}`] ?? def
   const closed = wins.filter((x) => x.state === 'CLOSED').length
   const open = d.view.todos.filter((t) => t.ws === w.id && !t.done).length
