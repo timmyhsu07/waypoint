@@ -8,6 +8,9 @@ import codeEditor from './variants/code-editor/meta'
 import topographic from './variants/topographic/meta'
 import abstractDark from './variants/abstract-dark/meta'
 import contour, { orbitalMeta as contourOrbital } from './variants/contour/meta'
+import topoDrift from './variants/topo-drift/meta'
+import topoExpedition from './variants/topo-expedition/meta'
+import topoSurvey from './variants/topo-survey/meta'
 
 export type VariantEntry = { meta: VariantMeta; Component: ComponentType<VariantProps> }
 
@@ -17,6 +20,10 @@ export const VARIANTS: VariantEntry[] = [
   { meta: abstractDark, Component: lazy(() => import('./variants/abstract-dark/index')) },
   { meta: contour, Component: lazy(() => import('./variants/contour/index')) },
   { meta: contourOrbital, Component: lazy(() => import('./variants/contour/orbital')) },
+  // Gallery round 3 drafts (2026-12-21)
+  { meta: topoDrift, Component: lazy(() => import('./variants/topo-drift/index')) },
+  { meta: topoExpedition, Component: lazy(() => import('./variants/topo-expedition/index')) },
+  { meta: topoSurvey, Component: lazy(() => import('./variants/topo-survey/index')) },
 ]
 
 export function variantById(id: string | null): VariantEntry | null {
