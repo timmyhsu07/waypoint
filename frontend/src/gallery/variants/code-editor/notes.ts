@@ -71,20 +71,24 @@ export function changedLines(seed: string, text: string): ('add' | 'mod' | undef
 
 // ---- the tree
 
-export type TreeRow = { depth: number; name: string; path: string; folder: boolean; id?: string; last: boolean[] }
+export type TreeRow = { depth: number; name: string; path: string; folder: boolean; id?: string; last: boolean[]; size: string }
 
 /** The notes as nested folders, folders first then files, by name. Folded folders hide their children. */
-export function noteTree(folded: Record<string, boolean> = {}): TreeRow[] {
-  type Node = { name: string; path: string; kids: Map<string, Node>; id?: string }
+export function noteTree(folded: Record<string, boolean> = {}, gone: Record<string, boolean> = {}): TreeRow[] {
+  type Node = { name: string; path: string; kids: Map<string, Node>; id?: string; size?: string }
   const root: Node = { name: 'notes', path: '', kids: new Map() }
-  for (const n of NOTES) {
-    const parts = (NOTE_PATHS[n.id] ?? `${n.id}.md`).split('/')
+  const entries = [...NOTES.filter((n) => !gone[n.id]).map((n) => ({ id: n.id, size: seedText(n).length })), ...EXTRA.filter((p) => !gone[p.id]).map((p) => ({ id: p.id, size: p.title.length + 3 }))]
+  for (const n of entries) {
+    const parts = notePath(n.id).split('/')
     let at = root
     parts.forEach((p, i) => {
       const path = parts.slice(0, i + 1).join('/')
       if (!at.kids.has(p)) at.kids.set(p, { name: p, path, kids: new Map() })
       at = at.kids.get(p)!
-      if (i === parts.length - 1) at.id = n.id
+      if (i === parts.length - 1) {
+        at.id = n.id
+        at.size = `${Math.max(0.1, Math.round(n.size / 100) / 10).toFixed(1)}k`
+      }
     })
   }
   const rows: TreeRow[] = []
@@ -92,7 +96,7 @@ export function noteTree(folded: Record<string, boolean> = {}): TreeRow[] {
     const kids = [...node.kids.values()].sort((a, b) => Number(!!a.id) - Number(!!b.id) || a.name.localeCompare(b.name))
     kids.forEach((k, i) => {
       const isLast = i === kids.length - 1
-      rows.push({ depth, name: k.name, path: k.path, folder: !k.id, id: k.id, last: [...last, isLast] })
+      rows.push({ depth, name: k.name, path: k.path, folder: !k.id, id: k.id, last: [...last, isLast], size: k.size ?? '' })
       if (!k.id && !folded[k.path]) walk(k, depth + 1, [...last, isLast])
     })
   }
@@ -100,7 +104,12 @@ export function noteTree(folded: Record<string, boolean> = {}): TreeRow[] {
   return rows
 }
 
-export const notePath = (id: string) => NOTE_PATHS[id] ?? `${id}.md`
+/** Pages made in this session (index.tsx registers them each render; the files read the list here). */
+let EXTRA: { id: string; title: string; path: string }[] = []
+export function setPages(p: { id: string; title: string; path: string }[]) {
+  EXTRA = p
+}
+export const notePath = (id: string) => NOTE_PATHS[id] ?? EXTRA.find((p) => p.id === id)?.path ?? `${id}.md`
 export const noteFile = (id: string) => notePath(id).split('/').pop() ?? `${id}.md`
 
 /** The workspace a note belongs to, from its folder (the week page has none). */

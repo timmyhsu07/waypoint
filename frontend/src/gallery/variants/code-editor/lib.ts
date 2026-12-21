@@ -16,21 +16,89 @@ import {
   type WorkspaceId,
 } from '../../sample'
 import type { Demo } from '../../useDemo'
+import { spaceOf } from './extras'
 
 export type View = Demo['view']
 export type Mark = 'add' | 'mod'
 export type Seg = { t: string; c?: string; a?: string; h?: string }
-export type Slot = 'addTodo' | 'addWsTodo' | 'reply' | 'addEvent' | 'addProblem' | 'closeNote' | 'weekTodo'
+export type Slot =
+  | 'addTodo' | 'editTodo' | 'addWsTodo' | 'addProblem' | 'closeNote' | 'weekTodo' | 'newWs' | 'renameWs' | 'sheet' | 'apiKey'
+  | 'newNote' | 'newPage' | 'linkAdd'
 /** `id` anchors a line (the Problems panel jumps to it). */
 export type Line = { s: Seg[]; wrap?: boolean; slot?: Slot; lens?: boolean; mark?: Mark; id?: string }
 export type Crumb = { t: string; a?: string }
-export type Doc = { file: string; crumbs: Crumb[]; lines: Line[]; fit?: boolean; source?: boolean }
+export type Doc = { file: string; crumbs: Crumb[]; lines: Line[]; fit?: boolean; source?: boolean; canvas?: 'map' | 'board' }
 
 /** The Map's right-hand panels (the app's Control [+]): each is a block of stats.json. */
 export type Panels = { stats: boolean; tokens: boolean; playing: boolean; status: boolean; log: boolean }
 
+export type Place = { x: number; y: number; w?: number; h?: number }
+export type Verdict = 'Accepted' | 'Not accepted' | 'Hint'
+export type Link = { label: string; url: string; site: string }
+export type NewPage = { id: string; title: string; path: string }
+
+/** More editor state that lives in the variant: canvas places, local window and to do edits, open panels. */
+export type Extra = {
+  /** Map and board zoom, percent (25 to 200). */
+  zoom: number
+  bzoom: number
+  /** Where boxes, the hub and board cards were moved or resized to, by id (offsets in cells). */
+  place: Record<string, Place>
+  closedWin: Record<string, boolean>
+  lockedWin: Record<string, boolean>
+  movedWin: Record<string, WorkspaceId>
+  spotify: 'on' | 'idle' | 'off'
+  tokRange: 7 | 14 | 30
+  tokDay: number | null
+  editTodo: string | null
+  todoGone: Record<string, boolean>
+  todoText: Record<string, string>
+  reviewOpen: string | null
+  verdict: Verdict
+  conf: number
+  addVerdict: Verdict
+  addConf: number
+  noteView: string | null
+  writeAsk: boolean
+  acctOpen: string | null
+  jobOpen: string | null
+  renaming: boolean
+  deleting: boolean
+  /** Demo switches: the backend is down; the open note changed outside Waypoint. */
+  down: boolean
+  outside: boolean
+  images: boolean
+  pages: NewPage[]
+  goneNotes: Record<string, boolean>
+  noteDelete: boolean
+  linkAdd: boolean
+  linkEdit: number | null
+  links: Partial<Record<string, Link[]>>
+  /** An added workspace shown in the editor instead of the five fixed ones. */
+  extraSel: string | null
+  /** A page made here that is open in Notes (the shared state only knows the sample pages). */
+  openPage: string | null
+  /** A focus run that was paused: seconds that were left. */
+  hold: number | null
+  skew: number
+  /** The day picked on the calendar (0 is Monday of the shown week). */
+  pickDay: number | null
+  /** Auto-date for a new page in a workspace folder. */
+  newPageDate: boolean
+  /** The Sheet link, once saved. */
+  sheet: string
+}
+
+export const defaultExtra = (): Extra => ({
+  zoom: 100, bzoom: 100, place: {}, closedWin: {}, lockedWin: {}, movedWin: {}, spotify: 'on', tokRange: 14, tokDay: null,
+  editTodo: null, todoGone: {}, todoText: {}, reviewOpen: null, verdict: 'Accepted', conf: 3, addVerdict: 'Accepted', addConf: 3,
+  noteView: null, writeAsk: false, acctOpen: null, jobOpen: null, renaming: false, deleting: false, down: false, outside: false,
+  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, hold: null, skew: 0, pickDay: null, newPageDate: true, sheet: '',
+})
+
 /** Editor state that lives in the variant, not in the shared demo. */
 export type Ui = {
+  x: Extra
   /** Map boxes unfolded to show their window rows. */
   folds: WorkspaceId[]
   panels: Panels
@@ -205,9 +273,9 @@ export const stateGlyph = (w: View['workspace']) => (w.state === 'Live' ? '●' 
 /** "◐ mixed": the app's state word with its shape. */
 export const wsState = (w: View['workspace']) => `${stateGlyph(w)} ${lc(w.state)}`
 
-/** Mail that still needs a reply (a saved draft counts as handled). */
-export function repliesWaiting(ctx: Ctx): number {
-  return MAIL.filter((m) => m.needsReply && !ctx.state.saved[m.id]).length
+/** Mail that still needs a reply. */
+export function repliesWaiting(_ctx: Ctx): number {
+  return MAIL.filter((m) => m.needsReply).length
 }
 
 export function overdueReviews(ctx: Ctx): number {
@@ -242,9 +310,6 @@ export const changes = {
   priority(st: DemoState, id: string): Mark | undefined {
     return !!st.priority[id] !== !!INIT.priority[id] ? 'mod' : undefined
   },
-  draft(st: DemoState, id: string): Mark | undefined {
-    return (st.drafts[id] ?? '') !== (INIT.drafts[id] ?? '') || st.saved[id] ? 'mod' : undefined
-  },
   cap(st: DemoState): Mark | undefined {
     return st.capK !== TOKEN_CAP_K ? 'mod' : undefined
   },
@@ -265,5 +330,34 @@ export function defaultUi(): Ui {
     noteSavedAt: null,
     closing: false,
     tree: {},
+    x: defaultExtra(),
   }
 }
+
+// ---- windows by box (a window filed into another box moves there; a closed one stays listed as CLOSED)
+
+export type WinRow = {
+  ws: WorkspaceId
+  i: number
+  app: string
+  title: string
+  status: 'OPEN' | 'HIDDEN' | 'CLOSED'
+  space: number
+  locked: boolean
+}
+
+export function winRows(ctx: Ctx, id: WorkspaceId): WinRow[] {
+  const out: WinRow[] = []
+  ctx.view.workspaces.forEach((w, wi) => {
+    w.windows.forEach((win) => {
+      const k = `${w.id}:${win.index}`
+      if ((ctx.ui.x.movedWin[k] ?? w.id) !== id) return
+      const closed = !!ctx.ui.x.closedWin[k]
+      out.push({ ws: w.id, i: win.index, app: win.app, title: win.title, status: closed ? 'CLOSED' : win.mode === 'live' ? 'OPEN' : 'HIDDEN', space: spaceOf(wi + win.index), locked: !!ctx.ui.x.lockedWin[k] })
+    })
+  })
+  return out
+}
+
+/** Mail not yet read: the sample marks the ones that came in the last hours. */
+export const isUnread = (age: string) => age.endsWith('h')

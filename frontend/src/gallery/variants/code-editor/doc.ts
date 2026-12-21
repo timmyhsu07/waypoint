@@ -7,7 +7,8 @@ import { COOLDOWNS, JOBS, MAIL, NOTES, RUNS, STATUS, WEEK, WEEK_DAYS, WORKSPACES
 import { defaultUi, lc, s, t12, wsCls, type Crumb, type Ctx, type Doc, type Line, type Ui } from './lib'
 import { mapNarrow, mapWide, stats } from './map'
 import { noteFile, notePath, seedText } from './notes'
-import { INTERVALS, calDoc, coverage, day, inboxDoc, mdSegs, modelsDoc, noteDoc, notesSide, prepDoc, runsLog, threadDoc, today, wsDoc, wsList } from './pages'
+import { board, boardHead } from './board'
+import { INTERVALS, calDoc, calSide, coverage, day, extraWsDoc, inboxDoc, mdSegs, modelsDoc, noteDoc, notesSide, prepDoc, problemNoteDoc, runsLog, threadDoc, today, wsDoc } from './pages'
 
 export { Grid, lineWidth, trunc, type Crumb, type Ctx, type Doc, type Line, type Seg, type Slot, type Ui } from './lib'
 export { MAP_W, mapLayout } from './map'
@@ -17,11 +18,11 @@ export { overdueReviews, repliesWaiting, stateGlyph } from './lib'
 /** The tab bar's order, as in the draft: Notes sits next to Models. */
 export const TAB_ORDER: Screen[] = ['map', 'today', 'workspaces', 'inbox', 'calendar', 'prep', 'notes', 'models']
 
-export function fileName(screen: Screen, state: DemoState): string {
+export function fileName(screen: Screen, state: DemoState, extra: { id: string; name: string } | null = null): string {
   switch (screen) {
     case 'map': return 'map.wp'
     case 'today': return 'today.md'
-    case 'workspaces': return `${WORKSPACES[state.wsIndex].id}.ws`
+    case 'workspaces': return extra ? `${extra.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ws` : `${WORKSPACES[state.wsIndex].id}.ws`
     case 'inbox': return 'inbox.mbox'
     case 'calendar': return 'week.ics'
     case 'prep': return 'prep.test.py'
@@ -43,19 +44,25 @@ const W: Crumb = { t: 'waypoint', a: 'go:map' }
 const T: Crumb = { t: 'terminal' }
 
 export function page(screen: Screen, ctx: Ctx): Page {
-  const f = fileName(screen, ctx.state)
+  const sel = ctx.ui.x.extraSel
+  const xw = sel ? ctx.view.workspaceList.find((w) => w.id === sel) ?? null : null
+  const f = fileName(screen, ctx.state, xw)
   const file = (lines: Line[], crumbs: Crumb[], extra: Partial<Doc> = {}): Doc => ({ file: crumbs[crumbs.length - 1].t, crumbs, lines, ...extra })
   switch (screen) {
     case 'map':
       return {
-        g1: file(ctx.narrow ? mapNarrow(ctx) : mapWide(ctx), [W, { t: f }], { fit: true }),
+        g1: file(ctx.narrow ? mapNarrow(ctx) : mapWide(ctx), [W, { t: f }], { fit: true, canvas: 'map' }),
         g2: file(stats(ctx), [W, { t: 'stats.json' }], { fit: true }),
         ratio: 1.95,
       }
     case 'today':
       return { g1: file(today(ctx), [W, { t: f }]), g2: file(day(ctx), [T, { t: 'waypoint day' }], { fit: true }), ratio: 1.55 }
     case 'workspaces':
-      return { g1: file(wsDoc(ctx), [W, { t: 'workspaces', a: 'go:workspaces' }, { t: f }]), g2: file(wsList(ctx), [T, { t: 'waypoint ls' }], { fit: true }), ratio: 1.55 }
+      return {
+        g1: file(xw ? extraWsDoc(ctx, xw.id) : wsDoc(ctx), [W, { t: 'workspaces', a: 'go:workspaces' }, { t: f }]),
+        g2: file([...boardHead(ctx), ...board(ctx)], [T, { t: 'waypoint ls' }], { fit: true, canvas: 'board' }),
+        ratio: 1.3,
+      }
     case 'inbox': {
       const m = ctx.view.mail
       const eml: Crumb[] = [W, { t: 'inbox.mbox', a: 'go:inbox' }, { t: `${m.id}.eml` }]
@@ -63,9 +70,9 @@ export function page(screen: Screen, ctx: Ctx): Page {
       return { g1: file(inboxDoc(ctx), [W, { t: f }, { t: ctx.state.mailFilter === 'priority' ? 'needs reply / priority' : 'all' }]), g2: { ...file(threadDoc(ctx), eml), file: `${m.id}.eml` }, ratio: 1.15 }
     }
     case 'calendar':
-      return { g1: file(calDoc(ctx), [W, { t: f }, { t: lc(ctx.view.week.label) }], { fit: !ctx.narrow }), ratio: 1 }
+      return { g1: file(calDoc(ctx), [W, { t: f }, { t: ctx.state.calView === 'month' ? lc(ctx.view.miniMonth.label) : lc(ctx.view.week.label) }], { fit: !ctx.narrow }), g2: file(calSide(ctx), [W, { t: 'week.side' }]), ratio: 2.1 }
     case 'prep':
-      return { g1: file(prepDoc(ctx), [W, { t: f }]), g2: file(coverage(ctx), [T, { t: 'waypoint prep' }], { fit: true }), ratio: 1.55 }
+      return { g1: file(prepDoc(ctx), [W, { t: f }]), g2: ctx.ui.x.noteView ? file(problemNoteDoc(ctx), [W, { t: 'note.md' }]) : file(coverage(ctx), [T, { t: 'waypoint prep' }], { fit: true }), ratio: 1.55 }
     case 'notes': {
       const parts = notePath(ctx.state.noteId).split('/')
       const crumbs: Crumb[] = [W, { t: 'notes', a: 'go:notes' }, ...parts.map((t) => ({ t }))]
@@ -106,7 +113,7 @@ export function problems(ctx: Ctx): Problem[] {
     out.push({ sev: 'error', screen: 'today', file: 'today.md', line: lineOf(td.lines, id), msg: `${lc(t.text)} is urgent, due ${lc(t.when)}`, a: 'go:today', id })
   }
   const inbox = at('inbox')
-  for (const m of MAIL.filter((x) => x.needsReply && !ctx.state.saved[x.id])) {
+  for (const m of MAIL.filter((x) => x.needsReply)) {
     const id = `mail:${m.id}`
     out.push({ sev: 'warning', screen: 'inbox', file: 'inbox.mbox', line: lineOf(inbox.lines, id), msg: `${lc(m.from)}: ${lc(m.subject)} needs a reply (${m.age})`, a: `mailgo:${m.id}`, id })
   }

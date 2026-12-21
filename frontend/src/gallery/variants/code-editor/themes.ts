@@ -2,7 +2,7 @@
 // "THcode"), measured on the site; Mono and Daylight keep the same roles. Every text role must reach 4.5:1 on
 // the editor, the side panels and the hover color (themes.test.ts checks it).
 
-export type ThemeId = 'orbital' | 'mono' | 'daylight'
+export type ThemeId = 'orbital' | 'mono' | 'ice' | 'arasaka' | 'daylight'
 
 export type Theme = {
   id: ThemeId
@@ -55,6 +55,24 @@ export const THEMES: Record<ThemeId, Theme> = {
     gutter: '#46464b', faint: '#5a5a5f',
     root: '#e4e4e0', rootFg: '#0b0b0c', sel: '#e4e4e0', selFg: '#0b0b0c',
     ws: { research: '#f4f4f1', academic: '#cfcfca', internships: '#b9b9b4', realtorch: '#dadad6', prep: '#c4c4bf' },
+  },
+  ice: {
+    id: 'ice', label: 'Ice', dark: true,
+    bg: '#06121c', side: '#0a1b2a', hover: '#12293d', bd: '#1c3a54', bd2: '#10243a',
+    fg: '#cfe9ff', br: '#ffffff', dim: '#8fb4d4', com: '#86abc9', done: '#86abc9',
+    key: '#7fe0ff', str: '#9ff0d0', num: '#ffd37a', hot: '#ff8696', link: '#7fe0ff',
+    gutter: '#35566f', faint: '#4a6c86',
+    root: '#7fe0ff', rootFg: '#06121c', sel: '#cfe9ff', selFg: '#06121c',
+    ws: { research: '#7fe0ff', academic: '#a3b8ff', internships: '#ff9fe0', realtorch: '#ffb27a', prep: '#9ff0d0' },
+  },
+  arasaka: {
+    id: 'arasaka', label: 'Arasaka', dark: true,
+    bg: '#0a0505', side: '#130808', hover: '#241010', bd: '#3a1414', bd2: '#1d0a0a',
+    fg: '#f2d6d2', br: '#ffffff', dim: '#c9908a', com: '#bd8782', done: '#bd8782',
+    key: '#ff7a6c', str: '#ffb9a3', num: '#ffd9ad', hot: '#ff5656', link: '#ff8f80',
+    gutter: '#5a2a2a', faint: '#7a3a3a',
+    root: '#ff5656', rootFg: '#0a0505', sel: '#f2d6d2', selFg: '#0a0505',
+    ws: { research: '#ff8f80', academic: '#f2d6d2', internships: '#ffb9a3', realtorch: '#ffd9ad', prep: '#ff7a6c' },
   },
   daylight: {
     id: 'daylight', label: 'Daylight', dark: false,

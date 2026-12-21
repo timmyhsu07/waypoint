@@ -370,3 +370,28 @@
    7 to 16 px wide on a phone; widen what a tap hits without moving the text. */
 .v-code-editor.narrow button.seg:not(.is-lens) { position: relative; }
 .v-code-editor.narrow button.seg:not(.is-lens)::after { content: ''; position: absolute; inset: 0 -12px; }
+
+/* header wordmark, build, canvases */
+.v-code-editor .hd-wm { color: var(--hot); letter-spacing: 0.08em; }
+.v-code-editor .hd-wm:hover { color: var(--br); }
+.v-code-editor .hd-build { color: var(--dim); }
+.v-code-editor .canvasbar { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--dim); }
+.v-code-editor .canvasbar button:hover { color: var(--br); }
+.v-code-editor .body.canvas { cursor: grab; }
+.v-code-editor .body.canvas:active { cursor: grabbing; }
+.v-code-editor .zoomwrap { width: max-content; min-width: 100%; }
+.v-code-editor .slot-in.tiny { width: 14ch; margin-right: 1ch; }
+.v-code-editor .hd-search { min-width: 0; flex: 0 1 360px; }
+
+/* search palette: breadcrumb, kinds, actions */
+.v-code-editor .pal-crumb { padding: 6px 12px 0; color: var(--dim); }
+.v-code-editor .pal-crumb .cur { color: var(--fg); }
+.v-code-editor .pal-crumb .sep { color: var(--faint); }
+.v-code-editor .pal-tabs { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 12px; border-bottom: 1px solid var(--bd2); color: var(--dim); }
+.v-code-editor .pal-tabs button:hover { color: var(--fg); }
+.v-code-editor .pal-tabs button.on { color: var(--br); box-shadow: inset 0 -1px 0 var(--br); }
+.v-code-editor .pal-acts { border-top: 1px solid var(--bd); padding: 6px 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; background: var(--hover); }
+.v-code-editor .pal-act { color: var(--fg); }
+.v-code-editor .pal-act:disabled { color: var(--com); }
+.v-code-editor .pal-act.on { color: var(--br); }
+.v-code-editor .pal-act .pk { color: var(--num); }

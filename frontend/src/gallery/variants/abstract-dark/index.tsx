@@ -10,20 +10,36 @@ import '@fontsource/geist/400.css'
 import '@fontsource/geist/500.css'
 import '@fontsource/libre-baskerville/400-italic.css'
 import './abstract-dark.css'
+import './abstract-dark-ur.css'
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCustomize } from '../../customize'
-import { SCREENS, type Screen } from '../../demo'
-import { NOW } from '../../sample'
+import { FOCUS_S, SCREENS, isScreen, mmss, type NotesTabId, type Screen } from '../../demo'
+import { NOW, STATUS } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
+import { BUILD, USER } from './data'
+import { Control } from './control'
+import { Palette } from './palette'
+import { inField } from './parts'
 import { screenForKey, stepScreen } from './helpers'
 import { ScreenView } from './screens'
+import { LocalProvider } from './store'
 
 const DEFAULTS = { contrast: 'standard', size: 'standard', motion: 'on' }
+const NOTE_TABS: NotesTabId[] = ['links', 'outline', 'both', 'recent', 'history', 'stats']
+const LAST_KEY = 'waypoint-gallery-abstract-dark-screen'
 
-export default function Variant({ initialScreen, embed }: VariantProps) {
+export default function Variant(props: VariantProps) {
+  return (
+    <LocalProvider embed={props.embed}>
+      <Shell {...props} />
+    </LocalProvider>
+  )
+}
+
+function Shell({ initialScreen, embed }: VariantProps) {
   const d = useDemo(initialScreen)
   const custom = useCustomize('abstract-dark', DEFAULTS)
   const pop = usePopover()
@@ -31,15 +47,45 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
   const { go, openSwitcher } = d
   const screen = d.state.screen
   const switcherOpen = d.state.switcherOpen
+  const { look } = d.state
 
-  // Number keys 1 to 8 pick a screen; "/" opens the command line. Off inside gallery tiles, where several
-  // previews share one page.
+  // The last page is remembered: a plain open lands on it, and every change saves it.
+  useEffect(() => {
+    if (embed) return
+    try {
+      const saved = window.localStorage.getItem(LAST_KEY)
+      if (initialScreen === 'map' && isScreen(saved) && saved !== 'map') go(saved)
+    } catch {
+      /* storage can be off */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (embed) return
+    try {
+      window.localStorage.setItem(LAST_KEY, screen)
+    } catch {
+      /* storage can be off */
+    }
+  }, [embed, screen])
+
+  // Number keys 1 to 8 pick a screen (1 to 6 pick the note tabs on Notes); "/" opens the command line. Off inside
+  // gallery tiles, where several previews share one page. Esc leaves a text field.
   useEffect(() => {
     if (embed) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || switcherOpen || pop.open) return
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (e.key === 'Escape' && inField(e.target) && !(e.target as HTMLElement).closest('.ad-switcher')) {
+        ;(e.target as HTMLElement).blur()
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || switcherOpen || pop.open || d.state.controlOpen) return
+      if (inField(e.target)) return
+      const n = Number(e.key)
+      if (screen === 'notes' && Number.isInteger(n) && n >= 1 && n <= 6 && e.key.length === 1) {
+        e.preventDefault()
+        d.setNotesTab(NOTE_TABS[n - 1])
+        return
+      }
       const s = screenForKey(e.key)
       if (s) {
         e.preventDefault()
@@ -51,9 +97,12 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [embed, switcherOpen, pop.open, go, openSwitcher])
+  }, [embed, switcherOpen, pop.open, go, openSwitcher, screen, d])
 
   const pageLabel = SCREENS.find((s) => s.id === screen)?.label ?? ''
+  const zoom = look.zoom / 100
+  const backendDown = STATUS.find((x) => x.name === 'Backend')?.ok === false
+  const google = STATUS.find((x) => x.name === 'Google sync')
 
   return (
     <div
@@ -61,6 +110,10 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
       data-contrast={custom.values.contrast}
       data-size={custom.values.size}
       data-motion={custom.values.motion}
+      data-theme={look.theme}
+      data-scan={look.scanlines ? 'on' : 'off'}
+      data-glow={look.glow ? 'on' : 'off'}
+      style={zoom === 1 ? undefined : { zoom, width: `${100 / zoom}%`, height: `${100 / zoom}%` }}
     >
       <span className="ad-corner tl" aria-hidden="true" />
       <span className="ad-corner tr" aria-hidden="true" />
@@ -69,12 +122,20 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
 
       <header className="ad-top">
         <div className="ad-place">
-          <button type="button" className="ad-wordmark" onClick={() => go('map')} aria-label="Waypoint, open the Map">
-            Waypoint
+          <button
+            type="button"
+            className="ad-wordmark"
+            onClick={() => d.setLook({ wordmark: look.wordmark === 'full' ? 'w' : 'full' })}
+            aria-label={`Wordmark, showing ${look.wordmark === 'full' ? 'Full' : 'W'}. Switch it`}
+          >
+            {look.wordmark === 'full' ? 'Waypoint' : 'W'}
           </button>
           <h1 className="ad-page" aria-live="polite">
             {pageLabel}
           </h1>
+          <p className="ad-meta ad-build">
+            Build {BUILD}, {USER}
+          </p>
         </div>
 
         <Tuner screen={screen} go={go} />
@@ -89,20 +150,9 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
           >
             Screens
           </button>
-          <button type="button" className="ad-focus" aria-pressed={d.view.focus.running} onClick={d.toggleFocus}>
-            <span className="ad-focus-mark" aria-hidden="true" />
-            {d.view.focus.running ? (
-              <>
-                <span>{d.view.focus.left}</span>
-                <span className="ad-focus-word">Stop</span>
-              </>
-            ) : (
-              <span>
-                <span className="ad-focus-word">Start focus </span>25:00
-              </span>
-            )}
-          </button>
+          {look.timerShown ? <FocusTimer d={d} /> : null}
           <Customize custom={custom} pop={pop} />
+          <Control d={d} />
         </div>
 
         <nav id="ad-mobnav" className="ad-mobnav" aria-label="Screens" hidden={!navOpen}>
@@ -138,15 +188,73 @@ export default function Variant({ initialScreen, embed }: VariantProps) {
           </span>
         </div>
 
-        <CommandLine d={d} />
+        <Palette d={d} />
 
         <div className="ad-status">
           <span className="ad-meta">Last action</span>
           <span className="ad-status-text" role="status">
             {d.state.status ?? 'Nothing yet'}
           </span>
+          <span className="ad-meta ad-sync">
+            Google {google?.ok ? `synced ${google.detail}` : 'sync off'}
+            {' · '}
+            <span className={backendDown ? 'ad-warn' : undefined}>{backendDown ? 'Backend down' : 'Backend up'}</span>
+          </span>
         </div>
       </footer>
+    </div>
+  )
+}
+
+// ---- the focus timer: Start, Pause or Resume, and Reset; it names the to do it runs for
+
+function FocusTimer({ d }: { d: Demo }) {
+  const f = d.view.focus
+  const [held, setHeld] = useState<number | null>(null)
+  const [skew, setSkew] = useState(0)
+  const { toggleFocus } = d
+  const left = held !== null ? held : f.running ? Math.max(0, d.state.focus.leftS - skew) : FOCUS_S
+
+  useEffect(() => {
+    if (f.running && left === 0) {
+      toggleFocus()
+      setSkew(0)
+    }
+  }, [f.running, left, toggleFocus])
+  useEffect(() => {
+    if (!f.running && held === null && skew !== 0) setSkew(0)
+  }, [f.running, held, skew])
+
+  const main = () => {
+    if (f.running) {
+      setHeld(left)
+      toggleFocus()
+    } else if (held !== null) {
+      setSkew(FOCUS_S - held)
+      setHeld(null)
+      toggleFocus()
+    } else {
+      setSkew(0)
+      toggleFocus()
+    }
+  }
+  const reset = () => {
+    setHeld(null)
+    setSkew(0)
+    if (f.running) toggleFocus()
+  }
+  const word = f.running ? 'Pause' : held !== null ? 'Resume' : 'Start'
+  return (
+    <div className="ad-focus-wrap">
+      <button type="button" className="ad-focus" aria-pressed={f.running} onClick={main}>
+        <span className="ad-focus-mark" aria-hidden="true" />
+        <span>{mmss(left)}</span>
+        <span className="ad-focus-word">{word}</span>
+      </button>
+      <button type="button" className="ad-btn ad-focus-reset" onClick={reset} disabled={!f.running && held === null}>
+        Reset
+      </button>
+      {f.what ? <span className="ad-meta ad-focus-what">{f.what}</span> : null}
     </div>
   )
 }
@@ -191,110 +299,6 @@ function Tuner({ screen, go }: { screen: Screen; go: (s: Screen) => void }) {
         </button>
       ))}
     </nav>
-  )
-}
-
-// ---- the command line: closed, a prompt at the bottom; open, the switcher rises from it
-
-function CommandLine({ d }: { d: Demo }) {
-  const inputRef = useRef<HTMLInputElement | null>(null)
-  const triggerRef = useRef<HTMLButtonElement | null>(null)
-  const wasOpen = useRef(false)
-  const open = d.state.switcherOpen
-
-  useEffect(() => {
-    if (open) inputRef.current?.focus()
-    else if (wasOpen.current) triggerRef.current?.focus()
-    wasOpen.current = open
-  }, [open])
-
-  const rows = d.view.switcherRows
-  const active = rows.find((r) => r.active)
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="ad-cmd"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={d.openSwitcher}
-      >
-        <span className="ad-cmd-prompt" aria-hidden="true">
-          &gt;
-        </span>
-        <span className="ad-cmd-text">Search, jump or add a to do</span>
-        <kbd>Ctrl K</kbd>
-      </button>
-
-      {open ? (
-        <>
-          <div className="ad-catch" aria-hidden="true" onPointerDown={d.closeSwitcher} />
-          <div className="ad-switcher" role="dialog" aria-modal="true" aria-label="Search">
-            <ul className="ad-sw-list" id="ad-sw-list" role="listbox" aria-label="Results">
-              {rows.map((r) => (
-                <li key={`${r.group}-${r.label}`} role="presentation">
-                  {r.head ? (
-                    <div className="ad-sw-head" role="presentation">
-                      {r.group}
-                    </div>
-                  ) : null}
-                  <button
-                    type="button"
-                    id={`ad-sw-${r.index}`}
-                    role="option"
-                    aria-selected={r.active}
-                    className="ad-sw-row"
-                    tabIndex={-1}
-                    onClick={() => d.runRow(r.index)}
-                  >
-                    <span className="ad-sw-label">{r.label}</span>
-                    <span className="ad-sw-meta">{r.meta}</span>
-                  </button>
-                </li>
-              ))}
-              {d.view.switcherAdd ? (
-                <li role="presentation">
-                  <div className="ad-sw-head" role="presentation">
-                    No match
-                  </div>
-                  <button
-                    type="button"
-                    id="ad-sw-add"
-                    role="option"
-                    aria-selected="true"
-                    className="ad-sw-row"
-                    tabIndex={-1}
-                    onClick={() => d.runRow(0)}
-                  >
-                    <span className="ad-sw-label">Add a to do: {d.view.switcherAdd}</span>
-                    <span className="ad-sw-meta">Enter</span>
-                  </button>
-                </li>
-              ) : null}
-            </ul>
-            <label className="ad-sw-input">
-              <span aria-hidden="true">&gt;</span>
-              <span className="ad-sr">Search</span>
-              <input
-                ref={inputRef}
-                value={d.state.query}
-                onChange={(e) => d.setQuery(e.target.value)}
-                placeholder="Type to filter, Enter to run"
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="ad-sw-list"
-                aria-activedescendant={d.view.switcherAdd ? 'ad-sw-add' : active ? `ad-sw-${active.index}` : undefined}
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <kbd>Esc</kbd>
-            </label>
-          </div>
-        </>
-      ) : null}
-    </>
   )
 }
 

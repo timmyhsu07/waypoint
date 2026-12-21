@@ -3,13 +3,15 @@
 // A box's "▸ windows" unfolds its window rows (code folding); folded, the map is the Style 1 draft as it was.
 
 import { asciiBar } from '../../demo'
-import { EVENTS, MAIL, MEM_BUDGET_GB, NOW, STATS, STATUS, TOKENS_14D, TOKENS_TODAY_K, WORKSPACES, type WorkspaceId } from '../../sample'
+import { EVENTS, MAIL, MEM_BUDGET_GB, NOW, RUNS, STATS, STATUS, TOKENS_TODAY_K, WORKSPACES, type WorkspaceId } from '../../sample'
+import { tokenDays, tokensByJob } from './extras'
 import {
   Grid,
   NEXT_EVENT,
   bar,
   blank,
   focusTarget,
+  isUnread,
   lc,
   len,
   ln,
@@ -18,7 +20,7 @@ import {
   padded,
   repliesWaiting,
   s,
-  spark,
+  lensRow,
   t12,
   trunc,
   urgentOpen,
@@ -26,62 +28,102 @@ import {
   wsIndex,
   wsState,
   wsTodos,
+  winRows,
+  type Place,
   type Ctx,
   type Line,
 } from './lib'
 
 export const MAP_W = 86
 const BW = 38
+const HW = 38
+const HH = 7
 /** One blank line under the comments (the draft had two), so the map shows more at 900 px tall. */
 const TOP = 3
+/** An unfolded box lists at most this many window rows, then "+N more". */
+const MAX_ROWS = 5
 
-export function boxHeight(id: WorkspaceId, folds: WorkspaceId[]): number {
-  return 7 + (folds.includes(id) ? WORKSPACES[wsIndex(id)].windows.length : 0)
+type Counts = Partial<Record<WorkspaceId, number>>
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+
+export function boxHeight(id: WorkspaceId, folds: WorkspaceId[], counts: Counts = {}): number {
+  const n = counts[id] ?? WORKSPACES[wsIndex(id)].windows.length
+  return 8 + (folds.includes(id) ? Math.min(MAX_ROWS, n) + (n > MAX_ROWS ? 1 : 0) : 0)
 }
 
-/** Where everything sits; unfolded boxes grow and push the rows below them down. */
-export function mapLayout(folds: WorkspaceId[] = []) {
-  const h = (id: WorkspaceId) => boxHeight(id, folds)
+/** Where everything sits; unfolded boxes grow and push the rows below them down; a moved box or the hub adds its offset. */
+export function mapLayout(folds: WorkspaceId[] = [], place: Record<string, Place> = {}, counts: Counts = {}) {
+  const h = (id: WorkspaceId) => boxHeight(id, folds, counts)
   const topH = Math.max(h('research'), h('academic'))
-  const hub = { x: 24, y: TOP + topH + 2, w: 38, h: 7 }
-  const botY = hub.y + 9
+  const base = { x: 24, y: TOP + topH + 2 }
+  const botY = base.y + 9
   const botH = Math.max(h('internships'), h('realtorch'))
-  const pos: Record<WorkspaceId, [number, number]> = {
+  const raw: Record<WorkspaceId, [number, number]> = {
     research: [1, TOP],
     academic: [47, TOP],
     internships: [1, botY],
     realtorch: [47, botY],
     prep: [24, botY + botH],
   }
-  return { hub, pos, h, height: botY + botH + h('prep') }
+  const pos = Object.fromEntries(
+    (Object.entries(raw) as [WorkspaceId, [number, number]][]).map(([id, [x, y]]) => [id, [clamp(x + (place[id]?.x ?? 0), 0, MAP_W - BW), Math.max(TOP, y + (place[id]?.y ?? 0))]]),
+  ) as Record<WorkspaceId, [number, number]>
+  const hub = { x: clamp(base.x + (place.hub?.x ?? 0), 0, MAP_W - HW), y: Math.max(TOP, base.y + (place.hub?.y ?? 0)), w: HW, h: HH }
+  const bottoms = (Object.keys(pos) as WorkspaceId[]).map((id) => pos[id][1] + h(id))
+  return { hub, pos, h, height: Math.max(...bottoms, hub.y + HH) }
 }
+
+/** The windows per box once some were filed elsewhere. */
+export const winCounts = (ctx: Ctx): Counts => Object.fromEntries(WORKSPACES.map((w) => [w.id, winRows(ctx, w.id).length]))
 
 export function mapWide(ctx: Ctx): Line[] {
   const folds = ctx.ui.folds
-  const { hub, pos, h, height } = mapLayout(folds)
+  const { hub, pos, h, height } = mapLayout(folds, ctx.ui.x.place, winCounts(ctx))
   const g = new Grid(MAP_W, height)
   const v = ctx.view
   g.put(0, 0, '// map.wp: every workspace, what is open in it, and what is due', 'com')
-  g.put(0, 1, '// click a name to open the workspace, a row to mark it done', 'com')
+  g.put(0, 1, '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
   const { x: hx, y: hy, w: hw, h: hh } = hub
-  const cx = hx + hw / 2
-  const lx = 1 + BW / 2
-  const rx = 47 + BW / 2
-  const conn: [WorkspaceId, number, number, number, number][] = [
-    ['research', lx, TOP + h('research') - 1, hy + 2, hx],
-    ['academic', rx, TOP + h('academic') - 1, hy + 2, hx + hw - 1],
-    ['internships', lx, pos.internships[1], hy + 4, hx],
-    ['realtorch', rx, pos.realtorch[1], hy + 4, hx + hw - 1],
-  ]
-  for (const [id, x, yb, yh, xe] of conn) {
+  const hcx = hx + hw / 2
+  const joins: [number, number, string][] = []
+  for (const [id, [bx, by]] of Object.entries(pos) as [WorkspaceId, [number, number]][]) {
     const c = wsCls(id)
-    g.vline(x, Math.min(yb, yh), Math.max(yb, yh), c)
-    g.hline(Math.min(x, xe), Math.max(x, xe), yh, c)
-    const above = yb < yh
-    if (x < xe) g.put(x, yh, above ? '└' : '┌', c)
-    else g.put(x, yh, above ? '┘' : '┐', c)
+    const H = h(id)
+    const mx = bx + BW / 2
+    if (by + H <= hy) {
+      const yh = hy + 2
+      const xe = mx < hcx ? hx : hx + hw - 1
+      g.vline(mx, by + H - 1, yh, c)
+      g.hline(Math.min(mx, xe), Math.max(mx, xe), yh, c)
+      g.put(mx, yh, mx < xe ? '└' : '┘', c)
+      joins.push([xe, yh, mx < xe ? '╟' : '╢'])
+      g.put(mx, by + H - 1, '┬', c)
+    } else if (by >= hy + hh) {
+      if (Math.abs(mx - hcx) <= 1) {
+        g.vline(hcx, hy + hh, by - 1, c, '┊')
+        joins.push([hcx, hy + hh - 1, '╤'])
+      } else {
+        const yh = hy + 4
+        const xe = mx < hcx ? hx : hx + hw - 1
+        g.vline(mx, yh, by, c)
+        g.hline(Math.min(mx, xe), Math.max(mx, xe), yh, c)
+        g.put(mx, yh, mx < xe ? '┌' : '┐', c)
+        joins.push([xe, yh, mx < xe ? '╟' : '╢'])
+      }
+      g.put(mx, by, '┴', c)
+    } else {
+      const row = clamp(hy + 3, by + 1, by + H - 2)
+      if (bx + BW <= hx) {
+        g.hline(bx + BW - 1, hx, row, c)
+        g.put(bx + BW - 1, row, '┤', c)
+        joins.push([hx, row, '╟'])
+      } else if (bx >= hx + hw) {
+        g.hline(hx + hw - 1, bx, row, c)
+        g.put(bx, row, '├', c)
+        joins.push([hx + hw - 1, row, '╢'])
+      }
+    }
   }
-  g.vline(cx, hy + hh, pos.prep[1] - 1, wsCls('prep'), '┊')
 
   for (const [id, [x, y]] of Object.entries(pos) as [WorkspaceId, [number, number]][]) {
     const i = wsIndex(id)
@@ -89,9 +131,14 @@ export function mapWide(ctx: Ctx): Line[] {
     const c = wsCls(id)
     const H = h(id)
     const open = folds.includes(id)
+    const rows = winRows(ctx, id)
+    const keep = g.charAt(x + BW / 2, y)
+    const keepB = g.charAt(x + BW / 2, y + H - 1)
     g.box(x, y, BW, H, c)
-    g.put(x + 2, y, ` ${lc(w.name)} `, `${c} b`, `ws:${i}`)
-    const meta = ` ${w.windows.length} win · ${w.memGb.toFixed(1)}G `
+    g.put(x + BW / 2, y, keep === '┴' ? '┴' : '─', c)
+    g.put(x + BW / 2, y + H - 1, keepB === '┬' ? '┬' : '─', c)
+    g.put(x + 2, y, ` ${lc(w.name)} `, `${c} b`, `box:${id}`)
+    const meta = ` ${w.memGb.toFixed(1)}G `
     g.put(x + BW - 2 - len(meta), y, meta, 'dim')
     let yy = y + 1
     for (const t of wsTodos(ctx, id).slice(0, 2)) {
@@ -110,38 +157,43 @@ export function mapWide(ctx: Ctx): Line[] {
       g.put(x + 4, y + 3, trunc(lc(ev.title), BW - 7 - len(tm)), 'key')
       g.put(x + BW - 2 - len(tm), y + 3, tm, 'num')
     }
+    const closed = rows.filter((r) => r.status === 'CLOSED').length
+    const open2 = wsTodos(ctx, id).filter((t) => !t.done).length
+    g.put(x + 2, y + 4, `${rows.length} win · ${closed} closed · ${open2} to do`, 'dim')
     if (open) {
-      w.windows.forEach((win, k) => {
-        const a = `flip:${id}:${win.index}`
-        const live = win.mode === 'live'
-        const word = live ? 'live' : 'asleep'
-        const wy = y + 4 + k
+      rows.slice(0, MAX_ROWS).forEach((r, k) => {
+        const a = `win:${r.ws}:${r.i}`
+        const wy = y + 5 + k
+        const live = r.status === 'OPEN'
+        const word = `${lc(r.status)} s${r.space}`
         g.put(x + 2, wy, ' '.repeat(BW - 4), '', a)
-        g.put(x + 2, wy, live ? '●' : '○', live ? c : 'dim', a)
-        g.put(x + 4, wy, lc(win.app), live ? 'key' : 'dim', a)
-        g.put(x + 14, wy, trunc(lc(win.title), 14), live ? 'txt' : 'dim', a)
-        g.put(x + BW - 2 - len(word), wy, word, live ? 'str' : 'dim', a)
+        g.put(x + 2, wy, r.status === 'CLOSED' ? '✕' : live ? '●' : '○', live ? c : 'dim', a)
+        g.put(x + 4, wy, trunc(lc(r.app), 8), live ? 'key' : 'dim', a)
+        g.put(x + 13, wy, trunc(lc(r.title), 12), live ? 'txt' : 'dim', a)
+        g.put(x + BW - 2 - len(word), wy, word, r.status === 'CLOSED' ? 'hot' : live ? 'str' : 'dim', a)
       })
+      if (rows.length > MAX_ROWS) g.put(x + 4, y + 5 + MAX_ROWS, `+${rows.length - MAX_ROWS} more`, 'lens', `box:${id}`)
     }
     g.put(x + 2, y + H - 2, wsState(w), 'dim')
     g.put(x + 12, y + H - 2, open ? '▾ windows' : '▸ windows', open ? 'lens on' : 'lens', `fold:${id}`)
     g.put(x + BW - 15, y + H - 2, '▸ open board', 'lens', `ws:${i}`)
-    g.put(x + BW / 2, y < hy ? y + H - 1 : y, y < hy ? '┬' : '┴', c)
   }
 
   // The Today hub: double lines, glowing.
   g.box(hx, hy, hw, hh, 'br', true)
-  g.put(hx + 2, hy, ' today ', 'br b', 'go:today')
+  g.put(hx + 2, hy, ' today ', 'br b', 'hub')
   const date = ` ${lc(NOW.dateShort)} `
   g.put(hx + hw - 3 - len(date), hy, date, 'dim')
   const urg = urgentOpen(ctx).length
   const { done, total } = v.doneCount
+  const left = v.todos.filter((t) => !t.done).length
+  const evLeft = EVENTS.filter((e) => e.end > NOW.hour).length
+  const unread = MAIL.filter((m) => isUnread(m.age)).length
   let x = hx + 2
   for (const [t, c] of [
-    [`${STATS.freeHours.toFixed(1)}h free`, 'str'], ['  ', ''], ['·', 'dim'], [' ', ''],
-    [`${urg} urgent`, urg ? 'hot' : 'dim'], [' ', ''], ['·', 'dim'], [' ', ''], [`${done}/${total} done`, 'num'],
-  ]) {
-    g.put(x, hy + 1, t, c)
+    [`${left} to do`, 'num'], [' · ', 'dim'], [`${evLeft} event${evLeft === 1 ? "" : "s"}`, 'key'], [' · ', 'dim'], [`${unread} unread`, unread ? 'hot' : 'dim'],
+  ] as [string, string][]) {
+    g.put(x, hy + 1, t, c, 'go:today')
     x += len(t)
   }
   g.put(hx + 2, hy + 2, 'next', 'dim')
@@ -149,10 +201,10 @@ export function mapWide(ctx: Ctx): Line[] {
   g.put(hx + 2, hy + 3, 'focus', v.focus.running ? 'br' : 'dim')
   g.put(hx + 8, hy + 3, trunc(lc(focusTarget(ctx)), 22), 'txt')
   if (v.focus.running) g.put(hx + hw - 2 - len(v.focus.left), hy + 3, v.focus.left, 'num')
+  g.put(hx + 2, hy + 4, `${STATS.freeHours.toFixed(1)}h free · ${urg} urgent · ${done}/${total} done`, 'dim')
   g.put(hx + 2, hy + 5, '▸ open today', 'lens', 'go:today')
   g.put(hx + 16, hy + 5, v.focus.running ? '▸ stop focus' : '▸ start focus', 'lens', 'focus')
-  for (const [id, x0, , yh, xe] of conn) g.put(xe, yh, x0 < xe ? '╟' : '╢', wsCls(id))
-  g.put(cx, hy + hh - 1, '╤', wsCls('prep'))
+  for (const [jx, jy, ch] of joins) g.put(jx, jy, ch, 'br')
   return g.lines()
 }
 
@@ -165,6 +217,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
     ln(s(lead, c), s(name, nc, na), s(fill.repeat(Math.max(2, W - len(lead) - len(name) - len(meta) - 2)), c), s(meta, 'dim'), s(fill.repeat(2), c))
   const urg = urgentOpen(ctx).length
   L.push(rule('══', ' today ', 'br b', 'go:today', ` ${lc(NOW.dateShort)} `, 'br', '═'))
+  L.push(ln(s(`${v.todos.filter((t) => !t.done).length} to do`, 'num', 'go:today'), s(' · ', 'dim'), s(`${EVENTS.filter((e) => e.end > NOW.hour).length} event${EVENTS.filter((e) => e.end > NOW.hour).length === 1 ? '' : 's'}`, 'key', 'go:today'), s(' · ', 'dim'), s(`${MAIL.filter((m) => isUnread(m.age)).length} unread`, 'hot', 'go:today')))
   L.push(ln(s(`${STATS.freeHours.toFixed(1)}h free`, 'str'), s('  · ', 'dim'), s(`${urg} urgent`, urg ? 'hot' : 'dim'), s(' · ', 'dim'), s(`${v.doneCount.done}/${v.doneCount.total} done`, 'num')))
   L.push(ln(s('next ', 'dim'), s(`◇ ${lc(NEXT_EVENT.title)} ${t12(NEXT_EVENT.start)}`, 'key')))
   L.push(ln(s('focus ', v.focus.running ? 'br' : 'dim'), s(trunc(lc(focusTarget(ctx)), 26), 'txt'), s(v.focus.running ? ` ${v.focus.left}` : '', 'num')))
@@ -174,7 +227,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
     const c = wsCls(w.id)
     const open = ctx.ui.folds.includes(w.id)
     L.push(blank())
-    L.push(rule('──', ` ${lc(w.name)} `, `${c} b`, `ws:${i}`, ` ${w.windows.length} win · ${w.memGb.toFixed(1)}G `, c, '─'))
+    L.push(rule('──', ` ${lc(w.name)} `, `${c} b`, `box:${w.id}`, ` ${w.memGb.toFixed(1)}G `, c, '─'))
     for (const t of wsTodos(ctx, w.id).slice(0, 2)) {
       const a = `todo:${t.id}`
       const when = lc(t.when)
@@ -182,12 +235,15 @@ export function mapNarrow(ctx: Ctx): Line[] {
     }
     const ev = EVENTS.find((e) => e.ws === w.id)
     if (ev) L.push(ln(s('◇ ', 'key'), s(pad(trunc(lc(ev.title), W - 11), W - 2 - len(t12(ev.start))), 'key'), s(t12(ev.start), 'num')))
+    const rows = winRows(ctx, w.id)
+    L.push(ln(s(`${rows.length} win · ${rows.filter((r) => r.status === 'CLOSED').length} closed · ${wsTodos(ctx, w.id).filter((t) => !t.done).length} to do`, 'dim')))
     if (open) {
-      for (const win of w.windows) {
-        const a = `flip:${w.id}:${win.index}`
-        const live = win.mode === 'live'
-        L.push(ln(s(live ? '● ' : '○ ', live ? c : 'dim', a), s(pad(lc(win.app), 10), live ? 'key' : 'dim', a), s(pad(trunc(lc(win.title), 18), 20), live ? 'txt' : 'dim', a), s(live ? 'live' : 'asleep', live ? 'str' : 'dim', a)))
+      for (const r of rows.slice(0, MAX_ROWS)) {
+        const a = `win:${r.ws}:${r.i}`
+        const live = r.status === 'OPEN'
+        L.push(ln(s(r.status === 'CLOSED' ? '✕ ' : live ? '● ' : '○ ', live ? c : 'dim', a), s(pad(lc(r.app), 9), live ? 'key' : 'dim', a), s(pad(trunc(lc(r.title), 14), 15), live ? 'txt' : 'dim', a), s(`${lc(r.status)} s${r.space}`, r.status === 'CLOSED' ? 'hot' : live ? 'str' : 'dim', a)))
       }
+      if (rows.length > MAX_ROWS) L.push(ln(s(`+${rows.length - MAX_ROWS} more`, 'lens', `box:${w.id}`)))
     }
     L.push(ln(s(pad(wsState(w), 11), 'dim'), s(open ? '▾ windows' : '▸ windows', open ? 'lens on' : 'lens', `fold:${w.id}`), s('    '), s('▸ open board', 'lens', `ws:${i}`)))
   }
@@ -196,35 +252,29 @@ export function mapNarrow(ctx: Ctx): Line[] {
 
 // ---- stats.json: the Map's panels as blocks of one JSON object
 
-const STATUS_KEY: Record<string, string> = {
-  Backend: 'backend', Hammerspoon: 'hammerspoon', 'Chrome extension': 'extension', 'Google sync': 'googleSync', 'Notes git': 'notesGit', Ollama: 'ollama',
+const dayLabel = (back: number) => {
+  const d = new Date(2026, 11, 14 - back)
+  return `${lc(d.toLocaleString('en-US', { month: 'short' }))} ${d.getDate()}`
 }
 
 export function stats(ctx: Ctx): Line[] {
   const v = ctx.view
   const p = ctx.ui.panels
+  const x = ctx.ui.x
   const np = v.nowPlaying
   const needs = repliesWaiting(ctx)
   const fyi = MAIL.filter((m) => !m.needsReply).length
-  const sp = spark(TOKENS_14D)
   const comma = (on: boolean) => s(on ? ',' : '', 'punc')
+  const close = (id: string) => lensRow('  ', [s('▸ ✕ close', 'lens', `panel:${id}:off`)])
   type Block = (more: boolean) => Line[]
   const blocks: Block[] = []
   if (p.stats) {
     blocks.push((more) => [
+      close('stats'),
       ln(s('  '), s('"freeTime"', 'key'), s(': ', 'punc'), s(`"${STATS.freeHours.toFixed(1)}h"`, 'str'), s(',', 'punc')),
       ln(s('  '), s('"done"', 'key'), s(': ', 'punc'), s(`"${v.doneCount.done}/${v.doneCount.total}"`, 'str'), s(',', 'punc')),
       ln(s('  '), s('"inbox"', 'key'), s(': { ', 'punc'), s('"needsReply"', 'key'), s(': ', 'punc'), s(String(needs), 'num', 'go:inbox'), s(', ', 'punc'), s('"fyi"', 'key'), s(': ', 'punc'), s(String(fyi), 'num'), s(' }', 'punc'), comma(more)),
     ])
-  }
-  if (p.tokens) {
-    blocks.push((more) => [
-      ln(s('  '), s('"tokens"', 'key'), s(': ', 'punc'), s(String(Math.round(TOKENS_TODAY_K * 1000)), 'num', 'go:models'), comma(more), s(`   // cap ${ctx.state.capK * 1000}, pro first`, 'com')),
-      ln(s('  // tokens per day, 14 days', 'com')),
-      ln(s('  // ', 'com'), s(sp.slice(0, -1), 'dim'), s(sp.slice(-1), 'num'), s(`  today ${STATS.tokensToday}`, 'com')),
-    ])
-  }
-  if (p.stats) {
     blocks.push((more) => {
       const L: Line[] = [ln(s('  '), s('"memory"', 'key'), s(': {', 'punc'))]
       v.workspaces.forEach((w, i) => {
@@ -234,35 +284,74 @@ export function stats(ctx: Ctx): Line[] {
       return L
     })
   }
+  if (p.tokens) {
+    blocks.push((more) => {
+      const days = tokenDays(x.tokRange)
+      const pick = x.tokDay !== null && x.tokDay < days.length ? x.tokDay : null
+      const back = (i: number) => days.length - 1 - i
+      const L: Line[] = [
+        lensRow('  ', [...([7, 14, 30] as const).map((r) => s(`▸ ${r}d`, x.tokRange === r ? 'lens on' : 'lens', `tokrange:${r}`)), s('▸ ✕ close', 'lens', 'panel:tokens:off')]),
+        ln(s('  '), s('"tokens"', 'key'), s(': ', 'punc'), s(String(Math.round(TOKENS_TODAY_K * 1000)), 'num', 'go:models'), comma(more), s(`   // cap ${ctx.state.capK * 1000}`, 'com')),
+        ln(s(`  // tokens per day, ${x.tokRange} days. pick a day`, 'com')),
+        ln(s('  // ', 'com'), ...days.map((k, i) => s('▁▂▃▄▅▆▇█'[Math.min(7, Math.floor((k / Math.max(...days)) * 7.999))], i === pick ? 'br' : i === days.length - 1 ? 'num' : 'dim', `tokday:${i}`)), s(`  ${pick === null ? `today ${STATS.tokensToday}` : `${dayLabel(back(pick))} ${days[pick].toFixed(1)}K`}`, 'com')),
+      ]
+      const total = pick === null ? TOKENS_TODAY_K : days[pick]
+      {
+        L.push(ln(s('  // by job', 'com')))
+        for (const j of tokensByJob(total)) L.push(ln(s('  //   ', 'com'), s(pad(lc(j.job), 15), 'txt', '', `job:${j.job}`), s(`${j.k.toFixed(1)}K`, 'num')))
+      }
+      return L
+    })
+  }
   if (p.playing) {
-    blocks.push((more) => [
-      ln(s('  '), s('"nowPlaying"', 'key'), s(': {', 'punc')),
-      ln(s('    '), s('"track"', 'key'), s(': ', 'punc'), s(`"${np.title}"`, 'str'), s(',', 'punc')),
-      ln(s('    '), s('"artist"', 'key'), s(': ', 'punc'), s(`"${np.artist} · ${np.album}"`, 'str'), s(',', 'punc')),
-      ln(s('    '), s('"progress"', 'key'), s(': ', 'punc'), s(`"${mm(np.pos)} ${asciiBar(np.progress, 10, '█', '░')} ${mm(np.length)}"`, 'str')),
-      ln(s('    '), s('▸ prev', 'lens', 'prev'), s('  '), s(np.playing ? '▸ pause' : '▸ play', 'lens', 'play'), s('  '), s('▸ next', 'lens', 'next'), s('  '), s('▸ open spotify', 'lens', 'spotify')),
-      ln(s('  }', 'punc'), comma(more)),
-    ])
+    blocks.push((more) => {
+      if (x.spotify !== 'on') {
+        return [
+          close('playing'),
+          ln(s('  '), s('"nowPlaying"', 'key'), s(': ', 'punc'), s('null', 'num'), comma(more), s(x.spotify === 'off' ? '   // spotify is not running' : '   // nothing playing', 'com')),
+          ln(s('  '), s(x.spotify === 'off' ? '▸ open spotify' : '▸ play', 'lens', x.spotify === 'off' ? 'spotify' : 'spotifyOn')),
+        ]
+      }
+      return [
+        close('playing'),
+        ln(s('  '), s('"nowPlaying"', 'key'), s(': {', 'punc')),
+        ln(s('    '), s('"track"', 'key'), s(': ', 'punc'), s(`"${np.title}"`, 'str'), s(',', 'punc')),
+        ln(s('    '), s('"artist"', 'key'), s(': ', 'punc'), s(`"${np.artist} · ${np.album}"`, 'str'), s(',', 'punc')),
+        ln(s('    '), s('"progress"', 'key'), s(': ', 'punc'), s(`"${mm(np.pos)} ${asciiBar(np.progress, 10, '█', '░')} ${mm(np.length)}"`, 'str')),
+        ln(s('    '), s('▸ prev', 'lens', 'prev'), s('  '), s(np.playing ? '▸ pause' : '▸ play', 'lens', 'play'), s('  '), s('▸ next', 'lens', 'next'), s('  '), s('▸ open spotify', 'lens', 'spotify')),
+        ln(s('    '), s('▸ stop', 'lens', 'spotifyIdle'), s('  '), s('▸ quit spotify', 'lens', 'spotifyOff')),
+        ln(s('  }', 'punc'), comma(more)),
+      ]
+    })
   }
   if (p.status) {
+    const st = (name: string) => STATUS.find((y) => y.name === name)
+    const down = x.down
+    const rows: { k: string; ok: boolean; detail: string; a: string; id?: string }[] = [
+      { k: 'gmail', ok: !down && !!st('Google sync')?.ok, detail: down ? 'backend down' : `synced ${st('Google sync')?.detail}`, a: 'go:inbox' },
+      { k: 'calendar', ok: !down && !!st('Google sync')?.ok, detail: down ? 'backend down' : `synced ${st('Google sync')?.detail}`, a: 'go:calendar' },
+      { k: 'windows', ok: !down && !!st('Hammerspoon')?.ok, detail: down ? 'backend down' : st('Hammerspoon')?.detail ?? '', a: 'go:workspaces' },
+      { k: 'chrome', ok: !down && !!st('Chrome extension')?.ok, detail: down ? 'backend down' : st('Chrome extension')?.detail ?? '', a: 'go:workspaces' },
+      { k: 'model', ok: !down && !!st('Ollama')?.ok, detail: down ? 'backend down' : `ollama ${st('Ollama')?.detail}`, a: 'go:models', id: 'status:Ollama' },
+    ]
     blocks.push((more) => [
-      ln(s('  '), s('"status"', 'key'), s(': {', 'punc'), s('   // what it knows, no probes', 'com')),
-      ...STATUS.map((x): Line => ({
-        ...ln(
-          s('    '), s(pad(`"${STATUS_KEY[x.name] ?? x.name}"`, 14), 'key'), s(': ', 'punc'),
-          s(x.ok ? '✓ ' : '✗ ', x.ok ? 'str' : 'hot', x.ok ? '' : 'go:models'), s(trunc(lc(x.detail), 21), x.ok ? 'txt' : 'hot', x.ok ? '' : 'go:models'),
-        ),
-        id: `status:${x.name}`,
+      close('status'),
+      ln(s('  '), s('"status"', 'key'), s(': {', 'punc'), s('   // no probes', 'com')),
+      ...rows.map((r): Line => ({
+        ...ln(s('    '), s(pad(`"${r.k}"`, 12), 'key', r.a), s(': ', 'punc'), s(r.ok ? '✓ ' : '✗ ', r.ok ? 'str' : 'hot', r.a), s(trunc(lc(r.detail), 24), r.ok ? 'txt' : 'hot', r.a)),
+        id: r.id,
       })),
+      ln(s('    '), s('▸ sweep all spaces', 'lens', 'sweep')),
       ln(s('  }', 'punc'), comma(more)),
     ])
   }
   if (p.log) {
     blocks.push((more) => {
-      const last = ctx.state.log.slice(0, 5)
+      const last = RUNS.slice(0, 6)
       return [
-        ln(s('  '), s('"log"', 'key'), s(': [', 'punc')),
-        ...last.map((e, i) => ln(s('    '), s(`"${trunc(`${lc(e.time)} ${lc(e.verb)} ${lc(e.what)}`, 34)}"`, 'str'), s(i < last.length - 1 ? ',' : '', 'punc'))),
+        close('log'),
+        ln(s('  '), s('"log"', 'key'), s(': [', 'punc'), s('   // the last 6 runs', 'com')),
+        ...last.map((r, i) => ln(s('    '), s(`"${trunc(`${lc(r.time)} ${lc(r.job)} ${lc(r.via)} ${lc(r.tokens)}`, 36)}"`, 'str'), s(i < last.length - 1 ? ',' : '', 'punc'))),
         ln(s('  ]', 'punc'), comma(more)),
       ]
     })

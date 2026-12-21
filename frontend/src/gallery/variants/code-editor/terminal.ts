@@ -5,7 +5,7 @@ import { SCREENS, type Screen } from '../../demo'
 import { ACCOUNTS, SUGGESTED, WORKSPACES, type TabMode } from '../../sample'
 
 export type WsAction = 'open' | 'close' | 'save' | 'last' | 'file' | 'park'
-export type MailAction = 'flag' | 'original' | 'sync' | 'gmail' | 'save' | 'all' | 'priority'
+export type MailAction = 'flag' | 'original' | 'sync' | 'gmail' | 'all' | 'priority'
 
 export type Command =
   | { kind: 'empty' }
@@ -64,7 +64,6 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'mail original', about: 'show the open email as sent, or the cleaned view again' },
   { cmd: 'mail sync', about: 'sync mail and calendar now' },
   { cmd: 'mail gmail', about: 'open the thread in gmail (the classwork tab group)' },
-  { cmd: 'mail save', about: 'save the reply as a gmail draft. nothing is ever sent' },
   { cmd: 'prep start | prep stop', about: 'the practice timer: counts up, logs the minutes on stop', run: 'prep start' },
   { cmd: 'prep sync', about: 'read the neetcode notes in obsidian and take their done state' },
   { cmd: 'lc <link or slug>', about: 'add a problem: lc two-sum, or a leetcode or neetcode link', run: 'lc ' },
@@ -75,7 +74,7 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'add <n> | skip <n>', about: 'add suggested internship n to the sheet, or skip it', run: 'add 1' },
   { cmd: 'status | log | tokens', about: "print the map's panels here", run: 'status' },
   { cmd: 'problems', about: 'open the problems panel' },
-  { cmd: 'theme orbital|mono|daylight', about: 'switch the color theme', run: 'theme mono' },
+  { cmd: 'theme orbital|mono|ice|arasaka|daylight', about: 'switch the color theme', run: 'theme mono' },
   { cmd: 'clear', about: 'clear this terminal' },
 ]
 
@@ -113,7 +112,7 @@ export function accountFor(word: string): string | null {
 const TAB_MODES: Record<string, TabMode> = { close: 'close', sleep: 'sleep', live: 'live', keep: 'live', 'keep live': 'live' }
 const WS_ACTIONS: Record<string, WsAction> = { open: 'open', 'open-all': 'open', close: 'close', save: 'save', last: 'last', add: 'last', file: 'file', park: 'park' }
 const MAIL_ACTIONS: Record<string, MailAction> = {
-  flag: 'flag', priority: 'priority', original: 'original', raw: 'original', sync: 'sync', gmail: 'gmail', save: 'save', draft: 'save', all: 'all',
+  flag: 'flag', priority: 'priority', original: 'original', raw: 'original', sync: 'sync', gmail: 'gmail', all: 'all',
 }
 
 export function parseCommand(input: string): Command {
@@ -160,9 +159,9 @@ export function parseCommand(input: string): Command {
       if (!arg) return { kind: 'go', screen: 'inbox' }
       const n = num(a1)
       if (n !== null) return { kind: 'mailOpen', n }
-      if (a1 === 'send') return { kind: 'error', message: 'waypoint never sends mail. mail save keeps the reply as a gmail draft' }
+      if (a1 === 'send') return { kind: 'error', message: 'waypoint never sends or drafts mail' }
       const action = MAIL_ACTIONS[a1]
-      return action ? { kind: 'mail', action } : { kind: 'error', message: `mail ${a1}? try: flag, original, sync, gmail, save, all, priority` }
+      return action ? { kind: 'mail', action } : { kind: 'error', message: `mail ${a1}? try: flag, original, sync, gmail, all, priority` }
     }
     case 'prep': {
       if (!arg) return { kind: 'go', screen: 'prep' }
@@ -182,7 +181,7 @@ export function parseCommand(input: string): Command {
       if (a1 === 'down') return { kind: 'cap', by: -10 }
       return { kind: 'error', message: 'try: cap +10 or cap -10' }
     }
-    case 'theme': return ['orbital', 'mono', 'daylight'].includes(a1) ? { kind: 'theme', id: a1 } : { kind: 'error', message: 'themes: orbital, mono, daylight' }
+    case 'theme': return ['orbital', 'mono', 'ice', 'arasaka', 'daylight'].includes(a1) ? { kind: 'theme', id: a1 } : { kind: 'error', message: 'themes: orbital, mono, ice, arasaka, daylight' }
     case 'sync': return { kind: 'error', message: 'sync what? mail sync or prep sync' }
     case 'ws':
     case 'cd':

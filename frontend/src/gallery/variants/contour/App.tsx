@@ -16,19 +16,24 @@ import '@fontsource/share-tech-mono/400.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import './contour.css'
+import './contour-x.css'
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCustomize } from '../../customize'
 import { SCREENS, type Screen } from '../../demo'
 import { NOW } from '../../sample'
 import type { VariantProps } from '../../types'
-import { useDemo, type Demo } from '../../useDemo'
+import { useDemo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
-import { PANEL_ORDER, screenForKey, stepScreen } from './helpers'
+import { screenForKey, stepScreen } from './helpers'
 import { intervalFor } from './layout'
 import type { Look } from './looks'
 import { ScreenView, type Opts } from './screens'
 import { useNarrow, useReducedMotion } from './hooks'
+import { CommandLine } from './palette'
+import { ControlPanel, FocusTimer, StatusLine } from './shell'
+import { XProvider } from './xstate'
+import type { PanelKey } from '../../demo'
 
 /** Both entries share the keys; each look's popover shows four of them. Saved per entry. */
 const DEFAULTS = {
@@ -38,14 +43,26 @@ const DEFAULTS = {
   motion: 'on',
   glow: 'on',
   scan: 'on',
-  panels: 'tokens,playing,status,log',
 }
 
 export type Custom = ReturnType<typeof useCustomize<typeof DEFAULTS>>
 
-export function ContourApp({ initialScreen, embed, look }: VariantProps & { look: Look }) {
+export function ContourApp(props: VariantProps & { look: Look }) {
+  return (
+    <XProvider>
+      <ContourFrame {...props} />
+    </XProvider>
+  )
+}
+
+const PAGE_KEY = 'contour-page'
+
+function ContourFrame({ initialScreen, embed, look: entry }: VariantProps & { look: Look }) {
   const d = useDemo(initialScreen)
-  const custom = useCustomize(look === 'orbital' ? 'contour-orbital' : 'contour', DEFAULTS)
+  const custom = useCustomize(entry === 'orbital' ? 'contour-orbital' : 'contour', DEFAULTS)
+  const theme = d.state.look.theme
+  const look: Look = theme === 'orbital' ? 'orbital' : 'abstract'
+  const zoom = d.state.look.zoom / 100
   const pop = usePopover()
   const [navOpen, setNavOpen] = useState(false)
   const narrow = useNarrow()
@@ -54,6 +71,33 @@ export function ContourApp({ initialScreen, embed, look }: VariantProps & { look
   const screen = d.state.screen
   const switcherOpen = d.state.switcherOpen
   const v = custom.values
+
+  // The orbital entry starts on the Orbital theme; the last page is remembered.
+  useEffect(() => {
+    if (entry === 'orbital') d.setLook({ theme: 'orbital' })
+    if (!embed) {
+      const saved = window.localStorage.getItem(PAGE_KEY)
+      if (saved && saved !== screen) {
+        const s = SCREENS.find((x) => x.id === saved)
+        if (s && initialScreen === 'map') go(s.id)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (!embed) window.localStorage.setItem(PAGE_KEY, screen)
+  }, [embed, screen])
+
+  // Esc leaves a text field.
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || switcherOpen) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) t.blur()
+    }
+    window.addEventListener('keydown', onEsc)
+    return () => window.removeEventListener('keydown', onEsc)
+  }, [switcherOpen])
 
   // Number keys 1 to 8 pick a screen; "/" opens the command line. Off inside gallery tiles, where several
   // previews share one page.
@@ -76,17 +120,8 @@ export function ContourApp({ initialScreen, embed, look }: VariantProps & { look
     return () => window.removeEventListener('keydown', onKey)
   }, [embed, switcherOpen, pop.open, go, openSwitcher])
 
-  const panels = new Set(v.panels.split(',').filter(Boolean))
-  const { set } = custom
-  const togglePanel = useCallback(
-    (id: string) => {
-      const now = new Set(v.panels.split(',').filter(Boolean))
-      if (now.has(id)) now.delete(id)
-      else now.add(id)
-      set('panels', PANEL_ORDER.filter((p) => now.has(p)).join(','))
-    },
-    [v.panels, set],
-  )
+  const panels = new Set((Object.keys(d.state.panels) as PanelKey[]).filter((k) => d.state.panels[k]))
+  const togglePanel = (id: string) => d.setPanel(id as PanelKey, !d.state.panels[id as PanelKey])
 
   const motion = v.motion === 'on' && !reduced && !embed
   const opts: Opts = {
@@ -104,11 +139,13 @@ export function ContourApp({ initialScreen, embed, look }: VariantProps & { look
   return (
     <div
       className="v-contour"
+      style={{ zoom, height: `${100 / zoom}%` }}
+      data-theme={theme}
       data-look={look}
       data-size={v.size}
       data-motion={motion ? 'on' : 'off'}
-      data-glow={look === 'orbital' && v.glow === 'on' && !reduced ? 'on' : 'off'}
-      data-scan={look === 'orbital' && v.scan === 'on' && !reduced ? 'on' : 'off'}
+      data-glow={d.state.look.glow && v.glow === 'on' && !reduced ? 'on' : 'off'}
+      data-scan={d.state.look.scanlines && v.scan === 'on' && !reduced ? 'on' : 'off'}
     >
       <span className="ct-corner tl" aria-hidden="true" />
       <span className="ct-corner tr" aria-hidden="true" />
@@ -117,9 +154,17 @@ export function ContourApp({ initialScreen, embed, look }: VariantProps & { look
 
       <header className="ct-top">
         <div className="ct-place">
-          <button type="button" className="ct-wordmark" onClick={() => go('map')} aria-label="Waypoint, open the Map">
-            Waypoint
+          <button
+            type="button"
+            className="ct-wordmark"
+            data-w={d.state.look.wordmark === 'w' || undefined}
+            aria-pressed={d.state.look.wordmark === 'w'}
+            aria-label={`Wordmark, ${d.state.look.wordmark === 'w' ? 'W' : 'Full'}. Switch`}
+            onClick={() => d.setLook({ wordmark: d.state.look.wordmark === 'w' ? 'full' : 'w' })}
+          >
+            {d.state.look.wordmark === 'w' ? 'W' : 'Waypoint'}
           </button>
+          <span className="ct-build ct-meta">Build 0.9 · tim.hsu@example.edu</span>
           <h1 className="ct-page" aria-live="polite">
             {pageLabel}
           </h1>
@@ -131,7 +176,8 @@ export function ContourApp({ initialScreen, embed, look }: VariantProps & { look
           <button type="button" className="ct-btn ct-screens-btn" aria-expanded={navOpen} aria-controls="ct-mobnav" onClick={() => setNavOpen((o) => !o)}>
             Screens
           </button>
-          <FocusButton d={d} />
+          <FocusTimer d={d} />
+          <ControlPanel d={d} />
           <Customize custom={custom} pop={pop} look={look} />
         </div>
 
@@ -170,12 +216,7 @@ export function ContourApp({ initialScreen, embed, look }: VariantProps & { look
 
         <CommandLine d={d} />
 
-        <div className="ct-status">
-          <span className="ct-meta">Last action</span>
-          <span className="ct-status-text" role="status">
-            {d.state.status ?? 'Nothing yet'}
-          </span>
-        </div>
+        <StatusLine d={d} />
       </footer>
 
       <span className="ct-scan" aria-hidden="true" />
@@ -183,31 +224,6 @@ export function ContourApp({ initialScreen, embed, look }: VariantProps & { look
   )
 }
 
-
-// ---- the focus timer: start or stop; when started from a to do, it names it
-
-function FocusButton({ d }: { d: Demo }) {
-  const f = d.view.focus
-  return (
-    <div className="ct-focus-wrap">
-      <button type="button" className="ct-focus" aria-pressed={f.running} onClick={d.toggleFocus}>
-        <span className="ct-focus-mark" aria-hidden="true" />
-        {f.running ? (
-          <>
-            <span className="ct-num">{f.left}</span>
-            <span className="ct-focus-word">Stop</span>
-          </>
-        ) : (
-          <span>
-            <span className="ct-focus-word">Start focus </span>
-            <span className="ct-num">25:00</span>
-          </span>
-        )}
-      </button>
-      {f.running && f.what ? <span className="ct-focus-what">On {f.what}</span> : null}
-    </div>
-  )
-}
 
 // ---- the tuner: the 8 screens on a scale, a needle under the current one
 
@@ -249,111 +265,6 @@ function Tuner({ screen, go }: { screen: Screen; go: (s: Screen) => void }) {
         </button>
       ))}
     </nav>
-  )
-}
-
-// ---- the command line: closed, a prompt at the bottom; open, the switcher rises from it
-
-function CommandLine({ d }: { d: Demo }) {
-  const inputRef = useRef<HTMLInputElement | null>(null)
-  const triggerRef = useRef<HTMLButtonElement | null>(null)
-  const wasOpen = useRef(false)
-  const open = d.state.switcherOpen
-
-  useEffect(() => {
-    if (open) inputRef.current?.focus()
-    else if (wasOpen.current) triggerRef.current?.focus()
-    wasOpen.current = open
-  }, [open])
-
-  // Keep the selected row in view as the arrows move it.
-  const active = d.view.switcherRows.find((r) => r.active)
-  useEffect(() => {
-    if (!open || !active) return
-    document.getElementById(`ct-sw-${active.index}`)?.scrollIntoView({ block: 'nearest' })
-  }, [open, active])
-
-  const rows = d.view.switcherRows
-
-  return (
-    <>
-      <button ref={triggerRef} type="button" className="ct-cmd" aria-haspopup="dialog" aria-expanded={open} onClick={d.openSwitcher}>
-        <span className="ct-cmd-prompt" aria-hidden="true">
-          &gt;
-        </span>
-        <span className="ct-cmd-text">Search, jump or add a to do</span>
-        <kbd>Ctrl K</kbd>
-      </button>
-
-      {open ? (
-        <>
-          <div className="ct-catch" aria-hidden="true" onPointerDown={d.closeSwitcher} />
-          <div className="ct-switcher" role="dialog" aria-modal="true" aria-label="Search">
-            <div className="ct-sw-head">
-              <span>Search</span>
-              <span className="ct-meta">
-                {d.view.switcherAdd ? 'No match' : `${rows.length} ${rows.length === 1 ? 'result' : 'results'}`}
-              </span>
-            </div>
-            <ul className="ct-sw-list" id="ct-sw-list" role="listbox" aria-label="Results">
-              {rows.map((r) => (
-                <li key={`${r.group}-${r.label}`} role="presentation">
-                  {r.head ? (
-                    <div className="ct-sw-group" role="presentation">
-                      {r.group}
-                    </div>
-                  ) : null}
-                  <button
-                    type="button"
-                    id={`ct-sw-${r.index}`}
-                    role="option"
-                    aria-selected={r.active}
-                    className="ct-sw-row"
-                    tabIndex={-1}
-                    onClick={() => d.runRow(r.index)}
-                  >
-                    <span className="ct-sw-mark" aria-hidden="true" />
-                    <span className="ct-sw-label">{r.label}</span>
-                    <span className="ct-sw-meta">{r.meta}</span>
-                  </button>
-                </li>
-              ))}
-              {d.view.switcherAdd ? (
-                <li role="presentation">
-                  <button type="button" id="ct-sw-add" role="option" aria-selected="true" className="ct-sw-row" tabIndex={-1} onClick={() => d.runRow(0)}>
-                    <span className="ct-sw-mark" aria-hidden="true" />
-                    <span className="ct-sw-label">Add a to do: {d.view.switcherAdd}</span>
-                    <span className="ct-sw-meta">Enter</span>
-                  </button>
-                </li>
-              ) : null}
-            </ul>
-            <label className="ct-sw-input">
-              <span aria-hidden="true">&gt;</span>
-              <span className="ct-sr">Search</span>
-              <input
-                ref={inputRef}
-                value={d.state.query}
-                onChange={(e) => d.setQuery(e.target.value)}
-                placeholder="Type to filter, Enter to run"
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="ct-sw-list"
-                aria-activedescendant={d.view.switcherAdd ? 'ct-sw-add' : active ? `ct-sw-${active.index}` : undefined}
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <kbd>Esc</kbd>
-            </label>
-            <div className="ct-sw-keys ct-meta" aria-hidden="true">
-              <span>Up and down to move</span>
-              <span>Enter to run</span>
-              <span>Esc to close</span>
-            </div>
-          </div>
-        </>
-      ) : null}
-    </>
   )
 }
 
