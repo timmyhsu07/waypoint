@@ -22,6 +22,7 @@ import { emit, onUi } from './ui'
 import { useLook } from './useLook'
 import { styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
+import { StyleHost } from './styles/StyleHost'
 import { useTimer } from './useTimer'
 
 const BUILD = '0.9'
@@ -40,7 +41,7 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
-  const { style, theme: styleTheme } = useStyle(look, changeLook)
+  const { style, theme: styleTheme, setTheme: setStyleTheme, cycleStyle } = useStyle(look, changeLook)
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
@@ -194,9 +195,9 @@ export default function App() {
     return () => window.clearTimeout(t)
   }, [google, refreshGoogle])
 
-  // Page keys (the palette has its own while it is open): Esc hides, ⌘K opens the palette.
+  // Page keys (the palette has its own while it is open): Esc hides, ⌘K opens the palette. Other styles have their own.
   useEffect(() => {
-    if (paletteOpen) return
+    if (paletteOpen || style !== 'terminal') return
     const onKey = (e: KeyboardEvent) => {
       if (isComposing(e)) return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -211,7 +212,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [openPalette, paletteOpen])
+  }, [openPalette, paletteOpen, style])
 
   useEffect(() => {
     document.documentElement.className =
@@ -224,6 +225,19 @@ export default function App() {
 
   const line = syncLine(google)
   const user = google?.connected && google.email ? google.email.split('@')[0] : null
+
+  if (style !== 'terminal') {
+    return (
+      <StyleHost
+        style={style}
+        theme={styleTheme}
+        page={page}
+        onTheme={setStyleTheme}
+        onStyle={cycleStyle}
+        onPage={setPage}
+      />
+    )
+  }
 
   return (
     <Frame
