@@ -998,6 +998,8 @@ export function viewOf(s: DemoState) {
     switcherAdd: switcherEmptyAdd(s),
     /** The demo's clock and place (the sample's fixed now). */
     now: NOW,
+    /** Every note with its folder (for drafts that place notes on a map). */
+    notes: NOTES,
     tabs: tabsView(s, s.wsIndex),
     attempts: attempts(s),
     prep: prepView(s),
