@@ -56,9 +56,6 @@ const DEFAULTS = {
 }
 const SIZES = [12, 13, 14]
 const PANEL_KEY: Record<string, keyof typeof DEFAULTS> = { stats: 'pStats', tokens: 'pTokens', playing: 'pPlaying', status: 'pStatus', log: 'pLog' }
-const FOCUS_FULL = 25 * 60
-const secs = (m: string) => { const [a, b] = m.split(':').map(Number); return a * 60 + b }
-const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`
 const PANEL_ROWS: [keyof typeof DEFAULTS, string][] = [['pStats', 'stats'], ['pTokens', 'tokens'], ['pPlaying', 'now playing'], ['pStatus', 'status'], ['pLog', 'log']]
 const PAGE_ROWS = TAB_ORDER.filter((id) => id !== 'workspaces')
 const lc = (x: string) => x.toLowerCase()
@@ -273,7 +270,6 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const [palBox, setPalBox] = useState<WorkspaceId | null>(null)
   const [texts, setTexts] = useState({ edit: '', newWs: '', rename: '', sheet: '', newNote: '', page: '', linkT: '', linkU: '' })
   const setText = (k: keyof typeof texts, v: string) => setTexts((o) => ({ ...o, [k]: v }))
-  const heldWhat = useRef<string | null>(null)
   const keyedRef = useRef<(k: string) => boolean>(() => false)
   const cz = useCustomize('code-editor', DEFAULTS)
   const pop = usePopover()
@@ -324,16 +320,14 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const v = useMemo(() => {
     const fix = <T extends { id: string; text: string }>(l: T[]) => l.filter((y) => !ex.todoGone[y.id]).map((y) => (ex.todoText[y.id] ? { ...y, text: ex.todoText[y.id] } : y))
     const base = d.view
-    const left = ex.hold !== null ? ex.hold : base.focus.running ? Math.max(0, secs(base.focus.left) - ex.skew) : secs(base.focus.left)
     return {
       ...base,
       todos: fix(base.todos),
       workspaces: base.workspaces.map((w) => ({ ...w, todos: fix(w.todos) })),
       workspace: { ...base.workspace, todos: fix(base.workspace.todos) },
       note: pageNote ? { id: pageNote.id, title: pageNote.title, folder: 'New', edited: 'now', blocks: [] } : base.note,
-      focus: { ...base.focus, left: mmss(left), running: base.focus.running },
     }
-  }, [d.view, ex.todoGone, ex.todoText, ex.hold, ex.skew, pageNote]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d.view, ex.todoGone, ex.todoText, pageNote]) // eslint-disable-line react-hooks/exhaustive-deps
   const note = v.note
   const seed = useMemo(() => seedText(note), [note.id, note.title]) // eslint-disable-line react-hooks/exhaustive-deps
   const ui: Ui = {
@@ -398,24 +392,6 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     for (let i = 0; i < Math.abs(by); i++) (by > 0 ? d.nextWeek : d.prevWeek)()
     d.setCalView('week')
     px({ pickDay: (target.getDay() + 6) % 7 })
-  }
-  const heldFocus = () => {
-    // Pause keeps the seconds that were left; the shared timer restarts at 25:00 and shows that much less.
-    if (ex.hold !== null) {
-      const w = heldWhat.current
-      const todo = w ? v.todos.find((y) => y.text === w) : null
-      px({ skew: FOCUS_FULL - ex.hold, hold: null })
-      if (todo) d.startTodo(todo.id)
-      else d.toggleFocus()
-    } else if (d.state.focus.running) {
-      heldWhat.current = v.focus.what
-      px({ hold: secs(v.focus.left), skew: 0 })
-      d.toggleFocus()
-    }
-  }
-  const resetFocus = () => {
-    if (d.state.focus.running) d.toggleFocus()
-    px({ hold: null, skew: 0 })
   }
   const closeTab = (id: Screen) => {
     const i = tabs.indexOf(id)
@@ -744,9 +720,6 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   useEffect(() => {
     if (!d.state.switcherOpen) setPalBox(null)
   }, [d.state.switcherOpen])
-  useEffect(() => {
-    if (d.state.focus.running && ex.skew && secs(v.focus.left) <= 0) resetFocus()
-  }, [v.focus.left]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (closing) window.requestAnimationFrame(() => slotRefs.current.closeNote?.focus())
   }, [closing])
@@ -1212,11 +1185,10 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         <button type="button" className="sb" onClick={() => go('inbox')}><span className="c-hot">✉ {waiting}</span>{narrow ? '' : ' need a reply'}</button>
         {cz.values.timer && (
           <>
-            <button type="button" className="sb" onClick={() => (ex.hold !== null ? heldFocus() : d.toggleFocus())} aria-pressed={v.focus.running}>
-              <span className="c-br">⏱ {mm(v.focus.left)}</span> {ex.hold !== null ? 'paused' : v.focus.running ? (focusName && !narrow ? `${focusName.length > 22 ? focusName.slice(0, 21) + '…' : focusName} · stop` : 'stop') : 'start'}
+            <button type="button" className="sb" onClick={d.toggleFocus} aria-pressed={v.focus.running}>
+              <span className="c-br">⏱ {mm(v.focus.left)}</span> {d.state.focus.paused ? 'resume' : v.focus.running ? (focusName && !narrow ? `${focusName.length > 22 ? focusName.slice(0, 21) + '…' : focusName} · pause` : 'pause') : 'start'}
             </button>
-            {(v.focus.running || ex.hold !== null) && <button type="button" className="sb" onClick={heldFocus}>{ex.hold !== null ? 'resume' : 'pause'}</button>}
-            {(v.focus.running || ex.hold !== null) && <button type="button" className="sb" onClick={resetFocus}>reset</button>}
+            {(v.focus.running || d.state.focus.paused) && <button type="button" className="sb" onClick={d.resetFocus}>reset</button>}
           </>
         )}
         {prep.running && (

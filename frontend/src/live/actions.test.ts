@@ -174,6 +174,16 @@ describe('live actions call their routes and reload their group', () => {
     expect(named(h, 'skipSuggestion')).toEqual([[1]])
   })
 
+  it('resumes the saved remainder and clears the shell deadline on reset', async () => {
+    const h = harness({ ...SOURCE, settings: { timer: { state: 'paused', ends_ms: null, left_s: 600, task: null } } })
+    await h.actions.toggleFocus?.()
+    expect(named(h, 'putSetting')[0]).toEqual(['timer', expect.objectContaining({ state: 'running', left_s: 600 })])
+    await h.actions.resetFocus?.()
+    expect(named(h, 'putSetting')[1]).toEqual(['timer', expect.objectContaining({ state: 'idle', left_s: 1500, ends_ms: null })])
+    expect(h.sent.at(-1)).toEqual({ type: 'timer', ends_ms: null })
+    expect(h.reloaded.at(-1)).toEqual(['timer'])
+  })
+
   it('Spotify and the focus timer go through the shell', async () => {
     const h = harness()
     await h.actions.togglePlay?.()

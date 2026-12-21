@@ -11,7 +11,7 @@ import type { Demo } from '../gallery/useDemo'
 import type { ShellMessage } from '../shell'
 import { slugFrom } from '../prep/labels'
 import { parseTask } from '../tasks/parse'
-import { pause, start, timerFrom } from '../timer'
+import { pause, reset, start, timerFrom } from '../timer'
 import { afterClose, afterOpen } from '../workspaces/labels'
 import { slugOf, toWeekData } from './toData'
 import type { Ids } from './toData'
@@ -166,6 +166,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       if (!todo) return Promise.resolve()
       return run('focus timer', ['timer'], () => setTimer((t, now) => start(t, now, { id: Number(id), title: todo.text })), () => ['Started', 'focus on 1 to do'])
     },
+    resetFocus: () => run('focus timer', ['timer'], () => setTimer(reset), () => ['Reset', 'focus timer']),
     toggleFocus: () =>
       run('focus timer', ['timer'], () => setTimer((t, now) => (t.state === 'running' ? pause(t, now) : start(t, now))), (t) => [t.state === 'running' ? 'Started' : 'Paused', 'focus timer']),
     // ---- workspaces and windows

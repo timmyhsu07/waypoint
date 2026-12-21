@@ -62,7 +62,7 @@ export type ServerState = {
   keySaved?: boolean
   writeBack?: boolean
   practice?: { running: boolean; startedS: number | null }
-  focus?: { running: boolean; leftS: number; what: string | null }
+  focus?: { running: boolean; paused?: boolean; leftS: number; what: string | null }
 }
 
 export type DemoState = {
@@ -87,7 +87,7 @@ export type DemoState = {
   noteId: string
   capK: number
   jobModel: Record<string, string>
-  focus: { running: boolean; leftS: number }
+  focus: { running: boolean; paused?: boolean; leftS: number }
   track: { playing: boolean; posS: number; index: number }
   priority: Record<string, boolean>
   practice: Practice
@@ -214,6 +214,7 @@ export type DemoAction =
   | { type: 'cap'; byK: number }
   | { type: 'cycleModel'; job: string }
   | { type: 'focus' }
+  | { type: 'resetFocus' }
   | { type: 'play' }
   | { type: 'track'; by: number }
   | { type: 'openSpotify' }
@@ -384,9 +385,11 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       return logged(s, 'Changed', `${a.job} to ${next}`, { jobModel: { ...s.jobModel, [a.job]: next }, jobOrder: { ...s.jobOrder, [a.job]: order } })
     }
     case 'focus':
-      return s.focus.running
-        ? logged(s, 'Stopped', 'focus', { focus: { running: false, leftS: FOCUS_S }, focusWhat: null })
-        : logged(s, 'Started', 'focus, 25 min', { focus: { running: true, leftS: FOCUS_S } })
+      if (s.focus.running) return logged(s, 'Paused', 'focus', { focus: { running: false, paused: true, leftS: s.focus.leftS } })
+      if (s.focus.paused) return logged(s, 'Resumed', 'focus', { focus: { running: true, leftS: s.focus.leftS } })
+      return logged(s, 'Started', 'focus, 25 min', { focus: { running: true, leftS: FOCUS_S } })
+    case 'resetFocus':
+      return logged(s, 'Reset', 'focus', { focus: { running: false, leftS: FOCUS_S }, focusWhat: null })
     case 'play':
       return { ...s, track: { ...s.track, playing: !s.track.playing } }
     case 'track': {
@@ -611,7 +614,7 @@ function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDo
   if (server?.writeBack !== undefined) n.writeBack = server.writeBack
   if (server?.practice) n.practice = { ...s.practice, running: server.practice.running, startedS: server.practice.startedS }
   if (server?.focus) {
-    n.focus = { running: server.focus.running, leftS: server.focus.leftS }
+    n.focus = { running: server.focus.running, paused: !!server.focus.paused, leftS: server.focus.leftS }
     n.focusWhat = server.focus.what
   }
   if (part.jobs) {
@@ -953,7 +956,7 @@ export function focusView(s: DemoState) {
   return {
     running: s.focus.running,
     left: mmss(s.focus.leftS),
-    label: s.focus.running ? `Focus ${mmss(s.focus.leftS)}` : 'Start focus',
+    label: s.focus.running ? `Focus ${mmss(s.focus.leftS)}` : s.focus.paused ? 'Resume focus' : 'Start focus',
     /** The to do the timer was started from (Start timer on a to do), else null. */
     what: s.focusWhat,
   }

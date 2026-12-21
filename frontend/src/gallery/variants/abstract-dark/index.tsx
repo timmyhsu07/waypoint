@@ -15,7 +15,7 @@ import './abstract-dark-ur.css'
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { STYLES } from '../../../styles/styles'
 import { useCustomize } from '../../customize'
-import { FOCUS_S, SCREENS, isScreen, mmss, type NotesTabId, type Screen } from '../../demo'
+import { SCREENS, isScreen, type NotesTabId, type Screen } from '../../demo'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
@@ -213,48 +213,15 @@ function Shell({ initialScreen, embed, useData, theme, style }: VariantProps) {
 
 function FocusTimer({ d }: { d: Demo }) {
   const f = d.view.focus
-  const [held, setHeld] = useState<number | null>(null)
-  const [skew, setSkew] = useState(0)
-  const { toggleFocus } = d
-  const left = held !== null ? held : f.running ? Math.max(0, d.state.focus.leftS - skew) : FOCUS_S
-
-  useEffect(() => {
-    if (f.running && left === 0) {
-      toggleFocus()
-      setSkew(0)
-    }
-  }, [f.running, left, toggleFocus])
-  useEffect(() => {
-    if (!f.running && held === null && skew !== 0) setSkew(0)
-  }, [f.running, held, skew])
-
-  const main = () => {
-    if (f.running) {
-      setHeld(left)
-      toggleFocus()
-    } else if (held !== null) {
-      setSkew(FOCUS_S - held)
-      setHeld(null)
-      toggleFocus()
-    } else {
-      setSkew(0)
-      toggleFocus()
-    }
-  }
-  const reset = () => {
-    setHeld(null)
-    setSkew(0)
-    if (f.running) toggleFocus()
-  }
-  const word = f.running ? 'Pause' : held !== null ? 'Resume' : 'Start'
+  const word = f.running ? 'Pause' : d.state.focus.paused ? 'Resume' : 'Start'
   return (
     <div className="ad-focus-wrap">
-      <button type="button" className="ad-focus" aria-pressed={f.running} onClick={main}>
+      <button type="button" className="ad-focus" aria-pressed={f.running} onClick={d.toggleFocus}>
         <span className="ad-focus-mark" aria-hidden="true" />
-        <span>{mmss(left)}</span>
+        <span>{f.left}</span>
         <span className="ad-focus-word">{word}</span>
       </button>
-      <button type="button" className="ad-btn ad-focus-reset" onClick={reset} disabled={!f.running && held === null}>
+      <button type="button" className="ad-btn ad-focus-reset" onClick={d.resetFocus} disabled={!f.running && !d.state.focus.paused}>
         Reset
       </button>
       {f.what ? <span className="ad-meta ad-focus-what">{f.what}</span> : null}

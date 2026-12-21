@@ -68,9 +68,6 @@ export type Extra = {
   extraSel: string | null
   /** A page made here that is open in Notes (the shared state only knows the sample pages). */
   openPage: string | null
-  /** A focus run that was paused: seconds that were left. */
-  hold: number | null
-  skew: number
   /** The day picked on the calendar (0 is Monday of the shown week). */
   pickDay: number | null
   /** Auto-date for a new page in a workspace folder. */
@@ -83,7 +80,7 @@ export const defaultExtra = (): Extra => ({
   zoom: 100, bzoom: 100, place: {}, closedWin: {}, lockedWin: {}, movedWin: {}, spotify: 'on', tokRange: 14, tokDay: null,
   editTodo: null, todoGone: {}, todoText: {}, reviewOpen: null, verdict: 'Accepted', conf: 3, addVerdict: 'Accepted', addConf: 3,
   noteView: null, writeAsk: false, acctOpen: null, jobOpen: null, renaming: false, deleting: false, down: false, outside: false,
-  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, hold: null, skew: 0, pickDay: null, newPageDate: true, sheet: '',
+  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, pickDay: null, newPageDate: true, sheet: '',
 })
 
 /** Editor state that lives in the variant, not in the shared demo. */

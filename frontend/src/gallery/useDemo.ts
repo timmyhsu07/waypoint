@@ -79,6 +79,7 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       capUp: () => act({ type: 'cap', byK: 10 }),
       cycleModel: (job: string) => act({ type: 'cycleModel', job }),
       toggleFocus: () => act({ type: 'focus' }),
+      resetFocus: () => act({ type: 'resetFocus' }),
       togglePlay: () => act({ type: 'play' }),
       prevTrack: () => act({ type: 'track', by: -1 }),
       nextTrack: () => act({ type: 'track', by: 1 }),

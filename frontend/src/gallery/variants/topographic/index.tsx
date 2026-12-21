@@ -13,7 +13,7 @@ import './places.css'
 
 import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCustomize } from '../../customize'
-import { FOCUS_S, SCREENS, mmss, type PanelKey, type Screen } from '../../demo'
+import { SCREENS, type PanelKey, type Screen } from '../../demo'
 import { hourLabel12, type SwitchKind } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
@@ -347,9 +347,6 @@ const LEGEND: Record<Screen, string> = {
 
 export default function Variant({ initialScreen, embed, useData, theme, onTheme, style }: VariantProps) {
   const d = (useData ?? useDemo)(initialScreen)
-  const [pausedFocus, setPausedFocus] = useState<{ leftS: number; what: string | null } | null>(null)
-  const [resumeFrom, setResumeFrom] = useState<number | null>(null)
-  const [resumeWhat, setResumeWhat] = useState<string | null>(null)
   const c = useCustomize('topographic', DEFAULTS)
   const compact = useCompact()
   const chosen = theme ?? c.values.palette
@@ -371,13 +368,8 @@ export default function Variant({ initialScreen, embed, useData, theme, onTheme,
   const last = d.state.log[0]
   const status = d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')
   const focus = d.view.focus
-  const toggleFocus = d.toggleFocus
-  const focusLeftS = focus.running && resumeFrom !== null ? Math.max(0, resumeFrom - (FOCUS_S - d.state.focus.leftS)) : d.state.focus.leftS
-  const focusLeft = mmss(focusLeftS)
-  const focusWhat = focus.what ?? resumeWhat
-  useEffect(() => {
-    if (focus.running && resumeFrom !== null && focusLeftS === 0) { toggleFocus(); setResumeFrom(null); setResumeWhat(null) }
-  }, [focus.running, focusLeftS, resumeFrom, toggleFocus])
+  const focusLeft = focus.left
+  const focusWhat = focus.what
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || d.state.switcherOpen || d.state.controlOpen) return
@@ -423,11 +415,8 @@ export default function Variant({ initialScreen, embed, useData, theme, onTheme,
           {d.state.look.timerShown && <button
             type="button"
             className={`tp-focus${focus.running ? ' is-on' : ''}`}
-            onClick={() => {
-              if (focus.running) { setPausedFocus({ leftS: focusLeftS, what: focusWhat }); setResumeFrom(null); setResumeWhat(null); d.toggleFocus() }
-              else { setResumeFrom(pausedFocus?.leftS ?? null); setResumeWhat(pausedFocus?.what ?? null); setPausedFocus(null); d.toggleFocus() }
-            }}
-            aria-label={focus.running ? `Pause focus${focusWhat ? ` on ${focusWhat}` : ''}, ${focusLeft} left` : pausedFocus ? `Resume focus, ${mmss(pausedFocus.leftS)} left` : 'Start focus, 25 minutes'}
+            onClick={d.toggleFocus}
+            aria-label={focus.running ? `Pause focus${focusWhat ? ` on ${focusWhat}` : ''}, ${focusLeft} left` : d.state.focus.paused ? `Resume focus, ${focusLeft} left` : 'Start focus, 25 minutes'}
           >
             {focus.running ? (
               <>
@@ -435,15 +424,15 @@ export default function Variant({ initialScreen, embed, useData, theme, onTheme,
                 {!compact && focusWhat && <span className="tp-focus-what">{focusWhat}</span>}
                 <span className="tp-focus-stop">Pause</span>
               </>
-            ) : pausedFocus ? (
-              <>Resume <span className="tp-mono">{mmss(pausedFocus.leftS)}</span>{!compact && pausedFocus.what && <span className="tp-focus-what">{pausedFocus.what}</span>}</>
+            ) : d.state.focus.paused ? (
+              <>Resume <span className="tp-mono">{focusLeft}</span>{!compact && focusWhat && <span className="tp-focus-what">{focusWhat}</span>}</>
             ) : compact ? (
               'Start'
             ) : (
               'Start focus'
             )}
           </button>}
-          {d.state.look.timerShown && <button type="button" className="tp-focus-reset" onClick={() => { if (focus.running) d.toggleFocus(); setPausedFocus(null); setResumeFrom(null); setResumeWhat(null); d.doAct('Reset', 'focus timer to 25:00') }}>Reset</button>}
+          {d.state.look.timerShown && <button type="button" className="tp-focus-reset" onClick={d.resetFocus} disabled={!focus.running && !d.state.focus.paused}>Reset</button>}
           <Customize c={c} palette={palette} panels={panels} d={d} onPalette={onTheme} style={style} />
         </div>
       </header>

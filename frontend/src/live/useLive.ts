@@ -7,7 +7,7 @@ import * as api from '../api'
 import { post } from '../shell'
 import type { Group } from './actions'
 import { makeLiveActions, mondayKey, weekEvents } from './actions'
-import { timerFrom } from '../timer'
+import { leftS, timerFrom } from '../timer'
 import type { ServerState } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
 import { useDemo } from '../gallery/useDemo'
@@ -79,8 +79,7 @@ const LOADERS: Record<Group, (now: number) => Promise<Loaded>> = {
   tracks: async () => toTracks(await api.getSpotify()),
   timer: async (now) => {
     const t = timerFrom((await api.getSettings()).timer, now)
-    const left = t.state === 'running' && t.ends_ms !== null ? Math.max(0, Math.round((t.ends_ms - now) / 1000)) : t.left_s
-    return { server: { focus: { running: t.state === 'running', leftS: left, what: t.task?.title ?? null } } }
+    return { server: { focus: { running: t.state === 'running', paused: t.state === 'paused', leftS: leftS(t, now), what: t.task?.title ?? null } } }
   },
 }
 const ALL = Object.keys(LOADERS) as Group[]

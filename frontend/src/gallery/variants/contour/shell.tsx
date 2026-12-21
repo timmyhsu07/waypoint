@@ -1,8 +1,7 @@
 // Contour: the frame's own controls: the Control panel (right panels, theme, wordmark, timer, scanlines, glow,
 // zoom), the focus timer with Pause and Reset, and the status line in the foot.
 
-import { useEffect, useRef, useState } from 'react'
-import { FOCUS_S, mmss, type PanelKey } from '../../demo'
+import type { PanelKey } from '../../demo'
 import { THEMES } from '../../../themes'
 import type { Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
@@ -110,56 +109,21 @@ export function ControlPanel({ d, styleTheme, onTheme }: { d: Demo; styleTheme?:
 
 /** The focus timer: Start, Pause and Resume, Reset; it names the to do it runs for; the Control panel can hide it. */
 export function FocusTimer({ d }: { d: Demo }) {
-  const f = d.state.focus
-  const [paused, setPaused] = useState<number | null>(null)
-  const [offset, setOffset] = useState(0)
-  const left = Math.max(0, f.leftS - offset)
-  const what = d.view.focus.what
-  const doneRef = useRef(false)
-
-  useEffect(() => {
-    if (f.running && offset > 0 && left <= 0 && !doneRef.current) {
-      doneRef.current = true
-      setOffset(0)
-      d.toggleFocus()
-    }
-    if (left > 0) doneRef.current = false
-  }, [f.running, left, offset, d])
-
+  const f = d.view.focus
   if (!d.state.look.timerShown) return null
-  const reset = () => {
-    if (f.running) d.toggleFocus()
-    setPaused(null)
-    setOffset(0)
-    d.doAct('Reset', 'focus timer to 25:00')
-  }
-  const startOrResume = () => {
-    if (f.running) {
-      setPaused(left)
-      d.toggleFocus()
-      d.doAct('Paused', 'focus timer')
-      return
-    }
-    if (paused !== null) {
-      setOffset(FOCUS_S - paused)
-      setPaused(null)
-    } else setOffset(0)
-    d.toggleFocus()
-  }
-  const shown = f.running ? left : paused !== null ? paused : FOCUS_S
   return (
     <div className="ct-focus-wrap">
       <div className="ct-focus-row">
-        <button type="button" className="ct-focus" aria-pressed={f.running} onClick={startOrResume}>
+        <button type="button" className="ct-focus" aria-pressed={f.running} onClick={d.toggleFocus}>
           <span className="ct-focus-mark" aria-hidden="true" />
-          <span className="ct-num">{mmss(shown)}</span>
-          <span className="ct-focus-word">{f.running ? 'Pause' : paused !== null ? 'Resume' : 'Start'}</span>
+          <span className="ct-num">{f.left}</span>
+          <span className="ct-focus-word">{f.running ? 'Pause' : d.state.focus.paused ? 'Resume' : 'Start'}</span>
         </button>
-        <button type="button" className="ct-btn is-small" onClick={reset} disabled={!f.running && paused === null}>
+        <button type="button" className="ct-btn is-small" onClick={d.resetFocus} disabled={!f.running && !d.state.focus.paused}>
           Reset
         </button>
       </div>
-      {(f.running || paused !== null) && what ? <span className="ct-focus-what">On {what}</span> : null}
+      {(f.running || d.state.focus.paused) && f.what ? <span className="ct-focus-what">On {f.what}</span> : null}
     </div>
   )
 }

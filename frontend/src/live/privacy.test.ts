@@ -26,7 +26,7 @@ describe('privacy', () => {
       const a = h.actions
       const seen: string[] = []
       const calls: (() => unknown)[] = [
-        () => a.toggleTodo?.('11'), () => a.addTodo?.('TYPEDMARK #research fri'), () => a.startTodo?.('11'), () => a.toggleFocus?.(),
+        () => a.toggleTodo?.('11'), () => a.addTodo?.('TYPEDMARK #research fri'), () => a.startTodo?.('11'), () => a.toggleFocus?.(), () => a.resetFocus?.(),
         () => a.flipWindow?.('research', 0), () => a.flipWindow?.('research', 1), () => a.openAll?.(), () => a.park?.(),
         () => a.closeWorkspace?.('NOTETEXTMARK'), () => a.closeWorkspace?.('realtorch', 'NOTETEXTMARK'), () => a.fileHere?.(),
         () => a.addLastWindow?.(), () => a.saveTabs?.(), () => a.cycleTabMode?.('research', 0), () => a.setTabMode?.('research', 1, 'live'),

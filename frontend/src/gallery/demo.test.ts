@@ -68,7 +68,11 @@ describe('gallery demo state', () => {
     expect(demo.focusView(s).left).toBe('24:59')
     expect(demo.nowPlaying(s).pos).toBe('1:46')
     s = run(s, { type: 'focus' })
-    expect(demo.focusView(s)).toMatchObject({ running: false, label: 'Start focus' })
+    expect(demo.focusView(s)).toMatchObject({ running: false, label: 'Resume focus', left: '24:59' })
+    s = run(s, { type: 'tick' }, { type: 'focus' }, { type: 'tick' })
+    expect(demo.focusView(s).left).toBe('24:58')
+    s = run(s, { type: 'resetFocus' })
+    expect(demo.focusView(s)).toMatchObject({ running: false, left: '25:00' })
   })
 
   it('cycles models and keeps the cap in range', () => {
