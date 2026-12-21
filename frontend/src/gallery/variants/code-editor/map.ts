@@ -102,7 +102,7 @@ export function mapWide(ctx: Ctx): Line[] {
   const now = nowOf(data)
   const next = nextEvent(data)
   g.put(0, 0, '// map.wp: every workspace, what is open in it, and what is due', 'com')
-  g.put(0, 1, '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
+  g.put(0, 1, ctx.live ? '' : '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
   const { x: hx, y: hy, w: hw, h: hh } = hub
   const hcx = hx + hw / 2
   const joins: [number, number, string][] = []
@@ -183,10 +183,10 @@ export function mapWide(ctx: Ctx): Line[] {
     g.put(x + 2, y + 4, `${rows.length} win · ${closed} closed · ${open2} to do`, 'dim')
     if (open) {
       rows.slice(0, MAX_ROWS).forEach((r, k) => {
-        const a = `win:${r.ws}:${r.i}`
+        const a = ctx.live && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
         const wy = y + 5 + k
         const live = r.status === 'OPEN'
-        const word = `${lc(r.status)} s${r.space}`
+        const word = ctx.live ? lc(r.status) : `${lc(r.status)} s${r.space}`
         g.put(x + 2, wy, ' '.repeat(BW - 4), '', a)
         g.put(x + 2, wy, r.status === 'CLOSED' ? '✕' : live ? '●' : '○', live ? c : 'dim', a)
         g.put(x + 4, wy, trunc(lc(r.app), 8), live ? 'key' : 'dim', a)
@@ -264,9 +264,9 @@ export function mapNarrow(ctx: Ctx): Line[] {
     L.push(ln(s(`${rows.length} win · ${rows.filter((r) => r.status === 'CLOSED').length} closed · ${wsTodos(ctx, w.id).filter((t) => !t.done).length} to do`, 'dim')))
     if (open) {
       for (const r of rows.slice(0, MAX_ROWS)) {
-        const a = `win:${r.ws}:${r.i}`
+        const a = ctx.live && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
         const live = r.status === 'OPEN'
-        L.push(ln(s(r.status === 'CLOSED' ? '✕ ' : live ? '● ' : '○ ', live ? c : 'dim', a), s(pad(lc(r.app), 9), live ? 'key' : 'dim', a), s(pad(trunc(lc(r.title), 14), 15), live ? 'txt' : 'dim', a), s(`${lc(r.status)} s${r.space}`, r.status === 'CLOSED' ? 'hot' : live ? 'str' : 'dim', a)))
+        L.push(ln(s(r.status === 'CLOSED' ? '✕ ' : live ? '● ' : '○ ', live ? c : 'dim', a), s(pad(lc(r.app), 9), live ? 'key' : 'dim', a), s(pad(trunc(lc(r.title), 14), 15), live ? 'txt' : 'dim', a), s(ctx.live ? lc(r.status) : `${lc(r.status)} s${r.space}`, r.status === 'CLOSED' ? 'hot' : live ? 'str' : 'dim', a)))
       }
       if (rows.length > MAX_ROWS) L.push(ln(s(`+${rows.length - MAX_ROWS} more`, 'lens', `box:${w.id}`)))
     }
@@ -307,7 +307,7 @@ export function stats(ctx: Ctx): Line[] {
       v.workspaces.forEach((w, i) => {
         L.push(ln(s('    '), s(pad(`"${w.id}"`, 14), wsCls(w.id), `ws:${i}`), s(': ', 'punc'), s(bar(w.memGb / Math.max(1, data.memBudgetGb), 10), wsCls(w.id)), s(` ${w.memGb.toFixed(1)}G`, 'num')))
       })
-      L.push(ln(s('  }', 'punc'), comma(more)), ln(s('  '), s('▸ park prep, sleep 2 windows', 'lens', 'parkPrep')))
+      L.push(ln(s('  }', 'punc'), comma(more)), ...ctx.live ? [] : [ln(s('  '), s('▸ park prep, sleep 2 windows', 'lens', 'parkPrep'))])
       return L
     })
   }
@@ -317,13 +317,13 @@ export function stats(ctx: Ctx): Line[] {
       const pick = x.tokDay !== null && x.tokDay < days.length ? x.tokDay : null
       const back = (i: number) => days.length - 1 - i
       const L: Line[] = [
-        lensRow('  ', [...([7, 14, 30] as const).map((r) => s(`▸ ${r}d`, x.tokRange === r ? 'lens on' : 'lens', `tokrange:${r}`)), s('▸ ✕ close', 'lens', 'panel:tokens:off')]),
+        lensRow('  ', [...(ctx.live ? [7, 14] : [7, 14, 30]).map((r) => s(`▸ ${r}d`, x.tokRange === r ? 'lens on' : 'lens', `tokrange:${r}`)), s('▸ ✕ close', 'lens', 'panel:tokens:off')]),
         ln(s('  '), s('"tokens"', 'key'), s(': ', 'punc'), s(String(Math.round(data.tokensTodayK * 1000)), 'num', 'go:models'), comma(more), s(`   // cap ${ctx.state.capK * 1000}`, 'com')),
         ln(s(`  // tokens per day, ${x.tokRange} days. pick a day`, 'com')),
         ln(s('  // ', 'com'), ...days.map((k, i) => s('▁▂▃▄▅▆▇█'[Math.min(7, Math.floor((k / Math.max(1e-9, ...days)) * 7.999))], i === pick ? 'br' : i === days.length - 1 ? 'num' : 'dim', `tokday:${i}`)), s(`  ${pick === null ? `today ${data.stats.tokensToday}` : `${dayLabel(data.now, back(pick))} ${days[pick].toFixed(1)}K`}`, 'com')),
       ]
       const total = pick === null ? data.tokensTodayK : days[pick]
-      {
+      if (!ctx.live) {
         L.push(ln(s('  // by job', 'com')))
         for (const j of tokensByJob(total, data.runs)) L.push(ln(s('  //   ', 'com'), s(pad(lc(j.job), 15), 'txt', '', `job:${j.job}`), s(`${j.k.toFixed(1)}K`, 'num')))
       }
@@ -346,7 +346,7 @@ export function stats(ctx: Ctx): Line[] {
         ln(s('    '), s('"artist"', 'key'), s(': ', 'punc'), s(`"${np.artist} · ${np.album}"`, 'str'), s(',', 'punc')),
         ln(s('    '), s('"progress"', 'key'), s(': ', 'punc'), s(`"${mm(np.pos)} ${asciiBar(np.progress, 10, '█', '░')} ${mm(np.length)}"`, 'str')),
         ln(s('    '), s('▸ prev', 'lens', 'prev'), s('  '), s(np.playing ? '▸ pause' : '▸ play', 'lens', 'play'), s('  '), s('▸ next', 'lens', 'next'), s('  '), s('▸ open spotify', 'lens', 'spotify')),
-        ln(s('    '), s('▸ stop', 'lens', 'spotifyIdle'), s('  '), s('▸ quit spotify', 'lens', 'spotifyOff')),
+        ...ctx.live ? [] : [ln(s('    '), s('▸ stop', 'lens', 'spotifyIdle'), s('  '), s('▸ quit spotify', 'lens', 'spotifyOff'))],
         ln(s('  }', 'punc'), comma(more)),
       ]
     })
@@ -355,11 +355,11 @@ export function stats(ctx: Ctx): Line[] {
     const st = (name: string) => data.status.find((y) => y.name === name)
     const down = x.down
     const rows: { k: string; ok: boolean; detail: string; a: string; id?: string }[] = [
-      { k: 'gmail', ok: !down && !!st('Google sync')?.ok, detail: down ? 'backend down' : `synced ${st('Google sync')?.detail}`, a: 'go:inbox' },
-      { k: 'calendar', ok: !down && !!st('Google sync')?.ok, detail: down ? 'backend down' : `synced ${st('Google sync')?.detail}`, a: 'go:calendar' },
+      { k: 'gmail', ok: !down && !!st('Google sync')?.ok, detail: down ? 'backend down' : ctx.live ? st('Google sync')?.detail ?? '' : `synced ${st('Google sync')?.detail}`, a: 'go:inbox' },
+      { k: 'calendar', ok: !down && !!st('Google sync')?.ok, detail: down ? 'backend down' : ctx.live ? st('Google sync')?.detail ?? '' : `synced ${st('Google sync')?.detail}`, a: 'go:calendar' },
       { k: 'windows', ok: !down && !!st('Hammerspoon')?.ok, detail: down ? 'backend down' : st('Hammerspoon')?.detail ?? '', a: 'go:workspaces' },
       { k: 'chrome', ok: !down && !!st('Chrome extension')?.ok, detail: down ? 'backend down' : st('Chrome extension')?.detail ?? '', a: 'go:workspaces' },
-      { k: 'model', ok: !down && !!st('Ollama')?.ok, detail: down ? 'backend down' : `ollama ${st('Ollama')?.detail}`, a: 'go:models', id: 'status:Ollama' },
+      { k: 'model', ok: !down && !!st(ctx.live ? 'Model' : 'Ollama')?.ok, detail: down ? 'backend down' : ctx.live ? st('Model')?.detail ?? '' : `ollama ${st('Ollama')?.detail}`, a: 'go:models', id: 'status:Ollama' },
     ]
     blocks.push((more) => [
       close('status'),
@@ -368,7 +368,7 @@ export function stats(ctx: Ctx): Line[] {
         ...ln(s('    '), s(pad(`"${r.k}"`, 12), 'key', r.a), s(': ', 'punc'), s(r.ok ? '✓ ' : '✗ ', r.ok ? 'str' : 'hot', r.a), s(trunc(lc(r.detail), 24), r.ok ? 'txt' : 'hot', r.a)),
         id: r.id,
       })),
-      ln(s('    '), s('▸ sweep all spaces', 'lens', 'sweep')),
+      ...ctx.live ? [] : [ln(s('    '), s('▸ sweep all spaces', 'lens', 'sweep'))],
       ln(s('  }', 'punc'), comma(more)),
     ])
   }

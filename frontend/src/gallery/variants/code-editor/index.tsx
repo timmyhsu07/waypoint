@@ -302,11 +302,12 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const [todoText, setTodoText] = useState('')
   const [wsTodoText, setWsTodoText] = useState('')
   const [weekText, setWeekText] = useState('')
-  const [problemText, setProblemText] = useState('')
+  const problemText = d.state.prepUrl
+  const setProblemText = d.setPrepUrl
   const [closeText, setCloseText] = useState('')
   const [folds, setFolds] = useState<WorkspaceId[]>([])
   const [tree, setTree] = useState<Record<string, boolean>>({})
-  const [noteMode, setNoteMode] = useState<Ui['noteMode']>('edit')
+  const [noteMode, setNoteMode] = useState<Ui['noteMode']>(d.live ? 'preview' : 'edit')
   const [noteTexts, setNoteTexts] = useState<Record<string, string>>({})
   const [savedAt, setSavedAt] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
@@ -717,6 +718,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         px({ zoom: e.key === '0' ? 100 : Math.max(25, Math.min(200, ex.zoom + (e.key === '-' ? -25 : 25))) })
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && screen === 'notes') {
         e.preventDefault()
+        if (d.live) return
         window.clearTimeout(saveTimer.current)
         setDirty(false)
         setSavedAt((m) => ({ ...m, [note.id]: nowOf(data).time }))
@@ -840,13 +842,13 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           placeholder="two-sum" spellCheck={false}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
-            d.addProblem(problemText)
+            d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
             if (problemTitle(problemText)) setProblemText('')
           }} />
         <span className="tk c-str">"</span><span className="tk c-punc">)</span>
         {problemTitle(problemText) && <span className="inlay c-com" aria-live="polite">  → {problemTitle(problemText)?.toLowerCase()} · {ex.addVerdict.toLowerCase()} · confidence {ex.addConf}</span>}
         <button type="button" className="seg is-lens slot-btn" onClick={() => {
-          d.addProblem(problemText)
+          d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
           if (problemTitle(problemText)) setProblemText('')
         }}><span className="tk c-lens">▸ add</span></button>
       </>
@@ -952,6 +954,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
 
   const onCanvasDrag = (e: DragEnd) => {
     if ('key' in e) return px({ place: { ...ex.place, [e.key]: e.place } })
+    if (d.live) return
     const w = data.workspaces.flatMap((y) => winRows(ctx, y.id)).find((r) => `${r.ws}:${r.i}` === e.win)
     if (!w) return
     px({ movedWin: { ...ex.movedWin, [e.win]: e.box as WorkspaceId } })
@@ -1010,7 +1013,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           ◆ {cz.values.wordmark === 'w' ? 'W' : 'WAYPOINT'}
         </button>
         <span className="hd-path">{narrow ? '' : '~/waypoint'}</span>
-        <span className="hd-build" aria-label="Build and signed-in user">{narrow ? '' : 'build 0.9 · tim@gmail'}</span>
+        {!d.live && <span className="hd-build" aria-label="Build and signed-in user">{narrow ? '' : 'build 0.9 · tim@gmail'}</span>}
         <span className="sp" />
         <button type="button" className="hd-search" onClick={() => { setPalBox(null); d.openSwitcher() }} aria-keyshortcuts="Control+K Meta+K">
           <span>&gt; search{narrow ? '' : ' or run a command'}</span>
@@ -1184,7 +1187,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
               )}
             </div>
             <label className="prompt">
-              <span className="glw c-br">tim@waypoint ~ ❯</span>
+              <span className="glw c-br">{d.live ? 'waypoint' : 'tim@waypoint'} ~ ❯</span>
               <input ref={termInput} value={cmd} onChange={(e) => setCmd(e.target.value)} spellCheck={false} autoComplete="off"
                 aria-label="Command" placeholder={narrow ? 'help · today · ws research' : 'type a command: today · inbox · ws research · focus · help'}
                 onKeyDown={(e) => {
@@ -1222,7 +1225,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         {status && <span className="sb sb-status wide" role="status">› {lc(status)}</span>}
         {ex.down
           ? <button type="button" className="sb c-hot" onClick={() => go('map')}>✗ backend down</button>
-          : <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google synced {lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
+          : <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
         <span className="sp" />
         <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
         <span className="sb wide">UTF-8</span>

@@ -110,7 +110,7 @@ export function today(ctx: Ctx): Line[] {
   const nextRev = v.reviews.find((r) => !r.reviewed)
   L.push(blank(), ln(s('## ', 'kw'), s('review', 'fn'), s(n ? '' : '   // the first leetcode review due', 'com')))
   if (nextRev) {
-    L.push(ln(s('- ', 'punc'), s(pad(trunc(lc(nextRev.problem), 20), 21), 'txt'), s(pad(lc(nextRev.due), 9), nextRev.due.includes('late') ? 'hot' : 'num'), s('▸ open ↗', 'lens', `lcopen:${nextRev.problem}`), s('  '), s('▸ prep', 'lens', 'go:prep')))
+    L.push(ln(s('- ', 'punc'), s(pad(trunc(lc(nextRev.problem), 20), 21), 'txt'), s(pad(lc(nextRev.due), 9), nextRev.due.includes('late') ? 'hot' : 'num'), ...ctx.live ? [] : [s('▸ open ↗', 'lens', `lcopen:${nextRev.problem}`)], s('  '), s('▸ prep', 'lens', 'go:prep')))
   } else L.push(ln(s('  []', 'punc'), s('   # every review is done', 'com')))
   L.push(blank(), ln(s('## ', 'kw'), s('done today', 'fn')))
   const done = v.todos.filter((t) => t.done)
@@ -140,7 +140,7 @@ function todoRow(ctx: Ctx, t: Ctx['view']['todos'][number], withTimer: boolean):
   const head = [s('- ', '', a), s(t.done ? '[x]' : '[ ]', 'fn', a), s(' ', '', a)]
   if (ctx.ui.x.editTodo === t.id) return { s: [s('- [ ] ', 'punc')], slot: 'editTodo', id: a }
   const cls = t.done ? 'txt done' : 'txt'
-  const tools = [s(' '), s('✎', 'lens', `edit:${t.id}`), s(' '), s('✕', 'lens', `del:${t.id}`)]
+  const tools = ctx.live ? [] : [s(' '), s('✎', 'lens', `edit:${t.id}`), s(' '), s('✕', 'lens', `del:${t.id}`)]
   const row = n
     ? ln(...head, ...padded(trunc(lc(t.text), 19), 20, cls, a), s(pad(lc(t.when), 6), 'dim', a), s(t.urgent ? '! ' : '  ', 'hot', a), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
     : ln(...head, ...padded(trunc(lc(t.text), 28), 30, cls, a), s(pad('#' + t.ws, 13), wsCls(t.ws), a), s(pad(t.length, 5), 'num', a), s(pad(lc(t.when), 9), 'dim', a), s(t.urgent ? '!' : ' ', 'hot', a), s('  '), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
@@ -219,7 +219,7 @@ export function wsDoc(ctx: Ctx): Line[] {
     ]),
   ]
   if (n) L.push(lensRow('', [s('▸ file front window here', 'lens', 'fileHere'), s('▸ park', 'lens', 'park')]))
-  L.push(lensRow('', [s('▸ rename', 'dim'), s('▸ delete…', 'dim'), s('fixed workspace: it cannot be renamed or deleted', 'com')]))
+  if (!ctx.live) L.push(lensRow('', [s('▸ rename', 'dim'), s('▸ delete…', 'dim'), s('fixed workspace: it cannot be renamed or deleted', 'com')]))
   if (ctx.ui.closing) L.push({ s: [s('close_note', 'key'), s(': ', 'punc')], slot: 'closeNote' })
   L.push(
     ln(s('name', 'key'), s(': ', 'punc'), s(lc(w.name), 'str')),
@@ -229,8 +229,8 @@ export function wsDoc(ctx: Ctx): Line[] {
   const note = st.wsLeftOff[w.id]
   const dates = datesOf(w.id)
   const fresh = note !== data.wsLeftOff[w.id]
-  if (note) L.push(marked(ln(s('left_off', 'key'), s(': ', 'punc'), s(`"${note}"`, 'str'), s(`   # written ${fresh ? `today, ${lc(now.time)}` : dates.closed}`, 'com')), fresh ? 'add' : undefined))
-  L.push(
+  if (note) L.push(marked(ln(s('left_off', 'key'), s(': ', 'punc'), s(`"${note}"`, 'str'), s(ctx.live ? '' : `   # written ${fresh ? `today, ${lc(now.time)}` : dates.closed}`, 'com')), fresh ? 'add' : undefined))
+  if (!ctx.live) L.push(
     ln(s('last_opened', 'key'), s(': ', 'punc'), s(`"${fresh ? 'today, ' + lc(now.time) : dates.opened}"`, 'str')),
     ln(s('last_closed', 'key'), s(': ', 'punc'), s(`"${fresh ? 'today, ' + lc(now.time) : dates.closed}"`, 'str')),
     ln(s('chrome_window', 'key'), s(': ', 'punc'), s(dates.chrome && !fresh ? 'open' : 'closed', dates.chrome && !fresh ? 'str' : 'dim')),
@@ -257,7 +257,7 @@ export function wsDoc(ctx: Ctx): Line[] {
       return [s(i ? ' ' : ''), s(on ? `[${label}]` : ` ${label} `, on ? 'br' : 'dim', `tab:${w.id}:${t.index}:${m}`)]
     })
     const mk = changes.tab(st, w.id, t.index)
-    const tools = [s('  '), s('▸ open', 'lens', `tabopen:${w.id}:${t.index}`), s(' '), s('▸ forget', 'lens', `tabforget:${w.id}:${t.index}`)]
+    const tools = [s('  '), ...ctx.live ? [] : [s('▸ open', 'lens', `tabopen:${w.id}:${t.index}`), s(' ')], s('▸ forget', 'lens', `tabforget:${w.id}:${t.index}`)]
     if (n) {
       L.push(marked(ln(s('  - ', 'punc'), s(`"${trunc(lc(t.title), 30)}"`, 'str'), ...tools), mk))
       L.push(marked(ln(s('    on_close', 'key'), s(': ', 'punc'), ...opts), mk))
@@ -288,7 +288,7 @@ export function wsDoc(ctx: Ctx): Line[] {
   const pages = data.notes.filter((x) => noteWs(x, data.notePaths) === w.id)
   for (const p of pages) L.push(ln(s('  - ', 'punc'), s(lc(p.title), 'link', `note:${p.id}`, `note:${p.id}`), s(`  ${lc(p.edited)}`, 'dim')))
   for (const p of ctx.ui.x.pages.filter((y) => y.path.startsWith(`workspaces/${w.id}/`))) L.push(ln(s('  - ', 'punc'), s(lc(p.title), 'link', `note:${p.id}`, `note:${p.id}`), s('  new', 'dim')))
-  L.push({ s: [s('  + ', 'dim')], slot: 'newNote' })
+  if (!ctx.live) L.push({ s: [s('  + ', 'dim')], slot: 'newNote' })
   return L
 }
 
@@ -320,8 +320,9 @@ function internships(ctx: Ctx): Line[] {
   const checked = ctx.state.log.find((e) => e.verb === 'Checked')
   const L: Line[] = [
     blank(),
+    ...ctx.live ? [] : [
     ln(s('sheet', 'key'), s(': ', 'punc'), s(ctx.ui.x.sheet ? `"${ctx.ui.x.sheet}"` : 'null', ctx.ui.x.sheet ? 'str' : 'dim'), s('   # the google sheet add writes to', 'com')),
-    { s: [s('  link ', 'dim')], slot: 'sheet' },
+    { s: [s('  link ', 'dim')], slot: 'sheet' } as Line],
     ln(s('story', 'key'), s(':', 'punc'), s(n ? '' : "   # zero2sudo's instagram story, read only on a click", 'com')),
     lensRow('  ', [s('▸ check zero2sudo', 'lens', 'story'), s(n ? 'opens a background tab' : 'opens it in a background chrome tab, asks chatgpt once', 'dim')]),
     marked(ln(s('  last_check', 'key'), s(': ', 'punc'), s(checked ? `"today, ${lc(checked.time)}"` : `"${lc(ctx.state.data.storyCheck.last)}"`, 'str'), s(checked ? '   # nothing new' : '', 'com')), checked ? 'mod' : undefined),
@@ -337,7 +338,7 @@ function internships(ctx: Ctx): Line[] {
     const skip = state === 'skipped'
     const row = n
       ? ln(s('  - ', 'punc'), ...padded(lc(x.company), 22, skip ? 'txt done' : 'str'), s(lc(x.deadline), skip ? 'dim' : 'num'))
-      : ln(s('  - ', 'punc'), ...padded(lc(x.company), 22, skip ? 'txt done' : 'str'), ...padded(trunc(lc(x.role), 28), 30, skip ? 'txt done' : 'txt'), s(pad(lc(x.place), 10), 'dim'), s(lc(x.deadline), skip ? 'dim' : 'num'))
+      : ln(s('  - ', 'punc'), ...padded(lc(x.company), 22, skip ? 'txt done' : 'str'), ...padded(trunc(lc(x.role), 28), 30, skip ? 'txt done' : 'txt'), s(ctx.live ? '' : pad(lc(x.place), 10), 'dim'), s(lc(x.deadline), skip ? 'dim' : 'num'))
     L.push(marked(row, state ? 'mod' : undefined))
   }
   return L
@@ -348,6 +349,7 @@ function internships(ctx: Ctx): Line[] {
 // ---- inbox.mbox and <id>.eml
 
 export function lastSync(ctx: Ctx): string {
+  if (ctx.live) return ctx.state.data.status.find((r) => r.name === 'Google sync')?.detail ?? ''
   const e = ctx.state.log.find((x) => x.verb === 'Synced' && x.what.startsWith('Gmail'))
   return e ? `synced ${lc(e.time)}: ${lc(e.what)}` : 'not synced yet'
 }
@@ -387,7 +389,7 @@ export function threadDoc(ctx: Ctx): Line[] {
   const n = ctx.narrow
   const x = ctx.ui.x
   const L: Line[] = [
-    lensRow('', [s(m.original ? '▸ cleaned view' : '▸ original', m.original ? 'lens on' : 'lens', 'original'), s('▸ open in gmail', 'lens', 'gmail'), s(m.priority ? '▸ unflag' : '▸ flag priority', 'lens', `prio:${m.id}`)]),
+    lensRow('', [!ctx.live && s(m.original ? '▸ cleaned view' : '▸ original', m.original ? 'lens on' : 'lens', 'original'), s('▸ open in gmail', 'lens', 'gmail'), s(m.priority ? '▸ unflag' : '▸ flag priority', 'lens', `prio:${m.id}`)]),
   ]
   if (x.down) return [...L, ln(s('✗ ', 'hot'), s("couldn't load this thread: the backend is down", 'hot'))]
   const link = MAIL_LINK[m.id]
@@ -410,15 +412,15 @@ export function threadDoc(ctx: Ctx): Line[] {
       ln(s('Labels', 'key'), s(': ', 'punc'), s(m.needsReply ? 'needs-reply' : 'fyi', m.needsReply ? 'hot' : 'dim'), s(', ', 'punc'), s(m.ws, wsCls(m.ws))),
       marked(ln(s('X-Waypoint-Priority', 'key'), s(': ', 'punc'), s(m.priority ? 'yes' : 'no', m.priority ? 'num' : 'dim', `prio:${m.id}`), s(n ? '' : '   # waypoint only, never a gmail label', 'com')), changes.priority(ctx.state, m.id)),
       ln(s('---', 'faint')),
-      ln(s('message 1 of 1', 'com')),
+      ...ctx.live ? [] : [ln(s('message 1 of 1', 'com'))],
       ln(s('From', 'key'), s(': ', 'punc'), s(m.from, 'str')),
       ln(s('Sent', 'key'), s(': ', 'punc'), s(m.sent?.date ?? `${m.age} ago`, 'num')),
       blank(),
       ...m.body.map((b) => prose(b)),
     )
   }
-  if (link) L.push(blank(), ln(s('↗ ', 'dim'), s(link.label, 'link', 'maillink'), s(`  ${link.url}`, 'dim')))
-  L.push(blank(), ln(s('Attachments', 'key'), s(': ', 'punc'), s(att.length ? att.join(', ') : 'none', att.length ? 'str' : 'dim')))
+  if (!ctx.live && link) L.push(blank(), ln(s('↗ ', 'dim'), s(link.label, 'link', 'maillink'), s(`  ${link.url}`, 'dim')))
+  if (!ctx.live) L.push(blank(), ln(s('Attachments', 'key'), s(': ', 'punc'), s(att.length ? att.join(', ') : 'none', att.length ? 'str' : 'dim')))
   L.push(blank(), prose('// waypoint reads mail. it never sends, replies or drafts: answer in gmail', 'com'))
   return L
 }
@@ -445,7 +447,7 @@ export function calDoc(ctx: Ctx): Line[] {
     lensRow('', [
       s('▸ week', month ? 'lens' : 'lens on', 'calview:week'), s('▸ month', month ? 'lens on' : 'lens', 'calview:month'),
       s('▸ previous', 'lens', 'calnav:-1'), s(month ? '▸ this month' : '▸ this week', 'lens', 'calnav:0'), s('▸ next', 'lens', 'calnav:1'),
-      s('▸ google calendar', 'lens', 'gcal'),
+      !ctx.live && s('▸ google calendar', 'lens', 'gcal'),
     ]),
   ]
   return [...L, ...(month ? monthGrid(ctx) : weekGrid(ctx))]
@@ -665,7 +667,7 @@ export function prepDoc(ctx: Ctx): Line[] {
   if (x.writeAsk) L.push(lensRow('', [s('turn it on? it edits files in your vault', 'hot'), s('▸ yes, write', 'lens', 'wb:yes'), s('▸ keep off', 'lens', 'wb:no')]))
   L.push(
     { s: [s('prep', 'txt'), s('.', 'punc'), s('add', 'fn'), s('(', 'punc')], slot: 'addProblem' },
-    lensRow('', [s('verdict', 'dim'), ...chips(VERDICTS, x.addVerdict, (v) => `addv:${v}`, (v) => v.toLowerCase()), s('   confidence', 'dim'), ...chips([1, 2, 3, 4] as const, x.addConf, (c) => `addc:${c}`)]),
+    lensRow('', [s('verdict', 'dim'), ...chips(ctx.live ? VERDICTS.slice(0, 2) : VERDICTS, x.addVerdict, (v) => `addv:${v}`, (v) => v.toLowerCase()), s('   confidence', 'dim'), ...chips([1, 2, 3, 4] as const, x.addConf, (c) => `addc:${c}`)]),
     prose('# a leetcode or neetcode link, or a slug like two-sum. press A to type here', 'com'),
     blank(),
   )
@@ -676,13 +678,13 @@ export function prepDoc(ctx: Ctx): Line[] {
     const iv = intervalFor(r.step)
     const open = x.reviewOpen === r.problem
     L.push(r.reviewed
-      ? lensRow('', [s(`✓ reviewed ${lc(now.time)}${r.result ? `, ${lc(r.result.result)}, confidence ${r.result.confidence}` : ''}`, 'str'), s(`back in ${intervalFor(r.step + 1)} days`, 'dim'), s('▸ note', 'lens', `pnote:${r.problem}`)])
-      : lensRow('', [s('▸ open ↗', 'lens', `lcopen:${r.problem}`), s('▸ review', open ? 'lens on' : 'lens', `rvopen:${r.problem}`), s('▸ note', 'lens', `pnote:${r.problem}`), s('▸ mark done', 'lens', a), s(`step ${r.step}, next in ${iv} ${iv === 1 ? 'day' : 'days'}`, 'dim', '', `step:${r.step}`)]))
-    L.push(anchor(marked(ln(s('@due', 'fn'), s('(', 'punc'), s(`"${lc(r.due)}"`, late ? 'hot' : 'str'), s(', ', 'punc'), s('step', 'key'), s('=', 'punc'), s(String(r.step), 'num', '', `step:${r.step}`), s(', ', 'punc'), s('pattern', 'key'), s('=', 'punc'), s(`"${lc(r.pattern)}"`, 'str'), s(', ', 'punc'), s('level', 'key'), s('=', 'punc'), s(`"${lc(levelOf(r.problem))}"`, 'str'), s(')', 'punc')), added ? 'add' : undefined), a))
+      ? lensRow('', [s(`✓ reviewed ${lc(now.time)}${r.result ? `, ${lc(r.result.result)}, confidence ${r.result.confidence}` : ''}`, 'str'), s(`back in ${intervalFor(r.step + 1)} days`, 'dim'), !ctx.live && s('▸ note', 'lens', `pnote:${r.problem}`)])
+      : lensRow('', [!ctx.live && s('▸ open ↗', 'lens', `lcopen:${r.problem}`), s('▸ review', open ? 'lens on' : 'lens', `rvopen:${r.problem}`), !ctx.live && s('▸ note', 'lens', `pnote:${r.problem}`), !ctx.live && s('▸ mark done', 'lens', a), s(`step ${r.step}, next in ${iv} ${iv === 1 ? 'day' : 'days'}`, 'dim', '', `step:${r.step}`)]))
+    L.push(anchor(marked(ln(s('@due', 'fn'), s('(', 'punc'), s(`"${lc(r.due)}"`, late ? 'hot' : 'str'), s(', ', 'punc'), s('step', 'key'), s('=', 'punc'), s(String(r.step), 'num', '', `step:${r.step}`), s(', ', 'punc'), s('pattern', 'key'), s('=', 'punc'), s(`"${lc(r.pattern)}"`, 'str'), s(', ', 'punc'), s('level', 'key'), s('=', 'punc'), s(`"${ctx.live ? '—' : lc(levelOf(r.problem))}"`, 'str'), s(')', 'punc')), added ? 'add' : undefined), a))
     L.push(marked(ln(s('def ', 'kw'), s(`test_${key(r.problem)}`, 'fn'), s('():', 'punc')), added ? 'add' : undefined))
     if (open && !r.reviewed) {
       L.push(
-        ln(s('    verdict = ', 'txt'), ...chips(VERDICTS, x.verdict, (v) => `rvv:${v}`, (v) => v.toLowerCase())),
+        ln(s('    verdict = ', 'txt'), ...chips(ctx.live ? VERDICTS.slice(0, 2) : VERDICTS, x.verdict, (v) => `rvv:${v}`, (v) => v.toLowerCase())),
         ln(s('    confidence = ', 'txt'), ...chips([1, 2, 3, 4] as const, x.conf, (c) => `rvc:${c}`)),
         lensRow('    ', [s('▸ save', 'lens', `rvsave:${r.problem}`), s('▸ cancel', 'lens', 'rvcancel')]),
       )
@@ -712,15 +714,15 @@ export function coverage(ctx: Ctx): Line[] {
   const L: Line[] = [ln(s('$ waypoint prep log --last 6', 'fn')), ln(s(pad('when', 5), 'com'), s(pad('problem', n ? 16 : 18), 'com'), s(pad('level', 7), 'com'), s(pad('result', 15), 'com'), s('c  patterns', 'com'))]
   const added = new Set(ctx.state.addedProblems.map((y) => y.attempt))
   for (const a of ctx.view.attempts.slice(0, 6)) {
-    const meta = ATTEMPT_META[a.problem]
+    const meta = ctx.live ? undefined : ATTEMPT_META[a.problem]
     const rv = ctx.view.reviews.find((r) => r.problem === a.problem)
     const pat = rv?.pattern ?? meta?.patterns ?? 'Not set'
     const result = ctx.state.reviewResult[a.problem]
-    const conf = result?.confidence ?? meta?.conf ?? 3
+    const conf = result?.confidence ?? meta?.conf ?? (ctx.live ? '—' : 3)
     L.push(marked(ln(
-      s(pad(lc(a.day), 5), 'dim'), s(pad(trunc(lc(a.problem), n ? 15 : 17), n ? 16 : 18), 'txt'), s(pad(lc(levelOf(a.problem)).slice(0, 4), 7), 'dim'),
+      s(pad(lc(a.day), 5), 'dim'), s(pad(trunc(lc(a.problem), n ? 15 : 17), n ? 16 : 18), 'txt'), s(pad(ctx.live ? '—' : lc(levelOf(a.problem)).slice(0, 4), 7), 'dim'),
       s(pad(lc(a.result), 15), a.result === 'Accepted' ? 'str' : 'hot'), s(`${conf}  `, 'num'), s(lc(pat), 'key tap', `pat:${a.problem}`),
-      s('  '), s('▸ note', 'lens', `pnote:${a.problem}`), ...(rv && !rv.reviewed ? [s(' '), s('▸ done', 'lens', `review:${a.problem}`)] : []),
+      s('  '), ...ctx.live ? [] : [s('▸ note', 'lens', `pnote:${a.problem}`)], ...(!ctx.live && rv && !rv.reviewed ? [s(' '), s('▸ done', 'lens', `review:${a.problem}`)] : []),
     ), added.has(a) ? 'add' : undefined))
   }
   L.push(blank(), ln(s('$ waypoint prep coverage --weakest-first', 'fn')), ln(s(pad('pattern', 15), 'com'), s(pad('solved', n ? 12 : 16), 'com'), ...(ctx.live ? [] : [s('conf', 'com'), s('  last', 'com')])))
@@ -754,6 +756,7 @@ export function mdSegs(raw: string, act: boolean, notes: SampleNote[]): Seg[] {
 }
 
 function noteLens(ctx: Ctx): Line[] {
+  if (ctx.live) return [ln(s('// read only', 'com'))]
   const u = ctx.ui
   const x = u.x
   const lastCommit = ctx.state.data.noteCommits[0]
@@ -782,10 +785,11 @@ export function noteDoc(ctx: Ctx): Line[] {
   }
   const L: Line[] = [...lead]
   const linkSegs = (t: string, c: string): Seg[] =>
-    wikiParts(t, ctx.state.data.notes).map((p) => (p.link ? s(p.link, p.id ? 'link' : 'key', p.id ? `note:${p.id}` : `mk:${p.link}`, p.id ? `note:${p.id}` : '') : s(p.t, c)))
+    wikiParts(t, ctx.state.data.notes).map((p) => (p.link ? s(p.link, p.id ? 'link' : 'key', p.id ? `note:${p.id}` : ctx.live ? '' : `mk:${p.link}`, p.id ? `note:${p.id}` : '') : s(p.t, c)))
   parseMd(text).forEach((md, i) => {
     if (md.kind === 'h1') L.push({ ...ln(s(md.text, 'br b')), id: `h:${i}` }, ln(s('═'.repeat(Math.min(40, len(md.text) + 4)), 'faint')))
     else if (md.kind === 'h2') L.push({ ...ln(s(md.text, 'fn b')), id: `h:${i}` }, ln(s('─'.repeat(Math.min(40, len(md.text) + 2)), 'faint')))
+    else if (md.kind === 'check' && ctx.live) L.push({ s: [s(md.done ? '☑ ' : '☐ ', 'dim'), ...linkSegs(md.text, 'txt')], wrap: true })
     else if (md.kind === 'check') L.push({ s: [s(md.done ? '☑ ' : '☐ ', md.done ? 'str' : 'fn', `chk:${i}`), ...linkSegs(md.text, md.done ? 'txt done' : 'txt').map((g) => (g.a ? g : { ...g, a: `chk:${i}` }))], wrap: true })
     else if (md.kind === 'item') L.push({ s: [s('• ', 'punc'), ...linkSegs(md.text, 'txt')], wrap: true })
     else if (md.kind === 'p') L.push({ s: linkSegs(md.text, 'txt'), wrap: true })
@@ -820,8 +824,8 @@ export function notesSide(ctx: Ctx): Line[] {
     }
   }
   const nws = noteWs(n, ctx.state.data.notePaths)
-  L.push({ s: [s('+ ', 'dim')], slot: 'newPage' })
-  L.push(lensRow('', [
+  if (!ctx.live) L.push({ s: [s('+ ', 'dim')], slot: 'newPage' })
+  if (!ctx.live) L.push(lensRow('', [
     ...(nws ? [s(x.newPageDate ? '[x] auto-date' : '[ ] auto-date', 'lens', 'autodate')] : []),
     ...(nws === 'academic' ? [s('▸ + add week', 'lens', 'addweek')] : []),
     s(nws ? `in workspaces/${nws}/` : 'top level', 'dim'),
@@ -844,11 +848,12 @@ export function notesSide(ctx: Ctx): Line[] {
     const ws = nws ?? ctx.state.data.noteWs[n.folder] ?? 'research'
     L.push(ln(s(`// ${ws} links`, 'com')))
     wsLinks(ctx, ws).forEach((l, i) => {
-      if (x.linkEdit === i) L.push({ s: [s('↗ ', 'dim')], slot: 'linkAdd' })
+      if (ctx.live) L.push(ln(s(pad(lc(l.label), 18), 'str'), s(l.site, 'dim')))
+      else if (x.linkEdit === i) L.push({ s: [s('↗ ', 'dim')], slot: 'linkAdd' })
       else L.push(ln(s('↗ ', 'dim'), s(pad(lc(l.label), 18), 'str', `lopen:${i}`), s(pad(l.site, 24), 'dim'), s('▸ edit', 'lens', `ledit:${i}`), s(' '), s('▸ delete', 'lens', `ldel:${i}`)))
     })
     if (!wsLinks(ctx, ws).length) L.push(ln(s('// no links yet', 'com')))
-    L.push(x.linkAdd && x.linkEdit === null ? { s: [s('+ ', 'dim')], slot: 'linkAdd' } : lensRow('', [s('▸ + link', 'lens', 'ladd')]))
+    if (!ctx.live) L.push(x.linkAdd && x.linkEdit === null ? { s: [s('+ ', 'dim')], slot: 'linkAdd' } : lensRow('', [s('▸ + link', 'lens', 'ladd')]))
   } else if (tab === 'outline') {
     const heads = parseMd(text).map((m, i) => ({ m, i })).filter((y) => y.m.kind === 'h1' || y.m.kind === 'h2')
     for (const { m, i } of heads) L.push(ln(s(m.kind === 'h2' ? '  ' : '', ''), s(m.kind === 'h2' ? '## ' : '# ', 'kw'), s(('text' in m ? m.text : ''), m.kind === 'h1' ? 'br' : 'fn', `goto:h:${i}`)))
@@ -871,7 +876,7 @@ export function notesSide(ctx: Ctx): Line[] {
     L.push(ln(s('// the 8 pages saved last', 'com')))
     for (const r of [...pn.recent, ...x.pages.map((p) => ({ id: p.id, title: p.title, edited: 'now' }))].slice(0, 8)) L.push(ln(s('◇ ', 'key'), s(pad(lc(r.title), 20), 'txt', `note:${r.id}`), s(r.edited === 'now' ? 'just now' : ago(r.edited), 'dim')))
   } else if (tab === 'history') {
-    L.push(ln(s('last commit ', 'dim'), s(lc(pn.history[0]?.time ?? 'none'), 'num'), s(`  ·  ${pn.history.length + 41} commits`, 'dim')))
+    L.push(ln(s('last commit ', 'dim'), s(lc(pn.history[0]?.time ?? 'none'), 'num'), s(`  ·  ${ctx.live ? pn.history.length : pn.history.length + 41} commits`, 'dim')))
     for (const c of pn.history.slice(0, 5)) L.push(ln(s('● ', 'str'), s(pad(lc(c.time), 14), 'num'), s(lc(c.note), 'txt'), s(`  ${c.files} ${c.files === 1 ? 'file' : 'files'}`, 'dim')))
   } else {
     const words = text.split(/\s+/).filter(Boolean).length

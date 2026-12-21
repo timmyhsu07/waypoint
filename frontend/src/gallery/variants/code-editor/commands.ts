@@ -126,6 +126,7 @@ export function execute(c: Command, env: Env): Out[] {
       switch (c.action) {
         case 'flag': d.togglePriority(v.mail.id); break
         case 'original':
+          if (d.live) return err('open in gmail to see the original')
           d.toggleOriginal()
           return [line(v.mail.original ? `${v.mail.id}.eml: cleaned view` : `${v.mail.id}.eml: as sent`, 'str')]
         case 'sync': d.syncMail(); break
@@ -166,6 +167,7 @@ export function execute(c: Command, env: Env): Out[] {
       if (!r) return err(`no review "${c.ref}" in prep.test.py`)
       if (r.reviewed) return err(`${lc(r.problem)} is already reviewed`)
       env.go('prep')
+      if (d.live) return [line('choose a review result in Prep', 'com')]
       d.review(r.problem)
       return []
     }

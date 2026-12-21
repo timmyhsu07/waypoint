@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { initialState, viewOf } from '../../demo'
+import { initialState, viewOf, type Screen } from '../../demo'
 import { SAMPLE_DATA } from '../../sample'
 import { useDemo } from '../../useDemo'
 import CodeEditor from './index'
@@ -33,10 +33,20 @@ describe('DEC3: added workspaces get a free place', () => {
 
 describe('live app', () => {
   const data = { ...SAMPLE_DATA, workspaces: [...SAMPLE_DATA.workspaces, ...extra(4)] }
-  const run = (props: Record<string, unknown>, live = true) => {
-    const useData = () => { const s = initialState('map', data); return { ...useDemo('map'), live, state: s, view: viewOf(s) } as unknown as ReturnType<typeof useDemo> }
-    return renderToString(createElement(CodeEditor, { initialScreen: 'map', embed: false, useData, ...props }))
+  const run = (props: Record<string, unknown>, live = true, screen: Screen = 'map') => {
+    const useData = () => { const s = initialState(screen, data); return { ...useDemo(screen), live, state: s, view: viewOf(s) } as unknown as ReturnType<typeof useDemo> }
+    return renderToString(createElement(CodeEditor, { initialScreen: screen, embed: false, useData, ...props }))
   }
+
+  it('keeps demo actions, simulated saves and placeholder status out of live pages', () => {
+    const map = run({})
+    expect(map).not.toMatch(/tim@gmail|google synced|by job|sweep all spaces|park prep, sleep/)
+    expect(run({}, true, 'notes')).not.toMatch(/<textarea|delete page|New page title|data-act="chk:/)
+    expect(run({}, true, 'today')).not.toMatch(/data-act="(edit|del):/)
+    expect(run({}, true, 'workspaces')).not.toMatch(/last_opened|last_closed|data-act="tabopen:/)
+    expect(run({}, true, 'inbox')).not.toContain('data-act="original"')
+    expect(run({}, false, 'notes')).toContain('<textarea')
+  })
 
   it('shows a place for each of 9 workspaces', () => {
     expect(data.workspaces).toHaveLength(9)

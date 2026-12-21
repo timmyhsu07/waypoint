@@ -89,13 +89,17 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
               { key: 'm', label: 'Move to box', run: () => undefined },
             ],
       }
+      if (d.live) {
+        row.meta = `${lc(r.status)} · ${w.name}`
+        row.acts = [{ key: '↵', label: here?.mode === 'live' ? 'Hide' : 'Wake', run: run(() => d.flipWindow(r.ws, r.i)) }]
+      }
       const mv = row.acts.find((a) => a.key === 'm')
       if (mv) mv.run = () => setLevel({ kind: 'move', row, win: { ws: r.ws, i: r.i } })
       out.push(row)
     }
   }
   // chrome tabs
-  for (const [id, tabs] of Object.entries(d.state.wsTabs)) {
+  if (!d.live) for (const [id, tabs] of Object.entries(d.state.wsTabs)) {
     const name = v.workspaceList.find((y) => y.id === id)?.name ?? id
     tabs.forEach((t, i) => {
       out.push({
@@ -114,7 +118,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
       id: `todo:${t.id}`, tab: 'todos', glyph: GLYPH.todos, label: t.text, meta: `${lc(t.when)} · ${t.length || 'no length'} · #${t.ws}${t.done ? ' · done' : ''}`,
       acts: [
         { key: '↵', label: t.done ? 'Reopen' : 'Done', run: run(() => d.toggleTodo(t.id)) },
-        { key: 't', label: 'Today', run: run(() => d.doAct('Moved', 'a to do to today')), off: t.done ? 'already done' : t.when === 'Today' ? 'already today' : undefined },
+        ...d.live ? [] : [{ key: 't', label: 'Today', run: run(() => d.doAct('Moved', 'a to do to today')), off: t.done ? 'already done' : t.when === 'Today' ? 'already today' : undefined }],
         { key: 's', label: 'Start timer', run: run(() => d.startTodo(t.id)), off: t.done ? 'already done' : undefined },
       ],
     })
@@ -125,7 +129,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
       id: `mail:${m.id}`, tab: 'inbox', glyph: GLYPH.inbox, label: m.subject, meta: `${m.from} · ${m.age}`,
       acts: [
         { key: '↵', label: 'Read', run: run(() => { d.setMailFilter('all'); d.selectMail(m.id); env.go('inbox') }) },
-        { key: 'o', label: 'Original', run: run(() => { d.setMailFilter('all'); d.selectMail(m.id); if (!v.mail.original) d.toggleOriginal(); env.go('inbox') }) },
+        ...d.live ? [] : [{ key: 'o', label: 'Original', run: run(() => { d.setMailFilter('all'); d.selectMail(m.id); if (!v.mail.original) d.toggleOriginal(); env.go('inbox') }) }],
       ],
     })
   }
@@ -146,7 +150,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
     out.push({
       id: `prep:${r.problem}`, tab: 'prep', glyph: GLYPH.prep, label: r.problem, meta: `${lc(r.due)} · ${lc(r.pattern)} · lc`,
       acts: [
-        { key: '↵', label: 'Open', run: run(() => d.doAct('Opened', 'a problem on LeetCode')) },
+        ...d.live ? [] : [{ key: '↵', label: 'Open', run: run(() => d.doAct('Opened', 'a problem on LeetCode')) }],
         { key: 'l', label: 'Log an attempt', run: run(() => { d.setPrepUrl(slugOf(r.problem)); env.go('prep') }) },
       ],
     })
@@ -154,8 +158,9 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   // commands
   const cmd = (label: string, meta: string, f: () => void) => out.push({ id: `cmd:${label}`, tab: 'commands', glyph: GLYPH.commands, label, meta, acts: [{ key: '↵', label, run: run(f) }] })
   for (const p of ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models'] as Screen[]) cmd(`Open ${p[0].toUpperCase()}${p.slice(1)}`, 'page', () => env.go(p))
-  for (const t of ['mono', 'ice', 'arasaka', 'orbital']) cmd(`Theme ${t[0].toUpperCase()}${t.slice(1)}`, 'theme', () => env.setTheme(t))
+  for (const t of d.live ? ['orbital', 'mono', 'daylight'] : ['mono', 'ice', 'arasaka', 'orbital']) cmd(`Theme ${t[0].toUpperCase()}${t.slice(1)}`, 'theme', () => env.setTheme(t))
   cmd('Sync mail and calendar', 'now', () => d.syncMail())
+  if (d.live) return out
   cmd('Connect Google', 'sign in, read only', () => d.doAct('Opened', 'Google sign-in in the browser'))
   cmd('Google Calendar', 'opens Chrome', () => d.doAct('Opened', 'Google Calendar in Chrome'))
   cmd('Sweep all Spaces', 'refresh the window list', () => d.doAct('Swept', 'every Space'))

@@ -51,7 +51,7 @@ export function board(ctx: Ctx): Line[] {
     let y = c.y + 2
     const room = c.h - 3
     for (const r of rows.slice(0, Math.min(3, room))) {
-      const a = `win:${r.ws}:${r.i}`
+      const a = ctx.live && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
       g.put(c.x + 2, y, ' '.repeat(c.w - 4), '', a)
       g.put(c.x + 2, y, r.status === 'CLOSED' ? '✕' : r.status === 'OPEN' ? '●' : '○', r.status === 'OPEN' ? cls : 'dim', a)
       g.put(c.x + 4, y, trunc(`${lc(r.app)} ${lc(r.title)}`, c.w - 16), r.status === 'OPEN' ? 'txt' : 'dim', a)
