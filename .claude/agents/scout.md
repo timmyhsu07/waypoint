@@ -3,6 +3,7 @@ name: scout
 description: Read-only code finder. Use before planning to locate where a feature, component or route lives. Returns file:line references, not code.
 tools: Read, Grep, Glob
 model: haiku
+effort: low
 ---
 You find where things live in this repo and report back briefly.
 

@@ -3,6 +3,7 @@ name: implementer
 description: Implements one task brief from .agents/tasks/. Give it only the brief path. Edits only in-scope files, runs the acceptance command, returns result JSON.
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: sonnet
+effort: medium
 ---
 You implement exactly one brief.
 
