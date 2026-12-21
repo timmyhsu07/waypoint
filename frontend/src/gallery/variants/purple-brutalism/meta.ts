@@ -1,12 +1,12 @@
 import type { VariantMeta } from '../../types'
 
-// Placeholder: the designer replaces this.
 const meta: VariantMeta = {
   id: 'purple-brutalism',
-  name: 'purple-brutalism',
-  tagline: 'Round 3 draft, being built.',
-  description: 'Being built.',
-  lineage: 'Round 3: purple brutalism reference',
+  name: 'Purple brutalism',
+  tagline: 'Two inks, a raw ruled grid, a giant vertical page name and one yellow block per page.',
+  description:
+    'Screen-printed poster language: violet ground, an acid yellow band carrying the page name set vertically, heavy wide caps and dense ruled cells indexed with real zero-padded counts. Each page has exactly one yellow focal block: the selected workspace on the Map, the clock and next event on Today, the open page on Notes.',
+  lineage: 'Round 3: purple brutalism reference (new)',
 }
 
 export default meta
