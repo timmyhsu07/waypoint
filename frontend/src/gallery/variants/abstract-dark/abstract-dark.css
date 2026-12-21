@@ -229,6 +229,7 @@
 }
 
 .v-abstract-dark .ad-top {
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: start;
   position: relative;
   z-index: 20;
@@ -1863,7 +1864,7 @@
   .v-abstract-dark {
     --R: 196px;
     --side: 240px;
-    --slot: 82px;
+    --slot: clamp(54px, 6vw, 78px);
     padding: 16px 28px 14px;
   }
 
