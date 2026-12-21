@@ -30,6 +30,7 @@ export type WinRow = {
 export function windowRows(
   workspaces: { id: WorkspaceId; windows: { app: string; title: string; mode: 'live' | 'asleep'; index: number }[] }[],
   closed: Record<string, boolean>,
+  live = false,
 ): WinRow[] {
   const rows: WinRow[] = []
   workspaces.forEach((w) =>
@@ -38,6 +39,7 @@ export function windowRows(
       rows.push({ key, ws: w.id, app: x.app, title: x.title, state: closed[key] ? 'CLOSED' : x.mode === 'live' ? 'OPEN' : 'HIDDEN', space: 1, index: x.index })
     }),
   )
+  if (live) return rows
   CLOSED_WINS.forEach((c) => {
     const key = `${c.ws}:${c.title}`
     rows.push({ key, ws: c.ws, app: c.app, title: c.title, state: closed[key] === false ? 'OPEN' : 'CLOSED', space: 1, index: null })

@@ -117,14 +117,14 @@ function Rows({ d }: { d: Demo }) {
               </span>
             </span>
           )}
-          <span className="ad-trow-act">
+          {!d.live && <span className="ad-trow-act">
             <button type="button" className="ad-link" onClick={() => { setEditing(t.id); setDraft(label(t.id, t.text)) }} aria-label={`Edit ${label(t.id, t.text)}`}>
               Edit
             </button>
             <button type="button" className="ad-link" onClick={() => { up({ todoGone: { ...s.todoGone, [t.id]: true } }); d.doAct('Deleted', label(t.id, t.text)) }} aria-label={`Delete ${label(t.id, t.text)}`}>
               Delete
             </button>
-          </span>
+          </span>}
         </li>
       ))}
     </ul>
@@ -181,15 +181,15 @@ export function TodayScreen({ d }: { d: Demo }) {
             <span className="ad-meta">Next event, in {durationLabel(next.start - NOW.hour)}</span>
             <span className="ad-next-title">{next.title}</span>
             <span className="ad-t2">
-              {hourLabel12(next.start)} to {hourLabel12(next.end)}, {calOf(next.ws)}
+              {hourLabel12(next.start)} to {hourLabel12(next.end)}{!d.live && `, ${calOf(next.ws)}`}
             </span>
-            <span className="ad-meta">{PLACES[next.title] ?? 'No place'}</span>
+            {!d.live && <><span className="ad-meta">{PLACES[next.title] ?? 'No place'}</span></>}
           </div>
         ) : null}
 
-        <p className="ad-meta ad-allday">
+        {!d.live && <><p className="ad-meta ad-allday">
           All day: {ALL_DAY.map((a) => a.title).join(', ')}
-        </p>
+        </p></>}
         <div className="ad-dayscale" role="group" aria-label="The day from 8 AM to 10 PM">
           <span className="ad-dayscale-axis" />
           {HOURS.map((h) => (
@@ -233,9 +233,9 @@ export function TodayScreen({ d }: { d: Demo }) {
             <span className="ad-meta">Event details</span>
             <span className="ad-next-title">{picked.title}</span>
             <span className="ad-t2">
-              {WEEK_DAYS[picked.day] ?? ''}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}, {calOf(picked.ws)}
+              {WEEK_DAYS[picked.day] ?? ''}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}{!d.live && `, ${calOf(picked.ws)}`}
             </span>
-            <span className="ad-meta">{PLACES[picked.title] ?? 'No place'}{picked.done ? ', done' : ''}</span>
+            <span className="ad-meta">{!d.live && (PLACES[picked.title] ?? 'No place')}{picked.done ? ', done' : ''}</span>
           </div>
         ) : null}
 
@@ -293,9 +293,9 @@ export function TodayScreen({ d }: { d: Demo }) {
               <p>{review.problem}</p>
               <p className="ad-meta">{review.pattern}, review {review.step}</p>
               <div className="ad-actions" style={{ marginTop: 8 }}>
-                <button type="button" className="ad-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+                {!d.live && <button type="button" className="ad-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
                   Open ↗
-                </button>
+                </button>}
                 <button type="button" className="ad-btn" onClick={() => d.go('prep')}>
                   Prep
                 </button>

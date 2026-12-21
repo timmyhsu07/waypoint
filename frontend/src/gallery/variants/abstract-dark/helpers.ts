@@ -142,3 +142,17 @@ export function daysFromMonday(ms: number, year: number, month: number, day: num
   const m = clockOf(ms).monday
   return Math.round((Date.UTC(year, month, day) - Date.UTC(m.getFullYear(), m.getMonth(), m.getDate())) / 86400000)
 }
+
+/** Reserve a card's diagonal between adjacent centers even at the tightest point on the ring. */
+export function mapLayout(count: number) {
+  const slots = Math.max(5, count)
+  const radius = slots === 5 ? 250 : Math.ceil(165 / Math.sin(Math.PI / slots))
+  const rx = Math.max(380, radius)
+  const center = { x: rx + 140, y: radius + 115 }
+  const extent = { w: center.x * 2, h: center.y * 2 }
+  const place = (index: number) => {
+    const pt = ringPoint(index, slots)
+    return { x: center.x + pt.x * rx - 118, y: center.y + pt.y * radius - 105, w: 236, h: 210 }
+  }
+  return { extent, center, place }
+}

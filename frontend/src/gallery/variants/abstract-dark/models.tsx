@@ -14,7 +14,6 @@ export function ModelsScreen({ d }: { d: Demo }) {
   const [tested, setTested] = useState<Record<string, string>>({})
   const [openAcct, setOpenAcct] = useState<string | null>(null)
   const [openJob, setOpenJob] = useState<string | null>(null)
-  const [key, setKey] = useState('')
 
   useEffect(() => {
     if (!openJob && !openAcct) return
@@ -46,16 +45,16 @@ export function ModelsScreen({ d }: { d: Demo }) {
                       {a.connected ? 'Connected' : 'Not connected'}
                     </span>
                   </button>
-                  <span className="ad-meta">
+                  {!d.live && <><span className="ad-meta">
                     {m.calls} calls, {m.tokens} tokens, {m.spend}
-                  </span>
+                  </span></>}
                   <span className="ad-actions">
                     <button
                       type="button"
                       className="ad-btn ad-mini"
                       onClick={() => {
                         d.testAccount(a.name)
-                        setTested({ ...tested, [a.name]: TEST_RESULT[a.name] ?? 'passed' })
+                        if (!d.live) setTested({ ...tested, [a.name]: TEST_RESULT[a.name] ?? 'passed' })
                       }}
                     >
                       Test
@@ -77,20 +76,21 @@ export function ModelsScreen({ d }: { d: Demo }) {
           className="ad-field"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!key.trim()) return
-            d.saveKey(true)
-            setKey('')
+            const input = e.currentTarget.elements.namedItem('apiKey') as HTMLInputElement
+            const key = input.value.trim()
+            input.value = ''
+            if (key) d.saveKey(d.live ? key : true)
           }}
         >
           <label className="ad-label" htmlFor="ad-key" style={{ marginBottom: 0 }}>
             Anthropic API key <b>{d.state.keySaved ? 'Saved in Keychain' : 'No key'}</b>
           </label>
-          <input id="ad-key" className="ad-input" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste a key" autoComplete="off" />
+          <input id="ad-key" className="ad-input" type="password" name="apiKey" required placeholder="Paste a key" autoComplete="off" />
           <div className="ad-actions">
-            <button type="submit" className="ad-btn is-primary" disabled={!key.trim()}>
+            <button type="submit" className="ad-btn is-primary">
               Save
             </button>
-            <button type="button" className="ad-btn" onClick={() => d.saveKey(false)} disabled={!d.state.keySaved}>
+            <button type="button" className="ad-btn" onClick={d.removeKey} disabled={!d.state.keySaved}>
               Remove
             </button>
           </div>
@@ -142,11 +142,11 @@ export function ModelsScreen({ d }: { d: Demo }) {
             </button>
           </div>
           <p className="ad-meta" style={{ marginTop: 8 }}>
-            API spend today {SPEND_TODAY}
+            {!d.live && `API spend today ${SPEND_TODAY}`}
             {over ? <span className="ad-warn"> · Over the cap: calls wait until tomorrow</span> : null}
           </p>
 
-          <div className="ad-bars" role="img" aria-label={`Tokens per day, 1 to 14 December, highest ${MAX_DAY}K, today ${TOKENS_TODAY_K}K`}>
+          <div className="ad-bars" role="img" aria-label={`Tokens per day, highest ${MAX_DAY}K, today ${TOKENS_TODAY_K}K`}>
             {TOKENS_14D.map((k, i) => (
               <span key={i} className={i === TOKENS_14D.length - 1 ? 'is-today' : undefined} style={{ height: `${(k / MAX_DAY) * 100}%` }} />
             ))}
@@ -169,7 +169,7 @@ export function ModelsScreen({ d }: { d: Demo }) {
                   </div>
                   {isOpen ? (
                     <div className="ad-detail">
-                      <p className="ad-meta">{JOB_DETAIL[j.job] ?? ''}</p>
+                      {!d.live && <><p className="ad-meta">{JOB_DETAIL[j.job] ?? ''}</p></>}
                       <ol className="ad-rows">
                         {j.models.map((m, i) => (
                           <li key={`${m}${i}`} className="ad-kv">
@@ -218,7 +218,7 @@ export function ModelsScreen({ d }: { d: Demo }) {
                   </span>
                 </span>
                 <span className="ad-meta">
-                  {r.via}, Done, {r.tokens}
+                  {r.via}, {!d.live && 'Done, '}{r.tokens}
                 </span>
               </li>
             ))}

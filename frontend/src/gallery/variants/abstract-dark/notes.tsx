@@ -62,7 +62,7 @@ export function NotesScreen({ d }: { d: Demo }) {
   const ref = useRef<HTMLTextAreaElement | null>(null)
   const preview = useRef<HTMLDivElement | null>(null)
   const goHeading = (index: number) => {
-    if (d.state.noteMode === 'edit') {
+    if (!d.live && d.state.noteMode === 'edit') {
       const ta = ref.current
       if (!ta) return
       const off = lineOffset(text, index)
@@ -77,7 +77,7 @@ export function NotesScreen({ d }: { d: Demo }) {
       <nav className="ad-side" aria-label="Notes">
         <WeekList d={d} />
         <Tree pages={pages} curId={page.id} textOf={textOf} open={open} />
-        <NewPages pages={pages} page={page} make={make} iso={nowOf(d.state.data.now).iso} />
+        {!d.live && <NewPages pages={pages} page={page} make={make} iso={nowOf(d.state.data.now).iso} />}
       </nav>
 
       <section className="ad-center ad-notes-center" aria-label="The open page">
@@ -226,10 +226,11 @@ function NewPages({ pages, page, make, iso }: { pages: NotePage[]; page: NotePag
 
 // ---- the open page
 
-function inline(text: string, onLink: (name: string) => void, exists: (name: string) => boolean): ReactNode {
+function inline(text: string, onLink: (name: string) => void, exists: (name: string) => boolean, live: boolean): ReactNode {
   const parts = text.split(/(\[\[[^\]]+\]\])/g)
   return parts.map((p, i) => {
     const m = /^\[\[([^\]]+)\]\]$/.exec(p)
+    if (live && m && !exists(m[1])) return p
     return m ? (
       <button key={i} type="button" className={`ad-wiki${exists(m[1]) ? '' : ' is-missing'}`} onClick={() => onLink(m[1])}>
         {m[1]}
@@ -265,11 +266,11 @@ function PageView({
   pages: NotePage[]
 }) {
   const { s, up } = useLocal()
-  const mode = d.state.noteMode
+  const mode = d.live ? 'preview' : d.state.noteMode
   const [save, setSave] = useState<SaveState>('saved')
   const [confirm, setConfirm] = useState(false)
   const timer = useRef<number | null>(null)
-  const external = s.external[page.id]
+  const external = !d.live && s.external[page.id]
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current) }, [])
 
   const commit = () => {
@@ -302,19 +303,19 @@ function PageView({
         {page.title}
       </h2>
       <div className="ad-note-bar">
-        <div className="ad-filter" role="group" aria-label="Page mode">
+        {!d.live && <div className="ad-filter" role="group" aria-label="Page mode">
           <button type="button" aria-pressed={mode === 'edit'} onClick={() => d.setNoteMode('edit')}>
             Edit
           </button>
           <button type="button" aria-pressed={mode === 'preview'} onClick={() => d.setNoteMode('preview')}>
             Preview
           </button>
-        </div>
-        <span className="ad-meta" role="status">
+        </div>}
+        {!d.live && <span className="ad-meta" role="status">
           {save === 'saved' ? 'Saved' : save === 'unsaved' ? 'Saving in 1 s' : 'Save refused'}
-        </span>
+        </span>}
         <span className="ad-meta">{linksHere} {linksHere === 1 ? 'page links' : 'pages link'} here</span>
-        <button
+        {!d.live && <button
           type="button"
           className={`ad-btn${confirm ? ' is-primary' : ''}`}
           onClick={() => {
@@ -327,7 +328,7 @@ function PageView({
           onBlur={() => setConfirm(false)}
         >
           {confirm ? 'Click again to delete' : 'Delete page'}
-        </button>
+        </button>}
       </div>
 
       {external ? (
@@ -363,15 +364,15 @@ function PageView({
           {lines.map((l) =>
             l.kind === 'h' ? (
               <h3 key={l.index} data-h={l.index} className="ad-note-h">
-                {inline(l.text, follow, exists)}
+                {inline(l.text, follow, exists, d.live)}
               </h3>
             ) : l.kind === 'check' ? (
               <p key={l.index} className={`ad-note-check${l.done ? ' is-done' : ''}`}>
                 <span className="ad-num" aria-hidden="true">{l.done ? '[x]' : '[ ]'}</span>
-                <span>{inline(l.text, follow, exists)}<span className="ad-sr">{l.done ? ', checked' : ', not checked'}</span></span>
+                <span>{inline(l.text, follow, exists, d.live)}<span className="ad-sr">{l.done ? ', checked' : ', not checked'}</span></span>
               </p>
             ) : l.text.trim() ? (
-              <p key={l.index}>{inline(l.text, follow, exists)}</p>
+              <p key={l.index}>{inline(l.text, follow, exists, d.live)}</p>
             ) : null,
           )}
         </div>
@@ -409,11 +410,11 @@ function NoteTabs({
   const recent = useMemo(() => {
     const saved = Object.keys(s.savedAt).filter((id) => pages.some((p) => p.id === id))
     const rest = pages.filter((p) => !saved.includes(p.id))
-    return [...saved.map((id) => ({ id, ago: 'just now' })), ...rest.map((p) => ({ id: p.id, ago: NOTE_AGO[p.id] ? `${NOTE_AGO[p.id]} ago` : 'today' }))].slice(0, 8)
-  }, [pages, s.savedAt])
+    return [...saved.map((id) => ({ id, ago: 'just now' })), ...rest.map((p) => ({ id: p.id, ago: d.live ? d.state.data.notes.find((n) => n.id === p.id)?.edited ?? '' : NOTE_AGO[p.id] ? `${NOTE_AGO[p.id]} ago` : 'today' }))].slice(0, 8)
+  }, [pages, s.savedAt, d.live, d.state.data.notes])
   const title = (id: string) => pages.find((p) => p.id === id)?.title ?? id
   const NOTE_COMMITS = d.state.data.noteCommits
-  const commits = [...NOTE_COMMITS.map((c) => c.time), ...(NOTE_COMMITS.length ? [COMMIT_EXTRA.fifth] : [])].slice(0, 5)
+  const commits = [...NOTE_COMMITS.map((c) => c.time), ...(!d.live && NOTE_COMMITS.length ? [COMMIT_EXTRA.fifth] : [])].slice(0, 5)
 
   return (
     <div>
@@ -466,9 +467,9 @@ function NoteTabs({
                       ) : (
                         <>
                           <span>{name}</span>
-                          <button type="button" className="ad-link" onClick={() => make(name, page.folder, `${page.path.split('/').slice(0, -1).concat(`${slugOf(name)}.md`).join('/')}`)}>
+                          {!d.live && <button type="button" className="ad-link" onClick={() => make(name, page.folder, `${page.path.split('/').slice(0, -1).concat(`${slugOf(name)}.md`).join('/')}`)}>
                             + create
-                          </button>
+                          </button>}
                         </>
                       )}
                     </span>
@@ -493,7 +494,7 @@ function NoteTabs({
         {tab === 'history' ? (
           <ul className="ad-rows">
             <li className="ad-kv"><span>Last commit</span><span>{NOTE_COMMITS[0]?.time ?? 'none yet'}</span></li>
-            <li className="ad-kv"><span>Commits</span><span>{COMMIT_EXTRA.total}</span></li>
+            <li className="ad-kv"><span>Commits</span><span>{d.live ? NOTE_COMMITS.length : COMMIT_EXTRA.total}</span></li>
             {commits.map((t, i) => (
               <li key={i} className="ad-kv"><span className="ad-t3">{i === 0 ? 'Latest' : `Before ${i}`}</span><span>{t}</span></li>
             ))}
@@ -519,6 +520,12 @@ function LinksTab({ d, wsId }: { d: Demo; wsId: WorkspaceId }) {
   const [label, setLabel] = useState('')
   const [url, setUrl] = useState('')
   const [adding, setAdding] = useState(false)
+  if (d.live) return <ul className="ad-rows">
+    {!list.length && <li className="ad-t3">No links.</li>}
+    {list.map((l, i) => <li key={i}>{/^https?:\/\//i.test(l.url)
+      ? <a className="ad-link" href={l.url} rel="noreferrer" target="_blank">{l.label}</a>
+      : l.label}</li>)}
+  </ul>
   const set = (next: typeof list) => up((c) => ({ links: { ...c.links, [wsId]: next } }))
   const form = (onSave: () => void) => (
     <form className="ad-field" onSubmit={(e) => { e.preventDefault(); if (label.trim() && url.trim()) onSave() }}>

@@ -7,19 +7,17 @@ import { asciiBar } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { Canvas, dragProps, useZoom, wasDragged } from './canvas'
 import { TOKENS_BEFORE, UNREAD, JOB_SHARE, windowRows, type WinRow } from './data'
-import { nowOf, ringPoint } from './helpers'
+import { nowOf, mapLayout } from './helpers'
 import { Head, Seg, TodoList } from './parts'
 import { useLocal } from './store'
 
-const EXTENT = { w: 1040, h: 660 }
-const BOX_W = 236
 
 export function MapScreen({ d }: { d: Demo }) {
   const v = d.view
   const { s } = useLocal()
   const p = d.state.panels
   const any = Object.values(p).some(Boolean)
-  const wins = windowRows(v.workspaces, s.closed)
+  const wins = windowRows(v.workspaces, s.closed, d.live)
   return (
     <div className={`ad-screen${any ? '' : ' is-wide-left'}`}>
       <section className="ad-side" aria-labelledby="ad-map-todo">
@@ -32,7 +30,7 @@ export function MapScreen({ d }: { d: Demo }) {
       </section>
 
       <section className="ad-center is-canvas" aria-label="The workspaces on the map">
-        <Canvas id="map" extent={EXTENT} label="Map canvas">
+        <Canvas id="map" extent={mapLayout(v.workspaces.length).extent} label="Map canvas">
           <Hub d={d} />
           {v.workspaces.map((w, i) => (
             <Box key={w.id} d={d} index={i} wins={wins.filter((x) => (s.boxOf[x.key] ?? x.ws) === w.id)} />
@@ -56,7 +54,8 @@ export function MapScreen({ d }: { d: Demo }) {
 function Hub({ d }: { d: Demo }) {
   const { s, up } = useLocal()
   const z = useZoom()
-  const pos = s.places['map:hub'] ?? { x: EXTENT.w / 2 - 120, y: EXTENT.h / 2 - 90, w: 240, h: 0 }
+  const { center } = mapLayout(d.view.workspaces.length)
+  const pos = s.places['map:hub'] ?? { x: center.x - 120, y: center.y - 90, w: 240, h: 0 }
   const left = d.view.todos.filter((t) => !t.done).length
   const NOW = nowOf(d.state.data.now)
   const eventsLeft = d.state.data.events.filter((e) => e.end > NOW.hour).length
@@ -90,8 +89,8 @@ function Hub({ d }: { d: Demo }) {
           <span>{eventsLeft}</span>
         </li>
         <li className="ad-kv">
-          <span>Unread</span>
-          <span>{unread}</span>
+          <span>{d.live ? 'Inbox' : 'Unread'}</span>
+          <span>{d.live ? d.state.data.mail.length : unread}</span>
         </li>
       </ul>
     </div>
@@ -102,19 +101,19 @@ function Box({ d, index, wins }: { d: Demo; index: number; wins: WinRow[] }) {
   const { s, up } = useLocal()
   const z = useZoom()
   const w = d.view.workspaces[index]
-  const pt = ringPoint(index, d.view.workspaces.length)
-  const def = { x: EXTENT.w / 2 + pt.x * 380 - BOX_W / 2, y: EXTENT.h / 2 + pt.y * 250 - 90, w: BOX_W, h: 0 }
+  const def = mapLayout(d.view.workspaces.length).place(index)
   const pos = s.places[`map:${w.id}`] ?? def
   const closed = wins.filter((x) => x.state === 'CLOSED').length
   const open = d.view.todos.filter((t) => t.ws === w.id && !t.done).length
   const [over, setOver] = useState(false)
-  const shown = wins.slice(0, 5)
+  const shown = d.live ? wins : wins.slice(0, 5)
   const drag = dragProps(
     () => pos,
     (x, y) => up((c) => ({ places: { ...c.places, [`map:${w.id}`]: { ...pos, x, y } } })),
     z,
   )
   const jump = (r: WinRow) => {
+    if (d.live && r.index !== null) return d.flipWindow(r.ws, r.index)
     if (r.state === 'CLOSED') {
       up({ closed: { ...s.closed, [r.key]: false } })
       d.doAct('Reopened', r.title)
@@ -126,14 +125,15 @@ function Box({ d, index, wins }: { d: Demo; index: number; wins: WinRow[] }) {
       style={{ left: pos.x, top: pos.y, width: pos.w }}
       onDragOver={(e) => {
         e.preventDefault()
-        setOver(true)
+        if (!d.live) setOver(true)
       }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => {
         e.preventDefault()
         setOver(false)
+        if (d.live) return
         const key = e.dataTransfer.getData('text/plain')
-        const row = windowRows(d.view.workspaces, s.closed).find((x) => x.key === key)
+        const row = windowRows(d.view.workspaces, s.closed, d.live).find((x) => x.key === key)
         if (!row) return
         up({ boxOf: { ...s.boxOf, [key]: w.id } })
         d.doAct('Filed', `${row.title} to ${w.name}`)
@@ -161,22 +161,22 @@ function Box({ d, index, wins }: { d: Demo; index: number; wins: WinRow[] }) {
             <button
               type="button"
               className={`ad-winrow is-${r.state.toLowerCase()}`}
-              draggable
+              draggable={!d.live}
               onDragStart={(e) => e.dataTransfer.setData('text/plain', r.key)}
               onClick={() => jump(r)}
-              title={`${r.app}, ${r.title}`}
+              title={d.live ? r.state === 'OPEN' ? 'Hide window' : 'Show window' : `${r.app}, ${r.title}`}
             >
               <span className="ad-winrow-t">
                 {r.app}, {r.title}
               </span>
               <span className="ad-meta">
-                {r.state} · S{r.space}
+                {r.state}{!d.live && ` · S${r.space}`}
               </span>
             </button>
           </li>
         ))}
-        {wins.length > 5 ? <li className="ad-meta ad-more">+{wins.length - 5} more</li> : null}
-        {wins.length === 0 ? <li className="ad-meta ad-more">No windows. Drop one here.</li> : null}
+        {!d.live && wins.length > 5 ? <li className="ad-meta ad-more">+{wins.length - 5} more</li> : null}
+        {wins.length === 0 ? <li className="ad-meta ad-more">No windows.{!d.live && ' Drop one here.'}</li> : null}
       </ul>
     </div>
   )
@@ -224,13 +224,13 @@ function TokensPanel({ d }: { d: Demo }) {
     new Date(today.getFullYear(), today.getMonth(), today.getDate() - (series.length - 1 - i)).toLocaleString('en-US', { day: 'numeric', month: 'short' })
   return (
     <Panel d={d} id="tokens" title="Tokens" aside={series.length ? `${shown}K, ${dayLabel(at)}` : 'No days yet'}>
-      <Seg label="Range" value={range} options={[[7, '7D'], [14, '14D'], [30, '30D']]} onPick={(r) => { setRange(r); setPick(null) }} />
+      <Seg label="Range" value={range} options={d.live ? [[7, '7D'], [14, '14D']] : [[7, '7D'], [14, '14D'], [30, '30D']]} onPick={(r) => { setRange(r); setPick(null) }} />
       <div className="ad-bars ad-bars-pick" role="group" aria-label="Tokens per day">
         {series.map((k, i) => (
           <button key={i} type="button" className={i === at ? 'is-today' : undefined} style={{ height: `${(k / max) * 100}%` }} onClick={() => setPick(i)} aria-label={`${dayLabel(i)}, ${k}K`} aria-pressed={i === at} />
         ))}
       </div>
-      <p className="ad-meta">By job{series.length ? `, ${dayLabel(at)}` : ''}</p>
+      {!d.live && <><p className="ad-meta">By job{series.length ? `, ${dayLabel(at)}` : ''}</p>
       <ul className="ad-rows">
         {JOBS.map((j, i) => (
           <li key={j.job} className="ad-kv">
@@ -238,7 +238,7 @@ function TokensPanel({ d }: { d: Demo }) {
             <span>{(shown * (JOB_SHARE[i] ?? 0)).toFixed(1)}K</span>
           </li>
         ))}
-      </ul>
+      </ul></>}
     </Panel>
   )
 }
@@ -307,7 +307,7 @@ function StatusPanel({ d }: { d: Demo }) {
                 </span>
                 <span className="ad-meta">{x?.detail}</span>
               </button>
-              {r.name === 'Windows' ? (
+              {!d.live && r.name === 'Windows' ? (
                 <button type="button" className="ad-link" onClick={() => d.doAct('Swept', 'all Spaces')}>
                   Sweep
                 </button>

@@ -26,7 +26,7 @@ export function WorkspacesScreen({ d }: { d: Demo }) {
   const sel = list.find((w) => w.id === s.sel) ?? list[0]
   useKeys({ a: () => (sel ? fieldRefs.current[sel.id]?.focus() : undefined) })
 
-  const wins = windowRows(v.workspaces, s.closed)
+  const wins = windowRows(v.workspaces, s.closed, d.live)
 
   return (
     <div className="ad-screen">
@@ -71,7 +71,7 @@ export function WorkspacesScreen({ d }: { d: Demo }) {
           )}
           <span className="ad-meta">{list.length} workspaces</span>
         </div>
-        <Canvas id="board" extent={EXTENT} label="Workspace board">
+        <Canvas id="board" extent={{ ...EXTENT, h: Math.max(EXTENT.h, Math.ceil(list.length / 3) * 360 + 40) }} label="Workspace board">
           {list.map((w, i) => (
             <BoardCard
               key={w.id}
@@ -108,6 +108,7 @@ function BoardCard({ d, card, index, wins, selected, registerField }: { d: Demo;
   const head = dragProps(() => pos, (x, y) => set({ x, y }), z)
   const size = dragProps(() => ({ x: pos.w, y: pos.h }), (x, y) => set({ w: Math.max(250, snap(x)), h: Math.max(225, snap(y)) }), z)
   const show = (r: WinRow) => {
+    if (d.live && r.index !== null) return d.flipWindow(r.ws, r.index)
     if (r.state === 'CLOSED') {
       up({ closed: { ...s.closed, [r.key]: false } })
       d.doAct('Reopened', r.title)
@@ -136,7 +137,7 @@ function BoardCard({ d, card, index, wins, selected, registerField }: { d: Demo;
         <ul className="ad-rows">
           {wins.map((r) => (
             <li key={r.key}>
-              <button type="button" className={`ad-winrow is-${r.state.toLowerCase()}`} onClick={() => show(r)}>
+              <button type="button" className={`ad-winrow is-${r.state.toLowerCase()}`} title={d.live ? r.state === 'OPEN' ? 'Hide window' : 'Show window' : undefined} onClick={() => show(r)}>
                 <span className="ad-winrow-t">
                   {r.app}, {r.title}
                 </span>
@@ -146,7 +147,7 @@ function BoardCard({ d, card, index, wins, selected, registerField }: { d: Demo;
           ))}
         </ul>
         <ul className="ad-rows">
-          {open.slice(0, 3).map((t) => (
+          {(d.live ? open : open.slice(0, 3)).map((t) => (
             <li key={t.id}>
               <button type="button" className="ad-todo ad-todo-sm" aria-pressed={t.done} onClick={() => d.toggleTodo(t.id)}>
                 <span className="ad-check" aria-hidden="true" />
@@ -193,7 +194,7 @@ function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
   const [name, setName] = useState('')
   const [confirm, setConfirm] = useState(false)
   const live = view ? liveMemGb(view.windows) : 0
-  const last = WS_LAST[card.id]
+  const last = d.live ? undefined : WS_LAST[card.id]
   const chrome = wins.some((w) => w.app === 'Chrome' && w.state !== 'CLOSED')
   const leftAt = s.leftAt[card.id] ?? last?.closed ?? 'Never'
   const fixedNote = card.fixed ? 'Fixed workspace' : undefined
@@ -233,7 +234,7 @@ function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
           onSubmit={(e) => {
             e.preventDefault()
             d.closeWorkspace(card.id, note)
-            up({ leftAt: { ...s.leftAt, [card.id]: 'Today, 5:20 PM' } })
+            if (!d.live) up({ leftAt: { ...s.leftAt, [card.id]: 'Today, 5:20 PM' } })
             setClosing(false)
             setNote('')
           }}
@@ -264,7 +265,7 @@ function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
           <span>Left off</span>
           <span>{d.state.wsLeftOff[card.id] || 'No note'}</span>
         </li>
-        <li className="ad-kv">
+        {!d.live && <><li className="ad-kv">
           <span>Written</span>
           <span>{leftAt}</span>
         </li>
@@ -275,7 +276,7 @@ function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
         <li className="ad-kv">
           <span>Last closed</span>
           <span>{last?.closed ?? 'Never'}</span>
-        </li>
+        </li></>}
         <li className="ad-kv">
           <span>Chrome window</span>
           <span>{chrome ? 'Open' : 'Not open'}</span>
@@ -341,9 +342,9 @@ function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
           <ul className="ad-rows">
             {onTabs.map((t, i) => (
               <li key={`${t.title}${i}`} className="ad-tabrow">
-                <button type="button" className="ad-link" onClick={() => act('Opened', `tab ${t.title}`)} title={t.site}>
+                {d.live ? <span title={t.site}>{t.title}</span> : <button type="button" className="ad-link" onClick={() => act('Opened', `tab ${t.title}`)} title={t.site}>
                   {t.title}
-                </button>
+                </button>}
                 <button type="button" className="ad-btn ad-mini" onClick={() => d.cycleTabMode(card.id, i)} aria-label={`${t.title} parks as ${TAB_WORD[t.mode]}. Change`}>
                   {TAB_WORD[t.mode]}
                 </button>
@@ -385,7 +386,7 @@ function Right({ d, card }: { d: Demo; card: Card }) {
             </li>
           ))}
         </ul>
-        <form
+        {!d.live && <form
           className="ad-inline"
           onSubmit={(e) => {
             e.preventDefault()
@@ -402,7 +403,7 @@ function Right({ d, card }: { d: Demo; card: Card }) {
           }}
         >
           <input className="ad-input" aria-label="New note title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="+ New note" autoComplete="off" />
-        </form>
+        </form>}
       </div>
 
       {card.id === 'internships' ? (
@@ -423,7 +424,7 @@ function Right({ d, card }: { d: Demo; card: Card }) {
                 <span>
                   {x.company}, {x.role}
                   <span className="ad-meta" style={{ display: 'block' }}>
-                    {x.place}, {x.deadline}
+                    {!d.live && `${x.place}, `}{x.deadline}
                   </span>
                 </span>
                 {x.state ? (
@@ -441,7 +442,7 @@ function Right({ d, card }: { d: Demo; card: Card }) {
               </li>
             ))}
           </ul>
-          <form
+          {!d.live && <form
             className="ad-inline"
             style={{ marginTop: 10 }}
             onSubmit={(e) => {
@@ -455,7 +456,7 @@ function Right({ d, card }: { d: Demo; card: Card }) {
             <button type="submit" className="ad-btn">
               Link
             </button>
-          </form>
+          </form>}
         </div>
       ) : null}
     </section>

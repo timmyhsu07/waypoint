@@ -56,9 +56,9 @@ export function CalendarScreen({ d }: { d: Demo }) {
             <button type="button" className="ad-btn" onClick={() => step(1)} aria-label={`Next ${view}`}>
               Next
             </button>
-            <button type="button" className="ad-btn" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>
+            {!d.live && <button type="button" className="ad-btn" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>
               Google Calendar
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -81,7 +81,7 @@ function Week({ d }: { d: Demo }) {
     <>
       <div className="ad-allday-row" style={{ marginTop: 18 }}>
         <span className="ad-meta">All day</span>
-        {off === 0 ? ALL_DAY.map((a) => <span key={a.title} className="ad-chip" style={{ gridColumn: a.day + 2 }}>{a.title}</span>) : null}
+        {!d.live && off === 0 ? ALL_DAY.map((a) => <span key={a.title} className="ad-chip" style={{ gridColumn: a.day + 2 }}>{a.title}</span>) : null}
       </div>
       <div className="ad-week" style={{ position: 'relative', marginTop: 6 }}>
         <div className="ad-week-gutter" aria-hidden="true">

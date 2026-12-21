@@ -64,7 +64,7 @@ export function Palette({ d }: { d: Demo }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const wins = useMemo(() => windowRows(d.view.workspaces, s.closed).filter((w) => !s.forgotten[w.key]), [d.view.workspaces, s.closed, s.forgotten])
+  const wins = useMemo(() => windowRows(d.view.workspaces, s.closed, d.live).filter((w) => !s.forgotten[w.key]), [d.view.workspaces, s.closed, s.forgotten, d.live])
   const boxOf = (w: WinRow) => s.boxOf[w.key] ?? w.ws
   const wsNames = useMemo(() => workspaceList(d.state), [d.state])
   const nameOf = (id: string) => wsNames.find((w) => w.id === id)?.name ?? id
@@ -91,14 +91,14 @@ export function Palette({ d }: { d: Demo }) {
       d.state.data.notes.forEach((n) => all.push({ id: `note:${n.id}`, group: 'notes', kind: 'note', label: n.title, meta: n.folder, ref: n.id }))
       d.view.reviews.forEach((r) => all.push({ id: `prep:${r.problem}`, group: 'prep', kind: 'prep', label: r.problem, meta: `${r.pattern}, due ${r.due}`, ref: r.problem }))
       SCREENS.forEach((p) => all.push({ id: `cmd:page:${p.id}`, group: 'commands', kind: 'cmd', label: `Open ${p.label}`, meta: 'Page', ref: `page:${p.id}` }))
-      THEMES.forEach((t) => all.push({ id: `cmd:theme:${t.id}`, group: 'commands', kind: 'cmd', label: `Theme ${t.label}`, meta: 'Look', ref: `theme:${t.id}` }))
+      if (!d.live) THEMES.forEach((t) => all.push({ id: `cmd:theme:${t.id}`, group: 'commands', kind: 'cmd', label: `Theme ${t.label}`, meta: 'Look', ref: `theme:${t.id}` }))
       ;[
         ['sync', 'Sync mail and calendar', 'Google'],
         ['connect', 'Connect Google', 'Opens the sign-in'],
         ['gcal', 'Google Calendar', 'Opens Chrome'],
         ['sweep', 'Sweep all Spaces', 'Refreshes the window list'],
         ['popup', 'Open Waypoint (popup)', 'Ctrl-Option-Space'],
-      ].forEach(([id, label, meta]) => all.push({ id: `cmd:${id}`, group: 'commands', kind: 'cmd', label, meta, ref: id }))
+      ].filter(([id]) => !d.live || id === 'sync').forEach(([id, label, meta]) => all.push({ id: `cmd:${id}`, group: 'commands', kind: 'cmd', label, meta, ref: id }))
     }
     let rows = all.filter((r) => (tab ? r.group === tab : true) && hit(r))
     if (!mode && !box) {
@@ -138,6 +138,10 @@ export function Palette({ d }: { d: Demo }) {
       case 'win': {
         const w = winOf(r.ref)
         if (!w) return []
+        if (d.live) return [{
+          key: 'Enter', label: w.state === 'OPEN' ? 'Hide' : 'Show',
+          run: () => { if (w.index !== null) d.flipWindow(w.ws, w.index); done() },
+        }]
         const closed = w.state === 'CLOSED'
         const locked = !!s.locked[w.key]
         const off = closed ? 'Window is closed' : undefined
@@ -170,6 +174,11 @@ export function Palette({ d }: { d: Demo }) {
         } }]
       case 'tab': {
         const [ws, i] = r.ref.split(':')
+        if (d.live) return [{ key: 'Enter', label: 'Show workspace', run: () => {
+          up({ sel: ws })
+          d.openWorkspace(d.state.data.workspaces.findIndex((w) => w.id === ws))
+          done()
+        } }]
         return [
           { key: 'Enter', label: 'Focus', run: () => { d.doAct('Focused', `tab ${r.label}`); done() } },
           { key: 'C', label: 'Close', run: () => { d.forgetTab(ws, Number(i)); done() } },
@@ -180,7 +189,7 @@ export function Palette({ d }: { d: Demo }) {
         const t = d.view.todos.find((x) => x.id === r.ref)
         return [
           { key: 'Enter', label: t?.done ? 'Reopen' : 'Done', run: () => { d.toggleTodo(r.ref); done() } },
-          { key: 'T', label: 'Today', run: () => { d.doAct('Set', `${r.label} due Today`); done() } },
+          ...(d.live ? [] : [{ key: 'T', label: 'Today', run: () => { d.doAct('Set', `${r.label} due Today`); done() } }]),
           { key: 'S', label: 'Start timer', off: t?.done ? 'Already done' : undefined, run: () => { d.startTodo(r.ref); done() } },
         ]
       }

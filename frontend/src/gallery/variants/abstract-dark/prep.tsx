@@ -70,9 +70,9 @@ export function PrepScreen({ d }: { d: Demo }) {
                   <span className="ad-num ad-t2" style={{ textAlign: 'right', fontSize: 'var(--f-meta)' }}>
                     {p.solved}/{p.total}
                   </span>
-                  <span className="ad-meta ad-cov-more">
+                  {!d.live && <><span className="ad-meta ad-cov-more">
                     conf {m.conf}, {m.last}
-                  </span>
+                  </span></>}
                 </li>
               )
             })}
@@ -131,7 +131,7 @@ export function PrepScreen({ d }: { d: Demo }) {
             <button type="button" className={`ad-btn${prep.running ? '' : ' is-primary'}`} onClick={d.togglePrepTimer}>
               {prep.running ? 'STOP' : 'START'}
             </button>
-            <span className="ad-meta">Next mock interview: {prep.nextMock}</span>
+            {!d.live && <><span className="ad-meta">Next mock interview: {prep.nextMock}</span></>}
           </div>
 
           <Head aside={`${queueOpen} due`}>Review queue</Head>
@@ -143,19 +143,19 @@ export function PrepScreen({ d }: { d: Demo }) {
                     {r.problem}
                   </span>
                   <span className="ad-meta">
-                    {levelOf(r.problem)}, {r.pattern}, review {r.step}, {r.due}
+                    {!d.live && `${levelOf(r.problem)}, `}{r.pattern}, review {r.step}, {r.due}
                   </span>
                 </span>
                 <span className="ad-actions">
-                  <button type="button" className="ad-link" onClick={() => d.doAct('Opened', `${r.problem} on LeetCode`)}>
+                  {!d.live && <><button type="button" className="ad-link" onClick={() => d.doAct('Opened', `${r.problem} on LeetCode`)}>
                     Open ↗
-                  </button>
+                  </button></>}
                   <button type="button" className="ad-btn ad-mini" onClick={() => { setReviewing(reviewing === r.problem ? null : r.problem); setVerdict('Accepted'); setConf(3) }} disabled={r.reviewed} aria-expanded={reviewing === r.problem}>
                     {r.reviewed ? 'Reviewed' : 'Review'}
                   </button>
-                  <button type="button" className="ad-link" onClick={() => setNoteFor(r.problem)}>
+                  {!d.live && <><button type="button" className="ad-link" onClick={() => setNoteFor(r.problem)}>
                     [NOTE]
-                  </button>
+                  </button></>}
                   <button type="button" className="ad-btn ad-mini" onClick={() => d.review(r.problem)} disabled={r.reviewed}>
                     Mark done
                   </button>
@@ -177,9 +177,9 @@ export function PrepScreen({ d }: { d: Demo }) {
             <div className="ad-noteview" role="dialog" aria-label={`Note: ${noteFor}`}>
               <div className="ad-head ad-label">
                 <span>Note, read only</span>
-                <button type="button" className="ad-link" onClick={() => setNoteFor(null)}>
+                {!d.live && <><button type="button" className="ad-link" onClick={() => setNoteFor(null)}>
                   [CLOSE]
-                </button>
+                </button></>}
               </div>
               <pre>{NOTE_TEXT(noteFor, patternOf(noteFor))}</pre>
             </div>
@@ -213,7 +213,7 @@ export function PrepScreen({ d }: { d: Demo }) {
           <Seg label="Verdict" value={addVerdict} options={VERDICTS} onPick={setAddVerdict} />
           <Seg label="Confidence" value={addConf} options={CONF} onPick={setAddConf} />
           <p className="ad-meta" aria-live="polite">
-            {title ? `${title}, ${levelOf(title)}, ${addVerdict}, confidence ${addConf}` : 'Paste a link to see the problem'}
+            {title ? `${title}${d.live ? '' : ', ' + levelOf(title)}, ${addVerdict}, confidence ${addConf}` : 'Paste a link to see the problem'}
           </p>
           <div>
             <button type="submit" className="ad-btn is-primary">
@@ -231,7 +231,7 @@ export function PrepScreen({ d }: { d: Demo }) {
                 <li key={`${a.day}${a.problem}${i}`} className="ad-logrow">
                   <span style={{ display: 'block' }}>{a.problem}</span>
                   <span className="ad-meta">
-                    {a.day}, {levelOf(a.problem)}, {a.result}, confidence {confOf(a.problem)}
+                    {a.day}, {!d.live && `${levelOf(a.problem)}, `}{a.result}{!d.live && `, confidence ${confOf(a.problem)}`}
                   </span>
                   {editing === a.problem ? (
                     <input
@@ -253,9 +253,9 @@ export function PrepScreen({ d }: { d: Demo }) {
                     </button>
                   )}
                   <span className="ad-actions">
-                    <button type="button" className="ad-link" onClick={() => setNoteFor(a.problem)}>
+                    {!d.live && <><button type="button" className="ad-link" onClick={() => setNoteFor(a.problem)}>
                       [NOTE]
-                    </button>
+                    </button></>}
                     <button type="button" className="ad-link" onClick={() => d.review(a.problem)} disabled={!!done || !reviews.some((r) => r.problem === a.problem)}>
                       Mark done
                     </button>

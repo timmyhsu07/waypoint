@@ -13,6 +13,7 @@ import './abstract-dark.css'
 import './abstract-dark-ur.css'
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { STYLES } from '../../../styles/styles'
 import { useCustomize } from '../../customize'
 import { FOCUS_S, SCREENS, isScreen, mmss, type NotesTabId, type Screen } from '../../demo'
 import type { VariantProps } from '../../types'
@@ -38,7 +39,7 @@ export default function Variant(props: VariantProps) {
   )
 }
 
-function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
+function Shell({ initialScreen, embed, useData, theme, style }: VariantProps) {
   const d = (useData ?? useDemo)(initialScreen)
   const custom = useCustomize('abstract-dark', DEFAULTS)
   const pop = usePopover()
@@ -52,7 +53,7 @@ function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
 
   // The last page is remembered: a plain open lands on it, and every change saves it.
   useEffect(() => {
-    if (embed) return
+    if (embed || d.live) return
     try {
       const saved = window.localStorage.getItem(LAST_KEY)
       if (initialScreen === 'map' && isScreen(saved) && saved !== 'map') go(saved)
@@ -62,13 +63,13 @@ function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
-    if (embed) return
+    if (embed || d.live) return
     try {
       window.localStorage.setItem(LAST_KEY, screen)
     } catch {
       /* storage can be off */
     }
-  }, [embed, screen])
+  }, [embed, screen, d.live])
 
   // Number keys 1 to 8 pick a screen (1 to 6 pick the note tabs on Notes); "/" opens the command line. Off inside
   // gallery tiles, where several previews share one page. Esc leaves a text field.
@@ -111,7 +112,7 @@ function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
       data-contrast={custom.values.contrast}
       data-size={custom.values.size}
       data-motion={custom.values.motion}
-      data-theme={look.theme}
+      data-theme={d.live ? 'mono' : look.theme}
       data-style-theme={theme}
       data-scan={look.scanlines ? 'on' : 'off'}
       data-glow={look.glow ? 'on' : 'off'}
@@ -135,9 +136,9 @@ function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
           <h1 className="ad-page" aria-live="polite">
             {pageLabel}
           </h1>
-          <p className="ad-meta ad-build">
+          {!d.live && <p className="ad-meta ad-build">
             Build {BUILD}, {USER}
-          </p>
+          </p>}
         </div>
 
         <Tuner screen={screen} go={go} />
@@ -153,7 +154,7 @@ function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
             Screens
           </button>
           {look.timerShown ? <FocusTimer d={d} /> : null}
-          <Customize custom={custom} pop={pop} />
+          <Customize custom={custom} pop={pop} style={style} live={d.live} />
           <Control d={d} />
         </div>
 
@@ -181,10 +182,10 @@ function Shell({ initialScreen, embed, useData, theme }: VariantProps) {
 
       <footer className="ad-bottom">
         <div className="ad-coords">
-          <span>
+          {!d.live && <><span>
             <b>{PLACE}</b>
           </span>
-          <span className="ad-coords-geo">{COORDS}</span>
+          <span className="ad-coords-geo">{COORDS}</span></>}
           <span>
             {NOW.dateShort}, {NOW.time}
           </span>
@@ -315,7 +316,8 @@ const CONTROLS: { key: keyof typeof DEFAULTS; label: string; options: [string, s
   { key: 'motion', label: 'Motion', options: [['on', 'On'], ['off', 'Off']] },
 ]
 
-function Customize({ custom, pop }: { custom: Custom; pop: Pop }) {
+function Customize({ custom, pop, style, live }: { custom: Custom; pop: Pop; style: VariantProps['style']; live: boolean }) {
+  const theme = STYLES.find((s) => s.id === 'abstract')!.themes[0]
   return (
     <div className="ad-pop-wrap">
       <button {...pop.triggerProps} className="ad-icon-btn" aria-label="Customize">
@@ -328,6 +330,14 @@ function Customize({ custom, pop }: { custom: Custom; pop: Pop }) {
       {pop.open ? (
         <div {...pop.panelProps} className="ad-pop">
           <div className="ad-pop-title">Customize</div>
+          {style && <div className="ad-seg">
+            <span className="ad-meta">Style</span>
+            <button type="button" className="ad-btn" aria-label={`Style: ${style.label}`} onClick={style.next}>{style.label}</button>
+          </div>}
+          <div className="ad-seg">
+            <span className="ad-meta">Theme</span>
+            <button type="button" className="ad-btn" aria-label={`Theme: ${theme.label}`} disabled title="Abstract has one theme">{theme.label}</button>
+          </div>
           {CONTROLS.map((c) => (
             <div key={c.key} className="ad-seg" role="group" aria-label={c.label}>
               <span className="ad-meta">{c.label}</span>
@@ -341,7 +351,7 @@ function Customize({ custom, pop }: { custom: Custom; pop: Pop }) {
             </div>
           ))}
           <div className="ad-pop-foot">
-            <span className="ad-meta">{custom.isDefault ? 'Defaults' : 'Saved in this browser'}</span>
+            <span className="ad-meta">{custom.isDefault ? 'Defaults' : live ? 'Saved' : 'Saved in this browser'}</span>
             <button type="button" className="ad-btn" onClick={custom.reset}>
               Reset
             </button>
