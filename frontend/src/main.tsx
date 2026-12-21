@@ -1,3 +1,4 @@
+import { DraftProvider } from './styles/DraftProvider'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // Fonts are bundled (no network fonts): IBM Plex Mono for everything, VT323 for the big readouts (the footer
@@ -22,5 +23,5 @@ installPause(window, shellMode(), pauseSync)
 
 createRoot(document.getElementById('root')!).render(
   // M11: the hotkey's popup is the switcher alone; Waypoint.app and a browser tab get every page.
-  <StrictMode>{shellMode() === 'switcher' ? <SwitcherApp /> : <App />}</StrictMode>,
+  <StrictMode>{shellMode() === 'switcher' ? <SwitcherApp /> : <DraftProvider><App /></DraftProvider>}</StrictMode>,
 )

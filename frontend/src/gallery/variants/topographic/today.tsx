@@ -2,7 +2,8 @@
 // busy hours rise as plateaus (tinted by the land's own elevation colors), free time is flat ground, the part
 // already walked is drawn as the trail, and Now is a flag where you stand. The to dos are the ground below.
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useTodoDraft } from '../../../styles/todoDraft'
+import { useRef, type FormEvent } from 'react'
 import { DAY_END, DAY_START, hourLabel12, type DemoData } from '../../sample'
 import { wsName } from '../../demo'
 import type { Demo } from '../../useDemo'
@@ -169,7 +170,7 @@ function DayAgenda({ data, now: NOW }: { data: DemoData; now: Now }) {
 }
 
 function TodoSection({ d }: { d: Demo }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useTodoDraft()
   const ref = useRef<HTMLInputElement>(null)
   useAKey(ref, d)
   const dc = d.view.doneCount

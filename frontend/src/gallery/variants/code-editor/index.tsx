@@ -4,6 +4,7 @@
 // gutter, what needs attention is in Problems, a working terminal takes a command for every action, Cmd or
 // Ctrl K opens the switcher (">" turns it into the command palette), and the status bar carries the timers.
 
+import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/700.css'
@@ -299,7 +300,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const [cmd, setCmd] = useState('')
   const [items, setItems] = useState<Item[]>(() => [...d.state.log].reverse().map((e) => ({ kind: 'log', e })))
   const seenHead = useRef<LogEntry | undefined>(d.state.log[0])
-  const [todoText, setTodoText] = useState('')
+  const [todoText, setTodoText] = useTodoDraft()
   const [wsTodoText, setWsTodoText] = useState('')
   const [weekText, setWeekText] = useState('')
   const problemText = d.state.prepUrl

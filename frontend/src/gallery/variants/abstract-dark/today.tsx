@@ -1,6 +1,7 @@
 // Abstract, white on black: Today. The time and the next event in the center with the day on a scale; the to do
 // field and the to dos at the left; deadlines, review, practice, the week's load and the workspaces at the right.
 
+import { useTodoDraft } from '../../../styles/todoDraft'
 import { useRef, useState } from 'react'
 import { eventKey, mmss } from '../../demo'
 import { parseTask } from '../../../tasks/parse'
@@ -24,7 +25,7 @@ const lenLabel = (m: number | null) => (m === null ? 'No length' : m >= 60 && m 
 function AddTodo({ d }: { d: Demo }) {
   const NOW = nowOf(d.state.data.now)
   const BOXES = d.state.data.workspaces.map((w, i) => ({ id: i + 1, name: w.name }))
-  const [text, setText] = useState('')
+  const [text, setText] = useTodoDraft()
   const ref = useRef<HTMLInputElement | null>(null)
   useKeys({ a: () => ref.current?.focus() })
   const parsed = text.trim() ? parseTask(text, BOXES, NOW.iso) : null

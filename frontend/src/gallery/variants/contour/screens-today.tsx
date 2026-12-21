@@ -1,7 +1,8 @@
 // Contour: Today. The clock, the next event and the day as a profile in the middle, with the hour grid under it;
 // to dos on the left, deadlines, the review, the week and the practice on the right.
 
-import { useRef, useState } from 'react'
+import { useTodoDraft } from '../../../styles/todoDraft'
+import { useRef } from 'react'
 import { eventKey, wsName } from '../../demo'
 import { parseTask } from '../../../tasks/parse'
 import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
@@ -43,7 +44,7 @@ export function TodayScreen({ d, o }: ScreenProps) {
   const EVENTS = data.events
   const boxes = data.workspaces.map((w, i) => ({ id: i + 1, name: w.name }))
   const { x } = useX()
-  const [text, setText] = useState('')
+  const [text, setText] = useTodoDraft()
   const input = useRef<HTMLInputElement | null>(null)
   useKeyFocus('a', input, !o.embed)
   const next = nextEvent(EVENTS, NOW.hour)
