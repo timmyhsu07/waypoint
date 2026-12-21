@@ -54,13 +54,13 @@ export function CalendarScreen({ d, compact, look }: { d: Demo; compact: boolean
       silH={compact ? 64 : 84}
       plate={
         <PlateHead title={wk.label} sub={wk.sample ? `${wk.range}. ${count} events and ${due} deadlines.` : `${wk.range}. Nothing scheduled yet.`}>
-          {nav}
+          {!d.live && nav}
         </PlateHead>
       }
       sil={(w, topo) => <LandSil id="tp-cal" p={look.palette} a={[-4, 31]} b={[44, 36]} w={w} h={compact ? 64 : 84} topo={topo} />}
     >
-      <p className="tp-all-day"><span className="tp-mono">ALL DAY</span> Finals week · read only</p>
-      <WeekRanges d={d} now={nowOf(d.state.data)} days={weekDays(d.state.data, off)} events={wk.events} today={wk.sample ? 0 : null} p={look.palette} compact={compact} />
+      {!d.live && <p className="tp-all-day"><span className="tp-mono">ALL DAY</span> Finals week · read only</p>}
+      <WeekRanges d={d} now={nowOf(d.state.data)} days={weekDays(d.state.data, off)} events={wk.events} today={wk.sample ? (new Date(d.state.data.now).getDay() + 6) % 7 : null} p={look.palette} compact={compact} />
       <CalendarRequirements d={d} />
     </Place>
   )

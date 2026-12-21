@@ -88,7 +88,7 @@ export type TownSpot = {
   z: number
 }
 
-const SPOTS: Omit<TownSpot, 'z'>[] = [
+const DESIGNED_SPOTS: Omit<TownSpot, 'z'>[] = [
   { id: 'research', x: 12.6, y: 19.6, r: 2.5 },
   { id: 'academic', x: 28.4, y: 20.4, r: 2.4 },
   { id: 'internships', x: 8.6, y: 10.6, r: 2.3 },
@@ -96,11 +96,50 @@ const SPOTS: Omit<TownSpot, 'z'>[] = [
   { id: 'prep', x: 18.4, y: 12.3, r: 2.1 },
 ]
 
+/** The five towns the land was designed with. */
+export const DESIGNED_TOWNS = DESIGNED_SPOTS.length
+
+/**
+ * Build 0.10 (DEC3): a fixed ring of slots for workspaces added later, in the order they fill: first the dry
+ * land around the lake, then outward. Each is on free land (never in water, clear of every other town).
+ */
+const ADDED_SPOTS: Omit<TownSpot, 'z'>[] = [
+  { id: 'added1', x: 15.0, y: 5.5, r: 2.0 },
+  { id: 'added2', x: 32.0, y: 4.0, r: 2.0 },
+  { id: 'added3', x: 25.6, y: 14.8, r: 2.0 },
+  { id: 'added4', x: 10.0, y: 3.5, r: 2.0 },
+  { id: 'added5', x: 37.0, y: 5.0, r: 2.0 },
+  { id: 'added6', x: 37.0, y: 15.0, r: 2.0 },
+  { id: 'added7', x: 24.0, y: 24.0, r: 2.0 },
+  { id: 'added8', x: 5.0, y: 15.5, r: 2.0 },
+  { id: 'added9', x: 36.0, y: 25.0, r: 2.0 },
+  { id: 'added10', x: 4.0, y: 23.0, r: 2.0 },
+]
+
+const SPOTS = [...DESIGNED_SPOTS, ...ADDED_SPOTS]
+
 /** Each town's plateau: the ground at its center, kept clear of the water. */
 export const TOWNS: TownSpot[] = SPOTS.map((t) => ({
   ...t,
   z: Math.max(rawHeight(t.x, t.y), WATER + 0.75),
 }))
+
+/** The town for the n-th workspace added beyond the designed ones (0 is the first), or null when the ring is full. */
+export function addedTown(n: number): TownSpot | null {
+  return Number.isInteger(n) && n >= 0 ? (TOWNS[DESIGNED_TOWNS + n] ?? null) : null
+}
+
+/** Workspace indices by town. API order can differ from the order the terrain was drawn in. */
+export function townSlots(workspaces: readonly { id: string }[]): number[] {
+  const slots: number[] = []
+  let next = DESIGNED_TOWNS
+  workspaces.forEach(({ id }, i) => {
+    const designed = DESIGNED_SPOTS.findIndex((spot) => spot.id === id)
+    const town = designed >= 0 ? designed : next++
+    if (town < TOWNS.length) slots[town] = i
+  })
+  return slots
+}
 
 export function heightAt(x: number, y: number): number {
   let h = rawHeight(x, y)

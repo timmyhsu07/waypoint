@@ -11,7 +11,7 @@ import '@fontsource/ibm-plex-mono/500.css'
 import './topographic.css'
 import './places.css'
 
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCustomize } from '../../customize'
 import { FOCUS_S, SCREENS, mmss, type PanelKey, type Screen } from '../../demo'
 import { hourLabel12, type SwitchKind } from '../../sample'
@@ -27,9 +27,11 @@ import { NotesScreen } from './notes'
 import { ICON } from './icons'
 import { PANELS, mapSafeFor, type PanelId } from './panels'
 import { Icon } from './parts'
+import { StyleRows } from './styleRows'
+import { THEME_CHOICES } from './styleThemes'
 import { PrepScreen } from './prep'
 import { BuildingPins, MapPins, MapScreen, WorkspacesScreen, type Look } from './spatial'
-import { TOWNS } from './terrain/world'
+import { townSlots } from './terrain/world'
 import { PALETTES, PALETTE_IDS, css, type Palette, type PaletteId, type SunSide } from './terrain/palette'
 import type { PlaceId, WindowState } from './terrain/scene'
 import { TodayScreen } from './today'
@@ -58,7 +60,7 @@ function statePanels(d: Demo): PanelId[] {
   return PANELS.map((p) => p.id).filter((id) => d.state.panels[PANEL_KEY[id]])
 }
 
-function Customize({ c, palette, panels, d, onPalette }: { c: Custom; palette: Palette; panels: PanelId[]; d: Demo; onPalette?: (id: string) => void }) {
+function Customize({ c, palette, panels, d, onPalette, style }: { c: Custom; palette: Palette; panels: PanelId[]; d: Demo; onPalette?: (id: string) => void; style?: VariantProps['style'] }) {
   const pop = usePopover()
   const v = c.values
   const setControlOpen = d.setControlOpen
@@ -73,6 +75,12 @@ function Customize({ c, palette, panels, d, onPalette }: { c: Custom; palette: P
       </button>
       {pop.open && (
         <div {...pop.panelProps} className="tp-popover">
+          <StyleRows
+            style={style}
+            theme={palette.id}
+            themes={style ? THEME_CHOICES : PALETTE_IDS.map((id) => ({ id, label: PALETTES[id].name }))}
+            onTheme={(id) => (onPalette ? onPalette(id) : c.set('palette', id))}
+          />
           <h2 id="tp-ctl-pal">Palette</h2>
           <div className="tp-pal-grid" role="radiogroup" aria-labelledby="tp-ctl-pal">
             {PALETTE_IDS.map((id) => {
@@ -127,25 +135,25 @@ function Customize({ c, palette, panels, d, onPalette }: { c: Custom; palette: P
             </div>
             <div className="tp-actions tp-gap-sm"><button type="button" onClick={() => PANELS.forEach((p) => d.setPanel(PANEL_KEY[p.id], true))}>Show all</button><button type="button" onClick={() => PANELS.forEach((p) => d.setPanel(PANEL_KEY[p.id], false))}>Hide all</button></div>
           </div>
-          <div className="tp-ctl-col">
-            <h2>Theme</h2>
+          {!d.live && <div className="tp-ctl-col">
+            <h2>App theme</h2>
             <div className="tp-chips">{(['mono', 'ice', 'arasaka', 'orbital'] as const).map((theme) => <button key={theme} type="button" aria-pressed={d.state.look.theme === theme} onClick={() => d.setLook({ theme })}>{theme[0].toUpperCase() + theme.slice(1)}</button>)}</div>
-          </div>
+          </div>}
           <div className="tp-ctl-col">
             <h2>App details</h2>
             <div className="tp-chips">
               <button type="button" onClick={() => d.setLook({ wordmark: d.state.look.wordmark === 'full' ? 'w' : 'full' })}>Wordmark {d.state.look.wordmark === 'full' ? 'Full' : 'W'}</button>
               <button type="button" onClick={() => d.setLook({ timerShown: !d.state.look.timerShown })}>Footer timer {d.state.look.timerShown ? 'On' : 'Off'}</button>
-              <button type="button" onClick={() => d.setLook({ scanlines: !d.state.look.scanlines })}>Scanlines {d.state.look.scanlines ? 'On' : 'Off'}</button>
-              <button type="button" onClick={() => d.setLook({ glow: !d.state.look.glow })}>Glow {d.state.look.glow ? 'On' : 'Off'}</button>
+              {!d.live && <><button type="button" onClick={() => d.setLook({ scanlines: !d.state.look.scanlines })}>Scanlines {d.state.look.scanlines ? 'On' : 'Off'}</button>
+              <button type="button" onClick={() => d.setLook({ glow: !d.state.look.glow })}>Glow {d.state.look.glow ? 'On' : 'Off'}</button></>}
             </div>
           </div>
-          <div className="tp-ctl">
+          {!d.live && <><div className="tp-ctl">
             <h2>App zoom</h2>
             <div className="tp-actions"><button type="button" onClick={() => d.setLook({ zoom: d.state.look.zoom - 10 })}>−</button><output className="tp-mono">{d.state.look.zoom}%</output><button type="button" onClick={() => d.setLook({ zoom: d.state.look.zoom + 10 })}>+</button><button type="button" onClick={d.resetLook}>Reset</button></div>
-          </div>
+          </div></>}
           <div className="tp-pop-foot">
-            <span className="tp-ink2">{c.isDefault ? 'Defaults' : 'Saved in this browser'}</span>
+            <span className="tp-ink2">{c.isDefault ? 'Defaults' : d.live ? 'Custom' : 'Saved in this browser'}</span>
             <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => { c.reset(); d.resetLook() }}>
               Reset
             </button>
@@ -198,7 +206,7 @@ function Switcher({ d }: { d: Demo }) {
     ...(review ? [{ group: 'Prep (lc)', kind: 'prep' as const, label: review.problem, meta: 'Review due', run: () => d.go('prep') }] : []),
   ]
   const base: PaletteRow[] = d.view.switcherRows.map((r) => ({ group: r.group === 'Tabs' ? 'Chrome tabs' : r.group === 'To do' ? 'To dos' : r.group === 'Mail' ? 'Inbox' : r.group, kind: r.kind, label: r.label, meta: r.meta, run: () => d.runRow(r.index) }))
-  const all = [...base.filter((r) => r.group !== 'Commands'), ...extras, ...commandRows]
+  const all = [...base.filter((r) => r.group !== 'Commands'), ...extras, ...commandRows.filter((r) => !d.live || r.meta === 'Page' || r.run === d.syncMail)]
   const q = d.state.query.trim().toLowerCase()
   const rows = all.filter((r) => (!guide || r.group === guide) && (!q || `${r.label} ${r.meta} ${r.group}`.toLowerCase().includes(q)))
   const index = Math.min(picked, Math.max(0, rows.length - 1))
@@ -206,6 +214,7 @@ function Switcher({ d }: { d: Demo }) {
   const add = !guide && q && rows.length === 0 ? d.state.query.trim() : null
   const rowActions = (row: PaletteRow | undefined) => {
     if (!row) return []
+    if (d.live) return [{ key: 'Enter', label: 'Open', disabled: undefined, run: row.run }]
     const act = (key: string, label: string, disabled?: string) => ({ key, label, disabled, run: () => disabled ? undefined : d.doAct(label, row.label) })
     if (row.kind === 'window') return [act('F','Focus'), act('H','Hide'), act('C','Close'), act('L','Lock / Unlock'), act('M','Move to box'), act('R','Reopen'), act('X','Forget','Only closed windows can be forgotten')]
     if (row.kind === 'workspace') return [act('Enter','Open'), act('R','Rename'), act('D','Delete','Fixed workspaces cannot be deleted'), act('N','New box')]
@@ -277,7 +286,7 @@ function Switcher({ d }: { d: Demo }) {
         </div>
         {actions && <aside className="tp-sw-actions" aria-label="Actions">{actionList.map((a) => <button key={a.key} type="button" disabled={!!a.disabled} onClick={a.run}><kbd>{a.key}</kbd> {a.label}{a.disabled && <small>{a.disabled}</small>}</button>)}</aside>}
         <p className="tp-sw-foot">
-          {rows.length} {rows.length === 1 ? 'result' : 'results'} · 0.4 ms · ↑↓ move · Tab scope · Cmd-K actions · Esc back
+          {rows.length} {rows.length === 1 ? 'result' : 'results'}{!d.live && ' · 0.4 ms'} · ↑↓ move · Tab scope · Cmd-K actions · Esc back
         </p>
       </div>
     </div>
@@ -336,7 +345,7 @@ const LEGEND: Record<Screen, string> = {
   models: 'Every model call goes through the router.',
 }
 
-export default function Variant({ initialScreen, embed, useData, theme, onTheme }: VariantProps) {
+export default function Variant({ initialScreen, embed, useData, theme, onTheme, style }: VariantProps) {
   const d = (useData ?? useDemo)(initialScreen)
   const [pausedFocus, setPausedFocus] = useState<{ leftS: number; what: string | null } | null>(null)
   const [resumeFrom, setResumeFrom] = useState<number | null>(null)
@@ -350,21 +359,15 @@ export default function Variant({ initialScreen, embed, useData, theme, onTheme 
   const screen = d.state.screen
   const now = nowOf(d.state.data)
   const wsList = d.view.workspaces
-  const statesKey = wsList.map((w) => w.windows.map((x) => x.mode[0]).join('')).join('.')
-  const states: WindowState[][] = useMemo(
-    // The land holds TOWNS.length towns; a workspace past them has no town yet (designed places come later).
-    () => wsList.slice(0, TOWNS.length).map((w) => w.windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' }))),
-    // statesKey captures every window's mode.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statesKey],
-  )
+  const slots = townSlots(wsList)
+  const states: WindowState[][] = slots.map((i) => wsList[i].windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' })))
   const look: Look = { palette, sun, contours: !!c.values.contours, states }
   const spatial = screen === 'map' || screen === 'workspaces'
   const place = spatial ? null : (screen as PlaceId)
   const noteFolder = d.view.note.folder
   const noteTownId = folderWs(noteFolder, wsList)
   const noteTownAt = noteTownId ? wsList.findIndex((w) => w.id === noteTownId) : -1
-  const noteTown = place === 'notes' ? (noteTownAt >= 0 && noteTownAt < TOWNS.length ? noteTownAt : -1) : undefined
+  const noteTown = place === 'notes' ? (slots.indexOf(noteTownAt)) : undefined
   const last = d.state.log[0]
   const status = d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')
   const focus = d.view.focus
@@ -403,7 +406,7 @@ export default function Variant({ initialScreen, embed, useData, theme, onTheme 
           </svg>
           <span>{d.state.look.wordmark === 'full' ? 'Waypoint' : 'W'}</span>
         </button>
-        <span className="tp-build">0.9 · tim@waypoint</span>
+        {!d.live && <span className="tp-build">0.9 · tim@waypoint</span>}
         <Nav d={d} compact={compact} />
         <div className="tp-utils">
           {(compact || screen !== 'map') && (
@@ -441,14 +444,14 @@ export default function Variant({ initialScreen, embed, useData, theme, onTheme 
             )}
           </button>}
           {d.state.look.timerShown && <button type="button" className="tp-focus-reset" onClick={() => { if (focus.running) d.toggleFocus(); setPausedFocus(null); setResumeFrom(null); setResumeWhat(null); d.doAct('Reset', 'focus timer to 25:00') }}>Reset</button>}
-          <Customize c={c} palette={palette} panels={panels} d={d} onPalette={onTheme} />
+          <Customize c={c} palette={palette} panels={panels} d={d} onPalette={onTheme} style={style} />
         </div>
       </header>
 
       {!compact && (
         <div className={`tp-bg-layer${place ? ' is-band' : ''}`} aria-hidden={!spatial}>
           <Landscape
-            view={place ? { kind: 'place', place, town: noteTown } : screen === 'workspaces' ? { kind: 'town', town: Math.min(d.state.wsIndex, TOWNS.length - 1) } : { kind: 'map' }}
+            view={place ? { kind: 'place', place, town: noteTown } : screen === 'workspaces' ? { kind: 'town', town: Math.max(0, slots.indexOf(d.state.wsIndex)) } : { kind: 'map', towns: states.length }}
             {...look}
             safe={place ? placeSafe : screen === 'workspaces' ? townSafe : mapSafeFor(panels)}
             farFrac={place ? placeFar : screen === 'workspaces' ? townFar : mapFar}
@@ -468,20 +471,20 @@ export default function Variant({ initialScreen, embed, useData, theme, onTheme 
         {screen === 'calendar' && <CalendarScreen d={d} compact={compact} look={look} />}
         {screen === 'prep' && <PrepScreen d={d} compact={compact} look={look} />}
         {screen === 'models' && <ModelsScreen d={d} compact={compact} look={look} />}
-        {compact && <Footer status={status} legend={LEGEND[screen]} now={now} />}
+        {compact && <Footer status={status} legend={LEGEND[screen]} now={now} live={d.live} />}
       </main>
-      {!compact && <Footer status={status} legend={LEGEND[screen]} now={now} />}
+      {!compact && <Footer status={status} legend={LEGEND[screen]} now={now} live={d.live} />}
 
       <Switcher d={d} />
     </div>
   )
 }
 
-function Footer({ status, legend, now }: { status: string; legend: string; now: Now }) {
+function Footer({ status, legend, now, live }: { status: string; legend: string; now: Now; live: boolean }) {
   return (
     <footer className="tp-foot">
       <span className="tp-meta">
-        {PLACE}, {COORDS}, {now.dateShort}, {now.time} · Google synced 2 min ago · Backend up
+        {live ? `${now.dateShort}, ${now.time}` : `${PLACE}, ${COORDS}, ${now.dateShort}, ${now.time} · Google synced 2 min ago · Backend up`}
       </span>
       <span className="tp-status" role="status" aria-live="polite">
         {status}

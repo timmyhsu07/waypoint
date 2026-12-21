@@ -193,17 +193,17 @@ function TodoSection({ d }: { d: Demo }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') { setText(''); e.currentTarget.blur() } }}
           placeholder="Add a to do"
-          aria-describedby="tp-add-hint"
+          aria-describedby={d.live ? undefined : 'tp-add-hint'}
         />
         <button type="submit" className="tp-btn">
           Add
         </button>
       </form>
       {text.trim() && <p className="tp-preview" role="status">Will save: {text}</p>}
-      <p className="tp-help" id="tp-add-hint">
+      {!d.live && <p className="tp-help" id="tp-add-hint">
         <span className="tp-mono tp-grammar">Title #research fri 90m !</span> a workspace, a day, a length, ! for urgent, ~ for low.{' '}
         <kbd className="tp-mono">A</kbd> to type here.
-      </p>
+      </p>}
       <ul className="tp-todos">
         {d.view.todos.map((t) => (
           <TodoRow key={t.id} t={t} d={d} showLength start manage />

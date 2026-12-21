@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { hourLabel12, type SampleEvent } from '../../sample'
+import { eventKey } from '../../demo'
 import { nowOf } from './now'
 import type { Demo } from '../../useDemo'
 import { useAKey } from './keys'
@@ -9,13 +10,14 @@ import { Sec, TodoRow } from './parts'
 
 export function CanvasTools({ d, name }: { d: Demo; name: string }) {
   const [zoom, setZoom] = useState(100)
-  const doAct = d.doAct
+  const { doAct, live } = d
   const change = (next: number) => {
     const value = Math.max(25, Math.min(200, next))
     setZoom(value)
     doAct('Set', `${name} zoom to ${value}%`)
   }
   useEffect(() => {
+    if (live) return
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return
       if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom((z) => Math.min(200, z + 25)) }
@@ -26,7 +28,8 @@ export function CanvasTools({ d, name }: { d: Demo; name: string }) {
     window.addEventListener('keydown', onKey)
     window.addEventListener('wheel', onWheel, { passive: true })
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('wheel', onWheel) }
-  }, [doAct])
+  }, [doAct, live])
+  if (live) return null
   return (
     <div className="tp-canvas-tools" aria-label={`${name} canvas controls`}>
       <button type="button" onClick={() => change(zoom - 25)} aria-label={`Zoom out ${name}`}>−</button>
@@ -41,7 +44,7 @@ export function TodayRequirements({ d }: { d: Demo }) {
   const EVENTS = d.state.data.events
   const NOW = nowOf(d.state.data)
   const [pickedRaw, setPicked] = useState<SampleEvent | undefined>(EVENTS.find((e) => e.start > NOW.hour) ?? EVENTS[0])
-  const picked = pickedRaw
+  const picked = pickedRaw ?? d.view.pickedEvent ?? EVENTS.find((e) => e.start > NOW.hour) ?? EVENTS[0]
   const p = d.view.practice
   const done = d.view.todos.filter((t) => t.done)
   const late = d.view.todos.filter((t) => !t.done && t.when.startsWith('Stale'))
@@ -58,11 +61,11 @@ export function TodayRequirements({ d }: { d: Demo }) {
       <Sec title="Review" aside={review?.due} id="tp-today-review-h">
         {review ? <p><strong>{review.problem}</strong> · {review.pattern}</p> : <p className="tp-ink2">Nothing due.</p>}
         <div className="tp-actions">
-          {review && <button type="button" className="tp-btn tp-btn-sm" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>Open ↗</button>}
+          {!d.live && review && <button type="button" className="tp-btn tp-btn-sm" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>Open ↗</button>}
           <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => d.go('prep')}>Prep</button>
         </div>
       </Sec>
-      <Sec title="Schedule" aside="All day · Finals week" id="tp-today-schedule-h">
+      <Sec title="Schedule" aside={d.live ? undefined : 'All day · Finals week'} id="tp-today-schedule-h">
         <div className="tp-hour-grid">
           {EVENTS.map((e) => {
             const key = `${e.day}:${e.start}:${e.title}`
@@ -111,17 +114,17 @@ export function WorkspaceRequirements({ d }: { d: Demo }) {
         <input value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setNewName('') }} placeholder="New workspace name" aria-label="New workspace name" />
         <button type="submit" className="tp-btn">+ New workspace</button>
       </form>
-      <div className="tp-board" onPointerUp={() => d.doAct('Saved', 'workspace board positions')}>
+      <div className="tp-board" onPointerUp={d.live ? undefined : () => d.doAct('Saved', 'workspace board positions')}>
         {d.view.workspaceList.map((w, i) => {
           const full = d.view.workspaces[i]
-          return <button key={w.id} type="button" draggable className={selected === w.id ? 'is-selected' : undefined} onClick={() => setSelected(w.id)} onDragEnd={() => d.doAct('Moved', `${w.name} card`)}>
+          return <button key={w.id} type="button" draggable={!d.live} className={selected === w.id ? 'is-selected' : undefined} onClick={() => setSelected(w.id)} onDragEnd={() => d.doAct('Moved', `${w.name} card`)}>
             <strong>{w.name}</strong><span>{w.word}</span><span>{full?.windows.length ?? 0} windows · {full?.todos.filter((t) => !t.done).length ?? 0} to dos · {w.tabs.length} tabs</span>
           </button>
         })}
       </div>
       {selectedWs && <div className="tp-board-detail">
-        <p><strong>{selectedWs.name}</strong> · Last opened Today, 4:58 PM · Last closed Sun, 10:14 PM · Chrome window {selectedWs.word === 'ASLEEP' ? 'closed' : 'open'}</p>
-        <p className="tp-ink2">Left off Today, 4:12 PM: {selectedWs.leftOff || 'No note'}</p>
+        <p><strong>{selectedWs.name}</strong>{d.live ? ` · ${selectedWs.word}` : ` · Last opened Today, 4:58 PM · Last closed Sun, 10:14 PM · Chrome window ${selectedWs.word === 'ASLEEP' ? 'closed' : 'open'}`}</p>
+        <p className="tp-ink2">Left off{d.live ? '' : ' Today, 4:12 PM'}: {selectedWs.leftOff || 'No note'}</p>
         <form className="tp-add" onSubmit={(e) => { e.preventDefault(); d.addTodo(`${todo} #${selectedWs.name.toLowerCase()}`); setTodo('') }}>
           <input ref={todoRef} value={todo} onChange={(e) => setTodo(e.target.value)} placeholder="Add a to do" aria-label={`Add a to do to ${selectedWs.name}`} />
           <button className="tp-btn tp-btn-quiet" type="submit">Add to do</button>
@@ -130,7 +133,7 @@ export function WorkspaceRequirements({ d }: { d: Demo }) {
           <input value={rename} onChange={(e) => setRename(e.target.value)} placeholder="Rename workspace" aria-label="Rename workspace" disabled={selectedWs.fixed} />
           <button type="button" className="tp-btn tp-btn-quiet" disabled={selectedWs.fixed || !rename.trim()} onClick={() => { d.renameWorkspace(selectedWs.id, rename); setRename('') }}>Rename</button>
           <button type="button" className="tp-btn tp-btn-quiet" disabled={selectedWs.fixed} onClick={() => d.deleteWorkspace(selectedWs.id)}>Delete… confirm</button>
-          <button type="button" className="tp-btn tp-btn-quiet" onClick={() => d.doAct('Created', `note in ${selectedWs.name}`)}>+ New note</button>
+          {!d.live && <button type="button" className="tp-btn tp-btn-quiet" onClick={() => d.doAct('Created', `note in ${selectedWs.name}`)}>+ New note</button>}
         </div>
         {selectedWs.fixed && <p className="tp-ink2">Fixed workspaces cannot be renamed or deleted.</p>}
       </div>}
@@ -142,10 +145,11 @@ const monthDays = Array.from({ length: 31 }, (_, i) => i + 1)
 
 export function CalendarRequirements({ d }: { d: Demo }) {
   const { events: EVENTS, practiceSeed: PRACTICE_SEED, weekDays: WEEK_DAYS } = d.state.data
-  const first = EVENTS[1] ?? EVENTS[0]
-  const picked = d.view.pickedEvent ?? (first ? { ...first, key: `0:${first.start}:${first.title}`, done: false } : null)
+  const first = EVENTS.find((e) => e.end > nowOf(d.state.data).hour) ?? EVENTS[0]
+  const picked = d.view.pickedEvent ?? (first ? { ...first, key: eventKey(first), done: !!d.state.eventDone[eventKey(first)] } : null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (d.live) return
       const el = document.activeElement
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return
       if (e.key.toLowerCase() === 'w') d.setCalView('week')
@@ -158,16 +162,16 @@ export function CalendarRequirements({ d }: { d: Demo }) {
   }, [d])
   return (
     <div className="tp-require-grid tp-calendar-requirements">
-      <Sec title="View" aside="Read only" id="tp-cal-view-h">
+      {!d.live && <Sec title="View" aside="Read only" id="tp-cal-view-h">
         <div className="tp-seg"><button type="button" aria-pressed={d.state.calView === 'week'} onClick={() => d.setCalView('week')}>Week</button><button type="button" aria-pressed={d.state.calView === 'month'} onClick={() => d.setCalView('month')}>Month</button></div>
         <button type="button" className="tp-btn tp-btn-quiet tp-gap-sm" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>Google Calendar ↗</button>
-      </Sec>
-      <Sec title="Month" aside="Dates open their week" id="tp-month-grid-h">
+      </Sec>}
+      {!d.live && (<Sec title="Month" aside="Dates open their week" id="tp-month-grid-h">
         <div className="tp-month-grid">{monthDays.map((day) => <button key={day} type="button" className={day === 14 ? 'is-today' : undefined} onClick={() => { d.setCalView('week'); d.doAct('Opened', `week of December ${day}`) }}><b>{day}</b>{[14, 15, 18, 20].includes(day) && <span>{day === 14 ? 'Lab sync' : day === 15 ? 'Algorithms final' : 'Event'}</span>}{day === 18 && <small>+2 more</small>}</button>)}</div>
-      </Sec>
+      </Sec>)}
       <Sec title="Next and picked day" id="tp-cal-next-h">
-        {(EVENTS[3] ?? EVENTS[0]) && <p><strong>{hourLabel12((EVENTS[3] ?? EVENTS[0]).start)} · {(EVENTS[3] ?? EVENTS[0]).title}</strong></p>}
-        <ul className="tp-list">{EVENTS.map((e) => <li key={e.title}><button className="tp-link" type="button" onClick={() => d.pickEvent(`0:${e.start}:${e.title}`)}>{hourLabel12(e.start)} {e.title}</button></li>)}</ul>
+        {(first) && <p><strong>{hourLabel12((first).start)} · {(first).title}</strong></p>}
+        <ul className="tp-list">{EVENTS.map((e) => <li key={eventKey(e)}><button className="tp-link" type="button" onClick={() => d.pickEvent(eventKey(e))}>{hourLabel12(e.start)} {e.title}</button></li>)}</ul>
       </Sec>
       <Sec title="Event details" id="tp-cal-event-h">
         {picked ? <><p><strong>{picked.title}</strong> · {hourLabel12(picked.start)}–{hourLabel12(picked.end)}</p>
@@ -176,7 +180,7 @@ export function CalendarRequirements({ d }: { d: Demo }) {
       <Sec title="Mini month" aside={d.view.miniMonth.label} id="tp-mini-month-h">
         <div className="tp-actions"><button type="button" onClick={() => d.moveMiniMonth(-1)}>←</button><button type="button" onClick={() => d.moveMiniMonth(1)}>→</button></div>
         <div className="tp-mini-head">{'MTWTFSS'.split('').map((x, i) => <span key={i}>{x}</span>)}</div>
-        <div className="tp-mini-grid">{Array.from({ length: d.view.miniMonth.lead }, (_, i) => <i key={`lead${i}`} />)}{d.view.miniMonth.cells.map((x) => <button key={x.day} type="button" className={x.today ? 'is-today' : undefined} onClick={() => d.doAct('Moved', `week to day ${x.day}`)}>{x.day}{x.dot && (x.day === 15 ? '▪' : '·')}</button>)}</div>
+        <div className="tp-mini-grid">{Array.from({ length: d.view.miniMonth.lead }, (_, i) => <i key={`lead${i}`} />)}{d.view.miniMonth.cells.map((x) => d.live ? <span key={x.day} className={x.today ? 'is-today' : undefined}>{x.day}</span> : <button key={x.day} type="button" className={x.today ? 'is-today' : undefined} onClick={() => d.doAct('Moved', `week to day ${x.day}`)}>{x.day}{x.dot && (x.day === 15 ? '▪' : '·')}</button>)}</div>
       </Sec>
       <Sec title="Practice lane" aside={`${d.view.practice.hours} / 12 h`} id="tp-cal-practice-h">
         <div className="tp-practice-lane">{PRACTICE_SEED.map((s, i) => <span key={i} style={{ left: `${(s.start / 24) * 100}%`, width: `${Math.max(5, (s.minutes / 60 / 24) * 100)}%` }}>{s.minutes}m</span>)}</div>
@@ -187,7 +191,8 @@ export function CalendarRequirements({ d }: { d: Demo }) {
 }
 
 export function PrepRequirements({ d }: { d: Demo }) {
-  const [openReview, setOpenReview] = useState(d.view.reviews[0]?.problem ?? '')
+  const [selectedReview, setOpenReview] = useState('')
+  const openReview = d.view.reviews.find((r) => r.problem === selectedReview)?.problem ?? d.view.reviews[0]?.problem ?? ''
   const [verdict, setVerdict] = useState<'Accepted' | 'Wrong answer'>('Accepted')
   const [confidence, setConfidence] = useState(3)
   const [note, setNote] = useState<string | null>(null)
@@ -195,23 +200,23 @@ export function PrepRequirements({ d }: { d: Demo }) {
   return (
     <div className="tp-require-grid tp-prep-requirements">
       <Sec title="Review queue" id="tp-review-queue-h">
-        <ul className="tp-list">{d.view.reviews.map((r, i) => <li className="tp-line" key={r.problem}><span><strong>{r.problem}</strong><span className="tp-block tp-ink2">{i % 2 ? 'Medium' : 'Hard'} · {r.pattern}</span></span><span className="tp-actions"><button type="button" className="tp-link" onClick={() => d.doAct('Opened', `${r.problem} on LeetCode`)}>Open ↗</button><button type="button" className="tp-link" onClick={() => setOpenReview(r.problem)}>Review</button><button type="button" className="tp-link" onClick={() => setNote(r.problem)}>[NOTE]</button><button type="button" className="tp-link" onClick={() => d.review(r.problem)}>Mark done</button></span></li>)}</ul>
+        <ul className="tp-list">{d.view.reviews.map((r, i) => <li className="tp-line" key={r.problem}><span><strong>{r.problem}</strong><span className="tp-block tp-ink2">{!d.live && (i % 2 ? 'Medium · ' : 'Hard · ')}{r.pattern}</span></span><span className="tp-actions">{!d.live && <button type="button" className="tp-link" onClick={() => d.doAct('Opened', `${r.problem} on LeetCode`)}>Open ↗</button>}<button type="button" className="tp-link" onClick={() => { setOpenReview(r.problem); document.getElementById('tp-review-form-h')?.scrollIntoView?.() }}>Review</button>{!d.live && <><button type="button" className="tp-link" onClick={() => setNote(r.problem)}>[NOTE]</button><button type="button" className="tp-link" onClick={() => d.review(r.problem)}>Mark done</button></>}</span></li>)}</ul>
       </Sec>
       <Sec title={`Review · ${openReview}`} id="tp-review-form-h">
-        <div className="tp-seg"><button type="button" aria-pressed={verdict === 'Accepted'} onClick={() => setVerdict('Accepted')}>Accepted</button><button type="button" aria-pressed={verdict === 'Wrong answer'} onClick={() => setVerdict('Wrong answer')}>Not accepted</button><button type="button" onClick={() => d.doAct('Used', 'a hint')}>Hint</button></div>
-        <div className="tp-actions tp-gap-sm">{[1,2,3,4].map((n) => <button key={n} type="button" aria-pressed={confidence === n} onClick={() => setConfidence(n)}>{n}</button>)}<button type="button" className="tp-btn tp-btn-sm" onClick={() => d.reviewResult(openReview, verdict, confidence)}>Save</button></div>
+        <div className="tp-seg"><button type="button" aria-pressed={verdict === 'Accepted'} onClick={() => setVerdict('Accepted')}>Accepted</button><button type="button" aria-pressed={verdict === 'Wrong answer'} onClick={() => setVerdict('Wrong answer')}>Not accepted</button>{!d.live && <button type="button" onClick={() => d.doAct('Used', 'a hint')}>Hint</button>}</div>
+        <div className="tp-actions tp-gap-sm">{[1,2,3,4].map((n) => <button key={n} type="button" aria-pressed={confidence === n} onClick={() => setConfidence(n)}>{n}</button>)}<button type="button" className="tp-btn tp-btn-sm" disabled={!openReview} onClick={() => d.reviewResult(openReview, verdict, confidence)}>Save</button></div>
       </Sec>
-      <Sec title="Add preview" aside={d.state.prepUrl ? 'Review due tomorrow' : 'Paste a problem link'} id="tp-prep-preview-h">
+      {!d.live && <Sec title="Add preview" aside={d.state.prepUrl ? 'Review due tomorrow' : 'Paste a problem link'} id="tp-prep-preview-h">
         <p>{d.state.prepUrl || 'leetcode.com/problems/two-sum'} · {verdict} · confidence {confidence}</p>
-      </Sec>
+      </Sec>}
       <Sec title="Obsidian write back" id="tp-writeback-h">
         {!writeConfirm ? <button type="button" className="tp-btn tp-btn-quiet" onClick={() => setWriteConfirm(true)}>Write done to Obsidian {d.state.writeBack ? 'ON' : 'OFF'}</button> : <div className="tp-actions"><span>Confirm write-back?</span><button type="button" className="tp-btn tp-btn-sm" onClick={() => { d.setWriteBack(!d.state.writeBack); setWriteConfirm(false) }}>Confirm</button><button type="button" onClick={() => setWriteConfirm(false)}>Cancel</button></div>}
       </Sec>
-      <Sec title="Attempt details" id="tp-attempt-details-h">
+      {!d.live && <Sec title="Attempt details" id="tp-attempt-details-h">
         <ul className="tp-list">{d.view.attempts.map((a, i) => <li className="tp-line" key={`${a.problem}${i}`}><span>{a.day} · {a.problem}<span className="tp-block tp-ink2">{i % 2 ? 'Medium' : 'Hard'} · {a.result} · confidence {Math.max(1, 4-i)} · {d.state.patternEdit[a.problem] ?? 'Intervals'}</span></span><span className="tp-actions"><button type="button" className="tp-link" onClick={() => setNote(a.problem)}>[NOTE]</button><button type="button" className="tp-link" onClick={() => d.review(a.problem)}>Mark done</button><button type="button" className="tp-link" onClick={() => d.editPatterns(a.problem, 'Two pointers')}>Change patterns</button></span></li>)}</ul>
-      </Sec>
+      </Sec>}
       <Sec title="Coverage details" aside="Weakest first" id="tp-coverage-details-h">
-        <ul className="tp-load-list">{[...d.state.data.patterns].sort((a,b) => (a.total ? a.solved/a.total : 0)-(b.total ? b.solved/b.total : 0)).slice(0,8).map((p,i) => <li key={p.name}><span>{p.name}</span><span>{p.solved}/{p.total} · confidence {Math.max(1, 4-Math.floor(i/3))} · {i+1}d ago</span></li>)}</ul>
+        <ul className="tp-load-list">{[...d.state.data.patterns].sort((a,b) => (a.total ? a.solved/a.total : 0)-(b.total ? b.solved/b.total : 0)).slice(0,8).map((p,i) => <li key={p.name}><span>{p.name}</span><span>{p.solved}/{p.total}{!d.live && ` · confidence ${Math.max(1, 4-Math.floor(i/3))} · ${i+1}d ago`}</span></li>)}</ul>
       </Sec>
       {note && <section className="tp-note-overlay" aria-label={`${note} note`}><header><strong>{note} · read only</strong><button type="button" onClick={() => setNote(null)}>[CLOSE]</button></header><p>State the invariant, draw one example, then code the smallest transition.</p></section>}
     </div>
@@ -233,15 +238,15 @@ export function NotesRequirements({ d }: { d: Demo }) {
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key)
       if (!e.metaKey && !e.ctrlKey && n >= 1 && n <= 6 && !(document.activeElement instanceof HTMLInputElement) && !(document.activeElement instanceof HTMLTextAreaElement)) d.setNotesTab(NOTE_TABS[n-1])
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); d.doAct('Saved', d.view.note.title) }
+      if (!d.live && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); d.doAct('Saved', d.view.note.title) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [d])
   const body: Record<(typeof NOTE_TABS)[number], ReactNode> = {
-    links: <><ul className="tp-list">{panels.links.map((l) => <li className="tp-line" key={l.label}><button type="button" className="tp-link" onClick={() => d.doAct('Opened', l.label)}>{l.label}</button><span className="tp-actions"><button type="button" onClick={() => d.doAct('Edited', l.label)}>Edit</button><button type="button" onClick={() => d.doAct('Deleted', l.label)}>Delete</button></span></li>)}</ul><button type="button" className="tp-btn tp-btn-sm" onClick={() => d.doAct('Added', 'link with title and address')}>+ Link</button></>,
-    outline: <ul className="tp-list">{panels.outline.map((h,i) => <li key={h}><button type="button" className="tp-link" style={{ paddingLeft: i ? 16 : 0 }} onClick={() => d.doAct('Jumped', `to ${h}`)}>{h}</button></li>)}</ul>,
-    both: <><h3>Links here</h3>{panels.backlinks.map((x) => <button type="button" className="tp-link tp-block" key={x}>{x}</button>)}<h3>Links out</h3>{panels.linksOut.map((x) => <button type="button" className="tp-link tp-block" key={x.name} onClick={() => x.missing && d.doAct('Created', x.name)}>{x.name}{x.missing ? ' · + create' : ''}</button>)}</>,
+    links: d.live ? <ul>{panels.links.map((l) => <li key={l.label}>{l.label} · {l.site}</li>)}</ul> : <><ul className="tp-list">{panels.links.map((l) => <li className="tp-line" key={l.label}><button type="button" className="tp-link" onClick={() => d.doAct('Opened', l.label)}>{l.label}</button><span className="tp-actions"><button type="button" onClick={() => d.doAct('Edited', l.label)}>Edit</button><button type="button" onClick={() => d.doAct('Deleted', l.label)}>Delete</button></span></li>)}</ul><button type="button" className="tp-btn tp-btn-sm" onClick={() => d.doAct('Added', 'link with title and address')}>+ Link</button></>,
+    outline: d.live ? <ul>{panels.outline.map((h,i) => <li key={i}>{h}</li>)}</ul> : <ul className="tp-list">{panels.outline.map((h,i) => <li key={h}><button type="button" className="tp-link" style={{ paddingLeft: i ? 16 : 0 }} onClick={() => d.doAct('Jumped', `to ${h}`)}>{h}</button></li>)}</ul>,
+    both: d.live ? <><h3>Links here</h3>{panels.backlinks.join(', ')}<h3>Links out</h3>{panels.linksOut.map((x) => x.name).join(', ')}</> : <><h3>Links here</h3>{panels.backlinks.map((x) => <button type="button" className="tp-link tp-block" key={x}>{x}</button>)}<h3>Links out</h3>{panels.linksOut.map((x) => <button type="button" className="tp-link tp-block" key={x.name} onClick={() => x.missing && d.doAct('Created', x.name)}>{x.name}{x.missing ? ' · + create' : ''}</button>)}</>,
     recent: <ul className="tp-list">{panels.recent.slice(0,8).map((x) => <li key={x.id}><button type="button" className="tp-link" onClick={() => d.selectNote(x.id)}>{x.title} · {x.edited} ago</button></li>)}</ul>,
     history: <><p>Last commit {panels.history[0]?.time} · {panels.history.length} commits</p><ul className="tp-list">{panels.history.slice(0,5).map((x,i) => <li key={i}>{x.time} · {x.note}</li>)}</ul></>,
     stats: <dl className="tp-kv"><div><dt>Words</dt><dd>{panels.stats.words}</dd></div><div><dt>Open checklist</dt><dd>{panels.stats.open}</dd></div><div><dt>Done checklist</dt><dd>{panels.stats.done}</dd></div><div><dt>Last saved</dt><dd>{d.view.note.edited}</dd></div></dl>,
@@ -253,11 +258,11 @@ export function NotesRequirements({ d }: { d: Demo }) {
         <div className="tp-meter"><span style={{ width: `${d.view.doneCount.total ? (d.view.doneCount.done/d.view.doneCount.total)*100 : 0}%` }} /></div>
         <ul className="tp-todos">{d.view.todos.filter((t) => ['Today','Tue','Wed','Thu','Fri','Sat','Sun'].includes(t.when)).map((t) => <TodoRow key={t.id} t={t} d={d} />)}</ul>
       </Sec>
-      <Sec title="Page actions" aside={`Last commit ${d.state.data.noteCommits[0]?.time ?? 'none'}`} id="tp-note-actions-h">
-        <form className="tp-add" onSubmit={(e) => { e.preventDefault(); d.doAct('Created', `${autoDate ? '2026-12-14 ' : ''}${pageName}`); setPageName('') }}><input value={pageName} onChange={(e) => setPageName(e.target.value)} placeholder="New page title" /><label><input type="checkbox" checked={autoDate} onChange={(e) => setAutoDate(e.target.checked)} /> Auto-date</label><button className="tp-btn tp-btn-sm">+ New page</button><button type="button" onClick={() => d.doAct('Added', 'Academic week')}>+ Add week</button></form>
+      {!d.live && <Sec title="Page actions" aside={`Last commit ${d.state.data.noteCommits[0]?.time ?? 'none'}`} id="tp-note-actions-h">
+        <form className="tp-add" onSubmit={(e) => { e.preventDefault(); d.doAct('Created', `${autoDate ? `${new Date(d.state.data.now).toISOString().slice(0, 10)} ` : ''}${pageName}`); setPageName('') }}><input value={pageName} onChange={(e) => setPageName(e.target.value)} placeholder="New page title" /><label><input type="checkbox" checked={autoDate} onChange={(e) => setAutoDate(e.target.checked)} /> Auto-date</label><button className="tp-btn tp-btn-sm">+ New page</button><button type="button" onClick={() => d.doAct('Added', 'Academic week')}>+ Add week</button></form>
         <button type="button" className="tp-btn tp-btn-quiet tp-gap-sm" onClick={() => deleteConfirm ? d.doAct('Deleted', d.view.note.title) : setDeleteConfirm(true)}>{deleteConfirm ? 'Confirm delete' : 'Delete page'}</button>
-      </Sec>
-      {external && <Sec title="Changed outside Waypoint" id="tp-note-conflict-h"><div className="tp-actions"><button type="button" className="tp-btn tp-btn-sm" onClick={() => { setExternal(false); d.doAct('Reloaded', d.view.note.title) }}>Reload</button><button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => { setExternal(false); d.doAct('Kept', 'my note') }}>Keep mine</button></div></Sec>}
+      </Sec>}
+      {!d.live && external && <Sec title="Changed outside Waypoint" id="tp-note-conflict-h"><div className="tp-actions"><button type="button" className="tp-btn tp-btn-sm" onClick={() => { setExternal(false); d.doAct('Reloaded', d.view.note.title) }}>Reload</button><button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => { setExternal(false); d.doAct('Kept', 'my note') }}>Keep mine</button></div></Sec>}
       <Sec title="Note compass" aside="Keys 1–6" className="tp-note-compass" id="tp-note-compass-h">
         <div className="tp-note-tabs" role="tablist">{NOTE_TABS.map((tab,i) => <button key={tab} type="button" role="tab" aria-selected={d.state.notesTab === tab} onClick={() => d.setNotesTab(tab)}>{i+1} {tab === 'both' ? 'Both ways' : tab}</button>)}</div>
         <div className="tp-note-tab-body">{body[d.state.notesTab]}</div>
@@ -266,24 +271,43 @@ export function NotesRequirements({ d }: { d: Demo }) {
   )
 }
 
+/** The key is read from the field only when Save is pressed, passed to saveKey and cleared: never kept in state. */
+function KeyForm({ d }: { d: Demo }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const clear = () => { if (ref.current) ref.current.value = '' }
+  const save = (e: FormEvent) => {
+    e.preventDefault()
+    const text = ref.current?.value ?? ''
+    if (d.live && !text.trim()) return
+    d.saveKey(d.live ? text : true)
+    clear()
+  }
+  return (
+    <form className="tp-add" onSubmit={save}>
+      <input ref={ref} type="password" placeholder="Paste API key" aria-label="Anthropic API key" autoComplete="off" />
+      <button className="tp-btn tp-btn-sm">Save</button>
+      <button type="button" onClick={() => { clear(); d.removeKey() }}>Remove</button>
+    </form>
+  )
+}
+
 export function ModelsRequirements({ d }: { d: Demo }) {
-  const [key, setKey] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const { accounts: ACCOUNTS, runs: RUNS } = d.state.data
   return (
     <div className="tp-require-grid tp-model-requirements">
       <Sec title="Account details" id="tp-model-account-h">
-        <ul className="tp-list">{ACCOUNTS.map((a,i) => <li key={a.name}><button type="button" className="tp-row-btn" onClick={() => setOpen(open === a.name ? null : a.name)}><span>{a.name} · {a.connected ? 'Connected' : 'Offline'}</span><span>{12-i} calls · {(2.4-i*.2).toFixed(1)}K tokens · ${i === 1 ? '0.18' : '0.00'}</span></button>{open === a.name && <p className="tp-ink2">{a.via} · {a.note} <button type="button" onClick={() => d.testAccount(a.name)}>Test</button></p>}</li>)}</ul>
+        <ul className="tp-list">{ACCOUNTS.map((a,i) => <li key={a.name}><button type="button" className="tp-row-btn" onClick={() => setOpen(open === a.name ? null : a.name)}><span>{a.name} · {a.connected ? 'Connected' : 'Offline'}</span>{!d.live && <span>{12-i} calls · {(2.4-i*.2).toFixed(1)}K tokens · ${i === 1 ? '0.18' : '0.00'}</span>}</button>{open === a.name && <p className="tp-ink2">{a.via} · {a.note} <button type="button" onClick={() => d.testAccount(a.name)}>Test</button></p>}</li>)}</ul>
       </Sec>
       <Sec title="Anthropic API key" aside={d.state.keySaved ? 'Saved in Keychain' : 'Not saved'} id="tp-api-key-h">
-        <form className="tp-add" onSubmit={(e) => { e.preventDefault(); d.saveKey(true); setKey('') }}><input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste API key" autoComplete="off" /><button className="tp-btn tp-btn-sm">Save</button><button type="button" onClick={() => d.saveKey(false)}>Remove</button></form>
+        <KeyForm d={d} />
       </Sec>
       <Sec title="Model order" id="tp-model-order-h">
-        {d.view.jobs.filter((_, index) => index !== 1).map((j) => <details key={j.job} open><summary>{j.job}</summary><ol className="tp-model-order">{j.models.map((m,i) => <li key={m}><button type="button" onClick={() => i === 0 && d.cycleModel(j.job)}>{m}</button><button type="button" disabled={i === 0} onClick={() => d.jobUp(j.job,i)}>Up</button><button type="button" onClick={() => d.jobRemove(j.job,i)}>Remove</button></li>)}</ol><div className="tp-actions"><button type="button" onClick={() => d.jobBackup(j.job)}>+ Backup</button><button type="button" onClick={() => d.jobReset(j.job)}>Reset</button></div></details>)}
+        {d.view.jobs.filter((_, index) => d.live || index !== 1).map((j) => <details key={j.job} open><summary>{j.job}</summary><ol className="tp-model-order">{j.models.map((m,i) => <li key={m}>{i === 0 ? <button type="button" onClick={() => d.cycleModel(j.job)}>{m}</button> : <span>{m}</span>}<button type="button" disabled={i === 0} onClick={() => d.jobUp(j.job,i)}>Up</button><button type="button" onClick={() => d.jobRemove(j.job,i)}>Remove</button></li>)}</ol><div className="tp-actions"><button type="button" onClick={() => d.jobBackup(j.job)}>+ Backup</button><button type="button" onClick={() => d.jobReset(j.job)}>Reset</button></div></details>)}
       </Sec>
-      <Sec title="Spend and failures" aside="$0.18 API spend today" id="tp-model-runs-h">
-        <p className={d.state.capK < 4 ? 'tp-warning' : 'tp-ink2'}>{d.state.capK < 4 ? 'Over daily token cap' : 'Under daily token cap'}</p>
-        <ul className="tp-list">{RUNS.filter((_, index) => index !== 2).map((r,i) => <li className={i === 2 ? 'tp-warning' : undefined} key={r.time}>{r.time} · {r.job} · {r.via} · {i === 2 ? 'Failed' : 'OK'}</li>)}</ul>
+      <Sec title="Spend and failures" aside={d.live ? undefined : '$0.18 API spend today'} id="tp-model-runs-h">
+        <p className={d.state.capK <= d.state.data.tokensTodayK ? 'tp-warning' : 'tp-ink2'}>{d.state.capK <= d.state.data.tokensTodayK ? 'Over daily token cap' : 'Under daily token cap'}</p>
+        <ul className="tp-list">{RUNS.filter((_, index) => d.live || index !== 2).map((r,i) => <li className={!d.live && i === 2 ? 'tp-warning' : undefined} key={i}>{r.time} · {r.job} · {r.via}{d.live ? '' : ` · ${i === 2 ? 'Failed' : 'OK'}`}</li>)}</ul>
       </Sec>
     </div>
   )

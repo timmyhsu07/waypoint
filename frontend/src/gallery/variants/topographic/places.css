@@ -2217,3 +2217,11 @@
   .v-topographic .tp-control-trigger { padding: 0 7px; font-size: 8px; }
   .v-topographic .tp-note-overlay { inset: 12% 5%; }
 }
+
+/* Build 0.10: long lists and panels scroll inside their own area. */
+.v-topographic .tp-town-tabs { max-height: 76px; overflow-y: auto; }
+.v-topographic .tp-board { max-height: 360px; overflow-y: auto; }
+.v-topographic .tp-town-list,
+.v-topographic .tp-sugg,
+.v-topographic .tp-model-order { max-height: 420px; overflow-y: auto; }
+.v-topographic .tp-pin-wins { max-height: 168px; overflow-y: auto; }

@@ -11,7 +11,7 @@ import { stemLengths } from './labels'
 import { ICON } from './icons'
 import { Icon, NowPlaying, Section, TodoRow, Urgent } from './parts'
 import { nowOf } from './now'
-import { TOWNS } from './terrain/world'
+import { townSlots } from './terrain/world'
 import { mapFar, mapSafeWide, townFar, townSafe } from './frames'
 import type { PanelId } from './panels'
 import type { Palette, SunSide } from './terrain/palette'
@@ -87,7 +87,7 @@ function WinRow({ d, ws, w, compact }: { d: Demo; ws: Demo['view']['workspace'];
       <button
         type="button"
         className={`tp-win-row${live ? ' is-live' : ''}${compact ? ' is-big' : ''}`}
-        draggable
+        draggable={!d.live}
         onDragStart={(e) => e.dataTransfer.setData('text/waypoint-window', `${ws.id}:${w.index}`)}
         aria-pressed={live}
         aria-label={`${w.title}, ${w.app}: ${live ? 'open' : 'asleep'}. ${live ? 'Sleep' : 'Wake'} it`}
@@ -96,7 +96,7 @@ function WinRow({ d, ws, w, compact }: { d: Demo; ws: Demo['view']['workspace'];
       >
         <span className="tp-sq" aria-hidden="true" />
         <span className="tp-win-name">{w.app} · {w.title}</span>
-        <span className="tp-win-state">{state} · Space {w.index + 1}</span>
+        <span className="tp-win-state">{d.live ? (live ? 'Open' : 'Hidden') : `${state} · Space ${w.index + 1}`}</span>
       </button>
     </li>
   )
@@ -104,8 +104,9 @@ function WinRow({ d, ws, w, compact }: { d: Demo; ws: Demo['view']['workspace'];
 
 export function MapPins({ d, pins, compact }: { d: Demo; pins: Pins | null; compact: boolean }) {
   if (!pins) return null
+  const slots = townSlots(d.view.workspaces)
   const items: PinItem[] = pins.towns.flatMap((p) => {
-    const w = d.view.workspaces[p.town]
+    const w = d.view.workspaces[slots[p.town]]
     if (!w) return []
     return [{
       key: w.id,
@@ -113,20 +114,20 @@ export function MapPins({ d, pins, compact }: { d: Demo; pins: Pins | null; comp
       y: p.y,
       text: `${w.windows.map((x) => x.mode[0]).join('')}${w.urgent}${w.next}`,
       node: compact ? (
-        <button type="button" className="tp-pin-card tp-pin-mini" onClick={() => d.openWorkspace(p.town)}>
+        <button type="button" className="tp-pin-card tp-pin-mini" onClick={() => d.openWorkspace(slots[p.town])}>
           <span className="tp-pin-name">
             {w.name}
             {w.urgent && <Urgent />}
           </span>
         </button>
       ) : (
-        <div className="tp-pin-card" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); d.doAct('Filed', `${e.dataTransfer.getData('text/waypoint-window')} into ${w.name}`) }}>
-          <button type="button" draggable className="tp-pin-head" onDragEnd={() => d.doAct('Moved', `${w.name} on Map`)} onClick={() => d.openSwitcher()} aria-label={`Open ${w.name} in the palette`}>
+        <div className="tp-pin-card" onDragOver={(e) => e.preventDefault()} onDrop={d.live ? undefined : (e) => { e.preventDefault(); d.doAct('Filed', `${e.dataTransfer.getData('text/waypoint-window')} into ${w.name}`) }}>
+          <button type="button" draggable={!d.live} className="tp-pin-head" onDragEnd={() => d.doAct('Moved', `${w.name} on Map`)} onClick={() => d.openSwitcher()} aria-label={`Open ${w.name} in the palette`}>
             <span className="tp-pin-name">
               {w.name}
               {w.urgent && <Urgent />}
             </span>
-            <span className="tp-pin-mem tp-mono">{w.windows.length} win · {w.windows.length - w.live} closed · {w.todos.filter((t) => !t.done).length} to do</span>
+            <span className="tp-pin-mem tp-mono">{w.windows.length} win · {w.windows.length - w.live} {d.live ? 'hidden' : 'closed'} · {w.todos.filter((t) => !t.done).length} to do</span>
           </button>
           <ul className="tp-pin-wins" aria-label={`${w.name} windows`}>
             {w.windows.map((x) => (
@@ -146,7 +147,7 @@ export function BuildingPins({ d, pins }: { d: Demo; pins: Pins | null }) {
   const ws = d.view.workspace
   const items: PinItem[] = []
   // A workspace past the land's towns has no buildings to label yet.
-  for (const p of d.state.wsIndex < TOWNS.length ? pins.buildings : []) {
+  for (const p of townSlots(d.view.workspaces).includes(d.state.wsIndex) ? pins.buildings : []) {
     const win = ws.windows[p.index]
     if (!win) continue
     const live = win.mode === 'live'
@@ -179,7 +180,7 @@ function Headline({ d }: { d: Demo }) {
   const { stats: STATS, events: EVENTS } = d.state.data
   const NOW = nowOf(d.state.data)
   return (
-    <div className="tp-headline" draggable onDragEnd={() => d.doAct('Moved', 'Today hub on Map')}>
+    <div className="tp-headline" draggable={!d.live} onDragEnd={() => d.doAct('Moved', 'Today hub on Map')}>
       <p className="tp-date">{NOW.dateLong}</p>
       <dl className="tp-stats">
         <div>
@@ -314,10 +315,10 @@ function TokensPanel({ d }: { d: Demo }) {
   }
   return (
     <Section title="Tokens" aside={<><button type="button" className="tp-panel-close" onClick={() => d.setPanel('tokens', false)} aria-label="Close Tokens">×</button></>} className="tp-cp">
-      <div className="tp-seg tp-seg-sm">{[7,14,30].map((n) => <button type="button" key={n} aria-pressed={range === n} onClick={() => setRange(n)}>{n}D</button>)}</div>
+      <div className="tp-seg tp-seg-sm">{(d.live ? [7,14] : [7,14,30]).map((n) => <button type="button" key={n} aria-pressed={range === n} onClick={() => setRange(n)}>{n}D</button>)}</div>
       <TokenRidge values={TOKENS_14D.slice(-Math.min(range, 14))} capK={d.state.capK} height={66} />
       <label className="tp-token-day">Day <select value={day} onChange={(e) => setDay(Number(e.target.value))}>{TOKENS_14D.map((_, i) => <option key={i} value={i + 1}>{dayLabel(i)}</option>)}</select></label>
-      <p className="tp-ink2">{TOKENS_14D[day - 1] ?? 0}K · Parse event 45% · Story check 35% · Other 20%</p>
+      <p className="tp-ink2">{TOKENS_14D[day - 1] ?? 0}K{d.live ? '' : ' · Parse event 45% · Story check 35% · Other 20%'}</p>
     </Section>
   )
 }
@@ -336,7 +337,7 @@ function StatusPanel({ d }: { d: Demo }) {
               {s.ok ? '' : 'Down: '}
               {s.detail}
             </span>
-            <button type="button" className="tp-link" onClick={() => /google|gmail/i.test(s.name) ? d.go('inbox') : /calendar/i.test(s.name) ? d.go('calendar') : /ollama|model/i.test(s.name) ? d.go('models') : /hammerspoon|window/i.test(s.name) ? d.doAct('Swept', 'all Spaces') : d.doAct('Opened', s.name)}>{/hammerspoon|window/i.test(s.name) ? 'Sweep' : 'Open'}</button>
+            {(!d.live || /google|gmail|calendar|ollama|model/i.test(s.name)) && <button type="button" className="tp-link" onClick={() => /google|gmail/i.test(s.name) ? d.go('inbox') : /calendar/i.test(s.name) ? d.go('calendar') : /ollama|model/i.test(s.name) ? d.go('models') : /hammerspoon|window/i.test(s.name) ? d.doAct('Swept', 'all Spaces') : d.doAct('Opened', s.name)}>{/hammerspoon|window/i.test(s.name) ? 'Sweep' : 'Open'}</button>}
           </li>
         ))}
       </ul>
@@ -379,7 +380,7 @@ export function MapScreen({ d, compact, look, panels }: { d: Demo; compact: bool
   if (compact) {
     return (
       <div className="tp-screen tp-map-m">
-        <Landscape view={{ kind: 'map' }} {...look} safe={mapSafeWide} farFrac={mapFar} className="tp-stage">
+        <Landscape view={{ kind: 'map', towns: look.states.length }} {...look} safe={mapSafeWide} farFrac={mapFar} className="tp-stage">
           {(pins) => <MapPins d={d} pins={pins} compact />}
         </Landscape>
         <Headline d={d} />
@@ -392,7 +393,7 @@ export function MapScreen({ d, compact, look, panels }: { d: Demo; compact: bool
     )
   }
   return (
-    <div className={`tp-screen tp-map${panels.length ? ' has-panels' : ''}`} onPointerUp={(e) => { if (e.target === e.currentTarget) d.doAct('Panned', 'Map canvas') }}>
+    <div className={`tp-screen tp-map${panels.length ? ' has-panels' : ''}`} onPointerUp={d.live ? undefined : (e) => { if (e.target === e.currentTarget) d.doAct('Panned', 'Map canvas') }}>
       <Headline d={d} />
       <CanvasTools d={d} name="Map" />
       <MapSearch d={d} />
@@ -473,12 +474,12 @@ function Story({ d }: { d: Demo }) {
       <p className="tp-help">
         Last check {STORY_CHECK.last}: {STORY_CHECK.frames} story frames, {STORY_CHECK.found} internships. Only on a click.
       </p>
-      <label className="tp-sheet-link">Sheet link <input value={sheet} onChange={(e) => setSheet(e.target.value)} onBlur={() => d.doAct('Linked', 'internship Sheet')} /></label>
+      {!d.live && <label className="tp-sheet-link">Sheet link <input value={sheet} onChange={(e) => setSheet(e.target.value)} onBlur={() => d.doAct('Linked', 'internship Sheet')} /></label>}
       <ul className="tp-sugg">
         {d.view.suggestions.map((s) => (
           <li key={s.company} className={s.state ? `is-${s.state}` : undefined}>
             <span className="tp-line-main">
-              <strong className="tp-co">{s.company}</strong> <span className="tp-ink2">{s.role}, {s.place}. Deadline {s.deadline}</span>
+              <strong className="tp-co">{s.company}</strong> <span className="tp-ink2">{s.role}{d.live ? '' : `, ${s.place}`}. Deadline {s.deadline}</span>
             </span>
             {s.state ? (
               <span className="tp-ink2">{s.state === 'added' ? 'Added to the Sheet' : 'Skipped'}</span>
@@ -595,7 +596,7 @@ function WorkspacePanel({ d }: { d: Demo }) {
             {tabs.map((t) => (
               <li key={t.index}>
                 <span className="tp-tab-title">
-                  <button type="button" className="tp-link" onClick={() => d.doAct('Opened', t.title)}>{t.title}</button>
+                  {d.live ? <span>{t.title}</span> : <button type="button" className="tp-link" onClick={() => d.doAct('Opened', t.title)}>{t.title}</button>}
                   <span className="tp-mono tp-ink2 tp-block">{t.site}</span>
                 </span>
                 <span className="tp-seg tp-seg-sm" role="radiogroup" aria-label={`When closing: ${t.title}`}>
@@ -651,7 +652,7 @@ export function WorkspacesScreen({ d, compact, look }: { d: Demo; compact: boole
     return (
       <div className="tp-screen tp-ws-m">
         <TownStepper d={d} />
-        <Landscape view={{ kind: 'town', town: Math.min(d.state.wsIndex, TOWNS.length - 1) }} {...look} safe={townSafe} farFrac={townFar} className="tp-stage tp-stage-town">
+        <Landscape view={{ kind: 'town', town: Math.max(0, townSlots(d.view.workspaces).indexOf(d.state.wsIndex)) }} {...look} safe={townSafe} farFrac={townFar} className="tp-stage tp-stage-town">
           {(pins) => <BuildingPins d={d} pins={pins} />}
         </Landscape>
         <WorkspacePanel d={d} />

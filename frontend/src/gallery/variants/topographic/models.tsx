@@ -45,7 +45,7 @@ export function ModelsScreen({ d, compact, look }: { d: Demo; compact: boolean; 
       <div className="tp-cols tp-models-cols">
         <Sec title="Models per job" aside="Click the first to change it" id="tp-jobs-h">
           <ul className="tp-list">
-            {d.view.jobs.filter((_, i) => i !== 1).map((j) => (
+            {d.view.jobs.filter((_, i) => d.live || i !== 1).map((j) => (
               <li key={j.job} className="tp-line tp-job">
                 <span className="tp-line-main">{j.job}</span>
                 <span className="tp-chain">
@@ -100,8 +100,8 @@ export function ModelsScreen({ d, compact, look }: { d: Demo; compact: boolean; 
           </Sec>
           <Sec title="Run log" id="tp-runs-h">
             <ul className="tp-list">
-              {RUNS.filter((_, i) => i !== 2).map((r) => (
-                <li key={r.time} className="tp-line">
+              {RUNS.filter((_, i) => d.live || i !== 2).map((r, i) => (
+                <li key={i} className="tp-line">
                   <span className="tp-line-main">
                     {r.job}
                     <span className="tp-ink2 tp-block">

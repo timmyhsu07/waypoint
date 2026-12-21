@@ -40,7 +40,7 @@ export function PrepScreen({ d, compact, look }: { d: Demo; compact: boolean; lo
       look={look}
       band={BAND.prep}
       silH={silH}
-      plate={<PlateHead title="Prep" sub={`NeetCode 150 with spaced review. ${weakCount} weak patterns. Next mock ${pv.nextMock}.`} />}
+      plate={<PlateHead title="Prep" sub={`NeetCode 150 with spaced review. ${weakCount} weak patterns.${d.live ? '' : ` Next mock ${pv.nextMock}.`}`} />}
       sil={(w, topo) => {
         const g = geom(SORTED, w, compact)
         const line = smoothPath(g.pts, 0.5)
@@ -140,9 +140,9 @@ function Reviews({ d }: { d: Demo }) {
               </span>
             </span>
             <StepTrack step={r.step} />
-            <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" disabled={r.reviewed} onClick={() => d.review(r.problem)}>
+            {!d.live && <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" disabled={r.reviewed} onClick={() => d.review(r.problem)}>
               {r.reviewed ? 'Reviewed' : 'Review'}
-            </button>
+            </button>}
           </li>
         ))}
       </ul>
@@ -153,15 +153,18 @@ function Reviews({ d }: { d: Demo }) {
 function Practice({ d }: { d: Demo }) {
   const pv = d.view.prep
   const [text, setText] = useState('')
+  const [result, setResult] = useState<'Accepted' | 'Wrong answer'>('Accepted')
+  const [confidence, setConfidence] = useState(3)
   const ref = useRef<HTMLInputElement>(null)
   useAKey(ref, d)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!text.trim()) return
-    d.addProblem(text)
+    d.addProblem(text, result, confidence)
+    d.setPrepUrl('')
     setText('')
   }
-  const max = pv.targetHigh
+  const max = pv.targetHigh || 15
   const pct = (v: number) => `${(Math.min(max, v) / max) * 100}%`
   return (
     <Sec title="Practice" aside="This ISO week" id="tp-prac-h">
@@ -186,6 +189,14 @@ function Practice({ d }: { d: Demo }) {
         <span style={{ left: pct(pv.target) }}>12</span>
         <span style={{ left: '100%' }}>15 h</span>
       </div>
+      {d.live && <div className="tp-actions">
+        <label>Result <select value={result} onChange={(e) => setResult(e.target.value === 'Accepted' ? 'Accepted' : 'Wrong answer')}>
+          <option>Accepted</option><option>Wrong answer</option>
+        </select></label>
+        <label>Confidence <select value={confidence} onChange={(e) => setConfidence(Number(e.target.value))}>
+          {[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}
+        </select></label>
+      </div>}
       <form className="tp-add" onSubmit={submit}>
         <label className="tp-sr" htmlFor="tp-add-problem">
           Add a problem
@@ -197,16 +208,16 @@ function Practice({ d }: { d: Demo }) {
           value={text}
           onChange={(e) => { setText(e.target.value); d.setPrepUrl(e.target.value) }}
           placeholder="LeetCode or NeetCode link, or a slug"
-          aria-describedby="tp-add-problem-hint"
+          aria-describedby={d.live ? undefined : 'tp-add-problem-hint'}
         />
         <button type="submit" className="tp-btn">
           Add
         </button>
       </form>
-      {text.trim() && <p className="tp-preview">Preview: {text} · Accepted · confidence 3</p>}
-      <p className="tp-help" id="tp-add-problem-hint">
+      {text.trim() && <p className="tp-preview">Preview: {text} · {result} · confidence {confidence}</p>}
+      {!d.live && <p className="tp-help" id="tp-add-problem-hint">
         Like <span className="tp-mono">leetcode.com/problems/two-sum</span>. <kbd className="tp-mono">A</kbd> to type here.
-      </p>
+      </p>}
     </Sec>
   )
 }
@@ -215,7 +226,7 @@ function Log({ d }: { d: Demo }) {
   return (
     <Sec title="Log" id="tp-log-h">
       <ul className="tp-list">
-        {d.view.attempts.slice(0, 5).map((a, i) => (
+        {d.view.attempts.slice(0, d.live ? undefined : 5).map((a, i) => (
           <li key={`${a.problem}${a.day}${i}`} className="tp-line">
             <span className="tp-line-main">
               {a.problem}
@@ -235,12 +246,12 @@ function Sync({ d }: { d: Demo }) {
   const PREP_SYNC = d.state.data.prepSync
   return (
     <Sec title="Obsidian" id="tp-obs-h">
-      <p className="tp-ink2">
+      {!d.live && <p className="tp-ink2">
         Reads <span className="tp-mono">{PREP_SYNC.folder}</span> in <span className="tp-mono">{PREP_SYNC.vault}</span>. A sync would mark{' '}
         {PREP_SYNC.wouldMarkDone.join(' and ')} done.
-      </p>
+      </p>}
       <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm tp-gap-sm" onClick={d.prepSync}>
-        [SYNC] {d.state.prepSynced ? `${PREP_SYNC.wouldMarkDone.length} marked done` : `Preview ${PREP_SYNC.wouldMarkDone.length} changes`}
+        [SYNC] {d.live ? '' : d.state.prepSynced ? `${PREP_SYNC.wouldMarkDone.length} marked done` : `Preview ${PREP_SYNC.wouldMarkDone.length} changes`}
       </button>
     </Sec>
   )

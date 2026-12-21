@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { project } from './camera'
 import { PALETTE_IDS, PALETTES, landColor, luminance, waterColor } from './palette'
 import { frameView } from './scene'
-import { TOWNS, WATER, Z_PEAK, heightAt, rawHeight, ridged, valueNoise } from './world'
+import { DESIGNED_TOWNS, TOWNS, WATER, Z_PEAK, heightAt, rawHeight, ridged, valueNoise } from './world'
 
 describe('noise', () => {
   it('is deterministic and in range', () => {
@@ -70,7 +70,7 @@ describe('camera', () => {
     it(`frames all five towns inside the safe area at ${W}x${H}`, () => {
       const safe = { l: W * 0.08, t: H * 0.25, r: W * 0.92, b: H * 0.7 }
       const { cam } = frameView({ kind: 'map' }, W, H, safe)
-      for (const t of TOWNS) {
+      for (const t of TOWNS.slice(0, DESIGNED_TOWNS)) {
         const [x, y] = project(cam, t.x, t.y, t.z)
         expect(x).toBeGreaterThanOrEqual(safe.l - 1)
         expect(x).toBeLessThanOrEqual(safe.r + 1)
@@ -79,6 +79,18 @@ describe('camera', () => {
       }
     })
   }
+
+  it('frames every added town too when the map is told how many stand', () => {
+    const safe = { l: 115, t: 225, r: 1325, b: 630 }
+    const { cam } = frameView({ kind: 'map', towns: TOWNS.length }, 1440, 900, safe)
+    for (const t of TOWNS) {
+      const [x, y] = project(cam, t.x, t.y, t.z)
+      expect(x).toBeGreaterThanOrEqual(safe.l - 1)
+      expect(x).toBeLessThanOrEqual(safe.r + 1)
+      expect(y).toBeGreaterThanOrEqual(safe.t - 1)
+      expect(y).toBeLessThanOrEqual(safe.b + 1)
+    }
+  })
 
   it('centers a town close-up on its town', () => {
     const safe = { l: 40, t: 150, r: 980, b: 820 }

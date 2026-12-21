@@ -14,7 +14,7 @@ import { Icon, Sec, TodoRow } from './parts'
 import { BAND } from './frames'
 import type { Look } from './spatial'
 import { townBuildings } from './terrain/scene'
-import { TOWNS, heightAt } from './terrain/world'
+import { TOWNS, heightAt, townSlots } from './terrain/world'
 import { NotesRequirements } from './requirements-ui'
 
 const WEEK_DUE = ['Today', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -32,7 +32,7 @@ function Linked({ text, d, notes: NOTES }: { text: string; d: Demo; notes: Sampl
           <button key={i} type="button" className="tp-wikilink" onClick={() => d.selectNote(target.id)}>
             {m[1]}
           </button>
-        ) : (
+        ) : d.live ? <Fragment key={i}>{p}</Fragment> : (
           <button key={i} type="button" className="tp-wikilink is-missing" title="Create this page" onClick={() => d.doAct('Created', m[1])}>
             {m[1]} +
           </button>
@@ -47,8 +47,8 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
   const note = d.view.note
   const ws = folderWs(note.folder, d.view.workspaces)
   const wsAt = ws ? d.view.workspaces.findIndex((w) => w.id === ws) : -1
-  const town = wsAt >= 0 && wsAt < TOWNS.length ? wsAt : -1
-  const mode = d.state.noteMode
+  const town = townSlots(d.view.workspaces).indexOf(wsAt)
+  const mode = d.live ? 'preview' : d.state.noteMode
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<'typing' | 'saved' | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -128,14 +128,14 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
       town={town}
       band={BAND.notes}
       silH={silH}
-      plate={<PlateHead title="Notes" sub={`${t ? `${d.view.workspaces[town].name} workspace` : 'The week page'}. Markdown files in a local git repo, committed every 5 minutes.`} />}
+      plate={<PlateHead title="Notes" sub={`${t ? `${d.view.workspaces[wsAt].name} workspace` : 'The week page'}. Markdown files in a local git repo, committed every 5 minutes.`} />}
       sil={(w, topo) => (
         <LandSil id={`tp-note-${town}`} p={look.palette} a={a} b={b} w={w} h={silH} topo={topo} maxPx={22}>
           {(s) =>
             t &&
             townBuildings(
               town,
-              d.view.workspaces[town].windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' })),
+              d.view.workspaces[wsAt].windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' })),
             )
               .filter((bd) => bd.index >= 0)
               .map((bd) => {
@@ -184,14 +184,14 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
           <header className="tp-note-head">
             <p className="tp-mono tp-note-path">{NOTE_PATHS[note.id] ?? ''}</p>
             <div className="tp-note-bar">
-              <div className="tp-seg" role="group" aria-label="Mode">
+              {!d.live && <div className="tp-seg" role="group" aria-label="Mode">
                 <button type="button" aria-pressed={mode === 'edit'} onClick={() => d.setNoteMode('edit')}>
                   Edit
                 </button>
                 <button type="button" aria-pressed={mode === 'preview'} onClick={() => d.setNoteMode('preview')}>
                   Preview
                 </button>
-              </div>
+              </div>}
               <span className="tp-ink2">{BACKLINKS.length} backlinks</span>
               <span className="tp-ink2 tp-saved" role="status">
                 {saved === 'typing' ? 'Saving' : saved === 'saved' ? 'Saved' : `Edited ${note.edited}`}
