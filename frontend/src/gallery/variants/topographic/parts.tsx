@@ -1,6 +1,6 @@
 // Topographic: small shared pieces (to do rows, the urgent marker, section headings, now playing, the A key).
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { asciiBar } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { ICON } from './icons'
@@ -26,15 +26,21 @@ type RowOpts = {
   showLength?: boolean
   /** Shows Start timer on the row (Today). */
   start?: boolean
+  /** Adds the Today row's edit and delete controls. */
+  manage?: boolean
 }
 
-export function TodoRow({ t, d, showWs = true, showLength = false, start = false }: { t: Todo; d: Demo } & RowOpts) {
+export function TodoRow({ t, d, showWs = true, showLength = false, start = false, manage = false }: { t: Todo; d: Demo } & RowOpts) {
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(t.text)
+  const [hidden, setHidden] = useState(false)
   const focused = d.view.focus.running && d.view.focus.what === t.text
+  if (hidden) return null
   return (
     <li className={`tp-todo${t.done ? ' is-done' : ''}${start ? ' has-start' : ''}${focused ? ' is-focus' : ''}`}>
       <button type="button" className="tp-check" aria-pressed={t.done} onClick={() => d.toggleTodo(t.id)}>
         <span className="tp-box" aria-hidden="true" />
-        <span className="tp-todo-text">{t.text}</span>
+        <span className="tp-todo-text">{text}</span>
         <span className="tp-sr">{t.done ? ', done' : ''}</span>
       </button>
       <span className="tp-todo-urg">{t.urgent && !t.done && <Urgent />}</span>
@@ -50,6 +56,20 @@ export function TodoRow({ t, d, showWs = true, showLength = false, start = false
             <span className="tp-start-label">Start timer</span>
           </button>
         ))}
+      {manage && (editing ? (
+        <span className="tp-inline-edit">
+          <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
+            if (e.key === 'Enter') { setEditing(false); d.doAct('Edited', text) }
+            if (e.key === 'Escape') { setText(t.text); setEditing(false) }
+          }} aria-label={`Edit ${t.text}`} />
+          <button type="button" onClick={() => { setEditing(false); d.doAct('Edited', text) }}>Save</button>
+        </span>
+      ) : (
+        <span className="tp-row-manage">
+          <button type="button" onClick={() => setEditing(true)}>Edit</button>
+          <button type="button" onClick={() => { setHidden(true); d.doAct('Deleted', text) }}>Delete</button>
+        </span>
+      ))}
     </li>
   )
 }
@@ -80,7 +100,7 @@ export function Sec({ title, aside, children, className, id }: { title: string; 
   )
 }
 
-export function NowPlaying({ d, className, bare }: { d: Demo; className?: string; bare?: boolean }) {
+export function NowPlaying({ d, className, bare, onClose }: { d: Demo; className?: string; bare?: boolean; onClose?: () => void }) {
   const np = d.view.nowPlaying
   const body = (
     <>
@@ -111,7 +131,7 @@ export function NowPlaying({ d, className, bare }: { d: Demo; className?: string
   )
   if (bare) return body
   return (
-    <Section title="Now playing" aside={np.playing ? 'Playing' : 'Paused'} className={`tp-np ${className ?? ''}`}>
+    <Section title="Now playing" aside={<>{np.playing ? 'Playing' : 'Paused'}{onClose && <button type="button" className="tp-panel-close" onClick={onClose} aria-label="Close Now playing">×</button>}</>} className={`tp-np ${className ?? ''}`}>
       {body}
     </Section>
   )

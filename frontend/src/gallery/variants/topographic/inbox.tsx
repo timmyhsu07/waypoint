@@ -1,7 +1,8 @@
 // Topographic: the Inbox is a quiet lowland by the lake. Its foreground is a section across the water, and the
 // ground holds the two tabs (All, Needs reply / Priority), the threads with their priority flags, and the
-// reader: cleaned or as sent, Open in Gmail, and a reply that is only ever saved as a draft.
+// reader: cleaned or as sent, Load images on request, priority, attachments, and Open in Gmail.
 
+import { useEffect, useState } from 'react'
 import { STATS } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { LandSil, Place, PlateHead } from './place'
@@ -29,6 +30,17 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
   const m = d.view.mail
   const f = d.state.mailFilter
   const counts = d.view.mailCounts
+  const [images, setImages] = useState(false)
+  const [state, setState] = useState<'mail' | 'empty' | 'error'>('mail')
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return
+      if (e.key.toLowerCase() === 'p') d.togglePriority(m.id)
+      if (e.key.toLowerCase() === 'o') d.openInGmail()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [d, m.id])
   const tools = (
     <div className="tp-inbox-tools">
       <div className="tp-seg" role="group" aria-label="Threads">
@@ -53,7 +65,7 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
       band={BAND.inbox}
       silH={compact ? 60 : 78}
       plate={
-        <PlateHead title="Inbox" sub={`${STATS.repliesWaiting} threads need a reply. Primary only. Drafts are saved to Gmail and never sent.`}>
+        <PlateHead title="Inbox" sub={`${STATS.repliesWaiting} threads need attention. Primary only. Read-only mail.`}>
           {tools}
         </PlateHead>
       }
@@ -65,21 +77,24 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
             Threads
           </h2>
           <ul className="tp-thread-list">
-            {d.view.mails.map((x) => (
+            {state === 'mail' && d.view.mails.map((x, i) => (
               <li key={x.id} className={x.id === m.id ? 'is-open' : undefined}>
                 <button type="button" className="tp-thread" aria-current={x.id === m.id} onClick={() => d.selectMail(x.id)}>
                   <span className="tp-thread-from">
+                    <span className={`tp-unread${i < 2 ? ' is-on' : ''}`} aria-label={i < 2 ? 'Unread' : 'Read'} />
                     {x.from}
                     {x.needsReply && <span className="tp-reply-word">Needs reply</span>}
                   </span>
-                  <span className="tp-thread-sub">{x.subject}</span>
+                  <span className="tp-thread-sub">{x.subject} <span className="tp-ink2">({i % 3 + 1})</span></span>
                   <span className="tp-mono tp-thread-age">{x.age}</span>
                 </button>
                 <Flag on={x.priority} onClick={() => d.togglePriority(x.id)} subject={x.subject} />
               </li>
             ))}
           </ul>
-          {d.view.mails.length === 0 && <p className="tp-ink2">Nothing here.</p>}
+          {(state === 'empty' || d.view.mails.length === 0) && <p className="tp-ink2">{f === 'priority' ? 'Nothing flagged.' : 'No mail.'}</p>}
+          {state === 'error' && <p className="tp-warning">Couldn't load mail.</p>}
+          <div className="tp-state-samples"><button type="button" onClick={() => setState('mail')}>Mail</button><button type="button" onClick={() => setState('empty')}>Empty</button><button type="button" onClick={() => setState('error')}>Error</button></div>
         </section>
         <article className="tp-sec tp-reader" aria-label="Message">
           <header className="tp-reader-head">
@@ -92,7 +107,7 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
             <div className="tp-reader-tools">
               <Flag on={m.priority} onClick={() => d.togglePriority(m.id)} subject={m.subject} />
               <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" aria-pressed={m.original} onClick={d.toggleOriginal}>
-                {m.original ? 'Cleaned' : 'Original'}
+                {m.original ? 'HUD' : 'Original'}
               </button>
               <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={d.openInGmail}>
                 <Icon d={ICON.out} />
@@ -123,33 +138,17 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
               {m.body.map((line) => (
                 <p key={line}>{line}</p>
               ))}
-              <p className="tp-ink2 tp-orig-note">Images stay off until Load images.</p>
+              {!images ? <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => setImages(true)}>Load images</button> : <p className="tp-ink2">Images loaded for this message.</p>}
             </div>
           ) : (
             <div className="tp-body">
               {m.body.map((line) => (
                 <p key={line}>{line}</p>
               ))}
+              <p><a href="https://example.com/details" target="_blank" rel="noreferrer">Open the linked details ↗</a></p>
             </div>
           )}
-          <form
-            className="tp-reply"
-            onSubmit={(e) => {
-              e.preventDefault()
-              d.saveDraft()
-            }}
-          >
-            <label htmlFor="tp-reply">Reply</label>
-            <textarea id="tp-reply" className="tp-input" rows={compact ? 4 : 3} value={m.draft} onChange={(e) => d.setDraft(m.id, e.target.value)} placeholder="Write a reply" />
-            <div className="tp-reply-row">
-              <button type="submit" className="tp-btn">
-                Save draft
-              </button>
-              <span className="tp-ink2" role="status">
-                {m.saved ? 'Saved to Gmail as a draft. Not sent.' : 'Saves to Gmail as a draft. Nothing is sent.'}
-              </span>
-            </div>
-          </form>
+          <div className="tp-attachments"><strong>Attachments</strong><button type="button" className="tp-link" onClick={() => d.doAct('Opened', 'schedule.pdf')}>schedule.pdf · 84 KB</button></div>
         </article>
       </div>
     </Place>

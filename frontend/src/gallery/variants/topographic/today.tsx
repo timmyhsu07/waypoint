@@ -12,6 +12,7 @@ import { Sec, TodoRow, Urgent } from './parts'
 import { blockProfile, closeBelow, durationLabel } from './profiles'
 import { BAND } from './frames'
 import type { Look } from './spatial'
+import { TodayRequirements } from './requirements-ui'
 
 const SPAN = DAY_END - DAY_START
 
@@ -134,6 +135,7 @@ export function TodayScreen({ d, compact, look }: { d: Demo; compact: boolean; l
           <Deadlines />
         </div>
       </div>
+      <TodayRequirements d={d} />
     </Place>
   )
 }
@@ -183,6 +185,7 @@ function TodoSection({ d }: { d: Demo }) {
           className="tp-input"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Escape') { setText(''); e.currentTarget.blur() } }}
           placeholder="Add a to do"
           aria-describedby="tp-add-hint"
         />
@@ -190,13 +193,14 @@ function TodoSection({ d }: { d: Demo }) {
           Add
         </button>
       </form>
+      {text.trim() && <p className="tp-preview" role="status">Will save: {text}</p>}
       <p className="tp-help" id="tp-add-hint">
         <span className="tp-mono tp-grammar">Title #research fri 90m !</span> a workspace, a day, a length, ! for urgent, ~ for low.{' '}
         <kbd className="tp-mono">A</kbd> to type here.
       </p>
       <ul className="tp-todos">
         {d.view.todos.map((t) => (
-          <TodoRow key={t.id} t={t} d={d} showLength start />
+          <TodoRow key={t.id} t={t} d={d} showLength start manage />
         ))}
       </ul>
     </Sec>
@@ -214,6 +218,7 @@ function NextEvent() {
           <p className="tp-ink2">
             In {durationLabel(next.start - NOW.hour)}, until {hourLabel12(next.end)}
           </p>
+          <p className="tp-ink2">Prep calendar · Hill Center 252</p>
         </div>
       ) : (
         <p className="tp-ink2">Nothing else today.</p>

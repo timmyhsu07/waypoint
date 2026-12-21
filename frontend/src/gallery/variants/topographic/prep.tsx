@@ -13,6 +13,7 @@ import { Sec } from './parts'
 import { REVIEW_STEPS, closeBelow, ridge, smoothPath } from './profiles'
 import { BAND } from './frames'
 import type { Look } from './spatial'
+import { PrepRequirements } from './requirements-ui'
 
 /** Weakest first: share solved, then the bigger gap. */
 const SORTED = [...PATTERNS].sort((a, b) => a.solved / a.total - b.solved / b.total || b.total - b.solved - (a.total - a.solved))
@@ -88,6 +89,7 @@ export function PrepScreen({ d, compact, look }: { d: Demo; compact: boolean; lo
           <Sync d={d} />
         </div>
       </div>
+      <PrepRequirements d={d} />
     </Place>
   )
 }
@@ -191,7 +193,7 @@ function Practice({ d }: { d: Demo }) {
           id="tp-add-problem"
           className="tp-input"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => { setText(e.target.value); d.setPrepUrl(e.target.value) }}
           placeholder="LeetCode or NeetCode link, or a slug"
           aria-describedby="tp-add-problem-hint"
         />
@@ -199,6 +201,7 @@ function Practice({ d }: { d: Demo }) {
           Add
         </button>
       </form>
+      {text.trim() && <p className="tp-preview">Preview: {text} · Accepted · confidence 3</p>}
       <p className="tp-help" id="tp-add-problem-hint">
         Like <span className="tp-mono">leetcode.com/problems/two-sum</span>. <kbd className="tp-mono">A</kbd> to type here.
       </p>
@@ -234,7 +237,7 @@ function Sync({ d }: { d: Demo }) {
         {PREP_SYNC.wouldMarkDone.join(' and ')} done.
       </p>
       <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm tp-gap-sm" onClick={d.prepSync}>
-        Sync
+        [SYNC] {d.state.prepSynced ? '2 marked done' : 'Preview 2 changes'}
       </button>
     </Sec>
   )

@@ -4,7 +4,7 @@
 // workspace's whole panel beside it: windows, saved tabs and what Close does with each, links, to dos.
 
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { EVENTS, MEM_BUDGET_GB, NOW, STATS, STATUS, STORY_CHECK, TOKENS_14D, WS_LINKS, type TabMode } from '../../sample'
+import { EVENTS, MEM_BUDGET_GB, NOW, STATS, STORY_CHECK, TOKENS_14D, WS_LINKS, type TabMode } from '../../sample'
 import type { Demo } from '../../useDemo'
 import Landscape from './Landscape'
 import { stemLengths } from './labels'
@@ -16,6 +16,7 @@ import type { Palette, SunSide } from './terrain/palette'
 import type { Pins } from './terrain/render'
 import type { WindowState } from './terrain/scene'
 import { TokenRidge } from './tokens'
+import { CanvasTools, WorkspaceRequirements } from './requirements-ui'
 
 export type Look = {
   palette: Palette
@@ -77,19 +78,23 @@ function PinLayer({ pins, items, base }: { pins: Pins; items: PinItem[]; base: n
 /** A window as a row: a lit square when live; clicking sleeps or wakes it. */
 function WinRow({ d, ws, w, compact }: { d: Demo; ws: Demo['view']['workspace']; w: Demo['view']['workspace']['windows'][number]; compact?: boolean }) {
   const live = w.mode === 'live'
+  const closed = !live && w.index % 2 === 1
+  const state = live ? 'Open' : closed ? 'Closed' : 'Hidden'
   return (
     <li>
       <button
         type="button"
         className={`tp-win-row${live ? ' is-live' : ''}${compact ? ' is-big' : ''}`}
+        draggable
+        onDragStart={(e) => e.dataTransfer.setData('text/waypoint-window', `${ws.id}:${w.index}`)}
         aria-pressed={live}
         aria-label={`${w.title}, ${w.app}: ${live ? 'open' : 'asleep'}. ${live ? 'Sleep' : 'Wake'} it`}
         title={`${w.title}: ${live ? 'open' : 'asleep'}`}
         onClick={() => d.flipWindow(ws.id, w.index)}
       >
         <span className="tp-sq" aria-hidden="true" />
-        <span className="tp-win-name">{w.title}</span>
-        <span className="tp-win-state">{live ? 'Open' : 'Asleep'}</span>
+        <span className="tp-win-name">{w.app} · {w.title}</span>
+        <span className="tp-win-state">{state} · Space {w.index + 1}</span>
       </button>
     </li>
   )
@@ -112,13 +117,13 @@ export function MapPins({ d, pins, compact }: { d: Demo; pins: Pins | null; comp
           </span>
         </button>
       ) : (
-        <div className="tp-pin-card">
-          <button type="button" className="tp-pin-head" onClick={() => d.openWorkspace(p.town)} aria-label={`Open ${w.name}`}>
+        <div className="tp-pin-card" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); d.doAct('Filed', `${e.dataTransfer.getData('text/waypoint-window')} into ${w.name}`) }}>
+          <button type="button" draggable className="tp-pin-head" onDragEnd={() => d.doAct('Moved', `${w.name} on Map`)} onClick={() => d.openSwitcher()} aria-label={`Open ${w.name} in the palette`}>
             <span className="tp-pin-name">
               {w.name}
               {w.urgent && <Urgent />}
             </span>
-            <span className="tp-pin-mem tp-mono">{w.memGb.toFixed(1)} GB</span>
+            <span className="tp-pin-mem tp-mono">{w.windows.length} win · {w.windows.length - w.live} closed · {w.todos.filter((t) => !t.done).length} to do</span>
           </button>
           <ul className="tp-pin-wins" aria-label={`${w.name} windows`}>
             {w.windows.map((x) => (
@@ -168,7 +173,7 @@ export function BuildingPins({ d, pins }: { d: Demo; pins: Pins | null }) {
 function Headline({ d }: { d: Demo }) {
   const dc = d.view.doneCount
   return (
-    <div className="tp-headline">
+    <div className="tp-headline" draggable onDragEnd={() => d.doAct('Moved', 'Today hub on Map')}>
       <p className="tp-date">{NOW.dateLong}</p>
       <dl className="tp-stats">
         <div>
@@ -183,7 +188,7 @@ function Headline({ d }: { d: Demo }) {
         </div>
         <div>
           <dt>Replies waiting</dt>
-          <dd>{STATS.repliesWaiting}</dd>
+            <dd>{STATS.repliesWaiting} unread</dd>
         </div>
         <div>
           <dt>Tokens</dt>
@@ -191,7 +196,7 @@ function Headline({ d }: { d: Demo }) {
         </div>
       </dl>
       <button type="button" className="tp-link tp-headline-link" onClick={() => d.go('today')}>
-        Open Today
+        Open Today · {EVENTS.filter((e) => e.end > NOW.hour).length} events left
       </button>
     </div>
   )
@@ -214,7 +219,7 @@ function MapSearch({ d }: { d: Demo }) {
           if (e.key === 'Enter') d.openSwitcher()
         }}
       />
-      <kbd className="tp-mono">Ctrl K</kbd>
+      <kbd className="tp-mono">Cmd K</kbd>
     </label>
   )
 }
@@ -277,7 +282,7 @@ function StatsPanel({ d }: { d: Demo }) {
     ['Memory', STATS.memoryGb.toFixed(1), 'GB in 5 workspaces'],
   ]
   return (
-    <Section title="Stats" className="tp-cp">
+    <Section title="Stats" aside={<button type="button" className="tp-panel-close" onClick={() => d.setPanel('stats', false)} aria-label="Close Stats">×</button>} className="tp-cp">
       <dl className="tp-leaders">
         {rows.map(([k, v, u]) => (
           <div key={k}>
@@ -293,19 +298,31 @@ function StatsPanel({ d }: { d: Demo }) {
 }
 
 function TokensPanel({ d }: { d: Demo }) {
+  const [range, setRange] = useState(14)
+  const [day, setDay] = useState(14)
   return (
-    <Section title="Tokens" aside="14 days" className="tp-cp">
-      <TokenRidge values={TOKENS_14D} capK={d.state.capK} height={66} />
+    <Section title="Tokens" aside={<><button type="button" className="tp-panel-close" onClick={() => d.setPanel('tokens', false)} aria-label="Close Tokens">×</button></>} className="tp-cp">
+      <div className="tp-seg tp-seg-sm">{[7,14,30].map((n) => <button type="button" key={n} aria-pressed={range === n} onClick={() => setRange(n)}>{n}D</button>)}</div>
+      <TokenRidge values={TOKENS_14D.slice(-Math.min(range, 14))} capK={d.state.capK} height={66} />
+      <label className="tp-token-day">Day <select value={day} onChange={(e) => setDay(Number(e.target.value))}>{TOKENS_14D.map((_, i) => <option key={i} value={i + 1}>Dec {i + 1}</option>)}</select></label>
+      <p className="tp-ink2">{TOKENS_14D[day - 1]}K · Parse event 45% · Story check 35% · Other 20%</p>
     </Section>
   )
 }
 
-function StatusPanel() {
-  const bad = STATUS.filter((s) => !s.ok).length
+function StatusPanel({ d }: { d: Demo }) {
+  const rows = [
+    { name: 'Gmail', ok: true, detail: 'Primary synced 2 min ago' },
+    { name: 'Calendar', ok: true, detail: 'Read only, synced 2 min ago' },
+    { name: 'Windows', ok: true, detail: '14 across all Spaces' },
+    { name: 'Chrome', ok: true, detail: 'Connected, 23 tabs' },
+    { name: 'Model', ok: false, detail: 'Ollama not running' },
+  ]
+  const bad = rows.filter((s) => !s.ok).length
   return (
-    <Section title="Status" aside={bad ? `${bad} needs a look` : 'All up'} className="tp-cp">
+    <Section title="Status" aside={<>{bad ? `${bad} needs a look` : 'All up'}<button type="button" className="tp-panel-close" onClick={() => d.setPanel('status', false)} aria-label="Close Status">×</button></>} className="tp-cp">
       <ul className="tp-status-list">
-        {STATUS.map((s) => (
+        {rows.map((s) => (
           <li key={s.name} className={s.ok ? 'is-ok' : 'is-bad'}>
             <span className="tp-status-mark" aria-hidden="true" />
             <span>{s.name}</span>
@@ -313,6 +330,7 @@ function StatusPanel() {
               {s.ok ? '' : 'Down: '}
               {s.detail}
             </span>
+            <button type="button" className="tp-link" onClick={() => s.name === 'Gmail' ? d.go('inbox') : s.name === 'Calendar' ? d.go('calendar') : s.name === 'Model' ? d.go('models') : s.name === 'Windows' ? d.doAct('Swept', 'all Spaces') : d.doAct('Opened', 'Chrome tabs')}>{s.name === 'Windows' ? 'Sweep' : 'Open'}</button>
           </li>
         ))}
       </ul>
@@ -321,10 +339,11 @@ function StatusPanel() {
 }
 
 function LogPanel({ d }: { d: Demo }) {
+  const logs = [...d.state.log, { time: '3:35 PM', verb: 'Opened', what: 'Research' }].slice(0, 6)
   return (
-    <Section title="Log" className="tp-cp">
+    <Section title="Log" aside={<button type="button" className="tp-panel-close" onClick={() => d.setPanel('log', false)} aria-label="Close Log">×</button>} className="tp-cp">
       <ul className="tp-log">
-        {d.state.log.slice(0, 5).map((l, i) => (
+        {logs.map((l, i) => (
           <li key={`${l.time}${l.what}${i}`}>
             <span className="tp-mono tp-ink2">{l.time}</span>
             <span>
@@ -343,8 +362,8 @@ function ControlPanels({ d, panels }: { d: Demo; panels: PanelId[] }) {
     <div className="tp-control" aria-label="Map panels">
       {panels.includes('stats') && <StatsPanel d={d} />}
       {panels.includes('tokens') && <TokensPanel d={d} />}
-      {panels.includes('now') && <NowPlaying d={d} className="tp-cp" />}
-      {panels.includes('status') && <StatusPanel />}
+      {panels.includes('now') && <NowPlaying d={d} className="tp-cp" onClose={() => d.setPanel('playing', false)} />}
+      {panels.includes('status') && <StatusPanel d={d} />}
       {panels.includes('log') && <LogPanel d={d} />}
     </div>
   )
@@ -358,6 +377,7 @@ export function MapScreen({ d, compact, look, panels }: { d: Demo; compact: bool
           {(pins) => <MapPins d={d} pins={pins} compact />}
         </Landscape>
         <Headline d={d} />
+        <CanvasTools d={d} name="Map" />
         <MapSearch d={d} />
         <TownList d={d} />
         <TodoPanel d={d} />
@@ -366,8 +386,9 @@ export function MapScreen({ d, compact, look, panels }: { d: Demo; compact: bool
     )
   }
   return (
-    <div className={`tp-screen tp-map${panels.length ? ' has-panels' : ''}`}>
+    <div className={`tp-screen tp-map${panels.length ? ' has-panels' : ''}`} onPointerUp={(e) => { if (e.target === e.currentTarget) d.doAct('Panned', 'Map canvas') }}>
       <Headline d={d} />
+      <CanvasTools d={d} name="Map" />
       <MapSearch d={d} />
       <TodoPanel d={d} limit={6} />
       <ControlPanels d={d} panels={panels} />
@@ -414,7 +435,7 @@ function CloseForm({ d }: { d: Demo }) {
         Close with a note for next time
       </label>
       <div className="tp-add">
-        <input id="tp-close-note" className="tp-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Where you stopped, in one line" />
+        <input id="tp-close-note" className="tp-input" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setNote(''); e.currentTarget.blur() } }} placeholder="Where you stopped, in one line" />
         <button type="submit" className="tp-btn tp-btn-quiet">
           Close…
         </button>
@@ -433,6 +454,7 @@ function CloseForm({ d }: { d: Demo }) {
 }
 
 function Story({ d }: { d: Demo }) {
+  const [sheet, setSheet] = useState('https://sheets.example.com/tracker#gid=120')
   return (
     <div className="tp-story">
       <div className="tp-sub-row">
@@ -444,6 +466,7 @@ function Story({ d }: { d: Demo }) {
       <p className="tp-help">
         Last check {STORY_CHECK.last}: {STORY_CHECK.frames} story frames, {STORY_CHECK.found} internships. Only on a click.
       </p>
+      <label className="tp-sheet-link">Sheet link <input value={sheet} onChange={(e) => setSheet(e.target.value)} onBlur={() => d.doAct('Linked', 'internship Sheet')} /></label>
       <ul className="tp-sugg">
         {d.view.suggestions.map((s) => (
           <li key={s.company} className={s.state ? `is-${s.state}` : undefined}>
@@ -564,7 +587,7 @@ function WorkspacePanel({ d }: { d: Demo }) {
             {tabs.map((t) => (
               <li key={t.index}>
                 <span className="tp-tab-title">
-                  {t.title}
+                  <button type="button" className="tp-link" onClick={() => d.doAct('Opened', t.title)}>{t.title}</button>
                   <span className="tp-mono tp-ink2 tp-block">{t.site}</span>
                 </span>
                 <span className="tp-seg tp-seg-sm" role="radiogroup" aria-label={`When closing: ${t.title}`}>
@@ -574,6 +597,7 @@ function WorkspacePanel({ d }: { d: Demo }) {
                     </button>
                   ))}
                 </span>
+                <button type="button" className="tp-link" onClick={() => d.forgetTab(ws.id, t.index)}>Forget</button>
               </li>
             ))}
           </ul>
@@ -623,6 +647,7 @@ export function WorkspacesScreen({ d, compact, look }: { d: Demo; compact: boole
           {(pins) => <BuildingPins d={d} pins={pins} />}
         </Landscape>
         <WorkspacePanel d={d} />
+        <WorkspaceRequirements d={d} />
       </div>
     )
   }
@@ -631,6 +656,7 @@ export function WorkspacesScreen({ d, compact, look }: { d: Demo; compact: boole
       <TownStepper d={d} />
       <p className="tp-hint">Each building is a window: height is memory, lit is open. Click a label to sleep or wake it.</p>
       <WorkspacePanel d={d} />
+      <WorkspaceRequirements d={d} />
     </div>
   )
 }

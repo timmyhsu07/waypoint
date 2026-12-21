@@ -14,6 +14,7 @@ import { BAND } from './frames'
 import type { Look } from './spatial'
 import { townBuildings } from './terrain/scene'
 import { TOWNS, heightAt } from './terrain/world'
+import { NotesRequirements } from './requirements-ui'
 
 const FOLDER_WS: Record<string, WorkspaceId | null> = {
   'This week': null,
@@ -38,9 +39,9 @@ function Linked({ text, d }: { text: string; d: Demo }) {
             {m[1]}
           </button>
         ) : (
-          <span key={i} className="tp-wikilink is-missing" title="No page with this name yet">
-            {m[1]}
-          </span>
+          <button key={i} type="button" className="tp-wikilink is-missing" title="Create this page" onClick={() => d.doAct('Created', m[1])}>
+            {m[1]} +
+          </button>
         )
       })}
     </>
@@ -51,7 +52,7 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
   const note = d.view.note
   const ws = FOLDER_WS[note.folder] ?? null
   const town = ws ? WORKSPACES.findIndex((w) => w.id === ws) : -1
-  const [mode, setMode] = useState<'preview' | 'edit'>('preview')
+  const mode = d.state.noteMode
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<'typing' | 'saved' | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -173,7 +174,7 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
                     {NOTES.filter((n) => n.folder === folder).map((n) => (
                       <li key={n.id}>
                         <button type="button" aria-current={n.id === note.id} onClick={() => d.selectNote(n.id)}>
-                          {n.title}
+                          {n.title} <span className="tp-ink2">{Math.max(1, n.blocks.length)} KB</span>
                         </button>
                       </li>
                     ))}
@@ -188,10 +189,10 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
             <p className="tp-mono tp-note-path">{NOTE_PATHS[note.id]}</p>
             <div className="tp-note-bar">
               <div className="tp-seg" role="group" aria-label="Mode">
-                <button type="button" aria-pressed={mode === 'edit'} onClick={() => setMode('edit')}>
+                <button type="button" aria-pressed={mode === 'edit'} onClick={() => d.setNoteMode('edit')}>
                   Edit
                 </button>
-                <button type="button" aria-pressed={mode === 'preview'} onClick={() => setMode('preview')}>
+                <button type="button" aria-pressed={mode === 'preview'} onClick={() => d.setNoteMode('preview')}>
                   Preview
                 </button>
               </div>
@@ -237,6 +238,7 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
         </article>
         {side}
       </div>
+      <NotesRequirements d={d} />
     </Place>
   )
 }
