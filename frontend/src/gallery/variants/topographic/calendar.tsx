@@ -2,7 +2,6 @@
 // top to bottom: events rise as plateaus tinted by the land's colors, deadlines as sharp peaks, today's
 // profile carries the Now line. Adding an event in plain words puts a new plateau on its day.
 
-import type { FormEvent } from 'react'
 import { DAY_END, DAY_START, NOW, WEEK_DAYS, hourLabel12, type SampleEvent } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { tintK, useSize } from './ground'
@@ -12,6 +11,7 @@ import { BAND } from './frames'
 import type { Look } from './spatial'
 import type { Palette } from './terrain/palette'
 import { fitLabels } from './weeklabels'
+import { CalendarRequirements } from './requirements-ui'
 
 const SPAN = DAY_END - DAY_START
 const TICKS = [8, 10, 12, 14, 16, 18, 20, 22]
@@ -27,10 +27,6 @@ function weekDays(offset: number): string[] {
 export function CalendarScreen({ d, compact, look }: { d: Demo; compact: boolean; look: Look }) {
   const wk = d.view.week
   const off = d.state.weekOffset
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    d.addEvent()
-  }
   const nav = (
     <div className="tp-seg" role="group" aria-label="Week">
       <button type="button" onClick={d.prevWeek}>
@@ -43,27 +39,6 @@ export function CalendarScreen({ d, compact, look }: { d: Demo; compact: boolean
         Next
       </button>
     </div>
-  )
-  const add = (
-    <form className="tp-add tp-add-event" onSubmit={submit}>
-      <label className="tp-sr" htmlFor="tp-add-event">
-        Add an event in plain words
-      </label>
-      <input
-        id="tp-add-event"
-        className="tp-input"
-        value={d.state.eventText}
-        onChange={(e) => d.setEventText(e.target.value)}
-        placeholder="Lunch with lab Friday 12:30"
-        aria-describedby="tp-add-event-hint"
-      />
-      <button type="submit" className="tp-btn">
-        Add to calendar
-      </button>
-      <p className="tp-help" id="tp-add-event-hint">
-        Write it as you would say it, with a day and a time.
-      </p>
-    </form>
   )
   const count = wk.events.filter((e) => e.kind === 'event').length
   const due = wk.events.filter((e) => e.kind === 'deadline').length
@@ -79,16 +54,16 @@ export function CalendarScreen({ d, compact, look }: { d: Demo; compact: boolean
           {nav}
         </PlateHead>
       }
-      tools={compact ? undefined : add}
       sil={(w, topo) => <LandSil id="tp-cal" p={look.palette} a={[-4, 31]} b={[44, 36]} w={w} h={compact ? 64 : 84} topo={topo} />}
     >
-      {compact && <div className="tp-cal-add-m">{add}</div>}
-      <WeekRanges days={weekDays(off)} events={wk.events} today={wk.sample ? 0 : null} p={look.palette} compact={compact} />
+      <p className="tp-all-day"><span className="tp-mono">ALL DAY</span> Finals week · read only</p>
+      <WeekRanges d={d} days={weekDays(off)} events={wk.events} today={wk.sample ? 0 : null} p={look.palette} compact={compact} />
+      <CalendarRequirements d={d} />
     </Place>
   )
 }
 
-function WeekRanges({ days, events, today, p, compact }: { days: string[]; events: SampleEvent[]; today: number | null; p: Palette; compact: boolean }) {
+function WeekRanges({ d, days, events, today, p, compact }: { d: Demo; days: string[]; events: SampleEvent[]; today: number | null; p: Palette; compact: boolean }) {
   const [ref, { w }] = useSize<HTMLDivElement>()
   if (compact) {
     return (
@@ -147,7 +122,7 @@ function WeekRanges({ days, events, today, p, compact }: { days: string[]; event
             const fill = closeBelow(line, x(DAY_START), x(DAY_END), base + 1)
             const isToday = today === i
             return (
-              <g key={day}>
+              <g key={day} role="button" tabIndex={0} className="tp-week-day-group" onClick={() => list[0] && d.pickEvent(`${list[0].day}:${list[0].start}:${list[0].title}`)} onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) d.pickEvent(`${list[0].day}:${list[0].start}:${list[0].title}`) }}>
                 {isToday && <rect x={0} y={y0 + 2} width={w} height={rowH - 4} rx={8} className="tp-week-today" />}
                 <defs>
                   <Tint id={`tp-wk-${i}`} p={p} yLow={base - 4} yHigh={peakTop} e0={0.12} e1={0.62} k={k} yFade={base} />
