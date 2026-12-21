@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest'
 import * as demo from '../../demo'
-import { NOTES, TODOS } from '../../sample'
+import { NOTES, NOTE_PATHS, SAMPLE_DATA, TODOS } from '../../sample'
 import { parseHint } from './commands'
 import { Grid, MAP_W, describe, lineOf, lineWidth, linkedTodos, mapLayout, page, peek, problems, trunc, uiFor, type Ctx, type Line } from './doc'
 import type { Ui } from './lib'
@@ -38,7 +38,7 @@ group('map.wp', () => {
 
   const bordersHold = (lines: Line[], folds: demo.WorkspaceView['id'][]) => {
     const r = lines.map(text)
-    const { pos, hub, h } = mapLayout(folds)
+    const { pos, hub, h } = mapLayout(SAMPLE_DATA.workspaces.map((w) => w.id), folds, {}, Object.fromEntries(SAMPLE_DATA.workspaces.map((w) => [w.id, w.windows.length])))
     for (const [id, [x, y]] of Object.entries(pos) as [demo.WorkspaceView['id'], [number, number]][]) {
       for (let yy = y + 1; yy < y + h(id) - 1; yy++) {
         expect(Array.from(r[yy])[x], `${id} left ${yy}`).toMatch(/[│╟╢]/)
@@ -228,7 +228,7 @@ group('problems, peeks and names', () => {
   })
 
   it('links week 50 to the to dos its checklist names', () => {
-    const ids = linkedTodos(NOTES[0], TODOS).map((t) => t.id)
+    const ids = linkedTodos(NOTES[0], TODOS, NOTE_PATHS).map((t) => t.id)
     expect(ids.sort()).toEqual(['t1', 't2', 't3', 't9'])
   })
 
@@ -241,8 +241,8 @@ group('problems, peeks and names', () => {
   })
 
   it('shows what the add field will make of a line', () => {
-    expect(parseHint('read paper #research fri 90m !')).toEqual({ ok: true, t: '→ "read paper" · research · fri · 1.5h · high' })
-    expect(parseHint('#research').ok).toBe(false)
+    expect(parseHint('read paper #research fri 90m !', SAMPLE_DATA)).toEqual({ ok: true, t: '→ "read paper" · research · fri · 1.5h · high' })
+    expect(parseHint('#research', SAMPLE_DATA).ok).toBe(false)
   })
 })
 

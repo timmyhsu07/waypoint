@@ -1,8 +1,8 @@
 // Code editor direction: notes as markdown files. The open note's text starts as its blocks written out as
 // markdown (seed), is edited in the variant's own state, and is drawn back from that text in Preview (parse).
-// The tree comes from the notes' real paths (NOTE_PATHS). Pure, tested in notes.test.ts.
+// The tree comes from the notes' real paths (data.notePaths). Pure, tested in notes.test.ts.
 
-import { NOTES, NOTE_PATHS, type NoteBlock, type SampleNote, type SampleTodo, type WorkspaceId } from '../../sample'
+import type { NoteBlock, SampleNote, SampleTodo, WorkspaceId } from '../../sample'
 
 export function seedText(note: SampleNote): string {
   const out = [`# ${note.title}`, '']
@@ -49,13 +49,13 @@ export function toggleCheck(text: string, i: number): string {
 }
 
 /** Split a line into text and [[links]]; `id` is the note the link opens, if there is one. */
-export function wikiParts(text: string): { t: string; link?: string; id?: string }[] {
+export function wikiParts(text: string, notes: SampleNote[]): { t: string; link?: string; id?: string }[] {
   const out: { t: string; link?: string; id?: string }[] = []
   let last = 0
   for (const m of text.matchAll(/\[\[([^\]]+)\]\]/g)) {
     if (m.index > last) out.push({ t: text.slice(last, m.index) })
     const name = m[1].trim()
-    const hit = NOTES.find((n) => n.title.toLowerCase() === name.toLowerCase() || n.id === name.toLowerCase())
+    const hit = notes.find((n) => n.title.toLowerCase() === name.toLowerCase() || n.id === name.toLowerCase())
     out.push({ t: m[0], link: name, id: hit?.id })
     last = m.index + m[0].length
   }
@@ -74,12 +74,12 @@ export function changedLines(seed: string, text: string): ('add' | 'mod' | undef
 export type TreeRow = { depth: number; name: string; path: string; folder: boolean; id?: string; last: boolean[]; size: string }
 
 /** The notes as nested folders, folders first then files, by name. Folded folders hide their children. */
-export function noteTree(folded: Record<string, boolean> = {}, gone: Record<string, boolean> = {}): TreeRow[] {
+export function noteTree(notes: SampleNote[], paths: Record<string, string>, folded: Record<string, boolean> = {}, gone: Record<string, boolean> = {}): TreeRow[] {
   type Node = { name: string; path: string; kids: Map<string, Node>; id?: string; size?: string }
   const root: Node = { name: 'notes', path: '', kids: new Map() }
-  const entries = [...NOTES.filter((n) => !gone[n.id]).map((n) => ({ id: n.id, size: seedText(n).length })), ...EXTRA.filter((p) => !gone[p.id]).map((p) => ({ id: p.id, size: p.title.length + 3 }))]
+  const entries = [...notes.filter((n) => !gone[n.id]).map((n) => ({ id: n.id, size: seedText(n).length })), ...EXTRA.filter((p) => !gone[p.id]).map((p) => ({ id: p.id, size: p.title.length + 3 }))]
   for (const n of entries) {
-    const parts = notePath(n.id).split('/')
+    const parts = notePath(n.id, paths).split('/')
     let at = root
     parts.forEach((p, i) => {
       const path = parts.slice(0, i + 1).join('/')
@@ -109,12 +109,12 @@ let EXTRA: { id: string; title: string; path: string }[] = []
 export function setPages(p: { id: string; title: string; path: string }[]) {
   EXTRA = p
 }
-export const notePath = (id: string) => NOTE_PATHS[id] ?? EXTRA.find((p) => p.id === id)?.path ?? `${id}.md`
-export const noteFile = (id: string) => notePath(id).split('/').pop() ?? `${id}.md`
+export const notePath = (id: string, paths: Record<string, string>) => paths[id] ?? EXTRA.find((p) => p.id === id)?.path ?? `${id}.md`
+export const noteFile = (id: string, paths: Record<string, string>) => notePath(id, paths).split('/').pop() ?? `${id}.md`
 
 /** The workspace a note belongs to, from its folder (the week page has none). */
-export function noteWs(note: SampleNote): WorkspaceId | null {
-  const m = /^workspaces\/([a-z]+)\//.exec(notePath(note.id))
+export function noteWs(note: SampleNote, paths: Record<string, string>): WorkspaceId | null {
+  const m = /^workspaces\/([a-z0-9-]+)\//.exec(notePath(note.id, paths))
   return (m?.[1] as WorkspaceId | undefined) ?? null
 }
 
@@ -122,9 +122,9 @@ const STOP = new Set(['with', 'the', 'and', 'for', 'redo'])
 const words = (x: string) => new Set((x.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3 && !STOP.has(w)))
 
 /** To dos a note links to: a checklist line that names the to do (two shared words), or the note's workspace. */
-export function linkedTodos<T extends SampleTodo>(note: SampleNote, todos: T[]): T[] {
+export function linkedTodos<T extends SampleTodo>(note: SampleNote, todos: T[], paths: Record<string, string>): T[] {
   const checks = note.blocks.filter((b): b is Extract<NoteBlock, { kind: 'check' }> => b.kind === 'check').map((b) => words(b.text))
-  const ws = noteWs(note)
+  const ws = noteWs(note, paths)
   return todos.filter((t) => {
     const tw = [...words(t.text)]
     return checks.some((c) => tw.filter((w) => c.has(w)).length >= 2) || ws === t.ws

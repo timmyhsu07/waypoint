@@ -3,18 +3,8 @@
 // action become one button in index.tsx. A line can be a CodeLens (`lens`, drawn small above the code, without
 // a line number) and carry a git gutter mark (`mark`) for what changed this session. Pure, no React.
 
-import { initialState, type DemoState } from '../../demo'
-import {
-  EVENTS,
-  MAIL,
-  NOW,
-  SAVED_TABS,
-  TODOS,
-  TOKEN_CAP_K,
-  WORKSPACES,
-  hourLabel12,
-  type WorkspaceId,
-} from '../../sample'
+import { clockOf, initialState, type DemoState } from '../../demo'
+import { hourLabel12, type DemoData, type SampleEvent, type WorkspaceId } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { spaceOf } from './extras'
 
@@ -138,8 +128,10 @@ export const t12 = (h: number) => lc(hourLabel12(h))
 export const t12c = (h: number) => lc(hourLabel12(h, true))
 export const pad = (x: string, n: number) => x + ' '.repeat(Math.max(0, n - len(x)))
 export const len = (x: string) => Array.from(x).length
-export const wsCls = (id: WorkspaceId) => `w-${id}`
-export const wsIndex = (id: WorkspaceId) => WORKSPACES.findIndex((w) => w.id === id)
+const KNOWN_WS = new Set(['research', 'academic', 'internships', 'realtorch', 'prep'])
+/** A workspace's color class; one the design has no color for reads as dim. */
+export const wsCls = (id: WorkspaceId) => (KNOWN_WS.has(id) ? `w-${id}` : 'w-other')
+export const wsIndex = (data: DemoData, id: WorkspaceId) => data.workspaces.findIndex((w) => w.id === id)
 export const mm = (x: string) => x.padStart(5, '0')
 export const key = (x: string) => lc(x).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 /** Text and its padding as two segments, so a strikethrough stops at the words. */
@@ -170,8 +162,8 @@ export function bar(frac: number, cells: number, on = '█', off = '░'): strin
 
 const SPARK = '▁▂▃▄▅▆▇█'
 export function spark(vals: number[]): string {
-  const m = Math.max(...vals)
-  return vals.map((v) => SPARK[Math.min(7, Math.floor((v / m) * 7.999))]).join('')
+  const m = Math.max(1e-9, ...vals)
+  return vals.map((v) => SPARK[Math.max(0, Math.min(7, Math.floor((v / m) * 7.999)))]).join('')
 }
 
 /** Columns a line takes (code points). */
@@ -253,7 +245,7 @@ export class Grid {
 /** A workspace's to dos in the sample's order (added ones last), with their state. */
 export function wsTodos(ctx: Ctx, id: WorkspaceId) {
   const byId = new Map(ctx.view.todos.map((t) => [t.id, t]))
-  return [...TODOS, ...ctx.state.added].filter((t) => t.ws === id).map((t) => byId.get(t.id) ?? { ...t, wsName: id })
+  return [...ctx.state.data.todos, ...ctx.state.added].filter((t) => t.ws === id).map((t) => byId.get(t.id) ?? { ...t, wsName: id })
 }
 
 export function urgentOpen(ctx: Ctx) {
@@ -267,15 +259,28 @@ export function focusTarget(ctx: Ctx): string {
   return (open.find((t) => t.when === 'Today') ?? open[0])?.text ?? 'no open to do'
 }
 
-export const NEXT_EVENT = EVENTS.find((e) => e.start > NOW.hour) ?? EVENTS[EVENTS.length - 1]
+/** The shown moment in this design's words: the clock plus weekday and short and long dates. */
+export function nowOf(data: DemoData) {
+  const c = clockOf(data.now)
+  const d = new Date(data.now)
+  const weekday = d.toLocaleString('en-US', { weekday: 'long' })
+  const month = d.toLocaleString('en-US', { month: 'long' })
+  return { ...c, weekday, dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`, dateLong: `${weekday}, ${c.date} ${month}` }
+}
+
+/** The next event today after now, else the last one; none when there are no events. */
+export const nextEvent = (data: DemoData): SampleEvent | undefined => {
+  const hour = clockOf(data.now).hour
+  return data.events.find((e) => e.start > hour) ?? data.events[data.events.length - 1]
+}
 
 export const stateGlyph = (w: View['workspace']) => (w.state === 'Live' ? '●' : w.state === 'Asleep' ? '○' : '◐')
 /** "◐ mixed": the app's state word with its shape. */
 export const wsState = (w: View['workspace']) => `${stateGlyph(w)} ${lc(w.state)}`
 
 /** Mail that still needs a reply. */
-export function repliesWaiting(_ctx: Ctx): number {
-  return MAIL.filter((m) => m.needsReply).length
+export function repliesWaiting(ctx: Ctx): number {
+  return ctx.state.data.mail.filter((m) => m.needsReply).length
 }
 
 export function overdueReviews(ctx: Ctx): number {
@@ -283,38 +288,48 @@ export function overdueReviews(ctx: Ctx): number {
 }
 
 /** Hours to the next event, as "1 h 40 min". */
-export function untilNext(): string {
-  const m = Math.round((NEXT_EVENT.start - NOW.hour) * 60)
+export function untilNext(data: DemoData): string {
+  const ev = nextEvent(data)
+  if (!ev) return 'no events'
+  const m = Math.max(0, Math.round((ev.start - clockOf(data.now).hour) * 60))
   return `${Math.floor(m / 60)} h ${m % 60} min`
 }
 
 // ---- what changed this session (the git gutter): the state compared with the day's starting state
 
-const INIT = initialState('map')
-const TODO0 = new Map(TODOS.map((t) => [t.id, t.done]))
+const BASE = new WeakMap<DemoData, { init: DemoState; todo: Map<string, boolean> }>()
+function baseOf(data: DemoData) {
+  let b = BASE.get(data)
+  if (!b) {
+    b = { init: initialState('map', data), todo: new Map(data.todos.map((t) => [t.id, t.done])) }
+    BASE.set(data, b)
+  }
+  return b
+}
 
 export const changes = {
   todo(st: DemoState, id: string): Mark | undefined {
-    if (!TODO0.has(id)) return 'add'
-    return !!st.done[id] !== TODO0.get(id) ? 'mod' : undefined
+    const todo0 = baseOf(st.data).todo
+    if (!todo0.has(id)) return 'add'
+    return !!st.done[id] !== todo0.get(id) ? 'mod' : undefined
   },
   window(st: DemoState, ws: WorkspaceId, i: number): Mark | undefined {
     const now = st.modes[`${ws}:${i}`]
-    const was = WORKSPACES.find((w) => w.id === ws)?.windows[i]?.mode
+    const was = st.data.workspaces.find((w) => w.id === ws)?.windows[i]?.mode
     return now && now !== was ? 'mod' : undefined
   },
   tab(st: DemoState, ws: WorkspaceId, i: number): Mark | undefined {
     const now = st.wsTabs[ws]?.[i]?.mode
-    return now && now !== SAVED_TABS[ws][i]?.mode ? 'mod' : undefined
+    return now && now !== st.data.savedTabs[ws]?.[i]?.mode ? 'mod' : undefined
   },
   priority(st: DemoState, id: string): Mark | undefined {
-    return !!st.priority[id] !== !!INIT.priority[id] ? 'mod' : undefined
+    return !!st.priority[id] !== !!baseOf(st.data).init.priority[id] ? 'mod' : undefined
   },
   cap(st: DemoState): Mark | undefined {
-    return st.capK !== TOKEN_CAP_K ? 'mod' : undefined
+    return st.capK !== st.data.tokenCapK ? 'mod' : undefined
   },
   job(st: DemoState, job: string): Mark | undefined {
-    return st.jobModel[job] !== INIT.jobModel[job] ? 'mod' : undefined
+    return st.jobModel[job] !== baseOf(st.data).init.jobModel[job] ? 'mod' : undefined
   },
 }
 

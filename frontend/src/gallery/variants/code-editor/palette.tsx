@@ -6,11 +6,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import type { Screen } from '../../demo'
-import { MAIL, NOTES, NOW, PATTERNS, REVIEWS, WEEK, WORKSPACES, WEEK_DAYS, type WorkspaceId } from '../../sample'
+import type { WorkspaceId } from '../../sample'
 import type { Demo } from '../../useDemo'
-import { BOXES } from './commands'
+import { boxesOf } from './commands'
 import { eventKey } from './palette-keys'
-import { lc, winRows, type Ctx, type Extra } from './lib'
+import { lc, nowOf, winRows, type Ctx, type Extra } from './lib'
 import { COMMANDS, parseCommand } from './terminal'
 
 export type Act = { key: string; label: string; run: () => void; off?: string }
@@ -45,6 +45,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   const { d, ctx, px } = env
   const x = ctx.ui.x
   const v = d.view
+  const data = d.state.data
   const run = (f: () => void) => () => {
     f()
     close()
@@ -53,7 +54,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   // workspaces
   for (const w of v.workspaceList) {
     const fixed = w.fixed
-    const idx = WORKSPACES.findIndex((y) => y.id === w.id)
+    const idx = data.workspaces.findIndex((y) => y.id === w.id)
     const n = idx >= 0 ? winRows(ctx, w.id as WorkspaceId).length : 0
     out.push({
       id: `ws:${w.id}`, tab: 'workspaces', glyph: GLYPH.workspaces, label: w.name, meta: `${w.word.toLowerCase()} · ${n} windows`,
@@ -68,7 +69,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   }
   out.push({ id: 'ws:new', tab: 'workspaces', glyph: '+', label: 'New box', meta: 'name it, then Enter', acts: [{ key: '↵', label: 'New box', run: () => setLevel({ kind: 'new' }) }] })
   // windows
-  for (const w of WORKSPACES) {
+  for (const w of data.workspaces) {
     for (const r of winRows(ctx, w.id)) {
       const k = `${r.ws}:${r.i}`
       const closed = r.status === 'CLOSED'
@@ -119,7 +120,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
     })
   }
   // inbox
-  for (const m of MAIL) {
+  for (const m of data.mail) {
     out.push({
       id: `mail:${m.id}`, tab: 'inbox', glyph: GLYPH.inbox, label: m.subject, meta: `${m.from} · ${m.age}`,
       acts: [
@@ -129,14 +130,14 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
     })
   }
   // calendar
-  for (const e of WEEK) {
+  for (const e of data.week) {
     out.push({
-      id: `ev:${eventKey(e)}`, tab: 'calendar', glyph: GLYPH.calendar, label: e.title, meta: `${lc(WEEK_DAYS[e.day])} · ${e.kind}`,
+      id: `ev:${eventKey(e)}`, tab: 'calendar', glyph: GLYPH.calendar, label: e.title, meta: `${lc(data.weekDays[e.day] ?? '')} · ${e.kind}`,
       acts: [{ key: '↵', label: 'Show in Calendar', run: run(() => { d.pickEvent(eventKey(e)); env.go('calendar') }) }],
     })
   }
   // notes
-  for (const n of [...NOTES, ...x.pages.map((p) => ({ id: p.id, title: p.title, folder: 'New', edited: 'now' }))]) {
+  for (const n of [...data.notes, ...x.pages.map((p) => ({ id: p.id, title: p.title, folder: 'New', edited: 'now' }))]) {
     if (x.goneNotes[n.id]) continue
     out.push({ id: `note:${n.id}`, tab: 'notes', glyph: GLYPH.notes, label: n.title, meta: `${n.folder} · ${n.edited}`, acts: [{ key: '↵', label: 'Open in Notes', run: run(() => env.openNote(n.id)) }, { key: 'o', label: 'Open in Notes', run: run(() => env.openNote(n.id)) }] })
   }
@@ -159,9 +160,6 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   cmd('Google Calendar', 'opens Chrome', () => d.doAct('Opened', 'Google Calendar in Chrome'))
   cmd('Sweep all Spaces', 'refresh the window list', () => d.doAct('Swept', 'every Space'))
   cmd('Open Waypoint (popup)', 'the hotkey popup', () => d.doAct('Opened', 'Waypoint'))
-  void PATTERNS
-  void REVIEWS
-  void NOW
   return out
 }
 
@@ -193,7 +191,7 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
   const lcRow = /^lc\s+(.+)$/i.exec(q.trim())
   const typedAdd = (() => {
     if (!needle || cmdMode || (tab !== null && PAL_TABS[tab].id !== 'todos' && tab !== null)) return null
-    const p = parseTask(q.trim(), BOXES, NOW.iso)
+    const p = parseTask(q.trim(), boxesOf(d.state.data), nowOf(d.state.data).iso)
     return p.ok ? q.trim() : null
   })()
   const rows = useMemo<Row[]>(() => {
@@ -237,7 +235,7 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
 
   const runCmd = (i: number) => {
     const typed = q.slice(1).trim()
-    const parsed = parseCommand(typed)
+    const parsed = parseCommand(typed, d.state.data)
     close()
     if (typed && parsed.kind !== 'error' && parsed.kind !== 'empty') return env.runText(typed)
     const c = cmds[i]

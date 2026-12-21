@@ -2,7 +2,7 @@
 // on the screens has a command; `help` lists them all, and the palette's ">" mode offers the same list.
 
 import { SCREENS, type Screen } from '../../demo'
-import { ACCOUNTS, SUGGESTED, WORKSPACES, type TabMode } from '../../sample'
+import type { DemoData, TabMode } from '../../sample'
 
 export type WsAction = 'open' | 'close' | 'save' | 'last' | 'file' | 'park'
 export type MailAction = 'flag' | 'original' | 'sync' | 'gmail' | 'all' | 'priority'
@@ -86,10 +86,10 @@ function screenFor(word: string): Screen | null {
   return hit ? hit.id : (FILES[w] ?? null)
 }
 
-function wsFor(word: string): number {
+function wsFor(word: string, data: DemoData): number {
   const w = word.toLowerCase().replace(/\.ws$|\/$/, '')
   if (!w) return -1
-  return WORKSPACES.findIndex((x) => x.id === w || x.name.toLowerCase().startsWith(w))
+  return data.workspaces.findIndex((x) => x.id === w || x.name.toLowerCase().startsWith(w))
 }
 
 const unquote = (x: string) => x.trim().replace(/^["'“](.*)["'”]$/, '$1').trim()
@@ -103,10 +103,10 @@ const ACCOUNT_WORDS: [RegExp, string][] = [
   [/^(gemini|google)$/, 'Gemini'],
 ]
 
-export function accountFor(word: string): string | null {
+export function accountFor(word: string, data: DemoData): string | null {
   const w = word.toLowerCase().trim()
   const hit = ACCOUNT_WORDS.find(([re]) => re.test(w))
-  return hit ? hit[1] : (ACCOUNTS.find((a) => a.name.toLowerCase() === w)?.name ?? null)
+  return hit ? hit[1] : (data.accounts.find((a) => a.name.toLowerCase() === w)?.name ?? null)
 }
 
 const TAB_MODES: Record<string, TabMode> = { close: 'close', sleep: 'sleep', live: 'live', keep: 'live', 'keep live': 'live' }
@@ -115,7 +115,7 @@ const MAIL_ACTIONS: Record<string, MailAction> = {
   flag: 'flag', priority: 'priority', original: 'original', raw: 'original', sync: 'sync', gmail: 'gmail', all: 'all',
 }
 
-export function parseCommand(input: string): Command {
+export function parseCommand(input: string, data: DemoData): Command {
   const raw = input.trim()
   if (!raw) return { kind: 'empty' }
   const head = raw.split(/\s+/)[0]
@@ -135,7 +135,7 @@ export function parseCommand(input: string): Command {
     case 'skip': {
       const n = num(arg)
       if (n !== null) {
-        if (n < 1 || n > SUGGESTED.length) return { kind: 'error', message: `no suggested internship ${n}. there are ${SUGGESTED.length}: ws internships` }
+        if (n < 1 || n > data.suggested.length) return { kind: 'error', message: `no suggested internship ${n}. there are ${data.suggested.length}: ws internships` }
         return { kind: 'suggest', verdict: cmd === 'add' ? 'added' : 'skipped', n }
       }
       if (cmd === 'skip') return { kind: 'error', message: 'skip needs a number, like: skip 2' }
@@ -171,7 +171,7 @@ export function parseCommand(input: string): Command {
     case 'lc': return arg ? { kind: 'lc', text: arg } : { kind: 'error', message: 'lc needs a problem, like: lc two-sum' }
     case 'review': return arg ? { kind: 'review', ref: arg } : { kind: 'go', screen: 'prep' }
     case 'test': {
-      const name = accountFor(arg)
+      const name = accountFor(arg, data)
       return name ? { kind: 'test', account: name } : { kind: 'error', message: 'test what? claude, api, ollama, chatgpt or gemini' }
     }
     case 'cap': {
@@ -191,7 +191,7 @@ export function parseCommand(input: string): Command {
         const action = WS_ACTIONS[a1]
         return action === 'close' ? { kind: 'wsAction', action, note: unquote(rest) } : { kind: 'wsAction', action }
       }
-      const i = wsFor(arg)
+      const i = wsFor(arg, data)
       if (i >= 0) return { kind: 'ws', index: i }
       const sc = screenFor(arg)
       if (sc && cmd !== 'ws') return { kind: 'go', screen: sc }

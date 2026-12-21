@@ -51,6 +51,7 @@
 .v-code-editor .c-w-internships { color: var(--w-internships); }
 .v-code-editor .c-w-realtorch { color: var(--w-realtorch); }
 .v-code-editor .c-w-prep { color: var(--w-prep); }
+.v-code-editor .c-w-other { color: var(--dim); }
 .v-code-editor.glow .c-br, .v-code-editor.glow .c-hot, .v-code-editor.glow .c-b, .v-code-editor.glow .glw {
   text-shadow: 0 0 6px currentColor;
 }

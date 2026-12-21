@@ -3,10 +3,10 @@
 
 import { parseTask } from '../../../tasks/parse'
 import { problemTitle, type Screen } from '../../demo'
-import { NOW, STATUS, TOKENS_14D, TOKENS_TODAY_K, WORKSPACES } from '../../sample'
+import type { DemoData } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { fileName, type Problem } from './doc'
-import { bar, lc, pad, spark, trunc } from './lib'
+import { bar, lc, nowOf, pad, spark, trunc } from './lib'
 import { HELP, pick, type Command } from './terminal'
 
 export type Out = { t: string; c: string }
@@ -20,18 +20,19 @@ export type Env = {
   clear: () => void
 }
 
-export const BOXES = WORKSPACES.map((w, i) => ({ id: i + 1, name: w.name }))
+export const boxesOf = (data: DemoData) => data.workspaces.map((w, i) => ({ id: i + 1, name: w.name }))
 const WEEKDAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 
 /** What the add field will make of a line, as an inlay hint: → "read paper" · research · fri · 90m · high. */
-export function parseHint(text: string): { ok: boolean; t: string } {
+export function parseHint(text: string, data: DemoData): { ok: boolean; t: string } {
   if (!text.trim()) return { ok: true, t: '' }
-  const p = parseTask(text, BOXES, NOW.iso)
+  const today = nowOf(data).iso
+  const p = parseTask(text, boxesOf(data), today)
   if (!p.ok) return { ok: false, t: lc(p.error) }
   const t = p.task
   const parts = [`"${t.title}"`]
-  if (t.node_id) parts.push(lc(WORKSPACES[t.node_id - 1].name))
-  if (t.due) parts.push(t.due === NOW.iso ? 'today' : WEEKDAY[new Date(`${t.due}T12:00:00`).getDay()])
+  if (t.node_id) parts.push(lc(data.workspaces[t.node_id - 1]?.name ?? 'a box'))
+  if (t.due) parts.push(t.due === today ? 'today' : WEEKDAY[new Date(`${t.due}T12:00:00`).getDay()])
   if (t.minutes) parts.push(t.minutes >= 60 && t.minutes % 30 === 0 ? `${t.minutes / 60}h` : `${t.minutes}m`)
   if (t.importance !== 2) parts.push(t.importance === 3 ? 'high' : 'low')
   return { ok: true, t: `→ ${parts.join(' · ')}` }
@@ -59,7 +60,7 @@ export function execute(c: Command, env: Env): Out[] {
       return [line(`opened ${fileName(c.screen, { ...d.state, screen: c.screen })}`, 'str')]
     case 'ws':
       env.openWs(c.index)
-      return [line(`opened ${WORKSPACES[c.index].id}.ws`, 'str')]
+      return [line(`opened ${d.state.data.workspaces[c.index]?.id ?? 'a box'}.ws`, 'str')]
     case 'wsAction': {
       env.go('workspaces')
       switch (c.action) {
@@ -98,7 +99,7 @@ export function execute(c: Command, env: Env): Out[] {
       return []
     }
     case 'add': {
-      const p = parseTask(c.text, BOXES, NOW.iso)
+      const p = parseTask(c.text, boxesOf(d.state.data), nowOf(d.state.data).iso)
       if (!p.ok) return err(lc(p.error))
       d.addTodo(c.text)
       return []
@@ -197,11 +198,11 @@ export function execute(c: Command, env: Env): Out[] {
         env.showProblems()
         return []
       }
-      if (c.what === 'status') return STATUS.map((x) => line(`${x.ok ? '✓' : '✗'} ${pad(lc(x.name), 18)}${lc(x.detail)}`, x.ok ? 'txt' : 'hot'))
+      if (c.what === 'status') return d.state.data.status.map((x) => line(`${x.ok ? '✓' : '✗'} ${pad(lc(x.name), 18)}${lc(x.detail)}`, x.ok ? 'txt' : 'hot'))
       if (c.what === 'log') return d.state.log.map((e) => line(`${lc(e.time).padStart(8)}  ${pad(lc(e.verb), 9)}${lc(e.what)}`, 'txt'))
       return [
-        line(`${spark(TOKENS_14D)}  14 days, 1 to 14 december`, 'num'),
-        line(`today ${Math.round(TOKENS_TODAY_K * 1000)} of ${d.state.capK * 1000}  ${bar(TOKENS_TODAY_K / d.state.capK, 20)}`, 'txt'),
+        line(`${spark(d.state.data.tokens14d)}  14 days`, 'num'),
+        line(`today ${Math.round(d.state.data.tokensTodayK * 1000)} of ${d.state.capK * 1000}  ${bar(d.state.data.tokensTodayK / Math.max(1, d.state.capK), 20)}`, 'txt'),
       ]
     case 'error': return err(c.message)
   }

@@ -3,7 +3,6 @@
 // at), peek() is the hover peek, describe() names the clickable segments for screen readers. Pure, no React.
 
 import { viewOf, type DemoState, type Screen } from '../../demo'
-import { COOLDOWNS, JOBS, MAIL, NOTES, RUNS, STATUS, WEEK, WEEK_DAYS, WORKSPACES } from '../../sample'
 import { defaultUi, lc, s, t12, wsCls, type Crumb, type Ctx, type Doc, type Line, type Ui } from './lib'
 import { mapNarrow, mapWide, stats } from './map'
 import { noteFile, notePath, seedText } from './notes'
@@ -22,19 +21,19 @@ export function fileName(screen: Screen, state: DemoState, extra: { id: string; 
   switch (screen) {
     case 'map': return 'map.wp'
     case 'today': return 'today.md'
-    case 'workspaces': return extra ? `${extra.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ws` : `${WORKSPACES[state.wsIndex].id}.ws`
+    case 'workspaces': return extra ? `${extra.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ws` : `${state.data.workspaces[state.wsIndex]?.id ?? 'workspaces'}.ws`
     case 'inbox': return 'inbox.mbox'
     case 'calendar': return 'week.ics'
     case 'prep': return 'prep.test.py'
-    case 'notes': return noteFile(state.noteId)
+    case 'notes': return noteFile(state.noteId, state.data.notePaths)
     case 'models': return 'models.toml'
   }
 }
 
 /** A Ui with the open note's text filled in (tests, and the first render). */
 export function uiFor(state: DemoState, ui: Partial<Ui> = {}): Ui {
-  const note = NOTES.find((n) => n.id === state.noteId) ?? NOTES[0]
-  const seed = seedText(note)
+  const note = state.data.notes.find((n) => n.id === state.noteId) ?? state.data.notes[0]
+  const seed = note ? seedText(note) : ''
   return { ...defaultUi(), noteText: seed, noteSeed: seed, ...ui }
 }
 
@@ -74,7 +73,7 @@ export function page(screen: Screen, ctx: Ctx): Page {
     case 'prep':
       return { g1: file(prepDoc(ctx), [W, { t: f }]), g2: ctx.ui.x.noteView ? file(problemNoteDoc(ctx), [W, { t: 'note.md' }]) : file(coverage(ctx), [T, { t: 'waypoint prep' }], { fit: true }), ratio: 1.55 }
     case 'notes': {
-      const parts = notePath(ctx.state.noteId).split('/')
+      const parts = notePath(ctx.state.noteId, ctx.state.data.notePaths).split('/')
       const crumbs: Crumb[] = [W, { t: 'notes', a: 'go:notes' }, ...parts.map((t) => ({ t }))]
       return {
         g1: { ...file(noteDoc(ctx), crumbs), file: f, source: ctx.ui.noteMode === 'edit' },
@@ -83,7 +82,7 @@ export function page(screen: Screen, ctx: Ctx): Page {
       }
     }
     case 'models':
-      return { g1: file(modelsDoc(ctx), [W, { t: f }]), g2: file(runsLog(), [W, { t: 'runs.log' }], { fit: true }), ratio: 1.55 }
+      return { g1: file(modelsDoc(ctx), [W, { t: f }]), g2: file(runsLog(ctx), [W, { t: 'runs.log' }], { fit: true }), ratio: 1.55 }
   }
 }
 
@@ -113,7 +112,7 @@ export function problems(ctx: Ctx): Problem[] {
     out.push({ sev: 'error', screen: 'today', file: 'today.md', line: lineOf(td.lines, id), msg: `${lc(t.text)} is urgent, due ${lc(t.when)}`, a: 'go:today', id })
   }
   const inbox = at('inbox')
-  for (const m of MAIL.filter((x) => x.needsReply)) {
+  for (const m of ctx.state.data.mail.filter((x) => x.needsReply)) {
     const id = `mail:${m.id}`
     out.push({ sev: 'warning', screen: 'inbox', file: 'inbox.mbox', line: lineOf(inbox.lines, id), msg: `${lc(m.from)}: ${lc(m.subject)} needs a reply (${m.age})`, a: `mailgo:${m.id}`, id })
   }
@@ -123,20 +122,21 @@ export function problems(ctx: Ctx): Problem[] {
     out.push({ sev: 'warning', screen: 'prep', file: 'prep.test.py', line: lineOf(prep.lines, id), msg: `${lc(r.problem)} review is ${lc(r.due)}`, a: 'go:prep', id })
   }
   const models = at('models')
-  for (const c of COOLDOWNS) {
+  for (const c of ctx.state.data.cooldowns) {
     const id = `cool:${c.via}`
     out.push({ sev: 'warning', screen: 'models', file: 'models.toml', line: lineOf(models.lines, id), msg: `${lc(c.via)} is cooling down until ${lc(c.until)}: ${lc(c.why)}`, a: 'go:models', id })
   }
   const map = at('map')
-  for (const x of STATUS.filter((y) => !y.ok)) {
+  for (const x of ctx.state.data.status.filter((y) => !y.ok)) {
     const id = `status:${x.name}`
     out.push({ sev: 'info', screen: 'map', file: 'stats.json', line: lineOf(map.g2, id), msg: `${lc(x.name)}: ${lc(x.detail)}`, a: 'go:map', id })
   }
   const waiting = ctx.view.suggestions.filter((x) => !x.state).length
-  if (waiting) {
-    const st = { ...ctx.state, wsIndex: 2 }
+  const intern = ctx.state.data.workspaces.findIndex((w) => w.id === 'internships')
+  if (waiting && intern >= 0) {
+    const st = { ...ctx.state, wsIndex: intern }
     const ws = at('workspaces', { ...ctx, state: st, view: viewOf(st) })
-    out.push({ sev: 'info', screen: 'workspaces', file: 'internships.ws', line: lineOf(ws.lines, 'suggested'), msg: `${waiting} suggested internships wait: add to the sheet or skip`, a: 'ws:2', id: 'suggested' })
+    out.push({ sev: 'info', screen: 'workspaces', file: 'internships.ws', line: lineOf(ws.lines, 'suggested'), msg: `${waiting} suggested internships wait: add to the sheet or skip`, a: `ws:${intern}`, id: 'suggested' })
   }
   return out
 }
@@ -150,11 +150,11 @@ export function peek(h: string, ctx: Ctx): Peek | null {
   const k = h.slice(0, i)
   const x = h.slice(i + 1)
   if (k === 'note') {
-    const n = NOTES.find((y) => y.id === x)
+    const n = ctx.state.data.notes.find((y) => y.id === x)
     if (!n) return null
     const text = n.id === ctx.state.noteId ? ctx.ui.noteText : seedText(n)
     const lines = text.split('\n').filter((l) => l.trim()).slice(0, 6)
-    return { title: notePath(n.id), lines: lines.map((l) => ({ s: mdSegs(l, false), wrap: true })) }
+    return { title: notePath(n.id, ctx.state.data.notePaths), lines: lines.map((l) => ({ s: mdSegs(l, false, ctx.state.data.notes), wrap: true })) }
   }
   if (k === 'step') {
     const step = Number(x)
@@ -165,11 +165,11 @@ export function peek(h: string, ctx: Ctx): Peek | null {
     }
   }
   if (k === 'job') {
-    const j = JOBS.find((y) => y.job === x)
+    const j = ctx.state.data.jobs.find((y) => y.job === x)
     if (!j) return null
     const model = ctx.view.jobs.find((y) => y.job === x)?.model ?? j.models[0]
     const order = [model, ...j.models.filter((m) => m !== model)]
-    const run = RUNS.find((r) => r.job === x)
+    const run = ctx.state.data.runs.find((r) => r.job === x)
     return {
       title: `${lc(x)}: the order it tries`,
       lines: [
@@ -180,11 +180,11 @@ export function peek(h: string, ctx: Ctx): Peek | null {
     }
   }
   if (k === 'event') {
-    const e = WEEK.find((y) => y.title === x)
+    const e = ctx.state.data.week.find((y) => y.title === x)
     if (!e) return null
     return {
       title: `${lc(e.title)}`,
-      lines: [{ s: [s(lc(WEEK_DAYS[e.day]), 'dim'), s(`  ${t12(e.start)} to ${t12(e.end)}`, 'num')] }, { s: [s('@' + e.ws, wsCls(e.ws))] }],
+      lines: [{ s: [s(lc(ctx.state.data.weekDays[e.day] ?? ''), 'dim'), s(`  ${t12(e.start)} to ${t12(e.end)}`, 'num')] }, { s: [s('@' + e.ws, wsCls(e.ws))] }],
     }
   }
   return null
@@ -209,8 +209,8 @@ export function describe(a: string, ctx: Ctx): Described {
       const t = v.todos.find((t) => t.id === x)
       return { label: `Start timer on ${t?.text ?? 'this to do'}` }
     }
-    case 'ws': return { label: `Open ${WORKSPACES[Number(x)]?.name} workspace` }
-    case 'fold': return { label: `${WORKSPACES.find((w) => w.id === x)?.name} windows`, expanded: ctx.ui.folds.includes(x as never) }
+    case 'ws': return { label: `Open ${ctx.state.data.workspaces[Number(x)]?.name ?? ''} workspace` }
+    case 'fold': return { label: `${ctx.state.data.workspaces.find((w) => w.id === x)?.name ?? ''} windows`, expanded: ctx.ui.folds.includes(x as never) }
     case 'focus': return { label: v.focus.running ? 'Stop focus' : 'Start focus' }
     case 'play': return { label: v.nowPlaying.playing ? 'Pause' : 'Play' }
     case 'prev': return { label: 'Previous track' }
