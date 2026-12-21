@@ -256,7 +256,7 @@ export type DemoAction =
   | { type: 'suggestion'; index: number; verdict: 'added' | 'skipped' }
   | { type: 'checkStory' }
   /** Replaces part of the data (the live app pushes real data this way); keeps every other field. */
-  | { type: 'data'; data: Partial<DemoData> }
+  | { type: 'data'; data: Partial<DemoData>; fresh?: boolean; eventDone?: Record<string, boolean> }
 
 /** The shown moment's dates and words, worked out from `data.now` (local time). Week 1 starts on Jan 1. */
 export function clockOf(now: number) {
@@ -574,7 +574,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'checkStory':
       return logged(s, 'Checked', 'zero2sudo story, nothing new since 3:40 PM')
     case 'data':
-      return mergeData(s, a.data)
+      return mergeData(s, a.data, a.fresh === true, a.eventDone)
   }
 }
 
@@ -583,18 +583,27 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
  * priority, the cap, practice, the track position) is seeded here for new ids only, so a reload never wipes an edit;
  * selections are kept in range.
  */
-function mergeData(s: DemoState, part: Partial<DemoData>): DemoState {
+function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDone?: Record<string, boolean>): DemoState {
   const data = { ...s.data, ...part }
   const n: DemoState = { ...s, data }
-  if (part.todos) n.done = { ...Object.fromEntries(part.todos.map((t) => [t.id, t.done])), ...s.done }
-  if (part.mail) n.priority = { ...Object.fromEntries(part.mail.filter((m) => m.needsReply).map((m) => [m.id, true])), ...s.priority }
-  if (part.savedTabs) n.wsTabs = { ...Object.fromEntries(Object.entries(part.savedTabs).map(([k, v]) => [k, v.map((x) => ({ ...x }))])), ...s.wsTabs }
-  if (part.wsLeftOff) n.wsLeftOff = { ...part.wsLeftOff, ...s.wsLeftOff }
-  if (part.jobs) {
-    n.jobOrder = { ...jobOrderSeed(data), ...s.jobOrder }
-    n.jobModel = { ...Object.fromEntries(data.jobs.map((j) => [j.job, j.models[0]])), ...s.jobModel }
+  // A fresh load (the live app, ST-F4) drops what the reducer kept on top of the data, so the screen shows the server.
+  const keep = <T extends object>(seed: T, mine: T): T => (fresh ? seed : { ...seed, ...mine })
+  if (part.todos) {
+    n.done = keep(Object.fromEntries(part.todos.map((t) => [t.id, t.done])), s.done)
+    if (fresh) n.added = []
   }
-  if (part.tokenCapK !== undefined && s.capK === s.data.tokenCapK) n.capK = part.tokenCapK
+  if (part.mail) n.priority = keep(Object.fromEntries(part.mail.filter((m) => m.needsReply).map((m) => [m.id, true])), s.priority)
+  if (part.savedTabs) n.wsTabs = keep(Object.fromEntries(Object.entries(part.savedTabs).map(([k, v]) => [k, v.map((x) => ({ ...x }))])), s.wsTabs)
+  if (part.wsLeftOff) n.wsLeftOff = keep({ ...part.wsLeftOff }, s.wsLeftOff)
+  if (part.workspaces && fresh) Object.assign(n, { modes: {}, wsExtra: [], wsRename: {}, wsGone: {} })
+  if (part.reviews && fresh) Object.assign(n, { reviewed: {}, reviewResult: {}, patternEdit: {}, prepAdded: [], addedProblems: [] })
+  if (part.suggested && fresh) n.suggestions = {}
+  if (eventDone) n.eventDone = keep(eventDone, s.eventDone)
+  if (part.jobs) {
+    n.jobOrder = keep(jobOrderSeed(data), s.jobOrder)
+    n.jobModel = keep(Object.fromEntries(data.jobs.map((j) => [j.job, j.models[0]])), s.jobModel)
+  }
+  if (part.tokenCapK !== undefined && (fresh || s.capK === s.data.tokenCapK)) n.capK = part.tokenCapK
   if (part.practiceSeed && !s.practice.running) {
     n.practice = { ...s.practice, weekMin: part.practiceSeed.reduce((t, x) => t + x.minutes, 0), sessions: part.practiceSeed.map((x) => ({ ...x })) }
   }

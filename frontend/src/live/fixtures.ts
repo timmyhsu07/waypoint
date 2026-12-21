@@ -1,5 +1,11 @@
 // ST-F2: API-shaped test data with invented names, for toData.test.ts and useLive.test.tsx.
 
+import { initialState, reduce } from '../gallery/demo'
+import type { DemoAction, DemoState } from '../gallery/demo'
+import type { ShellMessage } from '../shell'
+import { makeLiveActions } from './actions'
+import type { Group } from './actions'
+import { emptyData, toInternships, toMail, toModels, toPrep, toTodos, toWeekData, toWorkspaceData } from './toData'
 import type {
   LinkRow, MailThread, ModelsStatus, NodeRow, NoteDoc, NotesIndex, Practice, Prep, SpotifyState, Status, StoryCheck,
   Suggestion, Task, Usage, Week, WindowRow, Workspace, WorkspaceItem,
@@ -152,4 +158,68 @@ export const STORY: StoryCheck = { running: false, last_ms: NOW - 3_600_000, las
 export const SUGGESTIONS: Suggestion[] = [{ id: 1, company: 'Acme Trading', role: 'Dev Intern', track: 'swe', deadline: 'Jan 15', link: null, seen_ms: NOW }]
 export const SPOTIFY: SpotifyState = {
   installed: true, state: 'playing', title: 'Low Orbit', artist: 'Kaito Mori', album: 'Signal Fade', position_s: 105.4, duration_s: 238, at_ms: NOW,
+}
+
+// ---- ST-F4: a recording fake of api.ts and a real reducer behind makeLiveActions, for actions.test.ts and privacy.test.ts
+
+export type Call = [name: string, args: unknown[]]
+export type Source = {
+  workspaces: Workspace[]; nodes: NodeRow[]; windows: WindowRow[]; items: Record<number, WorkspaceItem[]>; tasks: Task[]
+  mail: MailThread[]; week: Week; prep: Prep; models: ModelsStatus; suggestions: Suggestion[]
+}
+export const SOURCE: Source = {
+  workspaces: WORKSPACES, nodes: NODES, windows: WINDOWS, items: ITEMS, tasks: TASKS, mail: MAIL, week: WEEK, prep: PREP,
+  models: MODELS, suggestions: SUGGESTIONS,
+}
+
+/** Every call is recorded; reads answer from `src`, writes answer with a plausible reply; `failing` names calls that reject. */
+export function fakeApi(calls: Call[], src: Source = SOURCE, failing: string[] = []): typeof import('../api') {
+  const reply: Record<string, (...a: never[]) => unknown> = {
+    getWorkspaces: () => src.workspaces,
+    getNodes: () => src.nodes,
+    getWindows: () => src.windows,
+    getWorkspaceItems: (id: number) => src.items[id] ?? [],
+    getPrep: () => src.prep,
+    getWeek: () => src.week,
+    getModels: () => src.models,
+    getSuggestions: () => src.suggestions,
+    updateTask: () => src.tasks[0],
+    openWorkspace: () => ({ opened: 1, reused: 0, window_id: null, restored: false, note: null, reopen: [] }),
+    closeWorkspace: () => ({ saved: 2, closed: 1, slept: 1, live: 0, kept: false, close_wids: [], quit_wids: [] }),
+    saveWorkspaceTabs: () => ({ saved: 3, skipped: 0 }),
+    deleteNode: () => ({ moved: 0 }),
+    syncPrep: () => ({ done_from_vault: 2 }),
+    testModel: () => ({ ok: true, model: 'm', ms: 1, tokens: 1 }),
+  }
+  return new Proxy({}, {
+    get: (_t, name: string) => async (...args: unknown[]) => {
+      calls.push([name, args])
+      if (failing.includes(name)) throw new Error('boom')
+      return (reply[name] as ((...a: unknown[]) => unknown) | undefined)?.(...args)
+    },
+  }) as typeof import('../api')
+}
+
+/** The live actions over a real reducer; `s()` is the state now, `sent` the shell messages, `reloaded` the groups. */
+export function harness(src: Source = SOURCE, failing: string[] = []) {
+  const calls: Call[] = []
+  const sent: ShellMessage[] = []
+  const reloaded: Group[][] = []
+  const data = {
+    ...emptyData(NOW),
+    ...toWorkspaceData({ workspaces: src.workspaces, nodes: src.nodes, windows: src.windows, items: src.items, links: LINKS }),
+    ...toTodos(src.tasks, NOW),
+    ...toMail(src.mail, NOW),
+    ...toWeekData(src.week, NOW),
+    ...toModels(src.models, USAGE, NOW),
+    ...toInternships(STORY, src.suggestions, NOW),
+    ...toPrep(src.prep, PRACTICE, NOW),
+  }
+  let state: DemoState = initialState('today', data)
+  const actions = makeLiveActions(fakeApi(calls, src, failing), { post: (m) => sent.push(m) }, async (g) => void reloaded.push(g), {
+    get: () => state,
+    act: (a: DemoAction) => void (state = reduce(state, a)),
+    wait: async () => {},
+  })
+  return { actions, calls, sent, reloaded, s: () => state }
 }

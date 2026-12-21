@@ -113,7 +113,8 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       prepSync: () => act({ type: 'prepSync' }),
       setWriteBack: (on: boolean) => act({ type: 'writeBack', on }),
       editPatterns: (problem: string, pattern: string) => act({ type: 'editPatterns', problem, pattern }),
-      saveKey: (saved: boolean) => act({ type: 'saveKey', saved }),
+      /** The demo only flips the flag; the live app takes the key's text (never stored or shown). */
+      saveKey: (key: boolean | string) => act({ type: 'saveKey', saved: typeof key === 'string' ? key !== '' : key }),
       jobUp: (job: string, index: number) => act({ type: 'jobUp', job, index }),
       jobRemove: (job: string, index: number) => act({ type: 'jobRemove', job, index }),
       jobBackup: (job: string) => act({ type: 'jobBackup', job }),
@@ -135,7 +136,8 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
     [act],
   )
 
-  return { state: s as DemoState, act, ...actions, view: demo.viewOf(s) }
+  /** `live` is false here; useLive() says true, so a design can hide controls that have no real route (add event, drafts). */
+  return { state: s as DemoState, act, ...actions, view: demo.viewOf(s), live: false as boolean }
 }
 
 /** Everything a screen draws, computed from the state. */
