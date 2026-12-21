@@ -49,3 +49,21 @@ it('without a style the Style row is hidden and the design themes list stays', a
   expect(host.querySelector('.cp')?.textContent).toContain('demo switches')
   await done()
 })
+
+it('saves the password from the input, clears it and removes through the separate action', async () => {
+  const saveKey = vi.fn()
+  const removeKey = vi.fn()
+  const useData = () => ({ ...useDemo('models'), live: true, saveKey, removeKey })
+  const { host, done } = await open({ useData, initialScreen: 'models' })
+  await act(async () => host.querySelector<HTMLButtonElement>('.hd-cp')!.click())
+  const field = host.querySelector<HTMLInputElement>('input[type=password]')!
+  field.value = '  test-value  '
+  await act(async () => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+  expect(saveKey).toHaveBeenCalledWith('test-value')
+  expect(field.value).toBe('')
+  const remove = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('remove key'))
+  await act(async () => remove!.click())
+  expect(removeKey).toHaveBeenCalledOnce()
+  expect(saveKey).toHaveBeenCalledOnce()
+  await done()
+})

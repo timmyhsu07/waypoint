@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { SCREENS, initialState } from '../../demo'
+import { SCREENS, initialState, viewOf } from '../../demo'
 import { badSampleImportsIn } from '../../noSample'
 import { SAMPLE_DATA, type DemoData } from '../../sample'
 import { useDemo } from '../../useDemo'
@@ -29,7 +29,8 @@ describe('code-editor reads data only through its hook', () => {
   for (const [name, data] of Object.entries(sizes)) {
     it(`renders every screen: ${name}`, () => {
       for (const sc of SCREENS) {
-        const useData = () => ({ ...useDemo(sc.id), state: initialState(sc.id, data) }) as unknown as ReturnType<typeof useDemo>
+        const state = initialState(sc.id, data)
+        const useData = () => ({ ...useDemo(sc.id), state, view: viewOf(state) })
         expect(() => renderToString(createElement(CodeEditor, { initialScreen: sc.id, embed: false, useData })), sc.id).not.toThrow()
       }
     })

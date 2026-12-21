@@ -270,7 +270,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const [ex, setEx] = useState<Extra>(defaultExtra)
   const px = (p: Partial<Extra>) => setEx((o) => ({ ...o, ...p }))
   const [palBox, setPalBox] = useState<WorkspaceId | null>(null)
-  const [texts, setTexts] = useState({ edit: '', newWs: '', rename: '', sheet: '', key: '', newNote: '', page: '', linkT: '', linkU: '' })
+  const [texts, setTexts] = useState({ edit: '', newWs: '', rename: '', sheet: '', newNote: '', page: '', linkT: '', linkU: '' })
   const setText = (k: keyof typeof texts, v: string) => setTexts((o) => ({ ...o, [k]: v }))
   const heldWhat = useRef<string | null>(null)
   const keyedRef = useRef<(k: string) => boolean>(() => false)
@@ -624,7 +624,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'goto': return setReveal(`h:${y}`)
       case 'mk': return makePage(rest, noteWs(note, data.notePaths) ? `workspaces/${noteWs(note, data.notePaths)}` : null, false)
       case 'acct': return px({ acctOpen: ex.acctOpen === rest ? null : rest })
-      case 'keyrm': return d.saveKey('')
+      case 'keyrm': return d.removeKey()
       case 'jobopen': return px({ jobOpen: ex.jobOpen === rest ? null : rest })
       case 'jbackup': return d.jobBackup(rest)
       case 'jreset': return d.jobReset(rest)
@@ -778,6 +778,12 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   // ---- inline inputs inside the files
 
   const ws = v.workspace
+  function saveApiKey() {
+    const input = slotRefs.current.apiKey
+    if (!input?.value.trim()) return
+    d.saveKey(input.value.trim())
+    input.value = ''
+  }
   const ref = (k: Slot) => (el: HTMLInputElement | HTMLTextAreaElement | null) => {
     slotRefs.current[k] = el
   }
@@ -906,14 +912,11 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     ),
     apiKey: (
       <>
-        <input ref={ref('apiKey')} type="password" className="slot-in short" value={texts.key} onChange={(e) => setText('key', e.target.value)} aria-label="Anthropic API key, never shown"
+        <input ref={ref('apiKey')} type="password" className="slot-in short" aria-label="Anthropic API key, never shown"
           placeholder="paste the key" autoComplete="off" spellCheck={false} onKeyDown={(e) => {
-            if (e.key === 'Enter' && texts.key.trim()) {
-              d.saveKey(texts.key.trim())
-              setText('key', '')
-            }
+            if (e.key === 'Enter') saveApiKey()
           }} />
-        <button type="button" className="seg is-lens slot-btn" onClick={() => { if (texts.key.trim()) { d.saveKey(texts.key.trim()); setText('key', '') } }}><span className="tk c-lens">▸ save</span></button>
+        <button type="button" className="seg is-lens slot-btn" onClick={saveApiKey}><span className="tk c-lens">▸ save</span></button>
       </>
     ),
     newNote: (
