@@ -18,7 +18,7 @@
 
   position: relative;
   display: grid;
-  grid-template-rows: 52px 1fr;
+  grid-template-rows: 52px 1fr 56px;
   height: 100%;
   min-height: 100vh;
   overflow: hidden;
@@ -39,7 +39,7 @@
   --accent-text: #ff8c55;
   --text: #e6efec;
   --text2: #9fb3ad;
-  --text3: #889c96;
+  --text3: #93a7a1;
   --rule: #2c3f3b;
   color-scheme: dark;
 }
@@ -59,7 +59,7 @@
   font-variant-numeric: tabular-nums;
 }
 .tx-label {
-  color: var(--text3);
+  color: var(--text2);
 }
 .tx-accent {
   color: var(--accent-text);
@@ -295,9 +295,9 @@
   pointer-events: none !important;
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--text3);
+  color: var(--text2);
   background: var(--ground);
-  padding: 0 4px;
+  padding: 2px 6px;
   white-space: nowrap;
   line-height: 1.2;
 }
@@ -322,6 +322,7 @@
   margin: -8px 0 0 -8px;
 }
 .tx-summit {
+  display: block;
   width: 16px;
   height: 14px;
   background: var(--text);
@@ -332,7 +333,7 @@
 .tx-camp-text {
   display: grid;
   background: var(--ground);
-  padding: 3px 8px 4px;
+  padding: 6px;
   border: 1px solid transparent;
   transition: border-color 200ms var(--ease);
 }
@@ -343,6 +344,24 @@
 }
 .tx-region.is-picked .tx-summit {
   background: var(--accent);
+}
+.tx-region {
+  position: absolute;
+}
+.tx-summit-wrap {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.tx-ring {
+  position: absolute;
+  left: -9px;
+  top: -10px;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
 }
 .tx-region-name {
   font-weight: 600;
@@ -410,11 +429,11 @@
 .tx-stop-text {
   display: grid;
   background: var(--ground);
-  padding: 2px 6px;
+  padding: 6px;
   max-width: 220px;
 }
 .tx-stop-when {
-  color: var(--text3);
+  color: var(--text2);
 }
 .tx-stop.is-next .tx-stop-when {
   color: var(--accent-text);
@@ -450,7 +469,7 @@
 .tx-note-name {
   font-size: 13px;
   background: var(--ground);
-  padding: 1px 5px;
+  padding: 6px;
   white-space: nowrap;
   display: none;
 }
@@ -493,27 +512,53 @@
   border: 1px solid var(--rule);
   z-index: 2;
 }
+.tx-foot-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 20px;
+  border-top: 1px solid var(--rule);
+  background: var(--raised);
+  z-index: 3;
+  min-width: 0;
+}
 .tx-legend {
-  left: 20px;
-  top: 20px;
-  width: 300px;
-  padding: 10px 12px;
-  display: grid;
-  gap: 4px;
+  margin: 0;
   font-size: 13px;
   color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.tx-legend .tx-label {
+  margin-right: 6px;
+}
+.tx-off {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.tx-off-item {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text2);
+  background: none;
+  border: 0;
+  padding: 0;
+  opacity: 0.8;
 }
 
 .tx-readout {
-  left: 20px;
-  bottom: 20px;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 8px 12px;
+  flex: none;
 }
-.tx-root:has(.tx-today) .tx-readout {
-  left: 440px;
+.tx-alt {
+  flex: none;
 }
 .tx-alt-axis {
   stroke: var(--text3);
@@ -533,7 +578,12 @@
   gap: 1px;
 }
 .tx-read dt {
-  color: var(--text3);
+  color: var(--text2);
+}
+.tx-read div {
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 6px !important;
 }
 .tx-read dd {
   margin: 0;
@@ -657,7 +707,7 @@
   color: var(--text2);
 }
 .tx-where {
-  color: var(--text3);
+  color: var(--text2);
   white-space: nowrap;
 }
 .tx-row-title {
@@ -737,7 +787,7 @@ a.tx-row-title {
   vertical-align: 1px;
 }
 .tx-foot {
-  color: var(--text3);
+  color: var(--text2);
   margin: 8px 0 0;
 }
 .tx-empty {
@@ -886,6 +936,11 @@ a.tx-row-title {
   padding: 16px 18px;
   display: grid;
   gap: 8px;
+}
+.tx-card .tx-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tx-card-head {
   display: flex;

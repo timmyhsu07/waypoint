@@ -2,7 +2,7 @@
 // notebook for Notes, and a region's card on the Map.
 
 import { useState } from 'react'
-import { NOTES, NOW, hourLabel12 } from '../../sample'
+import { hourLabel12 } from '../../sample'
 import type { WorkspaceView } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { parseMarkdown, splitLinks, toMarkdown } from './notebook'
@@ -22,6 +22,7 @@ function Check({ on, label, onClick }: { on: boolean; label: string; onClick: ()
 
 export function TodayPanel({ d, stops, onStop }: { d: Demo; stops: Stop[]; onStop: (s: Stop) => void }) {
   const [text, setText] = useState('')
+  const NOW = d.view.now
   const wsName = (id: string | null) => d.view.workspaces.find((w) => w.id === id)?.name ?? ''
   const further = d.view.todos.filter((t) => !t.done && t.when !== 'Today')
   const next = stops.find((s) => s.next)
@@ -116,6 +117,7 @@ type Linked = { name: string; missing: boolean; id: string | null }
 
 export function NotesPanel({ d, linked, onNote }: { d: Demo; linked: Linked[]; onNote: (id: string) => void }) {
   const n = d.view.note
+  const NOTES = d.view.notes
   const p = d.view.notePanels
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const md = drafts[n.id] ?? toMarkdown(n)
@@ -268,7 +270,7 @@ export function RegionCard({ d, ws, load, onClose }: { d: Demo; ws: WorkspaceVie
         </button>
       </div>
       <p className="tx-mono tx-meta">
-        Load {fmtH(load)} · {ws.live} of {ws.windows.length} windows live
+        {fmtH(load)} load · {ws.live} of {ws.windows.length} live
       </p>
       <h3 className="tx-mono tx-label tx-sec">Windows</h3>
       <ul className="tx-list">

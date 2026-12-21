@@ -13,7 +13,7 @@ import { useCustomize } from '../../customize'
 import { SCREENS, eventKey, type Screen } from '../../demo'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
-import { NOTES, NOW, hourLabel12, type WorkspaceId } from '../../sample'
+import { hourLabel12, type WorkspaceId } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
@@ -31,13 +31,12 @@ const THEMES = [
   { id: 'dusk', name: 'Dusk' },
 ]
 const PAGES: Screen[] = ['map', 'today', 'notes']
-const NOTE_PLACES = notePlaces(NOTES)
 
 const INSETS: Record<string, Insets> = {
-  map: { left: 40, right: 40, top: 40, bottom: 80 },
-  mapCard: { left: 40, right: 400, top: 40, bottom: 80 },
-  today: { left: 440, right: 40, top: 50, bottom: 90 },
-  notes: { left: 40, right: 600, top: 50, bottom: 90 },
+  map: { left: 30, right: 30, top: 30, bottom: 30 },
+  mapCard: { left: 30, right: 400, top: 30, bottom: 30 },
+  today: { left: 440, right: 40, top: 40, bottom: 40 },
+  notes: { left: 40, right: 600, top: 40, bottom: 40 },
 }
 
 // The contours for a field, cached by its key: a hill only changes when its load does.
@@ -57,6 +56,9 @@ const grid = (p: Pt) => `${(p.x / 100).toFixed(1)} E  ${((WORLD.h - p.y) / 100).
 
 export default function TopoExpedition({ initialScreen }: VariantProps) {
   const d = useDemo(initialScreen)
+  const NOW = d.view.now
+  const NOTES = d.view.notes
+  const NOTE_PLACES = useMemo(() => notePlaces(NOTES), [NOTES])
   const c = useCustomize(ID, DEFAULTS)
   const reduced = useReducedMotion()
   const instant = reduced || c.values.travel === 'instant'
@@ -80,7 +82,7 @@ export default function TopoExpedition({ initialScreen }: VariantProps) {
         NOW.hour,
         NOW.time,
       ),
-    [todayEvents, d.view.todos, d.state.eventDone],
+    [todayEvents, d.view.todos, d.state.eventDone, NOW.hour, NOW.time],
   )
 
   // ---- camera
@@ -89,9 +91,9 @@ export default function TopoExpedition({ initialScreen }: VariantProps) {
   const note = d.view.note
   const linked = useMemo(
     () => d.view.notePanels.linksOut.map((l) => ({ ...l, id: NOTES.find((n) => n.title === l.name)?.id ?? null })),
-    [d.view.notePanels.linksOut],
+    [d.view.notePanels.linksOut, NOTES],
   )
-  const back = useMemo(() => d.view.notePanels.backlinks.map((t) => NOTES.find((n) => n.title === t)).filter((n) => !!n), [d.view.notePanels.backlinks])
+  const back = useMemo(() => d.view.notePanels.backlinks.map((t) => NOTES.find((n) => n.title === t)).filter((n) => !!n), [d.view.notePanels.backlinks, NOTES])
   const notePt = NOTE_PLACES[note.id]
   const missingAt = (i: number): Pt => ({ x: notePt.x - 140 - 40 * i, y: notePt.y + 200 + 60 * i })
 
@@ -107,7 +109,14 @@ export default function TopoExpedition({ initialScreen }: VariantProps) {
         const pts = [notePt, ...linked.map((l, i) => (l.id ? NOTE_PLACES[l.id] : missingAt(i))), ...back.map((n) => NOTE_PLACES[n.id])]
         return fitCam(bbox(pts, 220), sz, INSETS.notes, 1.4)
       }
-      if (picked) return fitCam(bbox([REGION_AT[picked]], 480), sz, INSETS.mapCard, 1.1)
+      if (picked) {
+        const b = bbox([REGION_AT[picked]], 480)
+        const inWorld = { x0: Math.max(0, b.x0), y0: Math.max(0, b.y0), x1: Math.min(WORLD.w, b.x1), y1: Math.min(WORLD.h, b.y1) }
+        const f = fitCam(inWorld, sz, INSETS.mapCard, 1.1)
+        // Keep the view on the land: no blank edge past the world.
+        const hy = (sz.h / 2) / f.z
+        return { ...f, y: Math.min(WORLD.h - hy, Math.max(hy, f.y)) }
+      }
       return fitCam({ x0: 60, y0: 120, x1: WORLD.w - 60, y1: WORLD.h - 60 }, sz, INSETS.map, 1)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -265,7 +274,10 @@ export default function TopoExpedition({ initialScreen }: VariantProps) {
         onBlur={blur}
         aria-label={`${w.name}, ${load[w.id]} hours of load, ${open} open to dos`}
       >
-        <span className="tx-summit" aria-hidden="true" />
+        <span className="tx-summit-wrap" aria-hidden="true">
+          <span className="tx-summit" />
+          {picked === w.id && page === 'map' && <span className="tx-ring" />}
+        </span>
         <span className="tx-region-text">
           <span className="tx-region-name">{w.name}</span>
           <span className="tx-mono tx-region-meta">
@@ -375,13 +387,6 @@ export default function TopoExpedition({ initialScreen }: VariantProps) {
               {SCREENS.find((s) => s.id === id)?.label}
             </button>
           ))}
-          <span className="tx-nav-sep" aria-hidden="true" />
-          <span className="tx-mono tx-nav-off">Not in this draft</span>
-          {SCREENS.filter((s) => !PAGES.includes(s.id)).map((s) => (
-            <button key={s.id} type="button" className="tx-nav-item" disabled>
-              {s.label}
-            </button>
-          ))}
         </nav>
         <div className="tx-top-right">
           {d.state.status && <span className="tx-status" role="status">{d.state.status}</span>}
@@ -404,18 +409,25 @@ export default function TopoExpedition({ initialScreen }: VariantProps) {
           onZoomAt={zoomAt}
         />
 
-        {page === 'map' && (
-          <div className="tx-panel tx-legend">
-            <span className="tx-mono tx-label">Load map</span>
-            <span>One line per quarter hour of open to dos and events. Lines crowd where a region is busy.</span>
-          </div>
-        )}
         {page === 'map' && pickedWs && <RegionCard d={d} ws={pickedWs} load={load[pickedWs.id]} onClose={() => setPicked(null)} />}
         {page === 'today' && <TodayPanel d={d} stops={stops} onStop={(s: Stop) => camera.fly({ ...camera.ref.current, x: s.at.x - (INSETS.today.left / 2) / camera.ref.current.z, y: s.at.y }, size)} />}
         {page === 'notes' && <NotesPanel d={d} linked={linked} onNote={goNote} />}
-
-        <Readout here={here} elev={elev} maxLoad={maxLoad} zoom={cam.z} onIn={() => zoomBy(1.25)} onOut={() => zoomBy(0.8)} onFit={fit} />
       </div>
+
+      <footer className="tx-foot-bar">
+        <Readout here={here} elev={elev} maxLoad={maxLoad} zoom={cam.z} onIn={() => zoomBy(1.25)} onOut={() => zoomBy(0.8)} onFit={fit} />
+        <p className="tx-legend">
+          <span className="tx-mono tx-label">Load map</span> One line per quarter hour of load
+        </p>
+        <div className="tx-off">
+          <span className="tx-mono tx-label">Not in this draft</span>
+          {SCREENS.filter((s) => !PAGES.includes(s.id)).map((s) => (
+            <button key={s.id} type="button" className="tx-off-item" disabled>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </footer>
     </div>
   )
 }
@@ -434,8 +446,8 @@ function Readout(p: { here: { name: string; at: Pt }; elev: number; maxLoad: num
   const share = Math.min(1, p.elev / p.maxLoad)
   const ticks = Array.from({ length: p.maxLoad + 1 }, (_, i) => i)
   return (
-    <div className="tx-panel tx-readout">
-      <svg className="tx-alt" width="22" height="64" viewBox="0 0 22 64" aria-hidden="true">
+    <div className="tx-readout">
+      <svg className="tx-alt" width="18" height="40" viewBox="0 0 22 64" preserveAspectRatio="none" aria-hidden="true">
         <line x1="6" y1="4" x2="6" y2="60" className="tx-alt-axis" />
         {ticks.map((t) => (
           <line key={t} x1="2" x2="6" y1={60 - (56 * t) / p.maxLoad} y2={60 - (56 * t) / p.maxLoad} className="tx-alt-axis" />
