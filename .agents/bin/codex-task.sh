@@ -7,7 +7,7 @@ id="$1"; mode="${2:-write}"
 sb=workspace-write; [ "$mode" = review ] && sb=read-only
 brief=".agents/tasks/$id.md"
 [ -f "$brief" ] || { echo "no brief: $brief" >&2; exit 1; }
-codex exec --ephemeral --sandbox "$sb" --json \
+codex exec --ephemeral --sandbox "$sb" --json ${CODEX_MODEL:+-m "$CODEX_MODEL"} \
   --output-schema .agents/schema/result.json \
   -o ".agents/out/$id.json" \
   "$(cat "$brief")" \

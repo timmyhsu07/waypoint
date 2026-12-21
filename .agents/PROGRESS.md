@@ -88,3 +88,9 @@ Status: todo, brief, running, review, done, blocked.
 | SP-T1-4 | T-041 | impl | fe/pages/Today.tsx:364-383 + new fe/pages/TodayPanels.tsx | done 94e93ac |
 | SP-C1-2 | T-042 | impl | fe/pages/Calendar.tsx:49-59,264-288; DayColumn.tsx; new fe/pages/CalendarPanels.tsx | done 068c71a |
 | SP-N1-6 | T-043 | impl | fe/pages/Notes.tsx:463-507; NotesLinks.tsx; NotePreview.tsx; new fe/pages/NotesPanels.tsx | done 3d30fd3 |
+
+# UI requirements (docs/ui-requirements.md)
+
+## Log
+- 2026-12-20: doc (112 IDs), requirements.ts and test (a4a5b8c); gallery demo state (9c35048). Claude subagent usage ran low, so T-045..T-049 (one per gallery design) run through Codex (gpt-5.6-sol; the configured gpt-6.2-sol is refused on the ChatGPT plan) by `.agents/bin/run-ur.sh`: each passing design is committed, a failing one is stashed and logged in `.agents/out/ur-run.log`; when all five map, it turns the skipped coverage test on (UR-2).
+- Resume: read `.agents/out/ur-run.log`; for a FAILED line, `git stash list`, fix or rerun `CODEX_MODEL=gpt-5.6-sol .agents/bin/codex-task.sh T-0xx`, then check with `cd frontend && npx tsc -b && npx vitest run src/gallery`.
