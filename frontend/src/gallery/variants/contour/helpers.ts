@@ -66,7 +66,7 @@ export function linkedTodos<T extends { text: string; ws: WorkspaceId }>(
 /** "Monday, the fourteenth" style date line for the 14th. */
 export function ordinalWord(n: number): string {
   const words = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth']
-  return words[n] ?? `${n}th`
+  return words[n] ?? `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 }
 
 /** The Map's right-hand panels, in the app's Control menu order. */
