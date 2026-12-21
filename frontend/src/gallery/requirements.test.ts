@@ -13,8 +13,7 @@ test('the doc and requirements.ts list the same ids, once each', () => {
   expect(inCode).toEqual(inDoc)
 })
 
-// Skipped until T-045 to T-049 add each variant's coverage.ts; the last of them turns it back on.
-test.skip('every gallery variant has a coverage map', () => {
+test('every gallery variant has a coverage map', () => {
   const dirs = Object.keys(import.meta.glob('./variants/*/meta.ts')).map((p) => p.split('/')[2])
   const mapped = Object.keys(MAPS).map((p) => p.split('/')[2])
   expect(mapped.sort()).toEqual(dirs.sort())
