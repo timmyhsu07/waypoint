@@ -996,6 +996,8 @@ export function viewOf(s: DemoState) {
     focus: focusView(s),
     switcherRows: switcherRows(s),
     switcherAdd: switcherEmptyAdd(s),
+    /** The demo's clock and place (the sample's fixed now). */
+    now: NOW,
     tabs: tabsView(s, s.wsIndex),
     attempts: attempts(s),
     prep: prepView(s),
