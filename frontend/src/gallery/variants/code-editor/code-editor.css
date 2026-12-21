@@ -191,7 +191,9 @@
 .v-code-editor .cp {
   position: absolute; top: 28px; right: 70px; z-index: 60; width: 280px; padding: 10px 14px 12px;
   background: var(--side); border: 1px solid var(--bd); color: var(--fg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  max-height: calc(100% - 44px); overflow-y: auto;
 }
+.v-code-editor .cp-row:disabled { color: var(--dim); cursor: not-allowed; }
 .v-code-editor .cp-h { color: var(--dim); margin-top: 8px; }
 .v-code-editor .cp-h:first-child { margin-top: 0; }
 .v-code-editor .cp-row { display: flex; gap: 10px; width: 100%; padding: 2px 0; }

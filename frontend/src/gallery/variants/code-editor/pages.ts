@@ -187,12 +187,12 @@ export function day(ctx: Ctx): Line[] {
   L.push(blank(), ln(s('$ waypoint next', 'fn')))
   if (next) {
     L.push(ln(s('◇ ', 'key'), s(lc(next.title), 'key', 'go:calendar'), s(`  ${t12(next.start)}, in ${untilNext(data)}`, 'num')))
-    L.push(ln(s('  ', ''), s(`calendar ${lc(calendarOf(next.ws))}`, wsCls(next.ws)), s(`  place ${lc(placeOf(next.title))}`, 'dim')))
+    if (!ctx.live) L.push(ln(s('  ', ''), s(`calendar ${lc(calendarOf(next.ws))}`, wsCls(next.ws)), s(`  place ${lc(placeOf(next.title))}`, 'dim')))
   } else L.push(ln(s('  no events', 'dim')))
   const pk = ctx.view.pickedEvent
   if (pk) {
     L.push(blank(), ln(s('$ waypoint event', 'fn')), ln(s('◆ ', 'key'), s(lc(pk.title), 'br b')))
-    L.push(ln(s('  ', ''), s(`${t12(pk.start)} to ${t12(pk.end)}`, 'num'), s(`  ${lc(calendarOf(pk.ws))}  ${lc(placeOf(pk.title))}`, 'dim')))
+    L.push(ln(s('  ', ''), s(`${t12(pk.start)} to ${t12(pk.end)}`, 'num'), ...(ctx.live ? [] : [s(`  ${lc(calendarOf(pk.ws))}  ${lc(placeOf(pk.title))}`, 'dim')])))
     L.push(lensRow('  ', [s(pk.done ? '[done]' : '[not done]', pk.done ? 'lens on' : 'lens', `evdone:${pk.key}`), s('waypoint only', 'dim')]))
   }
   return L
@@ -579,7 +579,7 @@ export function calSide(ctx: Ctx): Line[] {
   const data = st.data
   const next = nextEvent(data)
   const L: Line[] = [ln(s('$ waypoint next', 'fn')), next ? ln(s('◇ ', 'key'), s(lc(next.title), 'key'), s(`  ${t12(next.start)}, in ${untilNext(data)}`, 'num')) : ln(s('  no events', 'dim'))]
-  if (next) L.push(ln(s('  ', ''), s(lc(calendarOf(next.ws)), wsCls(next.ws)), s(`  ${lc(placeOf(next.title))}`, 'dim')))
+  if (next && !ctx.live) L.push(ln(s('  ', ''), s(lc(calendarOf(next.ws)), wsCls(next.ws)), s(`  ${lc(placeOf(next.title))}`, 'dim')))
   L.push(blank(), ln(s('## ', 'kw'), s(lc(data.weekDays[pd] ?? 'day'), 'fn'), s('  events', 'com')))
   const evs = weekFor(ctx).filter((e) => e.day === pd).sort((a, b) => a.start - b.start)
   for (const e of evs) {
@@ -590,7 +590,7 @@ export function calSide(ctx: Ctx): Line[] {
   const pk = v.pickedEvent
   L.push(blank(), ln(s('## ', 'kw'), s('event', 'fn')))
   if (pk) {
-    L.push(ln(s(lc(pk.title), 'br b')), ln(s(`${lc(data.weekDays[pk.day] ?? '')}  ${t12(pk.start)} to ${t12(pk.end)}`, 'num')), ln(s(`${lc(calendarOf(pk.ws))} · ${lc(placeOf(pk.title))}`, 'dim')))
+    L.push(ln(s(lc(pk.title), 'br b')), ln(s(`${lc(data.weekDays[pk.day] ?? '')}  ${t12(pk.start)} to ${t12(pk.end)}`, 'num')), ...(ctx.live ? [] : [ln(s(`${lc(calendarOf(pk.ws))} · ${lc(placeOf(pk.title))}`, 'dim'))]))
     L.push(lensRow('', [s(pk.done ? '[done]' : '[not done]', pk.done ? 'lens on' : 'lens', `evdone:${pk.key}`), s('waypoint only, never written to google', 'dim')]))
   } else L.push(ln(s('// click an event to see it here', 'com')))
   const mm = v.miniMonth
@@ -723,11 +723,11 @@ export function coverage(ctx: Ctx): Line[] {
       s('  '), s('▸ note', 'lens', `pnote:${a.problem}`), ...(rv && !rv.reviewed ? [s(' '), s('▸ done', 'lens', `review:${a.problem}`)] : []),
     ), added.has(a) ? 'add' : undefined))
   }
-  L.push(blank(), ln(s('$ waypoint prep coverage --weakest-first', 'fn')), ln(s(pad('pattern', 15), 'com'), s(pad('solved', n ? 12 : 16), 'com'), s('conf', 'com'), s('  last', 'com')))
+  L.push(blank(), ln(s('$ waypoint prep coverage --weakest-first', 'fn')), ln(s(pad('pattern', 15), 'com'), s(pad('solved', n ? 12 : 16), 'com'), ...(ctx.live ? [] : [s('conf', 'com'), s('  last', 'com')])))
   for (const p of [...ctx.state.data.patterns].sort((a, b) => (a.total ? a.solved / a.total : 0) - (b.total ? b.solved / b.total : 0))) {
     const f = p.total ? p.solved / p.total : 0
     const m = patternMeta(p.name)
-    L.push(ln(s(pad(lc(p.name), 15), 'txt'), s(bar(f, n ? 8 : 12), f < 0.34 ? 'hot' : f < 0.67 ? 'num' : 'str'), s(` ${String(p.solved).padStart(2)}/${p.total}`, 'num'), s(`  ${m.conf}/4`, 'dim'), s(`  ${m.days}d`, 'dim')))
+    L.push(ln(s(pad(lc(p.name), 15), 'txt'), s(bar(f, n ? 8 : 12), f < 0.34 ? 'hot' : f < 0.67 ? 'num' : 'str'), s(` ${String(p.solved).padStart(2)}/${p.total}`, 'num'), ...(ctx.live ? [] : [s(`  ${m.conf}/4`, 'dim'), s(`  ${m.days}d`, 'dim')])))
   }
   return L
 }
@@ -916,7 +916,7 @@ export function modelsDoc(ctx: Ctx): Line[] {
     L.push(marked(n
       ? ln(s(pad(k, 14), 'key'), s('= ', 'punc'), status)
       : ln(s(pad(k, 14), 'key'), s('= { ', 'punc'), s('via', 'key'), s(' = ', 'punc'), s(`"${lc(acc.via)}"`, 'str'), s(',', 'punc'), s(' '.repeat(Math.max(1, 17 - len(acc.via))), 'punc'), s('status', 'key'), s(' = ', 'punc'), status, s(' }', 'punc')), tested ? 'mod' : undefined))
-    L.push(ln(s(' '.repeat(15)), s('calls', 'key'), s(` ${use.calls}  `, 'num'), s('tokens', 'key'), s(` ${use.tokens}  `, 'num'), s('spend', 'key'), s(` ${lc(use.spend)}`, 'num')))
+    if (!ctx.live) L.push(ln(s(' '.repeat(15)), s('calls', 'key'), s(` ${use.calls}  `, 'num'), s('tokens', 'key'), s(` ${use.tokens}  `, 'num'), s('spend', 'key'), s(` ${lc(use.spend)}`, 'num')))
     if (open) L.push(ln(s(' '.repeat(15)), s(`# via ${lc(acc.via)}. ${lc(acc.note)}`, 'com')))
   }
   L.push(blank(), ln(s('[api_key]', 'punc'), s(n ? '' : '   # kept in the keychain, never shown', 'com')))

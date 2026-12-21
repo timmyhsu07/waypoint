@@ -104,7 +104,8 @@ export type Ui = {
   /** Folded folders in the notes tree, by path. */
   tree: Record<string, boolean>
 }
-export type Ctx = { view: View; state: DemoState; narrow: boolean; ui: Ui }
+/** `live`: the live app's data: hide what it can't back (invented calendar names, places, usage numbers). */
+export type Ctx = { view: View; state: DemoState; narrow: boolean; ui: Ui; live?: boolean }
 
 export const DEFAULT_PANELS: Panels = { stats: true, tokens: true, playing: true, status: true, log: false }
 

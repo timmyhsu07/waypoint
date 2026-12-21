@@ -39,7 +39,8 @@ const CALENDAR_OF: Record<string, string> = { research: 'Lab', academic: 'Classe
 export const calendarOf = (id: WorkspaceId) => CALENDAR_OF[id] ?? id
 
 /** Tokens per day for 7, 14 or 30 days ending today (the first 16 days of the 30 are invented). */
-export function tokenDays(range: 7 | 14 | 30, tokens14d: number[]): number[] {
+export function tokenDays(range: 7 | 14 | 30, tokens14d: number[], live = false): number[] {
+  if (live) return tokens14d.slice(-range)
   const early = Array.from({ length: 16 }, (_, i) => Math.round((1.2 + ((i * 7) % 11) * 0.45) * 10) / 10)
   return [...early, ...tokens14d].slice(-range)
 }

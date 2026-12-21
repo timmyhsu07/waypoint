@@ -36,7 +36,7 @@ import {
 } from './lib'
 
 export const MAP_W = 86
-const BW = 38
+export const BW = 38
 const HW = 38
 const HH = 7
 /** One blank line under the comments (the draft had two), so the map shows more at 900 px tall. */
@@ -46,6 +46,14 @@ const MAX_ROWS = 5
 
 type Counts = Partial<Record<WorkspaceId, number>>
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+
+/** DEC3: where the n-th added workspace (0 first) goes: the next free spot under the fixed boxes, left to right
+ * (columns 1 and 47) and then down. `y0` is the first free line; `heights` are the added boxes' heights so far. */
+export function addedPlace(n: number, y0: number, heights: number[] = []): [number, number] {
+  let y = y0
+  for (let r = 0; r < Math.floor(n / 2); r++) y += Math.max(heights[2 * r] ?? 8, heights[2 * r + 1] ?? 0) + 1
+  return [n % 2 ? 47 : 1, y]
+}
 
 export function boxHeight(id: WorkspaceId, folds: WorkspaceId[], counts: Counts = {}): number {
   const n = counts[id] ?? 0
@@ -72,11 +80,8 @@ export function mapLayout(ids: WorkspaceId[], folds: WorkspaceId[] = [], place: 
   for (const id of ids) if (fixed[id]) raw[id] = fixed[id]
   let y = Math.max(botY, ...Object.entries(raw).map(([id, [, by]]) => by + h(id))) + 1
   const others = ids.filter((id) => !fixed[id])
-  for (let k = 0; k < others.length; k += 2) {
-    raw[others[k]] = [1, y]
-    if (others[k + 1]) raw[others[k + 1]] = [47, y]
-    y += Math.max(h(others[k]), others[k + 1] ? h(others[k + 1]) : 0) + 1
-  }
+  const heights = others.map(h)
+  others.forEach((id, k) => { raw[id] = addedPlace(k, y, heights) })
   const pos = Object.fromEntries(
     Object.entries(raw).map(([id, [x, y0]]) => [id, [clamp(x + (place[id]?.x ?? 0), 0, MAP_W - BW), Math.max(TOP, y0 + (place[id]?.y ?? 0))]]),
   ) as Record<WorkspaceId, [number, number]>
@@ -308,7 +313,7 @@ export function stats(ctx: Ctx): Line[] {
   }
   if (p.tokens) {
     blocks.push((more) => {
-      const days = tokenDays(x.tokRange, data.tokens14d)
+      const days = tokenDays(x.tokRange, data.tokens14d, ctx.live)
       const pick = x.tokDay !== null && x.tokDay < days.length ? x.tokDay : null
       const back = (i: number) => days.length - 1 - i
       const L: Line[] = [

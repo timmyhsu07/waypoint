@@ -44,6 +44,7 @@ import { mapLayout, winCounts } from './map'
 import { setPages } from './notes'
 import { noteTree, noteWs, seedText, toggleCheck } from './notes'
 import { parseCommand } from './terminal'
+import { STYLES } from '../../../styles/styles'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
@@ -258,7 +259,7 @@ function Group({ doc, flex, ctx, act, slots, onPeek, preview, onSource, canvas }
   )
 }
 
-export default function CodeEditor({ initialScreen, useData, theme: themeProp, onTheme }: VariantProps) {
+export default function CodeEditor({ initialScreen, useData, theme: themeProp, onTheme, style }: VariantProps) {
   const remembered = (() => {
     try { const r = window.localStorage.getItem('ce-last-page'); return (SCREEN_IDS as string[]).includes(r ?? '') ? (r as Screen) : undefined } catch { return undefined }
   })()
@@ -284,6 +285,8 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const compact = !narrow && width > 0 && width < 1360
 
   const theme = THEMES[(themeProp ?? cz.values.theme) as ThemeId] ?? THEMES.orbital
+  const styleThemes: readonly { id: string; label: string }[] = STYLES.find((t) => t.label === style?.label)?.themes ?? Object.values(THEMES)
+  const styleTheme = styleThemes.find((t) => t.id === theme.id) ?? { id: theme.id, label: theme.label }
   const size = SIZES.includes(cz.values.size) ? cz.values.size : 13
   const { split, terminal, glow, scanlines } = cz.values
   const panels: Panels = { stats: cz.values.pStats, tokens: cz.values.pTokens, playing: cz.values.pPlaying, status: cz.values.pStatus, log: cz.values.pLog }
@@ -335,7 +338,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     folds, panels, noteMode, tree, closing, x: ex,
     noteText: noteTexts[note.id] ?? seed, noteSeed: seed, noteDirty: dirty, noteSavedAt: savedAt[note.id] ?? null,
   }
-  const ctx: Ctx = { view: v, state: st, narrow, ui }
+  const ctx: Ctx = { view: v, state: st, narrow, ui, live: d.live }
   const empty = emptyFor === screen
   const pg = page(screen, ctx)
   const tabs = TAB_ORDER.filter((id) => !closed.includes(id) || (id === screen && !empty))
@@ -621,7 +624,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'goto': return setReveal(`h:${y}`)
       case 'mk': return makePage(rest, noteWs(note, data.notePaths) ? `workspaces/${noteWs(note, data.notePaths)}` : null, false)
       case 'acct': return px({ acctOpen: ex.acctOpen === rest ? null : rest })
-      case 'keyrm': return d.saveKey(false)
+      case 'keyrm': return d.saveKey('')
       case 'jobopen': return px({ jobOpen: ex.jobOpen === rest ? null : rest })
       case 'jbackup': return d.jobBackup(rest)
       case 'jreset': return d.jobReset(rest)
@@ -906,11 +909,11 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         <input ref={ref('apiKey')} type="password" className="slot-in short" value={texts.key} onChange={(e) => setText('key', e.target.value)} aria-label="Anthropic API key, never shown"
           placeholder="paste the key" autoComplete="off" spellCheck={false} onKeyDown={(e) => {
             if (e.key === 'Enter' && texts.key.trim()) {
-              d.saveKey(true)
+              d.saveKey(texts.key.trim())
               setText('key', '')
             }
           }} />
-        <button type="button" className="seg is-lens slot-btn" onClick={() => { if (texts.key.trim()) { d.saveKey(true); setText('key', '') } }}><span className="tk c-lens">▸ save</span></button>
+        <button type="button" className="seg is-lens slot-btn" onClick={() => { if (texts.key.trim()) { d.saveKey(texts.key.trim()); setText('key', '') } }}><span className="tk c-lens">▸ save</span></button>
       </>
     ),
     newNote: (
@@ -1226,8 +1229,18 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
 
       {pop.open && (
         <div className="cp chrome" {...pop.panelProps}>
+          {style && (
+            <>
+              <div className="cp-h">// style</div>
+              <button type="button" className="cp-row" aria-label={`Style: ${style.label}`} onClick={style.next}><span>▸</span>{style.label}</button>
+            </>
+          )}
           <div className="cp-h">// theme</div>
-          {(Object.keys(THEMES) as ThemeId[]).map((id) => (
+          {style ? (
+            <button type="button" className="cp-row" aria-label={`Theme: ${styleTheme.label}`} disabled={styleThemes.length < 2}
+              title={styleThemes.length < 2 ? `${style.label} has one theme` : undefined}
+              onClick={() => setTheme(styleThemes[(styleThemes.findIndex((t) => t.id === theme.id) + 1) % styleThemes.length].id)}><span>▸</span>{styleTheme.label}</button>
+          ) : (Object.keys(THEMES) as ThemeId[]).map((id) => (
             <button type="button" key={id} className={`cp-row${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => setTheme(id)}>
               <span>{theme.id === id ? '●' : '○'}</span>{id}.json
             </button>
@@ -1276,9 +1289,13 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
             <button type="button" className="cp-row" onClick={() => PANEL_ROWS.forEach(([k]) => cz.set(k, true))}>show all</button>
             <button type="button" className="cp-row" onClick={() => PANEL_ROWS.forEach(([k]) => cz.set(k, false))}>hide all</button>
           </div>
-          <div className="cp-h">// demo switches</div>
-          <button type="button" className="cp-row" aria-pressed={ex.down} onClick={() => px({ down: !ex.down })}><span>{check(ex.down)}</span>backend down</button>
-          <button type="button" className="cp-row" aria-pressed={ex.outside} onClick={() => px({ outside: !ex.outside })}><span>{check(ex.outside)}</span>note changed outside</button>
+          {!d.live && (
+            <>
+              <div className="cp-h">// demo switches</div>
+              <button type="button" className="cp-row" aria-pressed={ex.down} onClick={() => px({ down: !ex.down })}><span>{check(ex.down)}</span>backend down</button>
+              <button type="button" className="cp-row" aria-pressed={ex.outside} onClick={() => px({ outside: !ex.outside })}><span>{check(ex.outside)}</span>note changed outside</button>
+            </>
+          )}
           <button type="button" className="cp-reset" onClick={cz.reset} disabled={cz.isDefault}>▸ reset to defaults</button>
         </div>
       )}
