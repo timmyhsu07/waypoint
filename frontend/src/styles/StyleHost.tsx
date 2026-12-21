@@ -2,7 +2,7 @@
 // One useLive() serves all of them, so switching style keeps the page, the selection and the loaded data;
 // each design loads only when it is first shown.
 
-import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react'
 import type { Screen } from '../gallery/demo'
 import type { VariantProps } from '../gallery/types'
 import { getSettings, putSetting } from '../api'
@@ -32,7 +32,17 @@ export function StyleHost(props: {
   const { style, theme, page, onTheme, onStyle, onPage } = props
   const live = useLive(page)
   const screen = live.state.screen
-  useEffect(() => onPage(screen), [screen, onPage])
+  // The shell can change page after mount (settings restore or a deep link).
+  // Only report navigation originating in the design back to the shell.
+  const lastPage = useRef(page)
+  const { go } = live
+  useEffect(() => {
+    const fromShell = lastPage.current !== page
+    lastPage.current = page
+    if (screen === page) return
+    if (fromShell) go(page)
+    else onPage(screen)
+  }, [page, screen, go, onPage])
   // DEC4: a design's Customize options are settings rows; read once, before the design shows.
   const [rows, setRows] = useState<Record<string, unknown> | null>(null)
   useEffect(() => {

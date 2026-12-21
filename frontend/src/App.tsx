@@ -238,7 +238,7 @@ export default function App() {
         page={page}
         onTheme={setStyleTheme}
         onStyle={cycleStyle}
-        onPage={setPage}
+        onPage={goPage}
       />
     )
   }
