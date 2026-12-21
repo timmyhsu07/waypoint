@@ -96,3 +96,31 @@ Status: todo, brief, running, review, done, blocked.
 - Resume: read `.agents/out/ur-run.log`; for a FAILED line, `git stash list`, fix or rerun `CODEX_MODEL=gpt-5.6-sol .agents/bin/codex-task.sh T-0xx`, then check with `cd frontend && npx tsc -b && npx vitest run src/gallery`.
 - 2026-12-20 evening: gallery round 2 (built in a cloud session) merged into the working tree on top of UR-0: Contour (two looks) added, Code editor and Topographic built out, Block grid and Abstract black on white moved to proposed-designs/retired/. run-ur.sh now runs T-045 (topographic), T-046 (contour), T-047 (abstract-dark), T-048 (code-editor); T-049 cancelled. Checked in the cloud: tsc 0, oxlint 0, vitest 513 passed (coverage test still skipped), build ok. Not committed. Next after the maps: docs/build-0.10-prompt.md (styles in the live app).
 
+
+# Build 0.10: styles (docs/build-0.10-prompt.md)
+
+## Log
+- 2026-12-20: precondition 1 met after fast-forwarding to 87bade6 (gallery round 2: code-editor, topographic, abstract-dark, contour + orbital.tsx; block-grid and abstract-light in proposed-designs/retired/). Precondition 2 in progress: run-ur.sh (Codex gpt-5.6-sol) maps T-045..T-048, then UR-2 turns the coverage test on.
+- 2026-12-20: Phase 0 scout done (map below). Tim chose G1 option a and b both: memory per window from the backend (ST-G1b), window and tab counts as the fallback.
+- 2026-12-21: precondition 2 met. Codex mapped topographic (75f7efb) then hit its usage limit; implementer subagents mapped contour, abstract-dark, code-editor; UR-2 turned the coverage test on (a2d8087). Codex now runs only with Tim's OK, once Claude's usage runs out; its runs open in VS Code's Codex panel (U2).
+- Build 0.10 work happens on branch build-0.10 in the worktree ~/Programming/waypoint-st (run-ur.sh type-checked the whole main tree). Setting keys must match ^[a-z][a-z0-9_]{0,39}$, so DEC4's keys are style, theme_<style>, look_<style>_<key>.
+- Wave A: G4 b8f0009, F0 d1bcc56 (DemoData bundle in state: the designs' data lived in sample.ts constants, so useLive needs it swappable), F1 0b930ae, G1b 806deb9, F3-0 2ad7cf1 (props + sample-import check); F2 (T-053) running; F3 per design T-054..T-057 next.
+
+## Phase 0 map (fe = frontend/src, be = backend/waypoint)
+- useDemo: fe/gallery/useDemo.ts:11-138 returns { state, ...actions, view }; state DemoState demo.ts:83-141, view viewOf demo.ts:975-1004. Variants read d.state.* too (e.g. topographic/index.tsx:128), so useLive exposes state and view.
+- Reads: todos -> getTasks api.ts:354; workspaces -> getWorkspaces :757 + getNodes :109; windows -> getWindows :77 (modes bar/stored/closed vs sample live/asleep); saved tabs -> getWorkspaceItems :761 (park_mode); mail -> getMail :229, getThread :255, priority :221/:234; week, miniMonth, weekLoad, freeTime -> getWeek :324 (+ sidepanels.ts helpers), done :310/:314; prep -> getPrep :614, getPractice :629; notes -> getNotes :877 (tree client side), getNote :886, getRecentNotes :898, getNoteHistory :893, links getLinks :134 (folder -> node map); models -> getModels :506, runs getRuns :449; spotify getSpotify :479; suggestions getSuggestions :837, story getStoryCheck :833; switcher rows from fe/providers/*.
+- Actions: settings putSetting :99; mail setPriority, syncGoogle :184, openOriginal :260; calendar setEventDone; prep addAttempt :649 (verdict from VERDICTS :541), setPatterns :654, syncPrep :674, setPrepWrite :682, start/stopPractice :635/:640; models setDailyCap :535, setJobOrder :525, resetJobOrder :530, testModel :511 (account -> ProviderId map), saveApiKey :516 / removeApiKey :520; workspaces openWorkspace :778, closeWorkspace :782, fileFrontWindow :787, saveWorkspaceTabs :774, setParkMode :765, removeWorkspaceItem :769, createNode :113, renameNode :117, deleteNode :151; tasks createTask :358, updateTask :363; internships startStoryCheck :829, addSuggestion :842, skipSuggestion :858; notes saveNote :902, createNote :915, deleteNote :919, ensureWeek :882. Shell bridge (fe/shell.ts:18-28), not HTTP: window store/focus/reopen, Spotify buttons, focus timer end.
+- Terminal look: App.tsx:40 useLook (useLook.ts:18-27), App.tsx:214 root class = rootClass(look), :218 zoom; control.ts:22-55 Look, DEFAULT_LOOK, LOOK_KEYS (theme -> 'colorway'), :80-91 lookFrom, :102-104 rootClass; ControlMenu.tsx:129-133 Theme row; themes.ts:1-10.
+- Gallery: registry.ts:14-20 (contour and contourOrbital are 2 entries; DEC8 joins them); VariantProps types.ts:6-11 { initialScreen, embed }, no theme prop yet. Themes: code-editor/themes.ts:5,40; topographic terrain/palette.ts:266 (palette in useCustomize DEFAULTS index.tsx:36); contour looks.ts:7 ('abstract' | 'orbital'); abstract-dark none. Customize in localStorage customize.ts:33-44.
+- Switcher theme rows: fe/providers/commands.ts:36-42, :117-118; test commands.test.ts:40.
+- Direct sample imports (DEC2): every variant imports data from sample.ts (code-editor 11 files, topographic 13, contour 10, abstract-dark 4); full list from the scout is redone after the coverage maps land.
+
+## Gaps
+- G1 per-workspace and per-window memory (memGb, memShare; Contour summit height, maps): no data anywhere. Needs a new route or a substitute. ASKED.
+- G2 add calendar event: Google is read only. Hidden in the live app (DEC6).
+- G3 mail draft and save: forbidden (docs/ui-requirements.md:122). Removed from live.
+- G4 due review pattern and confidence: extend GET /api/prep due rows (existing route), item F2b.
+- G5 next mock (PREP_HOURS.nextMock): no data. Hidden.
+- G6 API key: variants have no key text; each style's Models page needs a password field to PUT /api/models/anthropic/key.
+- G7 suggestion place: not in Suggestion. Hidden.
+- Derived client side, not gaps: short and sub labels, attempt tries, free hours, outline/stats/links out, in-app action log.
