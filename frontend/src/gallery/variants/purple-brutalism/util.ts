@@ -45,3 +45,17 @@ export function hourText(h: number): string {
   const h12 = hh % 12 === 0 ? 12 : hh % 12
   return `${h12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`
 }
+
+/** Up and Down move focus between the rows (`[data-row]`) of the nearest `[data-arrows]` list. */
+export function arrowNav(e: { key: string; currentTarget: HTMLElement; preventDefault: () => void }) {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+  const list = e.currentTarget.closest('[data-arrows]')
+  if (!list) return
+  const rows = [...list.querySelectorAll<HTMLElement>('[data-row]')]
+  const i = rows.indexOf(e.currentTarget)
+  const next = rows[i + (e.key === 'ArrowDown' ? 1 : -1)]
+  if (next) {
+    e.preventDefault()
+    next.focus()
+  }
+}

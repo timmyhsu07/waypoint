@@ -158,29 +158,57 @@ function NotInDraft({ d, screen }: { d: Demo; screen: Screen }) {
   )
 }
 
+/** Two counts that belong to the page shown (the Map's strip already has the totals). */
+function bandStats(d: Demo, screen: Screen): [string, string][] {
+  const v = d.view
+  if (screen === 'map') {
+    const w = v.workspace
+    return [
+      ['Workspace', `${pad(d.state.wsIndex + 1, 2)}/${pad(v.workspaces.length, 2)}`],
+      ['Live here', `${pad(w.live)}/${pad(w.windows.length)}`],
+    ]
+  }
+  if (screen === 'today') {
+    const events = v.week.events.filter((e) => e.day === 0)
+    return [
+      ['Events today', pad(events.length)],
+      ['Due today', pad(v.todos.filter((t) => !t.done && t.when === 'Today').length)],
+    ]
+  }
+  if (screen === 'notes') {
+    const i = v.notes.findIndex((n) => n.id === v.note.id)
+    return [
+      ['Page', `${pad(i + 1)}/${pad(v.notes.length)}`],
+      ['Words', pad(v.notePanels.stats.words)],
+    ]
+  }
+  return []
+}
+
 /** The yellow band: the page name set vertically, real counts in ruled cells, this week's to dos as a grid. */
 function Band({ d, screen }: { d: Demo; screen: Screen }) {
   const word = (SCREENS.find((s) => s.id === screen)?.label ?? screen).toUpperCase()
-  const open = d.view.todos.filter((t) => !t.done).length
   const live = d.view.workspaces.reduce((n, w) => n + w.live, 0)
   const dc = d.view.doneCount
   const now = d.view.now
+  const stats = bandStats(d, screen)
+  const pulse = `${dc.done}:${dc.total}:${live}:${d.state.log.length}:${d.view.focus.running}:${d.view.prep.running}`
   return (
     <aside className="pb-band pb-grain" aria-label="Page">
       <h1 className="pb-band-word" style={{ fontSize: bandSize(word, 600) }}>
         {word}
       </h1>
       <div className="pb-band-foot">
-        <div className="pb-band-cells">
-          <div className="pb-band-cell">
-            <span className="pb-mono">{pad(open)}</span>
-            <span className="pb-band-k">To dos open</span>
+        {stats.length > 0 && (
+          <div className="pb-band-cells">
+            {stats.map(([k, n]) => (
+              <div key={k} className="pb-band-cell">
+                <span className="pb-mono">{n}</span>
+                <span className="pb-band-k">{k}</span>
+              </div>
+            ))}
           </div>
-          <div className="pb-band-cell">
-            <span className="pb-mono">{pad(live)}</span>
-            <span className="pb-band-k">Windows live</span>
-          </div>
-        </div>
+        )}
         <div className="pb-band-grid" role="img" aria-label={`To dos: ${dc.done} of ${dc.total} done`}>
           {d.view.todos.map((t) => (
             <span key={t.id} className={t.done ? 'pb-gc pb-gc-on' : 'pb-gc'} title={t.text} />
@@ -189,7 +217,7 @@ function Band({ d, screen }: { d: Demo; screen: Screen }) {
         <span className="pb-band-k">
           {dc.done} of {dc.total} done
         </span>
-        <div className="pb-emblem" aria-hidden="true">
+        <div key={pulse} className="pb-emblem" aria-hidden="true">
           W
         </div>
         <div className="pb-band-small">

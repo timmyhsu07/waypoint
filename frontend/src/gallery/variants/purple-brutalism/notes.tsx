@@ -5,7 +5,7 @@
 import type { NotesTabId } from '../../demo'
 import type { NoteBlock } from '../../sample'
 import type { Demo } from '../../useDemo'
-import { linkParts, pad } from './util'
+import { arrowNav, linkParts, pad } from './util'
 
 const TABS: { id: NotesTabId; label: string }[] = [
   { id: 'links', label: 'Links' },
@@ -15,6 +15,9 @@ const TABS: { id: NotesTabId; label: string }[] = [
   { id: 'history', label: 'History' },
   { id: 'stats', label: 'Stats' },
 ]
+
+/** Panels always shown under the chosen tab, unless it is one of them. */
+const MORE: NotesTabId[] = ['outline', 'both', 'recent']
 
 const DAYS = ['Today', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -52,17 +55,9 @@ function Panel({ d }: { d: Demo }) {
     const r = p.recent.find((x) => x.title === title)
     if (r) d.selectNote(r.id)
   }
-  return (
-    <section className="pb-cell pb-notes-side" aria-label="Page panels">
-      <div className="pb-tabs" role="tablist" aria-label="Panels">
-        {TABS.map((t, i) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="pb-tab" onClick={() => d.setNotesTab(t.id)}>
-            <span className="pb-mono">{pad(i + 1, 2)}</span> {t.label}
-          </button>
-        ))}
-      </div>
-      <div className="pb-tab-body" role="tabpanel">
-        {tab === 'links' && (
+  const body = (id: NotesTabId) => (
+    <>
+        {id === 'links' && (
           <ul className="pb-rows">
             {p.links.map((l) => (
               <li key={l.url} className="pb-row pb-row-2">
@@ -74,18 +69,18 @@ function Panel({ d }: { d: Demo }) {
             ))}
           </ul>
         )}
-        {tab === 'outline' && (
+        {id === 'outline' && (
           <ol className="pb-rows">
             {p.outline.length === 0 && <li className="pb-row">No headings.</li>}
             {p.outline.map((h, i) => (
-              <li key={h} className="pb-row pb-row-2">
+              <li key={h} className="pb-row pb-row-num">
                 <span className="pb-mono pb-dim">{pad(i + 1)}</span>
                 <span className="pb-strong">{h}</span>
               </li>
             ))}
           </ol>
         )}
-        {tab === 'both' && (
+        {id === 'both' && (
           <>
             <h3 className="pb-k2 pb-sub-h">Links out · {pad(p.linksOut.length)}</h3>
             <ul className="pb-rows">
@@ -115,7 +110,7 @@ function Panel({ d }: { d: Demo }) {
             </ul>
           </>
         )}
-        {tab === 'recent' && (
+        {id === 'recent' && (
           <ul className="pb-rows">
             {p.recent.map((r) => (
               <li key={r.id} className="pb-row">
@@ -127,7 +122,7 @@ function Panel({ d }: { d: Demo }) {
             ))}
           </ul>
         )}
-        {tab === 'history' && (
+        {id === 'history' && (
           <ul className="pb-rows">
             {p.history.map((h) => (
               <li key={`${h.time}-${h.note}`} className="pb-row pb-row-3">
@@ -140,7 +135,7 @@ function Panel({ d }: { d: Demo }) {
             ))}
           </ul>
         )}
-        {tab === 'stats' && (
+        {id === 'stats' && (
           <div className="pb-stat-cells">
             {(
               [
@@ -157,6 +152,27 @@ function Panel({ d }: { d: Demo }) {
             ))}
           </div>
         )}
+    </>
+  )
+  return (
+    <section className="pb-cell pb-notes-side" aria-label="Page panels">
+      <div className="pb-tabs" role="tablist" aria-label="Panels">
+        {TABS.map((t, i) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="pb-tab" onClick={() => d.setNotesTab(t.id)}>
+            <span className="pb-mono">{pad(i + 1, 2)}</span> {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="pb-tab-body" role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label}>
+        {body(tab)}
+      </div>
+      <div className="pb-side-more">
+        {MORE.filter((id) => id !== tab).map((id) => (
+          <section key={id} className="pb-side-sec" aria-label={TABS.find((t) => t.id === id)?.label}>
+            <h3 className="pb-k2 pb-side-h">{TABS.find((t) => t.id === id)?.label}</h3>
+            {body(id)}
+          </section>
+        ))}
       </div>
     </section>
   )
@@ -175,13 +191,15 @@ export function NotesPage({ d }: { d: Demo }) {
           <h2 className="pb-display pb-h2">Pages</h2>
           <span className="pb-mono pb-dim">{pad(pages.length)}</span>
         </div>
-        <ol className="pb-rows">
+        <ol className="pb-rows" data-arrows>
           {pages.map((r, i) => (
             <li key={r.id}>
               {(i === 0 || pages[i - 1].folder !== r.folder) && <div className="pb-folder">{r.folder}</div>}
               <button
                 type="button"
                 className="pb-index-row"
+                data-row
+                onKeyDown={arrowNav}
                 aria-current={r.id === n.id ? 'page' : undefined}
                 onClick={() => d.selectNote(r.id)}
               >

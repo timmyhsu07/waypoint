@@ -4,7 +4,7 @@
 
 import type { WorkspaceView } from '../../demo'
 import type { Demo } from '../../useDemo'
-import { cells, hourText, pad } from './util'
+import { arrowNav, cells, hourText, pad } from './util'
 
 const MODE_WORD = { live: 'Live', asleep: 'Asleep' } as const
 const TAB_WORD = { close: 'Close', sleep: 'Sleep', live: 'Keep live' } as const
@@ -36,6 +36,7 @@ function Rings({ pulseKey }: { pulseKey: string }) {
 function Focal({ d, w, n }: { d: Demo; w: WorkspaceView; n: number }) {
   const leftOff = d.view.workspaceList.find((x) => x.id === w.id)?.leftOff
   const tabs = d.view.tabs
+  const nextTodo = w.todos.find((t) => !t.done)
   const inBox = () => {
     d.setQuery(w.name)
     d.openSwitcher()
@@ -123,6 +124,38 @@ function Focal({ d, w, n }: { d: Demo; w: WorkspaceView; n: number }) {
           ))}
         </ul>
       </div>
+      <div className="pb-focal-bottom">
+        <div>
+          <h3 className="pb-k2 pb-focal-h">
+            Memory by window <span className="pb-mono">{w.memGb.toFixed(2)} GB</span>
+          </h3>
+          <ul className="pb-membars">
+            {w.windows.map((win) => (
+              <li key={win.index} className={win.mode === 'live' ? 'pb-membar' : 'pb-membar pb-membar-off'}>
+                <span className="pb-ell">{win.app}</span>
+                <span className="pb-membar-track">
+                  <span style={{ width: `${(win.memGb / Math.max(0.01, w.memGb)) * 100}%` }} />
+                </span>
+                <span className="pb-mono">{Math.round((win.memGb / Math.max(0.01, w.memGb)) * 100)}%</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="pb-focal-next">
+          <span className="pb-k2">Next to do here</span>
+          <span className="pb-focal-next-t">{w.next ?? 'Nothing open'}</span>
+          {nextTodo && (
+            <span className="pb-mono">
+              {nextTodo.length} · {nextTodo.when}
+            </span>
+          )}
+          {nextTodo && (
+            <button type="button" className="pb-btn-focal" onClick={() => d.startTodo(nextTodo.id)}>
+              Start timer
+            </button>
+          )}
+        </div>
+      </div>
       <div className="pb-focal-actions">
         <button type="button" className="pb-btn-focal" onClick={d.openAll} disabled={w.live === w.windows.length}>
           Open all
@@ -168,12 +201,14 @@ export function MapPage({ d }: { d: Demo }) {
         ))}
       </div>
       <Focal d={d} w={v.workspace} n={sel + 1} />
-      <section className="pb-ws-list" aria-label="Workspaces">
+      <section className="pb-ws-list" aria-label="Workspaces" data-arrows>
         {all.map((w, i) => (
           <button
             key={w.id}
             type="button"
             className="pb-ws"
+            data-row
+            onKeyDown={arrowNav}
             aria-pressed={i === sel}
             onClick={() => d.selectWorkspace(i)}
           >
