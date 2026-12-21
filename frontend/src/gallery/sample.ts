@@ -169,7 +169,7 @@ export const MAIL: SampleMail[] = [
     suggested: '',
   },
   {
-    id: 'm4', from: 'Research Lab', subject: 'Lab sync moved to 1 PM', age: '4h', needsReply: false, ws: 'research',
+    id: 'm4', from: 'TRACE AI Lab', subject: 'Lab sync moved to 1 PM', age: '4h', needsReply: false, ws: 'research',
     body: ["Today's sync is at 1 PM in the usual room."],
     suggested: '',
   },
@@ -205,7 +205,8 @@ export const ATTEMPTS: SampleAttempt[] = [
   { day: 'Fri', problem: 'Top K Frequent', result: 'Accepted', tries: 4 },
 ]
 
-export const PREP_HOURS = { done: 6.5, target: 10, nextMock: 'Sat 11:00 AM' }
+/** This ISO week's practice against the app's 12 to 15 hour goal (`target` is the low end). */
+export const PREP_HOURS = { done: 6.5, target: 12, targetHigh: 15, nextMock: 'Sat 11:00 AM' }
 
 export const NOTES: SampleNote[] = [
   {
@@ -261,14 +262,17 @@ export const NOTES: SampleNote[] = [
 
 export const BACKLINKS = ['GLIMPSE log', 'OA prep', 'Algorithms DP']
 
-/** Website links per workspace (Notes' Links tab). */
-export const WS_LINKS: Record<WorkspaceId, { label: string; url: string }[]> = {
+/** Website links per workspace (Notes' Links tab); `site` is the host, shown by some designs. */
+const LINKS_RAW: Record<WorkspaceId, { label: string; url: string }[]> = {
   research: [{ label: 'UMAP docs', url: 'umap-learn.example.org' }, { label: 'Paper library', url: 'library.example.org' }],
   academic: [{ label: 'Course page', url: 'canvas.example.edu/cs344' }, { label: 'Registrar', url: 'registrar.example.edu' }],
   internships: [{ label: 'Tracker sheet', url: 'sheets.example.com/tracker' }, { label: 'Portal', url: 'careers.example.com' }],
   realtorch: [{ label: 'Team board', url: 'board.example.com/sprint3' }],
   prep: [{ label: 'Problem list', url: 'practice.example.com/150' }],
 }
+export const WS_LINKS: Record<WorkspaceId, { label: string; url: string; site: string }[]> = Object.fromEntries(
+  Object.entries(LINKS_RAW).map(([ws, list]) => [ws, list.map((l) => ({ ...l, site: l.url.split('/')[0] }))]),
+) as Record<WorkspaceId, { label: string; url: string; site: string }[]>
 
 /** Which workspace each note belongs to, by folder. */
 export const NOTE_WS: Record<string, WorkspaceId> = {
@@ -285,7 +289,7 @@ export const NOTE_COMMITS = [
 
 /** What each workspace's last Close note said, and the saved tabs with their park mode. */
 export type TabMode = 'close' | 'sleep' | 'live'
-export type SampleTab = { title: string; mode: TabMode }
+export type SampleTab = { title: string; site: string; mode: TabMode }
 export const WS_LEFT_OFF: Record<WorkspaceId, string> = {
   research: 'Seed 2 drifts after epoch 40; try a lower rate.',
   academic: 'DP review, up to edit distance.',
@@ -294,12 +298,27 @@ export const WS_LEFT_OFF: Record<WorkspaceId, string> = {
   prep: 'Stopped after Merge Intervals.',
 }
 export const WS_TABS: Record<WorkspaceId, SampleTab[]> = {
-  research: [{ title: 'UMAP paper', mode: 'live' }, { title: 'Trust metrics', mode: 'sleep' }, { title: 'Seed notes', mode: 'close' }],
-  academic: [{ title: 'Algorithms notes', mode: 'sleep' }, { title: 'Pset 9', mode: 'close' }],
-  internships: [{ title: 'Portal', mode: 'live' }, { title: 'Offer letter FAQ', mode: 'close' }],
-  realtorch: [{ title: 'Sprint 3 board', mode: 'sleep' }],
-  prep: [{ title: 'Merge Intervals', mode: 'live' }, { title: 'Coin Change', mode: 'close' }],
+  research: [
+    { title: 'UMAP paper', site: 'papers.example.org', mode: 'live' },
+    { title: 'Trust metrics', site: 'docs.example.org', mode: 'sleep' },
+    { title: 'Seed notes', site: 'notes.example.org', mode: 'close' },
+  ],
+  academic: [
+    { title: 'Algorithms notes', site: 'canvas.example.edu', mode: 'sleep' },
+    { title: 'Pset 9', site: 'grades.example.edu', mode: 'close' },
+  ],
+  internships: [
+    { title: 'Portal', site: 'careers.example.com', mode: 'live' },
+    { title: 'Offer letter FAQ', site: 'help.example.com', mode: 'close' },
+  ],
+  realtorch: [{ title: 'Sprint 3 board', site: 'board.example.com', mode: 'sleep' }],
+  prep: [
+    { title: 'Merge Intervals', site: 'practice.example.com', mode: 'live' },
+    { title: 'Coin Change', site: 'practice.example.com', mode: 'close' },
+  ],
 }
+/** Round 2's name for the saved tabs (same data). */
+export const SAVED_TABS = WS_TABS
 /** The five fixed workspaces cannot be renamed or deleted. */
 export const FIXED_WS: WorkspaceId[] = ['research', 'academic', 'internships', 'realtorch', 'prep']
 
@@ -315,6 +334,8 @@ export const ACCOUNTS: SampleAccount[] = [
   { name: 'Claude Pro', via: 'claude -p', connected: true, note: 'Test passed in 2.4 s' },
   { name: 'Anthropic API', via: 'Key in Keychain', connected: true, note: 'Backup only' },
   { name: 'Ollama', via: '127.0.0.1:11434', connected: false, note: 'Not running' },
+  { name: 'ChatGPT', via: 'codex exec', connected: true, note: 'Cooling down until 6:05 PM' },
+  { name: 'Gemini', via: 'gemini CLI', connected: true, note: 'Test passed in 3.1 s' },
 ]
 
 /** Each job's models in the order they are tried; clicking cycles the first one. */
@@ -392,4 +413,51 @@ export function workspaceOf(id: WorkspaceId): SampleWorkspace {
   const ws = WORKSPACES.find((w) => w.id === id)
   if (!ws) throw new Error(`unknown workspace ${id}`)
   return ws
+}
+
+// ---- build 0.7 detail for the deeper screens (2026-12-20): what the real pages show beyond the basics
+
+/** Internships the last zero2sudo story check found, waiting under Suggested (Add writes a row to the Sheet). */
+export const SUGGESTED: { company: string; role: string; place: string; deadline: string }[] = [
+  { company: 'Hudson River Trading', role: 'Software Engineering Intern', place: 'New York', deadline: 'Rolling' },
+  { company: 'Ramp', role: 'Software Engineer Intern', place: 'New York', deadline: 'Jan 15' },
+  { company: 'Jump Trading', role: 'Quant Developer Intern', place: 'Chicago', deadline: 'Jan 8' },
+]
+export const STORY_CHECK = { last: 'Today, 3:40 PM', frames: 12, found: 3 }
+
+/** A provider that refused is skipped until the time shown. */
+export const COOLDOWNS: { via: string; until: string; why: string }[] = [
+  { via: 'ChatGPT', until: '6:05 PM', why: 'Rate limited at 5:05 PM' },
+]
+
+/** The Map's Status panel: what the backend already knows, no probes. */
+export const STATUS: { name: string; ok: boolean; detail: string }[] = [
+  { name: 'Backend', ok: true, detail: 'Up 2 days' },
+  { name: 'Hammerspoon', ok: true, detail: 'Hotkey on, 14 windows' },
+  { name: 'Chrome extension', ok: true, detail: 'Connected, 23 tabs' },
+  { name: 'Google sync', ok: true, detail: '2 min ago' },
+  { name: 'Notes git', ok: true, detail: 'Committed 4:55 PM' },
+  { name: 'Ollama', ok: false, detail: 'Not running' },
+]
+
+/** Each mail's header as sent, for Original. */
+export const MAIL_SENT: Record<string, { to: string; date: string }> = {
+  m1: { to: 'Tim Hsu', date: 'Sun 13 Dec, 4:12 PM' },
+  m2: { to: 'Tim Hsu, imaging-lab list', date: 'Mon 14 Dec, 2:05 PM' },
+  m3: { to: 'Tim Hsu', date: 'Mon 14 Dec, 3:18 PM' },
+  m4: { to: 'TRACE AI Lab', date: 'Mon 14 Dec, 1:02 PM' },
+  m5: { to: 'Tim Hsu', date: 'Sun 13 Dec, 9:00 AM' },
+}
+
+/** Prep's Obsidian sync: where the NeetCode notes are read from, and what a sync would change now. */
+export const PREP_SYNC = { vault: '~/Technicals', folder: 'NeetCode 150', wouldMarkDone: ['Valid Anagram', 'Group Anagrams'] }
+
+/** Notes kept as files: the page's path, shown as the note's location. */
+export const NOTE_PATHS: Record<string, string> = {
+  'week-50': 'week/2026-w50.md',
+  'glimpse-log': 'workspaces/research/glimpse-log.md',
+  'time-series': 'workspaces/research/time-series.md',
+  'oa-prep': 'workspaces/internships/2026-12-13 oa-prep.md',
+  'algo-dp': 'workspaces/academic/algorithms-dp.md',
+  onboarding: 'workspaces/realtorch/2026-12-09 onboarding.md',
 }

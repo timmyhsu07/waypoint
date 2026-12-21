@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs T-045..T-049 (map docs/ui-requirements.md in each gallery design) through Codex, one at a time.
+# Runs T-045..T-048 (map docs/ui-requirements.md in each gallery design) through Codex, one at a time.
+# 2026-12-20: block-grid and abstract-light were retired (T-049 cancelled; T-046 now maps contour).
 # Each passing task is committed; a failing one is stashed and logged. Then the coverage test is turned on.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -8,7 +9,7 @@ export CODEX_MODEL="${CODEX_MODEL:-gpt-5.6-sol}"
 log=.agents/out/ur-run.log
 check() { (cd frontend && npx tsc -b && npx vitest run src/gallery && npx oxlint) >/dev/null 2>&1; }
 i=45
-for v in topographic abstract-light abstract-dark code-editor block-grid; do
+for v in topographic contour abstract-dark code-editor; do
   id="T-0$i"; i=$((i + 1))
   echo "$(date '+%F %T') $id $v start" >> "$log"
   .agents/bin/codex-task.sh "$id" > ".agents/out/$id.result" 2>&1
@@ -26,12 +27,12 @@ for v in topographic abstract-light abstract-dark code-editor block-grid; do
     echo "$(date '+%F %T') $id $v FAILED: stashed ($id.result has Codex's JSON)" >> "$log"
   fi
 done
-if [ "$(ls frontend/src/gallery/variants/*/coverage.ts 2>/dev/null | wc -l)" -eq 5 ]; then
+if [ "$(ls frontend/src/gallery/variants/*/coverage.ts 2>/dev/null | wc -l)" -eq 4 ]; then
   sed -i '' "/^\/\/ Skipped until T-045/d; s/^test.skip('every gallery variant has a coverage map'/test('every gallery variant has a coverage map'/" frontend/src/gallery/requirements.test.ts
   if make test >/dev/null 2>&1; then
     git add frontend/src/gallery/requirements.test.ts
     printf '%s\n' "UR-2: every gallery design must map the UI requirements" "" \
-      "All five variants have a coverage.ts, so the test that each one maps" \
+      "All four variants have a coverage.ts, so the test that each one maps" \
       "every id in docs/ui-requirements.md is on again (was skipped)." \
       "Tested: make test passed." | git commit -q -F - && echo "$(date '+%F %T') coverage test on" >> "$log"
   else

@@ -7,7 +7,7 @@
 
 import { forward, groundAtScreenY, project, right, screenYAtGround, type Camera, type Rect } from './camera'
 import { css, landColor, mix, sunVector, waterColor, type Palette, type RGB, type SunSide } from './palette'
-import { frameView, townBuildings, type Building, type View, type WindowState } from './scene'
+import { frameView, townBuildings, viewKey, type Building, type View, type WindowState } from './scene'
 import { TOWNS, WATER, grain, heightAt, smoothstep } from './world'
 
 export type Grid = {
@@ -45,7 +45,7 @@ export type GridSpec = {
 }
 
 export function gridKey(s: GridSpec): string {
-  const v = s.view.kind === 'map' ? 'map' : `town${s.view.town}`
+  const v = viewKey(s.view)
   const r = s.safe
   return `${v}|${s.W}x${s.H}|${r.l},${r.t},${r.r},${r.b}|${s.farFrac}|${s.cols ?? COLS}x${s.rows ?? ROWS}`
 }

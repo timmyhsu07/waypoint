@@ -1,0 +1,1958 @@
+/* Topographic, round 2: pages that stand in the land (band, silhouette, ground), the Map's Control panels,
+   window rows, the deeper Workspaces panel. Every rule is scoped under .v-topographic. */
+
+.v-topographic .tp-ink2 {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-ico {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.v-topographic .tp-gap-sm {
+  margin-top: 8px;
+}
+
+/* ---- the band: the page's station, only as tall as the band */
+
+.v-topographic .tp-bg-layer.is-band {
+  bottom: auto;
+  height: var(--band);
+}
+
+.v-topographic .tp-bg-layer.is-band::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Aerial depth: the land behind a page's foreground sits further back, a little into the haze. */
+  background: linear-gradient(to bottom, transparent 30%, color-mix(in srgb, var(--sky-low) 62%, transparent) 100%);
+}
+
+.v-topographic .tp-place-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+
+.v-topographic .tp-band {
+  position: relative;
+}
+
+.v-topographic .tp-plate {
+  position: absolute;
+  left: 24px;
+  top: 76px;
+  max-width: min(760px, 56%);
+  padding: 12px 16px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  backdrop-filter: blur(12px) saturate(1.1);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.v-topographic .tp-plate-tools {
+  left: auto;
+  right: 24px;
+  max-width: 520px;
+}
+
+.v-topographic .tp-plate-title {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.v-topographic .tp-plate-sub {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-plate .tp-seg,
+.v-topographic .tp-plate .tp-inbox-tools {
+  margin-top: 10px;
+}
+
+/* ---- silhouette: the page's own profile, or the land cut through */
+
+.v-topographic .tp-sil {
+  position: relative;
+}
+
+.v-topographic .tp-sil-svg {
+  display: block;
+  overflow: visible;
+}
+
+.v-topographic .tp-sil-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.v-topographic .tp-sil-edge {
+  fill: none;
+  stroke: var(--panel-solid);
+  stroke-opacity: 0.8;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  transform: translateY(-2px);
+}
+
+.v-topographic .tp-trail {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.v-topographic .tp-now-line {
+  stroke: var(--urgent);
+  stroke-width: 1.5;
+}
+
+.v-topographic .tp-now-dot {
+  fill: var(--urgent);
+  stroke: var(--panel-solid);
+  stroke-width: 2;
+}
+
+.v-topographic .tp-water-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+
+.v-topographic .tp-sil-t {
+  font-size: 13px;
+  fill: var(--ink-2);
+}
+
+.v-topographic .tp-sil-m {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  fill: var(--ink-2);
+}
+
+/* Map labels keep a halo of the ground, so contour lines never run through a letter. */
+.v-topographic .tp-halo {
+  paint-order: stroke;
+  stroke: var(--panel-solid);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.v-topographic .tp-topo-minor,
+.v-topographic .tp-topo-major {
+  fill: none;
+  stroke: var(--contour);
+  stroke-linecap: round;
+}
+
+.v-topographic .tp-topo-minor {
+  stroke-opacity: 0.11;
+  stroke-width: 0.8;
+}
+
+.v-topographic .tp-topo-major {
+  stroke-opacity: 0.2;
+  stroke-width: 1.1;
+}
+
+.v-topographic[data-palette='night'] .tp-topo-minor {
+  stroke-opacity: 0.13;
+}
+
+.v-topographic .tp-plateau {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1px;
+  padding: 0 4px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.v-topographic .tp-plateau-t {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.v-topographic .tp-plateau-m {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-plateau.is-past .tp-plateau-t {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-flag {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--panel-solid);
+  box-shadow:
+    inset 0 0 0 1.5px var(--urgent),
+    0 2px 8px rgba(0, 0, 0, 0.12);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.v-topographic .tp-summit {
+  fill: var(--ink);
+}
+
+.v-topographic .tp-summit-weak {
+  fill: var(--panel-solid);
+  stroke: var(--urgent);
+  stroke-width: 1.6;
+}
+
+.v-topographic .tp-sil-bld rect:first-child {
+  fill: var(--panel-solid);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.v-topographic .tp-sil-win {
+  fill: var(--ink-3);
+}
+
+.v-topographic .tp-sil-bld.is-live .tp-sil-win {
+  fill: var(--lit);
+}
+
+/* ---- ground: a contour map of the place, solid enough to read on */
+
+.v-topographic .tp-ground {
+  position: relative;
+  background: var(--panel-solid);
+  min-height: calc(100% - var(--band, 300px));
+  padding-bottom: 60px;
+}
+
+.v-topographic .tp-topo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.v-topographic .tp-ground-in {
+  position: relative;
+  padding: 6px 48px 0;
+  text-shadow:
+    0 0 3px var(--panel-solid),
+    0 0 2px var(--panel-solid);
+}
+
+.v-topographic .tp-ground-in .tp-btn,
+.v-topographic .tp-ground-in .tp-input,
+.v-topographic .tp-ground-in .tp-seg,
+.v-topographic .tp-ground-in kbd,
+.v-topographic .tp-ground-in .tp-steps,
+.v-topographic .tp-ground-in .tp-flag-btn {
+  text-shadow: none;
+}
+
+.v-topographic .tp-cols {
+  display: grid;
+  gap: 24px 44px;
+  align-items: start;
+}
+
+.v-topographic .tp-col-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
+.v-topographic .tp-sec {
+  min-width: 0;
+}
+
+.v-topographic .tp-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.v-topographic .tp-sec-head h2 {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-sec-aside {
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.v-topographic .tp-line-main {
+  min-width: 0;
+}
+
+.v-topographic .tp-list .tp-line + .tp-line,
+.v-topographic .tp-list li + li {
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.v-topographic .tp-kv {
+  margin-top: 14px;
+}
+
+.v-topographic .tp-kv dt {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-kv dd {
+  font-size: 15px;
+}
+
+/* ---- today */
+
+.v-topographic .tp-today-cols {
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+}
+
+.v-topographic .tp-place[data-place='today'] .tp-ground-in {
+  padding-top: 18px;
+}
+
+.v-topographic .tp-today-todo .tp-add {
+  margin-top: 4px;
+}
+
+.v-topographic .tp-grammar {
+  font-size: 12px;
+  color: var(--ink);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--fill);
+  text-shadow: none;
+}
+
+.v-topographic .tp-help kbd {
+  font-size: 11px;
+}
+
+.v-topographic .tp-today-todo .tp-todos {
+  margin-top: 8px;
+}
+
+.v-topographic .tp-todo {
+  grid-template-columns: minmax(0, 1fr) 14px auto auto;
+}
+
+.v-topographic .tp-todo.has-start {
+  grid-template-columns: minmax(0, 1fr) 14px 96px 58px 40px 112px;
+  border-radius: 8px;
+}
+
+.v-topographic .tp-todo-urg {
+  display: inline-flex;
+  justify-content: center;
+}
+
+.v-topographic .tp-todo-len {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.v-topographic .tp-todo-ws {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-todo-when {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-start {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.v-topographic .tp-start .tp-ico {
+  width: 12px;
+  height: 12px;
+}
+
+.v-topographic .tp-start:hover,
+.v-topographic .tp-start:focus-visible {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.v-topographic .tp-start:disabled {
+  visibility: hidden;
+}
+
+.v-topographic .tp-start-label {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 0.2s var(--ease),
+    opacity 0.15s var(--ease);
+}
+
+.v-topographic .tp-todo:hover .tp-start-label,
+.v-topographic .tp-start:focus-visible .tp-start-label {
+  max-width: 90px;
+  opacity: 1;
+}
+
+.v-topographic .tp-todo.is-focus {
+  background: var(--sel);
+  box-shadow: inset 2px 0 0 var(--accent);
+  padding-left: 6px;
+}
+
+.v-topographic .tp-todo-on {
+  justify-self: end;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  padding-right: 8px;
+}
+
+.v-topographic .tp-next .tp-big {
+  font-size: 34px;
+}
+
+.v-topographic .tp-agenda li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 0;
+  box-shadow: 0 1px 0 var(--line);
+  font-size: 14px;
+}
+
+.v-topographic .tp-agenda li.is-free {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-agenda .tp-mono {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  padding-top: 1px;
+}
+
+/* ---- calendar */
+
+.v-topographic .tp-add-event {
+  flex-wrap: wrap;
+  margin-top: 0;
+  width: 470px;
+}
+
+.v-topographic .tp-add-event .tp-input {
+  flex: 1;
+  width: auto;
+}
+
+.v-topographic .tp-add-event .tp-help {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
+.v-topographic .tp-week svg {
+  display: block;
+}
+
+.v-topographic .tp-week-tick {
+  stroke: var(--line);
+}
+
+.v-topographic .tp-week-today {
+  fill: var(--sel);
+}
+
+.v-topographic .tp-week-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.v-topographic .tp-week-line.is-today {
+  stroke-width: 2;
+}
+
+.v-topographic .tp-week-day {
+  font-size: 14px;
+  font-weight: 500;
+  fill: var(--ink);
+}
+
+.v-topographic .tp-week-sub {
+  font-size: 12.5px;
+  fill: var(--ink-2);
+}
+
+.v-topographic .tp-week-ev {
+  font-size: 13px;
+  fill: var(--ink);
+}
+
+.v-topographic .tp-week-time {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  fill: var(--ink-2);
+}
+
+.v-topographic .tp-week-due {
+  fill: var(--urgent);
+  font-weight: 500;
+}
+
+.v-topographic .tp-week-due .tp-week-time {
+  fill: var(--urgent);
+  font-weight: 400;
+}
+
+.v-topographic .tp-week-due-mark {
+  fill: var(--urgent);
+}
+
+.v-topographic .tp-week-now {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  fill: var(--urgent);
+}
+
+.v-topographic .tp-agenda-week > li {
+  display: block;
+}
+
+.v-topographic .tp-agenda-week > li.is-today {
+  background: var(--sel);
+  border-radius: 8px;
+  padding: 7px 8px;
+}
+
+.v-topographic .tp-agenda-day {
+  display: block;
+  font-weight: 500;
+}
+
+.v-topographic .tp-agenda-week ul li {
+  grid-template-columns: 72px minmax(0, 1fr);
+  box-shadow: none;
+  padding: 3px 0;
+}
+
+.v-topographic .tp-agenda-week .is-due,
+.v-topographic .tp-due-word {
+  color: var(--urgent);
+}
+
+/* ---- prep */
+
+.v-topographic .tp-peak-names li {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 2px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-shadow:
+    0 0 3px var(--panel-solid),
+    0 0 2px var(--panel-solid);
+}
+
+.v-topographic .tp-peak-n {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  margin-top: 1px;
+}
+
+.v-topographic .tp-weak {
+  color: var(--urgent);
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+.v-topographic .tp-prep-cols {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.v-topographic .tp-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+}
+
+.v-topographic .tp-steps {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.v-topographic .tp-steps span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-steps .is-past {
+  background: var(--fill);
+}
+
+.v-topographic .tp-steps .is-now {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+
+.v-topographic .tp-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.v-topographic .tp-climb-line {
+  margin: 10px 0 6px;
+  font-size: 14px;
+}
+
+.v-topographic .tp-climb-n {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.v-topographic .tp-climb {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.v-topographic .tp-climb-goal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0 5px 5px 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.v-topographic .tp-climb-done {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+  background: var(--ink-2);
+}
+
+.v-topographic .tp-climb-axis {
+  position: relative;
+  height: 18px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-climb-axis span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.v-topographic .tp-climb-axis span:first-child {
+  transform: none;
+}
+
+.v-topographic .tp-climb-axis span:last-child {
+  transform: translateX(-100%);
+}
+
+.v-topographic .tp-cov li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+/* ---- inbox */
+
+.v-topographic .tp-inbox-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.v-topographic .tp-inbox-tools .tp-seg {
+  margin-top: 0;
+}
+
+.v-topographic .tp-count {
+  margin-left: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-inbox-cols {
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+}
+
+.v-topographic .tp-thread-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 10px;
+  padding-right: 4px;
+}
+
+.v-topographic .tp-thread-list li + li {
+  margin-top: 2px;
+}
+
+.v-topographic .tp-thread-list li:hover {
+  background: var(--fill);
+}
+
+.v-topographic .tp-thread-list li.is-open {
+  background: var(--sel);
+}
+
+.v-topographic .tp-thread {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  padding: 9px 4px 9px 12px;
+}
+
+.v-topographic .tp-thread-from {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 500;
+  min-width: 0;
+}
+
+.v-topographic .tp-reply-word {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.v-topographic[data-palette='night'] .tp-reply-word {
+  color: var(--ink);
+}
+
+.v-topographic .tp-thread-sub {
+  grid-column: 1;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-thread-age {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-flag-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-flag-btn:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.v-topographic .tp-flag-btn.is-on {
+  color: var(--urgent);
+}
+
+.v-topographic .tp-flag-btn.is-on .tp-ico path {
+  fill: currentColor;
+  fill-opacity: 0.3;
+}
+
+.v-topographic .tp-reader-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.v-topographic .tp-reader-subject {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin-top: 2px;
+}
+
+.v-topographic .tp-reader-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.v-topographic .tp-reader-tools .tp-btn .tp-ico {
+  width: 14px;
+  height: 14px;
+}
+
+.v-topographic .tp-btn .tp-ico {
+  width: 15px;
+  height: 15px;
+}
+
+.v-topographic .tp-body p,
+.v-topographic .tp-original p {
+  margin-bottom: 8px;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.v-topographic .tp-orig-head {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  text-shadow: none;
+}
+
+.v-topographic .tp-orig-head div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.v-topographic .tp-orig-head dt {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-orig-note {
+  font-size: 13px !important;
+}
+
+.v-topographic .tp-reply {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.v-topographic .tp-reply label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.v-topographic .tp-reply-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+/* ---- notes */
+
+.v-topographic .tp-notes-cols {
+  grid-template-columns: 210px minmax(0, 1fr) 320px;
+}
+
+.v-topographic .tp-tree-group + .tp-tree-group {
+  margin-top: 6px;
+}
+
+.v-topographic .tp-tree-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-tree-folder .tp-ico {
+  width: 13px;
+  height: 13px;
+}
+
+.v-topographic .tp-tree ul button {
+  display: block;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px 0 19px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.v-topographic .tp-tree ul button:hover {
+  background: var(--fill);
+}
+
+.v-topographic .tp-tree ul button[aria-current='true'] {
+  background: var(--sel);
+  font-weight: 500;
+}
+
+.v-topographic .tp-note-head {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.v-topographic .tp-note-path {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-note-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.v-topographic .tp-saved {
+  margin-left: auto;
+}
+
+.v-topographic .tp-note-body {
+  max-width: 70ch;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.v-topographic .tp-note-body p + p {
+  margin-top: 8px;
+}
+
+.v-topographic .tp-note-title {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.v-topographic .tp-note-body h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 16px 0 4px;
+}
+
+.v-topographic .tp-note-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.v-topographic .tp-note-check .tp-box {
+  margin-top: 4px;
+}
+
+.v-topographic .tp-note-body .tp-note-check + .tp-note-check {
+  margin-top: 2px;
+}
+
+.v-topographic .tp-note-edit {
+  min-height: 330px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.v-topographic .tp-wikilink {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.v-topographic[data-palette='night'] .tp-wikilink {
+  color: var(--ink);
+}
+
+.v-topographic .tp-wikilink.is-missing {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-note-side .tp-list li {
+  padding: 4px 0;
+}
+
+.v-topographic .tp-links li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.v-topographic .tp-links li + li {
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.v-topographic .tp-links .tp-mono {
+  font-size: 12px;
+}
+
+/* ---- models */
+
+.v-topographic .tp-accounts-sec {
+  margin-bottom: 20px;
+}
+
+.v-topographic .tp-stations {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.v-topographic .tp-stations li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 16px 6px;
+  box-shadow: inset 1px 0 0 var(--line);
+}
+
+.v-topographic .tp-stations li:first-child {
+  padding-left: 0;
+  box-shadow: none;
+}
+
+.v-topographic .tp-station-name {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.v-topographic .tp-station-via {
+  font-size: 12px;
+}
+
+.v-topographic .tp-station-note {
+  font-size: 13px;
+  min-height: 1.4em;
+}
+
+.v-topographic .tp-stations .tp-btn {
+  margin-top: 4px;
+}
+
+.v-topographic .tp-conn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.v-topographic li.is-on .tp-conn .tp-sq {
+  background: var(--lit);
+  box-shadow: none;
+}
+
+.v-topographic .tp-models-cols {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.v-topographic .tp-job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.v-topographic .tp-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  font-size: 13px;
+  text-align: right;
+}
+
+.v-topographic .tp-chain .tp-block {
+  flex-basis: 100%;
+  font-size: 12.5px;
+}
+
+.v-topographic .tp-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.v-topographic .tp-tokens {
+  margin-top: 10px;
+}
+
+.v-topographic .tp-tokens svg {
+  display: block;
+  overflow: visible;
+}
+
+.v-topographic .tp-tok-fill {
+  fill: var(--chart-mid);
+  fill-opacity: 0.35;
+}
+
+.v-topographic .tp-tok-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+}
+
+.v-topographic .tp-tok-base {
+  stroke: var(--line);
+}
+
+.v-topographic .tp-tok-cap {
+  stroke: var(--urgent);
+  stroke-dasharray: 4 3;
+}
+
+.v-topographic .tp-tok-note {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+/* ---- map: towns with their windows, the Control panels */
+
+.v-topographic .tp-pin-card {
+  align-items: stretch;
+  gap: 2px;
+  padding: 7px 8px 8px;
+  min-width: 190px;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-pin-card:hover {
+  transform: none;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.v-topographic .tp-pin-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 1px 4px 3px;
+  border-radius: 6px;
+}
+
+.v-topographic .tp-pin-head:hover {
+  background: var(--fill);
+}
+
+.v-topographic .tp-pin-head:hover .tp-pin-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.v-topographic .tp-pin-card.tp-pin-mini {
+  min-width: 0;
+}
+
+.v-topographic .tp-pin-wins {
+  display: grid;
+}
+
+.v-topographic .tp-win-row {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+
+.v-topographic .tp-win-row:hover {
+  background: var(--fill);
+}
+
+.v-topographic .tp-win-row.is-live > .tp-sq {
+  background: var(--lit);
+  box-shadow: none;
+}
+
+.v-topographic .tp-win-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-topographic .tp-win-state {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-win-row.is-big {
+  height: 40px;
+  font-size: 14px;
+}
+
+.v-topographic .tp-pin-next {
+  padding: 2px 4px 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-headline-link {
+  margin-top: 6px;
+  display: inline-block;
+}
+
+.v-topographic .tp-map.has-panels .tp-search {
+  right: 24px;
+  top: 76px;
+  width: 380px;
+}
+
+.v-topographic .tp-control {
+  position: absolute;
+  right: 24px;
+  top: 126px;
+  bottom: 46px;
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+
+.v-topographic .tp-cp {
+  flex: none;
+  padding: 10px 14px 11px;
+  border-radius: 12px;
+}
+
+.v-topographic .tp-cp .tp-panel-head {
+  margin-bottom: 4px;
+}
+
+.v-topographic .tp-cp .tp-panel-head h2 {
+  font-size: 14px;
+}
+
+.v-topographic .tp-cp.tp-np .tp-np-bar {
+  margin: 2px 0 4px;
+}
+
+.v-topographic .tp-leaders div {
+  display: flex;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.v-topographic .tp-leaders dt {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-leaders dt::after {
+  content: '';
+  flex: 1;
+  margin: 0 8px;
+  border-bottom: 1px dotted var(--ink-3);
+  opacity: 0.6;
+}
+
+.v-topographic .tp-leaders .tp-mono {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.v-topographic .tp-status-list li,
+.v-topographic .tp-log li {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.v-topographic .tp-status-list li {
+  grid-template-columns: 10px auto minmax(0, 1fr);
+}
+
+.v-topographic .tp-status-list .tp-ink2 {
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-status-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.v-topographic .tp-status-list .is-bad .tp-status-mark {
+  border-radius: 1px;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--urgent);
+  transform: rotate(45deg);
+}
+
+.v-topographic .tp-status-list .is-bad .tp-ink2 {
+  color: var(--urgent);
+}
+
+.v-topographic .tp-log li {
+  grid-template-columns: 62px minmax(0, 1fr);
+}
+
+.v-topographic .tp-log li > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-log .tp-mono {
+  font-size: 12px;
+}
+
+/* ---- workspaces */
+
+.v-topographic .tp-ws-panel {
+  width: 680px;
+}
+
+.v-topographic .tp-ws-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.v-topographic .tp-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.v-topographic .tp-state-mark {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink-2);
+}
+
+.v-topographic .tp-state.is-live .tp-state-mark {
+  background: var(--lit);
+  box-shadow: none;
+}
+
+.v-topographic .tp-state.is-mixed .tp-state-mark {
+  background: linear-gradient(90deg, var(--lit) 50%, transparent 50%);
+}
+
+.v-topographic .tp-ws-head .tp-mem {
+  margin: 12px 0 12px;
+}
+
+.v-topographic .tp-ws-actions .tp-btn {
+  height: 34px;
+  padding: 0 12px;
+}
+
+.v-topographic .tp-close {
+  margin: 12px 0 0;
+}
+
+.v-topographic .tp-close-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.v-topographic .tp-close .tp-add {
+  margin-top: 0;
+}
+
+.v-topographic .tp-close q {
+  color: var(--ink);
+}
+
+.v-topographic .tp-ws-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 26px;
+}
+
+.v-topographic .tp-ws-grid .tp-sub-h {
+  margin: 14px 0 4px;
+}
+
+.v-topographic .tp-help-top {
+  margin: -2px 0 4px;
+}
+
+.v-topographic .tp-tabs li {
+  display: grid;
+  gap: 5px;
+  padding: 7px 0 8px;
+}
+
+.v-topographic .tp-tabs li + li {
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.v-topographic .tp-tab-title {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-tab-title .tp-block {
+  font-size: 12px;
+}
+
+.v-topographic .tp-seg-sm {
+  justify-self: start;
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.v-topographic .tp-seg-sm button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+
+.v-topographic .tp-seg button[aria-checked='true'] {
+  background: var(--panel-solid);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.v-topographic .tp-story {
+  margin-top: 4px;
+}
+
+.v-topographic .tp-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.v-topographic .tp-sub-row .tp-sub-h {
+  margin: 0;
+}
+
+.v-topographic .tp-sugg li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 13.5px;
+}
+
+.v-topographic .tp-sugg li + li {
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.v-topographic .tp-sugg .tp-actions {
+  flex: none;
+  gap: 6px;
+}
+
+.v-topographic .tp-sugg .tp-block {
+  font-size: 12.5px;
+}
+
+.v-topographic .tp-sugg .is-added .tp-line-main,
+.v-topographic .tp-sugg .is-skipped .tp-line-main {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-links li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-town-tabs button {
+  display: grid;
+  height: auto;
+  padding: 4px 11px 5px;
+  line-height: 1.3;
+}
+
+.v-topographic .tp-town-state {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+/* ---- top bar, popover, switcher additions */
+
+.v-topographic .tp-focus-what {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.v-topographic .tp-focus.is-on span + span {
+  color: var(--ink);
+}
+
+.v-topographic .tp-focus.is-on .tp-focus-stop {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-ctl-col {
+  display: grid;
+  gap: 8px;
+}
+
+.v-topographic .tp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.v-topographic .tp-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.v-topographic .tp-chips button[aria-pressed='true'] {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.v-topographic .tp-chip-box {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px var(--ink-2);
+}
+
+.v-topographic .tp-chips button[aria-pressed='true'] .tp-chip-box {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.v-topographic .tp-sw-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  gap: 12px;
+}
+
+.v-topographic .tp-sw-kind {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-sw-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v-topographic .tp-sw-meta {
+  font-size: 13px;
+}
+
+.v-topographic .tp-sw-enter {
+  font-size: 11px;
+}
+
+/* ---- 1280-wide desktops */
+
+@media (max-width: 1360px) {
+  .v-topographic:not(.is-compact) .tp-pin-card {
+    min-width: 168px;
+  }
+  .v-topographic .tp-ground-in {
+    padding: 6px 32px 0;
+  }
+  .v-topographic .tp-ws-panel {
+    width: 600px;
+  }
+  .v-topographic .tp-control,
+  .v-topographic .tp-map.has-panels .tp-search {
+    width: 340px;
+  }
+  .v-topographic .tp-todo.has-start {
+    grid-template-columns: minmax(0, 1fr) 14px 90px 54px 38px 104px;
+  }
+  .v-topographic .tp-notes-cols {
+    grid-template-columns: 190px minmax(0, 1fr) 280px;
+  }
+  .v-topographic .tp-stations li {
+    padding: 4px 12px 6px;
+  }
+}
+
+/* ---- phones */
+
+.v-topographic.is-compact .tp-place-scroll {
+  position: static;
+  overflow: visible;
+}
+
+.v-topographic.is-compact .tp-plate-m {
+  position: static;
+  max-width: none;
+  margin: 12px 12px 0;
+}
+
+.v-topographic.is-compact .tp-strip {
+  position: relative;
+  height: 180px;
+  margin-top: 10px;
+}
+
+.v-topographic.is-compact .tp-strip-land {
+  position: absolute;
+  inset: 0;
+}
+
+.v-topographic.is-compact .tp-sil {
+  z-index: 1;
+}
+
+.v-topographic.is-compact .tp-ground {
+  min-height: 0;
+  padding-bottom: 8px;
+}
+
+.v-topographic.is-compact .tp-ground-in {
+  padding: 4px 14px 0;
+}
+
+.v-topographic.is-compact .tp-ground-in > * + * {
+  margin-top: 22px;
+}
+
+.v-topographic.is-compact .tp-cols {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+
+.v-topographic.is-compact .tp-todo.has-start {
+  grid-template-columns: minmax(0, 1fr) 14px 52px 44px;
+  row-gap: 0;
+}
+
+.v-topographic.is-compact .tp-todo.has-start .tp-todo-len {
+  display: none;
+}
+
+.v-topographic.is-compact .tp-start {
+  grid-column: 4;
+  height: 40px;
+}
+
+.v-topographic.is-compact .tp-start-label {
+  display: none;
+}
+
+.v-topographic.is-compact .tp-todo-on {
+  grid-column: 4;
+}
+
+.v-topographic.is-compact .tp-add-event {
+  width: auto;
+}
+
+.v-topographic.is-compact .tp-inbox-tools .tp-seg {
+  flex-wrap: wrap;
+}
+
+.v-topographic.is-compact .tp-reader-head {
+  flex-direction: column;
+}
+
+.v-topographic.is-compact .tp-reader-tools {
+  flex-wrap: wrap;
+}
+
+.v-topographic.is-compact .tp-flag-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.v-topographic.is-compact .tp-thread {
+  min-height: 44px;
+}
+
+.v-topographic.is-compact .tp-stations {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.v-topographic.is-compact .tp-stations li {
+  padding: 10px 0;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.v-topographic.is-compact .tp-review {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.v-topographic.is-compact .tp-review .tp-steps {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.v-topographic.is-compact .tp-review .tp-btn {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.v-topographic.is-compact .tp-ws-panel {
+  width: auto;
+}
+
+.v-topographic.is-compact .tp-ws-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.v-topographic.is-compact .tp-control {
+  position: static;
+  width: auto;
+  overflow: visible;
+}
+
+.v-topographic.is-compact .tp-town-list > li + li {
+  margin-top: 8px;
+}
+
+.v-topographic.is-compact .tp-tree ul button,
+.v-topographic.is-compact .tp-tree-folder,
+.v-topographic.is-compact .tp-start,
+.v-topographic.is-compact .tp-chips button,
+.v-topographic.is-compact .tp-pin-head,
+.v-topographic.is-compact .tp-seg-sm button,
+.v-topographic.is-compact .tp-icon-btn,
+.v-topographic.is-compact .tp-btn-sm,
+.v-topographic.is-compact .tp-wikilink {
+  min-height: 40px;
+}
+
+.v-topographic.is-compact .tp-seg-sm button {
+  height: 40px;
+}
+
+.v-topographic.is-compact .tp-headline-link {
+  min-height: 40px;
+}
+
+.v-topographic .tp-sr-svg {
+  font-size: 0;
+}
+
+.v-topographic.is-compact .tp-screen.tp-place {
+  padding: 0;
+  gap: 0;
+}
+
+.v-topographic .tp-cov .tp-mono {
+  white-space: nowrap;
+}
+
+.v-topographic .tp-focus-band {
+  fill: var(--accent);
+}
+
+.v-topographic .tp-halo-band {
+  fill: var(--ink);
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--panel-solid);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.v-topographic kbd {
+  color: var(--ink-2);
+}
+
+.v-topographic .tp-headline-link {
+  color: var(--ink);
+}
+
+/* Over a page's band the land can reach the top: the wordmark gets the same plate as the nav. */
+.v-topographic:not([data-screen='map']):not([data-screen='workspaces']):not(.is-compact) .tp-brand {
+  height: 40px;
+  padding: 0 12px 0 10px;
+  border-radius: 12px;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  text-shadow: none;
+}
+
+/* Smaller desktops: a town's windows fold into a row of lit squares (still one click each to flip). */
+@media (max-width: 1360px), (max-height: 860px) {
+  .v-topographic:not(.is-compact) .tp-pin-card .tp-pin-wins {
+    display: flex;
+    gap: 2px;
+    padding: 2px 4px 0;
+  }
+  .v-topographic:not(.is-compact) .tp-pin-card .tp-win-row {
+    display: inline-grid;
+    place-items: center;
+    grid-template-columns: 1fr;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+  }
+  .v-topographic:not(.is-compact) .tp-pin-card .tp-win-name,
+  .v-topographic:not(.is-compact) .tp-pin-card .tp-win-state,
+  .v-topographic:not(.is-compact) .tp-pin-card .tp-pin-next {
+    display: none;
+  }
+  .v-topographic:not(.is-compact) .tp-pin-card {
+    min-width: 0;
+  }
+}
+
+.v-topographic .tp-next-title {
+  font-size: 15px;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.v-topographic .tp-agenda {
+  display: flex;
+  flex-direction: column;
+}
+
+.v-topographic.is-compact .tp-notes-cols .tp-note {
+  order: -1;
+}
+
+.v-topographic.is-compact .tp-start {
+  min-width: 40px;
+  justify-content: center;
+  padding: 0;
+}
+
+.v-topographic.is-compact .tp-pin-card.tp-pin-mini {
+  min-height: 40px;
+  justify-content: center;
+}
+
+.v-topographic .tp-co {
+  font-weight: 500;
+}
+
+.v-topographic:not(.is-compact) .tp-sw-list {
+  max-height: min(64vh, 600px);
+}
+
+.v-topographic:not(.is-compact) .tp-sw-row {
+  min-height: 36px;
+}

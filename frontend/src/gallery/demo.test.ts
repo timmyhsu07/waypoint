@@ -183,3 +183,46 @@ describe('gallery customization and routes', () => {
     expect(parseRoute('?compare=b,a', ids)).toEqual({ kind: 'compare', ids: ['b', 'a'], screen: 'map' })
   })
 })
+
+describe('0.7 detail', () => {
+  const run = (...as: demo.DemoAction[]) => as.reduce(demo.reduce, demo.initialState('map'))
+
+  it('unflagging the open thread on the Priority tab moves to the next one', () => {
+    const s = run({ type: 'mailFilter', filter: 'priority' })
+    expect(demo.mails(s).map((m) => [m.id, m.priority])).toEqual([['m1', true], ['m2', true]])
+    const off = demo.reduce(s, { type: 'togglePriority', id: 'm1' })
+    expect(off.mailId).toBe('m2')
+    expect(demo.mail(run({ type: 'original' })).original).toBe(true)
+  })
+
+  it('Close sleeps the windows, keeps the note and counts tabs by mode', () => {
+    const s = run({ type: 'tabMode', ws: 'research', index: 0, mode: 'close' }, { type: 'closeWorkspace', note: 'stopped at UMAP sweep' })
+    expect(demo.workspaceView(s, 0).state).toBe('Asleep')
+    expect(s.wsLeftOff.research).toBe('stopped at UMAP sweep')
+    expect(s.status).toBe('Closed Research: saved 3 tabs, closed 2, slept 1')
+  })
+
+  it('the practice timer logs whole minutes into the week', () => {
+    let s = run({ type: 'prepTimer' })
+    for (let i = 0; i < 125; i++) s = demo.reduce(s, { type: 'tick' })
+    s = demo.reduce(s, { type: 'prepTimer' })
+    expect(s.status).toBe('Logged 2 min of practice')
+    expect(demo.prepView(s).hours).toBe(6.5)
+    expect(demo.prepView(s).loggedMin).toBe(2)
+  })
+
+  it('adds a problem from a link or slug once', () => {
+    expect(demo.problemTitle('https://leetcode.com/problems/two-sum/')).toBe('Two Sum')
+    expect(demo.problemTitle('neetcode.io/problems/group-anagrams')).toBe('Group Anagrams')
+    expect(demo.problemTitle('hello world')).toBeNull()
+    const s = run({ type: 'addProblem', text: 'two-sum' }, { type: 'addProblem', text: 'two-sum' })
+    expect(demo.attempts(s)[0].problem).toBe('Two Sum')
+    expect(s.status).toBe('Two Sum is already in the log')
+  })
+
+  it('a to do starts the focus timer with its title', () => {
+    const s = run({ type: 'startTodo', id: 't1' })
+    expect(demo.focusView(s).running).toBe(true)
+    expect(demo.focusView(s).what).toBeTruthy()
+  })
+})

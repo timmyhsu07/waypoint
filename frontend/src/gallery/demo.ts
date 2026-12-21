@@ -5,9 +5,13 @@
 import { parseTask } from '../tasks/parse'
 import type { ThemeId } from '../themes'
 import {
+  ATTEMPTS,
   JOBS,
   LOG,
   MAIL,
+  MAIL_SENT,
+  PREP_HOURS,
+  SUGGESTED,
   MEM_BUDGET_GB,
   MODEL_CHOICES,
   FIXED_WS,
@@ -31,7 +35,9 @@ import {
   WS_TABS,
   hourLabel12,
   type LogEntry,
+  type SampleAttempt,
   type SampleEvent,
+  type SampleReview,
   type SampleSwitchRow,
   type SampleTab,
   type TabMode,
@@ -123,6 +129,15 @@ export type DemoState = {
   log: LogEntry[]
   /** The last action, for a status line; null when nothing happened yet. */
   status: string | null
+  // ---- gallery round 2 (2026-12-20)
+  /** Inbox reader shows the email as sent. */
+  original: boolean
+  /** Problems added this session, as a log row and a first review. */
+  addedProblems: { attempt: SampleAttempt; review: SampleReview }[]
+  /** Suggested internships by index: added to the Sheet or skipped. */
+  suggestions: Record<number, 'added' | 'skipped'>
+  /** The to do the focus timer was started from, if any. */
+  focusWhat: string | null
 }
 
 export function initialState(screen: Screen = 'map'): DemoState {
@@ -179,6 +194,10 @@ export function initialState(screen: Screen = 'map'): DemoState {
     jobOrder: jobOrderSeed(),
     log: LOG,
     status: null,
+    original: false,
+    addedProblems: [],
+    suggestions: {},
+    focusWhat: null,
   }
 }
 
@@ -225,7 +244,8 @@ export type DemoAction =
   | { type: 'look'; patch: Partial<Look> }
   | { type: 'resetLook' }
   | { type: 'panel'; id: PanelKey; on: boolean }
-  | { type: 'closeWorkspace'; id: string; note: string }
+  /** `id` defaults to the selected workspace. */
+  | { type: 'closeWorkspace'; id?: string; note: string }
   | { type: 'cycleTabMode'; ws: string; index: number }
   | { type: 'forgetTab'; ws: string; index: number }
   | { type: 'addWorkspace'; name: string }
@@ -233,7 +253,8 @@ export type DemoAction =
   | { type: 'deleteWorkspace'; id: string }
   | { type: 'reviewResult'; problem: string; result: ReviewResult['result']; confidence: number }
   | { type: 'prepUrl'; text: string }
-  | { type: 'addProblem' }
+  /** `text` defaults to the Prep link field (`prepUrl`). */
+  | { type: 'addProblem'; text?: string }
   | { type: 'prepSync' }
   | { type: 'writeBack'; on: boolean }
   | { type: 'editPatterns'; problem: string; pattern: string }
@@ -242,6 +263,18 @@ export type DemoAction =
   | { type: 'jobRemove'; job: string; index: number }
   | { type: 'jobBackup'; job: string }
   | { type: 'jobReset'; job: string }
+  // ---- gallery round 2 (2026-12-20)
+  | { type: 'original' }
+  | { type: 'syncMail' }
+  | { type: 'openInGmail' }
+  | { type: 'tabMode'; ws: string; index: number; mode: TabMode }
+  | { type: 'saveTabs' }
+  | { type: 'addLastWindow' }
+  | { type: 'prepTimer' }
+  | { type: 'testAccount'; name: string }
+  | { type: 'startTodo'; id: string }
+  | { type: 'suggestion'; index: number; verdict: 'added' | 'skipped' }
+  | { type: 'checkStory' }
 
 const clockNow = () => NOW.time
 
@@ -342,7 +375,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     }
     case 'focus':
       return s.focus.running
-        ? logged(s, 'Stopped', 'focus', { focus: { running: false, leftS: FOCUS_S } })
+        ? logged(s, 'Stopped', 'focus', { focus: { running: false, leftS: FOCUS_S }, focusWhat: null })
         : logged(s, 'Started', 'focus, 25 min', { focus: { running: true, leftS: FOCUS_S } })
     case 'play':
       return { ...s, track: { ...s.track, playing: !s.track.playing } }
@@ -356,7 +389,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       let next = s
       if (s.focus.running) {
         const leftS = s.focus.leftS - 1
-        next = leftS <= 0 ? logged(next, 'Finished', 'focus', { focus: { running: false, leftS: FOCUS_S } }) : { ...next, focus: { running: true, leftS } }
+        next = leftS <= 0 ? logged(next, 'Finished', 'focus', { focus: { running: false, leftS: FOCUS_S }, focusWhat: null }) : { ...next, focus: { running: true, leftS } }
       }
       if (s.track.playing) {
         const len = TRACKS[s.track.index].lengthS
@@ -371,7 +404,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'togglePriority': {
       const on = !s.priority[a.id]
       const m = MAIL.find((x) => x.id === a.id)
-      return logged(s, on ? 'Flagged' : 'Unflagged', m?.subject ?? 'thread', { priority: { ...s.priority, [a.id]: on } })
+      return keepMailInView(logged(s, on ? 'Flagged' : 'Unflagged', m?.subject ?? 'thread', { priority: { ...s.priority, [a.id]: on } }))
     }
     case 'practiceStart':
       return s.practice.running ? s : logged(s, 'Started', 'practice timer', { practice: { ...s.practice, running: true, startedS: 0 } })
@@ -409,10 +442,14 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'panel':
       return { ...s, panels: { ...s.panels, [a.id]: a.on } }
     case 'closeWorkspace': {
-      const ws = WORKSPACES.find((w) => w.id === a.id)
+      const id = a.id ?? WORKSPACES[s.wsIndex].id
+      const ws = WORKSPACES.find((w) => w.id === id)
       const modes = { ...s.modes }
       ws?.windows.forEach((_, i) => (modes[modeKey(ws.id, i)] = 'asleep'))
-      return logged(s, 'Closed', wsLabel(s, a.id), { modes, wsLeftOff: { ...s.wsLeftOff, [a.id]: a.note.trim() || 'No note' } })
+      const tabs = s.wsTabs[id] ?? []
+      const count = (m: TabMode) => tabs.filter((t) => t.mode === m).length
+      const what = `${wsLabel(s, id)}: saved ${tabs.length} tabs, closed ${count('close')}, slept ${count('sleep')}`
+      return logged(s, 'Closed', what, { modes, wsLeftOff: { ...s.wsLeftOff, [id]: a.note.trim() || 'No note' } })
     }
     case 'cycleTabMode': {
       const tabs = s.wsTabs[a.ws] ?? []
@@ -449,12 +486,21 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'prepUrl':
       return { ...s, prepUrl: a.text }
     case 'addProblem': {
-      const m = /(?:leetcode|neetcode)\.[a-z]+\/(?:problems\/)?([a-z0-9-]+)/i.exec(s.prepUrl.trim())
-      if (!m) return { ...s, status: 'Paste a LeetCode or NeetCode link' }
-      return logged(s, 'Added', `problem ${m[1]}`, { prepAdded: [...s.prepAdded, m[1]], prepUrl: '' })
+      const slug = problemSlug(a.text ?? s.prepUrl)
+      if (!slug) return { ...s, status: 'Paste a LeetCode or NeetCode link, or a slug like two-sum' }
+      const title = slugTitle(slug)
+      if (s.prepAdded.includes(slug) || REVIEWS.some((r) => r.problem === title)) return { ...s, status: `${title} is already in the log`, prepUrl: '' }
+      return logged(s, 'Added', `${title}, review due Tue`, {
+        prepAdded: [...s.prepAdded, slug],
+        prepUrl: '',
+        addedProblems: [
+          ...s.addedProblems,
+          { attempt: { day: 'Mon', problem: title, result: 'Accepted', tries: 1 }, review: { problem: title, pattern: 'Not set', due: 'Tue', step: 1 } },
+        ],
+      })
     }
     case 'prepSync':
-      return logged(s, 'Synced', s.writeBack ? 'Obsidian notes, wrote done back' : 'Obsidian notes', { prepSynced: true })
+      return logged(s, 'Synced', `Obsidian NeetCode notes, ${PREP_SYNC_COUNT} marked done${s.writeBack ? ', wrote done back' : ''}`, { prepSynced: true })
     case 'writeBack':
       return logged(s, a.on ? 'Turned on' : 'Turned off', 'write done to Obsidian', { writeBack: a.on })
     case 'editPatterns':
@@ -480,7 +526,79 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       const j = JOBS.find((x) => x.job === a.job)
       return j ? setOrder(s, a.job, [...j.models]) : s
     }
+    // ---- gallery round 2 (2026-12-20)
+    case 'original':
+      return { ...s, original: !s.original }
+    case 'syncMail':
+      return logged(s, 'Synced', 'Gmail Primary, nothing new')
+    case 'openInGmail': {
+      const m = MAIL.find((x) => x.id === s.mailId)
+      return logged(s, 'Opened', `${m?.subject ?? 'thread'} in Gmail, classwork tab group`)
+    }
+    case 'tabMode': {
+      const tabs = s.wsTabs[a.ws] ?? []
+      if (!tabs[a.index]) return s
+      return logged(s, 'Set', `${tabs[a.index].title} to ${TAB_MODE_WORD[a.mode]}`, {
+        wsTabs: { ...s.wsTabs, [a.ws]: tabs.map((x, i) => (i === a.index ? { ...x, mode: a.mode } : x)) },
+      })
+    }
+    case 'saveTabs': {
+      const id = WORKSPACES[s.wsIndex].id
+      return logged(s, 'Saved', `${(s.wsTabs[id] ?? []).length} tabs to ${wsLabel(s, id)}`)
+    }
+    case 'addLastWindow':
+      return logged(s, 'Added', `last window to ${wsLabel(s, WORKSPACES[s.wsIndex].id)}`)
+    case 'prepTimer':
+      return reduce(s, { type: s.practice.running ? 'practiceStop' : 'practiceStart' })
+    case 'testAccount': {
+      const r = ACCOUNT_TEST[a.name]
+      return r ? logged(s, 'Tested', `${a.name}: ${r}`) : s
+    }
+    case 'startTodo': {
+      const t = allTodos(s).find((x) => x.id === a.id)
+      if (!t) return s
+      return logged(s, 'Started', `focus on ${t.text}`, { focus: { running: true, leftS: FOCUS_S }, focusWhat: t.text })
+    }
+    case 'suggestion': {
+      const sug = SUGGESTED[a.index]
+      if (!sug || s.suggestions[a.index]) return s
+      return logged(s, a.verdict === 'added' ? 'Added' : 'Skipped', `${sug.company}, ${sug.role}${a.verdict === 'added' ? ' to the Sheet' : ''}`, {
+        suggestions: { ...s.suggestions, [a.index]: a.verdict },
+      })
+    }
+    case 'checkStory':
+      return logged(s, 'Checked', 'zero2sudo story, nothing new since 3:40 PM')
   }
+}
+
+const TAB_MODE_WORD: Record<TabMode, string> = { close: 'close', sleep: 'sleep', live: 'keep live' }
+const PREP_SYNC_COUNT = 2
+const ACCOUNT_TEST: Record<string, string> = {
+  'Claude Pro': 'passed in 2.4 s',
+  'Anthropic API': 'passed in 1.1 s',
+  Ollama: 'not running on 127.0.0.1:11434',
+  ChatGPT: 'cooling down until 6:05 PM',
+  Gemini: 'passed in 3.1 s',
+}
+
+/** A LeetCode or NeetCode link ("leetcode.com/problems/two-sum/", "neetcode.io/two-sum") or a bare slug -> "two-sum". */
+export function problemSlug(text: string): string | null {
+  const t = text.trim().toLowerCase()
+  const m = /(?:leetcode|neetcode)\.[a-z]+\/(?:problems\/)?([a-z0-9-]+)/.exec(t) ?? /^([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(t)
+  return m ? m[1] : null
+}
+
+const slugTitle = (slug: string) => slug.split('-').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ')
+
+/** "https://leetcode.com/problems/two-sum/" or "two-sum" -> "Two Sum". */
+export function problemTitle(text: string): string | null {
+  const slug = problemSlug(text)
+  return slug ? slugTitle(slug) : null
+}
+
+function keepMailInView(s: DemoState): DemoState {
+  const list = mails(s)
+  return list.some((m) => m.id === s.mailId) || list.length === 0 ? s : { ...s, mailId: list[0].id }
 }
 
 function setOrder(s: DemoState, job: string, order: string[]): DemoState {
@@ -577,7 +695,7 @@ export function workspaces(s: DemoState): WorkspaceView[] {
 // ---- mail
 
 export function mails(s: DemoState) {
-  return MAIL.filter((m) => s.mailFilter === 'all' || !!s.priority[m.id])
+  return MAIL.filter((m) => s.mailFilter === 'all' || !!s.priority[m.id]).map((m) => ({ ...m, priority: !!s.priority[m.id] }))
 }
 
 /** Each tab's count: ALL and NEEDS REPLY / PRIORITY. */
@@ -587,7 +705,7 @@ export function mailCounts(s: DemoState): Record<MailFilter, number> {
 
 export function mail(s: DemoState) {
   const m = MAIL.find((x) => x.id === s.mailId) ?? MAIL[0]
-  return { ...m, draft: s.drafts[m.id] ?? '', saved: !!s.saved[m.id] }
+  return { ...m, draft: s.drafts[m.id] ?? '', saved: !!s.saved[m.id], priority: !!s.priority[m.id], original: s.original, sent: MAIL_SENT[m.id] }
 }
 
 // ---- calendar
@@ -630,7 +748,7 @@ export function parseEvent(text: string): SampleEvent | null {
 // ---- prep, notes, models
 
 export function reviews(s: DemoState) {
-  return REVIEWS.map((r) => ({ ...r, pattern: s.patternEdit[r.problem] ?? r.pattern, reviewed: !!s.reviewed[r.problem], result: s.reviewResult[r.problem] ?? null }))
+  return [...REVIEWS, ...s.addedProblems.map((p) => p.review)].map((r) => ({ ...r, pattern: s.patternEdit[r.problem] ?? r.pattern, reviewed: !!s.reviewed[r.problem], result: s.reviewResult[r.problem] ?? null }))
 }
 
 export function note(s: DemoState) {
@@ -764,7 +882,48 @@ export function asciiBar(progress: number, cells = 24, on = '#', off = '.'): str
 }
 
 export function focusView(s: DemoState) {
-  return { running: s.focus.running, left: mmss(s.focus.leftS), label: s.focus.running ? `Focus ${mmss(s.focus.leftS)}` : 'Start focus' }
+  return {
+    running: s.focus.running,
+    left: mmss(s.focus.leftS),
+    label: s.focus.running ? `Focus ${mmss(s.focus.leftS)}` : 'Start focus',
+    /** The to do the timer was started from (Start timer on a to do), else null. */
+    what: s.focusWhat,
+  }
+}
+
+// ---- gallery round 2 selectors (2026-12-20)
+
+/** Logged attempts, newest first, with problems added this session on top. */
+export function attempts(s: DemoState): SampleAttempt[] {
+  return [...s.addedProblems.map((p) => p.attempt).reverse(), ...ATTEMPTS]
+}
+
+/** This week's practice for Prep: hours (sample sessions plus any logged here), the 12 to 15 h goal, the running timer. */
+export function prepView(s: DemoState) {
+  const seedMin = PRACTICE_SEED.reduce((n, x) => n + x.minutes, 0)
+  const p = practiceView(s)
+  return {
+    hours: p.hours,
+    target: PREP_HOURS.target,
+    targetHigh: PREP_HOURS.targetHigh,
+    /** Share of the low end of the goal, 0 to 1. */
+    share: Math.min(1, p.hours / PREP_HOURS.target),
+    running: p.running,
+    run: p.elapsed,
+    loggedMin: s.practice.weekMin - seedMin,
+    nextMock: PREP_HOURS.nextMock,
+  }
+}
+
+export type TabView = SampleTab & { index: number }
+/** The workspace's saved tabs with what Close does with each. */
+export function tabsView(s: DemoState, index: number): TabView[] {
+  const ws = WORKSPACES[index]
+  return (s.wsTabs[ws.id] ?? []).map((t, i) => ({ ...t, index: i }))
+}
+
+export function suggestions(s: DemoState) {
+  return SUGGESTED.map((x, index) => ({ ...x, index, state: s.suggestions[index] ?? null }))
 }
 
 // ---- switcher
@@ -811,3 +970,36 @@ function runRow(s: DemoState, index: number): DemoState {
       return isScreen(row.target) ? { ...closed, screen: row.target } : closed
   }
 }
+
+/** Everything a screen draws, computed from the state (useDemo's `view`; tests build it the same way). */
+export function viewOf(s: DemoState) {
+  return {
+    todos: todos(s),
+    doneCount: doneCount(s),
+    workspaces: workspaces(s),
+    workspace: workspaceView(s, s.wsIndex),
+    mails: mails(s),
+    mailCounts: mailCounts(s),
+    practice: practiceView(s),
+    miniMonth: miniMonthView(s),
+    pickedEvent: pickedEvent(s),
+    notePanels: notePanels(s),
+    freeTime: freeTime(s),
+    weekLoad: weekLoad(s),
+    workspaceList: workspaceList(s),
+    mail: mail(s),
+    week: week(s),
+    reviews: reviews(s),
+    note: note(s),
+    jobs: jobs(s),
+    nowPlaying: nowPlaying(s),
+    focus: focusView(s),
+    switcherRows: switcherRows(s),
+    switcherAdd: switcherEmptyAdd(s),
+    tabs: tabsView(s, s.wsIndex),
+    attempts: attempts(s),
+    prep: prepView(s),
+    suggestions: suggestions(s),
+  }
+}
+export type DemoView = ReturnType<typeof viewOf>

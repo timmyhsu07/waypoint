@@ -128,8 +128,13 @@
   height: 22px; display: flex; align-items: center; padding: 0 12px; color: var(--dim);
   border-bottom: 1px solid var(--bd2); flex: none; white-space: nowrap; overflow: hidden;
 }
+.v-code-editor .crumbs .sep { margin: 0 7px; color: var(--faint); }
+.v-code-editor .crumbs button { color: var(--dim); }
+.v-code-editor .crumbs button:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.v-code-editor .crumbs .cur { color: var(--fg); }
 .v-code-editor .body { flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; scrollbar-width: thin; scrollbar-color: var(--bd) var(--bg); }
 /* Drawn files shrink to fit their pane before they scroll (only at narrow desktop widths). */
+.v-code-editor .body.fit { padding: 6px 0 8px; }
 .v-code-editor .body.fit { font-size: max(10.5px, min(var(--fs), calc((100cqi - 12px) / var(--cols) / 0.6))); }
 
 /* code lines */
@@ -268,3 +273,100 @@
 /* Phones: tab close buttons and the terminal prompt get full tap sizes. */
 .v-code-editor.narrow .tab-x { min-width: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; }
 .v-code-editor.narrow .prompt input { height: 40px; }
+
+/* ---- round 2: CodeLens rows, the git gutter, peeks, the note editor, problems */
+
+.v-code-editor .sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* CodeLens: small chrome text above the line it acts on, no line number */
+.v-code-editor .ln.lensln { min-height: 1.36em; line-height: 1.36; }
+.v-code-editor .lensln .lc { font-family: var(--chrome); font-size: 0.92em; color: var(--dim); align-items: center; }
+.v-code-editor .lensln .tk { white-space: pre; }
+.v-code-editor .lensln .seg.is-lens .c-lens { color: var(--dim); }
+
+/* git gutter: a bar between the line number and the code (green added, teal changed this session) */
+.v-code-editor .gn { position: relative; }
+.v-code-editor .gn.mk-add::after, .v-code-editor .gn.mk-mod::after {
+  content: ''; position: absolute; right: 0.45em; top: 0; bottom: 0; width: 3px;
+}
+.v-code-editor .gn.mk-add::after { background: var(--str); }
+.v-code-editor .gn.mk-mod::after { background: var(--key); }
+.v-code-editor .exrow .nm.mod { color: var(--key); }
+.v-code-editor .exrow .gm { color: var(--key); }
+.v-code-editor .exrow.on .nm.mod, .v-code-editor .exrow.on .gm { color: var(--selFg); }
+
+/* the week's today column and the jump-to-line flash */
+.v-code-editor .c-tcol { background: color-mix(in srgb, var(--br) 7%, transparent); }
+.v-code-editor .ln.flash { animation: ce-flash 1.6s ease-out; }
+@keyframes ce-flash {
+  from { background: color-mix(in srgb, var(--br) 26%, transparent); }
+  to { background: transparent; }
+}
+
+/* inline inputs */
+.v-code-editor .ln.slot .lc { flex-wrap: wrap; row-gap: 2px; }
+.v-code-editor .slot-in.short { width: min(32ch, 100%); }
+.v-code-editor .inlay { margin-left: 2ch; white-space: pre; }
+.v-code-editor .seg.tap { justify-content: center; }
+
+/* the note's markdown: highlighted lines under a transparent textarea on the same grid */
+.v-code-editor .src { position: relative; }
+.v-code-editor .src .ln.wrap .lc { max-width: none; overflow-wrap: break-word; }
+.v-code-editor .src-ta {
+  position: absolute; top: 0; bottom: 0; left: 4.8em; right: 0; margin: 0; padding: 0; border: 0; outline: none; resize: none;
+  background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--br);
+  font: inherit; line-height: 1.54; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden; letter-spacing: inherit;
+}
+.v-code-editor .src-ta::selection { background: color-mix(in srgb, var(--br) 30%, transparent); }
+.v-code-editor .src:focus-within { box-shadow: 0 0 0 1px var(--bd); }
+.v-code-editor .src:focus-within .gn { color: var(--dim); }
+.v-code-editor .body.preview .ln:not(.lensln) .gn { color: transparent; }
+
+/* tabs: an unsaved file shows a dot where the close button is, until hovered */
+.v-code-editor .tab-x .dot { display: none; }
+.v-code-editor .tab.dirty .tab-x .x { display: none; }
+.v-code-editor .tab.dirty .tab-x .dot { display: inline; color: var(--num); }
+.v-code-editor .tab.dirty .tab-x:hover .x, .v-code-editor .tab.dirty .tab-x:focus-visible .x { display: inline; }
+.v-code-editor .tab.dirty .tab-x:hover .dot, .v-code-editor .tab.dirty .tab-x:focus-visible .dot { display: none; }
+
+/* hover peek */
+.v-code-editor .peek {
+  position: absolute; z-index: 75; width: 372px; max-width: calc(100% - 16px); padding: 7px 12px 9px; pointer-events: none;
+  background: var(--side); border: 1px solid var(--dim); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); font-family: var(--code);
+}
+.v-code-editor .peek.up { transform: translateY(-100%); }
+.v-code-editor .peek-h { font-family: var(--chrome); color: var(--dim); border-bottom: 1px solid var(--bd); padding-bottom: 4px; margin-bottom: 6px; }
+.v-code-editor .peek-l { white-space: pre-wrap; min-height: 1.54em; }
+
+/* problems */
+.v-code-editor .tl .seg.prob { display: inline; text-align: left; white-space: pre; }
+.v-code-editor .tl .seg.prob:hover { background: var(--hover); }
+
+/* palette: kind glyphs, and the ">" command mode */
+.v-code-editor .pal-row > span:first-child { flex: none; white-space: nowrap; }
+.v-code-editor .pal-row .pm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-code-editor .pal-row .pk { display: inline-block; width: 2.4ch; color: var(--dim); }
+.v-code-editor .pal-row:hover .pk, .v-code-editor .pal-row.on .pk { color: var(--selFg); }
+
+/* control panel: the map's panels in two columns */
+.v-code-editor .cp-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+
+/* phones */
+.v-code-editor.narrow .src-ta { left: 3em; }
+.v-code-editor.narrow .seg.tap { min-width: 40px; }
+.v-code-editor.narrow .slot-in, .v-code-editor.narrow .slot-in.short { flex: 1 1 12ch; width: auto; min-width: 0; }
+.v-code-editor.narrow .lensln .lc { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+.v-code-editor.narrow .crumbs { height: 30px; overflow-x: auto; scrollbar-width: none; }
+.v-code-editor.narrow .crumbs button { min-height: 30px; }
+.v-code-editor.narrow .tl .seg.prob { white-space: normal; display: inline-block; min-height: 40px; }
+.v-code-editor.narrow .peek { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .v-code-editor .ln.flash { animation: none; background: color-mix(in srgb, var(--br) 14%, transparent); }
+}
+
+/* Lead, 2026-12-20: one-character buttons in a line (the mail flag column, a count) are 40 px tall but
+   7 to 16 px wide on a phone; widen what a tap hits without moving the text. */
+.v-code-editor.narrow button.seg:not(.is-lens) { position: relative; }
+.v-code-editor.narrow button.seg:not(.is-lens)::after { content: ''; position: absolute; inset: 0 -12px; }

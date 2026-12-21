@@ -1,0 +1,269 @@
+// Code editor direction: the building blocks every file is made of. A line is a list of segments; a segment's
+// `a` names an action ("todo:t1", "ws:0", "go:today"...) and `h` a hover peek; adjacent segments with the same
+// action become one button in index.tsx. A line can be a CodeLens (`lens`, drawn small above the code, without
+// a line number) and carry a git gutter mark (`mark`) for what changed this session. Pure, no React.
+
+import { initialState, type DemoState } from '../../demo'
+import {
+  EVENTS,
+  MAIL,
+  NOW,
+  SAVED_TABS,
+  TODOS,
+  TOKEN_CAP_K,
+  WORKSPACES,
+  hourLabel12,
+  type WorkspaceId,
+} from '../../sample'
+import type { Demo } from '../../useDemo'
+
+export type View = Demo['view']
+export type Mark = 'add' | 'mod'
+export type Seg = { t: string; c?: string; a?: string; h?: string }
+export type Slot = 'addTodo' | 'addWsTodo' | 'reply' | 'addEvent' | 'addProblem' | 'closeNote' | 'weekTodo'
+/** `id` anchors a line (the Problems panel jumps to it). */
+export type Line = { s: Seg[]; wrap?: boolean; slot?: Slot; lens?: boolean; mark?: Mark; id?: string }
+export type Crumb = { t: string; a?: string }
+export type Doc = { file: string; crumbs: Crumb[]; lines: Line[]; fit?: boolean; source?: boolean }
+
+/** The Map's right-hand panels (the app's Control [+]): each is a block of stats.json. */
+export type Panels = { stats: boolean; tokens: boolean; playing: boolean; status: boolean; log: boolean }
+
+/** Editor state that lives in the variant, not in the shared demo. */
+export type Ui = {
+  /** Map boxes unfolded to show their window rows. */
+  folds: WorkspaceId[]
+  panels: Panels
+  noteMode: 'edit' | 'preview'
+  /** The open note's markdown, as edited here (nothing is written anywhere). */
+  noteText: string
+  /** Seed text of the open note, to mark the lines that changed. */
+  noteSeed: string
+  noteDirty: boolean
+  noteSavedAt: string | null
+  /** The one-line note field for Close is open. */
+  closing: boolean
+  /** Folded folders in the notes tree, by path. */
+  tree: Record<string, boolean>
+}
+export type Ctx = { view: View; state: DemoState; narrow: boolean; ui: Ui }
+
+export const DEFAULT_PANELS: Panels = { stats: true, tokens: true, playing: true, status: true, log: false }
+
+// ---- small helpers
+
+export const s = (t: string, c = '', a = '', h = ''): Seg => {
+  const g: Seg = { t, c }
+  if (a) g.a = a
+  if (h) g.h = h
+  return g
+}
+export const ln = (...segs: Seg[]): Line => ({ s: segs })
+export const blank = (): Line => ({ s: [] })
+export const prose = (t: string, c = 'txt'): Line => ({ s: [{ t, c }], wrap: true })
+/** A CodeLens: small chrome text above the line it acts on. */
+export const lens = (...segs: Seg[]): Line => ({ s: segs, lens: true })
+export const marked = (l: Line, m: Mark | undefined): Line => (m ? { ...l, mark: m } : l)
+export const lc = (x: string) => x.toLowerCase()
+/** "7:00 pm": the app's 12-hour times, in this direction's lowercase. */
+export const t12 = (h: number) => lc(hourLabel12(h))
+export const t12c = (h: number) => lc(hourLabel12(h, true))
+export const pad = (x: string, n: number) => x + ' '.repeat(Math.max(0, n - len(x)))
+export const len = (x: string) => Array.from(x).length
+export const wsCls = (id: WorkspaceId) => `w-${id}`
+export const wsIndex = (id: WorkspaceId) => WORKSPACES.findIndex((w) => w.id === id)
+export const mm = (x: string) => x.padStart(5, '0')
+export const key = (x: string) => lc(x).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+/** Text and its padding as two segments, so a strikethrough stops at the words. */
+export const padded = (t: string, n: number, c: string, a = ''): Seg[] => [s(t, c, a), s(' '.repeat(Math.max(0, n - len(t))), '', a)]
+/** Lens buttons separated by a dim " · ", like VS Code's CodeLens row. */
+export function lensRow(indent: string, items: (Seg | null | false)[]): Line {
+  const out: Seg[] = [s(indent)]
+  items.filter((x): x is Seg => !!x).forEach((g, i) => {
+    if (i) out.push(s('  ·  ', 'faint'))
+    out.push(g)
+  })
+  return lens(...out)
+}
+
+/** Cut at a word and add an ellipsis, like the draft's builder. */
+export function trunc(t: string, n: number): string {
+  if (len(t) <= n) return t
+  let cut = Array.from(t).slice(0, n - 1).join('')
+  const sp = cut.lastIndexOf(' ')
+  if (sp > n / 2) cut = cut.slice(0, sp)
+  return cut.replace(/[,\s]+$/, '') + '…'
+}
+
+export function bar(frac: number, cells: number, on = '█', off = '░'): string {
+  const k = Math.max(0, Math.min(cells, Math.round(frac * cells)))
+  return on.repeat(k) + off.repeat(cells - k)
+}
+
+const SPARK = '▁▂▃▄▅▆▇█'
+export function spark(vals: number[]): string {
+  const m = Math.max(...vals)
+  return vals.map((v) => SPARK[Math.min(7, Math.floor((v / m) * 7.999))]).join('')
+}
+
+/** Columns a line takes (code points). */
+export function lineWidth(l: Line): number {
+  return l.s.reduce((n, g) => n + len(g.t), 0)
+}
+
+// ---- a character grid that becomes colored, clickable segments (the map)
+
+export class Grid {
+  readonly w: number
+  readonly h: number
+  private ch: string[][]
+  private cl: string[][]
+  private ac: string[][]
+
+  constructor(w: number, h: number) {
+    this.w = w
+    this.h = h
+    this.ch = Array.from({ length: h }, () => Array<string>(w).fill(' '))
+    this.cl = Array.from({ length: h }, () => Array<string>(w).fill(''))
+    this.ac = Array.from({ length: h }, () => Array<string>(w).fill(''))
+  }
+
+  put(x: number, y: number, text: string, c = '', a = '') {
+    Array.from(text).forEach((g, i) => {
+      if (x + i >= 0 && x + i < this.w && y >= 0 && y < this.h) {
+        this.ch[y][x + i] = g
+        this.cl[y][x + i] = c
+        this.ac[y][x + i] = a
+      }
+    })
+  }
+
+  hline(x0: number, x1: number, y: number, c: string, g = '─') {
+    for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) this.put(x, y, g, c)
+  }
+
+  vline(x: number, y0: number, y1: number, c: string, g = '│') {
+    for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) this.put(x, y, g, c)
+  }
+
+  box(x: number, y: number, w: number, h: number, c: string, double = false) {
+    const [tl, tr, bl, br, hz, vt] = double ? ['╔', '╗', '╚', '╝', '═', '║'] : ['┌', '┐', '└', '┘', '─', '│']
+    this.put(x, y, tl + hz.repeat(w - 2) + tr, c)
+    this.put(x, y + h - 1, bl + hz.repeat(w - 2) + br, c)
+    for (let yy = y + 1; yy < y + h - 1; yy++) {
+      this.put(x, yy, vt, c)
+      this.put(x + w - 1, yy, vt, c)
+      this.put(x + 1, yy, ' '.repeat(w - 2))
+    }
+  }
+
+  charAt(x: number, y: number): string {
+    return this.ch[y]?.[x] ?? ' '
+  }
+
+  lines(): Line[] {
+    return this.ch.map((row, y) => {
+      let n = row.length
+      while (n > 0 && row[n - 1] === ' ' && !this.ac[y][n - 1]) n--
+      const segs: Seg[] = []
+      let x = 0
+      while (x < n) {
+        const c = this.cl[y][x]
+        const a = this.ac[y][x]
+        let x2 = x
+        while (x2 < n && this.cl[y][x2] === c && this.ac[y][x2] === a) x2++
+        segs.push(s(row.slice(x, x2).join(''), c, a))
+        x = x2
+      }
+      return { s: segs }
+    })
+  }
+}
+
+// ---- shared facts
+
+/** A workspace's to dos in the sample's order (added ones last), with their state. */
+export function wsTodos(ctx: Ctx, id: WorkspaceId) {
+  const byId = new Map(ctx.view.todos.map((t) => [t.id, t]))
+  return [...TODOS, ...ctx.state.added].filter((t) => t.ws === id).map((t) => byId.get(t.id) ?? { ...t, wsName: id })
+}
+
+export function urgentOpen(ctx: Ctx) {
+  return ctx.view.todos.filter((t) => t.urgent && !t.done)
+}
+
+/** What focus is for: the to do the timer was started from, else the first open one due today, else the first. */
+export function focusTarget(ctx: Ctx): string {
+  if (ctx.view.focus.running && ctx.view.focus.what) return ctx.view.focus.what
+  const open = ctx.view.todos.filter((t) => !t.done)
+  return (open.find((t) => t.when === 'Today') ?? open[0])?.text ?? 'no open to do'
+}
+
+export const NEXT_EVENT = EVENTS.find((e) => e.start > NOW.hour) ?? EVENTS[EVENTS.length - 1]
+
+export const stateGlyph = (w: View['workspace']) => (w.state === 'Live' ? '●' : w.state === 'Asleep' ? '○' : '◐')
+/** "◐ mixed": the app's state word with its shape. */
+export const wsState = (w: View['workspace']) => `${stateGlyph(w)} ${lc(w.state)}`
+
+/** Mail that still needs a reply (a saved draft counts as handled). */
+export function repliesWaiting(ctx: Ctx): number {
+  return MAIL.filter((m) => m.needsReply && !ctx.state.saved[m.id]).length
+}
+
+export function overdueReviews(ctx: Ctx): number {
+  return ctx.view.reviews.filter((r) => r.due.includes('late') && !r.reviewed).length
+}
+
+/** Hours to the next event, as "1 h 40 min". */
+export function untilNext(): string {
+  const m = Math.round((NEXT_EVENT.start - NOW.hour) * 60)
+  return `${Math.floor(m / 60)} h ${m % 60} min`
+}
+
+// ---- what changed this session (the git gutter): the state compared with the day's starting state
+
+const INIT = initialState('map')
+const TODO0 = new Map(TODOS.map((t) => [t.id, t.done]))
+
+export const changes = {
+  todo(st: DemoState, id: string): Mark | undefined {
+    if (!TODO0.has(id)) return 'add'
+    return !!st.done[id] !== TODO0.get(id) ? 'mod' : undefined
+  },
+  window(st: DemoState, ws: WorkspaceId, i: number): Mark | undefined {
+    const now = st.modes[`${ws}:${i}`]
+    const was = WORKSPACES.find((w) => w.id === ws)?.windows[i]?.mode
+    return now && now !== was ? 'mod' : undefined
+  },
+  tab(st: DemoState, ws: WorkspaceId, i: number): Mark | undefined {
+    const now = st.wsTabs[ws]?.[i]?.mode
+    return now && now !== SAVED_TABS[ws][i]?.mode ? 'mod' : undefined
+  },
+  priority(st: DemoState, id: string): Mark | undefined {
+    return !!st.priority[id] !== !!INIT.priority[id] ? 'mod' : undefined
+  },
+  draft(st: DemoState, id: string): Mark | undefined {
+    return (st.drafts[id] ?? '') !== (INIT.drafts[id] ?? '') || st.saved[id] ? 'mod' : undefined
+  },
+  cap(st: DemoState): Mark | undefined {
+    return st.capK !== TOKEN_CAP_K ? 'mod' : undefined
+  },
+  job(st: DemoState, job: string): Mark | undefined {
+    return st.jobModel[job] !== INIT.jobModel[job] ? 'mod' : undefined
+  },
+}
+
+/** The UI's starting state for a demo state (tests use it; index.tsx keeps its own). */
+export function defaultUi(): Ui {
+  return {
+    folds: [],
+    panels: DEFAULT_PANELS,
+    noteMode: 'edit',
+    noteText: '',
+    noteSeed: '',
+    noteDirty: false,
+    noteSavedAt: null,
+    closing: false,
+    tree: {},
+  }
+}

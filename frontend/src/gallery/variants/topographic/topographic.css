@@ -112,19 +112,6 @@
   display: block;
 }
 
-.v-topographic .tp-veil {
-  position: absolute;
-  inset: 0;
-  background: var(--veil);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s var(--ease);
-}
-
-.v-topographic .tp-veil.is-on {
-  opacity: 1;
-}
-
 .v-topographic .tp-pins {
   position: absolute;
   inset: 0;
@@ -204,10 +191,6 @@
   padding-left: 12px;
   font-size: 12px;
   font-weight: 400;
-  color: var(--ink-3);
-}
-
-.v-topographic .tp-pin-meta {
   color: var(--ink-3);
 }
 
@@ -821,11 +804,6 @@
   letter-spacing: -0.02em;
 }
 
-.v-topographic .tp-of {
-  font-size: 15px;
-  letter-spacing: 0;
-}
-
 .v-topographic .tp-gap {
   margin-top: 12px;
 }
@@ -964,13 +942,6 @@
 
 .v-topographic .tp-map-todo .tp-link {
   margin-top: 8px;
-}
-
-.v-topographic .tp-map .tp-map-np {
-  position: absolute;
-  right: 24px;
-  bottom: 46px;
-  width: 350px;
 }
 
 /* ---- workspaces */
@@ -1121,275 +1092,6 @@
   color: var(--ink);
   font-weight: 500;
   box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-/* ---- pages */
-
-.v-topographic .tp-page {
-  pointer-events: auto;
-  overflow: auto;
-  padding: 80px max(28px, calc((100% - 1320px) / 2)) 52px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.v-topographic .tp-page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 4px;
-  text-shadow:
-    0 0 8px var(--halo),
-    0 0 3px var(--halo);
-}
-
-.v-topographic .tp-page-head h1 {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.v-topographic .tp-page-head p {
-  color: var(--ink-2);
-  font-size: 14px;
-}
-
-.v-topographic .tp-page-tools {
-  text-shadow: none;
-}
-
-.v-topographic .tp-grid {
-  display: grid;
-  gap: 14px;
-  align-items: start;
-}
-
-.v-topographic .tp-grid-today {
-  grid-template-columns: 1.4fr 1fr 1fr;
-}
-
-.v-topographic .tp-grid-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.v-topographic .tp-grid-mail {
-  grid-template-columns: 380px minmax(0, 1fr);
-}
-
-.v-topographic .tp-grid-notes {
-  grid-template-columns: 240px minmax(0, 1fr) 320px;
-}
-
-.v-topographic .tp-grid-models {
-  grid-template-columns: 1.2fr 1fr 1fr;
-}
-
-.v-topographic .tp-side {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.v-topographic .tp-next-title {
-  font-size: 15px;
-  font-weight: 500;
-  margin-top: 2px;
-}
-
-.v-topographic .tp-free {
-  margin-top: 18px;
-}
-
-.v-topographic .tp-free .tp-mono {
-  font-size: 15px;
-}
-
-.v-topographic .tp-chart svg {
-  display: block;
-  overflow: visible;
-}
-
-.v-topographic .tp-svg-t {
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 500;
-  fill: var(--ink);
-}
-
-.v-topographic .tp-svg-m {
-  font-family: var(--sans);
-  font-size: 12px;
-  fill: var(--ink-2);
-}
-
-.v-topographic .tp-svg-now,
-.v-topographic .tp-svg-due {
-  fill: var(--urgent);
-  font-weight: 500;
-}
-
-.v-topographic .tp-peak-names {
-  display: grid;
-  margin-top: 6px;
-}
-
-.v-topographic .tp-peak-names li {
-  font-size: 12px;
-  line-height: 1.25;
-  text-align: center;
-  color: var(--ink-2);
-  padding: 0 2px;
-}
-
-.v-topographic .tp-weak {
-  display: block;
-  color: var(--urgent);
-  font-weight: 500;
-}
-
-.v-topographic .tp-mail-list {
-  padding: 8px 18px;
-}
-
-.v-topographic .tp-reader {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 18px 22px;
-}
-
-.v-topographic .tp-reader-subject {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  margin-bottom: 6px;
-}
-
-.v-topographic .tp-reply {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.v-topographic .tp-reply label {
-  font-weight: 500;
-}
-
-.v-topographic .tp-reply-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-}
-
-.v-topographic .tp-tree {
-  padding: 14px 10px;
-}
-
-.v-topographic .tp-tree-group + .tp-tree-group {
-  margin-top: 12px;
-}
-
-.v-topographic .tp-tree h2 {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-3);
-  padding: 0 8px 4px;
-}
-
-.v-topographic .tp-tree button {
-  width: 100%;
-  min-height: 32px;
-  padding: 0 8px;
-  border-radius: 8px;
-  color: var(--ink-2);
-}
-
-.v-topographic .tp-tree button:hover {
-  background: var(--fill);
-}
-
-.v-topographic .tp-tree button[aria-current='true'] {
-  background: var(--sel);
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.v-topographic .tp-note {
-  padding: 22px 28px 28px;
-  font-size: 15px;
-  line-height: 1.6;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.v-topographic .tp-note-title {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.v-topographic .tp-note h3 {
-  font-size: 15px;
-  font-weight: 600;
-  margin-top: 10px;
-}
-
-.v-topographic .tp-note-check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.v-topographic .tp-account h2 {
-  font-size: 17px;
-  font-weight: 500;
-}
-
-.v-topographic .tp-account .tp-mono {
-  font-size: 12px;
-}
-
-.v-topographic .tp-conn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 6px 0 2px;
-  font-weight: 500;
-}
-
-.v-topographic .tp-agenda {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-.v-topographic .tp-agenda .tp-mono {
-  display: inline-block;
-  min-width: 74px;
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.v-topographic .tp-agenda-week {
-  gap: 10px;
-  margin-top: 0;
-}
-
-.v-topographic .tp-agenda-day {
-  display: block;
-  font-weight: 500;
-}
-
-.v-topographic .tp-agenda .is-due {
-  color: var(--urgent);
-  font-weight: 500;
 }
 
 /* ---- switcher */
@@ -1656,11 +1358,6 @@
   padding: 0 10px 16px;
 }
 
-.v-topographic.is-compact .tp-page {
-  padding: 16px 10px 20px;
-  overflow: visible;
-}
-
 .v-topographic.is-compact .tp-stage {
   position: relative;
   inset: auto;
@@ -1725,23 +1422,6 @@
 
 .v-topographic.is-compact .tp-town-tabs button {
   height: 40px;
-}
-
-.v-topographic.is-compact .tp-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.v-topographic.is-compact .tp-page-head {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.v-topographic.is-compact .tp-peaks {
-  overflow-x: auto;
-}
-
-.v-topographic.is-compact .tp-peaks > * {
-  min-width: 720px;
 }
 
 .v-topographic.is-compact .tp-foot {

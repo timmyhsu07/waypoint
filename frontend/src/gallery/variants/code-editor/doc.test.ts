@@ -1,17 +1,19 @@
 import { describe as group, expect, it } from 'vitest'
 import * as demo from '../../demo'
-import { selectors } from '../../useDemo'
 import { NOTES, TODOS } from '../../sample'
-import { Grid, MAP_W, describe, lineWidth, linkedTodos, mapLayout, page, trunc, type Ctx } from './doc'
-import { parseCommand } from './terminal'
+import { parseHint } from './commands'
+import { Grid, MAP_W, describe, lineOf, lineWidth, linkedTodos, mapLayout, page, peek, problems, trunc, uiFor, type Ctx, type Line } from './doc'
+import type { Ui } from './lib'
+import { hoursBar, intervalFor } from './pages'
 import { THEMES, TEXT_ROLES, contrast } from './themes'
 
-function ctxOf(s: demo.DemoState, narrow = false): Ctx {
-  const view = selectors(s)
-  return { view, state: s, narrow }
+function ctxOf(s: demo.DemoState, narrow = false, ui: Partial<Ui> = {}): Ctx {
+  return { view: demo.viewOf(s), state: s, narrow, ui: uiFor(s, ui) }
 }
-
+const run = (s: demo.DemoState, ...as: demo.DemoAction[]) => as.reduce(demo.reduce, s)
 const text = (l: { s: { t: string }[] }) => l.s.map((g) => g.t).join('')
+const all = (lines: Line[]) => lines.map(text).join('\n')
+const segs = (lines: Line[]) => lines.flatMap((l) => l.s)
 
 group('Grid', () => {
   it('draws boxes and merges runs of one class and action', () => {
@@ -34,58 +36,194 @@ group('map.wp', () => {
   const map = page('map', ctxOf(s)).g1.lines
   const rows = map.map(text)
 
-  it('fits the drawn width and keeps every box border on its column', () => {
-    expect(Math.max(...map.map(lineWidth))).toBeLessThanOrEqual(MAP_W)
-    const { pos, hub } = mapLayout()
-    for (const [x, y] of Object.values(pos)) {
-      for (let yy = y + 1; yy < y + 6; yy++) {
-        expect(Array.from(rows[yy])[x]).toMatch(/[│╟╢]/)
-        expect(Array.from(rows[yy])[x + 37]).toMatch(/[│╟╢]/)
+  const bordersHold = (lines: Line[], folds: demo.WorkspaceView['id'][]) => {
+    const r = lines.map(text)
+    const { pos, hub, h } = mapLayout(folds)
+    for (const [id, [x, y]] of Object.entries(pos) as [demo.WorkspaceView['id'], [number, number]][]) {
+      for (let yy = y + 1; yy < y + h(id) - 1; yy++) {
+        expect(Array.from(r[yy])[x], `${id} left ${yy}`).toMatch(/[│╟╢]/)
+        expect(Array.from(r[yy])[x + 37], `${id} right ${yy}`).toMatch(/[│╟╢]/)
       }
     }
     for (let yy = hub.y + 1; yy < hub.y + hub.h - 1; yy++) {
-      expect(Array.from(rows[yy])[hub.x]).toMatch(/[║╟]/)
-      expect(Array.from(rows[yy])[hub.x + hub.w - 1]).toMatch(/[║╢]/)
+      expect(Array.from(r[yy])[hub.x]).toMatch(/[║╟]/)
+      expect(Array.from(r[yy])[hub.x + hub.w - 1]).toMatch(/[║╢]/)
     }
+  }
+
+  it('fits the drawn width and keeps every box border on its column', () => {
+    expect(Math.max(...map.map(lineWidth))).toBeLessThanOrEqual(MAP_W)
+    bordersHold(map, [])
   })
 
   it('shows the hub numbers and the boxes as in the draft', () => {
-    const all = rows.join('\n')
-    expect(all).toContain('6.0h free  · 2 urgent · 1/9 done')
-    expect(all).toContain('◇ mock interview 7:00 pm')
-    expect(all).toContain(' research ')
-    expect(all).toContain('time series baseline…')
-    expect(all).toContain('4 win · 1.9G')
+    const t = rows.join('\n')
+    expect(t).toContain('6.0h free  · 2 urgent · 1/9 done')
+    expect(t).toContain('◇ mock interview 7:00 pm')
+    expect(t).toContain(' research ')
+    expect(t).toContain('time series baseline…')
+    expect(t).toContain('4 win · 1.9G')
+    expect(t).toContain('◐ mixed')
+    expect(t).toContain('▸ windows')
+  })
+
+  it('unfolds a box into its window rows, which flip, and pushes the rows below down', () => {
+    const open = page('map', ctxOf(s, false, { folds: ['research', 'internships'] })).g1.lines
+    bordersHold(open, ['research', 'internships'])
+    expect(all(open)).toContain('○ zotero    library')
+    expect(segs(open).some((g) => g.a === 'flip:research:3')).toBe(true)
+    expect(open.length).toBe(map.length + 4 + 3)
+    expect(Math.max(...open.map(lineWidth))).toBeLessThanOrEqual(MAP_W)
   })
 
   it('makes each to do row one action and the names open workspaces', () => {
-    const t1 = map.flatMap((l) => l.s).filter((g) => g.a === 'todo:t1')
+    const t1 = segs(map).filter((g) => g.a === 'todo:t1')
     expect(t1.map((g) => g.t).join('')).toContain('umap ablation, 3 seeds')
-    expect(map.flatMap((l) => l.s).some((g) => g.a === 'ws:4' && g.t === ' prep ')).toBe(true)
+    expect(segs(map).some((g) => g.a === 'ws:4' && g.t === ' prep ')).toBe(true)
   })
 
-  it('keeps the phone map within 40 columns', () => {
-    const narrow = page('map', ctxOf(s, true)).g1.lines
-    expect(Math.max(...narrow.map(lineWidth))).toBeLessThanOrEqual(40)
+  it('keeps the phone map within 40 columns, folded or not', () => {
+    for (const folds of [[], ['research', 'prep']] as demo.WorkspaceView['id'][][]) {
+      const narrow = page('map', ctxOf(s, true, { folds })).g1.lines
+      expect(Math.max(...narrow.map(lineWidth))).toBeLessThanOrEqual(40)
+    }
   })
 })
 
-group('other files', () => {
-  it('stats.json fits beside the map at 1440 px', () => {
-    const st = page('map', ctxOf(demo.initialState('map'))).g2!.lines
+group('stats.json', () => {
+  it('fits beside the map at 1440 px with every panel on', () => {
+    const st = page('map', ctxOf(demo.initialState('map'), false, { panels: { stats: true, tokens: true, playing: true, status: true, log: true } })).g2!.lines
     expect(Math.max(...st.map(lineWidth))).toBeLessThanOrEqual(43)
-    expect(st.map(text).join('\n')).toContain('"progress": "01:45 [')
+    const t = all(st)
+    expect(t).toContain('"progress": "01:45 [')
+    expect(t).toContain('"ollama"      : ✗ not running')
+    expect(t).toContain('"log": [')
   })
 
-  it('every page builds, wide and narrow, with an action on each lens', () => {
+  it('drops a panel and keeps the JSON commas right', () => {
+    const st = all(page('map', ctxOf(demo.initialState('map'), false, { panels: { stats: true, tokens: false, playing: true, status: false, log: false } })).g2!.lines)
+    expect(st).not.toContain('"tokens"')
+    expect(st).not.toContain('"status"')
+    expect(st).toMatch(/"nowPlaying"[\s\S]*\n {2}\}\n\}$/)
+  })
+})
+
+group('every page', () => {
+  it('builds wide and narrow, with an action on each lens', () => {
     for (const sc of demo.SCREENS) {
       for (const narrow of [false, true]) {
-        const p = page(sc.id, ctxOf(demo.initialState(sc.id), narrow))
-        for (const l of [...p.g1.lines, ...(p.g2?.lines ?? [])]) {
-          for (const g of l.s) if (g.c?.includes('lens')) expect(g.a, `${sc.id}: ${g.t}`).toBeTruthy()
+        for (const ui of [{}, { noteMode: 'preview' as const, closing: true }]) {
+          const p = page(sc.id, ctxOf(demo.initialState(sc.id), narrow, ui))
+          for (const l of [...p.g1.lines, ...(p.g2?.lines ?? [])]) {
+            for (const g of l.s) if (g.c?.split(' ').includes('lens')) expect(g.a, `${sc.id}: ${g.t}`).toBeTruthy()
+          }
         }
       }
     }
+  })
+
+  it('today.md: timers, the grammar hint, deadlines, and the day with now', () => {
+    const s = run(demo.initialState('today'), { type: 'startTodo', id: 't2' }, { type: 'toggleTodo', id: 't5' })
+    const p = page('today', ctxOf(s))
+    const t = all(p.g1.lines)
+    expect(t).toContain('⏱ 25:00')
+    expect(t).toContain('▸ timer')
+    expect(t).toContain('! high or ~ low')
+    expect(t).toContain('jane street oa due')
+    expect(p.g1.lines.find((l) => l.id === 'todo:t5')?.mark).toBe('mod')
+    expect(all(p.g2!.lines)).toContain('◀ now 5:20 pm')
+  })
+
+  it('research.ws: state word, tabs with modes, links, close note', () => {
+    let s = run(demo.initialState('workspaces'), { type: 'tabMode', ws: 'research', index: 1, mode: 'close' }, { type: 'closeWorkspace', note: 'stopped at UMAP sweep' })
+    let t = all(page('workspaces', ctxOf(s)).g1.lines)
+    expect(t).toContain('state: ○ asleep')
+    expect(t).toContain('[close]  sleep   live')
+    expect(t).toContain('"umap docs"')
+    expect(t).toContain('last_close: "stopped at UMAP sweep"')
+    s = run(s, { type: 'selectWorkspace', index: 2 }, { type: 'suggestion', index: 0, verdict: 'added' })
+    t = all(page('workspaces', ctxOf(s)).g1.lines)
+    expect(t).toContain('✓ added to the sheet')
+    expect(t).toContain('▸ check zero2sudo')
+    expect(t).toContain('jump trading')
+  })
+
+  it('inbox: tabs with counts, flags, original', () => {
+    let s = demo.initialState('inbox')
+    let p = page('inbox', ctxOf(s))
+    expect(all(p.g1.lines)).toContain('[all 5]  needs reply / priority 2')
+    expect(all(p.g2!.lines)).toContain('X-Waypoint-Priority: yes')
+    s = run(s, { type: 'togglePriority', id: 'm1' }, { type: 'original' })
+    p = page('inbox', ctxOf(s))
+    const t = all(p.g2!.lines)
+    expect(t).toContain('To: Tim Hsu')
+    expect(t).toContain('Date: Sun 13 Dec, 4:12 PM')
+    expect(p.g2!.crumbs.map((c) => c.t)).toEqual(['waypoint', 'inbox.mbox', 'm1.eml', 'original'])
+  })
+
+  it('week.ics marks today and the now line', () => {
+    const t = all(page('calendar', ctxOf(demo.initialState('calendar'))).g1.lines)
+    expect(t).toContain('mon 14 · today')
+    expect(t).toContain('━━ now 5:20 pm')
+  })
+
+  it('prep.test.py: hours against 12 to 15, timer, sync, added problems', () => {
+    const s = run(demo.initialState('prep'), { type: 'addProblem', text: 'https://leetcode.com/problems/two-sum/' })
+    const p = page('prep', ctxOf(s))
+    const t = all(p.g1.lines)
+    expect(t).toContain('goal 12 to 15 h')
+    expect(t).toContain('▸ start practice timer')
+    expect(t).toContain('would mark done: valid anagram, group anagrams')
+    expect(t).toContain('def test_two_sum():')
+    expect(p.g1.lines.find((l) => l.id === 'review:Two Sum')?.mark).toBe('add')
+    expect(all(p.g2!.lines)).toContain('two sum')
+    expect(hoursBar(6.5, 12, 15)).toBe('██████▌·····░░░')
+    expect([1, 2, 3, 6, 9].map(intervalFor)).toEqual([1, 3, 7, 60, 60])
+  })
+
+  it('notes: the path, backlinks, this week, links for a workspace page', () => {
+    let s = demo.initialState('notes')
+    let p = page('notes', ctxOf(s))
+    expect(p.g1.crumbs.map((c) => c.t)).toEqual(['waypoint', 'notes', 'week', '2026-w50.md'])
+    expect(p.g1.source).toBe(true)
+    const side = all(p.g2!.lines)
+    expect(side).toContain('3 backlinks')
+    expect(side).toContain('this week: 7 to dos due mon to sun')
+    s = run(s, { type: 'selectNote', id: 'glimpse-log' })
+    p = page('notes', ctxOf(s, false, { noteMode: 'preview' }))
+    expect(all(p.g2!.lines)).toContain('// links: research')
+    expect(all(p.g1.lines)).toContain('☐ Run the ablation with 3 seeds')
+  })
+
+  it('models.toml: five accounts with tests, jobs in order, cap, cooldowns', () => {
+    const s = run(demo.initialState('models'), { type: 'testAccount', name: 'Ollama' }, { type: 'cycleModel', job: 'Parse event' })
+    const p = page('models', ctxOf(s))
+    const t = all(p.g1.lines)
+    expect(segs(p.g1.lines).filter((g) => g.a?.startsWith('test:')).length).toBe(5)
+    expect(t).toContain('tested 5:20 pm: not running on 127.0.0.1:11434')
+    expect(t).toContain('parse_event   = ["sonnet 5.5"]')
+    expect(p.g1.lines.find((l) => text(l).startsWith('parse_event'))?.mark).toBe('mod')
+    expect(t).toContain('claude_pro    = { via = "claude -p",        status = "connected" }')
+    expect(t).toContain('chatgpt = { until = "6:05 pm", why = "rate limited at 5:05 pm" }')
+  })
+})
+
+group('problems, peeks and names', () => {
+  it('lists urgent to dos, replies, late reviews, cooldowns, status and suggestions, with lines', () => {
+    const ps = problems(ctxOf(demo.initialState('map')))
+    expect(ps.map((p) => p.sev)).toEqual(['error', 'error', 'warning', 'warning', 'warning', 'warning', 'info', 'info'])
+    const today = page('today', ctxOf(demo.initialState('today'))).g1.lines
+    expect(ps[0].line).toBe(lineOf(today, ps[0].id))
+    expect(ps[0].line).toBeGreaterThan(5)
+    const after = problems(ctxOf(run(demo.initialState('map'), { type: 'toggleTodo', id: 't2' }, { type: 'review', problem: 'Coin Change' })))
+    expect(after.filter((p) => p.sev === 'error').length).toBe(1)
+    expect(after.some((p) => p.msg.includes('coin change'))).toBe(false)
+  })
+
+  it('peeks at a linked note and at the review schedule', () => {
+    const c = ctxOf(demo.initialState('notes'))
+    expect(peek('note:glimpse-log', c)?.title).toBe('workspaces/research/glimpse-log.md')
+    expect(peek('step:3', c)?.lines[0].s.map((g) => g.t).join('')).toBe('1 · 3 · [7] · 14 · 30 · 60')
   })
 
   it('links week 50 to the to dos its checklist names', () => {
@@ -94,27 +232,16 @@ group('other files', () => {
   })
 
   it('describes toggles for screen readers', () => {
-    const s = demo.reduce(demo.initialState('map'), { type: 'toggleTodo', id: 't2' })
+    const s = run(demo.initialState('map'), { type: 'toggleTodo', id: 't2' })
     expect(describe('todo:t2', ctxOf(s))).toEqual({ label: 'To do: Jane Street OA', pressed: true })
     expect(describe('ws:0', ctxOf(s)).label).toBe('Open Research workspace')
+    expect(describe('fold:research', ctxOf(s, false, { folds: ['research'] })).expanded).toBe(true)
+    expect(describe('tab:research:0:live', ctxOf(s))).toEqual({ label: 'UMAP paper: Keep live on close', pressed: true })
   })
-})
 
-group('terminal', () => {
-  it('parses the commands', () => {
-    expect(parseCommand('help')).toEqual({ kind: 'help' })
-    expect(parseCommand(' today ')).toEqual({ kind: 'go', screen: 'today' })
-    expect(parseCommand('inbox.mbox')).toEqual({ kind: 'go', screen: 'inbox' })
-    expect(parseCommand('ws research')).toEqual({ kind: 'ws', index: 0 })
-    expect(parseCommand('ws rt')).toMatchObject({ kind: 'error' })
-    expect(parseCommand('ws real')).toEqual({ kind: 'ws', index: 3 })
-    expect(parseCommand('cd prep/')).toEqual({ kind: 'ws', index: 4 })
-    expect(parseCommand('focus')).toEqual({ kind: 'focus' })
-    expect(parseCommand('clear')).toEqual({ kind: 'clear' })
-    expect(parseCommand('add Read paper #research fri 30m')).toEqual({ kind: 'add', text: 'Read paper #research fri 30m' })
-    expect(parseCommand('add')).toMatchObject({ kind: 'error' })
-    expect(parseCommand('rm -rf')).toMatchObject({ kind: 'error', message: 'command not found: rm. type help' })
-    expect(parseCommand('')).toEqual({ kind: 'empty' })
+  it('shows what the add field will make of a line', () => {
+    expect(parseHint('read paper #research fri 90m !')).toEqual({ ok: true, t: '→ "read paper" · research · fri · 1.5h · high' })
+    expect(parseHint('#research').ok).toBe(false)
   })
 })
 

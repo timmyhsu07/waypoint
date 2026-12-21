@@ -1,22 +1,22 @@
 // Design gallery: the directions being compared, in the gallery's order. Each variant owns its folder;
-// this list only names them and loads each one when it is shown.
+// this list only names them and loads each one when it is shown. Retired directions (Block grid, Abstract
+// black on white, 2026-12-20) are kept in proposed-designs/retired/.
 
 import { lazy, type ComponentType } from 'react'
 import type { VariantMeta, VariantProps } from './types'
-import topographic from './variants/topographic/meta'
-import abstractLight from './variants/abstract-light/meta'
-import abstractDark from './variants/abstract-dark/meta'
 import codeEditor from './variants/code-editor/meta'
-import blockGrid from './variants/block-grid/meta'
+import topographic from './variants/topographic/meta'
+import abstractDark from './variants/abstract-dark/meta'
+import contour, { orbitalMeta as contourOrbital } from './variants/contour/meta'
 
 export type VariantEntry = { meta: VariantMeta; Component: ComponentType<VariantProps> }
 
 export const VARIANTS: VariantEntry[] = [
-  { meta: topographic, Component: lazy(() => import('./variants/topographic/index')) },
-  { meta: abstractLight, Component: lazy(() => import('./variants/abstract-light/index')) },
-  { meta: abstractDark, Component: lazy(() => import('./variants/abstract-dark/index')) },
   { meta: codeEditor, Component: lazy(() => import('./variants/code-editor/index')) },
-  { meta: blockGrid, Component: lazy(() => import('./variants/block-grid/index')) },
+  { meta: topographic, Component: lazy(() => import('./variants/topographic/index')) },
+  { meta: abstractDark, Component: lazy(() => import('./variants/abstract-dark/index')) },
+  { meta: contour, Component: lazy(() => import('./variants/contour/index')) },
+  { meta: contourOrbital, Component: lazy(() => import('./variants/contour/orbital')) },
 ]
 
 export function variantById(id: string | null): VariantEntry | null {

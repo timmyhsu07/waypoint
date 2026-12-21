@@ -6,8 +6,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Rect } from './terrain/camera'
 import type { Palette, SunSide } from './terrain/palette'
-import { allBuildings, buildGrid, drawScene, gridKey, type Grid, type GridSpec, type Pins } from './terrain/render'
-import type { View, WindowState } from './terrain/scene'
+import { ROWS, allBuildings, buildGrid, drawScene, gridKey, type Grid, type GridSpec, type Pins } from './terrain/render'
+import { viewKey as keyOf, type View, type WindowState } from './terrain/scene'
 
 type Frame = {
   canvas: HTMLCanvasElement
@@ -82,7 +82,7 @@ export default function Landscape(props: LandscapeProps) {
   }, [])
 
   const statesKey = states.map((w) => w.map((x) => (x.live ? 1 : 0)).join('')).join('.')
-  const viewKey = view.kind === 'map' ? 'map' : `town${view.town}`
+  const viewKey = keyOf(view)
 
   useEffect(() => {
     if (!size) return
@@ -97,6 +97,8 @@ export default function Landscape(props: LandscapeProps) {
       safe: safe(W, H),
       farFrac: farFrac(W, H),
       ...(view.kind === 'town' ? { cols: 320, rows: 240 } : {}),
+      // A page's band is shorter than the frame: fewer rows keep the same density on screen.
+      ...(view.kind === 'place' ? { rows: Math.max(110, Math.round((ROWS * H) / 820)) } : {}),
     }
     const key = `${gridKey(spec)}|${dpr}|${palette.id}|${sun}|${contours ? 1 : 0}|${statesKey}`
     let cancelled = false
@@ -142,7 +144,7 @@ export default function Landscape(props: LandscapeProps) {
         ms: Math.round(performance.now() - t0),
         gridMs: Math.round(tGrid),
       }
-      remember(frames, key, f, 6)
+      remember(frames, key, f, 8)
       paint(f)
     }, 16)
     return () => {

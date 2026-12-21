@@ -96,7 +96,9 @@ export function useDemo(initialScreen: Screen = 'map') {
       setLook: (patch: Partial<demo.Look>) => act({ type: 'look', patch }),
       resetLook: () => act({ type: 'resetLook' }),
       setPanel: (id: demo.PanelKey, on: boolean) => act({ type: 'panel', id, on }),
-      closeWorkspace: (id: string, note: string) => act({ type: 'closeWorkspace', id, note }),
+      /** `closeWorkspace(id, note)`, or `closeWorkspace(note)` for the selected workspace. */
+      closeWorkspace: (idOrNote: string, note?: string) =>
+        note === undefined ? act({ type: 'closeWorkspace', note: idOrNote }) : act({ type: 'closeWorkspace', id: idOrNote, note }),
       cycleTabMode: (ws: string, index: number) => act({ type: 'cycleTabMode', ws, index }),
       forgetTab: (ws: string, index: number) => act({ type: 'forgetTab', ws, index }),
       addWorkspace: (name: string) => act({ type: 'addWorkspace', name }),
@@ -105,7 +107,8 @@ export function useDemo(initialScreen: Screen = 'map') {
       reviewResult: (problem: string, result: demo.ReviewResult['result'], confidence: number) =>
         act({ type: 'reviewResult', problem, result, confidence }),
       setPrepUrl: (text: string) => act({ type: 'prepUrl', text }),
-      addProblem: () => act({ type: 'addProblem' }),
+      /** Adds from `text`, or from the Prep link field when called with nothing. */
+      addProblem: (text?: string) => act({ type: 'addProblem', text }),
       prepSync: () => act({ type: 'prepSync' }),
       setWriteBack: (on: boolean) => act({ type: 'writeBack', on }),
       editPatterns: (problem: string, pattern: string) => act({ type: 'editPatterns', problem, pattern }),
@@ -114,37 +117,26 @@ export function useDemo(initialScreen: Screen = 'map') {
       jobRemove: (job: string, index: number) => act({ type: 'jobRemove', job, index }),
       jobBackup: (job: string) => act({ type: 'jobBackup', job }),
       jobReset: (job: string) => act({ type: 'jobReset', job }),
+      // gallery round 2 (2026-12-20)
+      toggleOriginal: () => act({ type: 'original' }),
+      syncMail: () => act({ type: 'syncMail' }),
+      openInGmail: () => act({ type: 'openInGmail' }),
+      setTabMode: (ws: string, index: number, mode: demo.TabView['mode']) => act({ type: 'tabMode', ws, index, mode }),
+      saveTabs: () => act({ type: 'saveTabs' }),
+      addLastWindow: () => act({ type: 'addLastWindow' }),
+      togglePrepTimer: () => act({ type: 'prepTimer' }),
+      testAccount: (name: string) => act({ type: 'testAccount', name }),
+      startTodo: (id: string) => act({ type: 'startTodo', id }),
+      addSuggestion: (index: number) => act({ type: 'suggestion', index, verdict: 'added' }),
+      skipSuggestion: (index: number) => act({ type: 'suggestion', index, verdict: 'skipped' }),
+      checkStory: () => act({ type: 'checkStory' }),
     }),
     [act],
   )
 
-  return { state: s as DemoState, ...actions, view: selectors(s) }
+  return { state: s as DemoState, ...actions, view: demo.viewOf(s) }
 }
 
 /** Everything a screen draws, computed from the state. */
-export function selectors(s: DemoState) {
-  return {
-    todos: demo.todos(s),
-    doneCount: demo.doneCount(s),
-    workspaces: demo.workspaces(s),
-    workspace: demo.workspaceView(s, s.wsIndex),
-    mails: demo.mails(s),
-    mailCounts: demo.mailCounts(s),
-    practice: demo.practiceView(s),
-    miniMonth: demo.miniMonthView(s),
-    pickedEvent: demo.pickedEvent(s),
-    notePanels: demo.notePanels(s),
-    freeTime: demo.freeTime(s),
-    weekLoad: demo.weekLoad(s),
-    workspaceList: demo.workspaceList(s),
-    mail: demo.mail(s),
-    week: demo.week(s),
-    reviews: demo.reviews(s),
-    note: demo.note(s),
-    jobs: demo.jobs(s),
-    nowPlaying: demo.nowPlaying(s),
-    focus: demo.focusView(s),
-    switcherRows: demo.switcherRows(s),
-    switcherAdd: demo.switcherEmptyAdd(s),
-  }
-}
+/** Everything a screen draws (kept under its old name; the selectors live in demo.ts as `viewOf`). */
+export const selectors = demo.viewOf

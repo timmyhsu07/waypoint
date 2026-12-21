@@ -109,3 +109,17 @@ The directions now live in the app as working variants: http://127.0.0.1:8787/ga
 | Block grid | block-grid/ | Style 3, decoration removed, orange only for actions |
 
 The canvas drafts above stay as the record.
+
+## Gallery round 2 (2026-12-20)
+Tim kept three directions and asked for a fourth. Every screen now carries what build 0.7 does (Inbox tabs All and Needs reply / Priority with the priority flag, Original, Open in Gmail; saved tabs set to Close, Sleep or Keep live and Close with a note; Internships suggestions; the Prep practice timer and add a problem by link; Test for every model account; the Map's Status and Log panels).
+
+| Variant | Folder | Round 2 |
+|---|---|---|
+| Code editor | code-editor/ | Map kept exactly; every other page a real file of its type with actions above lines, change marks, Problems and a terminal command per action |
+| Topographic | topographic/ | each page stands at a place in the land: a camera band, a profile from the page's data, a contour-map ground |
+| Abstract, white on black | abstract-dark/ | unchanged, the working version |
+| Contour | contour/ (`index.tsx`) | new: the land as contour lines inside the Abstract frame, workspaces as summits around a lake with Today at the center |
+| Contour, Orbital HUD | contour/ (`orbital.tsx`) | new: the same instrument in the Orbital palette, amber on violet-black, glow and scanlines |
+
+Retired: Block grid and Abstract black on white, kept in `retired/`. All five run live on the Design canvas, page "5 · Refined, live". Next: docs/build-0.10-prompt.md.
+
