@@ -2,7 +2,7 @@
 // today's use, each job's models in order (change, Up, Remove, + Backup, Reset), cooldowns and the run log.
 
 import { useState } from 'react'
-import { ACCOUNTS, COOLDOWNS, MODEL_CHOICES, RUNS, TOKENS_14D, TOKENS_TODAY_K } from '../../sample'
+import { last14Label } from './now'
 import { Gauge, Label } from './parts'
 import { TokenProfile } from './profiles'
 import type { ScreenProps } from './screens'
@@ -14,11 +14,13 @@ const ACC_X: Record<string, { calls: number; tokens: number; spend: number }> = 
   ChatGPT: { calls: 4, tokens: 0.7, spend: 0 },
   Gemini: { calls: 0, tokens: 0, spend: 0 },
 }
+const NO_USE = { calls: 0, tokens: 0, spend: 0 }
 const RUN_RESULT: Record<string, string> = { 'Story check': 'Rate limited, fell back' }
 const TEST_K = 1
 
 export function ModelsScreen({ d }: ScreenProps) {
   const v = d.view
+  const { accounts: ACCOUNTS, cooldowns: COOLDOWNS, modelChoices: MODEL_CHOICES, runs: RUNS, tokens14d: TOKENS_14D, tokensTodayK: TOKENS_TODAY_K } = d.state.data
   const capK = d.state.capK
   const [tests, setTests] = useState(0)
   const [key, setKey] = useState('')
@@ -36,7 +38,7 @@ export function ModelsScreen({ d }: ScreenProps) {
         </Label>
         <ul className="ct-accounts">
           {ACCOUNTS.map((a) => {
-            const n = ACC_X[a.name]
+            const n = ACC_X[a.name] ?? NO_USE
             return (
               <li key={a.name} className="ct-account" data-off={!a.connected || undefined}>
                 <div className="ct-account-body">
@@ -107,7 +109,7 @@ export function ModelsScreen({ d }: ScreenProps) {
             </button>
           </div>
         </div>
-        <Label as="h3" aside="1 to 14 Dec">
+        <Label as="h3" aside={last14Label(d.state.data.now)}>
           Tokens a day
         </Label>
         <TokenProfile values={TOKENS_14D} height={64} />
@@ -157,7 +159,7 @@ export function ModelsScreen({ d }: ScreenProps) {
         </Label>
         <ul className="ct-rows">
           {COOLDOWNS.map((c) => (
-            <li key={c.via} className="ct-row ct-row-stack" data-bad>
+            <li key={`${c.via}-${c.until}`} className="ct-row ct-row-stack" data-bad>
               <span className="ct-row-main">
                 {c.via} until {c.until}
               </span>
@@ -169,10 +171,10 @@ export function ModelsScreen({ d }: ScreenProps) {
           Run log
         </Label>
         <ul className="ct-rows">
-          {RUNS.map((r) => {
+          {RUNS.map((r, ri) => {
             const bad = RUN_RESULT[r.job]
             return (
-              <li key={`${r.time}-${r.job}`} className="ct-row ct-row-stack" data-bad={bad ? true : undefined}>
+              <li key={`${ri}-${r.time}-${r.job}`} className="ct-row ct-row-stack" data-bad={bad ? true : undefined}>
                 <span className="ct-row-main">
                   <span className="ct-row-time ct-num">{r.time}</span> {r.job}
                 </span>

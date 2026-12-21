@@ -3,7 +3,6 @@
 
 import { useRef, useState } from 'react'
 import { problemSlug, problemTitle } from '../../demo'
-import { PATTERNS, PREP_SYNC } from '../../sample'
 import { useKeyFocus } from './hooks'
 import { Choice, Gauge, Label } from './parts'
 import { INTERVAL_DAYS, stepInterval, strata } from './profile'
@@ -39,7 +38,8 @@ export function PrepScreen({ d, o }: ScreenProps) {
   const slug = problemSlug(url)
   const title = slug ? problemTitle(url) : null
   const sync = d.state.prepSynced
-  const rows = strata(PATTERNS)
+  const PREP_SYNC = d.state.data.prepSync
+  const rows = strata(d.state.data.patterns)
 
   const save = (problem: string) => {
     if (verdict === 'Hint') {

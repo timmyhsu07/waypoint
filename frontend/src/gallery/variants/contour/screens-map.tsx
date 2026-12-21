@@ -4,13 +4,13 @@
 
 import { useRef, useState } from 'react'
 import { asciiBar } from '../../demo'
-import { EVENTS, JOBS, NOW, STATS, STATUS, TOKENS_14D, MAIL } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { PanZoom, startDrag } from './canvas'
 import { liveGb, ordinalWord } from './helpers'
 import { useTween } from './hooks'
-import { LAKE_NARROW, LAKE_WIDE, bearing, gbLabel, places, summits } from './layout'
-import { WS_COLOR } from './looks'
+import { LAKE_NARROW, LAKE_WIDE, bearing, gbLabel, placesFor, summits } from './layout'
+import { wsColor } from './looks'
+import { nowOf } from './now'
 import { Label, TodoRow } from './parts'
 import { TokenProfile } from './profiles'
 import type { Opts } from './screens'
@@ -33,7 +33,9 @@ export function MapScreen({ d, o }: Props) {
     ws.map((w, i) => ({ id: w.id, liveGb: heights[i], totalGb: w.memGb })),
     o.narrow,
   )
-  const at = places(o.narrow)
+  const at = placesFor(ws.map((w) => w.id), o.narrow)
+  const data = d.state.data
+  const NOW = nowOf(data.now)
   const lake = o.narrow ? LAKE_NARROW : LAKE_WIDE
   const [reading, setReading] = useState<Reading | null>(null)
   const done = v.doneCount
@@ -41,8 +43,8 @@ export function MapScreen({ d, o }: Props) {
   const ownerName = reading && reading.owner !== 255 ? ws[reading.owner]?.name : null
   const byBox = windowsByBox(d, x)
   const open = v.todos.filter((t) => !t.done && !x.todoGone[t.id])
-  const eventsLeft = EVENTS.filter((e) => e.end > NOW.hour).length
-  const unread = MAIL.filter((m) => m.needsReply || m.age.endsWith('h')).length
+  const eventsLeft = data.events.filter((e) => e.end > NOW.hour).length
+  const unread = data.mail.filter((m) => m.needsReply || m.age.endsWith('h')).length
   const dragged = useRef(false)
   const zoom = x.mapView.z
 
@@ -74,7 +76,7 @@ export function MapScreen({ d, o }: Props) {
         </button>
       </div>
       <p className="ct-serif">
-        {NOW.weekday}, the {ordinalWord(14)}
+        {NOW.weekday}, the {ordinalWord(NOW.date)}
       </p>
       <dl className="ct-hub-stats">
         <div>
@@ -91,7 +93,7 @@ export function MapScreen({ d, o }: Props) {
         </div>
         <div>
           <dt>Free time</dt>
-          <dd className="ct-stat">{STATS.freeHours.toFixed(1)} h</dd>
+          <dd className="ct-stat">{data.stats.freeHours.toFixed(1)} h</dd>
         </div>
       </dl>
     </div>
@@ -119,13 +121,13 @@ export function MapScreen({ d, o }: Props) {
               lake={lake}
               interval={o.interval}
               look={o.look}
-              colors={o.look === 'orbital' ? ws.map((w) => WS_COLOR[w.id]) : null}
+              colors={o.look === 'orbital' ? ws.map((w, i) => wsColor(w.id, i)) : null}
               label="Contour map: the five workspaces as summits around a lake. Each summit is as tall as its live windows' memory."
               onReading={setReading}
             />
             {o.narrow ? null : hub}
             {ws.map((w, i) => {
-              const p = at.find((q) => q.id === w.id) ?? at[i]
+              const p = at[i]
               const rows = byBox[w.id] ?? []
               const closed = rows.filter((r) => r.status === 'CLOSED').length
               const todos = w.todos.filter((t) => !t.done && !x.todoGone[t.id]).length
@@ -300,15 +302,15 @@ function StatsPanel({ d, close }: PanelProps) {
         </div>
         <div>
           <dt>Free time</dt>
-          <dd className="ct-num">{STATS.freeHours.toFixed(1)} h</dd>
+          <dd className="ct-num">{d.state.data.stats.freeHours.toFixed(1)} h</dd>
         </div>
         <div>
           <dt>Replies waiting</dt>
-          <dd className="ct-num">{STATS.repliesWaiting}</dd>
+          <dd className="ct-num">{d.state.data.stats.repliesWaiting}</dd>
         </div>
         <div>
           <dt>Tokens today</dt>
-          <dd className="ct-num">{STATS.tokensToday}</dd>
+          <dd className="ct-num">{d.state.data.stats.tokensToday}</dd>
         </div>
       </dl>
     </section>
@@ -316,17 +318,19 @@ function StatsPanel({ d, close }: PanelProps) {
 }
 
 /** Thirty days of tokens in thousands: the sample fortnight and the sixteen days before it. */
-const TOKENS_30D = [1.9, 2.6, 0.8, 3.2, 4.1, 2.2, 0.5, 1.7, 3.8, 2.9, 1.4, 3.3, 4.6, 2.0, 0.9, 2.4, ...TOKENS_14D]
+const TOKENS_BEFORE = [1.9, 2.6, 0.8, 3.2, 4.1, 2.2, 0.5, 1.7, 3.8, 2.9, 1.4, 3.3, 4.6, 2.0, 0.9, 2.4]
 const JOB_SHARE = [0.38, 0.3, 0.22, 0.1]
 
 function TokensPanel({ d, close }: PanelProps) {
   const [range, setRange] = useState<7 | 14 | 30>(14)
-  const all = range === 30 ? TOKENS_30D : TOKENS_14D
+  const TOKENS_14D = d.state.data.tokens14d
+  const all = range === 30 ? [...TOKENS_BEFORE, ...TOKENS_14D] : TOKENS_14D
   const values = all.slice(-range)
   const [pick, setPick] = useState<number | null>(null)
   const i = pick !== null && pick < values.length ? pick : values.length - 1
-  const day = 14 - (values.length - 1 - i)
-  const label = day >= 1 ? `${day} Dec` : `${30 + day} Nov`
+  const at = new Date(d.state.data.now)
+  const when = new Date(at.getFullYear(), at.getMonth(), at.getDate() - (values.length - 1 - i))
+  const label = `${when.getDate()} ${when.toLocaleString('en-US', { month: 'short' })}`
   return (
     <section className="ct-panel" aria-label="Tokens">
       <Label as="h3" aside={close}>
@@ -340,18 +344,18 @@ function TokensPanel({ d, close }: PanelProps) {
         ))}
       </div>
       <p className="ct-panel-big">
-        <span className="ct-stat">{values[i]}K</span> <span className="ct-t3">on {label}, cap {d.state.capK}K</span>
+        <span className="ct-stat">{values[i] ?? 0}K</span> <span className="ct-t3">on {label}, cap {d.state.capK}K</span>
       </p>
       <TokenProfile values={values} height={36} />
       <label className="ct-day-pick">
         <span className="ct-sr">Pick a day</span>
-        <input type="range" min={0} max={values.length - 1} value={i} onChange={(e) => setPick(Number(e.target.value))} aria-valuetext={label} />
+        <input type="range" min={0} max={Math.max(0, values.length - 1)} value={i} onChange={(e) => setPick(Number(e.target.value))} aria-valuetext={label} />
       </label>
       <ul className="ct-rows ct-rows-tight" aria-label={`By job on ${label}`}>
-        {JOBS.map((j, k) => (
+        {d.state.data.jobs.map((j, k) => (
           <li key={j.job} className="ct-row">
             <span className="ct-row-main">{j.job}</span>
-            <span className="ct-row-meta ct-num">{(values[i] * JOB_SHARE[k]).toFixed(1)}K</span>
+            <span className="ct-row-meta ct-num">{((values[i] ?? 0) * (JOB_SHARE[k] ?? 0.05)).toFixed(1)}K</span>
           </li>
         ))}
       </ul>
@@ -429,7 +433,7 @@ const STATUS_ROWS: { name: string; from: string; page: 'inbox' | 'calendar' | 'w
 function StatusPanel({ d, close }: PanelProps) {
   const { x } = useX()
   const rows = STATUS_ROWS.map((r) => {
-    const s = STATUS.find((z) => z.name === r.from)
+    const s = d.state.data.status.find((z) => z.name === r.from)
     return { ...r, ok: r.name === 'Model' ? true : (s?.ok ?? true) && !x.backendDown, detail: r.name === 'Model' ? 'Claude Pro up, Ollama off' : (s?.detail ?? '') }
   })
   return (

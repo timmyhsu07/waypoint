@@ -4,13 +4,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { NotesTabId } from '../../demo'
-import { NOTES, NOTE_COMMITS, NOTE_PATHS, NOW } from '../../sample'
 import { FOLDER_WS, dueThisWeek } from './helpers'
+import { nowOf } from './now'
 import { parseMarkdown, splitLinks, toMarkdown } from './markdown'
 import { Choice, Label, TodoRow } from './parts'
 import type { ScreenProps } from './screens'
 import { useX, type NotePage } from './xstate'
 
+const NO_PAGE: NotePage = { id: 'none', title: 'No pages yet', folder: 'This week', text: '', edited: '' }
 const BASE_FOLDERS = ['This week', 'Research', 'Academic', 'Internships', 'RealTorch']
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const size = (text: string) => (text.length < 1000 ? `${text.length} B` : `${(text.length / 1024).toFixed(1)} KB`)
@@ -30,13 +31,15 @@ function useAddDay() {
 export function NotesScreen({ d, o }: ScreenProps) {
   const { x, set } = useX()
   const v = d.view
+  const NOW = nowOf(d.state.data.now)
+  const { notes: NOTES, noteCommits: NOTE_COMMITS, notePaths: NOTE_PATHS } = d.state.data
   const [active, setActive] = useState(d.state.noteId)
   useEffect(() => setActive(d.state.noteId), [d.state.noteId])
   const pages: NotePage[] = [
     ...NOTES.map((n) => x.notePages[n.id] ?? { id: n.id, title: n.title, folder: n.folder, text: toMarkdown(n.blocks), edited: n.edited }),
     ...Object.values(x.notePages).filter((p) => p.created),
   ].filter((p) => !p.gone)
-  const page = pages.find((p) => p.id === active) ?? pages[0]
+  const page = pages.find((p) => p.id === active) ?? pages[0] ?? NO_PAGE
   const [draft, setDraft] = useState<string | null>(null)
   const [state, setState] = useState<'saved' | 'unsaved' | 'saving' | 'refused'>('saved')
   const timer = useRef<number | null>(null)
@@ -395,11 +398,11 @@ export function NotesScreen({ d, o }: ScreenProps) {
             <dl className="ct-kv">
               <div>
                 <dt>Last commit</dt>
-                <dd className="ct-num">{NOTE_COMMITS[0].time}</dd>
+                <dd className="ct-num">{NOTE_COMMITS[0]?.time ?? 'Never'}</dd>
               </div>
               <div>
                 <dt>Commits</dt>
-                <dd className="ct-num">{NOTE_COMMITS.length + 41}</dd>
+                <dd className="ct-num">{NOTE_COMMITS.length + (x.seeded ? 41 : 0)}</dd>
               </div>
             </dl>
             <ul className="ct-rows">
@@ -432,7 +435,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
             </div>
           </dl>
         ) : null}
-        <p className="ct-meta ct-commit">Notes repo last committed {NOTE_COMMITS[0].time}</p>
+        <p className="ct-meta ct-commit">Notes repo last committed {NOTE_COMMITS[0]?.time ?? 'never'}</p>
         {o.embed ? null : null}
       </aside>
     </div>

@@ -2,9 +2,9 @@
 // event, the picked day, event details with Done, and the practice lane under the events. Read only.
 
 import { useState } from 'react'
-import { eventKey } from '../../demo'
-import { DAY_END, DAY_START, NOW, WEEK_DAYS, hourLabel12, type SampleEvent } from '../../sample'
-import { wsName } from '../../demo'
+import { clockOf, eventKey, wsName } from '../../demo'
+import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
+import { nowOf } from './now'
 import { Choice, Label } from './parts'
 import { WeekRidges } from './profiles'
 import { nextEvent } from './profile'
@@ -14,10 +14,17 @@ const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const HOUR_PX = 26
 const ALL_DAY: Record<number, string> = { 0: 'Finals week', 1: 'Finals week', 2: 'Finals week', 3: 'Finals week', 4: 'Finals week' }
 const DEC14 = new Date(2026, 11, 14).getTime()
+const DAY_MS = 864e5
 
 export function CalendarScreen({ d, o }: ScreenProps) {
   const wk = d.view.week
   const state = d.state
+  const NOW = nowOf(state.data.now)
+  const WEEK_DAYS = state.data.weekDays
+  const clock = clockOf(state.data.now)
+  const monday = clock.monday.getTime()
+  // The all-day line belongs to the week of 14 December 2026 only.
+  const allDay = monday === DEC14 && wk.sample
   const [look, setLook] = useState<'ridges' | 'grid'>('ridges')
   const [dayPick, setDayPick] = useState<number>(0)
   const upcoming = wk.sample ? nextEvent(wk.events.filter((e) => e.day === 0), NOW.hour) : null
@@ -30,16 +37,18 @@ export function CalendarScreen({ d, o }: ScreenProps) {
   const dayEvents = wk.events.filter((e) => e.day === dayPick).sort((a, b) => a.start - b.start)
 
   const gotoWeekOf = (date: Date) => {
-    const target = Math.floor((date.getTime() - DEC14) / (7 * 864e5))
+    const target = Math.floor((date.getTime() - monday) / (7 * DAY_MS))
     const by = target - state.weekOffset
     for (let i = 0; i < Math.abs(by); i++) (by > 0 ? d.nextWeek : d.prevWeek)()
     d.setCalView('week')
     setDayPick(Math.max(0, Math.min(6, (date.getDay() + 6) % 7)))
   }
-  const dateOf = (day: number) => new Date(2026, 11 + state.miniMonth, day)
+  const dateOf = (day: number) => new Date(clock.year, clock.month + state.miniMonth, day)
+  const dayIdx = (day: number) => Math.round((dateOf(day).getTime() - monday) / DAY_MS)
   const busy = (day: number) => {
-    if (state.miniMonth !== 0 || day < 14 || day > 20) return 0
-    return d.view.week.events.filter((e) => e.day === day - 14 && e.kind === 'event').reduce((n, e) => n + e.end - e.start, 0)
+    const idx = dayIdx(day)
+    if (state.miniMonth !== 0 || idx < 0 || idx > 6) return 0
+    return d.view.week.events.filter((e) => e.day === idx && e.kind === 'event').reduce((n, e) => n + e.end - e.start, 0)
   }
   const prev = () => (month ? d.moveMiniMonth(-1) : d.prevWeek())
   const next = () => (month ? d.moveMiniMonth(1) : d.nextWeek())
@@ -85,7 +94,7 @@ export function CalendarScreen({ d, o }: ScreenProps) {
               <span key={`l${i}`} />
             ))}
             {mm.cells.map((c) => {
-              const evs = state.miniMonth === 0 && c.day >= 14 && c.day <= 20 ? wk.events.filter((e) => e.day === c.day - 14) : []
+              const evs = state.miniMonth === 0 && dayIdx(c.day) >= 0 && dayIdx(c.day) <= 6 ? wk.events.filter((e) => e.day === dayIdx(c.day)) : []
               return (
                 <div key={c.day} className="ct-month-cell" data-today={c.today || undefined} role="gridcell">
                   <button type="button" className="ct-month-d ct-num" onClick={() => gotoWeekOf(dateOf(c.day))} aria-label={`Open the week of ${mm.label.split(' ')[0]} ${c.day}`}>
@@ -102,7 +111,7 @@ export function CalendarScreen({ d, o }: ScreenProps) {
             })}
           </div>
         ) : look === 'ridges' || o.narrow ? (
-          <WeekRidges events={wk.events} sample={wk.sample} selected={sel} onSelect={(e) => d.pickEvent(eventKey(e))} narrow={o.narrow} />
+          <WeekRidges events={wk.events} sample={wk.sample} days={WEEK_DAYS} nowH={NOW.hour} selected={sel} onSelect={(e) => d.pickEvent(eventKey(e))} narrow={o.narrow} />
         ) : (
           <div className="ct-wgrid" role="group" aria-label="Week grid">
             <div className="ct-wg-heads">
@@ -117,7 +126,7 @@ export function CalendarScreen({ d, o }: ScreenProps) {
               <span className="ct-meta">All day</span>
               {WEEK_DAYS.map((_, i) => (
                 <span key={i} className="ct-meta">
-                  {wk.sample ? ALL_DAY[i] ?? '' : ''}
+                  {allDay ? ALL_DAY[i] ?? '' : ''}
                 </span>
               ))}
             </div>
@@ -247,10 +256,10 @@ export function CalendarScreen({ d, o }: ScreenProps) {
           <div className="ct-evcard">
             <p className="ct-evcard-title">{sel.title}</p>
             <p className="ct-num ct-t2">
-              {DAY_SHORT[sel.day]} {WEEK_DAYS[sel.day].split(' ')[1]}, {hourLabel12(sel.start)} to {hourLabel12(sel.end)}
+              {DAY_SHORT[sel.day]} {WEEK_DAYS[sel.day]?.split(' ')[1]}, {hourLabel12(sel.start)} to {hourLabel12(sel.end)}
             </p>
             <p className="ct-meta">
-              {wsName(sel.ws)}
+              {wsName(sel.ws, state.data.workspaces)}
               {sel.kind === 'deadline' ? ', deadline' : ''}
             </p>
             <button type="button" className="ct-btn is-small" aria-pressed={sel.done} onClick={() => d.toggleEventDone(sel.key)}>

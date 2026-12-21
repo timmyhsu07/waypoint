@@ -4,9 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent } from 'react'
 import { THEMES } from '../../../themes'
-import { NOTES } from '../../sample'
 import { eventKey } from '../../demo'
-import { MAIL } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { allWindows, boxName, windowsByBox, winKey, jumpTo, useX, type TabId, type WinRow, type XApi } from './xstate'
 
@@ -37,9 +35,9 @@ function buildRows(d: Demo, x: XApi['x']): Row[] {
   allWindows(d, x).forEach((w) => rows.push({ id: `win:${w.key}`, tab: 'windows', label: w.title, meta: `${w.app}, ${boxName(d, w.ws)}, ${w.status}`, ref: w.key }))
   d.view.workspaceList.forEach((w) => w.tabs.forEach((t, i) => rows.push({ id: `tab:${w.id}:${i}`, tab: 'tabs', label: t.title, meta: `${t.site}, ${w.name}`, ref: `${w.id}:${i}` })))
   d.view.todos.filter((t) => !x.todoGone[t.id]).forEach((t) => rows.push({ id: `todo:${t.id}`, tab: 'todos', label: x.todoEdit[t.id] ?? t.text, meta: `${t.when}, ${t.wsName}${t.done ? ', done' : ''}`, ref: t.id }))
-  MAIL.forEach((m) => rows.push({ id: `mail:${m.id}`, tab: 'inbox', label: m.subject, meta: m.from, ref: m.id }))
+  d.state.data.mail.forEach((m) => rows.push({ id: `mail:${m.id}`, tab: 'inbox', label: m.subject, meta: m.from, ref: m.id }))
   d.view.week.events.forEach((e) => rows.push({ id: `ev:${eventKey(e)}`, tab: 'calendar', label: e.title, meta: `${DAYS[e.day]} ${e.start}`, ref: eventKey(e) }))
-  NOTES.forEach((n) => rows.push({ id: `note:${n.id}`, tab: 'notes', label: n.title, meta: n.folder, ref: n.id }))
+  d.state.data.notes.forEach((n) => rows.push({ id: `note:${n.id}`, tab: 'notes', label: n.title, meta: n.folder, ref: n.id }))
   d.view.reviews.forEach((r) => rows.push({ id: `prep:${r.problem}`, tab: 'prep', label: r.problem, meta: `${r.pattern}, due ${r.due}`, ref: r.problem }))
   const pages = ['Map', 'Today', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Models']
   pages.forEach((p) => rows.push({ id: `cmd:page:${p}`, tab: 'commands', label: p, meta: 'Go to page', ref: `page:${p.toLowerCase()}` }))

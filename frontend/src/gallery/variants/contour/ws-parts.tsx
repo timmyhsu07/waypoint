@@ -3,7 +3,7 @@
 // facts, the Internships check and the Sheet link.
 
 import { useState } from 'react'
-import { NOTES, STORY_CHECK, type TabMode } from '../../sample'
+import type { TabMode } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { FOLDER_WS } from './helpers'
 import { Label } from './parts'
@@ -165,7 +165,7 @@ export function SavedTabs({ d, id }: { d: Demo; id: string }) {
 
 export function WsNotes({ d, id }: { d: Demo; id: string }) {
   const [title, setTitle] = useState('')
-  const notes = NOTES.filter((n) => FOLDER_WS[n.folder] === id)
+  const notes = d.state.data.notes.filter((n) => FOLDER_WS[n.folder] === id)
   return (
     <>
       <Label as="h3" aside={notes.length}>
@@ -203,6 +203,7 @@ export function WsNotes({ d, id }: { d: Demo; id: string }) {
 export function Internships({ d }: { d: Demo }) {
   const { x, set } = useX()
   const [link, setLink] = useState(x.sheetLink)
+  const STORY_CHECK = d.state.data.storyCheck
   return (
     <>
       <Label as="h3">zero2sudo</Label>

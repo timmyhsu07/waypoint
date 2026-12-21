@@ -21,11 +21,11 @@ import './contour-x.css'
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useCustomize } from '../../customize'
 import { SCREENS, type Screen } from '../../demo'
-import { NOW } from '../../sample'
 import type { VariantProps } from '../../types'
-import { useDemo } from '../../useDemo'
+import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
 import { screenForKey, stepScreen } from './helpers'
+import { COORDS, PLACE, nowOf } from './now'
 import { intervalFor } from './layout'
 import type { Look } from './looks'
 import { ScreenView, type Opts } from './screens'
@@ -48,20 +48,23 @@ const DEFAULTS = {
 export type Custom = ReturnType<typeof useCustomize<typeof DEFAULTS>>
 
 export function ContourApp(props: VariantProps & { look: Look }) {
+  // The data hook never changes during a mount.
+  const d = (props.useData ?? useDemo)(props.initialScreen)
   return (
-    <XProvider>
-      <ContourFrame {...props} />
+    <XProvider data={d.state.data} seeded={!props.useData}>
+      <ContourFrame {...props} d={d} />
     </XProvider>
   )
 }
 
 const PAGE_KEY = 'contour-page'
 
-function ContourFrame({ initialScreen, embed, look: entry }: VariantProps & { look: Look }) {
-  const d = useDemo(initialScreen)
+function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme, onTheme }: VariantProps & { look: Look; d: Demo }) {
   const custom = useCustomize(entry === 'orbital' ? 'contour-orbital' : 'contour', DEFAULTS)
-  const theme = d.state.look.theme
+  // The style settings' theme (abstract or orbital) decides the look when given; otherwise the app's own theme does.
+  const theme = styleTheme ? (styleTheme === 'orbital' ? 'orbital' : 'abstract') : d.state.look.theme
   const look: Look = theme === 'orbital' ? 'orbital' : 'abstract'
+  const NOW = nowOf(d.state.data.now)
   const zoom = d.state.look.zoom / 100
   const pop = usePopover()
   const [navOpen, setNavOpen] = useState(false)
@@ -74,7 +77,7 @@ function ContourFrame({ initialScreen, embed, look: entry }: VariantProps & { lo
 
   // The orbital entry starts on the Orbital theme; the last page is remembered.
   useEffect(() => {
-    if (entry === 'orbital') d.setLook({ theme: 'orbital' })
+    if (entry === 'orbital' && !styleTheme) d.setLook({ theme: 'orbital' })
     if (!embed) {
       const saved = window.localStorage.getItem(PAGE_KEY)
       if (saved && saved !== screen) {
@@ -177,7 +180,7 @@ function ContourFrame({ initialScreen, embed, look: entry }: VariantProps & { lo
             Screens
           </button>
           <FocusTimer d={d} />
-          <ControlPanel d={d} />
+          <ControlPanel d={d} styleTheme={styleTheme ? look : undefined} onTheme={onTheme} />
           <Customize custom={custom} pop={pop} look={look} />
         </div>
 
@@ -206,9 +209,9 @@ function ContourFrame({ initialScreen, embed, look: entry }: VariantProps & { lo
       <footer className="ct-bottom">
         <div className="ct-coords">
           <span>
-            <b>{NOW.place}</b>
+            <b>{PLACE}</b>
           </span>
-          <span className="ct-coords-geo">{NOW.coords}</span>
+          <span className="ct-coords-geo">{COORDS}</span>
           <span>
             {NOW.dateShort}, {NOW.time}
           </span>

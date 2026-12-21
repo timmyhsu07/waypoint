@@ -31,6 +31,23 @@ export function places(narrow: boolean): Place[] {
   return narrow ? NARROW : WIDE
 }
 
+/**
+ * One place per workspace id, in the same order. A known id keeps its designed place; an id the design doesn't
+ * know sits on a ring around the lake (spread by its order among the unknown ones), never on top of a known one
+ * by name. Designed places for added workspaces come later.
+ */
+export function placesFor(ids: string[], narrow: boolean): Place[] {
+  const known = places(narrow)
+  const extras = ids.filter((id) => !known.some((p) => p.id === id))
+  return ids.map((id) => {
+    const p = known.find((q) => q.id === id)
+    if (p) return p
+    const k = extras.indexOf(id)
+    const t = (2 * Math.PI * (k + 0.5)) / Math.max(1, extras.length) + Math.PI / 5
+    return { id, x: 0.5 + 0.42 * Math.sin(t), y: 0.52 - 0.4 * Math.cos(t), anchor: 'below' as const, seed: 61 + 7 * (k % 9) }
+  })
+}
+
 export const LAKE_WIDE: Lake = { x: 0.5, y: 0.51, rx: 0.27, ry: 0.25 }
 export const LAKE_NARROW: Lake = { x: 0.5, y: 0.5, rx: 0.3, ry: 0.22 }
 
@@ -41,9 +58,9 @@ export function footprint(totalGb: number, narrow: boolean): number {
 
 /** The summits for a set of workspaces: height is live memory in GB, breadth is total memory. */
 export function summits(ws: { id: WorkspaceId; liveGb: number; totalGb: number }[], narrow: boolean): Summit[] {
-  const at = places(narrow)
-  return ws.map((w) => {
-    const p = at.find((x) => x.id === w.id) ?? at[0]
+  const at = placesFor(ws.map((w) => w.id), narrow)
+  return ws.map((w, i) => {
+    const p = at[i]
     return { x: p.x, y: p.y, r: footprint(w.totalGb, narrow), h: Math.max(0, w.liveGb), seed: p.seed }
   })
 }

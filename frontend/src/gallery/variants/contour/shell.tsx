@@ -12,7 +12,10 @@ import { useX } from './xstate'
 export const PANEL_NAMES: Record<PanelKey, string> = { stats: 'Stats', tokens: 'Tokens', playing: 'Now playing', status: 'Status', log: 'Log' }
 const PANEL_KEYS: PanelKey[] = ['stats', 'tokens', 'playing', 'status', 'log']
 
-export function ControlPanel({ d }: { d: Demo }) {
+/** The two themes this design has when the style settings choose the theme. */
+const STYLE_THEMES: [string, string][] = [['abstract', 'Abstract'], ['orbital', 'Orbital HUD']]
+
+export function ControlPanel({ d, styleTheme, onTheme }: { d: Demo; styleTheme?: string; onTheme?: (theme: string) => void }) {
   const pop = usePopover()
   const { look, panels } = d.state
   const allOn = PANEL_KEYS.every((k) => panels[k])
@@ -45,11 +48,17 @@ export function ControlPanel({ d }: { d: Demo }) {
           <div className="ct-seg" role="group" aria-label="Theme">
             <span className="ct-meta">Theme</span>
             <div className="ct-seg-opts">
-              {THEMES.map((t) => (
-                <button key={t.id} type="button" aria-pressed={look.theme === t.id} onClick={() => d.setLook({ theme: t.id })}>
-                  {t.label}
-                </button>
-              ))}
+              {styleTheme
+                ? STYLE_THEMES.map(([id, label]) => (
+                    <button key={id} type="button" aria-pressed={styleTheme === id} onClick={() => onTheme?.(id)}>
+                      {label}
+                    </button>
+                  ))
+                : THEMES.map((t) => (
+                    <button key={t.id} type="button" aria-pressed={look.theme === t.id} onClick={() => d.setLook({ theme: t.id })}>
+                      {t.label}
+                    </button>
+                  ))}
             </div>
           </div>
           <div className="ct-seg">
@@ -166,7 +175,7 @@ export function StatusLine({ d }: { d: Demo }) {
       </span>
       <span className="ct-status-sys">
         <button type="button" className="ct-link ct-sys" onClick={() => { set({ googleSynced: 'just now' }); d.syncMail() }}>
-          Google synced {x.googleSynced}
+          Google synced {x.googleSynced || 'never'}
         </button>
         <button
           type="button"

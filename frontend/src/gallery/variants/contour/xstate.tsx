@@ -4,7 +4,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { Demo } from '../../useDemo'
-import { WORKSPACES, WS_LINKS, type WorkspaceId } from '../../sample'
+import type { DemoData, WorkspaceId } from '../../sample'
 
 export type View = { x: number; y: number; z: number }
 export type Rect = { x: number; y: number; w: number; h: number }
@@ -13,6 +13,8 @@ export type TabId = 'workspaces' | 'windows' | 'tabs' | 'todos' | 'inbox' | 'cal
 export type NotePage = { id: string; title: string; folder: string; text: string; edited: string; gone?: boolean; created?: boolean }
 
 export type Extra = {
+  /** True in the gallery, which tells a story with seeded times and counts; false on real data. */
+  seeded: boolean
   closed: Record<string, boolean>
   locked: Record<string, boolean>
   moved: Record<string, string>
@@ -42,36 +44,43 @@ export type Extra = {
   savedAt: Record<string, string>
 }
 
-export const INITIAL_EXTRA: Extra = {
-  closed: { 'prep:1': true },
-  locked: { 'research:0': true },
-  moved: {},
-  boxPos: {},
-  mapView: { x: 0, y: 0, z: 1 },
-  cardRect: {},
-  boardView: { x: 0, y: 0, z: 1 },
-  todoEdit: {},
-  todoGone: {},
-  ask: null,
-  backendDown: false,
-  googleSynced: '2 min ago',
-  leftAt: { research: 'Fri 6:40 PM', academic: 'Sun 9:10 PM', internships: 'Sat 4:15 PM', realtorch: 'Thu 8:00 PM', prep: 'Sun 11:30 AM' },
-  openedAt: { research: 'Today 9:02 AM', academic: 'Today 9:20 AM', internships: 'Today 1:45 PM', realtorch: 'Mon 10:05 AM', prep: 'Sun 11:00 AM' },
-  chrome: { research: true, academic: true, internships: true, realtorch: false, prep: false },
-  sheetLink: '',
-  spotify: 'on',
-  notePages: {},
-  noteExternal: { 'time-series': true },
-  links: Object.fromEntries(Object.entries(WS_LINKS).map(([k, v]) => [k, v.map((l) => ({ label: l.label, url: l.url }))])),
-  savedAt: {},
+/**
+ * The frame's own state at the start. `seeded` is the gallery's story (a closed window, a locked one, times
+ * of the last visits); with real data the frame starts without them, and links and "left off" come from the data.
+ */
+export function initialExtra(data: DemoData, seeded: boolean): Extra {
+  return {
+    seeded,
+    closed: seeded ? { 'prep:1': true } : {},
+    locked: seeded ? { 'research:0': true } : {},
+    moved: {},
+    boxPos: {},
+    mapView: { x: 0, y: 0, z: 1 },
+    cardRect: {},
+    boardView: { x: 0, y: 0, z: 1 },
+    todoEdit: {},
+    todoGone: {},
+    ask: null,
+    backendDown: false,
+    googleSynced: seeded ? '2 min ago' : '',
+    leftAt: seeded ? { research: 'Fri 6:40 PM', academic: 'Sun 9:10 PM', internships: 'Sat 4:15 PM', realtorch: 'Thu 8:00 PM', prep: 'Sun 11:30 AM' } : {},
+    openedAt: seeded ? { research: 'Today 9:02 AM', academic: 'Today 9:20 AM', internships: 'Today 1:45 PM', realtorch: 'Mon 10:05 AM', prep: 'Sun 11:00 AM' } : {},
+    chrome: seeded ? { research: true, academic: true, internships: true, realtorch: false, prep: false } : {},
+    sheetLink: '',
+    spotify: 'on',
+    notePages: {},
+    noteExternal: seeded ? { 'time-series': true } : {},
+    links: Object.fromEntries(Object.entries(data.wsLinks).map(([k, v]) => [k, v.map((l) => ({ label: l.label, url: l.url }))])),
+    savedAt: {},
+  }
 }
 
 export type XApi = { x: Extra; set: (patch: Partial<Extra> | ((x: Extra) => Partial<Extra>)) => void }
 
 const Ctx = createContext<XApi | null>(null)
 
-export function XProvider({ children }: { children: ReactNode }) {
-  const [x, setX] = useState<Extra>(INITIAL_EXTRA)
+export function XProvider({ children, data, seeded }: { children: ReactNode; data: DemoData; seeded: boolean }) {
+  const [x, setX] = useState<Extra>(() => initialExtra(data, seeded))
   const set = useCallback((patch: Partial<Extra> | ((x: Extra) => Partial<Extra>)) => {
     setX((cur) => ({ ...cur, ...(typeof patch === 'function' ? patch(cur) : patch) }))
   }, [])
@@ -148,5 +157,5 @@ export function jumpTo(d: Demo, x: XApi, w: WinRow) {
 }
 
 export function boxName(d: Demo, id: string): string {
-  return d.view.workspaceList.find((w) => w.id === id)?.name ?? WORKSPACES.find((w) => w.id === id)?.name ?? id
+  return d.view.workspaceList.find((w) => w.id === id)?.name ?? d.state.data.workspaces.find((w) => w.id === id)?.name ?? id
 }
