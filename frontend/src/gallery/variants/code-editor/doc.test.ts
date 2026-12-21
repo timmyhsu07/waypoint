@@ -58,11 +58,12 @@ group('map.wp', () => {
 
   it('shows the hub numbers and the boxes as in the draft', () => {
     const t = rows.join('\n')
-    expect(t).toContain('6.0h free  · 2 urgent · 1/9 done')
+    expect(t).toContain('6.0h free · 2 urgent · 1/9 done')
     expect(t).toContain('◇ mock interview 7:00 pm')
     expect(t).toContain(' research ')
     expect(t).toContain('time series baseline…')
-    expect(t).toContain('4 win · 1.9G')
+    expect(t).toContain('4 win · 0 closed · 2 to do')
+    expect(t).toContain('8 to do · 1 event · 3 unread')
     expect(t).toContain('◐ mixed')
     expect(t).toContain('▸ windows')
   })
@@ -70,8 +71,8 @@ group('map.wp', () => {
   it('unfolds a box into its window rows, which flip, and pushes the rows below down', () => {
     const open = page('map', ctxOf(s, false, { folds: ['research', 'internships'] })).g1.lines
     bordersHold(open, ['research', 'internships'])
-    expect(all(open)).toContain('○ zotero    library')
-    expect(segs(open).some((g) => g.a === 'flip:research:3')).toBe(true)
+    expect(all(open)).toContain('○ zotero')
+    expect(segs(open).some((g) => g.a === 'win:research:3')).toBe(true)
     expect(open.length).toBe(map.length + 4 + 3)
     expect(Math.max(...open.map(lineWidth))).toBeLessThanOrEqual(MAP_W)
   })
@@ -79,7 +80,7 @@ group('map.wp', () => {
   it('makes each to do row one action and the names open workspaces', () => {
     const t1 = segs(map).filter((g) => g.a === 'todo:t1')
     expect(t1.map((g) => g.t).join('')).toContain('umap ablation, 3 seeds')
-    expect(segs(map).some((g) => g.a === 'ws:4' && g.t === ' prep ')).toBe(true)
+    expect(segs(map).some((g) => g.a === 'box:prep' && g.t === ' prep ')).toBe(true)
   })
 
   it('keeps the phone map within 40 columns, folded or not', () => {
@@ -96,7 +97,7 @@ group('stats.json', () => {
     expect(Math.max(...st.map(lineWidth))).toBeLessThanOrEqual(43)
     const t = all(st)
     expect(t).toContain('"progress": "01:45 [')
-    expect(t).toContain('"ollama"      : ✗ not running')
+    expect(t).toContain('"model"     : ✗ ollama not running')
     expect(t).toContain('"log": [')
   })
 
@@ -129,7 +130,7 @@ group('every page', () => {
     expect(t).toContain('⏱ 25:00')
     expect(t).toContain('▸ timer')
     expect(t).toContain('! high or ~ low')
-    expect(t).toContain('jane street oa due')
+    expect(t).toContain('## deadlines')
     expect(p.g1.lines.find((l) => l.id === 'todo:t5')?.mark).toBe('mod')
     expect(all(p.g2!.lines)).toContain('◀ now 5:20 pm')
   })
@@ -140,7 +141,7 @@ group('every page', () => {
     expect(t).toContain('state: ○ asleep')
     expect(t).toContain('[close]  sleep   live')
     expect(t).toContain('"umap docs"')
-    expect(t).toContain('last_close: "stopped at UMAP sweep"')
+    expect(t).toContain('left_off: "stopped at UMAP sweep"')
     s = run(s, { type: 'selectWorkspace', index: 2 }, { type: 'suggestion', index: 0, verdict: 'added' })
     t = all(page('workspaces', ctxOf(s)).g1.lines)
     expect(t).toContain('✓ added to the sheet')
@@ -187,11 +188,11 @@ group('every page', () => {
     expect(p.g1.crumbs.map((c) => c.t)).toEqual(['waypoint', 'notes', 'week', '2026-w50.md'])
     expect(p.g1.source).toBe(true)
     const side = all(p.g2!.lines)
-    expect(side).toContain('3 backlinks')
-    expect(side).toContain('this week: 7 to dos due mon to sun')
+    expect(all(p.g1.lines)).toContain('3 pages link here')
+    expect(side).toContain('this week: 7 open, 1 done')
     s = run(s, { type: 'selectNote', id: 'glimpse-log' })
     p = page('notes', ctxOf(s, false, { noteMode: 'preview' }))
-    expect(all(p.g2!.lines)).toContain('// links: research')
+    expect(all(p.g2!.lines)).toContain('// research links')
     expect(all(p.g1.lines)).toContain('☐ Run the ablation with 3 seeds')
   })
 
@@ -255,5 +256,33 @@ group('themes', () => {
       expect(contrast(t.rootFg, t.root)).toBeGreaterThanOrEqual(4.5)
       expect(contrast(t.selFg, t.sel)).toBeGreaterThanOrEqual(4.5)
     }
+  })
+})
+
+group('requirements coverage in the files', () => {
+  it('files a window into another box and lists it there', () => {
+    const s = demo.initialState('map')
+    const ui = uiFor(s)
+    ui.x = { ...ui.x, movedWin: { 'research:0': 'prep' }, closedWin: { 'prep:0': true } }
+    const t = all(page('map', { view: demo.viewOf(s), state: s, narrow: false, ui: { ...ui, folds: ['prep'] } }).g1.lines)
+    expect(t).toContain('3 win · 1 closed')
+    expect(t).toContain('closed s')
+  })
+
+  it('draws the month, the mini month and the six notes tabs', () => {
+    const s = run(demo.initialState('calendar'), { type: 'calView', view: 'month' })
+    const p = page('calendar', ctxOf(s))
+    expect(all(p.g1.lines)).toContain('december 2026')
+    expect(segs(p.g1.lines).some((g) => g.a === 'cdate:15')).toBe(true)
+    expect(segs(p.g2!.lines).some((g) => g.a === 'mday:14')).toBe(true)
+    const n = run(demo.initialState('notes'), { type: 'notesTab', tab: 'outline' })
+    expect(segs(page('notes', ctxOf(n)).g2!.lines).filter((g) => g.a?.startsWith('ntab:')).length).toBe(6)
+  })
+
+  it('never offers a reply or a draft', () => {
+    const t = all(page('inbox', ctxOf(demo.initialState('inbox'))).g2!.lines)
+    expect(t).not.toMatch(/save draft|reply:/)
+    expect(page('inbox', ctxOf(demo.initialState('inbox'))).g2!.lines.some((l) => l.slot)).toBe(false)
+    expect(t).toContain('Attachments')
   })
 })

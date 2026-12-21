@@ -1,0 +1,80 @@
+// Code editor direction: the workspaces board, drawn on the same character grid as the map. Each workspace is a
+// card with its state word, counts, window rows and to dos; the header moves it, the ◢ corner resizes it, and the
+// canvas zooms, pans and fits like the map. Pure.
+
+import { WORKSPACES, type WorkspaceId } from '../../sample'
+import { Grid, blank, lc, len, ln, s, trunc, winRows, wsCls, wsTodos, type Ctx, type Line, type Place } from './lib'
+
+export const BOARD_W = 76
+const CARD_W = 36
+const CARD_H = 9
+const MIN_W = 24
+const MIN_H = 6
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+
+export type Card = { id: string; x: number; y: number; w: number; h: number }
+
+/** Every card's rectangle: two columns by default, plus what the user moved or resized. */
+export function boardLayout(ids: string[], place: Record<string, Place> = {}): Card[] {
+  return ids.map((id, i) => {
+    const p = place[`b:${id}`]
+    const w = clamp(CARD_W + (p?.w ?? 0), MIN_W, BOARD_W)
+    const h = clamp(CARD_H + (p?.h ?? 0), MIN_H, 30)
+    return {
+      id,
+      w,
+      h,
+      x: clamp((i % 2) * (CARD_W + 2) + (p?.x ?? 0), 0, BOARD_W - w),
+      y: Math.max(0, Math.floor(i / 2) * (CARD_H + 1) + (p?.y ?? 0)),
+    }
+  })
+}
+
+export function board(ctx: Ctx): Line[] {
+  const v = ctx.view
+  const sel = ctx.ui.x.extraSel ?? v.workspace.id
+  const ids = v.workspaceList.map((w) => w.id)
+  const cards = boardLayout(ids, ctx.ui.x.place)
+  const g = new Grid(BOARD_W, Math.max(4, ...cards.map((c) => c.y + c.h)) + 1)
+  for (const c of cards) {
+    const w = v.workspaceList.find((y) => y.id === c.id)
+    if (!w) continue
+    const fixed = WORKSPACES.some((y) => y.id === c.id)
+    const cls = fixed ? wsCls(c.id as WorkspaceId) : 'dim'
+    const on = c.id === sel
+    g.box(c.x, c.y, c.w, c.h, on ? 'br' : cls, on)
+    g.put(c.x + 2, c.y, ` ${on ? '▶ ' : ''}${trunc(lc(w.name), c.w - 16)} `, `${cls} b`, `bw:${c.id}`)
+    g.put(c.x + c.w - 2 - len(w.word), c.y, w.word, w.word === 'LIVE' ? 'str' : 'dim', `bw:${c.id}`)
+    const rows = fixed ? winRows(ctx, c.id as WorkspaceId) : []
+    const todos = fixed ? wsTodos(ctx, c.id as WorkspaceId).filter((t) => !t.done) : []
+    g.put(c.x + 2, c.y + 1, trunc(`${rows.length} win · ${todos.length} to do · ${w.tabs.length} tabs`, c.w - 4), 'dim', `bw:${c.id}`)
+    let y = c.y + 2
+    const room = c.h - 3
+    for (const r of rows.slice(0, Math.min(3, room))) {
+      const a = `win:${r.ws}:${r.i}`
+      g.put(c.x + 2, y, ' '.repeat(c.w - 4), '', a)
+      g.put(c.x + 2, y, r.status === 'CLOSED' ? '✕' : r.status === 'OPEN' ? '●' : '○', r.status === 'OPEN' ? cls : 'dim', a)
+      g.put(c.x + 4, y, trunc(`${lc(r.app)} ${lc(r.title)}`, c.w - 16), r.status === 'OPEN' ? 'txt' : 'dim', a)
+      g.put(c.x + c.w - 2 - len(lc(r.status)), y, lc(r.status), r.status === 'CLOSED' ? 'hot' : 'dim', a)
+      y++
+    }
+    for (const t of todos.slice(0, Math.max(0, c.y + c.h - 1 - y))) {
+      const a = `todo:${t.id}`
+      g.put(c.x + 2, y, ' '.repeat(c.w - 4), '', a)
+      g.put(c.x + 2, y, '[ ]', 'fn', a)
+      g.put(c.x + 6, y, trunc(lc(t.text), c.w - 9), 'txt', a)
+      y++
+    }
+    g.put(c.x + c.w - 2, c.y + c.h - 1, '◢', 'br', `bsz:${c.id}`)
+  }
+  return g.lines()
+}
+
+/** The board's heading: the command and + New workspace (the canvas bar has zoom and fit). */
+export function boardHead(_ctx: Ctx): Line[] {
+  return [
+    ln(s('$ waypoint ls', 'fn'), s('   // drag a name to move a card, ◢ to resize, empty space to pan', 'com')),
+    { s: [s('+ new workspace: ', 'dim')], slot: 'newWs' },
+    blank(),
+  ]
+}

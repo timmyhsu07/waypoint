@@ -129,10 +129,6 @@ export function execute(c: Command, env: Env): Out[] {
           return [line(v.mail.original ? `${v.mail.id}.eml: cleaned view` : `${v.mail.id}.eml: as sent`, 'str')]
         case 'sync': d.syncMail(); break
         case 'gmail': d.openInGmail(); break
-        case 'save':
-          if (!v.mail.draft.trim()) return err('write a reply first: the draft is empty')
-          d.saveDraft()
-          return [line('saved to gmail as a draft. waypoint never sends mail', 'str')]
         case 'all':
         case 'priority':
           d.setMailFilter(c.action)
