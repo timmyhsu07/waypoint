@@ -96,3 +96,8 @@ Status: todo, brief, running, review, done, blocked.
 - Resume: read `.agents/out/ur-run.log`; for a FAILED line, `git stash list`, fix or rerun `CODEX_MODEL=gpt-5.6-sol .agents/bin/codex-task.sh T-0xx`, then check with `cd frontend && npx tsc -b && npx vitest run src/gallery`.
 - 2026-12-20 evening: gallery round 2 (built in a cloud session) merged into the working tree on top of UR-0: Contour (two looks) added, Code editor and Topographic built out, Block grid and Abstract black on white moved to proposed-designs/retired/. run-ur.sh now runs T-045 (topographic), T-046 (contour), T-047 (abstract-dark), T-048 (code-editor); T-049 cancelled. Checked in the cloud: tsc 0, oxlint 0, vitest 513 passed (coverage test still skipped), build ok. Not committed. Next after the maps: docs/build-0.10-prompt.md (styles in the live app).
 
+
+# Gallery round 3 (prompt from Tim 2026-12-20; run in the cloud session on branch gallery-round3 off gallery-round-2)
+
+## Log
+- 2026-12-20: Phase 0 done. Screenshot script `npm run shot` (scripts/shot.mjs, sample data, no backend); agents .claude/agents/designer.md and critic.md; gallery map proposed-designs/round3/gallery-map.md; 4 reference sheets (topographic and cybersigilism from public web pages, the folders were empty; cyber and purple-brutalism from Tim's pins); 8 briefs .agents/tasks/G3-*.md plus G3-COMMON.md. Adjustments: the gallery's Style button is a link to the next variant inside each draft (build 0.10 DEC8 builds the shared one); cyber-hud follows the pins' retro glow, not hard HUD brackets. Waiting for Tim at the Phase 0 checkpoint.
