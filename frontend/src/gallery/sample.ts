@@ -1,7 +1,9 @@
 // Design gallery: the one set of sample content every variant shows (build 0.7 workspaces, Mon 14 Dec 2026,
 // 5:20 PM), so the directions can be compared on the same day. Nothing here comes from the API.
 
-export type WorkspaceId = 'research' | 'academic' | 'internships' | 'realtorch' | 'prep'
+export type FixedWorkspaceId = 'research' | 'academic' | 'internships' | 'realtorch' | 'prep'
+/** A workspace's id: a node's slug, so the five fixed ids plus any workspace added later. */
+export type WorkspaceId = FixedWorkspaceId | (string & {})
 export type WindowMode = 'live' | 'asleep'
 
 export type SampleWindow = { app: string; title: string; mode: WindowMode; memGb: number }

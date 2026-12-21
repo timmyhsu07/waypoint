@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest'
+import * as f from './fixtures'
+import {
+  emptyData, noteBlocks, slugOf, toInternships, toMail, toModels, toNotes, toPrep, toStats, toStatus, toTodos, toTracks,
+  toWeekData, toWorkspaceData,
+} from './toData'
+
+const wsData = () => toWorkspaceData({ workspaces: f.WORKSPACES, nodes: f.NODES, windows: f.WINDOWS, items: f.ITEMS, links: f.LINKS })
+
+describe('toWorkspaceData', () => {
+  it('maps bar to live, stored to asleep, and leaves closed windows out', () => {
+    const r = wsData().workspaces.find((w) => w.id === 'research')
+    expect(r?.windows.map((w) => [w.title, w.mode])).toEqual([['pipeline', 'live'], ['Paper A', 'asleep']])
+  })
+  it('uses mem_mb when present and the fallback otherwise', () => {
+    const r = wsData().workspaces.find((w) => w.id === 'research')
+    expect(r?.windows[0].memGb).toBe(2)
+    // 2 windows * 0.25 + 1 live tab * 0.05, spread over 2 windows
+    expect(r?.windows[1].memGb).toBeCloseTo(0.275)
+    const rt = wsData().workspaces.find((w) => w.id === 'realtorch')
+    expect(rt?.windows[0].memGb).toBeCloseTo(0.25)
+    expect(wsData().memBudgetGb).toBe(16)
+  })
+  it('keeps slugs, added workspaces, tabs, left-off and links', () => {
+    const d = wsData()
+    expect(d.workspaces.map((w) => w.id)).toEqual(['research', 'realtorch', 'side-quest'])
+    expect(d.fixedWs).toEqual(['research', 'realtorch'])
+    expect(d.savedTabs.research.map((t) => [t.site, t.mode])).toEqual([['papers.example.org', 'live'], ['docs.example.org', 'sleep']])
+    expect(d.wsLeftOff.research).toContain('Seed 2')
+    expect(d.wsLeftOff['side-quest']).toBe('')
+    expect(d.wsLinks.research[0]).toEqual({ label: 'Paper library', url: 'https://library.example.org/home', site: 'library.example.org' })
+  })
+  it('slugs a name', () => expect(slugOf('Side Quest!')).toBe('side-quest'))
+})
+
+describe('toTodos and toMail', () => {
+  it('turns tasks into to dos', () => {
+    const { todos } = toTodos(f.TASKS, f.NOW)
+    expect(todos[0]).toMatchObject({ id: '11', ws: 'research', length: '90m', when: 'Today', urgent: true })
+    expect(todos[1]).toMatchObject({ ws: 'realtorch', length: '1h', when: 'Fri' })
+    expect(todos[2]).toMatchObject({ ws: '', when: 'No date', length: '' })
+  })
+  it('turns threads into mail with ages and a 12-hour sent time', () => {
+    const { mail, mailSent } = toMail(f.MAIL, f.NOW)
+    expect(mail.map((m) => [m.from, m.age, m.needsReply])).toEqual([['Dana Fox', '3h', true], ['lab@example.org', '1d', false]])
+    expect(mailSent.th1.date).toBe('Mon 14 Dec, 2:20 PM')
+  })
+})
+
+describe('toWeekData', () => {
+  const w = toWeekData(f.WEEK, f.NOW)
+  it('lists timed events by day and today as events', () => {
+    expect(w.weekDays[0]).toBe('Mon 14')
+    expect(w.week).toHaveLength(3)
+    expect(w.events.map((e) => [e.title, e.start, e.end])).toEqual([['Lab sync', 13, 13.75], ['Review', 15, 16.5]])
+    expect(w.week[2]).toMatchObject({ day: 1, title: 'Standup' })
+  })
+  it('finds the free blocks between 8 AM and 10 PM', () => {
+    expect(w.free).toEqual([{ start: 8, end: 13 }, { start: 13.75, end: 15 }, { start: 16.5, end: 22 }])
+  })
+})
+
+describe('toNotes', () => {
+  const n = toNotes({ index: f.NOTES_INDEX, docs: f.NOTE_DOCS, history: { ok: true, count: 2, last_ms: f.NOW, recent: [f.NOW - 3_600_000] }, nodes: f.NODES, now: f.NOW })
+  it('reads blocks, folders and workspaces', () => {
+    expect(n.notes[0]).toMatchObject({ id: 'week/2026-w50.md', title: 'Week 50', folder: 'This week', edited: '4:20 PM' })
+    expect(n.notes[0].blocks.filter((b) => b.kind === 'check')).toEqual([{ kind: 'check', text: 'Run ablation', done: false }, { kind: 'check', text: 'Pack bag', done: true }])
+    expect(n.notes[1]).toMatchObject({ folder: 'Research', edited: 'Fri' })
+    expect(n.noteWs.Research).toBe('research')
+    expect(n.backlinks).toEqual(['ablation-log'])
+    expect(n.noteCommits[0].time).toBe('4:20 PM')
+  })
+  it('parses lines', () => expect(noteBlocks('# A\n\ntext\n- [x] b')).toEqual([{ kind: 'h', text: 'A' }, { kind: 'p', text: 'text' }, { kind: 'check', text: 'b', done: true }]))
+})
+
+describe('toPrep, toModels and the rest', () => {
+  it('maps prep', () => {
+    const p = toPrep(f.PREP, f.PRACTICE, f.NOW)
+    expect(p.reviews).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 3 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 2 }])
+    expect(p.attempts.map((a) => [a.result, a.tries])).toEqual([['Accepted', 2], ['Wrong answer', 1]])
+    expect(p.prepHours).toEqual({ done: 6.5, target: 12, targetHigh: 15, nextMock: '' })
+    expect(p.practiceSeed).toEqual([{ day: 0, start: 16.5, minutes: 50 }])
+  })
+  it('maps models with 12-hour times', () => {
+    const m = toModels(f.MODELS, f.USAGE, f.NOW)
+    expect(m.accounts.map((a) => a.note)).toEqual(['', 'Cooling down until 6:05 PM', 'Not connected'])
+    expect(m.runs[0]).toEqual({ time: '5:02 PM', job: 'Draft reply', via: 'claude', tokens: '1.1K' })
+    expect(m.cooldowns[0]).toEqual({ via: 'chatgpt', until: '6:05 PM', why: 'Rate limited' })
+    expect([m.tokens14d, m.tokensTodayK, m.tokenCapK]).toEqual([[2.1, 3.1], 3.1, 50])
+  })
+  it('maps status, internships and tracks; no data stays empty', () => {
+    expect(toStatus(f.STATUS).map((s) => s.ok)).toEqual([true, true, false, true, true])
+    const i = toInternships(f.STORY, f.SUGGESTIONS, f.NOW)
+    expect(i.suggested[0]).toEqual({ company: 'Acme Trading', role: 'Dev Intern', place: '', deadline: 'Jan 15' })
+    expect(i.storyCheck).toEqual({ last: '4:20 PM', frames: 12, found: 3 })
+    expect(toTracks(f.SPOTIFY)).toEqual({ tracks: [{ title: 'Low Orbit', artist: 'Kaito Mori', album: 'Signal Fade', lengthS: 238 }], trackStartS: 105 })
+    expect(toTracks({ state: 'unknown' })).toEqual({ tracks: [], trackStartS: 0 })
+    expect(emptyData(1).switchRows).toEqual([])
+  })
+  it('derives stats from the data', () => {
+    const d = { ...emptyData(f.NOW), ...toWeekData(f.WEEK, f.NOW), ...toMail(f.MAIL, f.NOW), ...wsData(), tokensTodayK: 3.1 }
+    const s = toStats(d)
+    expect(s).toMatchObject({ repliesWaiting: 1, tokensToday: '3.1K' })
+    expect(s.freeHours).toBeCloseTo(4.7, 1)
+  })
+})

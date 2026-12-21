@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mergeSaved, isDefault } from './customize'
 import * as demo from './demo'
 import { parseRoute } from './route'
+import { emptyData } from '../live/toData'
 import demoSource from './demo.ts?raw'
 
 const run = (s: demo.DemoState, ...actions: demo.DemoAction[]) => actions.reduce(demo.reduce, s)
@@ -250,5 +251,32 @@ describe('gallery data bundle', () => {
     const block = /import \{([^}]*)\} from '\.\/sample'/.exec(demoSource)![1]
     const names = block.split(',').map((x) => x.trim()).filter((x) => x && !x.startsWith('type '))
     expect(names.sort()).toEqual(['SAMPLE_DATA', 'hourLabel12'])
+  })
+})
+
+describe('empty data', () => {
+  const screens: demo.Screen[] = ['map', 'today', 'workspaces', 'inbox', 'calendar', 'prep', 'notes', 'models']
+  it('draws every screen without lists, and ignores actions that need one', () => {
+    for (const screen of screens) {
+      const s = demo.initialState(screen, emptyData(1))
+      expect(() => demo.viewOf(s)).not.toThrow()
+      const v = demo.viewOf(s)
+      expect(v.workspace.id).toBe('')
+      expect(v.mail.id).toBe('')
+      expect(v.note.id).toBe('')
+      expect(() => [{ type: 'openAll' }, { type: 'park' }, { type: 'fileHere' }, { type: 'saveTabs' }, { type: 'addLastWindow' }, { type: 'closeWorkspace', note: 'x' }, { type: 'play' }, { type: 'tick' }].reduce((a, x) => demo.reduce(a, x as demo.DemoAction), s)).not.toThrow()
+    }
+  })
+  it('a data load keeps the selection in range and local edits', () => {
+    let s = demo.initialState('workspaces', emptyData(1))
+    const tabs = { a: [{ title: 't', site: 's', mode: 'live' as const }] } as unknown as demo.DemoState['data']['savedTabs']
+    const ws = (id: string) => ({ id, name: id, short: id, sub: '', memGb: 0, windows: [] })
+    s = demo.reduce(s, { type: 'data', data: { workspaces: [ws('a'), ws('b'), ws('c')], savedTabs: tabs } })
+    s = demo.reduce(s, { type: 'selectWorkspace', index: 2 })
+    s = demo.reduce(s, { type: 'cycleTabMode', ws: 'a', index: 0 })
+    const mode = s.wsTabs.a[0].mode
+    s = demo.reduce(s, { type: 'data', data: { workspaces: [ws('a')], savedTabs: tabs } })
+    expect(s.wsIndex).toBe(0)
+    expect(s.wsTabs.a[0].mode).toBe(mode)
   })
 })

@@ -5,11 +5,12 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import * as demo from './demo'
 import type { DemoAction, DemoState, Screen } from './demo'
+import type { DemoData } from './sample'
 
 export type Demo = ReturnType<typeof useDemo>
 
-export function useDemo(initialScreen: Screen = 'map') {
-  const [s, dispatch] = useReducer(demo.reduce, initialScreen, demo.initialState)
+export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
+  const [s, dispatch] = useReducer(demo.reduce, initialScreen, (screen: Screen) => demo.initialState(screen, initialData))
 
   const ticking = s.focus.running || s.track.playing || s.practice.running
   useEffect(() => {
@@ -134,7 +135,7 @@ export function useDemo(initialScreen: Screen = 'map') {
     [act],
   )
 
-  return { state: s as DemoState, ...actions, view: demo.viewOf(s) }
+  return { state: s as DemoState, act, ...actions, view: demo.viewOf(s) }
 }
 
 /** Everything a screen draws, computed from the state. */

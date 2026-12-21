@@ -11,6 +11,8 @@ import {
   type LogEntry,
   type SampleAttempt,
   type SampleEvent,
+  type SampleMail,
+  type SampleNote,
   type SampleReview,
   type SampleSwitchRow,
   type SampleTab,
@@ -129,14 +131,14 @@ export function initialState(screen: Screen = 'map', data: DemoData = SAMPLE_DAT
     wsIndex: 0,
     modes: {},
     mailFilter: 'all',
-    mailId: data.mail[0].id,
+    mailId: data.mail[0]?.id ?? '',
     drafts: Object.fromEntries(data.mail.map((m) => [m.id, m.suggested])),
     saved: {},
     weekOffset: 0,
     eventText: 'Lunch with lab Friday 12:30',
     addedEvents: [],
     reviewed: {},
-    noteId: data.notes[0].id,
+    noteId: data.notes[0]?.id ?? '',
     capK: data.tokenCapK,
     jobModel: Object.fromEntries(data.jobs.map((j) => [j.job, j.models[0]])),
     focus: { running: false, leftS: FOCUS_S },
@@ -316,17 +318,20 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     }
     case 'openAll': {
       const ws = s.data.workspaces[s.wsIndex]
+      if (!ws) return s
       const modes = { ...s.modes }
       ws.windows.forEach((_, i) => (modes[modeKey(ws.id, i)] = 'live'))
       return logged(s, 'Opened', ws.name, { modes })
     }
     case 'park': {
       const ws = s.data.workspaces[s.wsIndex]
+      if (!ws) return s
       const modes = { ...s.modes }
       ws.windows.forEach((_, i) => (modes[modeKey(ws.id, i)] = 'asleep'))
       return logged(s, 'Parked', ws.name, { modes })
     }
     case 'fileHere':
+      if (!s.data.workspaces[s.wsIndex]) return s
       return logged(s, 'Filed', `front window to ${s.data.workspaces[s.wsIndex].name}`)
     case 'mailFilter': {
       const next = { ...s, mailFilter: a.filter }
@@ -388,7 +393,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
         const leftS = s.focus.leftS - 1
         next = leftS <= 0 ? logged(next, 'Finished', 'focus', { focus: { running: false, leftS: FOCUS_S }, focusWhat: null }) : { ...next, focus: { running: true, leftS } }
       }
-      if (s.track.playing) {
+      if (s.track.playing && s.data.tracks[s.track.index]) {
         const len = s.data.tracks[s.track.index].lengthS
         const posS = s.track.posS + 1
         next = posS >= len ? { ...next, track: { playing: true, index: (s.track.index + 1) % s.data.tracks.length, posS: 0 } } : { ...next, track: { ...s.track, posS } }
@@ -439,7 +444,8 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'panel':
       return { ...s, panels: { ...s.panels, [a.id]: a.on } }
     case 'closeWorkspace': {
-      const id = a.id ?? s.data.workspaces[s.wsIndex].id
+      const id = a.id ?? s.data.workspaces[s.wsIndex]?.id
+      if (id === undefined) return s
       const ws = s.data.workspaces.find((w) => w.id === id)
       const modes = { ...s.modes }
       ws?.windows.forEach((_, i) => (modes[modeKey(ws.id, i)] = 'asleep'))
@@ -540,10 +546,12 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       })
     }
     case 'saveTabs': {
-      const id = s.data.workspaces[s.wsIndex].id
+      const id = s.data.workspaces[s.wsIndex]?.id
+      if (id === undefined) return s
       return logged(s, 'Saved', `${(s.wsTabs[id] ?? []).length} tabs to ${wsLabel(s, id)}`)
     }
     case 'addLastWindow':
+      if (!s.data.workspaces[s.wsIndex]) return s
       return logged(s, 'Added', `last window to ${wsLabel(s, s.data.workspaces[s.wsIndex].id)}`)
     case 'prepTimer':
       return reduce(s, { type: s.practice.running ? 'practiceStop' : 'practiceStart' })
@@ -566,8 +574,36 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'checkStory':
       return logged(s, 'Checked', 'zero2sudo story, nothing new since 3:40 PM')
     case 'data':
-      return { ...s, data: { ...s.data, ...a.data } }
+      return mergeData(s, a.data)
   }
+}
+
+/**
+ * A 'data' load replaces the fields it carries. State seeded from data at the start (to do ticks, tabs, left-off, jobs,
+ * priority, the cap, practice, the track position) is seeded here for new ids only, so a reload never wipes an edit;
+ * selections are kept in range.
+ */
+function mergeData(s: DemoState, part: Partial<DemoData>): DemoState {
+  const data = { ...s.data, ...part }
+  const n: DemoState = { ...s, data }
+  if (part.todos) n.done = { ...Object.fromEntries(part.todos.map((t) => [t.id, t.done])), ...s.done }
+  if (part.mail) n.priority = { ...Object.fromEntries(part.mail.filter((m) => m.needsReply).map((m) => [m.id, true])), ...s.priority }
+  if (part.savedTabs) n.wsTabs = { ...Object.fromEntries(Object.entries(part.savedTabs).map(([k, v]) => [k, v.map((x) => ({ ...x }))])), ...s.wsTabs }
+  if (part.wsLeftOff) n.wsLeftOff = { ...part.wsLeftOff, ...s.wsLeftOff }
+  if (part.jobs) {
+    n.jobOrder = { ...jobOrderSeed(data), ...s.jobOrder }
+    n.jobModel = { ...Object.fromEntries(data.jobs.map((j) => [j.job, j.models[0]])), ...s.jobModel }
+  }
+  if (part.tokenCapK !== undefined && s.capK === s.data.tokenCapK) n.capK = part.tokenCapK
+  if (part.practiceSeed && !s.practice.running) {
+    n.practice = { ...s.practice, weekMin: part.practiceSeed.reduce((t, x) => t + x.minutes, 0), sessions: part.practiceSeed.map((x) => ({ ...x })) }
+  }
+  if (part.trackStartS !== undefined && !s.track.playing) n.track = { ...s.track, posS: part.trackStartS }
+  if (part.tracks) n.track = { ...n.track, index: part.tracks.length ? Math.min(n.track.index, part.tracks.length - 1) : 0 }
+  if (part.workspaces) n.wsIndex = Math.max(0, Math.min(part.workspaces.length - 1, s.wsIndex))
+  if (!data.mail.some((m) => m.id === s.mailId)) n.mailId = data.mail[0]?.id ?? ''
+  if (!data.notes.some((x) => x.id === s.noteId)) n.noteId = data.notes[0]?.id ?? ''
+  return n
 }
 
 const TAB_MODE_WORD: Record<TabMode, string> = { close: 'close', sleep: 'sleep', live: 'keep live' }
@@ -636,7 +672,7 @@ function addTodo(s: DemoState, text: string): DemoState {
   const parsed = parseTask(text, boxes, today)
   if (!parsed.ok) return { ...s, status: parsed.error }
   const t = parsed.task
-  const ws = t.node_id ? s.data.workspaces[t.node_id - 1].id : 'prep'
+  const ws = t.node_id ? (s.data.workspaces[t.node_id - 1]?.id ?? 'prep') : 'prep'
   const when = t.due === null ? 'No date' : t.due === today ? 'Today' : WEEKDAY[new Date(`${t.due}T12:00:00`).getDay()]
   const length = t.minutes === null ? '' : t.minutes >= 60 && t.minutes % 30 === 0 ? `${t.minutes / 60}h` : `${t.minutes}m`
   const todo: SampleTodo = { id: `a${s.added.length + 1}`, text: t.title, ws, length, when, urgent: t.importance === 3, done: false }
@@ -666,8 +702,12 @@ export type WorkspaceView = {
   urgent: boolean
 }
 
+const BLANK_WS: SampleWorkspace = { id: '', name: '', short: '', sub: '', memGb: 0, windows: [] }
+const BLANK_MAIL: SampleMail = { id: '', from: '', subject: '', age: '', needsReply: false, ws: '', body: [], suggested: '' }
+const BLANK_NOTE: SampleNote = { id: '', title: '', folder: '', edited: '', blocks: [] }
+
 export function workspaceView(s: DemoState, index: number): WorkspaceView {
-  const ws = s.data.workspaces[index]
+  const ws = s.data.workspaces[index] ?? BLANK_WS
   const windows = ws.windows.map((w, i) => ({ ...w, index: i, mode: s.modes[modeKey(ws.id, i)] ?? w.mode }))
   const live = windows.filter((w) => w.mode === 'live').length
   const open = todos(s).filter((t) => t.ws === ws.id)
@@ -704,7 +744,7 @@ export function mailCounts(s: DemoState): Record<MailFilter, number> {
 }
 
 export function mail(s: DemoState) {
-  const m = s.data.mail.find((x) => x.id === s.mailId) ?? s.data.mail[0]
+  const m = s.data.mail.find((x) => x.id === s.mailId) ?? s.data.mail[0] ?? BLANK_MAIL
   return { ...m, draft: s.drafts[m.id] ?? '', saved: !!s.saved[m.id], priority: !!s.priority[m.id], original: s.original, sent: s.data.mailSent[m.id] }
 }
 
@@ -753,7 +793,7 @@ export function reviews(s: DemoState) {
 }
 
 export function note(s: DemoState) {
-  return s.data.notes.find((n) => n.id === s.noteId) ?? s.data.notes[0]
+  return s.data.notes.find((n) => n.id === s.noteId) ?? s.data.notes[0] ?? BLANK_NOTE
 }
 
 export function jobs(s: DemoState) {
@@ -793,7 +833,7 @@ export function notePanels(s: DemoState) {
   const backlinks = s.data.notes.filter((x) => x.id !== n.id && x.blocks.some((b) => b.text.includes(`[[${n.title}]]`))).map((x) => x.title)
   const wsId = s.data.noteWs[n.folder] ?? 'research'
   return {
-    links: s.data.wsLinks[wsId],
+    links: s.data.wsLinks[wsId] ?? [],
     outline,
     linksOut,
     backlinks,
@@ -868,6 +908,7 @@ export function mmss(totalS: number): string {
 
 export function nowPlaying(s: DemoState) {
   const t = s.data.tracks[s.track.index]
+  if (!t) return { title: '', artist: '', album: '', lengthS: 0, playing: false, posS: 0, progress: 0, pos: '0:00', length: '0:00' }
   return {
     ...t,
     playing: s.track.playing,
@@ -922,6 +963,7 @@ export type TabView = SampleTab & { index: number }
 /** The workspace's saved tabs with what Close does with each. */
 export function tabsView(s: DemoState, index: number): TabView[] {
   const ws = s.data.workspaces[index]
+  if (!ws) return []
   return (s.wsTabs[ws.id] ?? []).map((t, i) => ({ ...t, index: i }))
 }
 
