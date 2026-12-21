@@ -461,3 +461,97 @@ export const NOTE_PATHS: Record<string, string> = {
   'algo-dp': 'workspaces/academic/algorithms-dp.md',
   onboarding: 'workspaces/realtorch/2026-12-09 onboarding.md',
 }
+
+// ---- the data bundle (build 0.10, DEC1 and DEC2): everything a screen shows, in one object the state holds,
+// so the live app can replace it with real data. The constants above stay exported for the designs.
+
+export type DemoData = {
+  /** The moment shown, as epoch milliseconds (local time). */
+  now: number
+  todos: SampleTodo[]
+  workspaces: SampleWorkspace[]
+  savedTabs: Record<WorkspaceId, SampleTab[]>
+  wsLeftOff: Record<WorkspaceId, string>
+  wsLinks: Record<WorkspaceId, { label: string; url: string; site: string }[]>
+  fixedWs: WorkspaceId[]
+  memBudgetGb: number
+  mail: SampleMail[]
+  mailSent: Record<string, { to: string; date: string }>
+  events: SampleEvent[]
+  free: { start: number; end: number }[]
+  weekDays: string[]
+  week: SampleEvent[]
+  notes: SampleNote[]
+  notePaths: Record<string, string>
+  noteWs: Record<string, WorkspaceId>
+  backlinks: string[]
+  noteCommits: { time: string; note: string; files: number }[]
+  reviews: SampleReview[]
+  attempts: SampleAttempt[]
+  patterns: SamplePattern[]
+  prepHours: { done: number; target: number; targetHigh: number; nextMock: string }
+  prepSync: { vault: string; folder: string; wouldMarkDone: string[] }
+  practiceSeed: { day: number; start: number; minutes: number }[]
+  practiceTarget: { min: number; max: number }
+  accounts: SampleAccount[]
+  jobs: SampleJob[]
+  modelChoices: string[]
+  runs: SampleRun[]
+  cooldowns: { via: string; until: string; why: string }[]
+  tokens14d: number[]
+  tokensTodayK: number
+  tokenCapK: number
+  stats: { freeHours: number; repliesWaiting: number; tokensToday: string; memoryGb: number }
+  status: { name: string; ok: boolean; detail: string }[]
+  storyCheck: { last: string; frames: number; found: number }
+  suggested: { company: string; role: string; place: string; deadline: string }[]
+  log: LogEntry[]
+  tracks: SampleTrack[]
+  trackStartS: number
+  switchRows: SampleSwitchRow[]
+}
+
+export const SAMPLE_DATA: DemoData = {
+  now: new Date(2026, 11, 14, 17, 20).getTime(),
+  todos: TODOS,
+  workspaces: WORKSPACES,
+  savedTabs: WS_TABS,
+  wsLeftOff: WS_LEFT_OFF,
+  wsLinks: WS_LINKS,
+  fixedWs: FIXED_WS,
+  memBudgetGb: MEM_BUDGET_GB,
+  mail: MAIL,
+  mailSent: MAIL_SENT,
+  events: EVENTS,
+  free: FREE,
+  weekDays: WEEK_DAYS,
+  week: WEEK,
+  notes: NOTES,
+  notePaths: NOTE_PATHS,
+  noteWs: NOTE_WS,
+  backlinks: BACKLINKS,
+  noteCommits: NOTE_COMMITS,
+  reviews: REVIEWS,
+  attempts: ATTEMPTS,
+  patterns: PATTERNS,
+  prepHours: PREP_HOURS,
+  prepSync: PREP_SYNC,
+  practiceSeed: PRACTICE_SEED,
+  practiceTarget: PRACTICE_TARGET_H,
+  accounts: ACCOUNTS,
+  jobs: JOBS,
+  modelChoices: MODEL_CHOICES,
+  runs: RUNS,
+  cooldowns: COOLDOWNS,
+  tokens14d: TOKENS_14D,
+  tokensTodayK: TOKENS_TODAY_K,
+  tokenCapK: TOKEN_CAP_K,
+  stats: STATS,
+  status: STATUS,
+  storyCheck: STORY_CHECK,
+  suggested: SUGGESTED,
+  log: LOG,
+  tracks: TRACKS,
+  trackStartS: TRACK_START_S,
+  switchRows: SWITCH_ROWS,
+}

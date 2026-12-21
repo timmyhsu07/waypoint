@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mergeSaved, isDefault } from './customize'
 import * as demo from './demo'
 import { parseRoute } from './route'
+import demoSource from './demo.ts?raw'
 
 const run = (s: demo.DemoState, ...actions: demo.DemoAction[]) => actions.reduce(demo.reduce, s)
 const start = () => demo.initialState('map')
@@ -224,5 +225,30 @@ describe('0.7 detail', () => {
     const s = run({ type: 'startTodo', id: 't1' })
     expect(demo.focusView(s).running).toBe(true)
     expect(demo.focusView(s).what).toBeTruthy()
+  })
+})
+
+describe('gallery data bundle', () => {
+  const hash = (text: string) => [...text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0)
+
+  it('shows the same map view as before the bundle', () => {
+    const json = JSON.stringify(demo.viewOf(demo.initialState('map')))
+    expect([json.length, hash(json)]).toEqual([17251, 2878291954])
+  })
+
+  it('the data action replaces to dos and keeps the rest of the state', () => {
+    const s0 = run(demo.initialState('inbox'), { type: 'query', text: 'jane' })
+    const one = { ...s0.data.todos[0], id: 'z1', text: 'Only one' }
+    const s1 = demo.reduce(s0, { type: 'data', data: { todos: [one] } })
+    expect(demo.viewOf(s1).todos.map((t) => t.id)).toEqual(['z1'])
+    expect(s1.screen).toBe('inbox')
+    expect(s1.query).toBe('jane')
+    expect(s1.data.workspaces).toBe(s0.data.workspaces)
+  })
+
+  it('demo.ts reads sample constants only through the state', () => {
+    const block = /import \{([^}]*)\} from '\.\/sample'/.exec(demoSource)![1]
+    const names = block.split(',').map((x) => x.trim()).filter((x) => x && !x.startsWith('type '))
+    expect(names.sort()).toEqual(['SAMPLE_DATA', 'hourLabel12'])
   })
 })
