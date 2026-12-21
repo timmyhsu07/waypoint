@@ -175,9 +175,9 @@ export function StatusLine({ d }: { d: Demo }) {
       </span>
       <span className="ct-status-sys">
         <button type="button" className="ct-link ct-sys" onClick={() => { set({ googleSynced: 'just now' }); d.syncMail() }}>
-          Google synced {x.googleSynced || 'never'}
+          {d.live ? 'Sync Google' : `Google synced ${x.googleSynced || 'never'}`}
         </button>
-        <button
+        {!d.live && <button
           type="button"
           className="ct-link ct-sys"
           data-bad={x.backendDown || undefined}
@@ -186,7 +186,7 @@ export function StatusLine({ d }: { d: Demo }) {
           onClick={() => set({ backendDown: !x.backendDown })}
         >
           {x.backendDown ? 'Backend down' : 'Backend up'}
-        </button>
+        </button>}
       </span>
     </div>
   )

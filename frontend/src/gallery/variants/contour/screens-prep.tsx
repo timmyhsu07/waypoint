@@ -61,7 +61,7 @@ export function PrepScreen({ d, o }: ScreenProps) {
             <li key={r.problem} className="ct-review" data-done={r.reviewed || undefined}>
               <div className="ct-review-body">
                 <span className="ct-review-name">
-                  {r.problem} <span className="ct-meta">{LEVEL[r.problem] ?? 'Medium'}</span>
+                  {r.problem} {!d.live && <span className="ct-meta">{LEVEL[r.problem] ?? 'Medium'}</span>}
                 </span>
                 <span className="ct-meta">
                   {r.pattern}, <span className={r.due.includes('late') ? 'ct-late' : undefined}>{r.due === 'Today' ? 'due today' : r.due.includes('late') ? r.due : `due ${r.due}`}</span>
@@ -75,16 +75,16 @@ export function PrepScreen({ d, o }: ScreenProps) {
                   <span className="ct-meta" aria-hidden="true">days</span>
                 </span>
                 <span className="ct-actions">
-                  <button type="button" className="ct-btn is-small" onClick={() => d.doAct('Opened', `${r.problem} on LeetCode`)}>Open ↗</button>
+                  {!d.live && <button type="button" className="ct-btn is-small" onClick={() => d.doAct('Opened', `${r.problem} on LeetCode`)}>Open ↗</button>}
                   <button type="button" className="ct-btn is-small" disabled={r.reviewed} aria-expanded={reviewing === r.problem} onClick={() => setReviewing(reviewing === r.problem ? null : r.problem)}>
                     {r.reviewed ? 'Reviewed' : 'Review'}
                   </button>
-                  <button type="button" className="ct-btn is-small" onClick={() => setNote(r.problem)}>[NOTE]</button>
-                  <button type="button" className="ct-btn is-small" disabled={r.reviewed} onClick={() => d.review(r.problem)}>Mark done</button>
+                  {!d.live && <button type="button" className="ct-btn is-small" onClick={() => setNote(r.problem)}>[NOTE]</button>}
+                  {!d.live && <button type="button" className="ct-btn is-small" disabled={r.reviewed} onClick={() => d.review(r.problem)}>Mark done</button>}
                 </span>
                 {reviewing === r.problem ? (
                   <form className="ct-revform" onSubmit={(e) => { e.preventDefault(); save(r.problem) }}>
-                    <Choice<Verdict> label="Result" value={verdict} options={[['Accepted', 'Accepted'], ['Not accepted', 'Not accepted'], ['Hint', 'Hint']]} onChange={setVerdict} />
+                    <Choice<Verdict> label="Result" value={verdict} options={[['Accepted', 'Accepted'], ['Not accepted', 'Not accepted'], ...(d.live ? [] : [['Hint', 'Hint'] as [Verdict, string]])]} onChange={setVerdict} />
                     <Choice<string> label="Confidence" value={String(conf)} options={[['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]} onChange={(n) => setConf(Number(n))} />
                     <button type="submit" className="ct-btn is-small is-primary">Save</button>
                   </form>
@@ -127,7 +127,7 @@ export function PrepScreen({ d, o }: ScreenProps) {
           <span className="ct-meta" role="status">
             {p.running ? 'Counting up' : p.loggedMin ? `${p.loggedMin} min logged here` : 'Counts up; Stop logs the minutes.'}
           </span>
-          <span className="ct-meta">Next mock {p.nextMock}</span>
+          {!d.live && <span className="ct-meta">Next mock {p.nextMock}</span>}
         </div>
         <Label as="h3" aside="weakest first">
           Pattern coverage
@@ -139,8 +139,8 @@ export function PrepScreen({ d, o }: ScreenProps) {
             <tr>
               <th scope="col">Pattern</th>
               <th scope="col">Solved</th>
-              <th scope="col">Confidence</th>
-              <th scope="col">Last practiced</th>
+              {!d.live && <th scope="col">Confidence</th>}
+              {!d.live && <th scope="col">Last practiced</th>}
             </tr>
           </thead>
           <tbody>
@@ -150,8 +150,8 @@ export function PrepScreen({ d, o }: ScreenProps) {
                 <td className="ct-num">
                   {r.solved} of {r.total}
                 </td>
-                <td className="ct-num">{(1 + 3 * r.share).toFixed(1)} of 4</td>
-                <td>{LAST[r.name] ?? 'Never'}</td>
+                {!d.live && <td className="ct-num">{(1 + 3 * r.share).toFixed(1)} of 4</td>}
+                {!d.live && <td>{LAST[r.name] ?? 'Never'}</td>}
               </tr>
             ))}
           </tbody>
@@ -166,8 +166,8 @@ export function PrepScreen({ d, o }: ScreenProps) {
             e.preventDefault()
             if (!url.trim()) return
             const t = title
-            d.addProblem(url)
-            if (t && slug) d.doAct('Marked', `${t} ${aVerdict.toLowerCase()}, confidence ${aConf}`)
+            d.addProblem(url, aVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', aConf)
+            if (!d.live && t && slug) d.doAct('Marked', `${t} ${aVerdict.toLowerCase()}, confidence ${aConf}`)
           }}
         >
           <label className="ct-add-row">
@@ -176,7 +176,7 @@ export function PrepScreen({ d, o }: ScreenProps) {
             <input ref={input} value={url} onChange={(e) => d.setPrepUrl(e.target.value)} placeholder="leetcode.com/problems/two-sum" autoComplete="off" spellCheck={false} />
             <kbd aria-hidden="true">A</kbd>
           </label>
-          <Choice<Verdict> label="Verdict" value={aVerdict} options={[['Accepted', 'Accepted'], ['Not accepted', 'Not accepted'], ['Hint', 'Hint']]} onChange={setAVerdict} />
+          <Choice<Verdict> label="Verdict" value={aVerdict} options={[['Accepted', 'Accepted'], ['Not accepted', 'Not accepted'], ...(d.live ? [] : [['Hint', 'Hint'] as [Verdict, string]])]} onChange={setAVerdict} />
           <Choice<string> label="Confidence" value={String(aConf)} options={[['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]} onChange={(n) => setAConf(Number(n))} />
           <p className="ct-preview" aria-live="polite">
             {title ? `${title}, ${aVerdict}, confidence ${aConf}` : url.trim() ? 'Not a LeetCode or NeetCode link' : ''}
@@ -233,7 +233,7 @@ export function PrepScreen({ d, o }: ScreenProps) {
             return (
               <li key={key} className="ct-row ct-row-stack" data-bad={a.result !== 'Accepted' || undefined}>
                 <span className="ct-row-main">
-                  <span className="ct-row-time">{a.day}</span> {a.problem} <span className="ct-meta">{LEVEL[a.problem] ?? 'Medium'}</span>
+                  <span className="ct-row-time">{a.day}</span> {a.problem} {!d.live && <span className="ct-meta">{LEVEL[a.problem] ?? 'Medium'}</span>}
                 </span>
                 <span className="ct-row-meta">
                   {a.result === 'Accepted' ? 'Accepted' : 'Wrong answer'}, {a.tries} {a.tries === 1 ? 'try' : 'tries'}, confidence {Math.min(4, a.tries)} of 4
@@ -252,10 +252,10 @@ export function PrepScreen({ d, o }: ScreenProps) {
                       {pat}
                     </button>
                   )}
-                  <button type="button" className="ct-btn is-small" onClick={() => setNote(a.problem)}>[NOTE]</button>
-                  <button type="button" className="ct-btn is-small" aria-pressed={!!done[key]} onClick={() => { setDone((z) => ({ ...z, [key]: !z[key] })); d.doAct(done[key] ? 'Reopened' : 'Marked done', a.problem) }}>
+                  {!d.live && <button type="button" className="ct-btn is-small" onClick={() => setNote(a.problem)}>[NOTE]</button>}
+                  {!d.live && <button type="button" className="ct-btn is-small" aria-pressed={!!done[key]} onClick={() => { setDone((z) => ({ ...z, [key]: !z[key] })); d.doAct(done[key] ? 'Reopened' : 'Marked done', a.problem) }}>
                     {done[key] ? 'Done' : 'Mark done'}
-                  </button>
+                  </button>}
                 </span>
               </li>
             )

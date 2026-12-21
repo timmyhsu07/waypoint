@@ -41,14 +41,14 @@ function buildRows(d: Demo, x: XApi['x']): Row[] {
   d.view.reviews.forEach((r) => rows.push({ id: `prep:${r.problem}`, tab: 'prep', label: r.problem, meta: `${r.pattern}, due ${r.due}`, ref: r.problem }))
   const pages = ['Map', 'Today', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Models']
   pages.forEach((p) => rows.push({ id: `cmd:page:${p}`, tab: 'commands', label: p, meta: 'Go to page', ref: `page:${p.toLowerCase()}` }))
-  THEMES.forEach((t) => rows.push({ id: `cmd:theme:${t.id}`, tab: 'commands', label: `Theme ${t.label}`, meta: 'Colors', ref: `theme:${t.id}` }))
+  if (!d.live) THEMES.forEach((t) => rows.push({ id: `cmd:theme:${t.id}`, tab: 'commands', label: `Theme ${t.label}`, meta: 'Colors', ref: `theme:${t.id}` }))
   ;[
     ['sync', 'Sync mail and calendar', 'Google'],
     ['connect', 'Connect Google', 'Google'],
     ['gcal', 'Google Calendar', 'Opens Chrome'],
     ['sweep', 'Sweep all Spaces', 'Refresh the window list'],
     ['popup', 'Open Waypoint (popup)', 'Switcher popup'],
-  ].forEach(([id, label, meta]) => rows.push({ id: `cmd:${id}`, tab: 'commands', label, meta, ref: id }))
+  ].filter(([id]) => !d.live || id === 'sync').forEach(([id, label, meta]) => rows.push({ id: `cmd:${id}`, tab: 'commands', label, meta, ref: id }))
   return rows
 }
 
@@ -138,6 +138,7 @@ function Palette({ d }: { d: Demo }) {
     if (id.startsWith('win:')) {
       const w = winOf(r.ref)
       if (!w) return []
+      if (d.live) return [{ key: 'Enter', label: w.mode === 'live' ? 'Hide' : 'Focus', run: () => { d.flipWindow(w.origWs, w.index); finish() } }]
       if (w.status === 'CLOSED')
         return [
           { key: 'Enter', label: 'Reopen', run: () => { jumpTo(d, xa, w); finish() } },
@@ -154,8 +155,8 @@ function Palette({ d }: { d: Demo }) {
     if (id.startsWith('tab:')) {
       const [ws, i] = r.ref.split(':')
       return [
-        { key: 'Enter', label: 'Focus', run: () => { d.openWorkspace(Math.max(0, d.view.workspaces.findIndex((w) => w.id === ws))); finish() } },
-        { key: 'C', label: 'Close', run: () => { d.forgetTab(ws, Number(i)); finish() } },
+        { key: 'Enter', label: d.live ? 'Show workspace' : 'Focus', run: () => { d.openWorkspace(Math.max(0, d.view.workspaces.findIndex((w) => w.id === ws))); finish() } },
+        { key: 'C', label: d.live ? 'Forget' : 'Close', run: () => { d.forgetTab(ws, Number(i)); finish() } },
         { key: 'U', label: 'Copy link', run: () => { d.doAct('Copied', 'link'); finish() } },
       ]
     }
@@ -185,6 +186,7 @@ function Palette({ d }: { d: Demo }) {
       label: 'Run',
       run: () => {
         if (c.startsWith('page:')) d.go(c.slice(5) as Parameters<Demo['go']>[0])
+        else if (d.live && c === 'sync') { d.syncMail(); finish() }
         else if (c.startsWith('theme:')) { d.setLook({ theme: c.slice(6) as never }); finish() }
         else {
           const word: Record<string, [string, string]> = { sync: ['Synced', 'mail and calendar'], connect: ['Opened', 'Google sign-in'], gcal: ['Opened', 'Google Calendar in Chrome'], sweep: ['Swept', 'all Spaces'], popup: ['Opened', 'the popup'] }
@@ -197,7 +199,12 @@ function Palette({ d }: { d: Demo }) {
     }]
   }
 
-  const acts = actionsOf(row)
+  const acts = actionsOf(row).filter((action) => {
+    if (!d.live) return true
+    if (row?.tab === 'tabs') return action.key === 'Enter' || action.key === 'C'
+    if (row?.tab === 'todos') return action.key !== 'T'
+    return action.key !== 'O'
+  })
   const crumb = ['Search', ...(eTab ? [TABS.find((t) => t.id === eTab)?.label ?? ''] : []), ...(mode.kind === 'box' ? [boxName(d, mode.id)] : mode.kind === 'move' ? ['Move to box'] : mode.kind === 'rename' ? ['Rename'] : mode.kind === 'new' ? ['New box'] : [])]
 
   const back = () => {

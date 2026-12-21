@@ -19,6 +19,7 @@ import './contour.css'
 import './contour-x.css'
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { STYLES, nextTheme } from '../../../styles/styles'
 import { useCustomize } from '../../customize'
 import { SCREENS, type Screen } from '../../demo'
 import type { VariantProps } from '../../types'
@@ -59,7 +60,7 @@ export function ContourApp(props: VariantProps & { look: Look }) {
 
 const PAGE_KEY = 'contour-page'
 
-function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme, onTheme }: VariantProps & { look: Look; d: Demo }) {
+function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme, onTheme, style }: VariantProps & { look: Look; d: Demo }) {
   const custom = useCustomize(entry === 'orbital' ? 'contour-orbital' : 'contour', DEFAULTS)
   // The style settings' theme (abstract or orbital) decides the look when given; otherwise the app's own theme does.
   const theme = styleTheme ? (styleTheme === 'orbital' ? 'orbital' : 'abstract') : d.state.look.theme
@@ -78,7 +79,7 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
   // The orbital entry starts on the Orbital theme; the last page is remembered.
   useEffect(() => {
     if (entry === 'orbital' && !styleTheme) d.setLook({ theme: 'orbital' })
-    if (!embed) {
+    if (!embed && !d.live) {
       const saved = window.localStorage.getItem(PAGE_KEY)
       if (saved && saved !== screen) {
         const s = SCREENS.find((x) => x.id === saved)
@@ -88,8 +89,8 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
-    if (!embed) window.localStorage.setItem(PAGE_KEY, screen)
-  }, [embed, screen])
+    if (!embed && !d.live) window.localStorage.setItem(PAGE_KEY, screen)
+  }, [embed, screen, d.live])
 
   // Esc leaves a text field.
   useEffect(() => {
@@ -167,7 +168,7 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
           >
             {d.state.look.wordmark === 'w' ? 'W' : 'Waypoint'}
           </button>
-          <span className="ct-build ct-meta">Build 0.9 · tim.hsu@example.edu</span>
+          {!d.live && <span className="ct-build ct-meta">Build 0.9 · tim.hsu@example.edu</span>}
           <h1 className="ct-page" aria-live="polite">
             {pageLabel}
           </h1>
@@ -181,7 +182,8 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
           </button>
           <FocusTimer d={d} />
           <ControlPanel d={d} styleTheme={styleTheme ? look : undefined} onTheme={onTheme} />
-          <Customize custom={custom} pop={pop} look={look} />
+          <Customize custom={custom} pop={pop} look={look} style={style} theme={styleTheme ?? look}
+            onTheme={onTheme ?? ((id) => d.setLook({ theme: id === 'orbital' ? 'orbital' : 'mono' }))} />
         </div>
 
         <nav id="ct-mobnav" className="ct-mobnav" aria-label="Screens" hidden={!navOpen}>
@@ -208,10 +210,10 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
 
       <footer className="ct-bottom">
         <div className="ct-coords">
-          <span>
+          {!d.live && <><span>
             <b>{PLACE}</b>
           </span>
-          <span className="ct-coords-geo">{COORDS}</span>
+          <span className="ct-coords-geo">{COORDS}</span></>}
           <span>
             {NOW.dateShort}, {NOW.time}
           </span>
@@ -293,7 +295,12 @@ const CONTROLS: Record<Look, Control[]> = {
   ],
 }
 
-function Customize({ custom, pop, look }: { custom: Custom; pop: Pop; look: Look }) {
+type Rows = Pick<VariantProps, 'style'> & { theme: string; onTheme: (theme: string) => void }
+
+function Customize({ custom, pop, look, style, theme, onTheme }: { custom: Custom; pop: Pop; look: Look } & Rows) {
+  const design = STYLES.find((s) => s.label === style?.label) ?? STYLES.find((s) => s.id === 'contour')!
+  const current = design.themes.find((t) => t.id === theme) ?? design.themes[0]
+  const single = design.themes.length === 1
   return (
     <div className="ct-pop-wrap">
       <button {...pop.triggerProps} className="ct-icon-btn" aria-label="Customize">
@@ -306,6 +313,18 @@ function Customize({ custom, pop, look }: { custom: Custom; pop: Pop; look: Look
       {pop.open ? (
         <div {...pop.panelProps} className="ct-pop">
           <div className="ct-pop-title">Customize</div>
+          {style && (
+            <div className="ct-seg">
+              <span className="ct-meta">Style</span>
+              <button type="button" className="ct-btn" aria-label={`Style: ${style.label}`} onClick={style.next}>{style.label}</button>
+            </div>
+          )}
+          <div className="ct-seg">
+            <span className="ct-meta">Theme</span>
+            <button type="button" className="ct-btn" aria-label={`Theme: ${current.label}`} disabled={single}
+              title={single ? `${design.label} has one theme` : undefined}
+              onClick={() => onTheme(nextTheme(design.id, current.id))}>{current.label}</button>
+          </div>
           {CONTROLS[look].map((c) => (
             <div key={c.key} className="ct-seg" role="group" aria-label={c.label}>
               <span className="ct-meta">{c.label}</span>
@@ -322,7 +341,7 @@ function Customize({ custom, pop, look }: { custom: Custom; pop: Pop; look: Look
             {look === 'orbital' ? 'Glow and scanlines stay off when the system asks for reduced motion.' : 'Map labels: Names only hides window rows on the Map.'}
           </p>
           <div className="ct-pop-foot">
-            <span className="ct-meta">{custom.isDefault ? 'Defaults' : 'Saved in this browser'}</span>
+            <span className="ct-meta">{custom.isDefault ? 'Defaults' : 'Saved'}</span>
             <button type="button" className="ct-btn" onClick={custom.reset}>
               Reset
             </button>

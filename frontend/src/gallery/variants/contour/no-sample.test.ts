@@ -19,7 +19,7 @@ const thesis = { id: 'thesis', name: 'Thesis', short: 'TH', sub: 'Writing', memG
 /** A data hook stand-in: the state for a screen and its view; every action does nothing. */
 function demoFor(screen: Screen, data: DemoData): Demo {
   const state = initialState(screen, data)
-  const base = { state, view: viewOf(state) }
+  const base = { live: true, state, view: viewOf(state) }
   return new Proxy(base, { get: (t, k) => (k in t ? t[k as keyof typeof t] : () => undefined) }) as unknown as Demo
 }
 
@@ -45,5 +45,19 @@ describe('every screen renders with real sizes', () => {
   it('takes the look from the theme it is given', () => {
     expect(render('map', added, 'orbital')).toContain('data-look="orbital"')
     expect(render('map', added, 'abstract')).toContain('data-look="abstract"')
+  })
+})
+
+describe('Contour in the live app', () => {
+  const nine = { ...SAMPLE_DATA, workspaces: [...SAMPLE_DATA.workspaces, ...Array.from({ length: 4 }, (_, i) => ({ ...thesis, id: `extra-${i}`, name: `Extra ${i}` }))] }
+  it('places every workspace on the live map', () => {
+    const html = render('map', nine)
+    for (const w of nine.workspaces) expect(html).toContain(`data-ws="${w.id}"`)
+    expect(html).not.toContain('tim.hsu@example.edu')
+    expect(html).not.toContain('Show the next state')
+  })
+  it('omits unsupported facts', () => {
+    expect(render('prep', nine)).not.toContain('Next mock')
+    expect(render('models', nine)).not.toContain('API spend')
   })
 })

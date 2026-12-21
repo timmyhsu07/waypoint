@@ -23,7 +23,6 @@ export function ModelsScreen({ d }: ScreenProps) {
   const { accounts: ACCOUNTS, cooldowns: COOLDOWNS, modelChoices: MODEL_CHOICES, runs: RUNS, tokens14d: TOKENS_14D, tokensTodayK: TOKENS_TODAY_K } = d.state.data
   const capK = d.state.capK
   const [tests, setTests] = useState(0)
-  const [key, setKey] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const used = Math.round((TOKENS_TODAY_K + tests * TEST_K) * 10) / 10
   const over = used > capK
@@ -42,24 +41,24 @@ export function ModelsScreen({ d }: ScreenProps) {
             return (
               <li key={a.name} className="ct-account" data-off={!a.connected || undefined}>
                 <div className="ct-account-body">
-                  <button type="button" className="ct-account-name ct-disc" aria-expanded={!!open[a.name]} onClick={() => toggle(a.name)}>
+                  {d.live ? <span className="ct-account-name">{a.name}</span> : <button type="button" className="ct-account-name ct-disc" aria-expanded={!!open[a.name]} onClick={() => toggle(a.name)}>
                     {a.name}
-                  </button>
+                  </button>}
                   <span className="ct-meta">{a.via}</span>
                   <span className="ct-account-state">
                     <span className="ct-okmark" aria-hidden="true" />
                     {a.connected ? 'Connected' : 'Not connected'}, {a.note.charAt(0).toLowerCase() + a.note.slice(1)}
                   </span>
-                  <span className="ct-meta ct-num">
+                  {!d.live && <span className="ct-meta ct-num">
                     {n.calls} calls, {n.tokens}K tokens, ${n.spend.toFixed(2)}
-                  </span>
+                  </span>}
                   {open[a.name] ? (
                     <span className="ct-detail">
                       {a.via}. Used by {a.name === 'Claude Pro' ? 'every job first' : a.name === 'Anthropic API' ? 'jobs when Pro is cooling down' : a.name === 'ChatGPT' ? 'Story check' : 'no job yet'}.
                     </span>
                   ) : null}
                 </div>
-                <button type="button" className="ct-btn is-small" onClick={() => { d.testAccount(a.name); setTests((t) => t + 1) }} aria-label={`Test ${a.name}`}>
+                <button type="button" className="ct-btn is-small" onClick={() => { d.testAccount(a.name); if (!d.live) setTests((t) => t + 1) }} aria-label={`Test ${a.name}`}>
                   Test
                 </button>
               </li>
@@ -67,16 +66,22 @@ export function ModelsScreen({ d }: ScreenProps) {
           })}
         </ul>
         <Label as="h3">Anthropic API key</Label>
-        <form className="ct-add" onSubmit={(e) => { e.preventDefault(); if (!key.trim()) return; d.saveKey(true); setKey('') }}>
+        <form className="ct-add" onSubmit={(e) => {
+          e.preventDefault()
+          const field = e.currentTarget.querySelector('input')!
+          const key = field.value.trim()
+          field.value = ''
+          if (key) d.saveKey(d.live ? key : true)
+        }}>
           <label className="ct-add-row">
             <span className="ct-sr">API key</span>
-            <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={d.state.keySaved ? 'Saved in the Keychain' : 'Paste the key'} autoComplete="off" spellCheck={false} />
+            <input type="password" required placeholder={d.state.keySaved ? 'Saved in the Keychain' : 'Paste the key'} autoComplete="off" spellCheck={false} />
           </label>
           <span className="ct-actions">
-            <button type="submit" className="ct-btn is-small" disabled={!key.trim()}>
+            <button type="submit" className="ct-btn is-small">
               Save
             </button>
-            <button type="button" className="ct-btn is-small" disabled={!d.state.keySaved} onClick={() => d.saveKey(false)}>
+            <button type="button" className="ct-btn is-small" disabled={!d.state.keySaved} onClick={d.removeKey}>
               Remove
             </button>
           </span>
@@ -90,7 +95,7 @@ export function ModelsScreen({ d }: ScreenProps) {
             <span className="ct-stat">{used}K</span>
           </p>
           <p className="ct-serif">
-            of a {capK}K daily cap, today. API spend ${spend.toFixed(2)}
+            of a {capK}K daily cap, today. {!d.live && <>API spend ${spend.toFixed(2)}</>}
           </p>
         </div>
         <div className="ct-cap">
@@ -172,14 +177,14 @@ export function ModelsScreen({ d }: ScreenProps) {
         </Label>
         <ul className="ct-rows">
           {RUNS.map((r, ri) => {
-            const bad = RUN_RESULT[r.job]
+            const bad = !d.live && RUN_RESULT[r.job]
             return (
               <li key={`${ri}-${r.time}-${r.job}`} className="ct-row ct-row-stack" data-bad={bad ? true : undefined}>
                 <span className="ct-row-main">
                   <span className="ct-row-time ct-num">{r.time}</span> {r.job}
                 </span>
                 <span className="ct-row-meta">
-                  {r.via}, {r.tokens}, {bad ?? 'ok'}
+                  {r.via}, {r.tokens}{!d.live && `, ${bad ?? 'ok'}`}
                 </span>
               </li>
             )

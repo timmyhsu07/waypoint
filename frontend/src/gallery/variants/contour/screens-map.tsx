@@ -1,4 +1,4 @@
-// Contour: the Map. A contour map of the five workspaces around Today's lake, on the shared canvas (drag empty
+// Contour: the Map. A contour map of workspaces around Today's lake, on the shared canvas (drag empty
 // space to pan, zoom, fit); each box moves by its header and keeps its place. Right panels: Stats, Tokens,
 // Now playing, Status, Log, each closed from its own head.
 
@@ -30,7 +30,7 @@ export function MapScreen({ d, o }: Props) {
   const live = ws.map((w) => liveGb(w.windows))
   const heights = useTween(live, o.motion)
   const sm = summits(
-    ws.map((w, i) => ({ id: w.id, liveGb: heights[i], totalGb: w.memGb })),
+    ws.map((w, i) => ({ id: w.id, liveGb: d.live ? w.memGb : heights[i] ?? live[i], totalGb: w.memGb })),
     o.narrow,
   )
   const at = placesFor(ws.map((w) => w.id), o.narrow)
@@ -44,7 +44,7 @@ export function MapScreen({ d, o }: Props) {
   const byBox = windowsByBox(d, x)
   const open = v.todos.filter((t) => !t.done && !x.todoGone[t.id])
   const eventsLeft = data.events.filter((e) => e.end > NOW.hour).length
-  const unread = data.mail.filter((m) => m.needsReply || m.age.endsWith('h')).length
+  const unread = d.live ? v.mailCounts.priority : data.mail.filter((m) => m.needsReply || m.age.endsWith('h')).length
   const dragged = useRef(false)
   const zoom = x.mapView.z
 
@@ -88,7 +88,7 @@ export function MapScreen({ d, o }: Props) {
           <dd className="ct-stat">{eventsLeft}</dd>
         </div>
         <div>
-          <dt>Unread</dt>
+          <dt>{d.live ? 'Priority' : 'Unread'}</dt>
           <dd className="ct-stat">{unread}</dd>
         </div>
         <div>
@@ -114,7 +114,7 @@ export function MapScreen({ d, o }: Props) {
 
       <section className="ct-center ct-mapwrap" aria-label="Map of the workspaces">
         {o.narrow ? hub : null}
-        <div className="ct-mapbox">
+        <div className="ct-mapbox" data-many={ws.length > 5 || undefined}>
           <PanZoom view={x.mapView} onView={(mapView) => set({ mapView })} label="Map canvas" keys={!o.embed} className="ct-mappz">
             <TerrainCanvas
               summits={sm}
@@ -122,7 +122,7 @@ export function MapScreen({ d, o }: Props) {
               interval={o.interval}
               look={o.look}
               colors={o.look === 'orbital' ? ws.map((w, i) => wsColor(w.id, i)) : null}
-              label="Contour map: the five workspaces as summits around a lake. Each summit is as tall as its live windows' memory."
+              label={d.live ? "Contour map: summit heights show workspace memory." : "Contour map: summit heights show live window memory."}
               onReading={setReading}
             />
             {o.narrow ? null : hub}
@@ -141,7 +141,7 @@ export function MapScreen({ d, o }: Props) {
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
                       const key = e.dataTransfer.getData('text/plain')
-                      if (!key) return
+                      if (!key || d.live) return
                       set((c) => ({ moved: { ...c.moved, [key]: w.id } }))
                       d.doAct('Filed', `window to ${w.name}`)
                     }}
@@ -161,27 +161,26 @@ export function MapScreen({ d, o }: Props) {
                     {full && w.next ? <div className="ct-sl-next">Next: {w.next}</div> : null}
                     {full ? (
                       <ul className="ct-sl-wins" aria-label={`${w.name} windows`}>
-                        {rows.slice(0, 5).map((win) => (
+                        {rows.map((win) => (
                           <li key={win.key}>
                             <button
                               type="button"
                               className="ct-win"
                               data-status={win.status}
-                              draggable
+                              draggable={!d.live}
                               onDragStart={(e) => e.dataTransfer.setData('text/plain', win.key)}
-                              onClick={() => jumpTo(d, xa, win)}
-                              title={`${win.app}, ${win.memGb.toFixed(2)} GB, Space ${win.space}`}
+                              onClick={() => d.live ? d.flipWindow(win.origWs, win.index) : jumpTo(d, xa, win)}
+                              title={d.live ? win.app : `${win.app}, ${win.memGb.toFixed(2)} GB, Space ${win.space}`}
                             >
                               <span className="ct-dot" aria-hidden="true" />
                               <span className="ct-win-t">
                                 {win.app}: {win.title}
                               </span>
-                              <span className="ct-win-st">{win.status}</span>
-                              <span className="ct-win-sp ct-num">S{win.space}</span>
+                              <span className="ct-win-st">{d.live ? (win.mode === 'live' ? 'Hide' : 'Focus') : win.status}</span>
+                              {!d.live && <span className="ct-win-sp ct-num">S{win.space}</span>}
                             </button>
                           </li>
                         ))}
-                        {rows.length > 5 ? <li className="ct-more ct-meta">+{rows.length - 5} more</li> : null}
                       </ul>
                     ) : null}
                   </div>
@@ -200,7 +199,7 @@ export function MapScreen({ d, o }: Props) {
               </>
             ) : (
               <span>
-                One line per {gbLabel(o.interval)} of live memory, heavier every {gbLabel(o.interval * 5)}
+                One line per {gbLabel(o.interval)} of {d.live ? 'workspace' : 'live'} memory, heavier every {gbLabel(o.interval * 5)}
               </span>
             )}
           </p>
@@ -253,12 +252,12 @@ function MobileWindows({ d }: { d: Demo }) {
           </div>
           {w.next ? <div className="ct-sl-next">Next: {w.next}</div> : null}
           <ul className="ct-sl-wins" aria-label={`${w.name} windows`}>
-            {(by[w.id] ?? []).slice(0, 5).map((win) => (
+            {(by[w.id] ?? []).map((win) => (
               <li key={win.key}>
-                <button type="button" className="ct-win" data-status={win.status} onClick={() => jumpTo(d, xa, win)}>
+                <button type="button" className="ct-win" data-status={win.status} onClick={() => d.live ? d.flipWindow(win.origWs, win.index) : jumpTo(d, xa, win)}>
                   <span className="ct-dot" aria-hidden="true" />
                   <span className="ct-win-t">{win.title}</span>
-                  <span className="ct-win-st">{win.status}</span>
+                  <span className="ct-win-st">{d.live ? (win.mode === 'live' ? 'Hide' : 'Focus') : win.status}</span>
                 </button>
               </li>
             ))}
@@ -337,7 +336,7 @@ function TokensPanel({ d, close }: PanelProps) {
         Tokens
       </Label>
       <div className="ct-choice" role="group" aria-label="Range">
-        {([7, 14, 30] as const).map((n) => (
+        {([7, 14, 30] as const).filter((n) => !d.live || n !== 30).map((n) => (
           <button key={n} type="button" aria-pressed={range === n} onClick={() => { setRange(n); setPick(null) }}>
             {n}D
           </button>
@@ -351,14 +350,14 @@ function TokensPanel({ d, close }: PanelProps) {
         <span className="ct-sr">Pick a day</span>
         <input type="range" min={0} max={Math.max(0, values.length - 1)} value={i} onChange={(e) => setPick(Number(e.target.value))} aria-valuetext={label} />
       </label>
-      <ul className="ct-rows ct-rows-tight" aria-label={`By job on ${label}`}>
+      {!d.live && <ul className="ct-rows ct-rows-tight" aria-label={`By job on ${label}`}>
         {d.state.data.jobs.map((j, k) => (
           <li key={j.job} className="ct-row">
             <span className="ct-row-main">{j.job}</span>
             <span className="ct-row-meta ct-num">{((values[i] ?? 0) * (JOB_SHARE[k] ?? 0.05)).toFixed(1)}K</span>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   )
 }
@@ -373,9 +372,9 @@ function PlayingPanel({ d, close }: PanelProps) {
         as="h3"
         aside={
           <>
-            <button type="button" className="ct-link ct-state-link" title="Show the next state" onClick={() => set({ spotify: next })}>
+            {!d.live && <button type="button" className="ct-link ct-state-link" title="Show the next state" onClick={() => set({ spotify: next })}>
               {x.spotify === 'on' ? (np.playing ? 'Playing' : 'Paused') : x.spotify === 'idle' ? 'Idle' : 'Closed'}
-            </button>
+            </button>}
             {close}
           </>
         }
@@ -432,7 +431,7 @@ const STATUS_ROWS: { name: string; from: string; page: 'inbox' | 'calendar' | 'w
 
 function StatusPanel({ d, close }: PanelProps) {
   const { x } = useX()
-  const rows = STATUS_ROWS.map((r) => {
+  const rows = d.live ? d.state.data.status.map((s) => ({ ...s, page: STATUS_ROWS.find((r) => r.from === s.name)?.page ?? null })) : STATUS_ROWS.map((r) => {
     const s = d.state.data.status.find((z) => z.name === r.from)
     return { ...r, ok: r.name === 'Model' ? true : (s?.ok ?? true) && !x.backendDown, detail: r.name === 'Model' ? 'Claude Pro up, Ollama off' : (s?.detail ?? '') }
   })
@@ -444,7 +443,7 @@ function StatusPanel({ d, close }: PanelProps) {
       <ul className="ct-rows ct-rows-tight">
         {rows.map((s) => (
           <li key={s.name}>
-            <button type="button" className="ct-row ct-row-btn" data-bad={!s.ok || undefined} onClick={() => (s.page ? d.go(s.page) : d.doAct('Swept', 'all Spaces'))}>
+            <button type="button" disabled={d.live && !s.page} className="ct-row ct-row-btn" data-bad={!s.ok || undefined} onClick={() => (s.page ? d.go(s.page) : d.doAct('Swept', 'all Spaces'))}>
               <span className="ct-okmark" aria-hidden="true" />
               <span className="ct-row-main">{s.name}</span>
               <span className="ct-row-meta">{s.name === 'Windows' ? `${s.detail}, sweep` : s.detail}</span>

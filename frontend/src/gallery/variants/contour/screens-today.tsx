@@ -119,7 +119,7 @@ export function TodayScreen({ d, o }: ScreenProps) {
             </span>
             <span className="ct-next-title">{next.title}</span>
             <span className="ct-t2 ct-num">
-              {wsName(next.ws, data.workspaces)} calendar, {PLACES[next.title] ?? 'No place'}
+              {wsName(next.ws, data.workspaces)} calendar{!d.live && `, ${PLACES[next.title] ?? 'No place'}`}
             </span>
           </button>
         ) : null}
@@ -128,7 +128,7 @@ export function TodayScreen({ d, o }: ScreenProps) {
         <p className="ct-legend-line ct-meta">Events stand as ridges, free time lies as water, now is the line.</p>
         <div className="ct-sched" role="group" aria-label="Today's schedule">
           <ul className="ct-allday" aria-label="All day">
-            {(NOW.iso === '2026-12-14' ? ALL_DAY : []).map((a) => (
+            {(!d.live && NOW.iso === '2026-12-14' ? ALL_DAY : []).map((a) => (
               <li key={a}>
                 <span className="ct-meta">All day</span> {a}
               </li>
@@ -170,7 +170,7 @@ export function TodayScreen({ d, o }: ScreenProps) {
             <p className="ct-num ct-t2">
               {hourLabel12(detail.start)} to {hourLabel12(detail.end)}, {wsName(detail.ws, data.workspaces)}
             </p>
-            <p className="ct-meta">{PLACES[detail.title] ?? 'No place'}</p>
+            {!d.live && <p className="ct-meta">{PLACES[detail.title] ?? 'No place'}</p>}
             <button type="button" className="ct-btn is-small" aria-pressed={detail.done} onClick={() => d.toggleEventDone(detail.key)}>
               {detail.done ? 'Not done' : 'Done'}
             </button>
@@ -200,9 +200,9 @@ export function TodayScreen({ d, o }: ScreenProps) {
               {review.pattern}, due {review.due}
             </span>
             <span className="ct-actions">
-              <button type="button" className="ct-btn is-small" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+              {!d.live && <button type="button" className="ct-btn is-small" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
                 Open ↗
-              </button>
+              </button>}
               <button type="button" className="ct-btn is-small" onClick={() => d.go('prep')}>
                 Prep
               </button>

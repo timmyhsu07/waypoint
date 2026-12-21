@@ -1007,3 +1007,19 @@ button.ct-evcard-btn {
     max-width: none;
   }
 }
+
+.v-contour .ct-sl-wins {
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.v-contour .ct-mapbox[data-many] {
+  container-type: size;
+}
+
+.v-contour .ct-mapbox[data-many] .ct-sl-box {
+  max-width: 18cqw;
+  max-height: 16cqh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

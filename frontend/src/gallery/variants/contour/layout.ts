@@ -31,21 +31,24 @@ export function places(narrow: boolean): Place[] {
   return narrow ? NARROW : WIDE
 }
 
-/**
- * One place per workspace id, in the same order. A known id keeps its designed place; an id the design doesn't
- * know sits on a ring around the lake (spread by its order among the unknown ones), never on top of a known one
- * by name. Designed places for added workspaces come later.
- */
+// Clockwise gaps between the fixed peaks. Additional workspaces keep their
+// slot when another is added. Use smaller gaps between slots once the first six are occupied.
+const SLOTS = [[.74, .11], [.85, .59], [.5, .82], [.15, .59], [.29, .11], [.09, .13]] as const
+
+export function addedPlace(id: string, index: number): Place {
+  const [x, y] = SLOTS[index % SLOTS.length]
+  const ring = Math.floor(index / SLOTS.length)
+  const inset = ring === 0 ? 1 : .68 + .26 * ((ring * .618) % 1)
+  return {
+    id, x: ring ? .5 + (x - .5) * inset : x, y: ring ? .5 + (y - .5) * inset : y,
+    anchor: 'below', seed: 61 + 7 * index,
+  }
+}
+
 export function placesFor(ids: string[], narrow: boolean): Place[] {
   const known = places(narrow)
-  const extras = ids.filter((id) => !known.some((p) => p.id === id))
-  return ids.map((id) => {
-    const p = known.find((q) => q.id === id)
-    if (p) return p
-    const k = extras.indexOf(id)
-    const t = (2 * Math.PI * (k + 0.5)) / Math.max(1, extras.length) + Math.PI / 5
-    return { id, x: 0.5 + 0.42 * Math.sin(t), y: 0.52 - 0.4 * Math.cos(t), anchor: 'below' as const, seed: 61 + 7 * (k % 9) }
-  })
+  let next = 0
+  return ids.map((id) => known.find((p) => p.id === id) ?? addedPlace(id, next++))
 }
 
 export const LAKE_WIDE: Lake = { x: 0.5, y: 0.51, rx: 0.27, ry: 0.25 }

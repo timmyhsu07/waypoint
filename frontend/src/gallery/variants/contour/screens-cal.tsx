@@ -24,7 +24,7 @@ export function CalendarScreen({ d, o }: ScreenProps) {
   const clock = clockOf(state.data.now)
   const monday = clock.monday.getTime()
   // The all-day line belongs to the week of 14 December 2026 only.
-  const allDay = monday === DEC14 && wk.sample
+  const allDay = !d.live && monday === DEC14 && wk.sample
   const [look, setLook] = useState<'ridges' | 'grid'>('ridges')
   const [dayPick, setDayPick] = useState<number>(0)
   const upcoming = wk.sample ? nextEvent(wk.events.filter((e) => e.day === 0), NOW.hour) : null
@@ -77,9 +77,9 @@ export function CalendarScreen({ d, o }: ScreenProps) {
             <button type="button" className="ct-btn" onClick={next}>
               Next
             </button>
-            <button type="button" className="ct-btn" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>
+            {!d.live && <button type="button" className="ct-btn" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>
               Google Calendar
-            </button>
+            </button>}
           </div>
         </div>
 

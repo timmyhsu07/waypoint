@@ -49,7 +49,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
   const blocks = parseMarkdown(text)
   const external = !!x.noteExternal[page.id]
   const [delArm, setDelArm] = useState(false)
-  const mode = d.state.noteMode
+  const mode = d.live ? 'preview' : d.state.noteMode
   const [folded, setFolded] = useState<Record<string, boolean>>({})
   const addDay = useAddDay()
   const week = dueThisWeek(v.todos.filter((t) => !x.todoGone[t.id]))
@@ -59,7 +59,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
   const [auto, setAuto] = useState(true)
   const weekN = pages.filter((p) => p.folder === 'Academic' && p.title.startsWith('2027 w')).length + 1
   const folders = [...new Set([...BASE_FOLDERS, ...pages.map((p) => p.folder)])].filter((f) => pages.some((p) => p.folder === f) || BASE_FOLDERS.includes(f))
-  const ws = FOLDER_WS[page.folder]
+  const ws = d.state.data.noteWs[page.id] ?? FOLDER_WS[page.folder]
 
   const commit = () => {
     const { page: p, draft: dr } = latest.current
@@ -98,10 +98,10 @@ export function NotesScreen({ d, o }: ScreenProps) {
   const open = (title: string) => {
     const p = pages.find((z) => z.title.toLowerCase() === title.toLowerCase())
     if (p) pick(p)
-    else create(title, page.folder)
+    else if (!d.live) create(title, page.folder)
   }
   const wsFolder = (f: string) => f !== 'This week'
-  const links = ws ? x.links[ws] ?? [] : []
+  const links = ws ? (d.live ? d.state.data.wsLinks[ws] : x.links[ws]) ?? [] : []
   const linksOut = [...new Set([...text.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1].trim()))]
   const linksHere = pages.filter((p) => p.id !== page.id && p.text.includes(`[[${page.title}]]`)).map((p) => p.title)
   const words = text.split(/\s+/).filter(Boolean).length
@@ -128,7 +128,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
   const weekDone = week.filter((t) => t.done).length
 
   return (
-    <div className="ct-cols ct-notes" onKeyDown={onKeyDown}>
+    <div className="ct-cols ct-notes" onKeyDown={d.live ? undefined : onKeyDown}>
       <aside className="ct-side ct-left" aria-label="Pages">
         <Label as="h2" aside={`${pages.length} pages`}>
           Notes
@@ -154,7 +154,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
                         </button>
                       </li>
                     ))}
-                    {wsFolder(f) ? (
+                    {!d.live && wsFolder(f) ? (
                       <li className="ct-newpage">
                         {newOpen === f ? (
                           <form
@@ -198,9 +198,9 @@ export function NotesScreen({ d, o }: ScreenProps) {
             )
           })}
         </ul>
-        <button type="button" className="ct-link" onClick={() => { const t = `Page ${pages.length + 1}`; create(t, 'This week') }}>
+        {!d.live && <button type="button" className="ct-link" onClick={() => { const t = `Page ${pages.length + 1}`; create(t, 'This week') }}>
           + New page
-        </button>
+        </button>}
 
         <Label as="h2" aside={`${weekDone} of ${weekTotal}`}>
           This week
@@ -239,11 +239,11 @@ export function NotesScreen({ d, o }: ScreenProps) {
           </div>
         ) : null}
         <div className="ct-note-bar">
-          <Choice label="Mode" value={mode} options={[['edit', 'Edit'], ['preview', 'Preview']]} onChange={d.setNoteMode} />
+          {d.live ? <span className="ct-meta">Read only</span> : <Choice label="Mode" value={mode} options={[['edit', 'Edit'], ['preview', 'Preview']]} onChange={d.setNoteMode} />}
           <span className="ct-meta">
             {linksHere.length} page{linksHere.length === 1 ? '' : 's'} link here
           </span>
-          <span className="ct-meta ct-saved" role="status" data-bad={state === 'refused' || undefined}>
+          {!d.live && <><span className="ct-meta ct-saved" role="status" data-bad={state === 'refused' || undefined}>
             {state === 'saved' ? 'Saved' : state === 'saving' ? 'Saving…' : state === 'refused' ? 'Not saved: changed outside' : 'Unsaved'}
           </span>
           <button
@@ -260,7 +260,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
             onBlur={() => setDelArm(false)}
           >
             {delArm ? 'Click again to delete' : 'Delete page'}
-          </button>
+          </button></>}
         </div>
         {mode === 'edit' ? (
           <label className="ct-editor">
@@ -279,11 +279,11 @@ export function NotesScreen({ d, o }: ScreenProps) {
                 <p key={i} className="ct-check-line" data-done={b.done || undefined}>
                   <span className="ct-checkmark" aria-hidden="true" />
                   <span className="ct-sr">{b.done ? 'Done: ' : 'Open: '}</span>
-                  <Inline text={b.text} pages={pages} open={open} />
+                  <Inline readOnly={d.live} text={b.text} pages={pages} open={open} />
                 </p>
               ) : (
                 <p key={i}>
-                  <Inline text={b.text} pages={pages} open={open} />
+                  <Inline readOnly={d.live} text={b.text} pages={pages} open={open} />
                 </p>
               )
             })}
@@ -305,7 +305,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
               <ul className="ct-rows">
                 {links.map((l, i) => (
                   <li key={`${l.label}-${i}`} className="ct-row ct-link-row">
-                    {editLink === i ? (
+                    {d.live ? <span>{l.label} · {l.url}</span> : editLink === i ? (
                       <form className="ct-linkform" onSubmit={(e) => { e.preventDefault(); setLinks(links.map((z, k) => (k === i ? ln : z))); setEditLink(null) }}>
                         <input aria-label="Title" value={ln.label} onChange={(e) => setLn({ ...ln, label: e.target.value })} />
                         <input aria-label="Address" value={ln.url} onChange={(e) => setLn({ ...ln, url: e.target.value })} />
@@ -324,11 +324,11 @@ export function NotesScreen({ d, o }: ScreenProps) {
                   </li>
                 ))}
               </ul>
-              <form className="ct-linkform" onSubmit={(e) => { e.preventDefault(); if (!ln.label.trim() || !ln.url.trim() || editLink !== null) return; setLinks([...links, { label: ln.label.trim(), url: ln.url.trim() }]); setLn({ label: '', url: '' }) }}>
+              {!d.live && <form className="ct-linkform" onSubmit={(e) => { e.preventDefault(); if (!ln.label.trim() || !ln.url.trim() || editLink !== null) return; setLinks([...links, { label: ln.label.trim(), url: ln.url.trim() }]); setLn({ label: '', url: '' }) }}>
                 <input aria-label="New link title" placeholder="Title" value={editLink === null ? ln.label : ''} onChange={(e) => setLn({ ...ln, label: e.target.value })} />
                 <input aria-label="New link address" placeholder="Address" value={editLink === null ? ln.url : ''} onChange={(e) => setLn({ ...ln, url: e.target.value })} />
                 <button type="submit" className="ct-btn is-small">+ Link</button>
-              </form>
+              </form>}
             </>
           ) : (
             <p className="ct-quiet">This page has no workspace links.</p>
@@ -371,9 +371,9 @@ export function NotesScreen({ d, o }: ScreenProps) {
                 const missing = !pages.some((p) => p.title.toLowerCase() === t.toLowerCase())
                 return (
                   <li key={t}>
-                    <button type="button" className="ct-row ct-row-btn" onClick={() => open(t)}>
+                    <button type="button" disabled={d.live && missing} className="ct-row ct-row-btn" onClick={() => open(t)}>
                       <span className="ct-row-main">{t}</span>
-                      <span className="ct-row-meta">{missing ? '+ create' : 'open'}</span>
+                      <span className="ct-row-meta">{missing ? (d.live ? 'missing' : '+ create') : 'open'}</span>
                     </button>
                   </li>
                 )
@@ -442,11 +442,11 @@ export function NotesScreen({ d, o }: ScreenProps) {
   )
 }
 
-function Inline({ text, pages, open }: { text: string; pages: NotePage[]; open: (title: string) => void }) {
+function Inline({ text, pages, open, readOnly }: { readOnly: boolean; text: string; pages: NotePage[]; open: (title: string) => void }) {
   return (
     <>
       {splitLinks(text).map((p, i) =>
-        p.link ? (
+        p.link && (!readOnly || pages.some((n) => n.title.toLowerCase() === p.text.toLowerCase())) ? (
           <button key={i} type="button" className={pages.some((n) => n.title.toLowerCase() === p.text.toLowerCase()) ? 'ct-wikilink' : 'ct-wikilink is-missing'} onClick={() => open(p.text)} title={pages.some((n) => n.title.toLowerCase() === p.text.toLowerCase()) ? undefined : 'No page yet: click to create it'}>
             {p.text}
           </button>
