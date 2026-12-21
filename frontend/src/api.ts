@@ -21,6 +21,8 @@ export type WindowRow = {
   pointer: string | null
   focused_ms: number | null
   closed_ms: number | null
+  /** MB of memory the app's processes use, split among its open windows; null when unknown (G1). */
+  mem_mb?: number | null
 }
 
 /** One Chrome tab (GET /api/tabs), as the extension last reported it. last_accessed is ms since the epoch. */
