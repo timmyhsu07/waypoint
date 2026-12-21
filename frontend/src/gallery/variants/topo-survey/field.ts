@@ -2,7 +2,9 @@
 // (GB); the plan's contours come from marching squares over the summed hills. The day's cross-section is the
 // count of things happening at each minute. Kept pure so tests cover it and the page only draws.
 
-export type Hill = { id: string; x: number; y: number; height: number; full: number; sigma: number }
+/** A lobe pushes the hill out toward one live window, by that window's share of the memory. */
+export type Lobe = { angle: number; weight: number }
+export type Hill = { id: string; x: number; y: number; height: number; full: number; sigma: number; lobes: Lobe[] }
 
 /** Plan size in SVG units; the page scales it. */
 export const PLAN_W = 1000
@@ -21,10 +23,26 @@ export function station(id: string, i: number): [number, number] {
   return STATIONS[id] ?? [0.12 + 0.15 * i, 0.12]
 }
 
-/** Spread grows a little with the workspace's full memory, so a big workspace is a broad hill. */
-export function hillOf(id: string, i: number, liveGb: number, fullGb: number): Hill {
+/**
+ * Spread grows with the workspace's full memory and shrinks as more of it is live, so a busy workspace is a
+ * tall, steep hill with crowded contours and an idle one is low and broad. Lobes make the outline follow the
+ * live windows: a big live window pulls the hill out on its side.
+ */
+export function hillOf(id: string, i: number, liveGb: number, fullGb: number, lobes: Lobe[] = []): Hill {
   const [fx, fy] = station(id, i)
-  return { id, x: fx * PLAN_W, y: fy * PLAN_H, height: liveGb, full: fullGb, sigma: 62 + 26 * Math.min(1, fullGb / 2) }
+  const share = fullGb > 0 ? Math.min(1, liveGb / fullGb) : 0
+  const sigma = (54 + 30 * Math.min(1, fullGb / 2)) * (1.25 - 0.4 * share)
+  return { id, x: fx * PLAN_W, y: fy * PLAN_H, height: liveGb, full: fullGb, sigma, lobes }
+}
+
+/** The hill's spread toward bearing `t`: wider toward each lobe, smooth between. */
+export function spreadAt(h: Hill, t: number): number {
+  let k = 1
+  for (const l of h.lobes) {
+    const c = (1 + Math.cos(t - l.angle)) / 2
+    k += 0.9 * l.weight * c * c * c
+  }
+  return h.sigma * k
 }
 
 export function elevation(hills: Hill[], x: number, y: number): number {
@@ -33,7 +51,8 @@ export function elevation(hills: Hill[], x: number, y: number): number {
     if (h.height <= 0) continue
     const dx = x - h.x
     const dy = y - h.y
-    e += h.height * Math.exp(-(dx * dx + dy * dy) / (2 * h.sigma * h.sigma))
+    const sg = h.lobes.length ? spreadAt(h, Math.atan2(dy, dx)) : h.sigma
+    e += h.height * Math.exp(-(dx * dx + dy * dy) / (2 * sg * sg))
   }
   return e
 }

@@ -15,7 +15,6 @@ import { useCustomize } from '../../customize'
 import { SCREENS, type Screen } from '../../demo'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
-import { NOW } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
@@ -182,7 +181,7 @@ export default function TopoSurvey({ initialScreen, embed }: VariantProps) {
         </nav>
         <div className="ts-top-right">
           <span className="ts-label">
-            {NOW.dateShort} · {NOW.time}
+            {d.view.now.dateShort} · {d.view.now.time}
           </span>
           <button type="button" className={`ts-btn${focus.running ? ' ts-btn-on' : ''}`} onClick={d.toggleFocus}>
             {focus.running ? `Stop focus ${focus.left}` : 'Start focus'}
@@ -200,8 +199,8 @@ export default function TopoSurvey({ initialScreen, embed }: VariantProps) {
         {!IN_DRAFT.includes(screen) && <NotInDraft d={d} screen={screen} />}
       </main>
       <footer className="ts-foot">
-        <span className="ts-label">{NOW.place}</span>
-        <span className="ts-label">{NOW.coords}</span>
+        <span className="ts-label">{d.view.now.place}</span>
+        <span className="ts-label">{d.view.now.coords}</span>
         <span className="ts-status" role="status">
           {d.state.status ?? `${d.state.log[0]?.time ?? ''} ${d.state.log[0]?.verb ?? ''} ${d.state.log[0]?.what ?? ''}`}
         </span>

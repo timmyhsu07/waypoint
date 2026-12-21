@@ -3,8 +3,8 @@
 .ts-root {
   --ground: #f3f5f2;
   --raised: #fbfcfa;
-  --line: #bccbc6;
-  --line-index: #6f948b;
+  --line: #b9cbc5;
+  --line-index: #7fa39a;
   --rule: #d6e0dc;
   --water: #3d7f99;
   --accent: #d9531f;
@@ -71,6 +71,7 @@
 .ts-mono-s {
   letter-spacing: 0.02em;
   text-transform: none;
+  color: var(--text-2);
 }
 .ts-h1 {
   margin: 0;
@@ -302,21 +303,26 @@ h2.ts-label {
   stroke-width: 1;
 }
 .ts-cross {
-  stroke: var(--line);
-  stroke-width: 0.75;
+  stroke: var(--line-index);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .ts-root .ts-tick {
-  fill: var(--text-3);
-  font-size: 11px;
+  fill: var(--text-2);
+  font-size: 12px;
+}
+.ts-plan .ts-tick {
+  font-size: 14px;
 }
 .ts-cl {
   fill: none;
   stroke: var(--line);
-  stroke-width: 0.75;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .ts-cl-index {
   stroke: var(--line-index);
-  stroke-width: 1.25;
+  stroke-width: 1.6;
 }
 .ts-contours {
   animation: ts-redraw 600ms ease-out;
@@ -330,14 +336,21 @@ h2.ts-label {
   fill: var(--raised);
 }
 .ts-elev {
-  font: 10.5px var(--mono);
-  fill: var(--line-index);
+  font: 14px var(--mono);
+  fill: var(--text-2);
 }
 .ts-outline {
   fill: none;
-  stroke: var(--text-3);
-  stroke-width: 0.75;
+  stroke: var(--text-2);
+  stroke-width: 1;
   stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+.ts-plate {
+  fill: var(--raised);
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .ts-tri {
   fill: var(--text);
@@ -351,19 +364,15 @@ h2.ts-label {
   fill: var(--accent);
 }
 .ts-hill-name {
-  font: 500 15px var(--sans);
+  font: 500 16px var(--sans);
   fill: var(--text);
-  paint-order: stroke;
-  stroke: var(--raised);
-  stroke-width: 5px;
-  stroke-linejoin: round;
 }
 .ts-spot {
-  font: 12px var(--mono);
+  font: 14px var(--mono);
   fill: var(--text-2);
-  paint-order: stroke;
-  stroke: var(--raised);
-  stroke-width: 4px;
+}
+.ts-traverse .ts-spot {
+  font-size: 12px;
 }
 .ts-hit {
   fill: transparent;
@@ -397,7 +406,8 @@ h2.ts-label {
 .ts-sel {
   fill: none;
   stroke: var(--text);
-  stroke-width: 0.75;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
 }
 .ts-side {
   display: grid;
@@ -572,7 +582,7 @@ h2.ts-label {
 }
 .ts-free {
   font: 12px var(--mono);
-  fill: var(--water);
+  fill: var(--text-2);
 }
 .ts-ev-t {
   font: 500 13px var(--sans);
@@ -727,7 +737,9 @@ h2.ts-label {
   padding: 22px 48px 22px 40px;
   background: var(--raised);
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  gap: 0;
   min-height: 0;
 }
 .ts-page-head {
@@ -743,16 +755,15 @@ h2.ts-label {
   padding: 0;
   font-size: 15px;
   line-height: 32px;
-  background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
-  align-content: start;
 }
 .ts-ruled li {
   display: grid;
   grid-template-columns: 40px 1fr;
+  border-bottom: 1px solid var(--rule);
 }
 .ts-ln {
-  font: 11px/32px var(--mono);
-  color: var(--text-3);
+  font: 12px/32px var(--mono);
+  color: var(--text-2);
 }
 .ts-src {
   font-family: var(--mono);
@@ -797,7 +808,8 @@ h2.ts-label {
   text-underline-offset: 4px;
 }
 .ts-page-foot {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--text);
+  margin-top: 18px;
   padding-top: 8px;
 }
 .ts-mbtn {

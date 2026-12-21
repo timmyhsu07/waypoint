@@ -3,15 +3,17 @@
 // summit (filled live, hollow asleep) and flip on click; the station panel shows the selected workspace.
 
 import { memo, useMemo, type KeyboardEvent } from 'react'
-import { NOW } from '../../sample'
 import type { Demo } from '../../useDemo'
 import type { WorkspaceView } from '../../demo'
-import { PLAN_H, PLAN_W, contours, hillOf, labelPoint, parseCoords, radiusAt, type Hill } from './field'
+import { PLAN_H, PLAN_W, contours, hillOf, labelPoint, parseCoords, radiusAt, type Contour, type Hill } from './field'
 import type { Settings } from './settings'
 
-const M = { l: 96, t: 14, r: 24, b: 34 }
+const M = { l: 124, t: 24, r: 24, b: 34 }
 const fmt = (n: number) => n.toFixed(2)
+/** Window marks ring the summit, starting south-east; lobes and marks share these bearings. */
+const windowAngle = (k: number, n: number) => (k / n) * Math.PI * 2 + Math.PI / 4
 const liveGb = (w: WorkspaceView) => w.windows.filter((x) => x.mode === 'live').reduce((n, x) => n + x.memGb, 0)
+const WIN_R = 44
 
 function onKeys(fn: () => void) {
   return (e: KeyboardEvent) => {
@@ -22,31 +24,34 @@ function onKeys(fn: () => void) {
   }
 }
 
-/** The contour field; redrawn only when a hill's height or the interval changes. */
-const Contours = memo(function Contours({ hills, interval, bearings }: { hills: Hill[]; interval: number; bearings: number[] }) {
-  const list = useMemo(() => contours(hills, interval), [hills, interval])
-  const labels = useMemo(() => {
-    const out: { x: number; y: number; text: string; key: string }[] = []
-    for (const c of list) {
-      if (!c.index) continue
-      for (const [i, h] of hills.entries()) {
-        if (h.height < c.level + 0.06) continue
-        const p = labelPoint(hills, h, c.level, bearings[i])
-        if (p) out.push({ x: p[0], y: p[1], text: c.level.toFixed(1), key: `${h.id}-${c.level}` })
-      }
-    }
-    return out
-  }, [list, hills, bearings])
-  const sig = hills.map((h) => h.height.toFixed(2)).join('-') + interval
+/** The contour lines; redrawn only when a hill's height or the interval changes. */
+const ContourLines = memo(function ContourLines({ list, sig }: { list: Contour[]; sig: string }) {
   return (
     <g key={sig} className="ts-contours">
       {list.map((c) => (
         <path key={c.level} d={c.d} className={c.index ? 'ts-cl ts-cl-index' : 'ts-cl'} />
       ))}
+    </g>
+  )
+})
+
+/** Index elevations, set into a gap cut in their line; drawn above the summits so nothing crosses them. */
+const IndexLabels = memo(function IndexLabels({ list, hills, bearings }: { list: Contour[]; hills: Hill[]; bearings: number[] }) {
+  const labels: { x: number; y: number; text: string; key: string }[] = []
+  for (const c of list) {
+    if (!c.index) continue
+    for (const [i, h] of hills.entries()) {
+      if (h.height < c.level + 0.06) continue
+      const p = labelPoint(hills, h, c.level, bearings[i])
+      if (p) labels.push({ x: p[0], y: p[1], text: c.level.toFixed(1), key: `${h.id}-${c.level}` })
+    }
+  }
+  return (
+    <g aria-hidden="true">
       {labels.map((l) => (
         <g key={l.key} transform={`translate(${l.x} ${l.y})`}>
-          <rect x={-13} y={-7} width={26} height={14} className="ts-gap" />
-          <text className="ts-elev" textAnchor="middle" dy={4}>
+          <rect x={-17} y={-9} width={34} height={18} className="ts-gap" />
+          <text className="ts-elev" textAnchor="middle" dy={5}>
             {l.text}
           </text>
         </g>
@@ -55,8 +60,8 @@ const Contours = memo(function Contours({ hills, interval, bearings }: { hills: 
   )
 })
 
-function Graticule({ show }: { show: boolean }) {
-  const c = parseCoords(NOW.coords)
+function Graticule({ show, coords }: { show: boolean; coords: string }) {
+  const c = parseCoords(coords)
   if (!c) return null
   // The plan spans 0.012° of longitude and 0.006° of latitude around the sample place.
   const lon0 = c.lon - 0.006
@@ -94,19 +99,20 @@ function Graticule({ show }: { show: boolean }) {
 function Summit({ d, w, h, i, selected, interval }: { d: Demo; w: WorkspaceView; h: Hill; i: number; selected: boolean; interval: number }) {
   const outline = radiusAt(h.full, h.sigma, interval)
   const n = w.windows.length
+  // The name plate sits above the summit: its fill cuts a gap in the contours under it.
+  const plate = Math.round(w.name.length * 9 + 62)
   return (
     <g>
       {outline > 0 && <circle cx={h.x} cy={h.y} r={outline} className="ts-outline" />}
       {selected && (
         <g className="ts-sel" aria-hidden="true">
-          <circle cx={h.x} cy={h.y} r={58} />
-          <path d={`M${h.x - 70} ${h.y}h16M${h.x + 54} ${h.y}h16M${h.x} ${h.y - 70}v16M${h.x} ${h.y + 54}v16`} />
+          <circle cx={h.x} cy={h.y} r={24} />
         </g>
       )}
       {w.windows.map((win, k) => {
-        const a = (k / n) * Math.PI * 2 + Math.PI / 4
-        const x = h.x + Math.cos(a) * 40
-        const y = h.y + Math.sin(a) * 40
+        const a = windowAngle(k, n)
+        const x = h.x + Math.cos(a) * WIN_R
+        const y = h.y + Math.sin(a) * WIN_R
         const flip = () => d.flipWindow(w.id, win.index)
         return (
           <g
@@ -135,15 +141,16 @@ function Summit({ d, w, h, i, selected, interval }: { d: Demo; w: WorkspaceView;
       >
         <circle cx={h.x} cy={h.y} r={18} className="ts-hit" />
         <path d={`M${h.x} ${h.y - 6}L${h.x + 6} ${h.y + 4.5}L${h.x - 6} ${h.y + 4.5}Z`} className={h.height > 0 ? 'ts-tri' : 'ts-tri ts-tri-open'} />
-        <text x={h.x} y={h.y - 16} textAnchor="middle" className="ts-hill-name">
-          {w.name}
-        </text>
-        <text x={h.x + 10} y={h.y + 16} className="ts-spot">
-          {fmt(h.height)}
-        </text>
-        {w.urgent && (
-          <path d={`M${h.x + 44} ${h.y - 30}l6 10h-12z`} className="ts-bench" aria-hidden="true" />
-        )}
+        <g transform={`translate(${h.x - plate / 2} ${h.y - 82})`}>
+          <rect width={plate} height={26} className="ts-plate" />
+          <text x={8} y={18} className="ts-hill-name">
+            {w.name}
+          </text>
+          <text x={plate - 8} y={18} textAnchor="end" className="ts-spot">
+            {fmt(h.height)}
+          </text>
+          {w.urgent && <path d={`M${plate + 8} 6l7 12h-14z`} className="ts-bench" transform="translate(6 0)" />}
+        </g>
       </g>
     </g>
   )
@@ -179,14 +186,24 @@ export function MapPage({ d, settings }: { d: Demo; settings: Settings }) {
   const heightsKey = ws.map((w) => liveGb(w).toFixed(3)).join(',')
   // Hills keep their identity until a height changes, so the contour memo holds while nothing moves.
   const hills = useMemo(
-    () => ws.map((w, i) => hillOf(w.id, i, Number(liveGb(w).toFixed(3)), w.memGb)),
+    () =>
+      ws.map((w, i) => {
+        const n = w.windows.length
+        const lobes = w.windows
+          .filter((x) => x.mode === 'live')
+          .map((x) => ({ angle: windowAngle(x.index, n), weight: x.memGb / Math.max(w.memGb, 0.01) }))
+        return hillOf(w.id, i, Number(liveGb(w).toFixed(3)), w.memGb, lobes)
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [heightsKey],
   )
   // Index labels sit between the first two window marks, so they never land on one.
   const counts = ws.map((w) => w.windows.length).join(',')
   const bearings = useMemo(() => counts.split(',').map((n) => Math.PI / 4 + Math.PI / Math.max(1, Number(n))), [counts])
+  const list = useMemo(() => contours(hills, interval), [hills, interval])
+  const sig = hills.map((h) => h.height.toFixed(2)).join('-') + interval
   const sel = d.view.workspace
+  const now = d.view.now
   const selLive = liveGb(sel)
   const total = ws.reduce((n, w) => n + liveGb(w), 0)
   const full = ws.reduce((n, w) => n + w.memGb, 0)
@@ -201,17 +218,18 @@ export function MapPage({ d, settings }: { d: Demo; settings: Settings }) {
         </div>
         <svg className="ts-plan" viewBox={`${-M.l} ${-M.t} ${PLAN_W + M.l + M.r} ${PLAN_H + M.t + M.b}`} role="group" aria-label="Plan">
           <rect x={0} y={0} width={PLAN_W} height={PLAN_H} className="ts-frame" />
-          <Graticule show={settings.grid} />
-          <Contours hills={hills} interval={interval} bearings={bearings} />
+          <Graticule show={settings.grid} coords={now.coords} />
+          <ContourLines list={list} sig={sig} />
           {ws.map((w, i) => (
             <Summit key={w.id} d={d} w={w} h={hills[i]} i={i} selected={d.state.wsIndex === i} interval={interval} />
           ))}
+          <IndexLabels list={list} hills={hills} bearings={bearings} />
         </svg>
         <dl className="ts-titleblock">
           <div>
             <dt className="ts-label">Surveyed</dt>
             <dd>
-              {NOW.dateShort}, {NOW.time}
+              {now.dateShort}, {now.time}
             </dd>
           </div>
           <div>

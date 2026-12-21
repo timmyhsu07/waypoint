@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { contours, duration, gaps, hillOf, hour12, isIndex, minutesOf, parseCoords, placeTodos, radiusAt, sectionPath } from './field'
+import { contours, duration, elevation, spreadAt, gaps, hillOf, hour12, isIndex, minutesOf, parseCoords, placeTodos, radiusAt, sectionPath } from './field'
 
 describe('topo-survey field', () => {
   test('a hill with no live memory draws no contours', () => {
@@ -13,6 +13,15 @@ describe('topo-survey field', () => {
     expect(list.every((c) => c.d.startsWith('M'))).toBe(true)
     expect(isIndex(1.5)).toBe(true)
     expect(isIndex(0.3)).toBe(false)
+  })
+
+  test('a busy hill is steeper than an idle one, and a lobe widens it toward its window', () => {
+    const busy = hillOf('research', 0, 1.9, 1.9)
+    const idle = hillOf('research', 0, 0.5, 1.9)
+    expect(busy.sigma).toBeLessThan(idle.sigma)
+    const lobed = hillOf('research', 0, 1, 1.9, [{ angle: 0, weight: 0.5 }])
+    expect(spreadAt(lobed, 0)).toBeGreaterThan(spreadAt(lobed, Math.PI))
+    expect(elevation([lobed], lobed.x, lobed.y)).toBeCloseTo(1)
   })
 
   test('the full-memory outline radius', () => {

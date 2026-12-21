@@ -3,32 +3,33 @@
 // measured; the dashed transect is now. Below, the to dos off the section and the week's traverse.
 
 import { memo, useMemo, useRef, type FormEvent } from 'react'
-import { NOW } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { duration, gaps, hour12, loadAt, minutesOf, placeTodos, sectionPath, type Span } from './field'
 
 const W = 1360
-const H = 330
+const H = 270
 const X0 = 70
 const X1 = W - 40
 const START = 8
 const END = 22
-const BASE = 250
-const STEP = 62
+const BASE = 190
+const STEP = 50
 const x = (h: number) => X0 + ((h - START) / (END - START)) * (X1 - X0)
 const y = (load: number) => BASE - load * STEP
 
 type Ev = { start: number; end: number; title: string; kind: 'event' | 'deadline' }
 type Pt = { id: string; text: string; span: Span; done: boolean }
 
-const Section = memo(function Section({ events, points, onToggle }: { events: Ev[]; points: Pt[]; onToggle: (id: string) => void }) {
+type Clock = { hour: number; time: string }
+
+const Section = memo(function Section({ events, points, clock, onToggle }: { events: Ev[]; points: Pt[]; clock: Clock; onToggle: (id: string) => void }) {
   const spans: Span[] = [...events.filter((e) => e.kind === 'event'), ...points.filter((p) => !p.done).map((p) => p.span)]
   const d = sectionPath(spans, START, END, x, y)
   const free = gaps(spans, START, END).filter((g) => g.end - g.start >= 0.75)
   const hours = Array.from({ length: END - START + 1 }, (_, i) => START + i)
-  const now = NOW.hour
+  const now = clock.hour
   return (
-    <svg className="ts-section" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cross-section of today, ${events.length} events, now ${NOW.time}`}>
+    <svg className="ts-section" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cross-section of today, ${events.length} events, now ${clock.time}`}>
       <defs>
         <pattern id="ts-strata" width="8" height="7" patternUnits="userSpaceOnUse">
           <path d="M0 6.5h8" className="ts-strata-line" />
@@ -113,7 +114,7 @@ const Section = memo(function Section({ events, points, onToggle }: { events: Ev
       <g className="ts-now" aria-hidden="true">
         <line x1={x(now)} x2={x(now)} y1={8} y2={H - 44} />
         <text x={x(now) + 6} y={20} className="ts-now-t">
-          Now {NOW.time}
+          Now {clock.time}
         </text>
       </g>
       <g aria-hidden="true">
@@ -184,7 +185,7 @@ export function TodayPage({ d }: { d: Demo }) {
   const points: Pt[] = useMemo(() => {
     const evSpans = events.filter((e) => e.kind === 'event')
     const open = todayTodos.filter((t) => !t.done)
-    const spans = placeTodos(evSpans, open.map((t) => minutesOf(t.length) || 30), NOW.hour, END)
+    const spans = placeTodos(evSpans, open.map((t) => minutesOf(t.length) || 30), d.view.now.hour, END)
     const out: Pt[] = []
     open.forEach((t, i) => {
       const s = spans[i]
@@ -192,7 +193,7 @@ export function TodayPage({ d }: { d: Demo }) {
     })
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, placedKey])
+  }, [events, placedKey, d.view.now.hour])
   const off = v.todos.filter((t) => t.when !== 'Today' || t.done)
   const onSection = new Set(points.map((p) => p.id))
   const unplaced = todayTodos.filter((t) => !t.done && !onSection.has(t.id))
@@ -200,7 +201,7 @@ export function TodayPage({ d }: { d: Demo }) {
     <div className="ts-today">
       <div className="ts-today-head">
         <div>
-          <h1 className="ts-h1">{NOW.dateLong}</h1>
+          <h1 className="ts-h1">{d.view.now.dateLong}</h1>
           <p className="ts-p2">
             {v.freeTime.text}. {v.doneCount.done} of {v.doneCount.total} to dos done.
           </p>
@@ -214,7 +215,7 @@ export function TodayPage({ d }: { d: Demo }) {
           </h2>
           <span className="ts-label">Height: things happening at once</span>
         </div>
-        <Section events={events} points={points} onToggle={d.toggleTodo} />
+        <Section events={events} points={points} clock={d.view.now} onToggle={d.toggleTodo} />
       </section>
       <div className="ts-today-cols">
         <section className="ts-panel" aria-labelledby="ts-off-h">
