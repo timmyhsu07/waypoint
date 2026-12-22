@@ -3,6 +3,7 @@
 // building a window (height is memory, lit windows are live; its label sleeps or wakes it), with the
 // workspace's whole panel beside it: windows, saved tabs and what Close does with each, links, to dos.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { TabMode } from '../../sample'
 import type { Demo } from '../../useDemo'
@@ -428,7 +429,7 @@ const MODES: [TabMode, string][] = [
 ]
 
 function CloseForm({ d }: { d: Demo }) {
-  const [note, setNote] = useState('')
+  const [note, setNote] = useBoxLine(d, 'close', d.view.workspace.id)
   const ws = d.view.workspace
   const last = d.state.wsLeftOff[ws.id]
   const submit = (e: FormEvent) => {

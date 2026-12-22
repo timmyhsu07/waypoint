@@ -152,7 +152,7 @@ function Reviews({ d }: { d: Demo }) {
 
 function Practice({ d }: { d: Demo }) {
   const pv = d.view.prep
-  const [text, setText] = useState('')
+  const text = d.state.prepUrl
   const [result, setResult] = useState<'Accepted' | 'Wrong answer'>('Accepted')
   const [confidence, setConfidence] = useState(3)
   const ref = useRef<HTMLInputElement>(null)
@@ -161,8 +161,7 @@ function Practice({ d }: { d: Demo }) {
     e.preventDefault()
     if (!text.trim()) return
     d.addProblem(text, result, confidence)
-    d.setPrepUrl('')
-    setText('')
+    if (!d.live) d.setPrepUrl('')
   }
   const max = pv.targetHigh || 15
   const pct = (v: number) => `${(Math.min(max, v) / max) * 100}%`
@@ -206,7 +205,7 @@ function Practice({ d }: { d: Demo }) {
           id="tp-add-problem"
           className="tp-input"
           value={text}
-          onChange={(e) => { setText(e.target.value); d.setPrepUrl(e.target.value) }}
+          onChange={(e) => d.setPrepUrl(e.target.value)}
           placeholder="LeetCode or NeetCode link, or a slug"
           aria-describedby={d.live ? undefined : 'tp-add-problem-hint'}
         />

@@ -2,6 +2,7 @@
 // Delete (with a confirm), Close with a note, the left-off note, saved tabs, the workspace's notes, its Chrome
 // facts, the Internships check and the Sheet link.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useState } from 'react'
 import type { TabMode } from '../../sample'
 import type { Demo } from '../../useDemo'
@@ -76,7 +77,7 @@ export function RenameDelete({ d, id, name, fixed }: { d: Demo; id: string; name
 }
 
 export function CloseForm({ d, id, name, onDone }: { d: Demo; id: string; name: string; onDone: () => void }) {
-  const [note, setNote] = useState('')
+  const [note, setNote] = useBoxLine(d, 'close', id)
   return (
     <form
       className="ct-close"

@@ -286,7 +286,8 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         () => ['Logged', '1 review'],
       ),
     addProblem: (text, result, confidence) => {
-      const slug = slugFrom(text ?? env.get().prepUrl)
+      const line = text ?? env.get().prepUrl
+      const slug = slugFrom(line)
       if (slug === null) {
         say('Not a LeetCode or NeetCode link')
         return Promise.resolve()
@@ -300,7 +301,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         ['prep'],
         async () => {
           await api.addAttempt({ problem: slug, verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer', ...(confidence === undefined ? {} : { confidence: Math.max(1, Math.min(4, confidence)) }) })
-          env.act({ type: 'prepUrl', text: '' })
+          if (env.get().prepUrl === line) env.act({ type: 'prepUrl', text: '' })
         },
         () => ['Added', '1 problem'],
       )

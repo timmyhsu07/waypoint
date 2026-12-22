@@ -1,6 +1,7 @@
 // Contour: Workspaces (one summit from above: a band of rings per window, saved tabs as dotted rings outside)
 // and Notes (plain: a tree, the page, and its links).
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useEffect, useRef, useState } from 'react'
 import { liveGb } from './helpers'
 import { places } from './layout'
@@ -28,7 +29,7 @@ function SummitView({ d, o }: ScreenProps) {
   const live = liveGb(w.windows)
   const asleep = Math.round((w.windows.reduce((s, x) => s + x.memGb, 0) - live) * 100) / 100
   const [closing, setClosing] = useState(false)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useBoxLine(d, 'close', w.id)
   const noteRef = useRef<HTMLInputElement | null>(null)
   const seed = places(false).find((p) => p.id === w.id)?.seed ?? 1
 

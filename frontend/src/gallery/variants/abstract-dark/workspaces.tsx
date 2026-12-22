@@ -2,6 +2,7 @@
 // controls (Open all, Close, Save tabs, rename, saved tabs) sit at the left, its to dos, notes and the
 // Internships tools at the right.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useRef, useState } from 'react'
 import type { Demo } from '../../useDemo'
 import { Canvas, dragProps, useZoom, wasDragged } from './canvas'
@@ -100,7 +101,7 @@ function BoardCard({ d, card, index, wins, selected, registerField }: { d: Demo;
   const pos = s.places[`board:${card.id}`] ?? def
   const todos = d.view.todos.filter((t) => t.ws === card.id)
   const open = todos.filter((t) => !t.done)
-  const [text, setText] = useState('')
+  const [text, setText] = useBoxLine(d, 'task', card.id)
   const set = (patch: Partial<typeof pos>) => up((c) => ({ places: { ...c.places, [`board:${card.id}`]: { ...pos, ...patch } } }))
   const select = () => {
     up({ sel: card.id })
@@ -191,7 +192,7 @@ function Detail({ d, card, wins }: { d: Demo; card: Card; wins: WinRow[] }) {
   const fixedIndex = d.state.data.workspaces.findIndex((w) => w.id === card.id)
   const view = d.view.workspaces.find((w) => w.id === card.id)
   const [closing, setClosing] = useState(false)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useBoxLine(d, 'close', card.id)
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState('')
   const [confirm, setConfirm] = useState(false)

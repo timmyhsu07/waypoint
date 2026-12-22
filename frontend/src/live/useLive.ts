@@ -1,3 +1,4 @@
+import { usePrepDraft } from '../styles/drafts'
 // ST-F2, ST-F4: useLive(), the gallery's hook on real data. It returns what useDemo() returns, but the state's `data`
 // comes from the API and the actions that touch real data call their routes (live/actions.ts); the UI-only ones stay
 // the demo ones. Nothing is logged: titles, subjects, URLs and note text live only in the returned state.
@@ -86,7 +87,9 @@ const ALL = Object.keys(LOADERS) as Group[]
 
 export function useLive(initialScreen: Screen = 'map'): Demo {
   const demo = useDemo(initialScreen, emptyData())
+  const [prepUrl, setPrepUrl] = usePrepDraft()
   const { act } = demo
+  const state = useMemo(() => ({ ...demo.state, prepUrl }), [demo.state, prepUrl])
   const alive = useRef(true)
   const acc = useRef<DemoData>(emptyData())
   const idsRef = useRef<Ids>(emptyIds())
@@ -110,11 +113,18 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
     [act],
   )
 
-  const latest = useRef(demo.state)
+  const latest = useRef(state)
   useEffect(() => {
-    latest.current = demo.state
+    latest.current = state
   })
-  const overrides = useMemo(() => makeLiveActions(api, { post }, (groups) => load(groups), { get: () => latest.current, ids: () => idsRef.current, act }), [load, act])
+  const overrides = useMemo(() => makeLiveActions(api, { post }, (groups) => load(groups), {
+    get: () => latest.current,
+    ids: () => idsRef.current,
+    act: action => {
+      if (action.type === 'prepUrl') setPrepUrl(action.text)
+      else act(action)
+    },
+  }), [load, act, setPrepUrl])
 
   useEffect(() => {
     alive.current = true
@@ -138,5 +148,5 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
     }
   }, [load, act])
 
-  return useMemo(() => ({ ...demo, ...overrides, live: true as boolean }), [demo, overrides])
+  return useMemo(() => ({ ...demo, ...overrides, state, setPrepUrl, live: true as boolean }), [demo, overrides, state, setPrepUrl])
 }

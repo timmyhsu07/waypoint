@@ -1,5 +1,6 @@
 // Requirement-complete controls that deepen the round-two topographic screens without changing shared demo data.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { hourLabel12, type SampleEvent } from '../../sample'
 import { eventKey } from '../../demo'
@@ -101,9 +102,9 @@ export function TodayRequirements({ d }: { d: Demo }) {
 
 export function WorkspaceRequirements({ d }: { d: Demo }) {
   const [newName, setNewName] = useState('')
-  const [selected, setSelected] = useState(d.view.workspaceList[0]?.id ?? '')
+  const selected = d.view.workspace.id
   const [rename, setRename] = useState('')
-  const [todo, setTodo] = useState('')
+  const [todo, setTodo] = useBoxLine(d, 'task', d.view.workspace.id)
   const todoRef = useRef<HTMLInputElement>(null)
   useAKey(todoRef, d)
   const selectedWs = d.view.workspaceList.find((w) => w.id === selected) ?? d.view.workspaceList[0]
@@ -117,7 +118,7 @@ export function WorkspaceRequirements({ d }: { d: Demo }) {
       <div className="tp-board" onPointerUp={d.live ? undefined : () => d.doAct('Saved', 'workspace board positions')}>
         {d.view.workspaceList.map((w, i) => {
           const full = d.view.workspaces[i]
-          return <button key={w.id} type="button" draggable={!d.live} className={selected === w.id ? 'is-selected' : undefined} onClick={() => setSelected(w.id)} onDragEnd={() => d.doAct('Moved', `${w.name} card`)}>
+          return <button key={w.id} type="button" draggable={!d.live} className={selected === w.id ? 'is-selected' : undefined} onClick={() => d.selectWorkspace(i)} onDragEnd={() => d.doAct('Moved', `${w.name} card`)}>
             <strong>{w.name}</strong><span>{w.word}</span><span>{full?.windows.length ?? 0} windows · {full?.todos.filter((t) => !t.done).length ?? 0} to dos · {w.tabs.length} tabs</span>
           </button>
         })}

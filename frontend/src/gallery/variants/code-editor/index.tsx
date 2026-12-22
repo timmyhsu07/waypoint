@@ -4,6 +4,7 @@
 // gutter, what needs attention is in Problems, a working terminal takes a command for every action, Cmd or
 // Ctrl K opens the switcher (">" turns it into the command palette), and the status bar carries the timers.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { PageTools } from '../../../styles/pageTools'
 import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
@@ -298,11 +299,11 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const [items, setItems] = useState<Item[]>(() => [...d.state.log].reverse().map((e) => ({ kind: 'log', e })))
   const seenHead = useRef<LogEntry | undefined>(d.state.log[0])
   const [todoText, setTodoText] = useTodoDraft()
-  const [wsTodoText, setWsTodoText] = useState('')
+  const [wsTodoText, setWsTodoText] = useBoxLine(d, 'task', d.view.workspace.id)
   const [weekText, setWeekText] = useState('')
   const problemText = d.state.prepUrl
   const setProblemText = d.setPrepUrl
-  const [closeText, setCloseText] = useState('')
+  const [closeText, setCloseText] = useBoxLine(d, 'close', d.view.workspace.id)
   const [folds, setFolds] = useState<WorkspaceId[]>([])
   const [tree, setTree] = useState<Record<string, boolean>>({})
   const [noteMode, setNoteMode] = useState<Ui['noteMode']>(d.live ? 'preview' : 'edit')
@@ -818,13 +819,13 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
-            if (problemTitle(problemText)) setProblemText('')
+            if (!d.live && problemTitle(problemText)) setProblemText('')
           }} />
         <span className="tk c-str">"</span><span className="tk c-punc">)</span>
         {problemTitle(problemText) && <span className="inlay c-com" aria-live="polite">  → {problemTitle(problemText)?.toLowerCase()} · {ex.addVerdict.toLowerCase()} · confidence {ex.addConf}</span>}
         <button type="button" className="seg is-lens slot-btn" onClick={() => {
           d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
-          if (problemTitle(problemText)) setProblemText('')
+          if (!d.live && problemTitle(problemText)) setProblemText('')
         }}><span className="tk c-lens">▸ add</span></button>
       </>
     ),

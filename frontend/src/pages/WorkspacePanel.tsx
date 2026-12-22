@@ -1,3 +1,4 @@
+import { useWorkspaceLine } from '../styles/drafts'
 import { useEffect, useState } from 'react'
 import {
   closeWorkspace,
@@ -67,10 +68,11 @@ type Props = {
  * Chrome window used last; Add last window files the window used just before Waypoint; Rename and Delete.
  */
 export function WorkspacePanel({ cur, fixed, spaces, tasks, today, items, now, shown, act, onDone, onDeleted }: Props) {
-  const [closing, setClosing] = useState<string | null>(null)
+  const [closing, setClosing] = useState(false)
+  const [closeNote, setCloseNote] = useWorkspaceLine('close', cur.id)
   const [naming, setNaming] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useWorkspaceLine('task', cur.id)
   const [notes, setNotes] = useState<NotePage[] | null>(null)
   const [titling, setTitling] = useState<string | null>(null)
 
@@ -128,10 +130,11 @@ export function WorkspacePanel({ cur, fixed, spaces, tasks, today, items, now, s
     })
 
   const closeAll = () => {
-    if (closing === null) return
-    act(closeWorkspace(cur.id, closing), (r) => {
+    if (!closing) return
+    act(closeWorkspace(cur.id, closeNote), (r) => {
       for (const m of afterClose(r)) post(m)
-      setClosing(null)
+      setClosing(false)
+      setCloseNote('')
       return closeSummary(cur.name, r)
     })
   }
@@ -165,8 +168,8 @@ export function WorkspacePanel({ cur, fixed, spaces, tasks, today, items, now, s
             Open all
           </button>
           <button
-            className={closing === null ? 'chip' : 'chip on'}
-            onClick={() => setClosing(closing === null ? '' : null)}
+            className={!closing ? 'chip' : 'chip on'}
+            onClick={() => setClosing(!closing)}
           >
             Close…
           </button>
@@ -184,16 +187,16 @@ export function WorkspacePanel({ cur, fixed, spaces, tasks, today, items, now, s
             Add last window
           </button>
         </div>
-        {closing !== null ? (
+        {closing ? (
           <label className="todo-add ws-note-field">
             <span className="v">✎</span>
             <input
               autoFocus
-              value={closing}
+              value={closeNote}
               maxLength={200}
               placeholder="Where you left off · Enter closes, Esc cancels"
-              onChange={(e) => setClosing(e.target.value)}
-              onKeyDown={fieldKeys(closeAll, () => setClosing(null))}
+              onChange={(e) => setCloseNote(e.target.value)}
+              onKeyDown={fieldKeys(closeAll, () => { setClosing(false); setCloseNote('') })}
               aria-label="Where you left off"
             />
           </label>

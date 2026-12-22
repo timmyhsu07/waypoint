@@ -1,3 +1,4 @@
+import { useTaskDrafts } from '../styles/drafts'
 import { useRememberSelection } from '../styles/selections'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -74,7 +75,7 @@ export default function Workspaces({ active, shown }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const [naming, setNaming] = useState<string | null>(null)
-  const [drafts, setDrafts] = useState<Record<number, string>>({})
+  const [drafts, setDrafts] = useTaskDrafts()
   const [view, setView] = useState({ w: 900, h: 600 })
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const inputs = useRef(new Map<number, HTMLInputElement>())

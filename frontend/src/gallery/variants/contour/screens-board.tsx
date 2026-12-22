@@ -1,6 +1,7 @@
 // Contour: the Workspaces board. Every workspace is a card on the shared canvas (pan, zoom, fit); a card moves by
 // its header, resizes by its corner (25 px snap) and keeps its place; a click selects it.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useEffect, useRef, useState } from 'react'
 import type { Demo } from '../../useDemo'
 import { PanZoom, startDrag } from './canvas'
@@ -102,7 +103,7 @@ function Card({
   const todos = (d.view.workspaces.find((z) => z.id === id)?.todos ?? []).filter((t) => !xa.x.todoGone[t.id])
   const open = todos.filter((t) => !t.done).length
   const [closing, setClosing] = useState(false)
-  const [text, setText] = useState('')
+  const [text, setText] = useBoxLine(d, 'task', id)
   const cur = useRef(rect)
   cur.current = rect
 

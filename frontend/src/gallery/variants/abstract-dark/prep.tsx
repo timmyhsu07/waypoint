@@ -192,7 +192,7 @@ export function PrepScreen({ d }: { d: Demo }) {
           className="ad-field"
           onSubmit={(e) => {
             e.preventDefault()
-            d.addProblem()
+            d.addProblem(d.state.prepUrl, addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', addConf)
           }}
         >
           <label className="ad-label" htmlFor="ad-prep-url" style={{ marginBottom: 0 }}>
