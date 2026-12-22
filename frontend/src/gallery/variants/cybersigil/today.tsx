@@ -6,7 +6,11 @@ import { useRef, type FormEvent } from 'react'
 import { eventKey } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { Divider, Frame } from './frame'
+import { spineCap, spineNotch } from './sigil'
 import { duration, hour12 } from './util'
+
+const NOTCH = 14
+const NOW_HALF = 30
 
 const START = 8
 const END = 22
@@ -67,31 +71,33 @@ function Spine({ d }: { d: Demo }) {
         const done = !!d.state.eventDone[key]
         const deadline = e.kind === 'deadline'
         return (
-          <button
-            key={key}
-            type="button"
-            className="cs-notch"
-            data-kind={e.kind}
-            data-past={e.end <= now || undefined}
-            aria-pressed={done}
-            style={{ top: pct(e.start), height: deadline ? undefined : `calc(${pct(e.end)} - ${pct(e.start)})` }}
-            onClick={() => d.toggleEventDone(key)}
-          >
-            <svg className="cs-notch-mark" width="34" height="14" viewBox="0 0 34 14" aria-hidden="true">
-              <path d="M0 7L34 6.2V7.8Z M8 7L15 1L13.6 7Z M8 7L15 13L13.6 7Z" />
+          <div key={key} className="cs-notch" data-kind={e.kind} data-past={e.end <= now || undefined} style={{ top: pct(e.start), height: deadline ? undefined : `calc(${pct(e.end)} - ${pct(e.start)})` }}>
+            {!deadline && <span className="cs-notch-len" aria-hidden="true" />}
+            <svg className="cs-notch-mark" width={NOTCH * 2 + 8} height={24} aria-hidden="true">
+              <path d={spineNotch(NOTCH + 4, 12, NOTCH)} />
             </svg>
             <span className="cs-notch-body">
               <span className={done ? 'cs-struck' : ''}>{e.title}</span>
               <span className="cs-t2 cs-num">
-                {deadline ? `Due ${hour12(e.start)}` : `${hour12(e.start)} to ${hour12(e.end)}`} · {done ? 'Done' : 'Mark done'}
+                {deadline ? `Due ${hour12(e.start)}` : `${hour12(e.start)} to ${hour12(e.end)}`}
+                {done && ' · Done'}
               </span>
             </span>
-          </button>
+            <button type="button" className="cs-btn cs-btn-s" aria-pressed={done} aria-label={`${done ? 'Reopen' : 'Mark done'}: ${e.title}`} onClick={() => d.toggleEventDone(key)}>
+              {done ? 'Reopen' : 'Mark done'}
+            </button>
+          </div>
         )
       })}
+      <svg className="cs-cap cs-cap-top" width={48} height={30} aria-hidden="true">
+        <path d={spineCap(24, 28, -1)} />
+      </svg>
+      <svg className="cs-cap cs-cap-bot" width={48} height={30} aria-hidden="true">
+        <path d={spineCap(24, 2, 1)} />
+      </svg>
       <div className="cs-now" style={{ top: pct(now) }}>
-        <svg width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
-          <path d="M40 7L0 5.8V8.2Z M28 7L20 0L22 7Z M28 7L20 14L22 7Z" />
+        <svg width={NOW_HALF * 2 + 8} height={30} aria-hidden="true">
+          <path d={spineNotch(NOW_HALF + 4, 15, NOW_HALF)} />
         </svg>
         <span className="cs-num">Now {v.now.time}</span>
       </div>

@@ -40,10 +40,22 @@ function Workspace({ d, w, i, selected }: { d: Demo; w: WorkspaceView; i: number
             </li>
           ))}
         </ul>
-        <p className="cs-ws-next">
-          <span className="cs-label">Next</span> <span className={w.next ? '' : 'cs-t3'}>{w.next ?? 'Nothing open'}</span>
-          {w.urgent && <span className="cs-label cs-high"> High</span>}
-        </p>
+        <ul className="cs-ws-todos" aria-label={`${w.name} to dos`}>
+          <li className="cs-label">
+            To dos · {w.todos.filter((t) => !t.done).length} open
+          </li>
+          {w.todos.slice(0, w.windows.length >= 4 ? 1 : 3).map((t) => (
+            <li key={t.id}>
+              <label className="cs-check">
+                <input type="checkbox" checked={t.done} onChange={() => d.toggleTodo(t.id)} />
+                <span className={t.done ? 'cs-struck' : ''}>{t.text}</span>
+                <span className="cs-t2 cs-num">{t.when}</span>
+                {t.urgent && !t.done && <span className="cs-label cs-high">High</span>}
+              </label>
+            </li>
+          ))}
+          {w.todos.length === 0 && <li className="cs-t2">Nothing open.</li>}
+        </ul>
       </Frame>
     </div>
   )
@@ -96,6 +108,23 @@ function TodayHub({ d }: { d: Demo }) {
             </li>
           ))}
           {due.length === 0 && <li className="cs-t3">Nothing due today.</li>}
+        </ul>
+        <h2 className="cs-label">Coming up this week</h2>
+        <ul className="cs-checks">
+          {v.todos
+            .filter((t) => t.when !== 'Today' && !t.done)
+            .slice(0, 4)
+            .map((t) => (
+              <li key={t.id}>
+                <label className="cs-check">
+                  <input type="checkbox" checked={t.done} onChange={() => d.toggleTodo(t.id)} />
+                  <span>{t.text}</span>
+                  <span className="cs-t2 cs-num">
+                    {t.wsName} · {t.when}
+                  </span>
+                </label>
+              </li>
+            ))}
         </ul>
         <div className="cs-hub-foot">
           <button type="button" className="cs-btn" onClick={() => d.go('today')}>

@@ -40,7 +40,7 @@ export function NotesPage({ d }: { d: Demo }) {
   const mode = d.state.noteMode
   return (
     <div className="cs-notes">
-      <Frame label="Pages" className="cs-side" head={false}>
+      <Frame label="Pages" className="cs-side">
         <h2 className="cs-label">Pages</h2>
         {folders.map((f) => (
           <div key={f} className="cs-folder">
@@ -130,7 +130,7 @@ export function NotesPage({ d }: { d: Demo }) {
           </div>
         )}
       </Frame>
-      <Frame label="Links" className="cs-side" head={false}>
+      <Frame label="Links" className="cs-side">
         <h2 className="cs-label">Links out</h2>
         <ul className="cs-links">
           {p.linksOut.map((l) => (

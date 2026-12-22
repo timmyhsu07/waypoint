@@ -7,7 +7,7 @@ export type Density = 'sparse' | 'dense'
 type P = [number, number]
 
 /** How far thorns may reach outside the box; the frame's SVG overflows by this much on each side. */
-export const MARGIN = 26
+export const MARGIN = 36
 const CUT = 12
 
 const r2 = (n: number) => Math.round(n * 10) / 10
@@ -49,9 +49,16 @@ function corner(ox: number, oy: number, sx: number, sy: number, density: Density
   out.push(spike(m([CUT, 0]), ang(180), CUT + 12, 1.6))
   out.push(spike(m([0, CUT]), ang(-90), CUT + 12, 1.6))
   // A thorn off the cut, with two barbs.
-  out.push(spike(m([CUT / 2, CUT / 2]), ang(-135), 16, 2.4))
+  out.push(spike(m([CUT / 2, CUT / 2]), ang(-135), 24, 3))
   out.push(spike(m([CUT / 2 - 5, CUT / 2 - 5]), ang(-180), 7, 1.3))
   out.push(spike(m([CUT / 2 - 5, CUT / 2 - 5]), ang(-90), 7, 1.3))
+  // Veins: hairlines that branch off the corner and run along each edge, just outside it, forking once.
+  out.push(spike(m([CUT + 2, -5]), ang(0), 46, 1.4))
+  out.push(spike(m([CUT + 14, -5]), ang(-28), 14, 1.1))
+  out.push(spike(m([-5, CUT + 2]), ang(90), 46, 1.4))
+  out.push(spike(m([-5, CUT + 14]), ang(118), 14, 1.1))
+  out.push(spike(m([CUT / 2 - 9, CUT / 2 - 9]), ang(-160), 18, 1.2))
+  out.push(spike(m([CUT / 2 - 9, CUT / 2 - 9]), ang(-110), 18, 1.2))
   if (density === 'dense') {
     out.push(hook(m([CUT + 22, 0]), ang(-150), 12, 1.6, 2 * sx * sy))
     out.push(hook(m([0, CUT + 22]), ang(-120), 12, 1.6, -2 * sx * sy))
@@ -61,14 +68,17 @@ function corner(ox: number, oy: number, sx: number, sy: number, density: Density
 
 /** The mirrored sigil on the top edge's center. */
 function head(cx: number, y: number, density: Density): string {
-  const out: string[] = [spike([cx, y], -90, 20, 3), `M${pt([cx, y - 4])}L${pt([cx + 5, y])}L${pt([cx, y + 3])}L${pt([cx - 5, y])}Z`]
+  const out: string[] = [spike([cx, y], -90, 30, 3.6), `M${pt([cx, y - 6])}L${pt([cx + 7, y])}L${pt([cx, y + 4])}L${pt([cx - 7, y])}Z`]
   for (const s of [-1, 1]) {
-    out.push(hook([cx + s * 7, y], -90 + s * 42, 15, 2.4, s * 3))
-    out.push(spike([cx + s * 6, y], s > 0 ? 0 : 180, 40, 2))
-    out.push(spike([cx + s * 26, y], -90 + s * 58, 8, 1.4))
+    out.push(hook([cx + s * 8, y], -90 + s * 38, 24, 3, s * 5))
+    out.push(hook([cx + s * 16, y], -90 + s * 62, 18, 2.4, s * 4))
+    out.push(spike([cx + s * 8, y], s > 0 ? 0 : 180, 70, 2.4))
+    out.push(spike([cx + s * 30, y], -90 + s * 55, 12, 1.6))
+    out.push(spike([cx + s * 44, y], -90 + s * 65, 8, 1.3))
+    out.push(spike([cx + s * 30, y], 90 - s * 55, 7, 1.3))
     if (density === 'dense') {
-      out.push(hook([cx + s * 13, y], -90 + s * 70, 11, 1.8, s * 2))
-      out.push(spike([cx + s * 40, y], -90 + s * 65, 6, 1.2))
+      out.push(hook([cx + s * 4, y - 14], -90 + s * 30, 14, 1.8, s * 3))
+      out.push(spike([cx + s * 58, y], -90 + s * 70, 7, 1.2))
     }
   }
   return out.join('')
@@ -76,10 +86,10 @@ function head(cx: number, y: number, density: Density): string {
 
 /** The smaller sigil under the bottom edge's center. */
 function foot(cx: number, y: number): string {
-  const out = [spike([cx, y], 90, 11, 2.4)]
+  const out = [spike([cx, y], 90, 16, 2.8)]
   for (const s of [-1, 1]) {
-    out.push(spike([cx + s * 5, y], 90 - s * 40, 8, 1.5))
-    out.push(spike([cx + s * 4, y], s > 0 ? 0 : 180, 18, 1.4))
+    out.push(hook([cx + s * 5, y], 90 - s * 40, 13, 2, -s * 3))
+    out.push(spike([cx + s * 4, y], s > 0 ? 0 : 180, 34, 1.8))
   }
   return out.join('')
 }
@@ -106,7 +116,7 @@ export function frameGeometry(w: number, h: number, density: Density, withHead: 
   const outline = `M${x0 + CUT} ${y0}H${x1 - CUT}L${x1} ${y0 + CUT}V${y1 - CUT}L${x1 - CUT} ${y1}H${x0 + CUT}L${x0} ${y1 - CUT}V${y0 + CUT}Z`
   const parts = [corner(x0, y0, 1, 1, density), corner(x1, y0, -1, 1, density), corner(x0, y1, 1, -1, density), corner(x1, y1, -1, -1, density)]
   const cx = MARGIN + w / 2
-  if (withHead && w > 160) parts.push(head(cx, y0, density))
+  if (withHead && w > 140) parts.push(head(cx, y0, density))
   if (w > 120) parts.push(foot(cx, y1))
   if (density === 'dense' && h > 120) parts.push(side(x0, MARGIN + h / 2, -1), side(x1, MARGIN + h / 2, 1))
   const g = { outline, thorns: parts.join(''), w: w + 2 * MARGIN, h: h + 2 * MARGIN }
@@ -138,6 +148,27 @@ export function wordmarkThorns(w: number, h: number, textW: number): string {
     out.push(hook([x + s * 6, cy], s > 0 ? 35 : 145, 11, 1.6, s * 2))
     out.push(spike([x + s * 18, cy], s > 0 ? -60 : -120, 6, 1.2))
     out.push(spike([x + s * 18, cy], s > 0 ? 60 : 120, 6, 1.2))
+  }
+  return out.join('')
+}
+
+/** A symmetric barb notch across a vertical spine at (cx, cy), `half` px each side. */
+export function spineNotch(cx: number, cy: number, half: number): string {
+  const out = [`M${pt([cx, cy - 4])}L${pt([cx + 4, cy])}L${pt([cx, cy + 4])}L${pt([cx - 4, cy])}Z`]
+  for (const s of [-1, 1]) {
+    out.push(spike([cx + s * 3, cy], s > 0 ? 0 : 180, half, 2))
+    out.push(spike([cx + s * 6, cy], s > 0 ? -40 : -140, half * 0.4, 1.3))
+    out.push(spike([cx + s * 6, cy], s > 0 ? 40 : 140, half * 0.4, 1.3))
+  }
+  return out.join('')
+}
+
+/** A sigil cap on the end of a vertical spine at (cx, y): `dir` -1 points up, 1 down. */
+export function spineCap(cx: number, y: number, dir: 1 | -1): string {
+  const out = [spike([cx, y], 90 * dir, 22, 3)]
+  for (const s of [-1, 1]) {
+    out.push(hook([cx + s * 3, y], 90 * dir + s * 40 * -dir, 16, 2.2, s * 3 * -dir))
+    out.push(spike([cx + s * 3, y], s > 0 ? 0 : 180, 14, 1.6))
   }
   return out.join('')
 }
