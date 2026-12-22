@@ -24,5 +24,6 @@ test('Control [+] opens with Style, and a click switches it', async () => {
   const opt = [...host.querySelectorAll<HTMLButtonElement>('.ctl .opt')].find((b) => b.textContent === '[Terminal]')!
   await act(async () => opt.click())
   expect(onStyle).toHaveBeenCalledTimes(1)
+  expect(host.querySelector('.ctl')).toBeNull()
   await act(async () => root.unmount())
 })

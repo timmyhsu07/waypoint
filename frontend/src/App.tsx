@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { connectGoogle, getGoogleStatus, getSettings, putSetting, syncGoogle, type GoogleStatus } from './api'
 import { isoDate } from './calendar/week'
 import Frame from './Frame'
+import { flusher } from './flush'
 import TimerCell from './TimerCell'
 import { inField, isComposing } from './keys'
 import type { View } from './nav'
@@ -278,7 +279,7 @@ export default function App() {
       )}
       <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
         <Frame
-          onBack={style === 'terminal' ? undefined : backToDesign}
+          onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
           page={page}
           onPage={goPage}
           build={BUILD}

@@ -104,7 +104,7 @@ export default function ControlMenu({ look, onLook, onReset, styleLabel, onStyle
         <div className="ctl" role="dialog" aria-label="Control panel">
           <div className="srow">
             <span className="k">Style</span>
-            <Opt on label={styleLabel} onPick={onStyle} />
+            <Opt on label={styleLabel} onPick={() => { setOpen(false); onStyle() }} />
           </div>
           <div className="srow" style={{ alignItems: 'start' }}>
             <span className="k" style={{ paddingTop: 7 }}>

@@ -58,17 +58,21 @@ export default function Frame({
   return (
     <div className="wp grain">
       <header className="hdr">
-        <div className="fc" style={{ flex: look.wordmark === 'w' ? 'none' : '0 0 250px', padding: '0 12px' }}>
-          {/* O11: the ASCII wordmark; a click hides it to its W, and shows it again. */}
-          <button
-            className="logo"
-            aria-label={look.wordmark === 'w' ? 'Waypoint. Show the wordmark' : 'Waypoint. Hide the wordmark'}
-            title={look.wordmark === 'w' ? 'Show the wordmark' : 'Hide the wordmark'}
-            onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
-          >
-            {wordmarkText(look.wordmark)}
-          </button>
-        </div>
+        {onBack ? (
+          <button className="ctlbtn" onClick={onBack}>← Back to {styleLabel}</button>
+        ) : (
+          <div className="fc" style={{ flex: look.wordmark === 'w' ? 'none' : '0 0 250px', padding: '0 12px' }}>
+            {/* O11: the ASCII wordmark; a click hides it to its W, and shows it again. */}
+            <button
+              className="logo"
+              aria-label={look.wordmark === 'w' ? 'Waypoint. Show the wordmark' : 'Waypoint. Hide the wordmark'}
+              title={look.wordmark === 'w' ? 'Show the wordmark' : 'Hide the wordmark'}
+              onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
+            >
+              {wordmarkText(look.wordmark)}
+            </button>
+          </div>
+        )}
         <div className="vsep" aria-hidden="true">
           {VSEP}
         </div>
@@ -99,7 +103,6 @@ export default function Frame({
         <div className="vsep" aria-hidden="true">
           {VSEP}
         </div>
-        {onBack && <button className="ctlbtn" onClick={onBack}>← Back to {styleLabel}</button>}
         <ControlMenu look={look} onLook={onLook} onReset={onReset} styleLabel={styleLabel} onStyle={onStyle} />
       </header>
       <div className="asc hr" aria-hidden="true">
