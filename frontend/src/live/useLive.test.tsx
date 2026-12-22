@@ -31,7 +31,7 @@ vi.mock('../api', () => ({
   getPrepSyncPreview: async () => ({ changes: [], write: true }),
 }))
 
-import { useLive } from './useLive'
+import { notePreviewPages, useLive } from './useLive'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -59,4 +59,13 @@ describe('useLive', () => {
     expect(d.state.data.accounts.length).toBe(3)
     await act(async () => root.unmount())
   })
+})
+
+it('includes a selected older note without increasing the number of reads', () => {
+  const pages = Array.from({ length: 20 }, (_, i) => ({ ...f.NOTES_INDEX.pages[0], path: String(i), mtime_ms: i }))
+  const index = { ...f.NOTES_INDEX, week: '1', pages }
+  const chosen = notePreviewPages(index, '0')
+  expect(chosen).toHaveLength(12)
+  expect(chosen.slice(0, 3).map(p => p.path)).toEqual(['1', '0', '19'])
+  expect(pages[0].path).toBe('0')
 })

@@ -63,8 +63,9 @@ export default function Inbox({ active, lastSync }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const now = useNow()
 
-  // The list: on load and after each sync.
+  // Opening Page tools may follow a priority change in another design.
   useEffect(() => {
+    if (!active) return
     let live = true
     getMail()
       .then((rows) => {
@@ -76,7 +77,7 @@ export default function Inbox({ active, lastSync }: Props) {
     return () => {
       live = false
     }
-  }, [lastSync])
+  }, [active, lastSync])
 
   // The palette's Read: show that thread, under All so it is in the list.
   useEffect(

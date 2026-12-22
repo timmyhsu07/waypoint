@@ -1,9 +1,10 @@
+import { SelectionContext } from '../styles/selections'
 import { usePrepDraft } from '../styles/drafts'
 // ST-F2, ST-F4: useLive(), the gallery's hook on real data. It returns what useDemo() returns, but the state's `data`
 // comes from the API and the actions that touch real data call their routes (live/actions.ts); the UI-only ones stay
 // the demo ones. Nothing is logged: titles, subjects, URLs and note text live only in the returned state.
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
 import * as api from '../api'
 import { post } from '../shell'
 import type { Group } from './actions'
@@ -23,6 +24,12 @@ const REFRESH_MS = 60_000
 const CLOCK_MS = 30_000
 const NOTES_READ = 12
 
+/** Include the open note even if it is older than the recent preview list. */
+export function notePreviewPages(index: api.NotesIndex, selected?: string) {
+  const rank = (path: string) => path === index.week ? 0 : path === selected ? 1 : 2
+  return [...index.pages].sort((a, b) => rank(a.path) - rank(b.path) || b.mtime_ms - a.mtime_ms).slice(0, NOTES_READ)
+}
+
 type Part = Partial<DemoData>
 
 const settled = async <T,>(list: Promise<T>[]): Promise<T[]> =>
@@ -33,7 +40,7 @@ import type { Ids } from './toData'
 type Loaded = Part & { eventDone?: Record<string, boolean>; server?: ServerState; ids?: Partial<Ids> }
 
 /** One loader per group of fields. Each is independent: a failing route rejects only its own group. */
-const LOADERS: Record<Group, (now: number) => Promise<Loaded>> = {
+const LOADERS: Record<Group, (now: number, selectedNote?: string) => Promise<Loaded>> = {
   workspaces: async () => {
     const [workspaces, nodes, windows] = await Promise.all([api.getWorkspaces(), api.getNodes(), api.getWindows()])
     const items: Record<number, api.WorkspaceItem[]> = {}
@@ -55,9 +62,9 @@ const LOADERS: Record<Group, (now: number) => Promise<Loaded>> = {
       ids: { events: Object.fromEntries(events.map((e) => [e.key, { calendar_id: e.raw.calendar_id, id: e.raw.id }])) },
     }
   },
-  notes: async (now) => {
+  notes: async (now, selectedNote) => {
     const [index, nodes] = await Promise.all([api.getNotes(), api.getNodes()])
-    const pages = [...index.pages].sort((a, b) => (a.path === index.week ? -1 : b.path === index.week ? 1 : b.mtime_ms - a.mtime_ms)).slice(0, NOTES_READ)
+    const pages = notePreviewPages(index, selectedNote)
     const docs = await settled(pages.map((p) => api.getNote(p.path)))
     const history = docs[0] ? await api.getNoteHistory(docs[0].path).catch(() => null) : null
     return toNotes({ index, docs, history, nodes, now })
@@ -86,6 +93,7 @@ const LOADERS: Record<Group, (now: number) => Promise<Loaded>> = {
 const ALL = Object.keys(LOADERS) as Group[]
 
 export function useLive(initialScreen: Screen = 'map'): Demo {
+  const selections = useContext(SelectionContext)
   const demo = useDemo(initialScreen, emptyData())
   const [prepUrl, setPrepUrl] = usePrepDraft()
   const { act } = demo
@@ -102,7 +110,7 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       act({ type: 'data', data: { now } })
       await Promise.allSettled(
         groups.map(async (group) => {
-          const { eventDone, server, ids, ...part } = await LOADERS[group](now)
+          const { eventDone, server, ids, ...part } = await LOADERS[group](now, selections?.values.notes)
           if (!alive.current) return
           if (ids) idsRef.current = { ...idsRef.current, ...ids }
           acc.current = { ...acc.current, ...part }
@@ -110,7 +118,7 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
         }),
       )
     },
-    [act],
+    [act, selections],
   )
 
   const latest = useRef(state)
