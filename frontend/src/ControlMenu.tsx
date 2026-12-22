@@ -1,6 +1,7 @@
+import type { VariantProps } from './gallery/types'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { allPanels, anyPanel, PANELS, ZOOM, zoomStep, type Look, type PanelId, type Wordmark } from './control'
-import { THEMES } from './themes'
+import { StylePicker } from './styles/StylePicker'
 
 // The draft's icons (proposed-designs/canvas/Terminal.dc.html), 16 x 16, stroked in the current color.
 const ICON_PATHS: Record<PanelId | 'settings', ReactNode> = {
@@ -64,8 +65,8 @@ type Props = {
   look: Look
   onLook: (patch: Partial<Look>) => void
   onReset: () => void
-  styleLabel: string
-  onStyle: () => void
+  styleChoice: NonNullable<VariantProps['style']>
+  styleTheme: string
 }
 
 /**
@@ -73,7 +74,7 @@ type Props = {
  * settings (theme, wordmark, timer, scanlines, glow); each change is saved at once. Esc or a click outside
  * closes it.
  */
-export default function ControlMenu({ look, onLook, onReset, styleLabel, onStyle }: Props) {
+export default function ControlMenu({ look, onLook, onReset, styleChoice, styleTheme }: Props) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
 
@@ -102,20 +103,10 @@ export default function ControlMenu({ look, onLook, onReset, styleLabel, onStyle
       </button>
       {open ? (
         <div className="ctl" role="dialog" aria-label="Control panel">
-          <div className="srow">
-            <span className="k">Style</span>
-            <Opt on label={styleLabel} onPick={() => { setOpen(false); onStyle() }} />
-          </div>
-          <div className="srow" style={{ alignItems: 'start' }}>
-            <span className="k" style={{ paddingTop: 7 }}>
-              Theme
-            </span>
-            <div className="ctl-themes">
-              {THEMES.map((t) => (
-                <Opt key={t.id} on={look.theme === t.id} label={t.label} onPick={() => onLook({ theme: t.id })} />
-              ))}
-            </div>
-          </div>
+          <StylePicker style={{ ...styleChoice, pick: (id, theme) => {
+            setOpen(false)
+            styleChoice.pick(id, theme)
+          } }} theme={styleTheme} />
           <div className="cm">
             <Icon name="stats" size={12} />
             <span>{'// panels on the right'}</span>

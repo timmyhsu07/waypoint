@@ -47,7 +47,7 @@ import { mapLayout, winCounts } from './map'
 import { setPages } from './notes'
 import { noteTree, noteWs, seedText, toggleCheck } from './notes'
 import { parseCommand } from './terminal'
-import { STYLES } from '../../../styles/styles'
+import { StylePicker } from '../../../styles/StylePicker'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
@@ -284,8 +284,6 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const compact = !narrow && width > 0 && width < 1360
 
   const theme = THEMES[(themeProp ?? cz.values.theme) as ThemeId] ?? THEMES.orbital
-  const styleThemes: readonly { id: string; label: string }[] = STYLES.find((t) => t.label === style?.label)?.themes ?? Object.values(THEMES)
-  const styleTheme = styleThemes.find((t) => t.id === theme.id) ?? { id: theme.id, label: theme.label }
   const size = SIZES.includes(cz.values.size) ? cz.values.size : 13
   const { split, terminal, glow, scanlines } = cz.values
   const panels: Panels = { stats: cz.values.pStats, tokens: cz.values.pTokens, playing: cz.values.pPlaying, status: cz.values.pStatus, log: cz.values.pLog }
@@ -997,7 +995,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         </button>
         <span className="sp" />
         {screen === 'notes' && <PageTools edit className="hd-cp" />}
-        <button className="hd-cp" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
+        <button className="hd-cp" title="Control panel · Style and theme" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
         <span className="hd-mem">{data.stats.memoryGb.toFixed(1)}G / 16G</span>
       </header>
 
@@ -1211,22 +1209,16 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
 
       {pop.open && (
         <div className="cp chrome" {...pop.panelProps}>
-          {style && (
+          {style ? <StylePicker style={style} theme={theme.id} /> : (
             <>
-              <div className="cp-h">// style</div>
-              <button type="button" className="cp-row" aria-label={`Style: ${style.label}`} onClick={style.next}><span>▸</span>{style.label}</button>
+              <div className="cp-h">// theme</div>
+              {(Object.keys(THEMES) as ThemeId[]).map((id) => (
+                <button type="button" key={id} className={`cp-row${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => setTheme(id)}>
+                  <span>{theme.id === id ? '●' : '○'}</span>{id}.json
+                </button>
+              ))}
             </>
           )}
-          <div className="cp-h">// theme</div>
-          {style ? (
-            <button type="button" className="cp-row" aria-label={`Theme: ${styleTheme.label}`} disabled={styleThemes.length < 2}
-              title={styleThemes.length < 2 ? `${style.label} has one theme` : undefined}
-              onClick={() => setTheme(styleThemes[(styleThemes.findIndex((t) => t.id === theme.id) + 1) % styleThemes.length].id)}><span>▸</span>{styleTheme.label}</button>
-          ) : (Object.keys(THEMES) as ThemeId[]).map((id) => (
-            <button type="button" key={id} className={`cp-row${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => setTheme(id)}>
-              <span>{theme.id === id ? '●' : '○'}</span>{id}.json
-            </button>
-          ))}
           <PageTools className="cp-row" />
           <div className="cp-h">// text size</div>
           <div className="cp-inline">

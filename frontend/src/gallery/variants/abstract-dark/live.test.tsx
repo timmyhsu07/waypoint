@@ -48,21 +48,21 @@ it('renders nine live workspaces and no gallery-only labels', () => {
   expect(render('models')).not.toContain('API spend today')
 })
 
-it('switches style and disables the only theme', async () => {
+it('shows Mono as selected and opens another theme directly', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
-  const next = vi.fn()
+  const pick = vi.fn()
   const onTheme = vi.fn()
   const saveKey = vi.fn()
   const removeKey = vi.fn()
   const useModels = (screen: Screen) => {
-    const d = useData(screen)
-    return { ...d, state: { ...d.state, keySaved: true }, saveKey, removeKey }
+    const d = useDemo(screen)
+    return { ...d, live: true, state: { ...d.state, keySaved: true }, saveKey, removeKey }
   }
   try {
-    await act(async () => root.render(<Variant initialScreen="models" embed useData={useModels} style={{ label: 'Abstract', next }} onTheme={onTheme} />))
+    await act(async () => root.render(<Variant initialScreen="models" embed useData={useModels} style={{ id: 'abstract', label: 'Mono', pick }} onTheme={onTheme} />))
     const field = host.querySelector<HTMLInputElement>('input[type="password"]')!
     field.value = 'test-only'
     await act(async () => field.form!.requestSubmit())
@@ -73,13 +73,13 @@ it('switches style and disables the only theme', async () => {
     expect(removeKey).toHaveBeenCalledOnce()
     const button = (label: string) => host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!
     await act(async () => button('Customize').click())
-    const theme = button('Theme: White on black')
-    expect(theme.disabled).toBe(true)
-    expect(theme.title).toBe('Abstract has one theme')
-    theme.click()
-    expect(onTheme).not.toHaveBeenCalled()
-    await act(async () => button('Style: Abstract').click())
-    expect(next).toHaveBeenCalledOnce()
+    expect(button('Theme: White on black (Mono)').getAttribute('aria-pressed')).toBe('true')
+    await act(async () => button('Theme: Orbital (Code)').click())
+    expect(pick).toHaveBeenCalledWith('code_editor', 'orbital')
+    await act(async () => button('Customize').click())
+    await act(async () => button('Control').click())
+    await act(async () => button('Style: Contour').click())
+    expect(pick).toHaveBeenCalledWith('contour')
   } finally {
     await act(async () => root.unmount())
     host.remove()

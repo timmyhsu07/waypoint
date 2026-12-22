@@ -1,3 +1,4 @@
+import type { VariantProps } from './gallery/types'
 import type { ReactNode } from 'react'
 import ControlMenu from './ControlMenu'
 import { nextWordmark, wordmarkText, type Look } from './control'
@@ -22,9 +23,8 @@ type Props = {
   look: Look
   onLook: (patch: Partial<Look>) => void
   onReset: () => void
-  /** CP-1: the current style's name; a click on the Style row switches to the next style. */
-  styleLabel: string
-  onStyle: () => void
+  styleChoice: NonNullable<VariantProps['style']>
+  styleTheme: string
   onBack?: () => void
   /** O10: the timer cell at the footer's right, when Control [+] shows it. */
   timer?: ReactNode
@@ -47,8 +47,8 @@ export default function Frame({
   look,
   onLook,
   onReset,
-  styleLabel,
-  onStyle,
+  styleChoice,
+  styleTheme,
   onBack,
   timer,
   onSearch,
@@ -59,7 +59,7 @@ export default function Frame({
     <div className="wp grain">
       <header className="hdr">
         {onBack ? (
-          <button className="ctlbtn" onClick={onBack}>← Back to {styleLabel}</button>
+          <button className="ctlbtn" onClick={onBack}>← Back to {styleChoice.label}</button>
         ) : (
           <div className="fc" style={{ flex: look.wordmark === 'w' ? 'none' : '0 0 250px', padding: '0 12px' }}>
             {/* O11: the ASCII wordmark; a click hides it to its W, and shows it again. */}
@@ -103,7 +103,7 @@ export default function Frame({
         <div className="vsep" aria-hidden="true">
           {VSEP}
         </div>
-        <ControlMenu look={look} onLook={onLook} onReset={onReset} styleLabel={styleLabel} onStyle={onStyle} />
+        <ControlMenu look={look} onLook={onLook} onReset={onReset} styleChoice={styleChoice} styleTheme={styleTheme} />
       </header>
       <div className="asc hr" aria-hidden="true">
         {RULE}

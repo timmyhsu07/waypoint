@@ -22,23 +22,19 @@ async function open(props: Record<string, unknown>, live = true) {
 }
 const btn = (host: HTMLElement, label: string) => host.querySelector<HTMLButtonElement>(`.cp [aria-label="${label}"]`)
 
-it('Style and Theme rows show their labels and call their props', async () => {
-  const next = vi.fn()
-  const onTheme = vi.fn()
-  const { host, done } = await open({ theme: 'orbital', onTheme, style: { label: 'Code editor', next } })
-  await act(async () => btn(host, 'Style: Code editor')!.click())
-  expect(next).toHaveBeenCalledTimes(1)
-  await act(async () => btn(host, 'Theme: Orbital')!.click())
-  expect(onTheme).toHaveBeenCalledWith('mono')
+it('chooses a layout or any of its themes directly in the Control panel', async () => {
+  const pick = vi.fn()
+  const { host, done } = await open({ theme: 'orbital', style: { id: 'code_editor', label: 'Code', pick } })
+  expect(btn(host, 'Style: Code')!.getAttribute('aria-pressed')).toBe('true')
+  expect(btn(host, 'Theme: Orbital (Code)')!.getAttribute('aria-pressed')).toBe('true')
+  expect(host.querySelectorAll('.style-picker button[aria-pressed=true]')).toHaveLength(2)
+  await act(async () => btn(host, 'Style: Contour')!.click())
+  expect(pick).toHaveBeenCalledWith('contour')
+  await act(async () => btn(host, 'Theme: Orbital HUD (Contour)')!.click())
+  expect(pick).toHaveBeenCalledWith('contour', 'orbital')
+  await act(async () => btn(host, 'Theme: Daylight (Code)')!.click())
+  expect(pick).toHaveBeenCalledWith('code_editor', 'daylight')
   expect(host.querySelector('.cp')?.textContent).not.toContain('demo switches')
-  await done()
-})
-
-it('a style with one theme shows it disabled', async () => {
-  const { host, done } = await open({ theme: 'white_on_black', onTheme: vi.fn(), style: { label: 'Abstract', next: vi.fn() } })
-  const b = host.querySelector<HTMLButtonElement>('.cp [aria-label^="Theme:"]')!
-  expect(b.disabled).toBe(true)
-  expect(b.title).toBe('Abstract has one theme')
   await done()
 })
 

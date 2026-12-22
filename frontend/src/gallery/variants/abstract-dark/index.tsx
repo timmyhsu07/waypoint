@@ -14,7 +14,7 @@ import './abstract-dark.css'
 import './abstract-dark-ur.css'
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { STYLES } from '../../../styles/styles'
+import { StylePicker } from '../../../styles/StylePicker'
 import { useCustomize } from '../../customize'
 import { SCREENS, isScreen, type NotesTabId, type Screen } from '../../demo'
 import type { VariantProps } from '../../types'
@@ -156,7 +156,7 @@ function Shell({ initialScreen, embed, useData, theme, style }: VariantProps) {
           </button>
           {look.timerShown ? <FocusTimer d={d} /> : null}
           <Customize custom={custom} pop={pop} style={style} live={d.live} />
-          <Control d={d} />
+          <Control d={d} style={style} />
         </div>
 
         <nav id="ad-mobnav" className="ad-mobnav" aria-label="Screens" hidden={!navOpen}>
@@ -285,10 +285,9 @@ const CONTROLS: { key: keyof typeof DEFAULTS; label: string; options: [string, s
 ]
 
 function Customize({ custom, pop, style, live }: { custom: Custom; pop: Pop; style: VariantProps['style']; live: boolean }) {
-  const theme = STYLES.find((s) => s.id === 'abstract')!.themes[0]
   return (
     <div className="ad-pop-wrap">
-      <button {...pop.triggerProps} className="ad-icon-btn" aria-label="Customize">
+      <button {...pop.triggerProps} className="ad-icon-btn" aria-label="Customize" title="Customize style and theme">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3">
           <path d="M2 4h12M2 12h12" />
           <circle cx="5.5" cy="4" r="1.8" fill="#0e0e0d" />
@@ -298,14 +297,7 @@ function Customize({ custom, pop, style, live }: { custom: Custom; pop: Pop; sty
       {pop.open ? (
         <div {...pop.panelProps} className="ad-pop">
           <div className="ad-pop-title">Customize</div>
-          {style && <div className="ad-seg">
-            <span className="ad-meta">Style</span>
-            <button type="button" className="ad-btn" aria-label={`Style: ${style.label}`} onClick={style.next}>{style.label}</button>
-          </div>}
-          <div className="ad-seg">
-            <span className="ad-meta">Theme</span>
-            <button type="button" className="ad-btn" aria-label={`Theme: ${theme.label}`} disabled title="Abstract has one theme">{theme.label}</button>
-          </div>
+          {style && <StylePicker style={style} theme="white_on_black" />}
           <PageTools className="ad-btn" />
           {CONTROLS.map((c) => (
             <div key={c.key} className="ad-seg" role="group" aria-label={c.label}>

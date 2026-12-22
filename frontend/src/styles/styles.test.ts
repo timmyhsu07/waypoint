@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   lookKey,
-  nextStyle,
-  nextTheme,
   STYLES,
   styleFrom,
   styleRootClass,
@@ -19,31 +17,27 @@ describe('styles', () => {
       if (k) expect(k).toMatch(PATTERN)
       expect(lookKey(s.id, 'glow')).toMatch(PATTERN)
     }
-    expect(themeKey('terminal')).toBeNull()
-    expect(() => lookKey('terminal', 'Bad Key')).toThrow()
+    expect(themeKey('code_editor')).toBe('theme_code_editor')
+    expect(() => lookKey('code_editor', 'Bad Key')).toThrow()
   })
 
   it('styleFrom defaults and falls back', () => {
     const d = styleFrom({})
-    expect(d.style).toBe('terminal')
-    expect(d.themes.topographic).toBe('alpine')
+    expect(d.style).toBe('code_editor')
+    expect(styleFrom({style: 'topographic'}).style).toBe('code_editor')
     const r = styleFrom({ style: 'contour', theme_contour: 'orbital', theme_code_editor: 'nope' })
     expect(r.style).toBe('contour')
     expect(r.themes.contour).toBe('orbital')
     expect(r.themes.code_editor).toBe('orbital')
-    expect(styleFrom({ style: 'zzz' }).style).toBe('terminal')
+    expect(styleFrom({ style: 'zzz' }).style).toBe('code_editor')
   })
 
-  it('wraps around', () => {
-    expect(nextStyle('terminal')).toBe('code_editor')
-    expect(nextStyle('contour')).toBe('terminal')
-    expect(nextTheme('topographic', 'night')).toBe('alpine')
-    expect(nextTheme('code_editor', 'mono')).toBe('daylight')
+  it('offers only the three supported layouts', () => {
+    expect(STYLES.map(s => s.label)).toEqual(['Code', 'Mono', 'Contour'])
   })
 
   it('abstract has one theme', () => {
     expect(themeIds('abstract')).toEqual(['white_on_black'])
-    expect(nextTheme('abstract', 'white_on_black')).toBe('white_on_black')
     expect(styleRootClass('abstract', 'white_on_black')).toBe('st-abstract th-white_on_black')
   })
 })

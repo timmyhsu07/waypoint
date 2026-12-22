@@ -21,7 +21,7 @@ import { rootClass } from './control'
 import { THEMES } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
-import { STYLES, nextStyle, styleRootClass } from './styles/styles'
+import { STYLES, type StyleId, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
 import { warmDesign } from './styles/loaders'
 import { StyleHost } from './styles/StyleHost'
@@ -44,15 +44,14 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
-  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, cycleStyle, reload: reloadStyle } = useStyle(look, changeLook)
+  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle } = useStyle()
   useEffect(() => {
-    const id = window.setTimeout(() => warmDesign(nextStyle(style)), 120)
+    const id = window.setTimeout(() => STYLES.forEach(s => { if (s.id !== style) warmDesign(s.id) }), 120)
     return () => window.clearTimeout(id)
   }, [style])
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [selections] = useState(createSelections)
-  const [tools, setTools] = useState(false)
-  const fullPage = style === 'terminal' || tools
+  const [fullPage, setTools] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -111,11 +110,10 @@ export default function App() {
     setTools(false)
   }, [])
 
-  const changeStyle = useCallback(() => {
-    if (nextStyle(style) === 'terminal') emit(pageTarget(pageNow.current, selections.values))
+  const changeStyle = useCallback((id: StyleId, theme?: string) => {
     backToDesign()
-    cycleStyle()
-  }, [style, backToDesign, cycleStyle, selections])
+    setStyle(id, theme)
+  }, [backToDesign, setStyle])
 
   const refreshGoogle = useCallback(() => {
     getGoogleStatus()
@@ -202,7 +200,7 @@ export default function App() {
         lastDay.current = today
         // A link's event also tells its page what to open (a thread, a Prep slug, a box).
         if (link) {
-          if (link.thread || link.box !== undefined || link.prefill) setTools(style !== 'terminal')
+          if (link.thread || link.box !== undefined || link.prefill) setTools(true)
           emit(link)
         }
         else if (page !== pageNow.current) goPage(page)
@@ -222,7 +220,7 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
+  }, [goPage, openPalette, reloadLook, reloadStyle, syncIfStale])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
@@ -251,9 +249,8 @@ export default function App() {
   }, [openPalette, paletteOpen, fullPage])
 
   useEffect(() => {
-    document.documentElement.className =
-      style === 'terminal' ? rootClass(look) + ' st-terminal' : styleRootClass(style, styleTheme)
-  }, [look, style, styleTheme])
+    document.documentElement.className = styleRootClass(style, styleTheme)
+  }, [style, styleTheme])
 
   useEffect(() => {
     document.documentElement.style.zoom = look.zoom === 100 ? '' : String(look.zoom / 100)
@@ -277,9 +274,9 @@ export default function App() {
           />
         </ToolsContext.Provider>
       )}
-      <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
+      <div hidden={!fullPage} className={rootClass(look)}>
         <Frame
-          onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
+          onBack={() => void flusher.all().then(backToDesign)}
           page={page}
           onPage={goPage}
           build={BUILD}
@@ -289,8 +286,8 @@ export default function App() {
           look={look}
           onLook={changeLook}
           onReset={resetLook}
-          styleLabel={STYLES.find((s) => s.id === style)?.label ?? 'Terminal'}
-          onStyle={changeStyle}
+          styleChoice={{ id: style, label: STYLES.find(s => s.id === style)?.label ?? style, pick: changeStyle }}
+          styleTheme={styleTheme}
           onSearch={openPalette}
           timer={
             look.timerShown ? (

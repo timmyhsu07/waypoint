@@ -2,6 +2,9 @@
 // zoom), the focus timer with Pause and Reset, and the status line in the foot.
 
 import type { PanelKey } from '../../demo'
+import type { VariantProps } from '../../types'
+import { StylePicker } from '../../../styles/StylePicker'
+import { STYLES } from '../../../styles/styles'
 import { THEMES } from '../../../themes'
 import type { Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
@@ -12,20 +15,21 @@ export const PANEL_NAMES: Record<PanelKey, string> = { stats: 'Stats', tokens: '
 const PANEL_KEYS: PanelKey[] = ['stats', 'tokens', 'playing', 'status', 'log']
 
 /** The two themes this design has when the style settings choose the theme. */
-const STYLE_THEMES: [string, string][] = [['abstract', 'Abstract'], ['orbital', 'Orbital HUD']]
+const STYLE_THEMES = STYLES.find((s) => s.id === 'contour')!.themes
 
-export function ControlPanel({ d, styleTheme, onTheme }: { d: Demo; styleTheme?: string; onTheme?: (theme: string) => void }) {
+export function ControlPanel({ d, style, styleTheme, onTheme }: { d: Demo; styleTheme?: string } & Pick<VariantProps, 'style' | 'onTheme'>) {
   const pop = usePopover()
   const { look, panels } = d.state
   const allOn = PANEL_KEYS.every((k) => panels[k])
   return (
     <div className="ct-pop-wrap">
-      <button {...pop.triggerProps} className="ct-btn ct-control-btn" aria-label="Control">
+      <button {...pop.triggerProps} className="ct-btn ct-control-btn" aria-label="Control" title="Control panel · Style and theme">
         Control <span aria-hidden="true">{pop.open ? '−' : '+'}</span>
       </button>
       {pop.open ? (
         <div {...pop.panelProps} className="ct-pop ct-control" role="dialog" aria-label="Control">
           <div className="ct-pop-title">Control</div>
+          {style && <StylePicker style={style} theme={styleTheme ?? 'abstract'} />}
           <div className="ct-seg" role="group" aria-label="Right panels">
             <span className="ct-meta">Right panels</span>
             <div className="ct-seg-opts">
@@ -44,22 +48,24 @@ export function ControlPanel({ d, styleTheme, onTheme }: { d: Demo; styleTheme?:
               </button>
             </div>
           </div>
-          <div className="ct-seg" role="group" aria-label="Theme">
-            <span className="ct-meta">Theme</span>
-            <div className="ct-seg-opts">
-              {styleTheme
-                ? STYLE_THEMES.map(([id, label]) => (
-                    <button key={id} type="button" aria-pressed={styleTheme === id} onClick={() => onTheme?.(id)}>
-                      {label}
-                    </button>
-                  ))
-                : THEMES.map((t) => (
-                    <button key={t.id} type="button" aria-pressed={look.theme === t.id} onClick={() => d.setLook({ theme: t.id })}>
-                      {t.label}
-                    </button>
-                  ))}
+          {!style && (
+            <div className="ct-seg" role="group" aria-label="Theme">
+              <span className="ct-meta">Theme</span>
+              <div className="ct-seg-opts">
+                {styleTheme
+                  ? STYLE_THEMES.map(({ id, label }) => (
+                      <button key={id} type="button" aria-pressed={styleTheme === id} onClick={() => onTheme?.(id)}>
+                        {label}
+                      </button>
+                    ))
+                  : THEMES.map((t) => (
+                      <button key={t.id} type="button" aria-pressed={look.theme === t.id} onClick={() => d.setLook({ theme: t.id })}>
+                        {t.label}
+                      </button>
+                    ))}
+              </div>
             </div>
-          </div>
+          )}
           <div className="ct-seg">
             <span className="ct-meta">Wordmark</span>
             <Choice label="Wordmark" value={look.wordmark} options={[['full', 'Full'], ['w', 'W']]} onChange={(v) => d.setLook({ wordmark: v })} />

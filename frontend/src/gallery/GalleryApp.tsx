@@ -6,7 +6,7 @@ import Compare from './Compare'
 import type { Screen } from './demo'
 import FullView from './FullView'
 import Gallery from './Gallery'
-import { themeIds } from '../styles/styles'
+import { themeIds, type StyleId } from '../styles/styles'
 import { saveTheme, savedTheme, variantById, VARIANTS } from './registry'
 import { href, type Route } from './route'
 
@@ -18,12 +18,17 @@ function Alone({ id, screen, embed, theme: asked }: { id: string; screen: Screen
   const ids = themeIds(entry.style)
   const theme = chosen ?? (asked && ids.includes(asked) ? asked : savedTheme(entry))
   const params = new URLSearchParams(window.location.search)
-  // DEC8: Style goes to the next design (keeping the view), Theme cycles this design's themes.
-  const next = () => {
-    const nextEntry = VARIANTS[(VARIANTS.indexOf(entry) + 1) % VARIANTS.length]
+  const pick = (style: StyleId, selected?: string) => {
+    const nextEntry = VARIANTS.find(v => v.style === style)
+    if (!nextEntry) return
+    if (nextEntry === entry) {
+      if (selected) onTheme(selected)
+      return
+    }
+    if (selected) saveTheme(nextEntry, selected)
     const keep: Record<string, string | undefined> = { screen: screen === 'map' ? undefined : screen }
     for (const k of ['bare', 'embed', 'fresh']) keep[k] = params.get(k) ?? undefined
-    window.location.assign(href({ v: nextEntry.meta.id, ...keep }))
+    window.location.assign(href({ v: nextEntry.meta.id, theme: selected, ...keep }))
   }
   const onTheme = (t: string) => {
     saveTheme(entry, t)
@@ -36,7 +41,7 @@ function Alone({ id, screen, embed, theme: asked }: { id: string; screen: Screen
         embed={embed}
         theme={theme}
         onTheme={onTheme}
-        style={{ label: entry.meta.name, next }}
+        style={{ label: entry.meta.name, id: entry.style, pick }}
       />
     </Suspense>
   )

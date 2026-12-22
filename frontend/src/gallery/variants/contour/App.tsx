@@ -20,7 +20,8 @@ import './contour.css'
 import './contour-x.css'
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { STYLES, nextTheme } from '../../../styles/styles'
+import { StylePicker } from '../../../styles/StylePicker'
+import { STYLES } from '../../../styles/styles'
 import { useCustomize } from '../../customize'
 import { SCREENS, type Screen } from '../../demo'
 import type { VariantProps } from '../../types'
@@ -182,7 +183,7 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
             Screens
           </button>
           <FocusTimer d={d} />
-          <ControlPanel d={d} styleTheme={styleTheme ? look : undefined} onTheme={onTheme} />
+          <ControlPanel d={d} style={style} styleTheme={styleTheme ? look : undefined} onTheme={onTheme} />
           <Customize custom={custom} pop={pop} look={look} style={style} theme={styleTheme ?? look}
             onTheme={onTheme ?? ((id) => d.setLook({ theme: id === 'orbital' ? 'orbital' : 'mono' }))} />
         </div>
@@ -299,12 +300,10 @@ const CONTROLS: Record<Look, Control[]> = {
 type Rows = Pick<VariantProps, 'style'> & { theme: string; onTheme: (theme: string) => void }
 
 function Customize({ custom, pop, look, style, theme, onTheme }: { custom: Custom; pop: Pop; look: Look } & Rows) {
-  const design = STYLES.find((s) => s.label === style?.label) ?? STYLES.find((s) => s.id === 'contour')!
-  const current = design.themes.find((t) => t.id === theme) ?? design.themes[0]
-  const single = design.themes.length === 1
+  const design = STYLES.find((s) => s.id === 'contour')!
   return (
     <div className="ct-pop-wrap">
-      <button {...pop.triggerProps} className="ct-icon-btn" aria-label="Customize">
+      <button {...pop.triggerProps} className="ct-icon-btn" aria-label="Customize" title="Customize style and theme">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2">
           <path d="M8 1.5c3.4 0 6 2.4 6 5.6 0 3.6-3 7.4-6 7.4s-6-3.8-6-7.4C2 3.9 4.6 1.5 8 1.5Z" />
           <path d="M8 4.6c1.8 0 3 1.1 3 2.6 0 1.8-1.4 3.6-3 3.6S5 9 5 7.2c0-1.5 1.2-2.6 3-2.6Z" />
@@ -314,18 +313,16 @@ function Customize({ custom, pop, look, style, theme, onTheme }: { custom: Custo
       {pop.open ? (
         <div {...pop.panelProps} className="ct-pop">
           <div className="ct-pop-title">Customize</div>
-          {style && (
-            <div className="ct-seg">
-              <span className="ct-meta">Style</span>
-              <button type="button" className="ct-btn" aria-label={`Style: ${style.label}`} onClick={style.next}>{style.label}</button>
+          {style ? <StylePicker style={style} theme={theme} /> : (
+            <div className="ct-seg" role="group" aria-label="Theme">
+              <span className="ct-meta">Theme</span>
+              <div className="ct-seg-opts">
+                {design.themes.map((t) => (
+                  <button type="button" key={t.id} aria-pressed={theme === t.id} onClick={() => onTheme(t.id)}>{t.label}</button>
+                ))}
+              </div>
             </div>
           )}
-          <div className="ct-seg">
-            <span className="ct-meta">Theme</span>
-            <button type="button" className="ct-btn" aria-label={`Theme: ${current.label}`} disabled={single}
-              title={single ? `${design.label} has one theme` : undefined}
-              onClick={() => onTheme(nextTheme(design.id, current.id))}>{current.label}</button>
-          </div>
           <PageTools className="ct-btn" />
           {CONTROLS[look].map((c) => (
             <div key={c.key} className="ct-seg" role="group" aria-label={c.label}>

@@ -2,6 +2,8 @@
 // which Map panels show). A "+" in the top corner opens it; Esc or a click outside closes it.
 
 import { useEffect, useRef } from 'react'
+import type { VariantProps } from '../../types'
+import { StylePicker } from '../../../styles/StylePicker'
 import { THEMES } from '../../../themes'
 import type { PanelKey } from '../../demo'
 import type { Demo } from '../../useDemo'
@@ -26,7 +28,7 @@ function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle:
   )
 }
 
-export function Control({ d }: { d: Demo }) {
+export function Control({ d, style }: { d: Demo } & Pick<VariantProps, 'style'>) {
   const open = d.state.controlOpen
   const { look, panels } = d.state
   const wrap = useRef<HTMLDivElement | null>(null)
@@ -62,6 +64,7 @@ export function Control({ d }: { d: Demo }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Control"
+        title="Control panel · Style and theme"
         onClick={() => d.setControlOpen(!open)}
       >
         <span aria-hidden="true">+</span>
@@ -69,6 +72,7 @@ export function Control({ d }: { d: Demo }) {
       {open ? (
         <div className="ad-pop ad-control" role="dialog" aria-label="Control">
           <div className="ad-pop-title">Control</div>
+          {style && <StylePicker style={style} theme="white_on_black" />}
 
           <div className="ad-seg">
             <span className="ad-meta">Map panels</span>
@@ -92,7 +96,7 @@ export function Control({ d }: { d: Demo }) {
             </div>
           </div>
 
-          {!d.live && <div className="ad-seg">
+          {!d.live && !style && <div className="ad-seg">
             <span className="ad-meta">Theme</span>
             <Seg label="Theme" value={look.theme} options={THEMES.map((t) => [t.id, t.label])} onPick={(theme) => d.setLook({ theme })} />
           </div>}

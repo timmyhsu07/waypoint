@@ -850,11 +850,13 @@
 }
 
 .v-contour .ct-pop {
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
   position: absolute;
   z-index: 60;
   top: 44px;
   right: 0;
-  width: 310px;
+  width: 330px;
   padding: 16px;
   background: var(--panel);
   border: 1px solid var(--tick);

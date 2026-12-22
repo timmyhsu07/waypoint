@@ -1,22 +1,20 @@
-// Build 0.10 (DEC1, DEC5, DEC7): every style but Terminal is a gallery design mounted on the real data.
+// Build 0.10 (DEC1, DEC5, DEC7): each style is a gallery design mounted on the real data.
 // One useLive() serves all of them, so switching style keeps the page, the selection and the loaded data;
 // each design loads only when it is first shown.
 
-import { lazy, Suspense, useCallback, useEffect, useRef, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react'
 import type { Screen } from '../gallery/demo'
 import type { VariantProps } from '../gallery/types'
 import { putSetting } from '../api'
 import { CustomStoreContext, useSettingsStore, type CustomValue } from '../gallery/customize'
 import { useDesignSelections } from './selections'
+import { StyleBoundary } from './StyleBoundary'
 import { loaders } from './loaders'
 import { useLive } from '../live/useLive'
 import { STYLES, type StyleId } from './styles'
 
-type DesignId = Exclude<StyleId, 'terminal'>
-
-const DESIGNS: Record<DesignId, LazyExoticComponent<ComponentType<VariantProps>>> = {
+const DESIGNS: Record<StyleId, LazyExoticComponent<ComponentType<VariantProps>>> = {
   code_editor: lazy(loaders.code_editor),
-  topographic: lazy(loaders.topographic),
   abstract: lazy(loaders.abstract),
   contour: lazy(loaders.contour),
 }
@@ -25,11 +23,11 @@ const EMPTY: Record<string, unknown> = {}
 
 export function StyleHost(props: {
   customRows?: Record<string, unknown>
-  style: DesignId
+  style: StyleId
   theme: string
   page: Screen
   onTheme: (theme: string) => void
-  onStyle: () => void
+  onStyle: (id: StyleId, theme?: string) => void
   onPage: (page: Screen) => void
 }) {
   const { style, theme, page, onTheme, onStyle, onPage } = props
@@ -51,23 +49,27 @@ export function StyleHost(props: {
   const rows = props.customRows ?? EMPTY
   const write = useCallback((key: string, value: CustomValue) => void putSetting(key, value).catch(() => {}), [])
   const store = useSettingsStore(style, rows, write)
-  const Design = DESIGNS[style]
+  const [designs, setDesigns] = useState(DESIGNS)
+  const Design = designs[style]
+  const retry = () => setDesigns(prev => ({ ...prev, [style]: lazy(loaders[style]) }))
   const label = STYLES.find((s) => s.id === style)?.label ?? style
   return (
     <div className="style-host">
-      <Suspense fallback={null}>
-        <CustomStoreContext.Provider value={store}>
-          <Design
-            key={style}
-            initialScreen={screen}
-            embed={false}
-            useData={() => live}
-            theme={theme}
-            onTheme={onTheme}
-            style={{ label, next: onStyle }}
-          />
-        </CustomStoreContext.Provider>
-      </Suspense>
+      <StyleBoundary key={style} style={{ label, id: style, pick: onStyle }} theme={theme} retry={retry}>
+        <Suspense fallback={<div role="status">Loading {label}…</div>}>
+          <CustomStoreContext.Provider value={store}>
+            <Design
+              key={style}
+              initialScreen={screen}
+              embed={false}
+              useData={() => live}
+              theme={theme}
+              onTheme={onTheme}
+              style={{ label, id: style, pick: onStyle }}
+            />
+          </CustomStoreContext.Provider>
+        </Suspense>
+      </StyleBoundary>
     </div>
   )
 }

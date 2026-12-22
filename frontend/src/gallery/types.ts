@@ -1,6 +1,7 @@
 // Design gallery: what a variant is. Each lives in src/gallery/variants/<id>/ with index.tsx (the default
 // export, the whole app in that direction) and meta.ts (its name and the line the gallery shows).
 
+import type { StyleId } from '../styles/styles'
 import type { Screen } from './demo'
 import type { Demo } from './useDemo'
 
@@ -14,8 +15,8 @@ export type VariantProps = {
   /** Build 0.10 (CP-2): the theme the style settings chose, and how to change it. Left out in the gallery. */
   theme?: string
   onTheme?: (theme: string) => void
-  /** Build 0.10 (CP-1): the Style button: the current style's name and a switch to the next one. */
-  style?: { label: string; next: () => void }
+  /** Pick a layout with its remembered theme, or choose a specific combination. */
+  style?: { label: string; id: StyleId; pick: (id: StyleId, theme?: string) => void }
 }
 
 export type VariantMeta = {

@@ -1,8 +1,8 @@
 // Design gallery: what the address asks for. Kept pure so the rules are tested (route.test.ts).
 //   /gallery/                          the grid of previews
-//   /gallery/?v=topographic            one variant at full size, under the gallery bar
-//   /gallery/?v=topographic&bare=1     the variant alone (true full size, a new tab)
-//   /gallery/?v=topographic&embed=1    the variant alone inside a preview tile
+//   /gallery/?v=code-editor            one variant at full size, under the gallery bar
+//   /gallery/?v=code-editor&bare=1     the variant alone (true full size, a new tab)
+//   /gallery/?v=code-editor&embed=1    the variant alone inside a preview tile
 //   /gallery/?v=contour&theme=orbital  a variant on one of its themes (?v=contour-orbital is the old id)
 //   /gallery/?compare=a,b              two variants side by side
 // Every view takes &screen= (the starting screen, default map) and &fresh=1 (ignore saved settings).

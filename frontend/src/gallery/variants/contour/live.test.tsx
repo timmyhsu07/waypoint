@@ -30,35 +30,33 @@ async function mount(label: string, theme: string, screen: 'prep' | 'models' = '
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
-  const next = vi.fn()
+  const pick = vi.fn()
   const onTheme = vi.fn()
   const saveKey = vi.fn()
   const removeKey = vi.fn()
   const useData = () => ({ ...useDemo(screen), live: true, saveKey, removeKey })
-  await act(async () => root.render(<Contour initialScreen={screen} embed useData={useData} style={{ label, next }} theme={theme} onTheme={onTheme} />))
+  await act(async () => root.render(<Contour initialScreen={screen} embed useData={useData} style={{ id: 'contour', label, pick }} theme={theme} onTheme={onTheme} />))
   const click = (name: string) => act(async () => host.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!.click())
   const done = async () => {
     await act(async () => root.unmount())
     host.remove()
     vi.unstubAllGlobals()
   }
-  return { host, click, next, onTheme, saveKey, removeKey, done }
+  return { host, click, pick, onTheme, saveKey, removeKey, done }
 }
 
-it('cycles style and theme from Customize', async () => {
+it.each(['Customize', 'Control'])('selects another style and theme directly from %s', async (panel) => {
   const ui = await mount('Contour', 'orbital')
-  await ui.click('Customize')
-  await ui.click('Style: Contour')
-  await ui.click('Theme: Orbital HUD')
-  expect(ui.next).toHaveBeenCalledOnce()
-  expect(ui.onTheme).toHaveBeenCalledWith('abstract')
-  await ui.done()
-})
-
-it('disables the theme row for a one-theme style', async () => {
-  const ui = await mount('Abstract', 'white_on_black')
-  await ui.click('Customize')
-  expect(ui.host.querySelector<HTMLButtonElement>('[title="Abstract has one theme"]')?.disabled).toBe(true)
+  await ui.click(panel)
+  expect(ui.host.querySelectorAll('.style-picker')).toHaveLength(1)
+  expect(ui.host.querySelector('[role="group"][aria-label="Theme"]')).toBeNull()
+  expect(ui.host.querySelectorAll('.style-picker [aria-label^="Theme:"]')).toHaveLength(6)
+  await ui.click('Style: Mono')
+  expect(ui.pick).toHaveBeenCalledWith('abstract')
+  await ui.click('Theme: Mono (Code)')
+  expect(ui.pick).toHaveBeenCalledWith('code_editor', 'mono')
+  await ui.click('Theme: Abstract (Contour)')
+  expect(ui.pick).toHaveBeenCalledWith('contour', 'abstract')
   await ui.done()
 })
 

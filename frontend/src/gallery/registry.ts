@@ -6,7 +6,6 @@ import { lazy, type ComponentType } from 'react'
 import { themeIds, type StyleId } from '../styles/styles'
 import type { VariantMeta, VariantProps } from './types'
 import codeEditor from './variants/code-editor/meta'
-import topographic from './variants/topographic/meta'
 import abstractDark from './variants/abstract-dark/meta'
 import contour from './variants/contour/meta'
 
@@ -19,7 +18,6 @@ export type VariantEntry = {
 
 export const VARIANTS: VariantEntry[] = [
   { meta: codeEditor, style: 'code_editor', Component: lazy(() => import('./variants/code-editor/index')) },
-  { meta: topographic, style: 'topographic', Component: lazy(() => import('./variants/topographic/index')) },
   { meta: abstractDark, style: 'abstract', Component: lazy(() => import('./variants/abstract-dark/index')) },
   // Build 0.10 (DEC8): one Contour with two themes (abstract, orbital HUD).
   { meta: contour, style: 'contour', Component: lazy(() => import('./variants/contour/index')) },

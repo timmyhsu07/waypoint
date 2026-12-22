@@ -1,0 +1,62 @@
+.style-picker {
+  display: grid;
+  gap: 6px;
+  flex: none;
+  font: 13px/1.3 var(--chrome, var(--mono, monospace));
+  color: inherit;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.style-picker .sp-heading {
+  font-size: 11px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.style-picker .sp-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.style-picker button.sp-layout,
+.style-picker button.sp-theme {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  min-height: 28px;
+}
+
+.style-picker button.sp-layout {
+  padding: 0 3px;
+  font-weight: 600;
+}
+
+.style-picker button.sp-theme {
+  padding: 3px 7px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  font-size: 12px;
+}
+
+.style-picker button.sp-theme[aria-pressed=true] {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  box-shadow: inset 0 -2px currentColor;
+}
+
+.style-picker button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.style-picker button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
+.style-picker [data-swatch] {
+  width: 11px;
+  height: 11px;
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+  background: linear-gradient(120deg, #121214 50%, #f1f1ee 50%);
+}
+.style-picker [data-swatch=orbital] { background: linear-gradient(120deg, #05040a 50%, #f0b32a 50%); }
+.style-picker [data-swatch=daylight] { background: linear-gradient(120deg, #fbf9f4 50%, #0b6a44 50%); }
