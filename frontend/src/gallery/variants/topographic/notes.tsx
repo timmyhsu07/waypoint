@@ -3,6 +3,7 @@
 // ground holds the tree (folders fold), the page with Edit and Preview, and the side column: This week's
 // to dos beside the week page, the workspace's links beside the others, and the backlinks.
 
+import { PageTools } from '../../../styles/pageTools'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { SampleNote } from '../../sample'
 import { folderWs } from './now'
@@ -184,6 +185,7 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
           <header className="tp-note-head">
             <p className="tp-mono tp-note-path">{NOTE_PATHS[note.id] ?? ''}</p>
             <div className="tp-note-bar">
+              <PageTools edit className="tp-btn tp-btn-sm" />
               {!d.live && <div className="tp-seg" role="group" aria-label="Mode">
                 <button type="button" aria-pressed={mode === 'edit'} onClick={() => d.setNoteMode('edit')}>
                   Edit

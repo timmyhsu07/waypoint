@@ -2,6 +2,7 @@
 // saved a second after typing, Cmd-S at once, a banner when the file changed outside), and six tabs on the
 // right: Links, Outline, Both ways, Recent, History, Stats.
 
+import { PageTools } from '../../../styles/pageTools'
 import { useEffect, useRef, useState } from 'react'
 import type { NotesTabId } from '../../demo'
 import { FOLDER_WS, dueThisWeek } from './helpers'
@@ -239,7 +240,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
           </div>
         ) : null}
         <div className="ct-note-bar">
-          {d.live ? <span className="ct-meta">Read only</span> : <Choice label="Mode" value={mode} options={[['edit', 'Edit'], ['preview', 'Preview']]} onChange={d.setNoteMode} />}
+          {d.live ? <PageTools edit className="ct-btn" /> : <Choice label="Mode" value={mode} options={[['edit', 'Edit'], ['preview', 'Preview']]} onChange={d.setNoteMode} />}
           <span className="ct-meta">
             {linksHere.length} page{linksHere.length === 1 ? '' : 's'} link here
           </span>

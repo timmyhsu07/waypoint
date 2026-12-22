@@ -1,3 +1,4 @@
+import { useRememberSelection } from '../styles/selections'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   createNote,
@@ -90,6 +91,7 @@ export default function Notes({ active, shown }: Props) {
   const [newName, setNewName] = useState('')
 
   const [path, setPath] = useState<string | null>(null)
+  useRememberSelection(active, 'notes', path)
   const [text, setText] = useState('')
   const [mode, setMode] = useState<'edit' | 'preview'>('edit')
   const [state, setState] = useState<SaveState>('saved')

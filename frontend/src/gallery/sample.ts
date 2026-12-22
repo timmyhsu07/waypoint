@@ -8,6 +8,7 @@ export type WindowMode = 'live' | 'asleep'
 
 export type SampleWindow = { app: string; title: string; mode: WindowMode; memGb: number }
 export type SampleWorkspace = {
+  nodeId?: number
   id: WorkspaceId
   name: string
   short: string

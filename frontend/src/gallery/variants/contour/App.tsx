@@ -4,6 +4,7 @@
 // bottom that opens the switcher. Two looks share every component: Abstract (off-white on black, no accent)
 // and Orbital (the app's Orbital HUD theme). The look is fixed per gallery entry.
 
+import { PageTools } from '../../../styles/pageTools'
 import '@fontsource/geist-mono/300.css'
 import '@fontsource/geist-mono/400.css'
 import '@fontsource/geist-mono/500.css'
@@ -325,6 +326,7 @@ function Customize({ custom, pop, look, style, theme, onTheme }: { custom: Custo
               title={single ? `${design.label} has one theme` : undefined}
               onClick={() => onTheme(nextTheme(design.id, current.id))}>{current.label}</button>
           </div>
+          <PageTools className="ct-btn" />
           {CONTROLS[look].map((c) => (
             <div key={c.key} className="ct-seg" role="group" aria-label={c.label}>
               <span className="ct-meta">{c.label}</span>

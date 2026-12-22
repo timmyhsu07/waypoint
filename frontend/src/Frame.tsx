@@ -25,6 +25,7 @@ type Props = {
   /** CP-1: the current style's name; a click on the Style row switches to the next style. */
   styleLabel: string
   onStyle: () => void
+  onBack?: () => void
   /** O10: the timer cell at the footer's right, when Control [+] shows it. */
   timer?: ReactNode
   /** P10: the footer's search field opens the guided search, docked above it. */
@@ -48,6 +49,7 @@ export default function Frame({
   onReset,
   styleLabel,
   onStyle,
+  onBack,
   timer,
   onSearch,
   children,
@@ -97,6 +99,7 @@ export default function Frame({
         <div className="vsep" aria-hidden="true">
           {VSEP}
         </div>
+        {onBack && <button className="ctlbtn" onClick={onBack}>← Back to {styleLabel}</button>}
         <ControlMenu look={look} onLook={onLook} onReset={onReset} styleLabel={styleLabel} onStyle={onStyle} />
       </header>
       <div className="asc hr" aria-hidden="true">

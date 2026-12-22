@@ -3,6 +3,7 @@
 // stands somewhere in the same land (its own camera station in the band at the top) on ground that is a
 // contour map of that place, with the page's own data as the profile between the two.
 
+import { PageTools } from '../../../styles/pageTools'
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import '@fontsource/ibm-plex-sans/600.css'
@@ -81,6 +82,7 @@ function Customize({ c, palette, panels, d, onPalette, style }: { c: Custom; pal
             themes={style ? THEME_CHOICES : PALETTE_IDS.map((id) => ({ id, label: PALETTES[id].name }))}
             onTheme={(id) => (onPalette ? onPalette(id) : c.set('palette', id))}
           />
+          <PageTools className="tp-btn tp-btn-quiet tp-btn-sm" />
           <h2 id="tp-ctl-pal">Palette</h2>
           <div className="tp-pal-grid" role="radiogroup" aria-labelledby="tp-ctl-pal">
             {PALETTE_IDS.map((id) => {

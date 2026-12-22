@@ -1,6 +1,7 @@
 // Abstract, white on black: Notes. The open page in the center (Edit or Preview, saved a second after typing),
 // this week's to dos and the folding page tree at the left, and six tabs of context at the right (keys 1 to 6).
 
+import { PageTools } from '../../../styles/pageTools'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import type { NotesTabId } from '../../demo'
@@ -303,6 +304,7 @@ function PageView({
         {page.title}
       </h2>
       <div className="ad-note-bar">
+        <PageTools edit className="ad-btn" />
         {!d.live && <div className="ad-filter" role="group" aria-label="Page mode">
           <button type="button" aria-pressed={mode === 'edit'} onClick={() => d.setNoteMode('edit')}>
             Edit

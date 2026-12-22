@@ -3,6 +3,7 @@
 // (click, number keys 1 to 8, or arrow keys on the tuner) and a command line at the bottom opens the switcher.
 // Each screen centers one thing; secondary lists sit to the sides.
 
+import { PageTools } from '../../../styles/pageTools'
 import '@fontsource/geist-mono/300.css'
 import '@fontsource/geist-mono/400.css'
 import '@fontsource/geist-mono/500.css'
@@ -305,6 +306,7 @@ function Customize({ custom, pop, style, live }: { custom: Custom; pop: Pop; sty
             <span className="ad-meta">Theme</span>
             <button type="button" className="ad-btn" aria-label={`Theme: ${theme.label}`} disabled title="Abstract has one theme">{theme.label}</button>
           </div>
+          <PageTools className="ad-btn" />
           {CONTROLS.map((c) => (
             <div key={c.key} className="ad-seg" role="group" aria-label={c.label}>
               <span className="ad-meta">{c.label}</span>

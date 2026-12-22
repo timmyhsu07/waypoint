@@ -1,3 +1,4 @@
+import { useRememberSelection } from '../styles/selections'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createNode,
@@ -68,6 +69,7 @@ export default function Workspaces({ active, shown }: Props) {
   const today = isoDate(now)
   const [board, setBoard] = useState<Board | null>(null)
   const [sel, setSel] = useState<number | null>(null)
+  useRememberSelection(active, 'workspaces', sel)
   const [items, setItems] = useState<{ box: number; items: WorkspaceItem[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)

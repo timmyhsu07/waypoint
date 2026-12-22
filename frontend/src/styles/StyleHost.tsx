@@ -7,27 +7,18 @@ import type { Screen } from '../gallery/demo'
 import type { VariantProps } from '../gallery/types'
 import { putSetting } from '../api'
 import { CustomStoreContext, useSettingsStore, type CustomValue } from '../gallery/customize'
+import { useDesignSelections } from './selections'
+import { loaders } from './loaders'
 import { useLive } from '../live/useLive'
 import { STYLES, type StyleId } from './styles'
 
 type DesignId = Exclude<StyleId, 'terminal'>
 
-const loaders = {
-  code_editor: () => import('../gallery/variants/code-editor/index'),
-  topographic: () => import('../gallery/variants/topographic/index'),
-  abstract: () => import('../gallery/variants/abstract-dark/index'),
-  contour: () => import('../gallery/variants/contour/index'),
-}
 const DESIGNS: Record<DesignId, LazyExoticComponent<ComponentType<VariantProps>>> = {
   code_editor: lazy(loaders.code_editor),
   topographic: lazy(loaders.topographic),
   abstract: lazy(loaders.abstract),
   contour: lazy(loaders.contour),
-}
-
-/** Warm the next local bundle without mounting its canvas or fetching data. */
-export function warmDesign(style: StyleId) {
-  if (style !== 'terminal') void loaders[style]().catch(() => {})
 }
 
 const EMPTY: Record<string, unknown> = {}
@@ -43,6 +34,7 @@ export function StyleHost(props: {
 }) {
   const { style, theme, page, onTheme, onStyle, onPage } = props
   const live = useLive(page)
+  useDesignSelections(live)
   const screen = live.state.screen
   // The shell can change page after mount (settings restore or a deep link).
   // Only report navigation originating in the design back to the shell.

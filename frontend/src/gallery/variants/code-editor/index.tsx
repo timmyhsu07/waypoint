@@ -4,6 +4,7 @@
 // gutter, what needs attention is in Problems, a working terminal takes a command for every action, Cmd or
 // Ctrl K opens the switcher (">" turns it into the command palette), and the status bar carries the timers.
 
+import { PageTools } from '../../../styles/pageTools'
 import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
 import '@fontsource/jetbrains-mono/400.css'
@@ -994,6 +995,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           <span className="kbd">⌘K</span>
         </button>
         <span className="sp" />
+        {screen === 'notes' && <PageTools edit className="hd-cp" />}
         <button className="hd-cp" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
         <span className="hd-mem">{data.stats.memoryGb.toFixed(1)}G / 16G</span>
       </header>
@@ -1224,6 +1226,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
               <span>{theme.id === id ? '●' : '○'}</span>{id}.json
             </button>
           ))}
+          <PageTools className="cp-row" />
           <div className="cp-h">// text size</div>
           <div className="cp-inline">
             {SIZES.map((n) => (

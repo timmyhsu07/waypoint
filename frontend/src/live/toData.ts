@@ -99,6 +99,7 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
       memGb: typeof x.mem_mb === 'number' ? x.mem_mb / 1024 : share,
     }))
     workspaces.push({
+      nodeId: w.id,
       id,
       name: w.name,
       short: w.name.slice(0, 3).toUpperCase(),
