@@ -996,7 +996,9 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         <span className="sp" />
         {screen === 'notes' && <PageTools edit className="hd-cp" />}
         <button className="hd-cp" title="Control panel · Style and theme" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
-        <span className="hd-mem">{data.stats.memoryGb.toFixed(1)}G / 16G</span>
+        <span className="hd-mem" title="Tracked windows / memory budget. ≈ includes estimates for missing readings.">
+          {data.workspaces.some(w => w.windows.some(win => win.estimated)) && '≈'}{data.stats.memoryGb.toFixed(1)}G / {data.memBudgetGb}G
+        </span>
       </header>
 
       <aside className="ex chrome" aria-label="Explorer">

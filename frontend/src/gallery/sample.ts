@@ -6,7 +6,7 @@ export type FixedWorkspaceId = 'research' | 'academic' | 'internships' | 'realto
 export type WorkspaceId = FixedWorkspaceId | (string & {})
 export type WindowMode = 'live' | 'asleep'
 
-export type SampleWindow = { app: string; title: string; mode: WindowMode; memGb: number }
+export type SampleWindow = { app: string; title: string; mode: WindowMode; memGb: number; estimated?: boolean }
 export type SampleWorkspace = {
   nodeId?: number
   id: WorkspaceId

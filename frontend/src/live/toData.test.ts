@@ -15,6 +15,7 @@ describe('toWorkspaceData', () => {
   it('uses mem_mb when present and the fallback otherwise', () => {
     const r = wsData().workspaces.find((w) => w.id === 'research')
     expect(r?.windows[0].memGb).toBe(2)
+    expect(r?.windows.map(w => w.estimated)).toEqual([false, true])
     // 2 windows * 0.25 + 1 live tab * 0.05, spread over 2 windows
     expect(r?.windows[1].memGb).toBeCloseTo(0.275)
     const rt = wsData().workspaces.find((w) => w.id === 'realtorch')

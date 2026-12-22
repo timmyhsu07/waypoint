@@ -103,7 +103,7 @@ function SummitView({ d, o }: ScreenProps) {
                   <span className="ct-dot" aria-hidden="true" />
                   <span className="ct-winrow-name">{win.title}</span>
                   <span className="ct-meta">
-                    {win.app}, {win.memGb.toFixed(2)} GB
+                    {win.app}, {win.estimated && '≈'}{win.memGb.toFixed(2)} GB
                   </span>
                   <span className="ct-state">{win.mode === 'live' ? 'Live' : 'Asleep'}</span>
                 </button>
@@ -113,6 +113,7 @@ function SummitView({ d, o }: ScreenProps) {
         ) : null}
 
         <div className="ct-mem">
+          {w.windows.some(win => win.estimated) && <span className="ct-meta">Includes estimates for missing window readings.</span>}
           <Gauge
             value={live}
             outline={asleep}

@@ -96,6 +96,7 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
       app: x.app,
       title: x.title,
       mode: x.mode === 'bar' ? 'live' : 'asleep',
+      estimated: typeof x.mem_mb !== 'number',
       memGb: typeof x.mem_mb === 'number' ? x.mem_mb / 1024 : share,
     }))
     workspaces.push({

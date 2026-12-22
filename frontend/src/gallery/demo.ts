@@ -712,7 +712,7 @@ export function wsName(id: WorkspaceId, workspaces: SampleWorkspace[] = SAMPLE_D
   return workspaces.find((w) => w.id === id)?.name ?? id
 }
 
-export type WindowView = { app: string; title: string; memGb: number; mode: WindowMode; index: number }
+export type WindowView = { app: string; title: string; memGb: number; estimated?: boolean; mode: WindowMode; index: number }
 export type WorkspaceView = {
   id: WorkspaceId
   name: string
