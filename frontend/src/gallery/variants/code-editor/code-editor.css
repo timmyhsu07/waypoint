@@ -40,6 +40,8 @@
 .v-code-editor .c-punc, .v-code-editor .c-dim { color: var(--dim); }
 .v-code-editor .c-fn, .v-code-editor .c-txt, .v-code-editor .c-fg { color: var(--fg); }
 .v-code-editor .c-faint { color: var(--faint); }
+/* These also carry text and line numbers on live pages. */
+.style-host .v-code-editor :is(.gn, .c-faint, .crumbs .sep) { color: var(--dim); }
 .v-code-editor .c-br, .v-code-editor .c-on { color: var(--br); }
 .v-code-editor .c-b { font-weight: 700; }
 .v-code-editor .c-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }

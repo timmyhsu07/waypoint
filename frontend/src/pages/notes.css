@@ -260,7 +260,7 @@
   color: var(--dim);
 }
 .pg .nt-file.on .nt-node {
-  color: inherit;
+  color: var(--inv-fg);
 }
 .pg .nt-file.on {
   box-shadow: inset 2px 0 0 var(--accent);
