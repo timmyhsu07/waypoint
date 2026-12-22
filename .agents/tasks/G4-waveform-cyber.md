@@ -1,0 +1,10 @@
+# G4-waveform-cyber: cyber HUD crossed with waveforms
+Tim: "Contour looks cool but make a design with more waveform. The waveform cyber would look cool combining the cyber HUD and a more waveform look." Common rules: G3-COMMON.md.
+Read the image in proposed-designs/refs/round3/waveform/ (glitch scan-line waveform in cyan and magenta smeared across a pale mono machine listing on navy-black), ref-cyber.md, and the shots cyber-hud-*.png and contour-cyber-*.png. Read their code for ideas, import nothing from them.
+Idea: the day and the workspaces are signals. The waveform is the structure of the page, not a decoration: built from horizontal scan lines whose length or amplitude is real data, cyan body with magenta edges where the value is high or changing, stepped edges as in the pin. Text sits in clean mono columns in the dark gaps, never on top of a bright band.
+Map: five workspaces as stacked signal traces (or one continuous signal with five bursts) across the full width; amplitude = live memory, one harmonic or burst per window (asleep = flat), Today as the carrier line through the middle. Selecting a trace expands it and shows its windows and to dos; sleeping a window flattens its burst.
+Today: the day as one big waveform 8 AM to 10 PM: events are loud, free time quiet, a now playhead; to dos as cue points after now. Clicking an event selects it. Notes: the page is a clean listing with a narrow vertical waveform beside it made from the note's real line lengths, usable as a scroll map; links and backlinks as columns.
+Keep from cyber HUD: the VHS transport for the focus timer, the vertical tag, glowing readouts on live values.
+Motion: a change sends one short glitch tear through the affected trace (under 200 ms), hover brightens the scan lines under the pointer with a readout of time or GB. Idle is still, except the playhead when a timer runs. Canvas or SVG cached by data, size and theme.
+Themes: Signal (cyan and magenta on navy-black) and Tape (one more restrained: pale blue with a single magenta).
+Must differ at a glance from cyber-hud (cards and frames) and contour-cyber (rings): here the horizontal signal dominates every page.

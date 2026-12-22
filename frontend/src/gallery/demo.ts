@@ -6,6 +6,8 @@ import { parseTask } from '../tasks/parse'
 import type { ThemeId } from '../themes'
 import {
   ATTEMPTS,
+  TOKENS_14D,
+  TOKENS_TODAY_K,
   JOBS,
   LOG,
   MAIL,
@@ -998,6 +1000,10 @@ export function viewOf(s: DemoState) {
     switcherAdd: switcherEmptyAdd(s),
     /** The demo's clock and place (the sample's fixed now). */
     now: NOW,
+    /** Tokens used today and over 14 days (thousands), and one workspace's memory budget in GB. */
+    tokensTodayK: TOKENS_TODAY_K,
+    tokens14d: TOKENS_14D,
+    memBudgetGb: MEM_BUDGET_GB,
     /** Every note with its folder (for drafts that place notes on a map). */
     notes: NOTES,
     tabs: tabsView(s, s.wsIndex),

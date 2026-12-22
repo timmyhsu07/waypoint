@@ -1,12 +1,12 @@
 // Gallery round 3: screenshot one gallery variant page on the sample data (no backend).
-// npm run shot -- <variant> <page> [width] [height]   pages: map today workspaces notes inbox calendar prep models
+// npm run shot -- <variant> <page> [width] [height] [theme]   pages: map today workspaces notes inbox calendar prep models
 // Saves ../proposed-designs/round3/shots/<variant>-<page>.png. SHOT_CHROME=<path> picks a Chromium binary.
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 
-const [variant, page = 'map', w = '1440', h = '980'] = process.argv.slice(2)
+const [variant, page = 'map', w = '1440', h = '980', theme] = process.argv.slice(2)
 if (!variant) {
   console.error('usage: npm run shot -- <variant> <page> [width] [height]')
   process.exit(2)
@@ -34,9 +34,11 @@ const errors = []
 try {
   const tab = await browser.newPage({ viewport: { width: Number(w), height: Number(h) } })
   tab.on('pageerror', (e) => errors.push(String(e).slice(0, 200)))
-  await tab.goto(`http://127.0.0.1:${port}/gallery/?v=${variant}&bare=1&fresh=1&screen=${page}`, { waitUntil: 'networkidle' })
+  // A theme id is written as the variant's saved setting, so the page opens in it.
+  if (theme) await tab.addInitScript(([id, t]) => localStorage.setItem(`waypoint.gallery.${id}`, JSON.stringify({ theme: t })), [variant, theme])
+  await tab.goto(`http://127.0.0.1:${port}/gallery/?v=${variant}&bare=1${theme ? '' : '&fresh=1'}&screen=${page}`, { waitUntil: 'networkidle' })
   await tab.waitForTimeout(1200)
-  const file = `${out}${variant}-${page}${w === '1440' ? '' : `-${w}`}.png`
+  const file = `${out}${variant}-${page}${w === '1440' ? '' : `-${w}`}${theme ? `-${theme}` : ''}.png`
   await tab.screenshot({ path: file })
   console.log(JSON.stringify({ file, errors }))
 } finally {
