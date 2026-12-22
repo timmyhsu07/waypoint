@@ -2,7 +2,13 @@
 
 Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
 
-Status: ready to build. Prototype target: Sunday Dec 6 (docs/dev-plan.md). Start with docs/setup.md, then docs/spikes.md.
+## Build 0.10
+
+Choose **Style** in Control (Terminal or Topographic), Control Panel (Code editor), or Customize (Abstract or Contour). It cycles through all five designs. Each remembers its own **Theme**. The hotkey popup stays in Terminal.
+
+In the four new styles, **Page tools** opens the full controls for the current page, including search, the sandboxed email reader, workspace management and the calendar. **Edit notes** opens the editor directly. Use **Back to** in the header to return to the selected design. This leaves your style setting alone.
+
+See [the build brief](docs/build-0.10-prompt.md) and [verification notes](.agents/PROGRESS.md).
 
 ## Docs
 - `docs/features.md`: full feature list with IDs. Add, cut or move features there.

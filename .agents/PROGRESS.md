@@ -108,7 +108,7 @@ Status: todo, brief, running, review, done, blocked.
 - 2026-12-21 Wave B: T-058 22c6b44 and a274aa4. Live actions use API routes and the shell. Privacy tests check log output.
 - Wave C: host 82e4799, Terminal 74e247e, Code editor 6036aef, Customize and gallery 19e30f6. Resumed Claude's partial Topographic work in waypoint-st. T-060 f911318, T-061 f94b961, T-062 f0ab21e. Each design has live Style and Theme controls, stable workspace placement and password actions.
 - Wave D fixes: Code editor key handling and fixtures 1728d9f, shell navigation f6f209e, host height 1f9709e, Code editor demo guards c130378, Contour layout 323a186, Abstract selection and auto-fit 9993318, Today draft across all five styles d7a2931, shared focus timer d699e77.
-- Final local checks: make test passed (576 backend, 662 frontend, 100 Swift); make lint exited 0 with warnings; make build passed. No install, launch agent changes, merge or push.
+- Final local checks: make test passed (576 backend, 667 frontend, 100 Swift); make lint exited 0 with warnings; make build passed. No install, launch agent changes, merge or push.
 
 ## Phase 0 map (fe = frontend/src, be = backend/waypoint)
 - useDemo: fe/gallery/useDemo.ts:11-138 returns { state, ...actions, view }; state DemoState demo.ts:83-141, view viewOf demo.ts:975-1004. Variants read d.state.* too (e.g. topographic/index.tsx:128), so useLive exposes state and view.
@@ -130,17 +130,23 @@ Status: todo, brief, running, review, done, blocked.
 - Derived client side, not gaps: short and sub labels, attempt tries, free hours, outline/stats/links out, in-app action log.
 
 
-### DEC6 live review, 2026-12-21
-The 112-ID maps cover gallery locations. Some controls there only simulate actions. In the live designs these are hidden or read-only where unsupported. Use Terminal for full editing. The following IDs have partial support in at least one new design.
+### DEC6 and DEC7 completion, 2026-12-21
 
-- UR-NOT-03..07, UR-NOT-10..12, UR-WS-13: no live note creation, deletion, saving, conflict handling or link edits. Notes are read-only.
-- UR-TOD-02/04, UR-PRP-01/06..08: task editing and deletion, opening problems and viewing vault notes are incomplete.
-- UR-INB-02/04/05/08, UR-CAL-01/02/04/07: mail metadata, attachments, sandboxed Original, links, calendar navigation and external launch. No drafts or sends.
-- UR-SW-04..10/12, UR-MAP-01/04..06/10, UR-WS-03/05/10/12..15: some window, tab, search, board layout, Sheet and history operations lack live equivalents. Topographic has ten added town slots, then list access.
-- UR-CT-04/05, UR-MAP-08, UR-MOD-01/04/06/07: some look options, token ranges, job breakdowns, spend and provider details lack data.
-- DEC7: Today add line survives the full style cycle. Other local forms and selections across Terminal still need individual checks. Passwords must never transfer.
+- 4836ec4 reuses the settings response and warms the next local bundle. 62329e7 adds Page tools on the active page in all four designs. It shares the Terminal components and their keyboard commands. The saved style stays selected. Back returns to the design. d16b8c9 flushes notes first. 02a6aab handles missing and zero token usage on return.
+- 18355e2 keeps the Today line, Prep link, workspace tasks and closing notes in memory. Workspace lines use the numeric node ID. 46aa61d retains older note selections within the twelve-note read budget. Thread, note and box selections use stable identifiers. ed9c40d keeps passwords out of shared state.
+- 1394438 corrects the selected Notes row, live Code editor line numbers and secondary text, and Topographic tabs and overlays.
+
+The design views cover different subsets of the 112 mapped requirements. These additional operations open through Page tools, with no extra implementation of Google, key or file access.
+
+- UR-NOT-03..07/10..12, UR-WS-13. Edit notes opens the full tree and editor, including creation, deletion, links, saving and conflict handling.
+- UR-TOD-02/04, UR-PRP-01/06..08. Use Today for task edits and Prep for the full log and vault notes.
+- UR-INB-02/04/05/08, UR-CAL-01/02/04/07. Inbox has the full reader, attachments and sandboxed Original. Calendar has week and month navigation. No drafts or sends.
+- UR-SW-04..10/12, UR-MAP-01/04..06/10, UR-WS-03/05/10/12..15. Use Search, Map and Workspaces for full window and tab actions, layout editing, Sheet and history. Topographic supports ten added towns, then list access.
+- UR-CT-04/05, UR-MAP-08, UR-MOD-01/04/06/07. Use Control, Map and Models for additional settings, token ranges, job breakdowns and provider details.
 
 ### Wave D verification
 - Demo only, WAYPOINT_SYNC=0 on port 8797. gstack browse captured 336 screenshots (14 themes × 8 pages × 1440×900, 1280×860 and 1280×800). The 1280×860 size matches the Swift window, simulated in Chromium. Checked screenshot dimensions, active style/theme classes, rendered text and document overflow. Selected screens reviewed visually. Local results in ignored .agents/out/screens010/.
-- Cycled the five styles on all eight pages with the controls. 40 transitions retained the page. Theme changed on multi-theme styles and Abstract's single choice was disabled. Slowest control availability was 351 ms. This does not establish the 300 ms first-paint goal.
-- Still open: verify each mapped action in a live session, contrast on every actual backing, first paint and native shell timings. Do not treat gallery mapping tests as live feature sign-off. No personal accounts, model calls or machine window changes needed for this demo.
+- Cycled the five styles on all eight pages with the controls. 40 transitions retained the page. Theme changed on multi-theme styles and Abstract's single choice was disabled. After warming the next design, the slowest switch in the final run took 143 ms from the click through visible controls and two animation frames (previously 351 ms to controls). This measures demo switches, not cold-start time.
+- Exercised Page tools or Edit notes and Back on 32 combinations of style and page. A synthetic note edit appeared after returning to the design. Restored the original text.
+- At 1280×800, sampled computed foreground and solid backing colors for visible body text across the 14 themes. Rechecked Notes after the contrast fixes. Decorative rules and intentionally hidden preview line numbers are excluded. This does not certify text over gradients or canvas pixels.
+- Limits of verification: no real Google writes, model calls, key or account changes, destructive window operations or live Sheet actions. No native O9 jump timing run. Gallery mappings and screenshots do not certify every account-dependent action.

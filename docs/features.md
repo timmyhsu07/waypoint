@@ -176,7 +176,7 @@ Implementation notes:
 - [ ] Z17 8-day soak and sign-off, then tag v1.0
 
 ## ST. Styles (build 0.10, docs/build-0.10-prompt.md)
-The checks below cover the style choices and their controls. Terminal still has the full set of editing actions. See the DEC6 review in .agents/PROGRESS.md for live limitations by requirement.
+The four designs share the full page actions through Page tools. Edit notes opens the shared editor directly. See .agents/PROGRESS.md for the checks and the features available through Page tools.
 - [x] ST-1 Terminal: the live app as before, themes Mono, Ice, Arasaka, Orbital
 - [x] ST-2 Code editor (gallery variants/code-editor), themes Orbital, Mono, Daylight
 - [x] ST-3 Topographic (variants/topographic), themes Alpine, Dusk, Overcast, Night
