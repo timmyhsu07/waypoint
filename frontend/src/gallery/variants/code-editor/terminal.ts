@@ -2,6 +2,7 @@
 // on the screens has a command; `help` lists them all, and the palette's ">" mode offers the same list.
 
 import { SCREENS, type Screen } from '../../demo'
+import { THEME_IDS, themeFor, type ThemeId } from './themes'
 import { ACCOUNTS, SUGGESTED, WORKSPACES, type TabMode } from '../../sample'
 
 export type WsAction = 'open' | 'close' | 'save' | 'last' | 'file' | 'park'
@@ -31,7 +32,7 @@ export type Command =
   | { kind: 'story' }
   | { kind: 'suggest'; verdict: 'added' | 'skipped'; n: number }
   | { kind: 'cap'; by: number }
-  | { kind: 'theme'; id: string }
+  | { kind: 'theme'; id: ThemeId | null }
   | { kind: 'show'; what: 'status' | 'log' | 'tokens' | 'problems' }
   | { kind: 'error'; message: string }
 
@@ -75,7 +76,7 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'add <n> | skip <n>', about: 'add suggested internship n to the sheet, or skip it', run: 'add 1' },
   { cmd: 'status | log | tokens', about: "print the map's panels here", run: 'status' },
   { cmd: 'problems', about: 'open the problems panel' },
-  { cmd: 'theme orbital|mono|daylight', about: 'switch the color theme', run: 'theme mono' },
+  { cmd: 'theme <name>', about: `switch the color theme (theme alone lists all ${THEME_IDS.length})`, run: 'theme' },
   { cmd: 'clear', about: 'clear this terminal' },
 ]
 
@@ -182,7 +183,11 @@ export function parseCommand(input: string): Command {
       if (a1 === 'down') return { kind: 'cap', by: -10 }
       return { kind: 'error', message: 'try: cap +10 or cap -10' }
     }
-    case 'theme': return ['orbital', 'mono', 'daylight'].includes(a1) ? { kind: 'theme', id: a1 } : { kind: 'error', message: 'themes: orbital, mono, daylight' }
+    case 'theme': {
+      if (!arg) return { kind: 'theme', id: null }
+      const id = themeFor(arg)
+      return id ? { kind: 'theme', id } : { kind: 'error', message: `no theme "${arg}". try: ${THEME_IDS.join(', ')}` }
+    }
     case 'sync': return { kind: 'error', message: 'sync what? mail sync or prep sync' }
     case 'ws':
     case 'cd':

@@ -39,7 +39,7 @@ import {
 import { DEFAULT_PANELS, type Panels } from './lib'
 import { noteTree, seedText, toggleCheck } from './notes'
 import { COMMANDS, parseCommand } from './terminal'
-import { THEMES, themeVars, type ThemeId } from './themes'
+import { THEMES, THEME_IDS, swatch, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
  * of the Map's panels, Stats, Tokens, Now playing and Status are on (the terminal already is the log). */
@@ -77,6 +77,13 @@ const cls = (c = '') => ['tk', ...c.split(' ').filter(Boolean).map((x) => `c-${x
 function SegSpan({ g, fixed, onPeek }: { g: Seg; fixed: boolean; onPeek?: OnPeek }) {
   const style = fixed ? { width: `${Array.from(g.t).length * CH}em` } : undefined
   const hov = g.h && onPeek ? { onMouseEnter: (e: React.MouseEvent<HTMLElement>) => onPeek(g.h!, e.currentTarget), onMouseLeave: () => onPeek(null) } : {}
+  // Urgent text may be a filled block (themes.ts hotFill): keep the padding out of it, and bars and blanks unfilled.
+  if (g.c === 'hot') {
+    const text = g.t.trim()
+    if (!/[^▓░█]/.test(text)) return <span className={cls('heat')} style={style} {...hov}>{g.t}</span>
+    const at = g.t.indexOf(text)
+    return <span className="tk" style={style} {...hov}>{g.t.slice(0, at)}<span className="c-hot">{text}</span>{g.t.slice(at + text.length)}</span>
+  }
   return <span className={cls(g.c)} style={style} {...hov}>{g.t}</span>
 }
 
@@ -451,6 +458,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
     let cleared = false
     const out: Out[] = execute(c, {
       d, go, openWs, problems: probs,
+      theme: theme.id,
       setTheme: (id) => cz.set('theme', id),
       showProblems: () => window.requestAnimationFrame(() => setTermTab('problems')),
       clear: () => { cleared = true },
@@ -624,7 +632,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
   const warnings = probs.filter((p) => p.sev === 'warning').length
   const badge = (id: Screen) => (id === 'inbox' ? waiting : id === 'prep' ? overdueReviews(ctx) : 0)
   const rootCls = [
-    'v-code-editor', `theme-${theme.id}`, glow && 'glow', narrow && 'narrow', compact && 'compact', drawer && 'drawer-open',
+    'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', drawer && 'drawer-open',
   ].filter(Boolean).join(' ')
   const rootStyle = { ...themeVars(theme), '--fs': `${size}px` } as CSSProperties
   const showG2 = !!pg.g2 && split
@@ -773,7 +781,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
             <div className="term-tabs chrome" role="tablist" aria-label="Panel">
               {(['terminal', 'output', 'problems'] as TermTab[]).map((t) => (
                 <button key={t} type="button" role="tab" aria-selected={termTab === t} className={termTab === t ? 'on' : ''} onClick={() => setTermTab(t)}>
-                  {t}{t === 'problems' && <span className={errors ? 'c-hot' : 'c-num'}> {probs.length}</span>}
+                  {t}{t === 'problems' && <> <span className={errors ? 'c-hot' : 'c-num'}>{probs.length}</span></>}
                 </button>
               ))}
               <span className="sp" />
@@ -852,11 +860,16 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
       {pop.open && (
         <div className="cp chrome" {...pop.panelProps}>
           <div className="cp-h">// theme</div>
-          {(Object.keys(THEMES) as ThemeId[]).map((id) => (
-            <button type="button" key={id} className={`cp-row${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => cz.set('theme', id)}>
-              <span>{theme.id === id ? '●' : '○'}</span>{id}.json
-            </button>
-          ))}
+          <div className="cp-themes">
+            {THEME_IDS.map((id) => (
+              <button type="button" key={id} className={`cp-theme${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => cz.set('theme', id)}>
+                <span className="cp-sw" style={{ background: THEMES[id].bg }} aria-hidden="true">
+                  {swatch(THEMES[id]).map((c, i) => <i key={i} style={{ background: c }} />)}
+                </span>
+                {id}
+              </button>
+            ))}
+          </div>
           <div className="cp-h">// text size</div>
           <div className="cp-inline">
             {SIZES.map((n) => (

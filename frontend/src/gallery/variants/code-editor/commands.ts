@@ -7,6 +7,7 @@ import { NOW, STATUS, TOKENS_14D, TOKENS_TODAY_K, WORKSPACES } from '../../sampl
 import type { Demo } from '../../useDemo'
 import { fileName, type Problem } from './doc'
 import { bar, lc, pad, spark, trunc } from './lib'
+import { THEME_IDS, type ThemeId } from './themes'
 import { HELP, pick, type Command } from './terminal'
 
 export type Out = { t: string; c: string }
@@ -14,7 +15,8 @@ export type Env = {
   d: Demo
   go: (s: Screen) => void
   openWs: (i: number) => void
-  setTheme: (id: string) => void
+  theme: ThemeId
+  setTheme: (id: ThemeId) => void
   showProblems: () => void
   problems: Problem[]
   clear: () => void
@@ -194,6 +196,11 @@ export function execute(c: Command, env: Env): Out[] {
       return []
     }
     case 'theme':
+      if (c.id === null) {
+        // Four to a row, so all of them fit the terminal's five lines.
+        const cells = THEME_IDS.map((id) => `${id === env.theme ? '●' : '○'} ${pad(id, 12)}`)
+        return [line('themes. theme <name> switches', 'com'), ...[0, 4, 8].map((i) => line(cells.slice(i, i + 4).join('').trimEnd(), 'txt'))]
+      }
       env.setTheme(c.id)
       return [line(`theme ${c.id}`, 'str')]
     case 'show':

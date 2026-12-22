@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
   grid-template-rows: 28px minmax(0, 1fr) 22px;
-  background: var(--bg);
+  background: var(--bloom), var(--bg);
   color: var(--fg);
   font-family: var(--code);
   font-size: var(--fs);
@@ -27,6 +27,7 @@
 .v-code-editor button:disabled { cursor: default; }
 .v-code-editor :focus-visible { outline: 1px solid var(--br); outline-offset: -1px; }
 .v-code-editor input, .v-code-editor textarea { font: inherit; color: var(--fg); }
+.v-code-editor ::selection { background: var(--sel); color: var(--selFg); }
 .v-code-editor ::placeholder { color: var(--dim); opacity: 1; }
 .v-code-editor .chrome { font-family: var(--chrome); }
 .v-code-editor .sp { flex: 1; }
@@ -36,28 +37,32 @@
 .v-code-editor .c-key, .v-code-editor .c-type { color: var(--key); }
 .v-code-editor .c-str { color: var(--str); }
 .v-code-editor .c-num { color: var(--num); }
-.v-code-editor .c-kw, .v-code-editor .c-hot { color: var(--hot); }
+.v-code-editor .c-kw { color: var(--kw); }
+.v-code-editor .c-hot, .v-code-editor .c-heat { color: var(--hot); }
+/* urgent text is a filled block where red is the scheme's own color or there is one ink */
+.v-code-editor span.c-hot:not(.glw), .v-code-editor .exrow .badge {
+  background: var(--hotBg); color: var(--hotInk); box-shadow: 2px 0 0 var(--hotBg), -2px 0 0 var(--hotBg);
+}
+.v-code-editor.hotfill span.c-hot:not(.glw), .v-code-editor.hotfill .exrow .badge { font-weight: 700; }
 .v-code-editor .c-punc, .v-code-editor .c-dim { color: var(--dim); }
 .v-code-editor .c-fn, .v-code-editor .c-txt, .v-code-editor .c-fg { color: var(--fg); }
 .v-code-editor .c-faint { color: var(--faint); }
 .v-code-editor .c-br, .v-code-editor .c-on { color: var(--br); }
-.v-code-editor .c-b { font-weight: 700; }
 .v-code-editor .c-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 .v-code-editor .c-lens { color: var(--dim); font-family: var(--chrome); }
 .v-code-editor .c-lens.c-on { color: var(--br); }
 .v-code-editor .c-done { color: var(--done); text-decoration: line-through; }
-.v-code-editor .c-w-research { color: var(--w-research); }
-.v-code-editor .c-w-academic { color: var(--w-academic); }
-.v-code-editor .c-w-internships { color: var(--w-internships); }
-.v-code-editor .c-w-realtorch { color: var(--w-realtorch); }
-.v-code-editor .c-w-prep { color: var(--w-prep); }
+.v-code-editor .c-w-research { color: var(--w-research); font-weight: var(--ww-research, inherit); }
+.v-code-editor .c-w-academic { color: var(--w-academic); font-weight: var(--ww-academic, inherit); }
+.v-code-editor .c-w-internships { color: var(--w-internships); font-weight: var(--ww-internships, inherit); }
+.v-code-editor .c-w-realtorch { color: var(--w-realtorch); font-weight: var(--ww-realtorch, inherit); }
+.v-code-editor .c-w-prep { color: var(--w-prep); font-weight: var(--ww-prep, inherit); }
+.v-code-editor .c-b { font-weight: 700; }
+.v-code-editor.glow .body { text-shadow: var(--halo); }
 .v-code-editor.glow .c-br, .v-code-editor.glow .c-hot, .v-code-editor.glow .c-b, .v-code-editor.glow .glw {
-  text-shadow: 0 0 6px currentColor;
+  text-shadow: var(--glow);
 }
-.v-code-editor.glow.theme-daylight .c-br, .v-code-editor.glow.theme-daylight .c-hot,
-.v-code-editor.glow.theme-daylight .c-b, .v-code-editor.glow.theme-daylight .glw {
-  text-shadow: 0 0 3px color-mix(in srgb, currentColor 35%, transparent);
-}
+.v-code-editor.hotfill.glow span.c-hot:not(.glw) { text-shadow: none; }
 
 /* header */
 .v-code-editor .hd {
@@ -93,9 +98,8 @@
 .v-code-editor .exrow.on { background: var(--sel); color: var(--selFg); }
 .v-code-editor .exrow .ic { width: 14px; flex: none; }
 .v-code-editor .exrow .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-.v-code-editor .exrow .badge { color: var(--hot); }
 .v-code-editor .exrow .cnt { color: var(--dim); }
-.v-code-editor .exrow.on .badge, .v-code-editor .exrow.on .cnt, .v-code-editor .exrow.on .dot { color: var(--selFg) !important; }
+.v-code-editor .exrow.on .badge, .v-code-editor .exrow.on .cnt, .v-code-editor .exrow.on .dot { color: var(--selFg) !important; background: none; box-shadow: none; }
 .v-code-editor .ex-np {
   padding: 10px 14px; border-top: 1px solid var(--bd); display: flex; flex-direction: column; gap: 4px; flex: none;
 }
@@ -178,7 +182,7 @@
 
 /* status bar */
 .v-code-editor .sbar {
-  grid-column: 1 / 3; display: flex; align-items: center; background: var(--side); border-top: 1px solid var(--bd);
+  grid-column: 1 / 3; display: flex; align-items: center; background: var(--bar); border-top: 1px solid var(--bd);
   color: var(--dim); min-width: 0; overflow: hidden;
 }
 .v-code-editor .sb { display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 100%; white-space: nowrap; flex: none; }
@@ -198,6 +202,14 @@
 .v-code-editor .cp-row.on { color: var(--br); }
 .v-code-editor .cp-inline { display: flex; gap: 6px; align-items: center; }
 .v-code-editor .cp-inline .cp-row { width: auto; white-space: pre; }
+/* the theme picker: each scheme's own ground and inks */
+.v-code-editor .cp-themes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; margin: 2px 0; }
+.v-code-editor .cp-theme { display: flex; align-items: center; gap: 8px; height: 24px; white-space: nowrap; }
+.v-code-editor .cp-theme:hover, .v-code-editor .cp-theme.on { color: var(--br); }
+.v-code-editor .cp-sw { display: flex; align-items: center; gap: 1px; flex: none; height: 16px; padding: 0 3px; border: 1px solid var(--faint); }
+.v-code-editor .cp-sw i { width: 5px; height: 8px; }
+.v-code-editor .cp-theme:hover .cp-sw { border-color: var(--fg); }
+.v-code-editor .cp-theme.on .cp-sw { border-color: var(--br); box-shadow: 0 0 0 1px var(--br); }
 .v-code-editor .cp-reset { margin-top: 10px; color: var(--dim); }
 .v-code-editor .cp-reset:not(:disabled):hover { color: var(--br); text-decoration: underline; }
 .v-code-editor .cp-reset:disabled { color: var(--com); }
@@ -221,9 +233,8 @@
 /* CRT scanlines (an effect in the control panel, on by default like the draft) */
 .v-code-editor .crt {
   position: absolute; inset: 0; z-index: 90; pointer-events: none; mix-blend-mode: multiply;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  background: var(--scan);
 }
-.v-code-editor.theme-daylight .crt { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px); }
 
 /* phones: one column, explorer as a drawer, 40 px targets */
 .v-code-editor.narrow { display: flex; flex-direction: column; }
@@ -261,6 +272,7 @@
 .v-code-editor.narrow .sb.wide { display: none; }
 .v-code-editor.narrow .cp { left: 8px; right: 8px; width: auto; top: 44px; }
 .v-code-editor.narrow .cp-row { min-height: 40px; min-width: 40px; align-items: center; }
+.v-code-editor.narrow .cp-theme { height: 40px; }
 .v-code-editor.narrow .cp-reset { min-height: 40px; }
 .v-code-editor.narrow .pal { top: 52px; }
 .v-code-editor.narrow .pal-row { min-height: 40px; align-items: center; }

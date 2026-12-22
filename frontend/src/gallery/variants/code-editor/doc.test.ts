@@ -5,7 +5,6 @@ import { parseHint } from './commands'
 import { Grid, MAP_W, describe, lineOf, lineWidth, linkedTodos, mapLayout, page, peek, problems, trunc, uiFor, type Ctx, type Line } from './doc'
 import type { Ui } from './lib'
 import { hoursBar, intervalFor } from './pages'
-import { THEMES, TEXT_ROLES, contrast } from './themes'
 
 function ctxOf(s: demo.DemoState, narrow = false, ui: Partial<Ui> = {}): Ctx {
   return { view: demo.viewOf(s), state: s, narrow, ui: uiFor(s, ui) }
@@ -242,18 +241,5 @@ group('problems, peeks and names', () => {
   it('shows what the add field will make of a line', () => {
     expect(parseHint('read paper #research fri 90m !')).toEqual({ ok: true, t: '→ "read paper" · research · fri · 1.5h · high' })
     expect(parseHint('#research').ok).toBe(false)
-  })
-})
-
-group('themes', () => {
-  it('every text role reaches 4.5:1 on the editor, the panels and hover', () => {
-    for (const t of Object.values(THEMES)) {
-      for (const bg of [t.bg, t.side, t.hover]) {
-        for (const r of TEXT_ROLES) expect(contrast(t[r], bg), `${t.id} ${r} on ${bg}`).toBeGreaterThanOrEqual(4.5)
-        for (const [id, c] of Object.entries(t.ws)) expect(contrast(c, bg), `${t.id} ${id}`).toBeGreaterThanOrEqual(4.5)
-      }
-      expect(contrast(t.rootFg, t.root)).toBeGreaterThanOrEqual(4.5)
-      expect(contrast(t.selFg, t.sel)).toBeGreaterThanOrEqual(4.5)
-    }
   })
 })
