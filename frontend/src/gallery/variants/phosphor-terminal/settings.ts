@@ -1,0 +1,8 @@
+// Phosphor terminal: its Customize defaults (a module constant, as useCustomize needs) and its two themes.
+export const DEFAULTS = { theme: 'amber', texture: true, glow: true, todosOnMap: true }
+export type Settings = typeof DEFAULTS
+
+export const THEMES = [
+  { id: 'amber', label: 'Amber' },
+  { id: 'phosphor', label: 'Phosphor' },
+]
