@@ -429,8 +429,8 @@ export type JobStatus = {
 export type RunRow = {
   ts: string
   job: string
-  provider: string
-  model: string
+  provider: string | null
+  model: string | null
   tokens: number
   error_kind: string | null
   fell_back: boolean

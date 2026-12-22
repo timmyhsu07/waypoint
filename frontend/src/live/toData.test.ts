@@ -81,6 +81,11 @@ describe('toPrep, toModels and the rest', () => {
     expect(p.prepHours).toEqual({ done: 6.5, target: 12, targetHigh: 15, nextMock: '' })
     expect(p.practiceSeed).toEqual([{ day: 0, start: 16.5, minutes: 50 }])
   })
+  it('keeps runs without a provider safe for styles that lowercase the label', () => {
+    const run = { ...f.MODELS.runs[0], provider: null, model: null }
+    const m = toModels({ ...f.MODELS, runs: [run] }, f.USAGE, f.NOW)
+    expect(m.runs[0].via).toBe('—')
+  })
   it('maps models with 12-hour times', () => {
     const m = toModels(f.MODELS, f.USAGE, f.NOW)
     expect(m.accounts.map((a) => a.note)).toEqual(['', 'Cooling down until 6:05 PM', 'Not connected'])

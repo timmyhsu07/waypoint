@@ -311,7 +311,7 @@ const accountNote = (p: ProviderStatus) => {
 export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoData, 'accounts' | 'jobs' | 'modelChoices' | 'runs' | 'cooldowns' | 'tokens14d' | 'tokensTodayK' | 'tokenCapK'> {
   const accounts = m.providers.map((p): SampleAccount => ({ name: p.name, via: p.kind, connected: p.connected, note: accountNote(p) }))
   const jobs = m.jobs.map((j: JobStatus): SampleJob => ({ job: j.job, models: j.order.map((o) => o.spec), fallback: '' }))
-  const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: r.job, via: r.provider, tokens: kText(r.tokens) }))
+  const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: r.job, via: r.provider ?? '—', tokens: kText(r.tokens) }))
   const cooldowns = m.cooldowns.map((c) => {
     const t = Date.parse(c.until)
     return { via: c.key, until: Number.isNaN(t) ? c.until : hourLabel12(hourOf(t)), why: c.reason }
