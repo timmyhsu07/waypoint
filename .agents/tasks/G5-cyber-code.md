@@ -1,0 +1,6 @@
+# G5-cyber-code: old Cyber HUD x the code terminal
+Base: Tim wants "the old cyber HUD", so your folder already holds a copy of its first version (cards on the Map, no spatial map, little pink), renamed. Its layout (Now panel, workspace cards, VHS transport, vertical tags, day tape, bottom readouts) is what he likes: keep it recognizable. Rename classes as you like. Rewrite meta.ts. Make the cross real: a design with its own idea, not a recolor.
+Other parent: variants/code-editor (shots code-editor-{map,today,notes}.png), Tim's favorite look. Read its code, copy what you need, don't import.
+Idea: the HUD whose panels are live terminal buffers. Keep the old HUD's composition, glow, VHS transport and vertical tags; inside the frames content is typeset as code: line numbers, syntax roles (keys, strings, numbers, comments), box-drawing frames in each workspace's own color joined to Today, block meters, clickable actions written as commands, and a real command line along the bottom wired to actions with help and history. The Map is the colored box map inside the HUD.
+Must not look like the code editor: no file tree, tabs or status bar chrome. It is a cockpit made of code.
+Themes: Orbital (default; amber, green, cyan, magenta on violet-black, values from code-editor/themes.ts), Glow (the old HUD's pale blue), Mono.

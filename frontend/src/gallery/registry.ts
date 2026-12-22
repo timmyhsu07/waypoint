@@ -14,6 +14,9 @@ import topoSurvey from './variants/topo-survey/meta'
 import cyberHud from './variants/cyber-hud/meta'
 import contourCyber from './variants/contour-cyber/meta'
 import waveformCyber from './variants/waveform-cyber/meta'
+import cyberMono from './variants/cyber-mono/meta'
+import cyberWave from './variants/cyber-wave/meta'
+import cyberCode from './variants/cyber-code/meta'
 import phosphorTerminal from './variants/phosphor-terminal/meta'
 
 export type VariantEntry = { meta: VariantMeta; Component: ComponentType<VariantProps> }
@@ -31,6 +34,9 @@ export const VARIANTS: VariantEntry[] = [
   { meta: cyberHud, Component: lazy(() => import('./variants/cyber-hud/index')) },
   { meta: contourCyber, Component: lazy(() => import('./variants/contour-cyber/index')) },
   { meta: waveformCyber, Component: lazy(() => import('./variants/waveform-cyber/index')) },
+  { meta: cyberMono, Component: lazy(() => import('./variants/cyber-mono/index')) },
+  { meta: cyberWave, Component: lazy(() => import('./variants/cyber-wave/index')) },
+  { meta: cyberCode, Component: lazy(() => import('./variants/cyber-code/index')) },
   { meta: phosphorTerminal, Component: lazy(() => import('./variants/phosphor-terminal/index')) },
 ]
 

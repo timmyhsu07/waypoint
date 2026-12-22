@@ -1,0 +1,6 @@
+# G5-code-editor: every colorway
+Tim: "I want the code terminal one for sure and all its other colors / alternate colorations." Layout, type and behavior are final: change nothing but color.
+themes.ts has orbital, mono, daylight. Add: Ice, Arasaka (from .th-ice, .th-arasaka in src/theme.css), Scarlet (deep red ground family, warm white text, for the Scarlet Market look), Tokyo (Tokyo Night style indigo ground, soft blue, violet, green), Phosphor (green CRT), Amber (one-ink orange CRT), Mono red and Mono blue (mono with a single accent ink for selection, keys and live values). Eleven in total, Orbital stays default.
+Each must be a real scheme, not a hue shift: ground, panels, syntax roles, workspace colors, selection, status bar, glow and CRT tuned per theme. In one-ink themes the five workspaces must still be tellable apart (value, weight or glyph). hot stays recognizably urgent in every theme, including the red ones (use fill or inversion there).
+Control Panel: the Theme row becomes a compact picker showing each scheme's own colors as a swatch with its name, all eleven visible, plus the terminal command `theme <name>`; `theme` alone lists them. Extend themes.test.ts contrast checks to all.
+Shots: map in all eleven; today and research workspace in at least four.

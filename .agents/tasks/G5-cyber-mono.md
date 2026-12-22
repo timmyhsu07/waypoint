@@ -1,0 +1,6 @@
+# G5-cyber-mono: old Cyber HUD x the original Mono look
+Base: Tim wants "the old cyber HUD", so your folder already holds a copy of its first version (cards on the Map, no spatial map, little pink), renamed. Its layout (Now panel, workspace cards, VHS transport, vertical tags, day tape, bottom readouts) is what he likes: keep it recognizable. Rename classes as you like. Rewrite meta.ts. Make the cross real: a design with its own idea, not a recolor.
+Other parent: the live app's Mono theme. See proposed-designs/round4/base-shots/live-mono-{map,today,notes}.png, .th-mono in src/theme.css and docs/design.md. From it take: pure black, white and grey; inverted solid white header bars with fine horizontal scan lines; numbered section heads on hairlines; dotted leaders; block-character meters; pixel numerals; the dithered block wordmark; thick double rules; boxes joined to Today by right-angle connector lines on the Map.
+Idea: a monochrome broadcast console. The glow stays but is white; state is carried by inversion, weight, dither and fill, not hue. One reserved color only: red for urgent (and for now, if it earns it).
+The Map uses the live app's connected boxes in the old HUD's frame, so it finally reads as a map.
+Themes: Mono (default), Mono blue and Mono red (same design, one accent ink on live and selected).
