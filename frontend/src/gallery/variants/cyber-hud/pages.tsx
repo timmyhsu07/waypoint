@@ -1,69 +1,25 @@
-// Cyber HUD: the three pages. Map is a deck of workspace tapes around the Today sun, Today is a tape of the day
+// Cyber HUD: the three pages. Map is the NOW panel beside a map (or cards) of the workspaces, Today is a tape of the day
 // with the to dos and week load beside it, Notes is a tape library with the page in the middle.
 
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { Demo } from '../../useDemo'
 import { Tear } from './tear'
-import { along, clock12, liveMem, splitLinks, toMarkdown } from './helpers'
+import { Field } from './field'
+import { along, clock12, splitLinks, toMarkdown } from './helpers'
+import { Cells, Frame, Sun, WorkspaceBody } from './parts'
 
 const DAY_FROM = 8
 const DAY_TO = 23
 
-/** A thin rounded outline with a vertical label in a hairline box on its left side. */
-function Frame({ tag, focal, className, children, label }: { tag: string; focal?: boolean; className?: string; children: ReactNode; label?: string }) {
-  return (
-    <section className={`ch-frame${focal ? ' ch-frame-focal' : ''}${className ? ` ${className}` : ''}`} aria-label={label ?? tag}>
-      <span className="ch-tag" aria-hidden>
-        {tag}
-      </span>
-      <div className="ch-frame-body">{children}</div>
-    </section>
-  )
-}
-
-/** The magenta sun with the wave pin's gaps across its lower half. */
-function Sun({ size = 180 }: { size?: number }) {
-  const gaps = [0.56, 0.64, 0.71, 0.78, 0.84, 0.9]
-  return (
-    <svg className="ch-sun" width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <defs>
-        <linearGradient id="ch-sun-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--sun-top)" />
-          <stop offset="1" stopColor="var(--sun-bottom)" />
-        </linearGradient>
-        <mask id="ch-sun-m">
-          <rect width="100" height="100" fill="white" />
-          {gaps.map((y, i) => (
-            <rect key={y} x="0" y={y * 100} width="100" height={1 + i * 0.55} fill="black" />
-          ))}
-        </mask>
-      </defs>
-      <circle cx="50" cy="50" r="48" fill="url(#ch-sun-g)" mask="url(#ch-sun-m)" />
-    </svg>
-  )
-}
-
-/** A stepped bar of cells, like pixel art. */
-function Cells({ share, cells = 12, hot }: { share: number; cells?: number; hot?: boolean }) {
-  const n = Math.round(Math.max(0, Math.min(1, share)) * cells)
-  return (
-    <span className={`ch-cells${hot ? ' ch-hot' : ''}`} aria-hidden>
-      {Array.from({ length: cells }, (_, i) => (
-        <i key={i} className={i < n ? 'on' : undefined} />
-      ))}
-    </span>
-  )
-}
-
 // ---- Map
 
-export function MapPage({ d }: { d: Demo }) {
+export function MapPage({ d, view }: { d: Demo; view: string }) {
   const now = d.view.now
   const events = d.view.week.sample ? d.view.week.events.filter((e) => e.day === 0) : []
   const next = events.filter((e) => e.start > now.hour).sort((a, b) => a.start - b.start)[0]
   const dc = d.view.doneCount
   return (
-    <div className="ch-map">
+    <div className={view === 'cards' ? 'ch-map' : 'ch-map ch-map-field'}>
       <Frame tag="NOW" focal className="ch-hub" label="Today">
         <div className="ch-hub-sun">
           <Sun size={120} />
@@ -71,7 +27,7 @@ export function MapPage({ d }: { d: Demo }) {
         <div className="ch-caps">{now.dateLong}</div>
         {next && (
           <p className="ch-hub-next">
-            <span className="ch-caps">Next</span>
+            <span className="ch-caps ch-lab">Next</span>
             <span className="ch-hub-next-title ch-glow">{next.title}</span>
             <span className="ch-num">{clock12(next.start)}</span>
           </p>
@@ -85,62 +41,17 @@ export function MapPage({ d }: { d: Demo }) {
           Open Today
         </button>
       </Frame>
-      <div className="ch-decks">
-        {d.view.workspaces.map((ws, i) => {
-          const mem = liveMem(ws.windows)
-          return (
+      {view === 'cards' ? (
+        <div className="ch-decks">
+          {d.view.workspaces.map((ws, i) => (
             <Frame key={ws.id} tag={ws.short} focal={d.state.wsIndex === i} className="ch-ws" label={ws.name}>
-              <button type="button" className="ch-ws-head" aria-pressed={d.state.wsIndex === i} onClick={() => d.selectWorkspace(i)}>
-                <span className="ch-h2 ch-glow">{ws.name}</span>
-                <span className="ch-word-state">{ws.state}</span>
-              </button>
-              <div className="ch-sub">{ws.sub}</div>
-              <div className="ch-mem">
-                <Cells share={mem / 2} />
-                <Tear value={mem} className="ch-num">{mem.toFixed(2)} GB</Tear>
-              </div>
-              <ul className="ch-wins">
-                {ws.windows.map((w) => (
-                  <li key={w.index}>
-                    <button
-                      type="button"
-                      className="ch-win"
-                      data-mode={w.mode}
-                      aria-label={`${w.app}, ${w.title}: ${w.mode === 'live' ? 'open, click to sleep' : 'asleep, click to wake'}`}
-                      onClick={() => d.flipWindow(ws.id, w.index)}
-                    >
-                      <span className="ch-win-dot" aria-hidden />
-                      <span className="ch-win-name" title={`${w.app}: ${w.title}`}>
-                        {w.title}
-                      </span>
-                      <span className="ch-win-app">{w.app}</span>
-                      <span className="ch-win-mode">{w.mode === 'live' ? 'OPEN' : 'ASLEEP'}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {ws.todos.some((t) => !t.done) && (
-                <ul className="ch-ws-todos" aria-label={`${ws.name} to dos`}>
-                  <li className="ch-caps">To dos</li>
-                  {ws.todos
-                    .filter((t) => !t.done)
-                    .map((t) => (
-                      <li key={t.id} className="ch-ws-todo">
-                        <span>{t.text}</span>
-                        <span className={t.urgent ? 'ch-due' : 'ch-when'}>
-                          {t.length} · {t.when}
-                        </span>
-                      </li>
-                    ))}
-                </ul>
-              )}
-              <div className="ch-next">
-                {ws.live} of {ws.windows.length} windows open{ws.next ? '' : ', no open to dos'}
-              </div>
+              <WorkspaceBody d={d} ws={ws} />
             </Frame>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <Field d={d} />
+      )}
     </div>
   )
 }
@@ -262,7 +173,7 @@ export function TodayPage({ d }: { d: Demo }) {
             {d.view.weekLoad.map((x, i) => (
               <li key={x.label} className={`ch-load-row${i === 0 ? ' ch-load-today' : ''}`}>
                 <span className="ch-caps">{x.label}</span>
-                <Cells share={x.hours / maxH} cells={16} hot={x.hot} />
+                <Cells share={x.hours / maxH} cells={16} quiet={i !== 0} />
                 <span className={`ch-num${x.hot ? ' ch-due' : ''}`}>{x.text}</span>
               </li>
             ))}
@@ -315,7 +226,7 @@ export function NotesPage({ d }: { d: Demo }) {
       <Frame tag="LIBRARY" className="ch-tree" label="Pages">
         {folders.map((f) => (
           <div key={f} className="ch-folder">
-            <div className="ch-caps">{f}</div>
+            <div className="ch-caps ch-lab">{f}</div>
             <ul className="ch-list">
               {notes
                 .filter((x) => x.folder === f)
@@ -388,14 +299,14 @@ export function NotesPage({ d }: { d: Demo }) {
       </Frame>
       <div className="ch-notes-side">
         <Frame tag="INDEX" className="ch-meta" label="This page">
-          <div className="ch-caps">Outline</div>
+          <div className="ch-caps ch-lab">Outline</div>
           <ul className="ch-list">
             {p.outline.map((h) => (
               <li key={h}>{h}</li>
             ))}
             {p.outline.length === 0 && <li className="ch-dim">No headings</li>}
           </ul>
-          <div className="ch-caps">Links out</div>
+          <div className="ch-caps ch-lab">Links out</div>
           <ul className="ch-list">
             {p.linksOut.map((l) => (
               <li key={l.name}>
@@ -410,7 +321,7 @@ export function NotesPage({ d }: { d: Demo }) {
             ))}
             {p.linksOut.length === 0 && <li className="ch-dim">None</li>}
           </ul>
-          <div className="ch-caps">Backlinks</div>
+          <div className="ch-caps ch-lab">Backlinks</div>
           <ul className="ch-list">
             {p.backlinks.map((b) => (
               <li key={b}>
@@ -434,7 +345,7 @@ export function NotesPage({ d }: { d: Demo }) {
           </div>
         </Frame>
         <Frame tag="LINKS" className="ch-meta" label="Workspace links">
-          <div className="ch-caps">Workspace links</div>
+          <div className="ch-caps ch-lab">Workspace links</div>
           <ul className="ch-list">
             {p.links.map((l) => (
               <li key={l.url}>
@@ -445,7 +356,7 @@ export function NotesPage({ d }: { d: Demo }) {
               </li>
             ))}
           </ul>
-          <div className="ch-caps">History</div>
+          <div className="ch-caps ch-lab">History</div>
           <ul className="ch-list">
             {p.history.map((h) => (
               <li key={`${h.time}${h.note}`} className="ch-hist">

@@ -9,6 +9,7 @@ import '@fontsource/space-grotesk/400.css'
 import '@fontsource/space-grotesk/500.css'
 import '@fontsource/vt323/400.css'
 import './cyber.css'
+import './map.css'
 
 import { useEffect, useRef } from 'react'
 import { useCustomize } from '../../customize'
@@ -170,6 +171,7 @@ export default function CyberHud({ initialScreen, embed }: VariantProps) {
           <button
             type="button"
             className="ch-transport"
+            data-running={focus.running || undefined}
             aria-label={focus.running ? `Stop focus timer, ${focus.left} left` : 'Start 25 minute focus timer'}
             onClick={d.toggleFocus}
           >
@@ -207,8 +209,17 @@ export default function CyberHud({ initialScreen, embed }: VariantProps) {
               </button>
             )
           })}
-          <span className="ch-nav-note">Grey pages are not in this draft</span>
+          <span className="ch-nav-note">Grey: not in this draft</span>
         </nav>
+        {screen === 'map' && (
+          <div className="ch-seg ch-viewsw" role="radiogroup" aria-label="Map view">
+            {['map', 'cards'].map((id) => (
+              <button key={id} type="button" role="radio" aria-checked={c.values.view === id} onClick={() => c.set('view', id)}>
+                {id}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       <aside className="ch-sidetag" aria-label="Clock">
@@ -221,7 +232,7 @@ export default function CyberHud({ initialScreen, embed }: VariantProps) {
       </aside>
 
       <main className="ch-main">
-        {screen === 'map' && <MapPage d={d} />}
+        {screen === 'map' && <MapPage d={d} view={c.values.view} />}
         {screen === 'today' && <TodayPage d={d} />}
         {screen === 'notes' && <NotesPage d={d} />}
         {!IN_DRAFT.includes(screen) && <NotInDraft d={d} screen={screen} />}
@@ -236,7 +247,8 @@ export default function CyberHud({ initialScreen, embed }: VariantProps) {
             LOAD <Tear value={today.hours} className="ch-num">{today.hours}</Tear> h today
           </span>
           <span>
-            CAP <Tear value={d.state.capK} className="ch-num">{d.state.capK}K</Tear> tokens
+            CAP <Tear value={d.view.tokensTodayK} className="ch-num">{d.view.tokensTodayK}K</Tear> of{' '}
+            <Tear value={d.state.capK} className="ch-num">{d.state.capK}K</Tear> tokens
           </span>
         </div>
         <span className="ch-status" role="status">

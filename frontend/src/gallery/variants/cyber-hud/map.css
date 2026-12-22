@@ -1,0 +1,256 @@
+/* Cyber HUD: the map view (field.tsx). Pink is what is open or selected; blue is the ground and what sleeps. */
+.ch-viewsw {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+}
+.ch-map-field {
+  height: 100%;
+  min-height: 600px;
+}
+.ch-field {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: radial-gradient(70% 60% at 34% 48%, rgba(40, 60, 130, 0.4), transparent 75%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ch-field:active {
+  cursor: grabbing;
+}
+.ch-field-svg {
+  position: absolute;
+  inset: 0;
+}
+.ch-field-svg * {
+  vector-effect: non-scaling-stroke;
+}
+.ch-grid,
+.ch-grid-major {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  opacity: 0.28;
+}
+.ch-grid-major {
+  opacity: 0.7;
+}
+.ch-route polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ch-route .ch-route-out {
+  stroke: var(--text2);
+  stroke-width: 11;
+}
+.ch-route .ch-route-in {
+  stroke: #0b0d1c;
+  stroke-width: 8;
+}
+.ch-route[data-live] .ch-route-out {
+  stroke: var(--hot);
+}
+.ch-route[data-on] .ch-route-in {
+  stroke: var(--hot);
+}
+.ch-route[data-on] {
+  filter: drop-shadow(0 0 6px var(--hot));
+}
+.ch-route-joint {
+  fill: #0b0d1c;
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.ch-route .ch-route-pulse {
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-dasharray: 10 200;
+  opacity: 0;
+  animation: ch-pulse 700ms ease-out 1;
+}
+@keyframes ch-pulse {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 10;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: -100;
+  }
+}
+.ch-hit {
+  cursor: pointer;
+}
+.ch-stack polygon {
+  stroke-linejoin: round;
+}
+.ch-pad {
+  fill: rgba(12, 14, 30, 0.85);
+  stroke: var(--text2);
+  stroke-width: 1;
+}
+.ch-slab polygon {
+  fill: #0f1630;
+  stroke: var(--text2);
+  stroke-width: 1.2;
+}
+.ch-slab-live polygon {
+  stroke: var(--text);
+}
+.ch-slab-live .ch-face-l {
+  fill: var(--hot);
+}
+.ch-slab-live .ch-face-r {
+  fill: #7d1450;
+}
+.ch-slab-live .ch-face-t {
+  fill: #ffb3d0;
+}
+.ch-stack[data-hover] .ch-pad,
+.ch-stack[data-on] .ch-pad {
+  stroke: var(--hot);
+  stroke-width: 2.5;
+  fill: rgba(255, 46, 122, 0.22);
+}
+.ch-stack[data-on] {
+  filter: drop-shadow(0 0 12px rgba(255, 46, 122, 0.6));
+}
+.ch-dial {
+  filter: drop-shadow(0 0 10px var(--glow-b));
+}
+.ch-dial-side {
+  fill: #22386f;
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+.ch-wedge {
+  fill: var(--text);
+  stroke: #16244c;
+  stroke-width: 2;
+}
+.ch-wedge-done {
+  fill: var(--hot);
+}
+.ch-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 12px 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0d101f;
+  text-align: left;
+  white-space: nowrap;
+}
+.ch-spot-hub {
+  align-items: center;
+  border-color: var(--text2);
+}
+.ch-spot:hover,
+.ch-spot[data-hover],
+.ch-spot[aria-pressed='true'] {
+  border-color: var(--hot);
+  box-shadow: 0 0 14px var(--pink-glow);
+}
+.ch-spot[aria-pressed='true'] .ch-h2 {
+  color: var(--pink);
+}
+.ch-spot-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+}
+.ch-spot-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text2);
+}
+.ch-spot-line .ch-num {
+  color: var(--text);
+}
+.ch-spot-panel {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 310px;
+  max-height: calc(100% - 156px);
+  display: flex;
+  cursor: default;
+}
+.ch-spot-panel .ch-frame {
+  flex: 1;
+  overflow: auto;
+}
+.ch-spot-panel h2 {
+  margin: 0;
+}
+.ch-ws-todo-full {
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  padding: 2px 0;
+}
+.ch-zoom {
+  display: flex;
+  pointer-events: auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #0d101f;
+  cursor: default;
+}
+.ch-zoom .ch-num {
+  min-width: 42px;
+  text-align: center;
+}
+.ch-corner {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.ch-legend {
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0d101f;
+  font-size: 13px;
+  color: var(--text2);
+  pointer-events: none;
+}
+.ch-legend div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ch-legend dd {
+  margin: 0;
+}
+.ch-legend dt {
+  width: 14px;
+  height: 12px;
+  border: 1px solid var(--text);
+  background: var(--hot);
+}
+.ch-legend .ch-key-asleep {
+  height: 5px;
+  border-color: var(--text2);
+  background: #0f1630;
+}

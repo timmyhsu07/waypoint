@@ -3,9 +3,9 @@ import type { NoteBlock } from '../../sample'
 
 type Win = { memGb: number; mode: 'live' | 'asleep' }
 
-/** Memory of live windows, in GB, rounded to 0.1. */
+/** Memory of live windows, in GB, rounded to 0.01. */
 export function liveMem(windows: Win[]): number {
-  return Math.round(windows.filter((w) => w.mode === 'live').reduce((n, w) => n + w.memGb, 0) * 10) / 10
+  return Math.round(windows.filter((w) => w.mode === 'live').reduce((n, w) => n + w.memGb, 0) * 100) / 100
 }
 
 /** 17.5 -> "5:30 PM". */
