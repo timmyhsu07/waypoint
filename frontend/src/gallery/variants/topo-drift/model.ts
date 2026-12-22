@@ -1,12 +1,14 @@
-// Topo drift: what raises the ground on each page, from the demo's view. Pure (model.test.ts).
-//   Map: each workspace is a rise as tall as its live memory (GB); each open to do is a small peak beside it.
+// Topo drift: what raises the ground on each page, from the hub. Pure (model.test.ts).
+//   Map: each workspace is a mountain as tall as the memory it holds (GB); each open to do is a knoll beside it.
+//   Workspaces: one workspace up close, every window its own summit.
 //   Today: the hours 8 AM to 10 PM left to right; events are raised ground, to dos due today are planned into
 //   the free time after now as low rises, and the rest of the free time is calm water.
 //   Notes: the open note's workspace, alone.
 
-import type { DemoView, WorkspaceView } from '../../demo'
 import type { SampleEvent } from '../../sample'
-import type { Source } from './field'
+import type { Link, Source } from './field'
+import type { Win, Ws } from './hub'
+import { dueText, type Todo } from './todo'
 
 export const DAY_START = 8
 export const DAY_END = 22
@@ -33,71 +35,114 @@ export function span(min: number): string {
   return m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`
 }
 
-export const liveGb = (w: WorkspaceView) => w.windows.filter((x) => x.mode === 'live').reduce((n, x) => n + x.memGb, 0)
+const sum = (l: Win[], s: Win['status']) => l.filter((x) => x.status === s).reduce((n, x) => n + x.memGb, 0)
+export const liveGb = (w: Ws) => sum(w.windows, 'open')
+export const asleepGb = (w: Ws) => sum(w.windows, 'asleep')
 export const gb = (n: number) => `${n.toFixed(1)} GB`
+/** Elevation: the memory a workspace holds now. Sleeping windows keep 40% of theirs, closed ones none. */
+export const ASLEEP_KEEPS = 0.4
+export const elevation = (w: Ws) => liveGb(w) + asleepGb(w) * ASLEEP_KEEPS
 
-/** Where each workspace rises on the Map (Today is the calm at the center). */
-export const RISES: Record<string, { x: number; y: number }> = {
-  research: { x: 0.2, y: 0.3 },
-  prep: { x: 0.5, y: 0.14 },
-  academic: { x: 0.8, y: 0.3 },
-  realtorch: { x: 0.23, y: 0.66 },
-  internships: { x: 0.77, y: 0.66 },
+export type Place = { x: number; y: number }
+/** Where each workspace rises on the Map until it is moved; Today lies on the lake between them. */
+export const RISES: Record<string, Place> = {
+  research: { x: 0.18, y: 0.25 },
+  prep: { x: 0.5, y: 0.12 },
+  academic: { x: 0.82, y: 0.25 },
+  realtorch: { x: 0.18, y: 0.69 },
+  internships: { x: 0.82, y: 0.69 },
 }
-/** The Map's width over its height, for round rises. */
-const ASPECT = 1.55
+const SPARE: Place[] = [{ x: 0.5, y: 0.88 }, { x: 0.32, y: 0.9 }, { x: 0.68, y: 0.9 }]
+export const HUB: Place = { x: 0.5, y: 0.54 }
 
-type Todo = DemoView['todos'][number]
+export function placesOf(list: Ws[], moved: Record<string, Place>): Record<string, Place> {
+  let spare = 0
+  return Object.fromEntries(list.map((w) => [w.id, moved[w.id] ?? RISES[w.id] ?? SPARE[spare++ % SPARE.length]]))
+}
 
-function todoPeaks(ws: WorkspaceView, at: { x: number; y: number }, scale = 1): Source[] {
-  const list = ws.todos
-  return list.map((t, i) => {
-    const a = (-150 + i * 62) * (Math.PI / 180)
-    const r = 0.085 * scale
+const todoDetail = (t: Todo) => `${t.wsName}, ${dueText(t.when)}${t.length ? `, ${t.length}` : ''}${t.urgent ? ', urgent' : ''}`
+
+/** Open to dos as knolls on the shoulders of their mountain; a done one settles to nothing. */
+function knolls(w: Ws, at: Place, r: number, aspect: number, size: number, h: number): Source[] {
+  return w.todos.map((t, i) => {
+    const a = (-158 + i * 47) * (Math.PI / 180)
     return {
       id: `todo:${t.id}`,
       x: at.x + Math.cos(a) * r,
-      y: at.y + Math.sin(a) * r * ASPECT,
-      h: t.done ? 0 : t.urgent ? 0.34 : 0.24,
-      sx: 0.016 * scale,
-      sy: 0.016 * scale * ASPECT,
+      y: at.y + Math.sin(a) * r * aspect,
+      h: t.done ? 0 : t.urgent ? h * 1.5 : h,
+      sx: size,
+      sy: size * aspect,
       name: t.text,
-      detail: `${ws.name}, ${t.when === 'Today' ? 'due today' : `due ${t.when}`}${t.length ? `, ${t.length}` : ''}${t.urgent ? ', urgent' : ''}`,
+      detail: todoDetail(t),
+      shape: 'knoll',
     }
   })
 }
 
-export const asleepGb = (w: WorkspaceView) => w.windows.filter((x) => x.mode !== 'live').reduce((n, x) => n + x.memGb, 0)
-/** A rise's elevation: live memory, plus 40% of what sleeping windows still hold. */
-export const elevation = (w: WorkspaceView) => liveGb(w) + asleepGb(w) * 0.4
-
-function rise(ws: WorkspaceView, at: { x: number; y: number }, scale = 1): Source {
-  const live = liveGb(ws)
-  return {
-    id: `ws:${ws.id}`,
-    x: at.x,
-    y: at.y,
-    h: Math.max(0.02, elevation(ws)),
-    sx: 0.062 * scale,
-    sy: 0.062 * scale * ASPECT,
-    name: ws.name,
-    detail: `${gb(live)} live, ${gb(asleepGb(ws))} asleep`,
-  }
+function rise(w: Ws, at: Place, s: number, aspect: number): Source {
+  return { id: `ws:${w.id}`, x: at.x, y: at.y, h: Math.max(0.05, elevation(w)), sx: s, sy: s * aspect, name: w.name, detail: `${gb(liveGb(w))} live, ${gb(asleepGb(w))} asleep` }
 }
 
-export function mapSources(v: DemoView): Source[] {
-  const out: Source[] = []
-  for (const ws of v.workspaces) {
-    const at = RISES[ws.id]
-    if (!at) continue
-    out.push(rise(ws, at), ...todoPeaks(ws, at))
+/** The Map's land is about this much wider than tall. */
+const MAP_ASPECT = 1.36
+
+export function mapSources(list: Ws[], places: Record<string, Place>, hub: Place): Source[] {
+  const out: Source[] = [{ id: 'today', x: hub.x, y: hub.y, h: -0.34, sx: 0.2, sy: 0.25, name: 'Today', detail: 'the lake', shape: 'basin' }]
+  for (const w of list) {
+    const at = places[w.id]
+    out.push(rise(w, at, 0.082, MAP_ASPECT), ...knolls(w, at, 0.088, MAP_ASPECT, 0.011, 0.13))
   }
   return out
 }
 
-export function notesSources(ws: WorkspaceView): Source[] {
-  const at = { x: 0.84, y: 0.5 }
-  return [rise(ws, at, 2.2), ...todoPeaks(ws, at, 2.2)]
+/** Ranges between neighbours: each workspace joins its nearest one or two over a saddle, clear of the lake. */
+export function mapLinks(list: Ws[], places: Record<string, Place>): Link[] {
+  const out: Link[] = []
+  const seen = new Set<string>()
+  for (const w of list) {
+    const a = places[w.id]
+    const near = list
+      .filter((x) => x.id !== w.id)
+      .map((x) => ({ x, d: Math.hypot((places[x.id].x - a.x) * MAP_ASPECT, places[x.id].y - a.y) }))
+      .sort((p, q) => p.d - q.d)
+      .slice(0, 2)
+    for (const { x, d } of near) {
+      const key = [w.id, x.id].sort().join(' ')
+      if (seen.has(key) || d > 0.62) continue
+      seen.add(key)
+      out.push({ a: `ws:${w.id}`, b: `ws:${x.id}`, h: Math.min(0.62, Math.max(0.2, (elevation(w) + elevation(x)) * 0.24)) })
+    }
+  }
+  return out
+}
+
+/** One workspace up close: every window is its own summit, as tall as the memory it holds. */
+export const CLOSE_UP: Place[] = [{ x: 0.42, y: 0.33 }, { x: 0.73, y: 0.24 }, { x: 0.61, y: 0.62 }, { x: 0.87, y: 0.52 }, { x: 0.4, y: 0.8 }, { x: 0.82, y: 0.84 }]
+export const winHeight = (w: Win) => (w.status === 'open' ? w.memGb : w.status === 'asleep' ? w.memGb * ASLEEP_KEEPS : 0)
+
+export function closeSources(w: Ws): Source[] {
+  const aspect = 1.12
+  const wins = w.windows.slice(0, CLOSE_UP.length).map((x, i): Source => ({
+    id: `win:${x.key}`,
+    ...CLOSE_UP[i],
+    h: winHeight(x),
+    sx: 0.105,
+    sy: 0.105 * aspect,
+    name: `${x.app}, ${x.title}`,
+    detail: x.status === 'open' ? `awake, ${x.memGb.toFixed(2)} GB` : x.status,
+  }))
+  const at = CLOSE_UP[0]
+  return [...wins, ...knolls(w, at, 0.16, aspect, 0.016, 0.05)]
+}
+export function closeLinks(w: Ws): Link[] {
+  const ids = w.windows.slice(0, CLOSE_UP.length).filter((x) => winHeight(x) > 0).map((x) => ({ id: `win:${x.key}`, h: winHeight(x) }))
+  return ids.slice(1).map((b, i) => ({ a: ids[i].id, b: b.id, h: Math.min(ids[i].h, b.h) * 0.75 }))
+}
+
+/** The workspace behind a reading page: one mountain at the side. */
+export function behindSources(w: Ws, at: Place): Source[] {
+  return [rise(w, at, 0.15, 1.6), ...knolls(w, at, 0.15, 1.6, 0.02, 0.14)]
 }
 
 // ---- Today
@@ -108,8 +153,8 @@ export type Planned = { todo: Todo; start: number; end: number }
 const lengthMin = (l: string) => (l.endsWith('h') ? parseFloat(l) * 60 : l.endsWith('m') ? parseFloat(l) : 30)
 
 /** Today's events, in time order (day 0 of the sample week). */
-export function todayEvents(v: DemoView): SampleEvent[] {
-  return v.week.events.filter((e) => e.day === 0 && e.kind === 'event').sort((a, b) => a.start - b.start)
+export function todayEvents(week: SampleEvent[]): SampleEvent[] {
+  return week.filter((e) => e.day === 0 && e.kind === 'event').sort((a, b) => a.start - b.start)
 }
 
 /** Free time: the gaps between today's events. */
@@ -149,7 +194,7 @@ export function eventHeight(e: SampleEvent, todos: Todo[]): number {
   return 0.4 + 0.35 * Math.min(1, hours / 1.5) + 0.08 * Math.min(4, load)
 }
 
-export function daySources(events: SampleEvent[], planned: Planned[], todos: Todo[] = []): Source[] {
+export function daySources(events: SampleEvent[], planned: Planned[], todos: Todo[], calm: CalmSpan[]): Source[] {
   const ev: Source[] = events.map((e) => {
     const hours = e.end - e.start
     const load = todos.filter((t) => !t.done && t.ws === e.ws).length
@@ -176,7 +221,19 @@ export function daySources(events: SampleEvent[], planned: Planned[], todos: Tod
     name: p.todo.text,
     detail: `To do, planned ${hour12(p.start)} to ${hour12(p.end)}${p.todo.done ? ', done' : ''}`,
   }))
-  return [...ev, ...td]
+  // Free time is low ground that fills with water.
+  const free: Source[] = calm.map((c) => ({
+    id: `free:${c.start}`,
+    x: (c.x0 + c.x1) / 2,
+    y: 0.52,
+    h: -0.4,
+    sx: (c.x1 - c.x0) / 2,
+    sy: 0.27,
+    shape: 'basin',
+    name: `${span((c.end - c.start) * 60)} free`,
+    detail: `${hour12(c.start)} to ${hour12(c.end)}`,
+  }))
+  return [...free, ...ev, ...td]
 }
 
 export type CalmSpan = { start: number; end: number; x0: number; x1: number; y0: number; y1: number }

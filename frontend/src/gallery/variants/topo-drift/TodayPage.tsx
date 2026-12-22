@@ -1,217 +1,217 @@
-// Topo drift, Today: the day as one ridge, 8 AM to 10 PM. Events are raised ground with their names on the
-// flat tops, to dos due today are planned into the free time after now as low rises, the rest of the free time
-// is calm water, and now is a light line. Below: the to dos, the next event and the week's load in profile.
+// Topo drift, Today: the day as one range, 8 AM to 10 PM. Events are mesas with their names on the flat tops, to
+// dos due today are low hills planned into the free time after now, and the rest of the free time is water. Under
+// it the to dos, what comes next, the deadlines, the week's load, practice and the workspaces.
 
 import { useMemo, useRef, useState } from 'react'
+import { eventKey } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { sourcesKey } from './field'
-import type { Opts } from './index'
+import type { Hub } from './hub'
 import { DAY_END, DAY_START, calmSpans, daySources, eventHeight, freeBlocks, freeLabelAt, hour12, hourX, plan, span, todayEvents } from './model'
 import type { Palette } from './palette'
+import { AddTodo, EventPanel, PracticeTimer, Sec, TodoRow } from './parts'
+import { useKeys } from './keys'
+import { CELLS, DAY, loadCells } from './rules'
+import type { Opts } from './settings'
 import { useGaps } from './gaps'
 import Terrain, { type Lit } from './Terrain'
+import { isLate, lengthMin } from './todo'
 
-function AddTodo({ d }: { d: Demo }) {
-  // Kept local: typing never re-renders the page or the land.
-  const [text, setText] = useState('')
-  const add = () => {
-    if (!text.trim()) return
-    d.addTodo(text)
-    setText('')
-  }
-  return (
-    <form
-      className="td-add"
-      onSubmit={(e) => {
-        e.preventDefault()
-        add()
-      }}
-    >
-      <label className="td-label" htmlFor="td-add">
-        Add a to do
-      </label>
-      <div className="td-add-row">
-        <input id="td-add" className="td-input" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" spellCheck={false} />
-        <button type="submit" className="td-btn" disabled={!text.trim()}>
-          Add
-        </button>
-      </div>
-    </form>
-  )
-}
-
-function WeekProfile({ d }: { d: Demo }) {
-  const load = d.view.weekLoad
-  const max = Math.max(8, ...load.map((x) => x.hours))
-  const W = 300
-  const H = 84
-  const xs = load.map((_, i) => 12 + (i * (W - 24)) / (load.length - 1))
-  const ys = load.map((x) => H - 8 - (x.hours / max) * (H - 24))
-  const line = xs.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${ys[i].toFixed(1)}`).join(' ')
-  return (
-    <figure className="td-week">
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Hours busy each day this week">
-        <path d={`${line} L${xs[xs.length - 1]} ${H - 8} L${xs[0]} ${H - 8} Z`} className="td-week-fill" />
-        <path d={line} className="td-week-line" />
-        <line x1={0} x2={W} y1={H - 8} y2={H - 8} className="td-week-base" />
-        {xs.map((x, i) => (
-          <circle key={i} cx={x} cy={ys[i]} r={i === 0 ? 3.5 : 2} className={i === 0 ? 'td-week-now' : 'td-week-dot'} />
-        ))}
-      </svg>
-      <figcaption className="td-week-days">
-        {load.map((x, i) => (
-          <span key={x.label} className={i === 0 ? 'is-today' : undefined}>
-            <b>{x.label}</b>
-            <span>{x.text}</span>
-          </span>
-        ))}
-      </figcaption>
-    </figure>
-  )
-}
-
-export function TodayPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
-  const v = d.view
-  const CLOCK = { hour: v.now.hour, time: v.now.time, date: v.now.dateLong, week: v.now.weekLabel }
-  const events = todayEvents(v)
+export function TodayPage({ d, hub, p, opts }: { d: Demo; hub: Hub; p: Palette; opts: Opts }) {
+  const { v } = hub
+  const now = v.now.hour
+  const events = todayEvents(hub.events)
   const free = freeBlocks(events)
-  const planned = plan(v.todos, free, CLOCK.hour)
-  const sources = daySources(events, planned, v.todos)
+  const planned = plan(hub.todos, free, now)
+  const calm = calmSpans(free, planned)
+  const sources = daySources(events, planned, hub.todos, calm)
   const sig = sourcesKey(sources)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stable = useMemo(() => sources, [sig])
-  const calmAll = calmSpans(free, planned)
-  const calm = calmAll.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 }))
   const [lit, setLit] = useState<Lit>(null)
-  const next = events.find((e) => e.start > CLOCK.hour)
-  const done = v.doneCount
-  const urgent = v.todos.filter((t) => t.urgent && !t.done).length
-  const plannedAt = new Map(planned.map((x) => [x.todo.id, x]))
+  const light = (id: string | null) => setLit(id && sources.some((s) => s.id === id) ? { id } : null)
+  const next = events.find((e) => e.start > now)
   const over = useRef<HTMLDivElement>(null)
-  const gaps = useGaps(over, `${sig}|${calmAll.length}`)
-  const rest = next ? { name: next.title, detail: `next, ${hour12(next.start)} to ${hour12(next.end)}`, z: eventHeight(next, v.todos) } : null
+  const gaps = useGaps(over, `${sig}|${v.pickedEvent?.key}`)
+  const field = useRef<HTMLInputElement>(null)
+  useKeys(d, { a: () => field.current?.focus() })
+
+  const openTodos = hub.todos.filter((t) => !t.done)
+  const doneTodos = hub.todos.filter((t) => t.done)
+  const due = openTodos.filter((t) => t.when === 'Today')
+  const guessed = due.some((t) => !t.length)
+  const dueMin = due.reduce((n, t) => n + (lengthMin(t.length) || 30), 0)
+  const through = Math.max(0, Math.min(1, (now - DAY_START) / (DAY_END - DAY_START)))
   const hours = Array.from({ length: (DAY_END - DAY_START) / 2 + 1 }, (_, i) => DAY_START + i * 2)
+  const deadlines = hub.events.filter((e) => e.kind === 'deadline').sort((a, b) => a.day - b.day || a.start - b.start)
+  const review = v.reviews.filter((r) => !r.reviewed).sort((a, b) => Number(isLate({ when: b.due })) - Number(isLate({ when: a.due })))[0]
+  const plannedAt = new Map(planned.map((x) => [x.todo.id, hour12(x.start)]))
 
   return (
     <div className="td-page td-day">
       <div className="td-day-head">
-        <div className="td-mono">{CLOCK.week}</div>
-        <h1 className="td-h1 td-big">{CLOCK.date}</h1>
+        <h1 className="td-h1">{v.now.dateLong}</h1>
         <p className="td-quiet">
-          {v.freeTime.text}. {done.done} of {done.total} to dos done, {urgent} urgent.
+          {span(v.freeTime.freeMin)} free, {dueMin ? `${guessed ? '~' : ''}${span(dueMin)} of to dos due today` : 'no to dos due today'}. No all-day events.
         </p>
       </div>
 
       <div className="td-band">
-        <Terrain sources={stable} sig={sig} palette={p} step={opts.fine ? 0.065 : 0.1} rough={0.1} drift={opts.drift} calm={calm} gaps={gaps} rest={rest} lit={lit} />
+        <Terrain sources={stable} sig={sig} palette={p} step={0.05} rough={0.24} water={0.03} look={opts} gaps={gaps} lit={lit} rest={next ? { name: next.title, detail: '', z: eventHeight(next, hub.todos) } : null} />
         <div className="td-over" ref={over}>
           {events.map((e) => {
-            const id = `ev:${e.start}:${e.title}`
+            const key = eventKey(e)
             return (
-              <div
-                key={id}
-                className={`td-ev${e.start + 0.01 < CLOCK.hour ? ' is-past' : ''}`}
-                style={{ left: `${hourX((e.start + e.end) / 2) * 100}%`, width: `${(hourX(e.end) - hourX(e.start)) * 100}%` }}
-                tabIndex={0}
-                onFocus={() => setLit({ id })}
-                onBlur={() => setLit(null)}
-                onPointerEnter={() => setLit({ id })}
-                onPointerLeave={() => setLit(null)}
+              <button
+                key={key}
+                type="button"
+                className={`td-ev${e.end <= now ? ' is-past' : ''}${d.state.eventDone[key] ? ' is-done' : ''}`}
+                aria-pressed={d.state.pickedEvent === key}
+                style={{ left: `${hourX((e.start + e.end) / 2) * 100}%`, maxWidth: `max(78px, ${(hourX(e.end) - hourX(e.start)) * 108}%)` }}
+                onClick={() => d.pickEvent(d.state.pickedEvent === key ? null : key)}
+                onFocus={() => light(`ev:${e.start}:${e.title}`)}
+                onBlur={() => light(null)}
+                onPointerEnter={() => light(`ev:${e.start}:${e.title}`)}
+                onPointerLeave={() => light(null)}
               >
                 <b data-gap>{e.title}</b>
-                <span className="td-mono" data-gap>
+                <span className="td-num" data-gap>
                   {hour12(e.start)}
                 </span>
-              </div>
+              </button>
             )
           })}
           {free.map((b) => (
-            <div key={b.start} className="td-free td-mono" data-gap style={{ left: `${freeLabelAt(b, calmAll) * 100}%` }}>
-              {span((b.end - b.start) * 60)} free
+            <div key={b.start} className="td-free" data-gap style={{ left: `${freeLabelAt(b, calm) * 100}%` }}>
+              <b>{span((b.end - b.start) * 60)}</b>
+              free
             </div>
           ))}
           {planned
             .filter((x) => !x.todo.done)
             .map((x) => (
-              <div key={x.todo.id} className="td-planned td-mono" data-gap style={{ left: `${hourX(x.end) * 100}%` }}>
+              <div key={x.todo.id} className="td-planned" data-gap style={{ left: `${hourX(x.start) * 100}%` }}>
                 {x.todo.text}
               </div>
             ))}
-          <div className="td-now" style={{ left: `${hourX(CLOCK.hour) * 100}%` }}>
-            <span className="td-now-tag" data-gap>Now {CLOCK.time}</span>
+          <div className="td-now" style={{ left: `${hourX(now) * 100}%` }}>
+            <span className="td-now-tag">Now, {v.now.time}</span>
           </div>
         </div>
       </div>
-      <div className="td-hours td-mono" aria-hidden="true">
+      <div className="td-hours">
+        <div className="td-through" role="progressbar" aria-label="Day so far" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(through * 100)} style={{ left: `${hourX(DAY_START) * 100}%`, right: `${(1 - hourX(DAY_END)) * 100}%` }}>
+          <span style={{ width: `${through * 100}%` }} />
+        </div>
         {hours.map((h) => (
-          <span key={h} style={{ left: `${hourX(h) * 100}%` }}>
+          <span key={h} className="td-num" style={{ left: `${hourX(h) * 100}%` }}>
             {hour12(h)}
           </span>
         ))}
       </div>
 
       <div className="td-day-grid">
-        <section className="td-todos" aria-label="To dos">
-          <div className="td-sec-head">
-            <h2 className="td-h2">To dos</h2>
-            <span className="td-mono">
-              {done.done} of {done.total} done
-            </span>
-          </div>
-          <AddTodo d={d} />
-          <ul className="td-list td-todo-list">
-            {v.todos.map((t) => {
-              const at = plannedAt.get(t.id)
-              const id = `todo:${t.id}`
-              return (
-                <li key={t.id}>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={t.done}
-                    className={`td-check td-todo${t.done ? ' is-done' : ''}`}
-                    onClick={() => d.toggleTodo(t.id)}
-                    onFocus={() => at && setLit({ id })}
-                    onBlur={() => setLit(null)}
-                    onPointerEnter={() => at && setLit({ id })}
-                    onPointerLeave={() => setLit(null)}
-                  >
-                    <span className="td-box" aria-hidden="true" />
-                    <span className="td-check-text">{t.text}</span>
-                    <span className="td-todo-ws">{t.wsName}</span>
-                    <span className={`td-mono${t.urgent && !t.done ? ' td-urgent' : ''}`}>{at && !t.done ? `${hour12(at.start)}` : t.when}</span>
-                    <span className="td-mono td-len">{t.length}</span>
-                  </button>
-                </li>
-              )
-            })}
+        <Sec title="To dos" aside={`${openTodos.length} open`}>
+          <AddTodo hub={hub} inputRef={field} />
+          <ul className="td-list">
+            {openTodos.map((t) => (
+              <TodoRow key={t.id} d={d} hub={hub} t={t} onLit={light} at={plannedAt.get(t.id)} />
+            ))}
           </ul>
-        </section>
-        <aside className="td-side">
-          <section>
-            <h2 className="td-h2">Next</h2>
-            {next ? (
-              <div
-                className="td-next"
-                tabIndex={0}
-                onFocus={() => setLit({ id: `ev:${next.start}:${next.title}` })}
-                onBlur={() => setLit(null)}
-              >
-                <div className="td-next-time">{hour12(next.start)}</div>
-                <div className="td-next-title">{next.title}</div>
-                <div className="td-quiet">
-                  In {span((next.start - CLOCK.hour) * 60)}, until {hour12(next.end)}
-                </div>
+          {doneTodos.length > 0 && (
+            <>
+              <h3 className="td-h3">Done today</h3>
+              <ul className="td-list">
+                {doneTodos.map((t) => (
+                  <TodoRow key={t.id} d={d} hub={hub} t={t} at="Done" />
+                ))}
+              </ul>
+            </>
+          )}
+        </Sec>
+        <div className="td-stack">
+          <Sec title={v.pickedEvent ? 'Event' : 'Next event'}>
+            <EventPanel d={d} hub={hub} />
+          </Sec>
+          <Sec title="Deadlines">
+            <ul className="td-pairs">
+              {openTodos.filter(isLate).map((t) => (
+                <li key={t.id} className="td-pair">
+                  <span>{t.text}</span>
+                  <span className="td-small td-urgent">{t.when}</span>
+                </li>
+              ))}
+              {deadlines.map((e) => (
+                <li key={eventKey(e)} className="td-pair">
+                  <span>{e.title}</span>
+                  <span className="td-small">
+                    {DAY[e.day]} {hour12(e.start)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Sec>
+          {review && (
+            <Sec title="Review" aside={<span className={isLate({ when: review.due }) ? 'td-urgent' : undefined}>{isLate({ when: review.due }) ? review.due : `due ${review.due}`}</span>}>
+              <p>
+                {review.problem} <span className="td-small">{review.pattern}</span>
+              </p>
+              <div className="td-row-btns">
+                <button type="button" className="td-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+                  Open ↗
+                </button>
+                <button type="button" className="td-btn td-btn-quiet" onClick={() => d.go('prep')}>
+                  All reviews
+                </button>
               </div>
-            ) : (
-              <p className="td-quiet">No more events today.</p>
-            )}
-          </section>
-          <section>
-            <h2 className="td-h2">This week</h2>
-            <WeekProfile d={d} />
-          </section>
-        </aside>
+            </Sec>
+          )}
+        </div>
+        <div className="td-stack">
+          <Sec title="Week load">
+            <ul className="td-load">
+              {v.weekLoad.map((x, i) => (
+                <li key={x.label} className={i === 0 ? 'is-today' : undefined}>
+                  <span>{DAY[i]}</span>
+                  <span className="td-cells" aria-hidden="true">
+                    {Array.from({ length: CELLS }, (_, k) => (
+                      <i key={k} className={k < loadCells(x.hours) ? 'is-on' : undefined} />
+                    ))}
+                  </span>
+                  <span className={`td-num${x.hours > 16 ? ' td-urgent' : ''}`}>{x.hours} h</span>
+                </li>
+              ))}
+            </ul>
+          </Sec>
+          <Sec title="Practice">
+            <PracticeTimer d={d} />
+          </Sec>
+          <Sec title="Workspaces">
+            <ul className="td-list">
+              {hub.workspaces.map((w) => {
+                const n = w.todos.filter((t) => !t.done).length
+                return (
+                  <li key={w.id}>
+                    <button
+                      type="button"
+                      className="td-wsrow"
+                      data-word={w.word}
+                      onClick={() => {
+                        hub.select(w.id)
+                        d.go('workspaces')
+                      }}
+                    >
+                      <i className="td-sq" aria-hidden="true" />
+                      <span>{w.name}</span>
+                      <span className="td-small">{w.word}</span>
+                      <span className="td-small">{n === 0 ? 'none open' : `${n} open`}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </Sec>
+        </div>
       </div>
     </div>
   )

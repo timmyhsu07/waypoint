@@ -1,156 +1,206 @@
-// Topo drift, Map: the five workspaces as rises as tall as their live memory, each open to do a small peak
-// beside its workspace, Today at the calm center. A rise's plate opens in place: wake or sleep its windows
-// (the rise grows or settles), check off its to dos (their peaks settle).
+// Topo drift, Map: the five workspaces as mountains as tall as the memory they hold, joined by saddles around the
+// lake where Today lies; each open to do is a knoll. Move a card and its mountain goes with it; sleep a window and
+// the summit comes down. The right margin holds the app's panels.
 
-import { useMemo, useState } from 'react'
-import type { WorkspaceView } from '../../demo'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Demo } from '../../useDemo'
+import { Board } from './Board'
+import { HOME, track, useMove, type View } from './drag'
 import { sourcesKey } from './field'
-import type { Opts } from './index'
-import { RISES, elevation, gb, hour12, liveGb, mapSources, todayEvents } from './model'
+import type { Hub, Win, Ws } from './hub'
+import { MapPanels } from './MapPanels'
+import { HUB, elevation, gb, hour12, liveGb, mapLinks, mapSources, placesOf, todayEvents, type Place } from './model'
 import type { Palette } from './palette'
+import { STATUS_WORD, count, winLabel } from './rules'
+import { PANELS, readPlaces, type Custom, type Opts } from './settings'
 import Terrain, { type Lit } from './Terrain'
 
 const gbUnit = (z: number) => `${z.toFixed(1)} GB`
 
-function Plate({ d, ws, index, open, onOpen, onLit }: {
-  d: Demo
-  ws: WorkspaceView
-  index: number
-  open: boolean
-  onOpen: (id: string | null) => void
-  onLit: (lit: Lit) => void
-}) {
-  const at = RISES[ws.id]
-  const live = liveGb(ws)
-  const openTodos = ws.todos.filter((t) => !t.done)
-  const style = { left: `${at.x * 100}%`, top: `calc(${at.y * 100}% + ${ws.id === 'prep' ? 40 : 64}px)` }
-  const side = at.x > 0.6 ? ' is-right' : at.x < 0.4 ? ' is-left' : ''
+function Row({ hub, w, onDrag }: { hub: Hub; w: Win; onDrag: (d: { key: string; title: string; x: number; y: number } | null) => void }) {
+  const dragged = useRef(false)
   return (
-    <section
-      className={`td-plate td-rise${open ? ' is-open' : ''}${side}`}
-      style={style}
-      onPointerEnter={() => onLit({ id: `ws:${ws.id}` })}
-      onPointerLeave={() => onLit(null)}
-    >
+    <li>
       <button
         type="button"
-        className="td-rise-head"
-        aria-expanded={open}
-        onClick={() => {
-          d.selectWorkspace(index)
-          onOpen(open ? null : ws.id)
+        className="td-win"
+        title={`${w.title}, ${w.app}`}
+        data-status={w.status}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return
+          const x0 = e.clientX
+          const y0 = e.clientY
+          dragged.current = false
+          track(
+            (m) => {
+              if (!dragged.current && Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return
+              dragged.current = true
+              onDrag({ key: w.key, title: w.title, x: m.clientX, y: m.clientY })
+            },
+            (m) => {
+              if (!dragged.current) return
+              onDrag(null)
+              const to = document.elementFromPoint(m.clientX, m.clientY)?.closest<HTMLElement>('[data-ws]')?.dataset.ws
+              if (to) hub.fileWindow(w.key, to)
+            },
+          )
         }}
-        onFocus={() => onLit({ id: `ws:${ws.id}` })}
-        onBlur={() => onLit(null)}
+        onClick={() => !dragged.current && hub.openWindow(w)}
       >
-        <span className="td-rise-name">{ws.name}</span>
-        <span className="td-mono">
-          {gb(live)} live, {ws.live} of {ws.windows.length} awake
+        <span className="td-dot" aria-hidden="true" />
+        <span className="td-win-title">
+          {winLabel(w)}
         </span>
-        {!open && <span className="td-rise-next">{openTodos.length === 0 ? 'No open to dos' : `${openTodos.length} open to do${openTodos.length > 1 ? 's' : ''}${openTodos.some((t) => t.urgent) ? `, ${openTodos.filter((t) => t.urgent).length} urgent` : ''}`}</span>}
+        <span className="td-mono">{STATUS_WORD[w.status]}</span>
       </button>
-      {open && (
-        <div className="td-rise-body">
-          <div className="td-label">Windows</div>
-          <ul className="td-list">
-            {ws.windows.map((w) => (
-              <li key={w.index}>
-                <button
-                  type="button"
-                  className="td-win"
-                  aria-pressed={w.mode === 'live'}
-                  onClick={() => d.flipWindow(ws.id, w.index)}
-                >
-                  <span className={`td-dot${w.mode === 'live' ? ' is-live' : ''}`} aria-hidden="true" />
-                  <span className="td-win-title">
-                    {w.app}, {w.title}
-                  </span>
-                  <span className="td-mono">{w.mode === 'live' ? `Awake ${w.memGb.toFixed(2)} GB` : 'Asleep'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="td-row-btns">
-            <button type="button" className="td-btn" onClick={d.openAll} disabled={ws.live === ws.windows.length}>
-              Wake all
-            </button>
-            <button type="button" className="td-btn" onClick={d.park} disabled={ws.live === 0}>
-              Sleep all
-            </button>
-          </div>
-          {ws.todos.length > 0 && (
-            <>
-              <div className="td-label">To dos</div>
-              <ul className="td-list">
-                {ws.todos.map((t) => (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={t.done}
-                      className={`td-check${t.done ? ' is-done' : ''}`}
-                      onClick={() => d.toggleTodo(t.id)}
-                      onFocus={() => onLit({ id: `todo:${t.id}` })}
-                      onBlur={() => onLit(null)}
-                      onPointerEnter={() => onLit({ id: `todo:${t.id}` })}
-                    >
-                      <span className="td-box" aria-hidden="true" />
-                      <span className="td-check-text">{t.text}</span>
-                      <span className={`td-mono${t.urgent && !t.done ? ' td-urgent' : ''}`}>{t.when}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
+    </li>
+  )
+}
+
+function Plate({ hub, ws, at, zoom, lands, rows, target, onMove, onLit, onOpen, onDrag }: {
+  hub: Hub
+  ws: Ws
+  at: Place
+  zoom: number
+  lands: { W: number; H: number }
+  rows: boolean
+  target: boolean
+  onMove: (id: string, p: Place) => void
+  onLit: (lit: Lit) => void
+  onOpen: (id: string) => void
+  onDrag: (d: { key: string; title: string; x: number; y: number } | null) => void
+}) {
+  const [own, setOwn] = useState<boolean | null>(null)
+  const open = own ?? rows
+  const move = useMove(zoom, (dx, dy) => onMove(ws.id, { x: at.x + dx / lands.W, y: at.y + dy / lands.H }))
+  const todos = ws.todos.filter((t) => !t.done)
+  const urgent = todos.filter((t) => t.urgent).length
+  const closed = ws.windows.filter((w) => w.status === 'closed').length
+  const lit = { id: `ws:${ws.id}` }
+  return (
+    <section
+      className={`td-plate td-rise${target ? ' is-target' : ''}`}
+      data-solid
+      data-ws={ws.id}
+      style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, transform: `translate(calc(-50% + ${move.delta?.x ?? 0}px), ${46 + (move.delta?.y ?? 0)}px)` }}
+      onPointerEnter={() => onLit(lit)}
+      onPointerLeave={() => onLit(null)}
+    >
+      <header className="td-rise-head" onPointerDown={move.onPointerDown}>
+        <button type="button" className="td-rise-name" onClick={() => !move.wasDrag() && onOpen(ws.id)} onFocus={() => onLit(lit)} onBlur={() => onLit(null)}>
+          {ws.name}
+        </button>
+        <span className="td-mono">{gb(liveGb(ws))} live</span>
+      </header>
+      <p className="td-rise-line">
+        <button type="button" className="td-fold" aria-expanded={open} onClick={() => setOwn(!open)}>
+          {count(ws.windows.length, 'window')}
+          {closed > 0 && `, ${closed} closed`}
+        </button>
+        <span>
+          {count(todos.length, 'to do')}
+          {urgent > 0 && <b className="td-urgent">, {urgent} urgent</b>}
+        </span>
+      </p>
+      {open && ws.windows.length > 0 && (
+        <ul className="td-list td-rise-rows">
+          {ws.windows.slice(0, 5).map((w) => (
+            <Row key={w.key} hub={hub} w={w} onDrag={onDrag} />
+          ))}
+          {ws.windows.length > 5 && (
+            <li>
+              <button type="button" className="td-win td-more" onClick={() => onOpen(ws.id)}>
+                +{ws.windows.length - 5} more
+              </button>
+            </li>
           )}
-        </div>
+        </ul>
       )}
     </section>
   )
 }
 
-export function MapPage({ d, p, opts }: { d: Demo; p: Palette; opts: Opts }) {
-  const v = d.view
-  const CLOCK = { hour: v.now.hour, time: v.now.time, date: v.now.dateLong, week: v.now.weekLabel }
-  const sources = mapSources(v)
+export function MapPage({ d, hub, p, opts, c, onBox }: { d: Demo; hub: Hub; p: Palette; opts: Opts; c: Custom; onBox: (id: string) => void }) {
+  const { v, workspaces } = hub
+  const [view, setView] = useState<View>(HOME)
+  const [lit, setLit] = useState<Lit>(null)
+  const [drag, setDrag] = useState<{ key: string; title: string; x: number; y: number } | null>(null)
+  const [land, setLand] = useState<HTMLDivElement | null>(null)
+  const [lands, setLands] = useState({ W: 1100, H: 800 })
+  useEffect(() => {
+    if (!land) return
+    const ro = new ResizeObserver(() => setLands({ W: land.clientWidth || 1100, H: land.clientHeight || 800 }))
+    ro.observe(land)
+    return () => ro.disconnect()
+  }, [land])
+
+  const moved = useMemo(() => readPlaces(c.values.places), [c.values.places])
+  const places = placesOf(workspaces, moved)
+  const at = moved.today ?? HUB
+  const sources = mapSources(workspaces, places, at)
   const sig = sourcesKey(sources)
   // Sources change only with the data; `sig` keeps the terrain from redrawing on unrelated renders.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stable = useMemo(() => sources, [sig])
-  const [lit, setLit] = useState<Lit>(null)
-  const [open, setOpen] = useState<string | null>(null)
-  const sel = v.workspace
-  const rest = { name: `${sel.name} peak`, detail: `${gb(liveGb(sel))} live, ${sel.live} of ${sel.windows.length} awake`, z: elevation(sel) }
+  const stable = useMemo(() => ({ sources, links: mapLinks(workspaces, places) }), [sig])
+  const onMove = (id: string, to: Place) => {
+    const keep = (n: number) => Math.round(Math.max(0.06, Math.min(0.94, n)) * 1000) / 1000
+    c.set('places', JSON.stringify({ ...moved, [id]: { x: keep(to.x), y: keep(to.y) } }))
+  }
+  const hubMove = useMove(view.z, (dx, dy) => onMove('today', { x: at.x + dx / lands.W, y: at.y + dy / lands.H }))
 
-  const events = todayEvents(v)
-  const next = events.find((e) => e.start > CLOCK.hour)
-  const open7 = v.todos.filter((t) => !t.done)
-  const urgent = open7.filter((t) => t.urgent).length
-  const totalLive = v.workspaces.reduce((n, w) => n + liveGb(w), 0)
+  // Height labels keep off the cards (228 x 62 under each summit, the hub's 296 x 200) and the corner boxes.
+  const card = (q: Place, w: number, y0: number, y1: number) => ({ x0: q.x - w / 2 / lands.W, x1: q.x + w / 2 / lands.W, y0: q.y + y0 / lands.H, y1: q.y + y1 / lands.H })
+  const avoid = [card(at, 296, -100, 100), ...workspaces.map((w) => card(places[w.id], 228, 46, 110)), { x0: 0, x1: 0.24, y0: 0.94, y1: 1 }, { x0: 0.84, x1: 1, y0: 0.94, y1: 1 }]
+  const sel = hub.ws
+  const rest = { name: sel.name, detail: `${gb(liveGb(sel))} live`, z: elevation(sel) }
+  const events = todayEvents(hub.events)
+  const left = events.filter((e) => e.end > v.now.hour)
+  const next = events.find((e) => e.start > v.now.hour)
+  const todos = hub.todos.filter((t) => !t.done).length
+  const unread = hub.mail.filter((m) => hub.unread(m.id)).length
+  const rail = PANELS.some((x) => c.values[x.id])
+  const over = drag ? document.elementFromPoint(drag.x, drag.y)?.closest<HTMLElement>('[data-ws]')?.dataset.ws : undefined
 
   return (
-    <div className="td-page td-map">
-      <Terrain sources={stable} sig={sig} palette={p} step={opts.fine ? 0.08 : 0.12} rough={0.14} drift={opts.drift} unit={gbUnit} lit={lit} rest={rest} />
-      <div className="td-over">
-        <section className="td-plate td-today" style={{ left: '50%', top: '57%' }}>
-          <div className="td-mono">{CLOCK.week}, {CLOCK.time}</div>
-          <h1 className="td-h1">{CLOCK.date}</h1>
-          <p className="td-today-line">{v.freeTime.text}</p>
-          <p className="td-today-line td-quiet">
-            {next ? `Next: ${next.title}, ${hour12(next.start)}` : 'No more events today'}
-          </p>
-          <p className="td-today-line td-quiet">
-            {open7.length} open to dos, {urgent} urgent. {gb(totalLive)} live across {v.workspaces.length} workspaces.
-          </p>
-          <button type="button" className="td-btn" onClick={() => d.go('today')}>
-            Open Today
-          </button>
-        </section>
-        {v.workspaces.map((ws, i) =>
-          RISES[ws.id] ? <Plate key={ws.id} d={d} ws={ws} index={i} open={open === ws.id} onOpen={setOpen} onLit={setLit} /> : null,
-        )}
-      </div>
+    <div className={`td-page td-map${rail ? ' has-rail' : ''}`}>
+      <Board view={view} onView={setView} label="Map of workspaces">
+        <div className="td-sheet" ref={setLand}>
+          <Terrain sources={stable.sources} links={stable.links} sig={sig} palette={p} step={0.04} rough={0.36} water={0.05} streams look={opts} unit={gbUnit} lit={lit} rest={rest} avoid={avoid} />
+          <section
+            className="td-plate td-today"
+            data-solid
+            style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, transform: `translate(calc(-50% + ${hubMove.delta?.x ?? 0}px), calc(-50% + ${hubMove.delta?.y ?? 0}px))` }}
+          >
+            <header onPointerDown={hubMove.onPointerDown}>
+              <h1 className="td-h1">{v.now.dateLong}</h1>
+            </header>
+            <ul className="td-hubnums">
+              <li>
+                <b>{todos}</b> to dos left
+              </li>
+              <li>
+                <b>{left.length}</b> event{left.length === 1 ? '' : 's'} left
+              </li>
+              <li>
+                <b>{unread}</b> unread
+              </li>
+            </ul>
+            <p className="td-quiet">{next ? `Next: ${next.title}, ${hour12(next.start)}` : 'No more events today'}</p>
+            <button type="button" className="td-btn" onClick={() => d.go('today')}>
+              Open Today
+            </button>
+          </section>
+          {workspaces.map((ws) => (
+            <Plate key={`${ws.id}${c.values.windows}`} hub={hub} ws={ws} at={places[ws.id]} zoom={view.z} lands={lands} rows={c.values.windows} target={over === ws.id} onMove={onMove} onLit={setLit} onOpen={onBox} onDrag={setDrag} />
+          ))}
+        </div>
+      </Board>
+      {rail && <MapPanels d={d} hub={hub} c={c} />}
+      {drag && (
+        <div className="td-drag" style={{ left: drag.x / (c.values.zoom / 100), top: drag.y / (c.values.zoom / 100) }}>
+          {drag.title}
+        </div>
+      )}
     </div>
   )
 }
