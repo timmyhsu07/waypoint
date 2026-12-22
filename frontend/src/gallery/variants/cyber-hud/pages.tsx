@@ -66,16 +66,18 @@ export function MapPage({ d }: { d: Demo }) {
     <div className="ch-map">
       <Frame tag="NOW" focal className="ch-hub" label="Today">
         <div className="ch-hub-sun">
-          <Sun size={200} />
+          <Sun size={120} />
         </div>
-        <div className="ch-big ch-glow">{now.time}</div>
         <div className="ch-caps">{now.dateLong}</div>
-        <p className="ch-hub-line">{d.view.freeTime.text}</p>
         {next && (
-          <p className="ch-hub-line">
-            Next: {next.title}, <span className="ch-num">{clock12(next.start)}</span>
+          <p className="ch-hub-next">
+            <span className="ch-caps">Next</span>
+            <span className="ch-hub-next-title ch-glow">{next.title}</span>
+            <span className="ch-num">{clock12(next.start)}</span>
           </p>
         )}
+        <p className="ch-hub-free">{d.view.freeTime.text}</p>
+        <div className="ch-hub-clock ch-glow">{now.time}</div>
         <p className="ch-hub-line">
           To dos done <Tear value={dc.done} className="ch-num">{dc.done}</Tear> of {dc.total}
         </p>
@@ -108,9 +110,10 @@ export function MapPage({ d }: { d: Demo }) {
                       onClick={() => d.flipWindow(ws.id, w.index)}
                     >
                       <span className="ch-win-dot" aria-hidden />
-                      <span className="ch-win-name">
-                        {w.app} <span className="ch-dim">{w.title}</span>
+                      <span className="ch-win-name" title={`${w.app}: ${w.title}`}>
+                        {w.title}
                       </span>
+                      <span className="ch-win-app">{w.app}</span>
                       <span className="ch-win-mode">{w.mode === 'live' ? 'OPEN' : 'ASLEEP'}</span>
                     </button>
                   </li>
@@ -149,16 +152,19 @@ function Tape({ d }: { d: Demo }) {
   const events = d.view.week.sample ? d.view.week.events.filter((e) => e.day === 0) : []
   const hours = Array.from({ length: (DAY_TO - DAY_FROM) / 3 + 1 }, (_, i) => DAY_FROM + i * 3)
   const nowX = along(now.hour, DAY_FROM, DAY_TO) * 100
+  const next = events.filter((e) => e.start > now.hour).sort((a, b) => a.start - b.start)[0]
   return (
     <div className="ch-tape" role="list" aria-label="Today's events">
       <div className="ch-tape-track">
         {events.map((e) => {
           const past = e.end <= now.hour
+          const isNext = e === next
           return (
             <div
               key={`${e.start}${e.title}`}
               role="listitem"
-              className={`ch-ev${past ? ' ch-ev-past' : ''}`}
+              aria-current={isNext ? 'true' : undefined}
+              className={`ch-ev${past ? ' ch-ev-past' : ''}${isNext ? ' ch-ev-next' : ''}`}
               style={{ left: `${along(e.start, DAY_FROM, DAY_TO) * 100}%`, width: `${(along(e.end, DAY_FROM, DAY_TO) - along(e.start, DAY_FROM, DAY_TO)) * 100}%` }}
             >
               <span className="ch-ev-title">{e.title}</span>
@@ -216,9 +222,6 @@ export function TodayPage({ d }: { d: Demo }) {
             <div className="ch-caps">
               {now.weekLabel} · {now.weekRange}
             </div>
-          </div>
-          <div className="ch-day-sun">
-            <Sun size={92} />
           </div>
           <div className="ch-day-free">
             <span className="ch-big ch-glow">{now.time}</span>
