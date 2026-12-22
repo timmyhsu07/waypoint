@@ -8,6 +8,7 @@ import '@fontsource/inter-tight/800.css'
 import '@fontsource/inter-tight/800-italic.css'
 import '@fontsource/share-tech-mono/400.css'
 import './phosphor.css'
+import './theme.css'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCustomize } from '../../customize'
@@ -27,7 +28,22 @@ type Custom = ReturnType<typeof useCustomize<Settings>>
 const PAGES = ['map', 'today', 'notes'] as const
 const DRAWN: Screen[] = [...PAGES]
 const labelOf = (id: Screen) => SCREENS.find((s) => s.id === id)?.label ?? id
-const nextTheme = (id: string) => THEMES[(THEMES.findIndex((t) => t.id === id) + 1) % THEMES.length].id
+
+/** A scheme in small: a building asleep, one live, one selected, and the pointer at now. */
+function Swatch({ id }: { id: string }) {
+  return (
+    <span className="pt-swatch" data-theme={id} aria-hidden>
+      <svg viewBox="0 0 84 40">
+        <path className="pt-sw-off" d="M10 34V18H26V34Z" />
+        <path className="pt-sw-live" d="M32 34V12H48V34Z" />
+        <path className="pt-sw-lit" d="M35 16H45M35 20H45M35 24H45M35 28H45" />
+        <path className="pt-sw-on" d="M54 34V6H74V34Z" />
+        <path className="pt-sw-lit" d="M57 10H71M57 14H71M57 18H71M57 22H71M57 26H71M57 30H71" />
+        <path className="pt-sw-now" d="M4 36H80V38H4Z" />
+      </svg>
+    </span>
+  )
+}
 
 function Control({ c }: { c: Custom }) {
   const pop = usePopover()
@@ -52,11 +68,16 @@ function Control({ c }: { c: Custom }) {
               Next: {next.name}
             </a>
           </div>
-          <div>
+          <div className="pt-pop-themes">
             <span>Theme</span>
-            <button type="button" className="pt-btn" onClick={() => c.set('theme', nextTheme(v.theme))}>
-              {THEMES.find((t) => t.id === v.theme)?.label ?? THEMES[0].label}
-            </button>
+            <div className="pt-schemes" role="group" aria-label="Theme">
+              {THEMES.map((t) => (
+                <button key={t.id} type="button" className="pt-scheme" aria-pressed={v.theme === t.id} onClick={() => c.set('theme', t.id)}>
+                  <Swatch id={t.id} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
           {flips.map((f) => (
             <div key={f.key}>
@@ -116,7 +137,7 @@ type FolderItem = { id: string; name: string; dots: boolean[]; fill: number; box
 
 function Folder({ f }: { f: FolderItem }) {
   return (
-    <button type="button" className="pt-folder" aria-pressed={f.on} aria-label={f.aria} onClick={f.pick}>
+    <button type="button" className="pt-folder" data-ws={f.id} aria-pressed={f.on} aria-label={f.aria} onClick={f.pick}>
       <svg viewBox="0 0 132 74" aria-hidden>
         <defs>
           <clipPath id={`pt-f-${f.id}`}>
@@ -229,8 +250,9 @@ export default function PhosphorTerminal({ initialScreen, embed }: VariantProps)
   }, [screen, go])
 
   const { set } = c
-  const theme = c.values.theme
-  const setTheme = useCallback((id: string) => set('theme', id === 'next' ? nextTheme(theme) : id), [set, theme])
+  // A saved name that is no longer a scheme falls back to the default.
+  const theme = THEMES.some((t) => t.id === c.values.theme) ? c.values.theme : DEFAULTS.theme
+  const setTheme = useCallback((id: string) => set('theme', id), [set])
 
   return (
     <div

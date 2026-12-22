@@ -129,7 +129,7 @@ function Terrain(p: Props) {
     const on = ws === p.selected || undefined
     if (b.kind === 'todo')
       return (
-        <g key={b.key} className="pt-todo" data-on={on} data-urgent={b.urgent || undefined}>
+        <g key={b.key} className="pt-todo" data-ws={p.workspaces[ws].id} data-on={on} data-urgent={b.urgent || undefined}>
           {shapes}
         </g>
       )
@@ -139,6 +139,7 @@ function Terrain(p: Props) {
       <g
         key={b.key}
         className="pt-bld"
+        data-ws={p.workspaces[ws].id}
         data-live={b.live || undefined}
         data-on={on}
         data-hot={p.hot === b.key || undefined}
@@ -177,6 +178,7 @@ function Terrain(p: Props) {
             <g
               key={ws.id}
               className="pt-mark"
+              data-ws={ws.id}
               data-on={m.index === p.selected || undefined}
               role="button"
               tabIndex={0}

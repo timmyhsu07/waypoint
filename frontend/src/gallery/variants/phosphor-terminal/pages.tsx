@@ -279,7 +279,7 @@ export function TodayPage({ d, only }: { d: Demo; only: string | null }) {
                 {t.done && <Icon name="close" size={14} />}
               </button>
               <span className="pt-todo-text">{t.text}</span>
-              <span className="pt-todo-ws">{t.wsName}</span>
+              <span className="pt-todo-ws" data-ws={t.ws}>{t.wsName}</span>
               <span className="pt-todo-len">{t.length}</span>
               <span className="pt-todo-when" data-stale={t.when.startsWith('Stale') || undefined}>
                 {t.when}

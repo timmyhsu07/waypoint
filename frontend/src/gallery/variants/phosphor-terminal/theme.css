@@ -1,0 +1,296 @@
+/* Phosphor terminal's six color schemes. The swatches in Customize carry the same data-theme, so each scheme is written once.
+   ink: labels. text: reading text. head: headings, values. hi: selected, live, now. fill: a pressed button.
+   line: frames. faint: rules. lit: the lines in a live window. pick: the ring on the chosen swatch. */
+:is(.pt-root, .pt-swatch)[data-theme='amber'] {
+  --bg: #070302;
+  --panel: #0c0503;
+  --ink: #ff8a3a;
+  --text: #ffb884;
+  --head: #ffb52b;
+  --hi: #ffb52b;
+  --fill: #ff8a3a;
+  --line: #e4500f;
+  --lit: #e4500f;
+  --faint: #7a2c0b;
+  --wash: rgba(255, 106, 26, 0.13);
+  --glow: rgba(255, 84, 10, 0.55);
+  --halo: 3px;
+  --dot: #7a2c0b;
+  --dot-opacity: 0.42;
+  --ok: #8fdc6c;
+  --warn: #ffc93c;
+  --bad: #ff4a4a;
+}
+:is(.pt-root, .pt-swatch)[data-theme='phosphor'] {
+  --bg: #030705;
+  --panel: #050c08;
+  --ink: #3fe08c;
+  --text: #cdf3dc;
+  --head: #a6ffcd;
+  --hi: #a6ffcd;
+  --fill: #3fe08c;
+  --line: #1fae66;
+  --lit: #1fae66;
+  --faint: #14573a;
+  --wash: rgba(63, 224, 140, 0.11);
+  --glow: rgba(40, 220, 130, 0.45);
+  --halo: 3px;
+  --dot: #14573a;
+  --dot-opacity: 0.42;
+  --ok: #3fe08c;
+  --warn: #ffc53d;
+  --bad: #ff5a4f;
+}
+/* Orbital: amber frames, a hue for each workspace, green for whatever is lit or selected. */
+:is(.pt-root, .pt-swatch)[data-theme='orbital'] {
+  --bg: #05040a;
+  --panel: #0a0713;
+  --ink: #f0b32a;
+  --text: #f4e6c4;
+  --head: #ffcb52;
+  --hi: #47ffa9;
+  --fill: #47ffa9;
+  --line: #a3852f;
+  --lit: #47ffa9;
+  --faint: #4d3c12;
+  --wash: rgba(71, 255, 169, 0.1);
+  --glow: rgba(128, 84, 255, 0.6);
+  --halo: 4px;
+  --dot: #5a3fb0;
+  --dot-opacity: 0.4;
+  --ok: #47ffa9;
+  --warn: #ffd23f;
+  --bad: #ff4747;
+  --sw-off: #39d6c8;
+  --sw-live: #ff5fd2;
+  --sw-on: #7d93ff;
+}
+/* Mono, red or blue: grey line art, and one ink for what is live, selected or now. */
+:is(.pt-root, .pt-swatch):is([data-theme='mono-red'], [data-theme='mono-blue']) {
+  --bg: #080808;
+  --panel: #0e0e0e;
+  --ink: #c9c9c6;
+  --text: #ecece9;
+  --head: #ffffff;
+  --line: #757573;
+  --faint: #3b3b3a;
+  --glow: rgba(255, 255, 255, 0.13);
+  --halo: 2px;
+  --dot: #5a5a58;
+  --dot-opacity: 0.3;
+  --ok: #c9c9c6;
+  --warn: #ffffff;
+}
+:is(.pt-root, .pt-swatch)[data-theme='mono-red'] {
+  --hi: #ff3b48;
+  --fill: #ff3b48;
+  --lit: #ff3b48;
+  --wash: rgba(255, 59, 72, 0.13);
+  --bad: #ffffff;
+}
+:is(.pt-root, .pt-swatch)[data-theme='mono-blue'] {
+  --hi: #4f83ff;
+  --fill: #4f83ff;
+  --lit: #4f83ff;
+  --wash: rgba(79, 131, 255, 0.16);
+  --bad: #ff4d4d;
+}
+/* Ice: one cold hue, told apart by brightness; what is selected is solid light. */
+:is(.pt-root, .pt-swatch)[data-theme='ice'] {
+  --bg: #0a0a0a;
+  --panel: #0c0e10;
+  --ink: #a9cfe6;
+  --text: #dcebf4;
+  --head: #f2faff;
+  --hi: #f2faff;
+  --fill: #d8efff;
+  --line: #5f8ba6;
+  --lit: #a9cfe6;
+  --faint: #2a4150;
+  --wash: rgba(150, 210, 245, 0.12);
+  --glow: rgba(120, 200, 255, 0.4);
+  --halo: 3px;
+  --dot: #35505f;
+  --dot-opacity: 0.35;
+  --ok: #7fe0d0;
+  --warn: #ffd166;
+  --bad: #ff5c5c;
+}
+.pt-root {
+  --pick: var(--hi);
+  color-scheme: dark;
+}
+
+/* ---- Orbital */
+:where(.pt-root[data-theme='orbital']) [data-ws='research'] {
+  --ws: #39d6c8;
+}
+:where(.pt-root[data-theme='orbital']) [data-ws='academic'] {
+  --ws: #7d93ff;
+}
+:where(.pt-root[data-theme='orbital']) [data-ws='internships'] {
+  --ws: #ff5fd2;
+}
+/* The code editor's orange and green mean urgent and lit here, so these two take amber and violet. */
+:where(.pt-root[data-theme='orbital']) [data-ws='realtorch'] {
+  --ws: #f0b32a;
+}
+:where(.pt-root[data-theme='orbital']) [data-ws='prep'] {
+  --ws: #b58bff;
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-ground {
+  stroke: #4a3a86;
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-plot-area {
+  stroke: var(--ws);
+  fill: color-mix(in srgb, var(--ws) 9%, transparent);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-plot-fill {
+  stroke: var(--hi);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-bld .pt-face {
+  stroke: color-mix(in srgb, var(--ws) 72%, var(--bg));
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-bld[data-live] .pt-face {
+  stroke: var(--ws);
+  fill: color-mix(in srgb, var(--ws) 20%, var(--bg));
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-bld[data-on] .pt-face {
+  stroke: var(--ws);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-bld[data-on][data-live] .pt-face {
+  stroke: var(--ws);
+  stroke-width: 1.7;
+  fill: color-mix(in srgb, var(--ws) 30%, var(--bg));
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-bld .pt-hatch,
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-bld[data-on] .pt-hatch {
+  stroke: var(--lit);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-todo:not([data-urgent]) .pt-face {
+  stroke: var(--ws);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-mark .pt-mark-line {
+  stroke: var(--ws);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-mark .pt-mark-name {
+  fill: var(--ws);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-mark[data-on] .pt-mark-line {
+  stroke: var(--hi);
+}
+:where(.pt-root[data-theme='orbital']) .pt-city .pt-mark[data-on] .pt-mark-name {
+  fill: var(--hi);
+}
+:where(.pt-root[data-theme='orbital']) .pt-folder[data-ws] .pt-folder-line {
+  stroke: var(--ws, var(--line));
+}
+:where(.pt-root[data-theme='orbital']) .pt-folder[data-ws] b {
+  color: var(--ws, var(--ink));
+}
+:where(.pt-root[data-theme='orbital']) .pt-folder[aria-pressed='true'] .pt-folder-line {
+  stroke: var(--hi);
+}
+:where(.pt-root[data-theme='orbital']) .pt-folder[aria-pressed='true'] .pt-folder-fill {
+  stroke: var(--lit);
+}
+:where(.pt-root[data-theme='orbital']) .pt-folder[aria-pressed='true'] b {
+  color: var(--hi);
+}
+:where(.pt-root[data-theme='orbital']) .pt-todo-ws {
+  color: var(--ws);
+}
+
+/* ---- Mono: the city stays grey, its lit windows take the ink */
+:where(.pt-root[data-theme^='mono']) .pt-city .pt-ground {
+  stroke: var(--faint);
+}
+:where(.pt-root[data-theme^='mono']) .pt-city .pt-bld[data-live] .pt-face {
+  fill: color-mix(in srgb, var(--lit) 7%, var(--bg));
+}
+:where(.pt-root[data-theme^='mono']) .pt-city .pt-bld[data-on][data-live] .pt-face {
+  fill: color-mix(in srgb, var(--lit) 26%, var(--bg));
+}
+:where(.pt-root[data-theme^='mono']) .pt-city .pt-bld[data-on] .pt-hatch {
+  stroke: var(--lit);
+  stroke-width: 1.3;
+}
+:where(.pt-root[data-theme^='mono']) .pt-city .pt-plot-fill {
+  stroke: var(--hi);
+}
+:where(.pt-root[data-theme^='mono']) .pt-folder[aria-pressed='true'] .pt-folder-fill {
+  stroke: var(--lit);
+}
+:where(.pt-root:is([data-theme^='mono'], [data-theme='orbital'])) .pt-clock strong {
+  background-image: linear-gradient(var(--hi), var(--hi));
+}
+/* Levels by form, since the ink already means live: good is plain, watch is boxed, high is solid. */
+:where(.pt-root[data-theme^='mono']) .pt-read[data-level='warn'] .pt-read-v {
+  outline: 1px solid var(--warn);
+  outline-offset: -1px;
+  padding: 0 7px;
+  line-height: 22px;
+  align-self: center;
+}
+:where(.pt-root[data-theme^='mono']) .pt-read[data-level='bad'] .pt-read-v {
+  background: var(--bad);
+  color: var(--bg);
+  padding: 0 7px;
+  line-height: 22px;
+  align-self: center;
+  text-shadow: none !important;
+}
+:where(.pt-root[data-theme^='mono']) .pt-bar[data-level='bad'] span {
+  background: var(--bad);
+}
+
+/* Mono red: red is the ink, so urgent is the screen inverted, solid white. */
+:where(.pt-root[data-theme='mono-red']) .pt-city .pt-todo[data-urgent] .pt-face {
+  fill: var(--bad);
+  stroke: var(--bg);
+}
+:where(.pt-root[data-theme='mono-red']) .pt-alert {
+  background: var(--bad);
+  color: var(--bg);
+}
+:where(.pt-root[data-theme='mono-red']) .pt-alert .pt-alert-head {
+  color: var(--bg);
+  border-color: var(--bg);
+}
+:where(.pt-root[data-theme='mono-red']) .pt-alert small {
+  color: var(--bg) !important;
+}
+.pt-root[data-theme='mono-red'] .pt-alert .pt-btn {
+  color: var(--text);
+}
+:where(.pt-root[data-theme='mono-red']) .pt-alert h2 {
+  text-shadow: none !important;
+}
+:where(.pt-root[data-theme='mono-red']) .pt-alert :focus-visible {
+  outline-color: var(--bg);
+}
+
+/* ---- Ice: the selected district is solid light with dark windows */
+:where(.pt-root[data-theme='ice']) .pt-city .pt-ground {
+  stroke: #38566a;
+}
+:where(.pt-root[data-theme='ice']) .pt-city .pt-bld[data-on][data-live] .pt-face {
+  fill: #cfe9fa;
+  stroke: var(--bg);
+}
+:where(.pt-root[data-theme='ice']) .pt-city .pt-bld[data-on] .pt-hatch {
+  stroke: #1d4259;
+  stroke-width: 1.1;
+}
+:where(.pt-root[data-theme='ice']) .pt-folder[aria-pressed='true'] .pt-folder-line {
+  fill: #cfe9fa;
+}
+:where(.pt-root[data-theme='ice']) .pt-folder[aria-pressed='true'] .pt-folder-fill {
+  stroke: #1d4259;
+}
+
+/* Pointed at, in every scheme: last, so it wins. */
+:where(.pt-root) .pt-city :is(.pt-bld, .pt-tower)[data-hot] .pt-face {
+  stroke: var(--hi);
+  stroke-width: 2.2;
+}

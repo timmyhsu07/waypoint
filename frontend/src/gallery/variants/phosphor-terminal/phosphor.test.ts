@@ -4,7 +4,9 @@ import { buildCity, PX_PER_GB } from './city'
 import { command } from './commands'
 import { drawPrism, rect, type Camera } from './iso'
 import { duration, readings, rising } from './levels'
+import { THEMES } from './settings'
 import { source, splitLinks } from './text'
+import css from './theme.css?raw'
 
 const s0 = initialState('map')
 const v = viewOf(s0)
@@ -49,6 +51,10 @@ describe('commands', () => {
     expect(command('note oa', v).effects[0]).toEqual({ do: 'note', id: 'oa-prep' })
     expect(command('open glimpse log', v).effects[0]).toEqual({ do: 'note', id: 'glimpse-log' })
     expect(command('theme phosphor', v).effects).toEqual([{ do: 'theme', id: 'phosphor' }])
+    expect(command('theme mono red', v).effects).toEqual([{ do: 'theme', id: 'mono-red' }])
+    expect(command('theme mono', v).error).toBe(true)
+    for (const x of THEMES) expect(command(`theme ${x.label}`, v).effects).toEqual([{ do: 'theme', id: x.id }])
+    expect(command('theme', v)).toEqual({ effects: [], say: 'Themes: Amber, Phosphor, Orbital, Mono red, Mono blue, Ice.' })
     expect(command('fly', v).error).toBe(true)
     expect(command('start review', v).say).toMatch(/match/)
   })
@@ -67,5 +73,26 @@ describe('notes', () => {
   it('writes markdown lines and finds links', () => {
     expect(source(v.note).slice(0, 5)).toEqual(['# Week 50', '', expect.any(String), '', '## Goals'])
     expect(splitLinks('See [[A]] now').map((x) => x.link)).toEqual([false, true, false])
+  })
+})
+
+/** A scheme's variables, from every block that names it before the per-scheme rules start. */
+function vars(id: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [, sel, body] of css.split('/* ---- Orbital */')[0].matchAll(/([^{}]+)\{([^}]*)\}/g))
+    if (sel.includes(`'${id}'`)) for (const [, k, x] of body.matchAll(/--([\w-]+):\s*([^;]+);/g)) out[k] = x
+  return out
+}
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+
+describe('schemes', () => {
+  it.each(THEMES.map((t) => t.id))('%s keeps every text color at 4.5:1', (id) => {
+    const c = vars(id)
+    for (const role of ['ink', 'text', 'head', 'hi', 'ok', 'warn', 'bad']) for (const on of ['bg', 'panel']) expect(contrast(c[role], c[on]), `${role} on ${on}`).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c.bg, c.fill)).toBeGreaterThanOrEqual(4.5)
   })
 })

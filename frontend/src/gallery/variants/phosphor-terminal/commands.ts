@@ -20,7 +20,7 @@ export type Effect =
 export type Result = { effects: Effect[]; say: string; error?: boolean }
 
 export const HELP =
-  'open, sleep or wake a workspace or window. done, start or add a to do. note opens a page. theme switches color. stop ends a timer.'
+  'open, sleep or wake a workspace or window. done, start or add a to do. note opens a page. theme lists the color schemes. stop ends a timer.'
 
 const PAGES: Screen[] = ['map', 'today', 'notes']
 const fail = (say: string): Result => ({ effects: [], say, error: true })
@@ -130,9 +130,12 @@ export function command(text: string, v: DemoView): Result {
       return isResult(n) ? n : run([{ do: 'note', id: n.id }, { do: 'go', screen: 'notes' }], `Opened ${n.title}.`)
     }
     case 'theme': {
-      if (!arg) return run([{ do: 'theme', id: 'next' }], 'Switched theme.')
-      const t = THEMES.find((x) => x.id === arg.toLowerCase())
-      return t ? run([{ do: 'theme', id: t.id }], `${t.label} is on.`) : fail(`Themes are ${THEMES.map((x) => x.label).join(' and ')}.`)
+      const list = `Themes: ${THEMES.map((x) => x.label).join(', ')}.`
+      if (!arg) return run([], list)
+      const named = THEMES.map((x) => ({ names: [x.label, x.id], item: x }))
+      if (!find(arg, named).length) return fail(list)
+      const t = one(arg, named, (x) => x.label, 'theme')
+      return isResult(t) ? t : run([{ do: 'theme', id: t.id }], `${t.label} is on.`)
     }
     default:
       return fail(`No command "${word}". Type help.`)
