@@ -3,9 +3,9 @@ import type { VariantMeta } from '../../types'
 const meta: VariantMeta = {
   id: 'cyber-code',
   name: 'Cyber code',
-  tagline: 'Pale-blue bloom on black with a VHS on-screen display that only shows real values.',
+  tagline: 'The old cyber HUD with live terminal buffers inside its frames and a real command line along the bottom.',
   description:
-    'Drawn like an 80s title card on a CRT: an extruded wordmark, thin rounded outlines and one magenta sun for now. The VHS overlay is live: PLAY is the focus timer and its countdown, the timecode is the clock, and memory, load and the token cap sit in the corners. A value that changes gets a short tape tear, then rests.',
+    'The first Cyber HUD kept whole (Now panel, workspace deck, VHS transport, vertical tags, day tape), with its contents set as code. An open window is a line of code and an asleep one is commented out; wires carry each workspace\'s next event into Now; the sun fills in as the day passes. Every action shows the command it runs, and the same command works typed: help, history and completion included.',
   lineage: 'Round 4: the first Cyber HUD crossed with Code editor',
 }
 
