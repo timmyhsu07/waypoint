@@ -20,12 +20,12 @@ import { rootClass } from './control'
 import { THEMES } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
-import { STYLES, styleRootClass } from './styles/styles'
+import { STYLES, nextStyle, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
-import { StyleHost } from './styles/StyleHost'
+import { StyleHost, warmDesign } from './styles/StyleHost'
 import { useTimer } from './useTimer'
 
-const BUILD = '0.9'
+const BUILD = '0.10'
 const STATUS_MS = 4000
 /** On show, sync Google if the last sync is older than this (seconds). */
 const SHOW_SYNC_AGE_S = 60
@@ -41,7 +41,11 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
-  const { style, theme: styleTheme, setTheme: setStyleTheme, setStyle, cycleStyle, reload: reloadStyle } = useStyle(look, changeLook)
+  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, cycleStyle, reload: reloadStyle } = useStyle(look, changeLook)
+  useEffect(() => {
+    const id = window.setTimeout(() => warmDesign(nextStyle(style)), 120)
+    return () => window.clearTimeout(id)
+  }, [style])
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
@@ -233,6 +237,7 @@ export default function App() {
   if (style !== 'terminal') {
     return (
       <StyleHost
+        customRows={customRows}
         style={style}
         theme={styleTheme}
         page={page}

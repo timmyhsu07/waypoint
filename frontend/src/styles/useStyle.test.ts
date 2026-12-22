@@ -21,8 +21,9 @@ test('reload picks up a style changed since the load', async () => {
   const root = createRoot(document.createElement('div'))
   await act(async () => root.render(createElement(Probe)))
   expect(h!.style).toBe('terminal')
-  settings.value = { style: 'contour' }
+  settings.value = { style: 'contour', look_contour_labels: 'full' }
   await act(async () => h!.reload())
   expect(h!.style).toBe('contour')
+  expect(h!.customRows.look_contour_labels).toBe('full')
   await act(async () => root.unmount())
 })
