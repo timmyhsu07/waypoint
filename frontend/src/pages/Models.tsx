@@ -83,8 +83,9 @@ export default function Models({ active, shown }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [testing, setTesting] = useState<ProviderId | null>(null)
   const [results, setResults] = useState<Partial<Record<ProviderId, string>>>({})
-  // The key is held only while typed: cleared on Save, never kept after.
-  const [key, setKey] = useState('')
+  // Password text stays in the field until submission, outside shared drafts.
+  const keyField = useRef<HTMLInputElement>(null)
+  const [hasKey, setHasKey] = useState(false)
   const [keyError, setKeyError] = useState<string | null>(null)
   // The open picker: which job, and which of its models (null: adding a backup).
   const [menu, setMenu] = useState<{ job: string; at: number | null } | null>(null)
@@ -144,9 +145,12 @@ export default function Models({ active, shown }: Props) {
   }
 
   const save = () => {
-    const typed = key
-    setKey('')
-    if (typed.trim() === '') return
+    const field = keyField.current
+    if (!field) return
+    const typed = field.value.trim()
+    field.value = ''
+    setHasKey(false)
+    if (!typed) return
     saveApiKey(typed)
       .then(() => {
         setKeyError(null)
@@ -195,15 +199,15 @@ export default function Models({ active, shown }: Props) {
         <div className="models-key">
           <input
             type="password"
-            value={key}
+            ref={keyField}
             placeholder={p.connected ? 'Replace the key: sk-ant-…' : 'Paste an API key: sk-ant-…'}
             autoComplete="off"
             spellCheck={false}
-            onChange={(e) => setKey(e.target.value)}
+            onChange={(e) => setHasKey(e.target.value.trim().length > 0)}
             onKeyDown={onKeyField}
             aria-label="Anthropic API key"
           />
-          <button className="chip" disabled={key.trim() === ''} onClick={save}>
+          <button className="chip" disabled={!hasKey} onClick={save}>
             Save
           </button>
           {p.connected ? (
