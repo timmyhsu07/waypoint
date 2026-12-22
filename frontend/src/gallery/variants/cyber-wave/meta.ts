@@ -3,10 +3,10 @@ import type { VariantMeta } from '../../types'
 const meta: VariantMeta = {
   id: 'cyber-wave',
   name: 'Cyber wave',
-  tagline: 'Pale-blue bloom on black with a VHS on-screen display that only shows real values.',
+  tagline: 'The Cyber HUD as a rack of monitors: every card has a screen, and every screen shows a live signal.',
   description:
-    'Drawn like an 80s title card on a CRT: an extruded wordmark, thin rounded outlines and one magenta sun for now. The VHS overlay is live: PLAY is the focus timer and its countdown, the timecode is the clock, and memory, load and the token cap sit in the corners. A value that changes gets a short tape tear, then rests.',
-  lineage: 'Round 4: the first Cyber HUD crossed with Waveform cyber',
+    'Keeps the first Cyber HUD: the Now panel, the workspace cards, the tape transport and the vertical tags. Its bars became scan-line traces. A card shows one burst per window, as tall as its memory and flat when asleep, and the magenta sun is today from 8 AM to 10 PM with each event torn across it. The focus and music traces move only while they run.',
+  lineage: 'Round 4: the first Cyber HUD crossed with Waveform Cyber',
 }
 
 export default meta
