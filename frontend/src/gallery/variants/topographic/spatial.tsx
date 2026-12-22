@@ -308,7 +308,8 @@ function StatsPanel({ d }: { d: Demo }) {
 
 function TokensPanel({ d }: { d: Demo }) {
   const [range, setRange] = useState(14)
-  const [day, setDay] = useState(14)
+  const [pickedDay, setDay] = useState<number | null>(null)
+  const day = Math.min(pickedDay ?? Infinity, d.state.data.tokens14d.length)
   const TOKENS_14D = d.state.data.tokens14d
   const dayLabel = (i: number) => {
     const dt = new Date(d.state.data.now - (TOKENS_14D.length - 1 - i) * 86400000)
