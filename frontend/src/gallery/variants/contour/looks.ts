@@ -2,17 +2,23 @@
 // is off-white on near-black with no accent; Orbital is the app's Orbital theme: amber frame, bright amber stat
 // numbers, green, red and blue as accents only, and each workspace's own color on its summit.
 
-import type { WorkspaceId } from '../../sample'
-
 export type Look = 'abstract' | 'orbital'
 
 /** Orbital box colors (docs/design.md, "Box colors"): Research red, Internships green, Prep orange, Academic cyan, RealTorch blue. */
-export const WS_COLOR: Record<WorkspaceId, string> = {
+export const WS_COLOR: Record<string, string> = {
   research: '#ff3b2f',
   internships: '#54ff8a',
   prep: '#ff6a1f',
   academic: '#39d6c8',
   realtorch: '#5f7bff',
+}
+
+/** Colors for workspaces added later, taken in turn. */
+const EXTRA_COLORS = ['#e6d24a', '#c77dff', '#4ad0ff', '#ff7ab8', '#9be26b']
+
+/** A workspace's summit color: its own when it has one, else one from the extra list by its place in the list. */
+export function wsColor(id: string, index: number): string {
+  return WS_COLOR[id] ?? EXTRA_COLORS[index % EXTRA_COLORS.length]
 }
 
 export type Ink = {

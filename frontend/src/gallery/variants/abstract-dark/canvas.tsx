@@ -58,16 +58,20 @@ export function Canvas({ id, extent, label, children }: { id: string; extent: { 
   )
   const fit = useCallback(() => {
     const el = ref.current
-    if (!el) return
-    const z = clampZoom(Math.min(el.clientWidth / extent.w, el.clientHeight / extent.h) * 100)
+    if (!el?.clientWidth || !el.clientHeight) return
+    const z = clampZoom(Math.floor(Math.min(el.clientWidth / extent.w, el.clientHeight / extent.h) * 100))
     set(() => ({ z, x: (el.clientWidth - (extent.w * z) / 100) / 2, y: (el.clientHeight - (extent.h * z) / 100) / 2 }))
   }, [extent.w, extent.h, set])
-  const zoomBy = useCallback((dz: number) => set((v) => ({ ...v, z: clampZoom(v.z + dz) })), [set])
+  const zoomBy = useCallback((dz: number) => set((v) => ({ ...v, manual: true, z: clampZoom(v.z + dz) })), [set])
 
-  const placed = !!s.views[id]
   useEffect(() => {
-    if (!placed) fit()
-  }, [placed, fit])
+    if (view.manual || !ref.current) return
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(fit)
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [view.manual, fit])
 
   useEffect(() => {
     if (embed) return
@@ -98,7 +102,7 @@ export function Canvas({ id, extent, label, children }: { id: string; extent: { 
   const onMove = (e: RPE<HTMLDivElement>) => {
     const p = pan.current
     if (!p) return
-    set((v) => ({ ...v, x: p.x + (e.clientX - p.sx) / p.k, y: p.y + (e.clientY - p.sy) / p.k }))
+    set((v) => ({ ...v, manual: true, x: p.x + (e.clientX - p.sx) / p.k, y: p.y + (e.clientY - p.sy) / p.k }))
   }
 
   return (

@@ -5,7 +5,7 @@
 
 import { useId } from 'react'
 import type { TabView, WindowView } from '../../demo'
-import { DAY_END, DAY_START, NOW, WEEK_DAYS, hourLabel12, type SampleEvent } from '../../sample'
+import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
 import { useMedia, useWidth } from './hooks'
 import { bands, labelRows, ringPath, ringPoint } from './layout'
 import { dayBlocks, durationLabel, profilePath, seriesPath, strataPath, type Stratum } from './profile'
@@ -29,7 +29,7 @@ function Hatch({ id, look = 'ground' }: { id: string; look?: 'ground' | 'water' 
 
 // ---- the day
 
-export function DayProfile({ events, free, nowH, narrow }: { events: SampleEvent[]; free: { start: number; end: number }[]; nowH: number; narrow: boolean }) {
+export function DayProfile({ events, free, nowH, nowTime, narrow }: { events: SampleEvent[]; free: { start: number; end: number }[]; nowH: number; nowTime: string; narrow: boolean }) {
   const [ref, W] = useWidth<HTMLDivElement>()
   const uid = useId().replace(/:/g, '')
   const blocks = dayBlocks(events, free)
@@ -52,7 +52,7 @@ export function DayProfile({ events, free, nowH, narrow }: { events: SampleEvent
   return (
     <div ref={ref} className="ct-profile ct-day">
       {W > 0 ? (
-        <svg width={W} height={H} role="img" aria-label={`The day from 8 AM to 10 PM: ${evs.length} events, ${durationLabel(free.reduce((s, f) => s + f.end - f.start, 0))} free, now ${NOW.time}`}>
+        <svg width={W} height={H} role="img" aria-label={`The day from 8 AM to 10 PM: ${evs.length} events, ${durationLabel(free.reduce((s, f) => s + f.end - f.start, 0))} free, now ${nowTime}`}>
           <defs>
             <Hatch id={`g${uid}`} />
             <clipPath id={`past${uid}`}>
@@ -88,7 +88,7 @@ export function DayProfile({ events, free, nowH, narrow }: { events: SampleEvent
           ))}
           <line x1={nowX} x2={nowX} y1={14} y2={base} className="ct-now" />
           <text x={nowX} y={10} textAnchor={nowX > W - 90 ? 'end' : 'middle'} className="ct-svg-now">
-            Now {NOW.time}
+            Now {nowTime}
           </text>
           {evs.map((b, i) => (
             <text key={b.title} x={evX[i]} y={top - 10 - rows[i] * 16} className={b.end <= nowH ? 'ct-svg-label is-past' : 'ct-svg-label'}>
@@ -113,12 +113,17 @@ export function DayProfile({ events, free, nowH, narrow }: { events: SampleEvent
 export function WeekRidges({
   events,
   sample,
+  days: WEEK_DAYS,
+  nowH,
   selected,
   onSelect,
   narrow,
 }: {
   events: SampleEvent[]
   sample: boolean
+  /** The day labels of the shown week. */
+  days: string[]
+  nowH: number
   selected: SampleEvent | null
   onSelect: (e: SampleEvent) => void
   narrow: boolean
@@ -169,7 +174,7 @@ export function WeekRidges({
                       />
                     ))}
                   {sample && day === 0 ? (
-                    <line x1={x(NOW.hour)} x2={x(NOW.hour)} y1={axisH + rowH * day + 2} y2={baseY + 6} className="ct-now" />
+                    <line x1={x(nowH)} x2={x(nowH)} y1={axisH + rowH * day + 2} y2={baseY + 6} className="ct-now" />
                   ) : null}
                 </g>
               )
@@ -208,7 +213,7 @@ export function WeekRidges({
             )
           })}
           {sample ? (
-            <span className="ct-week-now" style={{ left: x(NOW.hour), top: axisH + 2 }}>
+            <span className="ct-week-now" style={{ left: x(nowH), top: axisH + 2 }}>
               Now
             </span>
           ) : null}

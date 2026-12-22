@@ -1,18 +1,19 @@
 // Contour: Today. The clock, the next event and the day as a profile in the middle, with the hour grid under it;
 // to dos on the left, deadlines, the review, the week and the practice on the right.
 
-import { useRef, useState } from 'react'
+import { useTodoDraft } from '../../../styles/todoDraft'
+import { useRef } from 'react'
 import { eventKey, wsName } from '../../demo'
 import { parseTask } from '../../../tasks/parse'
-import { DAY_END, DAY_START, EVENTS, FREE, NOW, STATS, WEEK, WORKSPACES, hourLabel12, type SampleEvent } from '../../sample'
+import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
 import { useKeyFocus } from './hooks'
+import { nowOf } from './now'
 import { Label, TodoRow } from './parts'
 import { DayProfile } from './profiles'
 import { durationLabel, nextEvent } from './profile'
 import type { ScreenProps } from './screens'
 import { useX } from './xstate'
 
-const BOXES = WORKSPACES.map((w, i) => ({ id: i + 1, name: w.name }))
 const ALL_DAY = ['Finals week, day 1']
 const PLACES: Record<string, string> = {
   'CS 344 lecture': 'Hill 114',
@@ -24,12 +25,12 @@ const HOUR_PX = 22
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** What a typed to do line will save. */
-function preview(text: string): { ok: boolean; line: string } {
+function preview(text: string, boxes: { id: number; name: string }[], today: string): { ok: boolean; line: string } {
   if (!text.trim()) return { ok: true, line: '' }
-  const p = parseTask(text, BOXES, NOW.iso)
+  const p = parseTask(text, boxes, today)
   if (!p.ok) return { ok: false, line: p.error }
   const t = p.task
-  const box = t.node_id ? BOXES[t.node_id - 1].name : 'no box'
+  const box = (t.node_id ? boxes[t.node_id - 1]?.name : null) ?? 'no box'
   const len = t.minutes === null ? 'no length' : `${t.minutes} min`
   const due = t.due ?? 'no day'
   const imp = t.importance === 3 ? 'high' : t.importance === 1 ? 'low' : 'normal'
@@ -38,8 +39,12 @@ function preview(text: string): { ok: boolean; line: string } {
 
 export function TodayScreen({ d, o }: ScreenProps) {
   const v = d.view
+  const data = d.state.data
+  const NOW = nowOf(data.now)
+  const EVENTS = data.events
+  const boxes = data.workspaces.map((w, i) => ({ id: i + 1, name: w.name }))
   const { x } = useX()
-  const [text, setText] = useState('')
+  const [text, setText] = useTodoDraft()
   const input = useRef<HTMLInputElement | null>(null)
   useKeyFocus('a', input, !o.embed)
   const next = nextEvent(EVENTS, NOW.hour)
@@ -48,12 +53,12 @@ export function TodayScreen({ d, o }: ScreenProps) {
   const doneToday = v.todos.filter((t) => t.done && !x.todoGone[t.id])
   const dueList = [
     ...open.filter((t) => t.when !== 'No date').map((t) => ({ id: t.id, title: x.todoEdit[t.id] ?? t.text, when: t.when, late: t.when.startsWith('Stale') || t.when.includes('late') })),
-    ...WEEK.filter((e) => e.kind === 'deadline').map((e) => ({ id: e.title, title: e.title, when: `${DAYS[e.day]} ${hourLabel12(e.start)}`, late: false })),
+    ...data.week.filter((e) => e.kind === 'deadline').map((e) => ({ id: e.title, title: e.title, when: `${DAYS[e.day]} ${hourLabel12(e.start)}`, late: false })),
   ]
   const review = v.reviews.find((r) => !r.reviewed)
   const picked = v.pickedEvent
   const detail: (SampleEvent & { key: string; done: boolean }) | null = picked ?? (next ? { ...next, key: eventKey(next), done: !!d.state.eventDone[eventKey(next)] } : null)
-  const pv = preview(text)
+  const pv = preview(text, boxes, NOW.iso)
   const progress = Math.max(0, Math.min(1, (NOW.hour - DAY_START) / (DAY_END - DAY_START)))
   const hours = Array.from({ length: DAY_END - DAY_START }, (_, i) => DAY_START + i)
   const submit = () => {
@@ -115,16 +120,16 @@ export function TodayScreen({ d, o }: ScreenProps) {
             </span>
             <span className="ct-next-title">{next.title}</span>
             <span className="ct-t2 ct-num">
-              {wsName(next.ws)} calendar, {PLACES[next.title] ?? 'No place'}
+              {wsName(next.ws, data.workspaces)} calendar{!d.live && `, ${PLACES[next.title] ?? 'No place'}`}
             </span>
           </button>
         ) : null}
         <p className="ct-meta ct-free-line">{v.freeTime.text}</p>
-        <DayProfile events={EVENTS} free={FREE} nowH={NOW.hour} narrow={o.narrow} />
+        <DayProfile events={EVENTS} free={data.free} nowH={NOW.hour} nowTime={NOW.time} narrow={o.narrow} />
         <p className="ct-legend-line ct-meta">Events stand as ridges, free time lies as water, now is the line.</p>
         <div className="ct-sched" role="group" aria-label="Today's schedule">
           <ul className="ct-allday" aria-label="All day">
-            {ALL_DAY.map((a) => (
+            {(!d.live && NOW.iso === '2026-12-14' ? ALL_DAY : []).map((a) => (
               <li key={a}>
                 <span className="ct-meta">All day</span> {a}
               </li>
@@ -164,9 +169,9 @@ export function TodayScreen({ d, o }: ScreenProps) {
           <div className="ct-evcard" aria-label="Event details">
             <p className="ct-evcard-title">{detail.title}</p>
             <p className="ct-num ct-t2">
-              {hourLabel12(detail.start)} to {hourLabel12(detail.end)}, {wsName(detail.ws)}
+              {hourLabel12(detail.start)} to {hourLabel12(detail.end)}, {wsName(detail.ws, data.workspaces)}
             </p>
-            <p className="ct-meta">{PLACES[detail.title] ?? 'No place'}</p>
+            {!d.live && <p className="ct-meta">{PLACES[detail.title] ?? 'No place'}</p>}
             <button type="button" className="ct-btn is-small" aria-pressed={detail.done} onClick={() => d.toggleEventDone(detail.key)}>
               {detail.done ? 'Not done' : 'Done'}
             </button>
@@ -196,9 +201,9 @@ export function TodayScreen({ d, o }: ScreenProps) {
               {review.pattern}, due {review.due}
             </span>
             <span className="ct-actions">
-              <button type="button" className="ct-btn is-small" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+              {!d.live && <button type="button" className="ct-btn is-small" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
                 Open ↗
-              </button>
+              </button>}
               <button type="button" className="ct-btn is-small" onClick={() => d.go('prep')}>
                 Prep
               </button>
@@ -260,7 +265,7 @@ export function TodayScreen({ d, o }: ScreenProps) {
         <p className="ct-meta">
           Replies waiting{' '}
           <button type="button" className="ct-link" onClick={() => d.go('inbox')}>
-            {STATS.repliesWaiting} in Inbox
+            {data.stats.repliesWaiting} in Inbox
           </button>
         </p>
       </aside>

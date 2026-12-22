@@ -21,6 +21,8 @@ export type WindowRow = {
   pointer: string | null
   focused_ms: number | null
   closed_ms: number | null
+  /** MB of memory the app's processes use, split among its open windows; null when unknown (G1). */
+  mem_mb?: number | null
 }
 
 /** One Chrome tab (GET /api/tabs), as the extension last reported it. last_accessed is ms since the epoch. */
@@ -559,6 +561,9 @@ export type DueReview = {
   due_date: string
   /** P3: marked done (here or in the Obsidian notes). */
   done?: boolean
+  /** ST-G4: the problem's patterns and the last attempt's confidence (1 to 4), if any. */
+  patterns?: string[]
+  confidence?: number | null
 }
 
 export type PrepAttempt = {

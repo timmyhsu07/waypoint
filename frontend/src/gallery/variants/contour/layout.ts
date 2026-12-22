@@ -31,6 +31,26 @@ export function places(narrow: boolean): Place[] {
   return narrow ? NARROW : WIDE
 }
 
+// Clockwise gaps between the fixed peaks. Additional workspaces keep their
+// slot when another is added. Use smaller gaps between slots once the first six are occupied.
+const SLOTS = [[.74, .11], [.85, .59], [.5, .82], [.15, .59], [.29, .11], [.09, .13]] as const
+
+export function addedPlace(id: string, index: number): Place {
+  const [x, y] = SLOTS[index % SLOTS.length]
+  const ring = Math.floor(index / SLOTS.length)
+  const inset = ring === 0 ? 1 : .68 + .26 * ((ring * .618) % 1)
+  return {
+    id, x: ring ? .5 + (x - .5) * inset : x, y: ring ? .5 + (y - .5) * inset : y,
+    anchor: 'below', seed: 61 + 7 * index,
+  }
+}
+
+export function placesFor(ids: string[], narrow: boolean): Place[] {
+  const known = places(narrow)
+  let next = 0
+  return ids.map((id) => known.find((p) => p.id === id) ?? addedPlace(id, next++))
+}
+
 export const LAKE_WIDE: Lake = { x: 0.5, y: 0.51, rx: 0.27, ry: 0.25 }
 export const LAKE_NARROW: Lake = { x: 0.5, y: 0.5, rx: 0.3, ry: 0.22 }
 
@@ -41,9 +61,9 @@ export function footprint(totalGb: number, narrow: boolean): number {
 
 /** The summits for a set of workspaces: height is live memory in GB, breadth is total memory. */
 export function summits(ws: { id: WorkspaceId; liveGb: number; totalGb: number }[], narrow: boolean): Summit[] {
-  const at = places(narrow)
-  return ws.map((w) => {
-    const p = at.find((x) => x.id === w.id) ?? at[0]
+  const at = placesFor(ws.map((w) => w.id), narrow)
+  return ws.map((w, i) => {
+    const p = at[i]
     return { x: p.x, y: p.y, r: footprint(w.totalGb, narrow), h: Math.max(0, w.liveGb), seed: p.seed }
   })
 }

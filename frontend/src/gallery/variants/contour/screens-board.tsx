@@ -1,6 +1,7 @@
 // Contour: the Workspaces board. Every workspace is a card on the shared canvas (pan, zoom, fit); a card moves by
 // its header, resizes by its corner (25 px snap) and keeps its place; a click selects it.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useEffect, useRef, useState } from 'react'
 import type { Demo } from '../../useDemo'
 import { PanZoom, startDrag } from './canvas'
@@ -102,7 +103,7 @@ function Card({
   const todos = (d.view.workspaces.find((z) => z.id === id)?.todos ?? []).filter((t) => !xa.x.todoGone[t.id])
   const open = todos.filter((t) => !t.done).length
   const [closing, setClosing] = useState(false)
-  const [text, setText] = useState('')
+  const [text, setText] = useBoxLine(d, 'task', id)
   const cur = useRef(rect)
   cur.current = rect
 
@@ -160,12 +161,12 @@ function Card({
         <ul className="ct-sl-wins" aria-label={`${w.name} windows`}>
           {wins.map((win) => (
             <li key={win.key}>
-              <button type="button" className="ct-win" data-status={win.status} onClick={() => jumpTo(d, xa, win)}>
+              <button type="button" className="ct-win" data-status={win.status} onClick={() => d.live ? d.flipWindow(win.origWs, win.index) : jumpTo(d, xa, win)}>
                 <span className="ct-dot" aria-hidden="true" />
                 <span className="ct-win-t">
                   {win.app}: {win.title}
                 </span>
-                <span className="ct-win-st">{win.status}</span>
+                <span className="ct-win-st">{d.live ? (win.mode === 'live' ? 'Hide' : 'Focus') : win.status}</span>
               </button>
             </li>
           ))}

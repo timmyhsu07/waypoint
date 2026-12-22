@@ -4,7 +4,6 @@
 
 import { useState } from 'react'
 import { wsName } from '../../demo'
-import { MAIL_SENT } from '../../sample'
 import type { ScreenProps } from './screens'
 import { useX } from './xstate'
 
@@ -23,7 +22,7 @@ export function InboxScreen({ d }: ScreenProps) {
   const m = v.mail
   const filter = d.state.mailFilter === 'priority' ? 'priority' : 'all'
   const [images, setImages] = useState<Record<string, boolean>>({})
-  const mx = MAIL_X[m.id]
+  const mx = d.live ? undefined : MAIL_X[m.id]
   const down = x.backendDown
   const empty = v.mails.length === 0
 
@@ -55,7 +54,7 @@ export function InboxScreen({ d }: ScreenProps) {
         ) : (
           <ul className="ct-threads">
             {v.mails.map((t) => {
-              const tx = MAIL_X[t.id]
+              const tx = d.live ? undefined : MAIL_X[t.id]
               return (
                 <li key={t.id} className="ct-thread" data-current={t.id === m.id || undefined} data-unread={tx?.unread || undefined}>
                   <button type="button" className="ct-thread-main" aria-current={t.id === m.id ? 'true' : undefined} onClick={() => d.selectMail(t.id)}>
@@ -93,20 +92,20 @@ export function InboxScreen({ d }: ScreenProps) {
         ) : (
           <>
             <p className="ct-meta">
-              {wsName(m.ws)} workspace{m.needsReply ? ' · needs reply' : ''}
+              {wsName(m.ws, d.state.data.workspaces)} workspace{m.needsReply ? ' · needs reply' : ''}
             </p>
             <h2 className="ct-note-title">{m.subject}</h2>
             <div className="ct-actions">
               <button type="button" className="ct-btn" aria-pressed={m.priority} onClick={() => d.togglePriority(m.id)}>
                 <span className="ct-prio-mark" aria-hidden="true" /> {m.priority ? 'Priority' : 'Flag priority'}
               </button>
-              <button type="button" className="ct-btn" aria-pressed={m.original} onClick={d.toggleOriginal}>
+              {!d.live && <button type="button" className="ct-btn" aria-pressed={m.original} onClick={d.toggleOriginal}>
                 {m.original ? 'HUD' : 'Original'}
-              </button>
+              </button>}
               <button type="button" className="ct-btn" onClick={d.openInGmail}>
                 Open in Gmail
               </button>
-              {m.original ? (
+              {!d.live && m.original ? (
                 <button type="button" className="ct-btn" aria-pressed={!!images[m.id]} onClick={() => setImages((z) => ({ ...z, [m.id]: true }))}>
                   {images[m.id] ? 'Images loaded' : 'Load images'}
                 </button>
@@ -124,7 +123,7 @@ export function InboxScreen({ d }: ScreenProps) {
               <p className="ct-meta">
                 <b>{m.from}</b>, {mx?.time ?? m.age}
               </p>
-              {m.original ? (
+              {!d.live && m.original ? (
                 <div className="ct-original" aria-label="The email as sent">
                   <dl>
                     <div>
@@ -133,11 +132,11 @@ export function InboxScreen({ d }: ScreenProps) {
                     </div>
                     <div>
                       <dt>To</dt>
-                      <dd>{MAIL_SENT[m.id]?.to}</dd>
+                      <dd>{d.state.data.mailSent[m.id]?.to}</dd>
                     </div>
                     <div>
                       <dt>Date</dt>
-                      <dd>{MAIL_SENT[m.id]?.date}</dd>
+                      <dd>{d.state.data.mailSent[m.id]?.date}</dd>
                     </div>
                     <div>
                       <dt>Subject</dt>

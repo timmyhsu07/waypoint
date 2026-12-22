@@ -81,7 +81,7 @@ export default function Landscape(props: LandscapeProps) {
     }
   }, [])
 
-  const statesKey = states.map((w) => w.map((x) => (x.live ? 1 : 0)).join('')).join('.')
+  const statesKey = states.map((w) => w.map((x) => `${x.live ? 1 : 0}:${x.memGb}`).join(',')).join('|')
   const viewKey = keyOf(view)
 
   useEffect(() => {

@@ -10,6 +10,7 @@
 import type { CalEvent } from './api'
 import type { View } from './nav'
 import type { PageId } from './pages'
+import type { StyleId } from './styles/styles'
 import type { ThemeId } from './themes'
 
 const UI_EVENT = 'waypoint:ui'
@@ -20,6 +21,7 @@ export type UiEvent =
   | { type: 'finish'; status: string; toRoot: boolean }
   | { type: 'fail'; message: string }
   | { type: 'theme'; id: ThemeId }
+  | { type: 'style'; id: StyleId }
   | { type: 'page'; page: PageId; thread?: string; prefill?: string; box?: number; event?: CalEvent; path?: string }
   | { type: 'palette' }
   | { type: 'sync' }

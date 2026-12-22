@@ -1208,3 +1208,15 @@
     font-size: 10px;
   }
 }
+
+.v-abstract-dark .ad-box {
+  max-height: 210px;
+  overflow: auto;
+}
+
+.v-abstract-dark .ad-box-head {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}

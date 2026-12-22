@@ -4,9 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent } from 'react'
 import { THEMES } from '../../../themes'
-import { NOTES } from '../../sample'
 import { eventKey } from '../../demo'
-import { MAIL } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { allWindows, boxName, windowsByBox, winKey, jumpTo, useX, type TabId, type WinRow, type XApi } from './xstate'
 
@@ -37,20 +35,20 @@ function buildRows(d: Demo, x: XApi['x']): Row[] {
   allWindows(d, x).forEach((w) => rows.push({ id: `win:${w.key}`, tab: 'windows', label: w.title, meta: `${w.app}, ${boxName(d, w.ws)}, ${w.status}`, ref: w.key }))
   d.view.workspaceList.forEach((w) => w.tabs.forEach((t, i) => rows.push({ id: `tab:${w.id}:${i}`, tab: 'tabs', label: t.title, meta: `${t.site}, ${w.name}`, ref: `${w.id}:${i}` })))
   d.view.todos.filter((t) => !x.todoGone[t.id]).forEach((t) => rows.push({ id: `todo:${t.id}`, tab: 'todos', label: x.todoEdit[t.id] ?? t.text, meta: `${t.when}, ${t.wsName}${t.done ? ', done' : ''}`, ref: t.id }))
-  MAIL.forEach((m) => rows.push({ id: `mail:${m.id}`, tab: 'inbox', label: m.subject, meta: m.from, ref: m.id }))
+  d.state.data.mail.forEach((m) => rows.push({ id: `mail:${m.id}`, tab: 'inbox', label: m.subject, meta: m.from, ref: m.id }))
   d.view.week.events.forEach((e) => rows.push({ id: `ev:${eventKey(e)}`, tab: 'calendar', label: e.title, meta: `${DAYS[e.day]} ${e.start}`, ref: eventKey(e) }))
-  NOTES.forEach((n) => rows.push({ id: `note:${n.id}`, tab: 'notes', label: n.title, meta: n.folder, ref: n.id }))
+  d.state.data.notes.forEach((n) => rows.push({ id: `note:${n.id}`, tab: 'notes', label: n.title, meta: n.folder, ref: n.id }))
   d.view.reviews.forEach((r) => rows.push({ id: `prep:${r.problem}`, tab: 'prep', label: r.problem, meta: `${r.pattern}, due ${r.due}`, ref: r.problem }))
   const pages = ['Map', 'Today', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Models']
   pages.forEach((p) => rows.push({ id: `cmd:page:${p}`, tab: 'commands', label: p, meta: 'Go to page', ref: `page:${p.toLowerCase()}` }))
-  THEMES.forEach((t) => rows.push({ id: `cmd:theme:${t.id}`, tab: 'commands', label: `Theme ${t.label}`, meta: 'Colors', ref: `theme:${t.id}` }))
+  if (!d.live) THEMES.forEach((t) => rows.push({ id: `cmd:theme:${t.id}`, tab: 'commands', label: `Theme ${t.label}`, meta: 'Colors', ref: `theme:${t.id}` }))
   ;[
     ['sync', 'Sync mail and calendar', 'Google'],
     ['connect', 'Connect Google', 'Google'],
     ['gcal', 'Google Calendar', 'Opens Chrome'],
     ['sweep', 'Sweep all Spaces', 'Refresh the window list'],
     ['popup', 'Open Waypoint (popup)', 'Switcher popup'],
-  ].forEach(([id, label, meta]) => rows.push({ id: `cmd:${id}`, tab: 'commands', label, meta, ref: id }))
+  ].filter(([id]) => !d.live || id === 'sync').forEach(([id, label, meta]) => rows.push({ id: `cmd:${id}`, tab: 'commands', label, meta, ref: id }))
   return rows
 }
 
@@ -140,6 +138,7 @@ function Palette({ d }: { d: Demo }) {
     if (id.startsWith('win:')) {
       const w = winOf(r.ref)
       if (!w) return []
+      if (d.live) return [{ key: 'Enter', label: w.mode === 'live' ? 'Hide' : 'Focus', run: () => { d.flipWindow(w.origWs, w.index); finish() } }]
       if (w.status === 'CLOSED')
         return [
           { key: 'Enter', label: 'Reopen', run: () => { jumpTo(d, xa, w); finish() } },
@@ -156,8 +155,8 @@ function Palette({ d }: { d: Demo }) {
     if (id.startsWith('tab:')) {
       const [ws, i] = r.ref.split(':')
       return [
-        { key: 'Enter', label: 'Focus', run: () => { d.openWorkspace(Math.max(0, d.view.workspaces.findIndex((w) => w.id === ws))); finish() } },
-        { key: 'C', label: 'Close', run: () => { d.forgetTab(ws, Number(i)); finish() } },
+        { key: 'Enter', label: d.live ? 'Show workspace' : 'Focus', run: () => { d.openWorkspace(Math.max(0, d.view.workspaces.findIndex((w) => w.id === ws))); finish() } },
+        { key: 'C', label: d.live ? 'Forget' : 'Close', run: () => { d.forgetTab(ws, Number(i)); finish() } },
         { key: 'U', label: 'Copy link', run: () => { d.doAct('Copied', 'link'); finish() } },
       ]
     }
@@ -187,6 +186,7 @@ function Palette({ d }: { d: Demo }) {
       label: 'Run',
       run: () => {
         if (c.startsWith('page:')) d.go(c.slice(5) as Parameters<Demo['go']>[0])
+        else if (d.live && c === 'sync') { d.syncMail(); finish() }
         else if (c.startsWith('theme:')) { d.setLook({ theme: c.slice(6) as never }); finish() }
         else {
           const word: Record<string, [string, string]> = { sync: ['Synced', 'mail and calendar'], connect: ['Opened', 'Google sign-in'], gcal: ['Opened', 'Google Calendar in Chrome'], sweep: ['Swept', 'all Spaces'], popup: ['Opened', 'the popup'] }
@@ -199,7 +199,12 @@ function Palette({ d }: { d: Demo }) {
     }]
   }
 
-  const acts = actionsOf(row)
+  const acts = actionsOf(row).filter((action) => {
+    if (!d.live) return true
+    if (row?.tab === 'tabs') return action.key === 'Enter' || action.key === 'C'
+    if (row?.tab === 'todos') return action.key !== 'T'
+    return action.key !== 'O'
+  })
   const crumb = ['Search', ...(eTab ? [TABS.find((t) => t.id === eTab)?.label ?? ''] : []), ...(mode.kind === 'box' ? [boxName(d, mode.id)] : mode.kind === 'move' ? ['Move to box'] : mode.kind === 'rename' ? ['Rename'] : mode.kind === 'new' ? ['New box'] : [])]
 
   const back = () => {

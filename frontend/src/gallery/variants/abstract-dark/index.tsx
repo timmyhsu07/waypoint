@@ -3,6 +3,7 @@
 // (click, number keys 1 to 8, or arrow keys on the tuner) and a command line at the bottom opens the switcher.
 // Each screen centers one thing; secondary lists sit to the sides.
 
+import { PageTools } from '../../../styles/pageTools'
 import '@fontsource/geist-mono/300.css'
 import '@fontsource/geist-mono/400.css'
 import '@fontsource/geist-mono/500.css'
@@ -13,17 +14,17 @@ import './abstract-dark.css'
 import './abstract-dark-ur.css'
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { STYLES } from '../../../styles/styles'
 import { useCustomize } from '../../customize'
-import { FOCUS_S, SCREENS, isScreen, mmss, type NotesTabId, type Screen } from '../../demo'
-import { NOW, STATUS } from '../../sample'
+import { SCREENS, isScreen, type NotesTabId, type Screen } from '../../demo'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
-import { BUILD, USER } from './data'
+import { BUILD, PLACE, COORDS, USER } from './data'
 import { Control } from './control'
 import { Palette } from './palette'
 import { inField } from './parts'
-import { screenForKey, stepScreen } from './helpers'
+import { nowOf, screenForKey, stepScreen } from './helpers'
 import { ScreenView } from './screens'
 import { LocalProvider } from './store'
 
@@ -39,8 +40,8 @@ export default function Variant(props: VariantProps) {
   )
 }
 
-function Shell({ initialScreen, embed }: VariantProps) {
-  const d = useDemo(initialScreen)
+function Shell({ initialScreen, embed, useData, theme, style }: VariantProps) {
+  const d = (useData ?? useDemo)(initialScreen)
   const custom = useCustomize('abstract-dark', DEFAULTS)
   const pop = usePopover()
   const [navOpen, setNavOpen] = useState(false)
@@ -48,10 +49,12 @@ function Shell({ initialScreen, embed }: VariantProps) {
   const screen = d.state.screen
   const switcherOpen = d.state.switcherOpen
   const { look } = d.state
+  const NOW = nowOf(d.state.data.now)
+  const STATUS = d.state.data.status
 
   // The last page is remembered: a plain open lands on it, and every change saves it.
   useEffect(() => {
-    if (embed) return
+    if (embed || d.live) return
     try {
       const saved = window.localStorage.getItem(LAST_KEY)
       if (initialScreen === 'map' && isScreen(saved) && saved !== 'map') go(saved)
@@ -61,13 +64,13 @@ function Shell({ initialScreen, embed }: VariantProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
-    if (embed) return
+    if (embed || d.live) return
     try {
       window.localStorage.setItem(LAST_KEY, screen)
     } catch {
       /* storage can be off */
     }
-  }, [embed, screen])
+  }, [embed, screen, d.live])
 
   // Number keys 1 to 8 pick a screen (1 to 6 pick the note tabs on Notes); "/" opens the command line. Off inside
   // gallery tiles, where several previews share one page. Esc leaves a text field.
@@ -110,7 +113,8 @@ function Shell({ initialScreen, embed }: VariantProps) {
       data-contrast={custom.values.contrast}
       data-size={custom.values.size}
       data-motion={custom.values.motion}
-      data-theme={look.theme}
+      data-theme={d.live ? 'mono' : look.theme}
+      data-style-theme={theme}
       data-scan={look.scanlines ? 'on' : 'off'}
       data-glow={look.glow ? 'on' : 'off'}
       style={zoom === 1 ? undefined : { zoom, width: `${100 / zoom}%`, height: `${100 / zoom}%` }}
@@ -133,9 +137,9 @@ function Shell({ initialScreen, embed }: VariantProps) {
           <h1 className="ad-page" aria-live="polite">
             {pageLabel}
           </h1>
-          <p className="ad-meta ad-build">
+          {!d.live && <p className="ad-meta ad-build">
             Build {BUILD}, {USER}
-          </p>
+          </p>}
         </div>
 
         <Tuner screen={screen} go={go} />
@@ -151,7 +155,7 @@ function Shell({ initialScreen, embed }: VariantProps) {
             Screens
           </button>
           {look.timerShown ? <FocusTimer d={d} /> : null}
-          <Customize custom={custom} pop={pop} />
+          <Customize custom={custom} pop={pop} style={style} live={d.live} />
           <Control d={d} />
         </div>
 
@@ -179,10 +183,10 @@ function Shell({ initialScreen, embed }: VariantProps) {
 
       <footer className="ad-bottom">
         <div className="ad-coords">
-          <span>
-            <b>{NOW.place}</b>
+          {!d.live && <><span>
+            <b>{PLACE}</b>
           </span>
-          <span className="ad-coords-geo">{NOW.coords}</span>
+          <span className="ad-coords-geo">{COORDS}</span></>}
           <span>
             {NOW.dateShort}, {NOW.time}
           </span>
@@ -210,48 +214,15 @@ function Shell({ initialScreen, embed }: VariantProps) {
 
 function FocusTimer({ d }: { d: Demo }) {
   const f = d.view.focus
-  const [held, setHeld] = useState<number | null>(null)
-  const [skew, setSkew] = useState(0)
-  const { toggleFocus } = d
-  const left = held !== null ? held : f.running ? Math.max(0, d.state.focus.leftS - skew) : FOCUS_S
-
-  useEffect(() => {
-    if (f.running && left === 0) {
-      toggleFocus()
-      setSkew(0)
-    }
-  }, [f.running, left, toggleFocus])
-  useEffect(() => {
-    if (!f.running && held === null && skew !== 0) setSkew(0)
-  }, [f.running, held, skew])
-
-  const main = () => {
-    if (f.running) {
-      setHeld(left)
-      toggleFocus()
-    } else if (held !== null) {
-      setSkew(FOCUS_S - held)
-      setHeld(null)
-      toggleFocus()
-    } else {
-      setSkew(0)
-      toggleFocus()
-    }
-  }
-  const reset = () => {
-    setHeld(null)
-    setSkew(0)
-    if (f.running) toggleFocus()
-  }
-  const word = f.running ? 'Pause' : held !== null ? 'Resume' : 'Start'
+  const word = f.running ? 'Pause' : d.state.focus.paused ? 'Resume' : 'Start'
   return (
     <div className="ad-focus-wrap">
-      <button type="button" className="ad-focus" aria-pressed={f.running} onClick={main}>
+      <button type="button" className="ad-focus" aria-pressed={f.running} onClick={d.toggleFocus}>
         <span className="ad-focus-mark" aria-hidden="true" />
-        <span>{mmss(left)}</span>
+        <span>{f.left}</span>
         <span className="ad-focus-word">{word}</span>
       </button>
-      <button type="button" className="ad-btn ad-focus-reset" onClick={reset} disabled={!f.running && held === null}>
+      <button type="button" className="ad-btn ad-focus-reset" onClick={d.resetFocus} disabled={!f.running && !d.state.focus.paused}>
         Reset
       </button>
       {f.what ? <span className="ad-meta ad-focus-what">{f.what}</span> : null}
@@ -313,7 +284,8 @@ const CONTROLS: { key: keyof typeof DEFAULTS; label: string; options: [string, s
   { key: 'motion', label: 'Motion', options: [['on', 'On'], ['off', 'Off']] },
 ]
 
-function Customize({ custom, pop }: { custom: Custom; pop: Pop }) {
+function Customize({ custom, pop, style, live }: { custom: Custom; pop: Pop; style: VariantProps['style']; live: boolean }) {
+  const theme = STYLES.find((s) => s.id === 'abstract')!.themes[0]
   return (
     <div className="ad-pop-wrap">
       <button {...pop.triggerProps} className="ad-icon-btn" aria-label="Customize">
@@ -326,6 +298,15 @@ function Customize({ custom, pop }: { custom: Custom; pop: Pop }) {
       {pop.open ? (
         <div {...pop.panelProps} className="ad-pop">
           <div className="ad-pop-title">Customize</div>
+          {style && <div className="ad-seg">
+            <span className="ad-meta">Style</span>
+            <button type="button" className="ad-btn" aria-label={`Style: ${style.label}`} onClick={style.next}>{style.label}</button>
+          </div>}
+          <div className="ad-seg">
+            <span className="ad-meta">Theme</span>
+            <button type="button" className="ad-btn" aria-label={`Theme: ${theme.label}`} disabled title="Abstract has one theme">{theme.label}</button>
+          </div>
+          <PageTools className="ad-btn" />
           {CONTROLS.map((c) => (
             <div key={c.key} className="ad-seg" role="group" aria-label={c.label}>
               <span className="ad-meta">{c.label}</span>
@@ -339,7 +320,7 @@ function Customize({ custom, pop }: { custom: Custom; pop: Pop }) {
             </div>
           ))}
           <div className="ad-pop-foot">
-            <span className="ad-meta">{custom.isDefault ? 'Defaults' : 'Saved in this browser'}</span>
+            <span className="ad-meta">{custom.isDefault ? 'Defaults' : live ? 'Saved' : 'Saved in this browser'}</span>
             <button type="button" className="ad-btn" onClick={custom.reset}>
               Reset
             </button>

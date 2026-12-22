@@ -2,7 +2,6 @@
 // never sends mail, so there is no reply box: the reader offers the original, Open in Gmail and a priority flag.
 
 import { useState } from 'react'
-import { STATUS, WORKSPACES } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { ATTACH, EARLIER, MAIL_LINKS, MSG_COUNT, UNREAD } from './data'
 import { Head, Seg, useKeys, useOpenWs } from './parts'
@@ -14,7 +13,7 @@ export function InboxScreen({ d }: { d: Demo }) {
   const counts = v.mailCounts
   const openWs = useOpenWs(d)
   const [loaded, setLoaded] = useState(false)
-  const failed = STATUS.find((x) => x.name === 'Google sync')?.ok === false
+  const failed = d.state.data.status.find((x) => x.name === 'Google sync')?.ok === false
   const at = list.findIndex((x) => x.id === m.id)
   const step = (by: number) => {
     const n = list[Math.max(0, Math.min(list.length - 1, (at < 0 ? 0 : at) + by))]
@@ -27,10 +26,10 @@ export function InboxScreen({ d }: { d: Demo }) {
     p: () => d.togglePriority(m.id),
   })
   const shown = at >= 0
-  const earlier = EARLIER[m.id] ?? []
-  const attachments = ATTACH[m.id] ?? []
-  const links = MAIL_LINKS[m.id] ?? []
-  const ws = WORKSPACES.find((w) => w.id === m.ws)
+  const earlier = d.live ? [] : EARLIER[m.id] ?? []
+  const attachments = d.live ? [] : ATTACH[m.id] ?? []
+  const links = d.live ? [] : MAIL_LINKS[m.id] ?? []
+  const ws = d.state.data.workspaces.find((w) => w.id === m.ws)
 
   return (
     <div className="ad-screen">
@@ -66,14 +65,14 @@ export function InboxScreen({ d }: { d: Demo }) {
                   <button type="button" className="ad-mailrow" aria-current={x.id === m.id ? 'true' : undefined} onClick={() => d.selectMail(x.id)}>
                     <span className="ad-mailrow-top">
                       <span>
-                        {UNREAD[x.id] ? <i className="ad-unread" aria-label="Unread" /> : null}
+                        {!d.live && UNREAD[x.id] ? <i className="ad-unread" aria-label="Unread" /> : null}
                         {x.from}
                       </span>
                       <span>{x.age}</span>
                     </span>
                     <span className="ad-mailrow-subj">{x.subject}</span>
                     <span className="ad-meta">
-                      {MSG_COUNT[x.id] ?? 1} {MSG_COUNT[x.id] === 1 || !MSG_COUNT[x.id] ? 'message' : 'messages'}
+                      {!d.live && <>{MSG_COUNT[x.id] ?? 1} {MSG_COUNT[x.id] === 1 || !MSG_COUNT[x.id] ? 'message' : 'messages'}</>}
                       {x.priority ? <span className="ad-urgent" style={{ marginLeft: 10 }}>Priority</span> : null}
                     </span>
                   </button>
@@ -90,7 +89,7 @@ export function InboxScreen({ d }: { d: Demo }) {
             <h2 className="ad-thread-subj">{m.subject}</h2>
             <div className="ad-thread-tools">
               <Seg label="View" value={m.original ? 'orig' : 'hud'} options={[['hud', 'HUD'], ['orig', 'ORIGINAL']]} onPick={(v2) => { if ((v2 === 'orig') !== m.original) d.toggleOriginal() }} />
-              {m.original ? (
+              {m.original && !d.live ? (
                 <button type="button" className="ad-btn" onClick={() => { setLoaded(true); d.doAct('Loaded', 'images for this email') }} disabled={loaded}>
                   {loaded ? 'Images loaded' : 'Load images'}
                 </button>
@@ -111,7 +110,7 @@ export function InboxScreen({ d }: { d: Demo }) {
                 {m.body.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}
-                <p className="ad-meta">{loaded ? '[ 1 image shown ]' : '[ 1 image hidden ]'}</p>
+                {!d.live && <><p className="ad-meta">{loaded ? '[ 1 image shown ]' : '[ 1 image hidden ]'}</p></>}
               </div>
             ) : (
               <>
@@ -164,10 +163,10 @@ export function InboxScreen({ d }: { d: Demo }) {
               <span>Status</span>
               <span>{m.priority ? 'Priority' : m.needsReply ? 'Needs reply' : 'FYI'}</span>
             </li>
-            <li className="ad-kv">
+            {!d.live && <><li className="ad-kv">
               <span>Messages</span>
               <span>{MSG_COUNT[m.id] ?? 1}</span>
-            </li>
+            </li></>}
             <li className="ad-kv">
               <span>Received</span>
               <span>{m.age} ago</span>
@@ -176,7 +175,7 @@ export function InboxScreen({ d }: { d: Demo }) {
               <span>Workspace</span>
               <span>
                 <button type="button" className="ad-link" onClick={() => openWs(m.ws)}>
-                  {ws?.name}
+                  {ws?.name ?? m.ws}
                 </button>
               </span>
             </li>

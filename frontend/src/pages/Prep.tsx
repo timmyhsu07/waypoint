@@ -1,3 +1,4 @@
+import { usePrepDraft } from '../styles/drafts'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   addAttempt,
@@ -49,13 +50,11 @@ type Review = {
   confidence: number | null
 }
 type Add = {
-  problem: string
   verdict: Verdict
   confidence: number | null
 }
 
 const EMPTY_ADD: Add = {
-  problem: '',
   verdict: 'Accepted',
   confidence: null,
 }
@@ -268,6 +267,7 @@ export default function Prep({ active, shown }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const [review, setReview] = useState<Review | null>(null)
+  const [problem, setProblem] = usePrepDraft()
   const [add, setAdd] = useState<Add>(EMPTY_ADD)
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
   const [noteSlug, setNoteSlug] = useState<string | null>(null)
@@ -327,7 +327,7 @@ export default function Prep({ active, shown }: Props) {
     log(a, 'Review saved', () => setReview(null))
   }, [review, log])
 
-  const slug = slugFrom(add.problem)
+  const slug = slugFrom(problem)
   const addProblem = useCallback(() => {
     if (slug === null) return say(PROBLEM_ERROR)
     const a: AttemptIn = {
@@ -335,8 +335,8 @@ export default function Prep({ active, shown }: Props) {
       verdict: add.verdict,
       confidence: add.confidence,
     }
-    log(a, `Logged ${slug}`, () => setAdd(EMPTY_ADD))
-  }, [slug, add, log])
+    log(a, `Logged ${slug}`, () => { setAdd(EMPTY_ADD); setProblem(current => current === problem ? '' : current) })
+  }, [slug, add, log, problem, setProblem])
 
   const known = useMemo(() => (data?.coverage ?? []).map((c) => c.pattern), [data])
   const savePatterns = useCallback(
@@ -360,11 +360,12 @@ export default function Prep({ active, shown }: Props) {
     () =>
       onUi((ev) => {
         if (ev.type === 'page' && ev.page === 'prep' && ev.prefill) {
-          setAdd({ ...EMPTY_ADD, problem: ev.prefill })
+          setAdd(EMPTY_ADD)
+          setProblem(ev.prefill)
           setTimeout(() => addRef.current?.focus(), 0)
         }
       }),
-    [],
+    [setProblem],
   )
 
   // A focuses the add field (not while typing in a field).
@@ -386,7 +387,7 @@ export default function Prep({ active, shown }: Props) {
     if (e.key === 'Enter') {
       e.preventDefault()
       addProblem()
-    } else if (e.key === 'Escape') setAdd(EMPTY_ADD)
+    } else if (e.key === 'Escape') { setAdd(EMPTY_ADD); setProblem('') }
   }
 
   const due = data?.due ?? []
@@ -396,7 +397,7 @@ export default function Prep({ active, shown }: Props) {
     () => new Set((data?.recent ?? []).filter((a) => a.verdict === 'Accepted').map((a) => a.slug)).size,
     [data],
   )
-  const addPreview = add.problem.trim() === '' ? '' : slug ? `→ ${slug}` : PROBLEM_ERROR
+  const addPreview = problem.trim() === '' ? '' : slug ? `→ ${slug}` : PROBLEM_ERROR
 
   return (
     <>
@@ -434,9 +435,9 @@ export default function Prep({ active, shown }: Props) {
           <span className="v">+</span>
           <input
             ref={addRef}
-            value={add.problem}
+            value={problem}
             placeholder="LeetCode or NeetCode URL"
-            onChange={(e) => setAdd({ ...add, problem: e.target.value })}
+            onChange={(e) => setProblem(e.target.value)}
             onKeyDown={onAddKey}
             aria-label="LeetCode or NeetCode problem URL"
           />

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { EXTERNAL_INITIAL } from './data'
 
 export type Place = { x: number; y: number; w: number; h: number }
-export type CanvasView = { x: number; y: number; z: number }
+export type CanvasView = { x: number; y: number; z: number; manual?: boolean }
 export type NotePage = { id: string; title: string; folder: string; path: string }
 export type LinkItem = { label: string; url: string }
 

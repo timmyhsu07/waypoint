@@ -11,10 +11,12 @@ function make(connected = true, openApp?: () => void) {
   const opened: View[] = []
   const themes: ThemeId[] = []
   const pages: PageId[] = []
+  const styles: string[] = []
   const p = commandsProvider({
     post: (m) => sent.push(m),
     open: (v) => opened.push(v),
     pickTheme: (id) => themes.push(id),
+    pickStyle: (id) => styles.push(id),
     goPage: (id) => pages.push(id),
     sync: () => google.syncs++,
     connectGoogle: () => google.connects++,
@@ -22,7 +24,7 @@ function make(connected = true, openApp?: () => void) {
     googleCalendar: async () => void google.calendars++,
     openApp,
   })
-  return { p, sent, opened, themes, pages, google }
+  return { p, sent, opened, themes, styles, pages, google }
 }
 
 test('commands say box and use the COMMAND code', () => {
@@ -143,4 +145,19 @@ test('M11: the popup lists Open Waypoint first at the root, and Enter opens the 
 test('M11: inside Waypoint.app (no openApp) there is no Open Waypoint row', () => {
   const { p } = make()
   expect(p.search('waypoint', null).map((i) => i.title)).not.toContain('Open Waypoint')
+})
+
+test('the five styles are rows, and running one picks it', () => {
+  const { p, styles } = make()
+  const rows = p.search('style', null)
+  expect(rows.map((i) => i.title)).toEqual([
+    'Style: Terminal',
+    'Style: Code editor',
+    'Style: Topographic',
+    'Style: Abstract',
+    'Style: Contour',
+  ])
+  expect(p.search('', null).map((i) => i.title)).not.toContain('Style: Contour')
+  p.actions?.(rows[4])[0].run()
+  expect(styles).toEqual(['contour'])
 })

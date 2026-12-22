@@ -1007,3 +1007,44 @@ button.ct-evcard-btn {
     max-width: none;
   }
 }
+
+.v-contour .ct-sl-wins {
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.v-contour .ct-mapbox[data-many] {
+  container-type: size;
+}
+
+.v-contour .ct-mapbox[data-many] .ct-sl-box {
+  max-width: 18cqw;
+  max-height: 16cqh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Reserve the timer's actual width so it never covers Models. */
+@media (min-width: 761px) {
+  .v-contour .ct-top {
+    grid-template-columns: minmax(0, 1fr) auto max-content;
+  }
+  .v-contour .ct-mapbox:not([data-many]) .ct-sl-box {
+    max-width: min(210px, 15vw);
+    max-height: 18vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  .v-contour .ct-sl-box:not(:hover):not(:focus-within) :is(.ct-sl-wins, .ct-sl-next) {
+    max-height: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+  .v-contour .ct-sl-box:is(:hover, :focus-within) {
+    background: var(--bg);
+  }
+}
+@media (min-width: 761px) and (max-width: 1360px) {
+  .v-contour { --slot: clamp(54px, 6vw, 76px); }
+  .v-contour .ct-top { gap: 12px; }
+}

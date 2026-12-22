@@ -3,7 +3,7 @@
 // towns, a town camera frames one.
 
 import { fitCamera, type Camera, type Rect, type Vec3 } from './camera'
-import { TOWNS, hash2, heightAt } from './world'
+import { DESIGNED_TOWNS, TOWNS, hash2, heightAt } from './world'
 
 export type Building = {
   x: number
@@ -72,13 +72,14 @@ export function townBuildings(town: number, windows: WindowState[]): Building[] 
 export type PlaceId = 'today' | 'calendar' | 'prep' | 'inbox' | 'notes' | 'models'
 
 export type View =
-  | { kind: 'map' }
+  /** `towns`: how many towns stand (the five designed ones at least); the camera frames only those. */
+  | { kind: 'map'; towns?: number }
   | { kind: 'town'; town: number }
   /** A page's station. `town` (Notes) turns the camera toward that town; -1 or absent looks over all five. */
   | { kind: 'place'; place: PlaceId; town?: number }
 
 export function viewKey(v: View): string {
-  if (v.kind === 'map') return 'map'
+  if (v.kind === 'map') return v.towns && v.towns > DESIGNED_TOWNS ? `map-${Math.min(v.towns, TOWNS.length)}` : 'map'
   if (v.kind === 'town') return `town${v.town}`
   return `place-${v.place}${v.town !== undefined && v.town >= 0 ? `-${v.town}` : ''}`
 }
@@ -110,7 +111,7 @@ function placeFrame(view: Extract<View, { kind: 'place' }>, W: number, H: number
   if (view.place === 'notes') {
     const i = view.town ?? -1
     if (i < 0) {
-      const pts: Vec3[] = TOWNS.flatMap((t) => [
+      const pts: Vec3[] = TOWNS.slice(0, DESIGNED_TOWNS).flatMap((t) => [
         [t.x - 1.5, t.y, t.z],
         [t.x + 1.5, t.y, t.z + 1],
       ] as Vec3[])
@@ -154,7 +155,7 @@ export function frameView(view: View, W: number, H: number, safe: Rect): { cam: 
   if (view.kind === 'place') return placeFrame(view, W, H, safe)
   if (view.kind === 'map') {
     const pts: Vec3[] = []
-    for (const t of TOWNS) {
+    for (const t of TOWNS.slice(0, Math.max(DESIGNED_TOWNS, Math.min(view.towns ?? 0, TOWNS.length)))) {
       pts.push([t.x - 1.9, t.y, t.z], [t.x + 1.9, t.y, t.z], [t.x, t.y - 1.6, t.z], [t.x, t.y + 1.6, t.z + 1.4])
     }
     const cam = portrait

@@ -2,8 +2,10 @@
 // busy hours rise as plateaus (tinted by the land's own elevation colors), free time is flat ground, the part
 // already walked is drawn as the trail, and Now is a flag where you stand. The to dos are the ground below.
 
-import { useRef, useState, type FormEvent } from 'react'
-import { DAY_END, DAY_START, EVENTS, FREE, NOW, STATS, WEEK, WEEK_DAYS, hourLabel12 } from '../../sample'
+import { useTodoDraft } from '../../../styles/todoDraft'
+import { useRef, type FormEvent } from 'react'
+import { DAY_END, DAY_START, hourLabel12, type DemoData } from '../../sample'
+import { wsName } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { tintK } from './ground'
 import { Place, PlateHead, Tint } from './place'
@@ -11,13 +13,14 @@ import { useAKey } from './keys'
 import { Sec, TodoRow, Urgent } from './parts'
 import { blockProfile, closeBelow, durationLabel } from './profiles'
 import { BAND } from './frames'
+import { dayName, nowOf, type Now } from './now'
 import type { Look } from './spatial'
 import { TodayRequirements } from './requirements-ui'
 
 const SPAN = DAY_END - DAY_START
 
-function freeLeft(): number {
-  return FREE.filter((f) => f.end > NOW.hour).reduce((s, f) => s + f.end - Math.max(f.start, NOW.hour), 0)
+function freeLeft(data: DemoData, now: Now): number {
+  return data.free.filter((f) => f.end > now.hour).reduce((s, f) => s + f.end - Math.max(f.start, now.hour), 0)
 }
 
 /** The day's profile for a width: geometry shared by the line, the fill and the labels. */
@@ -30,6 +33,9 @@ function dayGeom(w: number, compact: boolean) {
 }
 
 export function TodayScreen({ d, compact, look }: { d: Demo; compact: boolean; look: Look }) {
+  const data = d.state.data
+  const NOW = nowOf(data)
+  const { events: EVENTS, free: FREE, stats: STATS } = data
   const urgent = d.view.todos.filter((t) => t.urgent && !t.done).length
   const silH = compact ? 132 : 200
   const p = look.palette
@@ -43,7 +49,7 @@ export function TodayScreen({ d, compact, look }: { d: Demo; compact: boolean; l
       plate={
         <PlateHead
           title={NOW.dateLong}
-          sub={`${NOW.weekLabel}. ${STATS.freeHours.toFixed(1)} h free today, ${durationLabel(freeLeft())} of it still ahead. ${urgent} urgent to dos.`}
+          sub={`${NOW.weekLabel}. ${STATS.freeHours.toFixed(1)} h free today, ${durationLabel(freeLeft(data, NOW))} of it still ahead. ${urgent} urgent to dos.`}
         />
       }
       sil={(w, topo) => {
@@ -127,12 +133,12 @@ export function TodayScreen({ d, compact, look }: { d: Demo; compact: boolean; l
         )
       }}
     >
-      {compact && <DayAgenda />}
+      {compact && <DayAgenda data={data} now={NOW} />}
       <div className="tp-cols tp-today-cols">
         <TodoSection d={d} />
         <div className="tp-col-stack">
-          <NextEvent />
-          <Deadlines />
+          <NextEvent data={data} now={NOW} />
+          <Deadlines data={data} />
         </div>
       </div>
       <TodayRequirements d={d} />
@@ -141,7 +147,8 @@ export function TodayScreen({ d, compact, look }: { d: Demo; compact: boolean; l
 }
 
 /** Phones: the day as a list under the strip (the profile has no room for names). */
-function DayAgenda() {
+function DayAgenda({ data, now: NOW }: { data: DemoData; now: Now }) {
+  const { events: EVENTS, free: FREE } = data
   const rows = [
     ...EVENTS.map((e) => ({ key: e.title, at: e.start, text: e.title, sub: `until ${hourLabel12(e.end)}`, free: false })),
     ...FREE.map((f) => ({ key: `f${f.start}`, at: f.start, text: `${durationLabel(f.end - f.start)} free`, sub: '', free: true })),
@@ -163,7 +170,7 @@ function DayAgenda() {
 }
 
 function TodoSection({ d }: { d: Demo }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useTodoDraft()
   const ref = useRef<HTMLInputElement>(null)
   useAKey(ref, d)
   const dc = d.view.doneCount
@@ -187,17 +194,17 @@ function TodoSection({ d }: { d: Demo }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') { setText(''); e.currentTarget.blur() } }}
           placeholder="Add a to do"
-          aria-describedby="tp-add-hint"
+          aria-describedby={d.live ? undefined : 'tp-add-hint'}
         />
         <button type="submit" className="tp-btn">
           Add
         </button>
       </form>
       {text.trim() && <p className="tp-preview" role="status">Will save: {text}</p>}
-      <p className="tp-help" id="tp-add-hint">
+      {!d.live && <p className="tp-help" id="tp-add-hint">
         <span className="tp-mono tp-grammar">Title #research fri 90m !</span> a workspace, a day, a length, ! for urgent, ~ for low.{' '}
         <kbd className="tp-mono">A</kbd> to type here.
-      </p>
+      </p>}
       <ul className="tp-todos">
         {d.view.todos.map((t) => (
           <TodoRow key={t.id} t={t} d={d} showLength start manage />
@@ -207,8 +214,8 @@ function TodoSection({ d }: { d: Demo }) {
   )
 }
 
-function NextEvent() {
-  const next = EVENTS.find((e) => e.start > NOW.hour)
+function NextEvent({ data, now: NOW }: { data: DemoData; now: Now }) {
+  const next = data.events.find((e) => e.start > NOW.hour)
   return (
     <Sec title="Next event" id="tp-next-h">
       {next ? (
@@ -218,7 +225,7 @@ function NextEvent() {
           <p className="tp-ink2">
             In {durationLabel(next.start - NOW.hour)}, until {hourLabel12(next.end)}
           </p>
-          <p className="tp-ink2">Prep calendar · Hill Center 252</p>
+          <p className="tp-ink2">{wsName(next.ws, data.workspaces)} calendar</p>
         </div>
       ) : (
         <p className="tp-ink2">Nothing else today.</p>
@@ -226,15 +233,15 @@ function NextEvent() {
       <dl className="tp-kv">
         <div>
           <dt>Free time left today</dt>
-          <dd className="tp-mono">{durationLabel(freeLeft())}</dd>
+          <dd className="tp-mono">{durationLabel(freeLeft(data, NOW))}</dd>
         </div>
       </dl>
     </Sec>
   )
 }
 
-function Deadlines() {
-  const list = WEEK.filter((e) => e.kind === 'deadline')
+function Deadlines({ data }: { data: DemoData }) {
+  const list = data.week.filter((e) => e.kind === 'deadline')
   return (
     <Sec title="Deadlines this week" id="tp-dl-h">
       <ul className="tp-list">
@@ -245,7 +252,7 @@ function Deadlines() {
               <span className="tp-ink2 tp-block">{e.day === 0 ? 'Today' : e.day === 1 ? 'Tomorrow' : `In ${e.day} days`}</span>
             </span>
             <span className="tp-mono tp-ink2">
-              {WEEK_DAYS[e.day].slice(0, 3)} {hourLabel12(e.start)}
+              {dayName(data.weekDays, e.day).slice(0, 3)} {hourLabel12(e.start)}
             </span>
           </li>
         ))}

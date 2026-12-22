@@ -175,6 +175,17 @@ Implementation notes:
 - [ ] Z16 Cost guards: daily token cap, per-job caps, circuit breaker, API spend cap, Console limit with auto-reload off
 - [ ] Z17 8-day soak and sign-off, then tag v1.0
 
+## ST. Styles (build 0.10, docs/build-0.10-prompt.md)
+The four designs share the full page actions through Page tools. Edit notes opens the shared editor directly. See .agents/PROGRESS.md for the checks and the features available through Page tools.
+- [x] ST-1 Terminal: the live app as before, themes Mono, Ice, Arasaka, Orbital
+- [x] ST-2 Code editor (gallery variants/code-editor), themes Orbital, Mono, Daylight
+- [x] ST-3 Topographic (variants/topographic), themes Alpine, Dusk, Overcast, Night
+- [x] ST-4 Abstract (variants/abstract-dark), one theme: White on black
+- [x] ST-5 Contour (variants/contour), themes Abstract, Orbital HUD
+- [x] CP-1 Style button: the first row of every style's control panel; switches to the next style, wrapping
+- [x] CP-2 Theme button: the second row; the style's next theme (disabled with one theme)
+- [x] CP-3 The switcher's Commands tab has a "Style: <name>" row per style
+
 ## Cut / parking lot
 Move features here instead of deleting them.
 - [ ] O13 (cut 2026-12-03 with design G) Command line: a terminal in the hub (help, ls, open, park, todo, done, start, pause, reset, theme, new, map, today, mail, clear); unknown text from Search runs here

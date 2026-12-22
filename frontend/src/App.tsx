@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { connectGoogle, getGoogleStatus, getSettings, putSetting, syncGoogle, type GoogleStatus } from './api'
 import { isoDate } from './calendar/week'
 import Frame from './Frame'
+import { flusher } from './flush'
 import TimerCell from './TimerCell'
 import { inField, isComposing } from './keys'
 import type { View } from './nav'
@@ -20,9 +21,14 @@ import { rootClass } from './control'
 import { THEMES } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
+import { STYLES, nextStyle, styleRootClass } from './styles/styles'
+import { useStyle } from './styles/useStyle'
+import { warmDesign } from './styles/loaders'
+import { StyleHost } from './styles/StyleHost'
+import { createSelections, pageTarget, SelectionContext, ToolsContext } from './styles/selections'
 import { useTimer } from './useTimer'
 
-const BUILD = '0.9'
+const BUILD = '0.10'
 const STATUS_MS = 4000
 /** On show, sync Google if the last sync is older than this (seconds). */
 const SHOW_SYNC_AGE_S = 60
@@ -38,7 +44,15 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
+  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, cycleStyle, reload: reloadStyle } = useStyle(look, changeLook)
+  useEffect(() => {
+    const id = window.setTimeout(() => warmDesign(nextStyle(style)), 120)
+    return () => window.clearTimeout(id)
+  }, [style])
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
+  const [selections] = useState(createSelections)
+  const [tools, setTools] = useState(false)
+  const fullPage = style === 'terminal' || tools
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -85,6 +99,24 @@ export default function App() {
     putSetting('page', id).catch(() => {})
   }, [])
 
+  const openTools = useCallback(() => {
+    setTools(true)
+    setPaletteOpen(false)
+    emit(pageTarget(pageNow.current, selections.values))
+    setShown(n => n + 1)
+  }, [selections])
+
+  const backToDesign = useCallback(() => {
+    setPaletteOpen(false)
+    setTools(false)
+  }, [])
+
+  const changeStyle = useCallback(() => {
+    if (nextStyle(style) === 'terminal') emit(pageTarget(pageNow.current, selections.values))
+    backToDesign()
+    cycleStyle()
+  }, [style, backToDesign, cycleStyle, selections])
+
   const refreshGoogle = useCallback(() => {
     getGoogleStatus()
       .then(setGoogle)
@@ -119,6 +151,10 @@ export default function App() {
         if (ev.type === 'theme') {
           changeLook({ theme: ev.id })
           flash(`Theme: ${THEMES.find((t) => t.id === ev.id)?.label ?? ev.id}`)
+        } else if (ev.type === 'style') {
+          backToDesign()
+          setStyle(ev.id)
+          flash(`Style: ${STYLES.find((s) => s.id === ev.id)?.label ?? ev.id}`)
         } else if (ev.type === 'page') {
           goPage(ev.page)
         } else if (ev.type === 'sync') {
@@ -142,7 +178,7 @@ export default function App() {
             .finally(refreshGoogle)
         }
       }),
-    [changeLook, flash, goPage, refreshGoogle, startTimer],
+    [backToDesign, changeLook, flash, goPage, refreshGoogle, setStyle, startTimer],
   )
 
   // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
@@ -160,11 +196,15 @@ export default function App() {
       if (IN_APP) {
         // The popup may have picked another theme since this window loaded.
         reloadLook()
+        reloadStyle()
         const link = targetEvent(target)
         const page = onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
         lastDay.current = today
         // A link's event also tells its page what to open (a thread, a Prep slug, a box).
-        if (link) emit(link)
+        if (link) {
+          if (link.thread || link.box !== undefined || link.prefill) setTools(style !== 'terminal')
+          emit(link)
+        }
         else if (page !== pageNow.current) goPage(page)
         setShown((n) => n + 1)
         syncIfStale()
@@ -182,7 +222,7 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [goPage, openPalette, reloadLook, syncIfStale])
+  }, [goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
@@ -191,9 +231,9 @@ export default function App() {
     return () => window.clearTimeout(t)
   }, [google, refreshGoogle])
 
-  // Page keys (the palette has its own while it is open): Esc hides, ⌘K opens the palette.
+  // Page keys (the palette has its own while it is open): Esc hides, ⌘K opens the palette. Other styles have their own.
   useEffect(() => {
-    if (paletteOpen) return
+    if (!fullPage || paletteOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (isComposing(e)) return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -208,11 +248,12 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [openPalette, paletteOpen])
+  }, [openPalette, paletteOpen, fullPage])
 
   useEffect(() => {
-    document.documentElement.className = rootClass(look)
-  }, [look])
+    document.documentElement.className =
+      style === 'terminal' ? rootClass(look) + ' st-terminal' : styleRootClass(style, styleTheme)
+  }, [look, style, styleTheme])
 
   useEffect(() => {
     document.documentElement.style.zoom = look.zoom === 100 ? '' : String(look.zoom / 100)
@@ -222,55 +263,75 @@ export default function App() {
   const user = google?.connected && google.email ? google.email.split('@')[0] : null
 
   return (
-    <Frame
-      page={page}
-      onPage={goPage}
-      build={BUILD}
-      user={user}
-      status={message ?? line.text}
-      statusDown={message === null && line.down}
-      look={look}
-      onLook={changeLook}
-      onReset={resetLook}
-      onSearch={openPalette}
-      timer={
-        look.timerShown ? (
-          <TimerCell timer={timer.timer} now={timer.now} onToggle={timer.toggle} onReset={timer.reset} />
-        ) : null
-      }
-    >
-      {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
-      <div className="pg" hidden={page !== 'map'}>
-        <MapPage
-          active={page === 'map' && !paletteOpen}
-          shown={shown}
-          onOpenBox={openBox}
-          panels={look.panels}
-          onHidePanel={(id) => changeLook({ panels: { ...look.panels, [id]: false } })}
-        />
+    <SelectionContext.Provider value={selections}>
+      {!fullPage && (
+        <ToolsContext.Provider value={openTools}>
+          <StyleHost
+            customRows={customRows}
+            style={style}
+            theme={styleTheme}
+            page={page}
+            onTheme={setStyleTheme}
+            onStyle={changeStyle}
+            onPage={goPage}
+          />
+        </ToolsContext.Provider>
+      )}
+      <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
+        <Frame
+          onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
+          page={page}
+          onPage={goPage}
+          build={BUILD}
+          user={user}
+          status={message ?? line.text}
+          statusDown={message === null && line.down}
+          look={look}
+          onLook={changeLook}
+          onReset={resetLook}
+          styleLabel={STYLES.find((s) => s.id === style)?.label ?? 'Terminal'}
+          onStyle={changeStyle}
+          onSearch={openPalette}
+          timer={
+            look.timerShown ? (
+              <TimerCell timer={timer.timer} now={timer.now} onToggle={timer.toggle} onReset={timer.reset} />
+            ) : null
+          }
+        >
+          {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
+          <div className="pg" hidden={page !== 'map'}>
+            <MapPage
+              active={fullPage && page === 'map' && !paletteOpen}
+              shown={shown}
+              onOpenBox={openBox}
+              panels={look.panels}
+              onHidePanel={(id) => changeLook({ panels: { ...look.panels, [id]: false } })}
+            />
+          </div>
+          <div className="pg" hidden={page !== 'today'}>
+            <Today active={fullPage && page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
+          </div>
+          <div className="pg" hidden={page !== 'workspaces'}>
+            <Workspaces active={fullPage && page === 'workspaces' && !paletteOpen} shown={shown} />
+          </div>
+          <div className="pg" hidden={page !== 'inbox'}>
+            <Inbox active={fullPage && page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
+          </div>
+          <div className="pg" hidden={page !== 'calendar'}>
+            <Calendar active={fullPage && page === 'calendar' && !paletteOpen} lastSync={google?.last_sync ?? null} />
+          </div>
+          <div className="pg" hidden={page !== 'prep'}>
+            <Prep active={fullPage && page === 'prep' && !paletteOpen} shown={shown} />
+          </div>
+          <div className="pg" hidden={page !== 'notes'}>
+            <Notes active={fullPage && page === 'notes' && !paletteOpen} shown={shown} />
+          </div>
+          <div className="pg" hidden={page !== 'models'}>
+            <Models key={String(fullPage)} active={fullPage && page === 'models' && !paletteOpen} shown={shown} />
+          </div>
+          <Palette open={fullPage && paletteOpen} onClose={closePalette} />
+        </Frame>
       </div>
-      <div className="pg" hidden={page !== 'today'}>
-        <Today active={page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
-      </div>
-      <div className="pg" hidden={page !== 'workspaces'}>
-        <Workspaces active={page === 'workspaces' && !paletteOpen} shown={shown} />
-      </div>
-      <div className="pg" hidden={page !== 'inbox'}>
-        <Inbox active={page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
-      </div>
-      <div className="pg" hidden={page !== 'calendar'}>
-        <Calendar active={page === 'calendar' && !paletteOpen} lastSync={google?.last_sync ?? null} />
-      </div>
-      <div className="pg" hidden={page !== 'prep'}>
-        <Prep active={page === 'prep' && !paletteOpen} shown={shown} />
-      </div>
-      <div className="pg" hidden={page !== 'notes'}>
-        <Notes active={page === 'notes' && !paletteOpen} shown={shown} />
-      </div>
-      <div className="pg" hidden={page !== 'models'}>
-        <Models active={page === 'models' && !paletteOpen} shown={shown} />
-      </div>
-      <Palette open={paletteOpen} onClose={closePalette} />
-    </Frame>
+    </SelectionContext.Provider>
   )
 }

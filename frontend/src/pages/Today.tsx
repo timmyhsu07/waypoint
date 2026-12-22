@@ -1,3 +1,4 @@
+import { useTodoDraft } from '../styles/todoDraft'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   createTask,
@@ -147,7 +148,7 @@ export default function Today({ active, lastSync, shown }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [boxes, setBoxes] = useState<NodeRow[]>([])
   const [version, setVersion] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useTodoDraft()
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
   const [picked, setPicked] = useState<CalEvent | null>(null)
   const addRef = useRef<HTMLInputElement>(null)

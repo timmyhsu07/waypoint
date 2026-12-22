@@ -68,7 +68,7 @@ export function TodoRow({ t, d, showWs = true, start = true, editable = false }:
           <span className="ct-sr">{t.done ? ', done' : ', open'}</span>
         </button>
       )}
-      {editable && !editing ? (
+      {editable && !d.live && !editing ? (
         <span className="ct-todo-tools">
           <button type="button" className="ct-start" onClick={() => { setDraft(text); setEditing(true) }} aria-label={`Edit ${text}`}>
             <span className="ct-start-word">Edit</span>

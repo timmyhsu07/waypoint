@@ -6,6 +6,7 @@ import type { View } from '../nav'
 import { PAGES, type PageId } from '../pages'
 import { score } from '../search/fuzzy'
 import type { ShellMessage } from '../shell'
+import { STYLES, type StyleId } from '../styles/styles'
 import { THEMES, type ThemeId } from '../themes'
 import type { Item, Provider } from './types'
 
@@ -39,6 +40,14 @@ const THEME_ITEMS: Item[] = THEMES.map((t) => ({
   code: 'COMMAND',
   title: `Theme: ${t.label}`,
   sub: 'colors only; saved on this Mac',
+}))
+
+const STYLE_ITEMS: Item[] = STYLES.map((s) => ({
+  key: `cmd:style:${s.id}`,
+  kind: 'command',
+  code: 'COMMAND',
+  title: `Style: ${s.label}`,
+  sub: 'the look of the whole app; saved on this Mac',
 }))
 
 const PAGE_ITEMS: Item[] = PAGES.map((p) => ({
@@ -77,6 +86,7 @@ type Deps = {
   post: (m: ShellMessage) => void
   open: (view: View) => void
   pickTheme: (id: ThemeId) => void
+  pickStyle?: (id: StyleId) => void
   goPage: (id: PageId) => void
   sync: () => void
   connectGoogle: () => void
@@ -104,7 +114,7 @@ export function commandsProvider(deps: Deps): Provider {
       const pool =
         query.trim() === ''
           ? [...app, NEW_NODE, SWEEP]
-          : [...app, ...PAGE_ITEMS, GOOGLE_CALENDAR, ...google, NEW_NODE, SWEEP, ...THEME_ITEMS]
+          : [...app, ...PAGE_ITEMS, GOOGLE_CALENDAR, ...google, NEW_NODE, SWEEP, ...THEME_ITEMS, ...STYLE_ITEMS]
       return pool.filter((c) => score(query, c.title) > 0)
     },
     actions: (item) => {
@@ -116,6 +126,8 @@ export function commandsProvider(deps: Deps): Provider {
       if (page) return [{ id: 'page', label: 'Open', key: '↵', run: () => deps.goPage(page.id) }]
       const theme = THEMES.find((t) => item.key === `cmd:theme:${t.id}`)
       if (theme) return [{ id: 'theme', label: 'Apply', key: '↵', run: () => deps.pickTheme(theme.id) }]
+      const style = STYLES.find((s) => item.key === `cmd:style:${s.id}`)
+      if (style) return [{ id: 'style', label: 'Apply', key: '↵', run: () => deps.pickStyle?.(style.id) }]
       if (item.key === GOOGLE_CALENDAR.key) {
         return [{ id: 'run', label: 'Open', key: '↵', run: () => deps.googleCalendar() }]
       }

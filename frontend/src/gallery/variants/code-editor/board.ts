@@ -2,7 +2,7 @@
 // card with its state word, counts, window rows and to dos; the header moves it, the ◢ corner resizes it, and the
 // canvas zooms, pans and fits like the map. Pure.
 
-import { WORKSPACES, type WorkspaceId } from '../../sample'
+import type { WorkspaceId } from '../../sample'
 import { Grid, blank, lc, len, ln, s, trunc, winRows, wsCls, wsTodos, type Ctx, type Line, type Place } from './lib'
 
 export const BOARD_W = 76
@@ -39,7 +39,7 @@ export function board(ctx: Ctx): Line[] {
   for (const c of cards) {
     const w = v.workspaceList.find((y) => y.id === c.id)
     if (!w) continue
-    const fixed = WORKSPACES.some((y) => y.id === c.id)
+    const fixed = ctx.state.data.workspaces.some((y) => y.id === c.id)
     const cls = fixed ? wsCls(c.id as WorkspaceId) : 'dim'
     const on = c.id === sel
     g.box(c.x, c.y, c.w, c.h, on ? 'br' : cls, on)
@@ -51,7 +51,7 @@ export function board(ctx: Ctx): Line[] {
     let y = c.y + 2
     const room = c.h - 3
     for (const r of rows.slice(0, Math.min(3, room))) {
-      const a = `win:${r.ws}:${r.i}`
+      const a = ctx.live && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
       g.put(c.x + 2, y, ' '.repeat(c.w - 4), '', a)
       g.put(c.x + 2, y, r.status === 'CLOSED' ? '✕' : r.status === 'OPEN' ? '●' : '○', r.status === 'OPEN' ? cls : 'dim', a)
       g.put(c.x + 4, y, trunc(`${lc(r.app)} ${lc(r.title)}`, c.w - 16), r.status === 'OPEN' ? 'txt' : 'dim', a)

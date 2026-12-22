@@ -3,7 +3,6 @@
 // reader: cleaned or as sent, Load images on request, priority, attachments, and Open in Gmail.
 
 import { useEffect, useState } from 'react'
-import { STATS } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { LandSil, Place, PlateHead } from './place'
 import { ICON } from './icons'
@@ -34,7 +33,7 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
   const [state, setState] = useState<'mail' | 'empty' | 'error'>('mail')
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return
+      if (!m.id || document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return
       if (e.key.toLowerCase() === 'p') d.togglePriority(m.id)
       if (e.key.toLowerCase() === 'o') d.openInGmail()
     }
@@ -65,7 +64,7 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
       band={BAND.inbox}
       silH={compact ? 60 : 78}
       plate={
-        <PlateHead title="Inbox" sub={`${STATS.repliesWaiting} threads need attention. Primary only. Read-only mail.`}>
+        <PlateHead title="Inbox" sub={`${d.state.data.stats.repliesWaiting} threads need attention. Primary only. Read-only mail.`}>
           {tools}
         </PlateHead>
       }
@@ -81,11 +80,11 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
               <li key={x.id} className={x.id === m.id ? 'is-open' : undefined}>
                 <button type="button" className="tp-thread" aria-current={x.id === m.id} onClick={() => d.selectMail(x.id)}>
                   <span className="tp-thread-from">
-                    <span className={`tp-unread${i < 2 ? ' is-on' : ''}`} aria-label={i < 2 ? 'Unread' : 'Read'} />
+                    {!d.live && <span className={`tp-unread${i < 2 ? ' is-on' : ''}`} aria-label={i < 2 ? 'Unread' : 'Read'} />}
                     {x.from}
                     {x.needsReply && <span className="tp-reply-word">Needs reply</span>}
                   </span>
-                  <span className="tp-thread-sub">{x.subject} <span className="tp-ink2">({i % 3 + 1})</span></span>
+                  <span className="tp-thread-sub">{x.subject} {!d.live && <span className="tp-ink2">({i % 3 + 1})</span>}</span>
                   <span className="tp-mono tp-thread-age">{x.age}</span>
                 </button>
                 <Flag on={x.priority} onClick={() => d.togglePriority(x.id)} subject={x.subject} />
@@ -94,9 +93,9 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
           </ul>
           {(state === 'empty' || d.view.mails.length === 0) && <p className="tp-ink2">{f === 'priority' ? 'Nothing flagged.' : 'No mail.'}</p>}
           {state === 'error' && <p className="tp-warning">Couldn't load mail.</p>}
-          <div className="tp-state-samples"><button type="button" onClick={() => setState('mail')}>Mail</button><button type="button" onClick={() => setState('empty')}>Empty</button><button type="button" onClick={() => setState('error')}>Error</button></div>
+          {!d.live && <div className="tp-state-samples"><button type="button" onClick={() => setState('mail')}>Mail</button><button type="button" onClick={() => setState('empty')}>Empty</button><button type="button" onClick={() => setState('error')}>Error</button></div>}
         </section>
-        <article className="tp-sec tp-reader" aria-label="Message">
+        {(!d.live || d.view.mails.length > 0) && <article className="tp-sec tp-reader" aria-label="Message">
           <header className="tp-reader-head">
             <div>
               <p className="tp-ink2">
@@ -138,18 +137,18 @@ export function InboxScreen({ d, compact, look }: { d: Demo; compact: boolean; l
               {m.body.map((line) => (
                 <p key={line}>{line}</p>
               ))}
-              {!images ? <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => setImages(true)}>Load images</button> : <p className="tp-ink2">Images loaded for this message.</p>}
+              {!d.live && (!images ? <button type="button" className="tp-btn tp-btn-quiet tp-btn-sm" onClick={() => setImages(true)}>Load images</button> : <p className="tp-ink2">Images loaded for this message.</p>)}
             </div>
           ) : (
             <div className="tp-body">
               {m.body.map((line) => (
                 <p key={line}>{line}</p>
               ))}
-              <p><a href="https://example.com/details" target="_blank" rel="noreferrer">Open the linked details ↗</a></p>
+              {!d.live && <p><a href="https://example.com/details" target="_blank" rel="noreferrer">Open the linked details ↗</a></p>}
             </div>
           )}
-          <div className="tp-attachments"><strong>Attachments</strong><button type="button" className="tp-link" onClick={() => d.doAct('Opened', 'schedule.pdf')}>schedule.pdf · 84 KB</button></div>
-        </article>
+          {!d.live && <div className="tp-attachments"><strong>Attachments</strong><button type="button" className="tp-link" onClick={() => d.doAct('Opened', 'schedule.pdf')}>schedule.pdf · 84 KB</button></div>}
+        </article>}
       </div>
     </Place>
   )

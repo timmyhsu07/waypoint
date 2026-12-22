@@ -1,3 +1,4 @@
+import { useRememberSelection } from '../styles/selections'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
   getMail,
@@ -62,8 +63,9 @@ export default function Inbox({ active, lastSync }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const now = useNow()
 
-  // The list: on load and after each sync.
+  // Opening Page tools may follow a priority change in another design.
   useEffect(() => {
+    if (!active) return
     let live = true
     getMail()
       .then((rows) => {
@@ -75,7 +77,7 @@ export default function Inbox({ active, lastSync }: Props) {
     return () => {
       live = false
     }
-  }, [lastSync])
+  }, [active, lastSync])
 
   // The palette's Read: show that thread, under All so it is in the list.
   useEffect(
@@ -100,6 +102,7 @@ export default function Inbox({ active, lastSync }: Props) {
   const unread = useMemo(() => (threads ?? []).filter((t) => t.unread).length, [threads])
   // The selected row, or the newest when none is (or it left the list).
   const current = rows.some((t) => t.thread_id === selected) ? selected : (rows[0]?.thread_id ?? null)
+  useRememberSelection(active, 'inbox', current)
   const currentRow = rows.find((t) => t.thread_id === current) ?? null
 
   // The reader follows the selection and reloads after a sync; a late reply for another row is dropped.

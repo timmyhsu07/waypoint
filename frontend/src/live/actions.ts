@@ -1,0 +1,374 @@
+// ST-F4: useLive()'s actions on the real routes. Each override calls its route (or sends the shell a message), says
+// what it did in verbs and counts only (never a title, subject, sender, URL, note text or key), then reloads the
+// group of data it changed, so the screen shows the server's state. A route that fails leaves "Couldn't save" plus
+// the verb, and reloads too. Nothing here sends mail, writes to Gmail or calls a model on its own.
+
+import type * as Api from '../api'
+import type { CalEvent, Week } from '../api'
+import { clockOf, eventKey } from '../gallery/demo'
+import type { DemoAction, DemoState } from '../gallery/demo'
+import type { Demo } from '../gallery/useDemo'
+import type { ShellMessage } from '../shell'
+import { slugFrom } from '../prep/labels'
+import { parseTask } from '../tasks/parse'
+import { pause, reset, start, timerFrom } from '../timer'
+import { afterClose, afterOpen } from '../workspaces/labels'
+import { slugOf, toWeekData } from './toData'
+import type { Ids } from './toData'
+
+export type ApiLike = typeof Api
+export type ShellLike = { post: (m: ShellMessage) => void }
+/** One group of fields the loader reads together (see useLive.ts). */
+export type Group = 'workspaces' | 'todos' | 'mail' | 'week' | 'notes' | 'prep' | 'models' | 'status' | 'internships' | 'tracks' | 'timer'
+export type Reload = (groups: Group[]) => Promise<void>
+export type Env = {
+  get: () => DemoState
+  /** The server ids behind what is shown, from the last load. */
+  ids: () => Ids
+  act: (a: DemoAction) => void
+  /** Pause before a reload after a shell message, so Hammerspoon can push its window list (default 600 ms). */
+  wait?: (ms: number) => Promise<void>
+}
+
+type Overrides = Partial<Omit<Demo, 'state' | 'act' | 'view' | 'live'>>
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
+/** The item an action meant is gone or changed since the last load. */
+class Stale extends Error {}
+export const STALE_LINE: [string, string] = ['That item changed;', 'reloaded']
+const CAP_MIN_K = 10
+const CAP_MAX_K = 200
+
+export const mondayKey = (now: number) => {
+  const d = new Date(now)
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
+  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`
+}
+
+/** The week's shown events in toWeekData's order, each with the gallery's key and the real event. */
+export function weekEvents(week: Week, now: number): { key: string; raw: CalEvent }[] {
+  const raw = week.days.flatMap((d) => d.events as CalEvent[]).filter((e) => !e.all_day && !e.declined)
+  return toWeekData(week, now).week.flatMap((e, i) => (raw[i] ? [{ key: eventKey(e), raw: raw[i] }] : []))
+}
+
+export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, env: Env): Overrides {
+  const wait = env.wait ?? sleep
+  const say = (verb: string, what = '') => env.act({ type: 'act', verb, what })
+
+  /** Runs one call; `done` is the verbs-and-counts line; always reloads. A failure's message is never shown. */
+  async function run<T>(label: string, groups: Group[], call: () => Promise<T>, done: (r: T) => [string, string] | null, settle = false) {
+    try {
+      const r = await call()
+      const line = done(r)
+      if (line) say(line[0], line[1])
+      if (settle) await wait(600)
+    } catch (e) {
+      if (e instanceof Stale) say(...STALE_LINE)
+      else say("Couldn't save", label)
+    }
+    await reload(groups)
+  }
+
+  const realWs = async (slug: string | undefined) => {
+    const w = (await api.getWorkspaces()).find((x) => slugOf(x.name) === slug)
+    if (!w) throw new Error('no workspace')
+    return w
+  }
+  const selected = () => env.get().data.workspaces[env.get().wsIndex]?.id
+  /** A workspace's open windows now (for Park). */
+  const openWindows = async (slug: string | undefined) => {
+    const w = await realWs(slug)
+    return (await api.getWindows()).filter((x) => x.node_id === w.id && x.mode !== 'closed')
+  }
+  /** The window shown at `index`, found by its id; Stale when it is gone or no longer open in that workspace. */
+  const windowAt = async (slug: string, index: number) => {
+    const id = env.ids().windows[slug]?.[index]
+    const row = (await openWindows(slug)).find((x) => x.id === id)
+    if (id === undefined || !row) throw new Stale()
+    return row
+  }
+  const tabItem = async (slug: string, index: number) => {
+    const w = await realWs(slug)
+    const id = env.ids().tabs[slug]?.[index]
+    const item = (await api.getWorkspaceItems(w.id)).find((x) => x.id === id)
+    if (id === undefined || !item) throw new Stale()
+    return { w, item }
+  }
+  const suggestionId = async (index: number) => {
+    const id = env.ids().suggestions[index]
+    if (id === undefined || !(await api.getSuggestions()).some((x) => x.id === id)) throw new Stale()
+    return id
+  }
+  const slugOfProblem = async (title: string) => {
+    const prep = await api.getPrep()
+    const hit = [...prep.due, ...prep.recent].find((p) => p.title === title)
+    if (!hit) throw new Error('no problem')
+    return hit.slug
+  }
+  const setOrder = (job: string, order: string[]) =>
+    run('models', ['models'], () => api.setJobOrder(job, order), () => ['Changed', 'models for 1 job'])
+  const order = (job: string) => env.get().jobOrder[job] ?? env.get().data.jobs.find((j) => j.job === job)?.models ?? []
+  const setCap = (byK: number) => {
+    const k = Math.max(CAP_MIN_K, Math.min(CAP_MAX_K, env.get().capK + byK))
+    return run('cap', ['models'], () => api.setDailyCap(k * 1000), () => ['Set', `daily cap to ${k}K tokens`])
+  }
+  /** The footer timer as the Terminal keeps it: the 'timer' setting, then Hammerspoon's end time. */
+  const setTimer = async (change: (t: ReturnType<typeof timerFrom>, now: number) => ReturnType<typeof timerFrom>) => {
+    const now = Date.now()
+    const t = change(timerFrom((await api.getSettings()).timer, now), now)
+    await api.putSetting('timer', t)
+    shell.post({ type: 'timer', ends_ms: t.state === 'running' ? t.ends_ms : null })
+    return t
+  }
+  const spotify = (action: 'toggle' | 'next' | 'prev' | 'open') => async () => {
+    shell.post({ type: 'spotify', action })
+    await wait(600)
+    await reload(['tracks'])
+  }
+  /** The practice timer: the server says whether it runs, so a session started elsewhere is respected. */
+  const practice = (want: 'start' | 'stop' | 'toggle') =>
+    run(
+      'practice timer',
+      ['prep'],
+      async () => {
+        const running = (await api.getPractice()).running
+        const stop = want === 'stop' || (want === 'toggle' && running)
+        if (stop && running) await api.stopPractice()
+        else if (!stop && !running) await api.startPractice()
+        else return stop ? 'idle' : 'busy'
+        return stop ? 'stopped' : 'started'
+      },
+      (r) => (r === 'started' ? ['Started', 'practice timer'] : r === 'stopped' ? ['Stopped', 'practice timer'] : ['Practice timer', r === 'busy' ? 'is already running' : 'is not running']),
+    )
+
+  return {
+    // ---- to dos
+    toggleTodo: (id) => {
+      const done = env.get().done[id] ?? env.get().data.todos.find((t) => t.id === id)?.done ?? false
+      return run('to do', ['todos', 'workspaces'], () => api.updateTask(Number(id), { status: done ? 'open' : 'done' }), () => [done ? 'Reopened' : 'Marked', done ? '1 to do' : '1 to do done'])
+    },
+    addTodo: (text) =>
+      run(
+        'to do',
+        ['todos', 'workspaces'],
+        async () => {
+          const boxes = (await api.getNodes()).map((n) => ({ id: n.id, name: n.name }))
+          const parsed = parseTask(text, boxes, clockOf(env.get().data.now).iso)
+          if (!parsed.ok) return false
+          await api.createTask(parsed.task)
+          return true
+        },
+        (added) => (added ? ['Added', '1 to do'] : ["Couldn't add", 'the to do']),
+      ),
+    startTodo: (id) => {
+      const todo = env.get().data.todos.find((t) => t.id === id)
+      if (!todo) return Promise.resolve()
+      return run('focus timer', ['timer'], () => setTimer((t, now) => start(t, now, { id: Number(id), title: todo.text })), () => ['Started', 'focus on 1 to do'])
+    },
+    resetFocus: () => run('focus timer', ['timer'], () => setTimer(reset), () => ['Reset', 'focus timer']),
+    toggleFocus: () =>
+      run('focus timer', ['timer'], () => setTimer((t, now) => (t.state === 'running' ? pause(t, now) : start(t, now))), (t) => [t.state === 'running' ? 'Started' : 'Paused', 'focus timer']),
+    // ---- workspaces and windows
+    flipWindow: (ws, index) =>
+      run(
+        'window',
+        ['workspaces'],
+        async () => {
+          const row = await windowAt(ws, index)
+          if (row.wid === null) throw new Stale()
+          shell.post(row.mode === 'bar' ? { type: 'store', wid: row.wid } : { type: 'focus', wid: row.wid, space: row.space })
+          return row.mode === 'bar'
+        },
+        (slept) => [slept ? 'Slept' : 'Woke', '1 window'],
+        true,
+      ),
+    openAll: () =>
+      run(
+        'workspace',
+        ['workspaces'],
+        async () => {
+          const r = await api.openWorkspace((await realWs(selected())).id)
+          afterOpen(r).forEach((m) => shell.post(m))
+          return r
+        },
+        (r) => ['Opened', `workspace, ${plural(r.opened + r.reused, 'tab')}, ${plural(r.reopen.length, 'window')} back`],
+        true,
+      ),
+    park: () =>
+      run(
+        'workspace',
+        ['workspaces'],
+        async () => {
+          const rows = (await openWindows(selected())).filter((x) => x.mode === 'bar' && x.wid !== null)
+          rows.forEach((x) => shell.post({ type: 'store', wid: x.wid as number }))
+          return rows.length
+        },
+        (n) => ['Parked', plural(n, 'window')],
+        true,
+      ),
+    closeWorkspace: (idOrNote, note) =>
+      run(
+        'workspace',
+        ['workspaces'],
+        async () => {
+          const r = await api.closeWorkspace((await realWs(note === undefined ? selected() : idOrNote)).id, note === undefined ? idOrNote : note)
+          afterClose(r).forEach((m) => shell.post(m))
+          return r
+        },
+        (r) => ['Closed', `workspace, saved ${plural(r.saved, 'tab')}`],
+        true,
+      ),
+    fileHere: () => run('window', ['workspaces'], async () => api.fileFrontWindow((await realWs(selected())).id), () => ['Filed', 'front window']),
+    addLastWindow: () => run('window', ['workspaces'], async () => api.fileFrontWindow((await realWs(selected())).id), () => ['Added', 'last window']),
+    saveTabs: () => run('tabs', ['workspaces'], async () => api.saveWorkspaceTabs((await realWs(selected())).id), (r) => ['Saved', plural(r.saved, 'tab')]),
+    cycleTabMode: (ws, index) =>
+      run(
+        'tab',
+        ['workspaces'],
+        async () => {
+          const { w, item } = await tabItem(ws, index)
+          const modes = ['close', 'sleep', 'live'] as const
+          await api.setParkMode(w.id, item.id, modes[(modes.indexOf(item.park_mode) + 1) % modes.length])
+        },
+        () => ['Changed', '1 tab mode'],
+      ),
+    setTabMode: (ws, index, mode) =>
+      run('tab', ['workspaces'], async () => {
+        const { w, item } = await tabItem(ws, index)
+        await api.setParkMode(w.id, item.id, mode)
+      }, () => ['Changed', '1 tab mode']),
+    forgetTab: (ws, index) =>
+      run('tab', ['workspaces'], async () => {
+        const { w, item } = await tabItem(ws, index)
+        await api.removeWorkspaceItem(w.id, item.id)
+      }, () => ['Forgot', '1 tab']),
+    addWorkspace: (name) => run('workspace', ['workspaces'], () => api.createNode(name), () => ['Added', '1 workspace']),
+    renameWorkspace: (id, name) =>
+      run('workspace', ['workspaces'], async () => api.renameNode((await realWs(id)).id, name), () => ['Renamed', '1 workspace']),
+    deleteWorkspace: (id) =>
+      run('workspace', ['workspaces', 'todos'], async () => api.deleteNode((await realWs(id)).id), (r) => ['Deleted', `1 workspace, moved ${plural(r.moved, 'window')}`]),
+    // ---- mail (no drafts, no replies, nothing sent)
+    togglePriority: (id) => {
+      const on = !(env.get().priority[id] ?? env.get().data.mail.find((m) => m.id === id)?.needsReply ?? false)
+      return run('priority', ['mail'], () => api.setPriority(id, on), () => [on ? 'Flagged' : 'Unflagged', '1 thread'])
+    },
+    syncMail: () => run('mail sync', ['mail', 'week'], () => api.syncGoogle(), () => ['Started', 'mail and calendar sync']),
+    openInGmail: () => run('mail', [], () => api.openOriginal(env.get().mailId), () => ['Opened', '1 thread in Gmail']),
+    setDraft: () => {},
+    saveDraft: () => {},
+    // ---- calendar (read only: no add event)
+    toggleEventDone: (key) =>
+      run(
+        'event',
+        ['week'],
+        async () => {
+          const now = env.get().data.now
+          const id = env.ids().events[key]
+          const hit = id && weekEvents(await api.getWeek(mondayKey(now), 7), now).find((e) => e.raw.calendar_id === id.calendar_id && e.raw.id === id.id)
+          if (!hit) throw new Stale()
+          await api.setEventDone(hit.raw, !hit.raw.done)
+          return !hit.raw.done
+        },
+        (done) => [done ? 'Marked' : 'Reopened', done ? '1 event done' : '1 event'],
+      ),
+    setEventText: () => {},
+    addEvent: () => {},
+    // ---- prep
+    // review(problem) only opens the design's form; the result is logged by reviewResult
+    review: () => {},
+    reviewResult: (problem, result, confidence) =>
+      run(
+        'review',
+        ['prep'],
+        async () =>
+          api.addAttempt({ problem: await slugOfProblem(problem), verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer', confidence: Math.max(1, Math.min(4, confidence)) }),
+        () => ['Logged', '1 review'],
+      ),
+    addProblem: (text, result, confidence) => {
+      const line = text ?? env.get().prepUrl
+      const slug = slugFrom(line)
+      if (slug === null) {
+        say('Not a LeetCode or NeetCode link')
+        return Promise.resolve()
+      }
+      if (result === undefined) {
+        say('Pick a result', 'before adding')
+        return Promise.resolve()
+      }
+      return run(
+        'problem',
+        ['prep'],
+        async () => {
+          await api.addAttempt({ problem: slug, verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer', ...(confidence === undefined ? {} : { confidence: Math.max(1, Math.min(4, confidence)) }) })
+          if (env.get().prepUrl === line) env.act({ type: 'prepUrl', text: '' })
+        },
+        () => ['Added', '1 problem'],
+      )
+    },
+    prepSync: () => run('Prep sync', ['prep', 'todos'], () => api.syncPrep(), (r) => ['Synced', `Obsidian notes, ${r.done_from_vault} marked done`]),
+    setWriteBack: (on) =>
+      run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian']),
+    editPatterns: (problem, pattern) =>
+      run('patterns', ['prep'], async () => api.setPatterns(await slugOfProblem(problem), pattern.trim() ? [pattern.trim()] : null), () => ['Set', '1 problem patterns']),
+    togglePrepTimer: () => practice('toggle'),
+    practiceStart: () => practice('start'),
+    practiceStop: () => practice('stop'),
+    // ---- models
+    capUp: () => setCap(10),
+    capDown: () => setCap(-10),
+    cycleModel: (job) => {
+      const choices = env.get().data.modelChoices
+      const now = env.get().jobModel[job] ?? order(job)[0]
+      if (now === undefined || choices.length === 0) return
+      const next = choices[(choices.indexOf(now) + 1) % choices.length]
+      return setOrder(job, [next, ...order(job).slice(1).filter((m) => m !== next)])
+    },
+    jobUp: (job, index) => {
+      const o = [...order(job)]
+      if (index < 1 || index >= o.length) return
+      ;[o[index - 1], o[index]] = [o[index], o[index - 1]]
+      return setOrder(job, o)
+    },
+    jobRemove: (job, index) => {
+      const o = order(job).filter((_, i) => i !== index)
+      return o.length === 0 ? undefined : setOrder(job, o)
+    },
+    jobBackup: (job) => {
+      const o = order(job)
+      const add = env.get().data.modelChoices.find((m) => !o.includes(m))
+      return add ? setOrder(job, [...o, add]) : undefined
+    },
+    jobReset: (job) => run('models', ['models'], () => api.resetJobOrder(job), () => ['Reset', 'models for 1 job']),
+    testAccount: (name) =>
+      run(
+        'account test',
+        ['models', 'status'],
+        async () => {
+          const p = (await api.getModels()).providers.find((x) => x.name === name)
+          if (!p) throw new Error('no account')
+          return (await api.testModel(p.id)).ok
+        },
+        (ok) => ['Tested', `1 account, ${ok ? 'passed' : 'failed'}`],
+      ),
+    /** The key's text goes straight to the Keychain route: never kept, logged or shown. Empty text or a flag does nothing. */
+    saveKey: (key) => {
+      if (typeof key !== 'string' || key === '') return
+      return run('API key', ['models'], () => api.saveApiKey(key), () => ['Saved', 'API key'])
+    },
+    removeKey: () => run('API key', ['models'], () => api.removeApiKey(), () => ['Removed', 'API key']),
+    // ---- internships (the check is the user's click)
+    checkStory: () => run('story check', ['internships'], () => api.startStoryCheck(), () => ['Started', 'zero2sudo story check']),
+    addSuggestion: (index) =>
+      run('suggestion', ['internships'], async () => api.addSuggestion(await suggestionId(index)), () => ['Added', '1 internship to the Sheet']),
+    skipSuggestion: (index) =>
+      run('suggestion', ['internships'], async () => api.skipSuggestion(await suggestionId(index)), () => ['Skipped', '1 internship']),
+    // ---- Spotify, through the shell
+    togglePlay: spotify('toggle'),
+    prevTrack: spotify('prev'),
+    nextTrack: spotify('next'),
+    openSpotify: spotify('open'),
+    // a design's own words may hold a title: keep the verb only
+    doAct: (verb) => say(verb),
+  }
+}

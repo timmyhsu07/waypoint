@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from waypoint.deps import Conn
+from waypoint.memory import add_mem_mb
 from waypoint.pointers import pointer_for, vscode_folders
 
 MAX_APP = 200
@@ -222,7 +223,10 @@ router = APIRouter(prefix="/api/windows")
 
 @router.get("")
 def get_windows(conn: Conn) -> list[dict]:
-    return list_windows(conn)
+    rows = list_windows(conn)
+    pids = {r["id"]: r["pid"] for r in conn.execute("SELECT id, pid FROM windows")}
+    add_mem_mb(rows, pids)  # G1: read only, nothing is stored
+    return rows
 
 
 @router.put("")

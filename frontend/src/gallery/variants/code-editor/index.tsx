@@ -4,6 +4,9 @@
 // gutter, what needs attention is in Problems, a working terminal takes a command for every action, Cmd or
 // Ctrl K opens the switcher (">" turns it into the command palette), and the status bar carries the timers.
 
+import { useBoxLine } from '../../../styles/drafts'
+import { PageTools } from '../../../styles/pageTools'
+import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/700.css'
@@ -13,12 +16,12 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { parseTask } from '../../../tasks/parse'
 import { useCustomize } from '../../customize'
 import { asciiBar, problemTitle, type MailFilter, type Screen } from '../../demo'
-import { LOG, NOTES, NOTE_WS, NOW, RUNS, STATS, STATUS, WORKSPACES, WS_LINKS, type LogEntry, type TabMode, type WorkspaceId } from '../../sample'
+import type { LogEntry, TabMode, WorkspaceId } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
 import { boardLayout } from './board'
-import { BOXES, execute, parseHint, type Out } from './commands'
+import { boxesOf, execute, parseHint, type Out } from './commands'
 import { Palette } from './palette'
 import {
   TAB_ORDER,
@@ -38,12 +41,13 @@ import {
   type Slot,
   type Ui,
 } from './doc'
-import { ATTEMPT_META, PATTERN_CHOICES } from './extras'
-import { DEFAULT_PANELS, defaultExtra, winRows, type Extra, type Panels, type Place } from './lib'
+import { ATTEMPT_META, patternChoices } from './extras'
+import { DEFAULT_PANELS, defaultExtra, nowOf, winRows, type Extra, type Panels, type Place } from './lib'
 import { mapLayout, winCounts } from './map'
 import { setPages } from './notes'
 import { noteTree, noteWs, seedText, toggleCheck } from './notes'
 import { parseCommand } from './terminal'
+import { STYLES } from '../../../styles/styles'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
@@ -54,13 +58,9 @@ const DEFAULTS = {
 }
 const SIZES = [12, 13, 14]
 const PANEL_KEY: Record<string, keyof typeof DEFAULTS> = { stats: 'pStats', tokens: 'pTokens', playing: 'pPlaying', status: 'pStatus', log: 'pLog' }
-const FOCUS_FULL = 25 * 60
-const secs = (m: string) => { const [a, b] = m.split(':').map(Number); return a * 60 + b }
-const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`
 const PANEL_ROWS: [keyof typeof DEFAULTS, string][] = [['pStats', 'stats'], ['pTokens', 'tokens'], ['pPlaying', 'now playing'], ['pStatus', 'status'], ['pLog', 'log']]
 const PAGE_ROWS = TAB_ORDER.filter((id) => id !== 'workspaces')
 const lc = (x: string) => x.toLowerCase()
-const WS_LINKS_OF = (id: WorkspaceId) => WS_LINKS[id]
 const SCREEN_IDS: Screen[] = ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models']
 const mm = (x: string) => x.padStart(5, '0')
 const CH = 0.6 // JetBrains Mono's advance, in em: every code character sits on this grid.
@@ -259,17 +259,19 @@ function Group({ doc, flex, ctx, act, slots, onPeek, preview, onSource, canvas }
   )
 }
 
-export default function CodeEditor({ initialScreen }: VariantProps) {
+export default function CodeEditor({ initialScreen, useData, theme: themeProp, onTheme, style }: VariantProps) {
   const remembered = (() => {
     try { const r = window.localStorage.getItem('ce-last-page'); return (SCREEN_IDS as string[]).includes(r ?? '') ? (r as Screen) : undefined } catch { return undefined }
   })()
-  const d = useDemo(initialScreen ?? remembered)
+  const d = (useData ?? useDemo)(initialScreen ?? remembered ?? 'map')
+  const data = d.state.data
+  const wsLinksOf = (id: WorkspaceId) => data.wsLinks[id] ?? []
+  const setTheme = (id: string) => (onTheme ? onTheme(id) : cz.set('theme', id as never))
   const [ex, setEx] = useState<Extra>(defaultExtra)
   const px = (p: Partial<Extra>) => setEx((o) => ({ ...o, ...p }))
   const [palBox, setPalBox] = useState<WorkspaceId | null>(null)
-  const [texts, setTexts] = useState({ edit: '', newWs: '', rename: '', sheet: '', key: '', newNote: '', page: '', linkT: '', linkU: '' })
+  const [texts, setTexts] = useState({ edit: '', newWs: '', rename: '', sheet: '', newNote: '', page: '', linkT: '', linkU: '' })
   const setText = (k: keyof typeof texts, v: string) => setTexts((o) => ({ ...o, [k]: v }))
-  const heldWhat = useRef<string | null>(null)
   const keyedRef = useRef<(k: string) => boolean>(() => false)
   const cz = useCustomize('code-editor', DEFAULTS)
   const pop = usePopover()
@@ -281,7 +283,9 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
   const narrow = width > 0 && width < 720
   const compact = !narrow && width > 0 && width < 1360
 
-  const theme = THEMES[cz.values.theme as ThemeId] ?? THEMES.orbital
+  const theme = THEMES[(themeProp ?? cz.values.theme) as ThemeId] ?? THEMES.orbital
+  const styleThemes: readonly { id: string; label: string }[] = STYLES.find((t) => t.label === style?.label)?.themes ?? Object.values(THEMES)
+  const styleTheme = styleThemes.find((t) => t.id === theme.id) ?? { id: theme.id, label: theme.label }
   const size = SIZES.includes(cz.values.size) ? cz.values.size : 13
   const { split, terminal, glow, scanlines } = cz.values
   const panels: Panels = { stats: cz.values.pStats, tokens: cz.values.pTokens, playing: cz.values.pPlaying, status: cz.values.pStatus, log: cz.values.pLog }
@@ -292,16 +296,17 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
   const [drawer, setDrawer] = useState(false)
   const [termTab, setTermTab] = useState<TermTab>('terminal')
   const [cmd, setCmd] = useState('')
-  const [items, setItems] = useState<Item[]>(() => [...LOG].reverse().map((e) => ({ kind: 'log', e })))
-  const seenHead = useRef<LogEntry | undefined>(LOG[0])
-  const [todoText, setTodoText] = useState('')
-  const [wsTodoText, setWsTodoText] = useState('')
+  const [items, setItems] = useState<Item[]>(() => [...d.state.log].reverse().map((e) => ({ kind: 'log', e })))
+  const seenHead = useRef<LogEntry | undefined>(d.state.log[0])
+  const [todoText, setTodoText] = useTodoDraft()
+  const [wsTodoText, setWsTodoText] = useBoxLine(d, 'task', d.view.workspace.id)
   const [weekText, setWeekText] = useState('')
-  const [problemText, setProblemText] = useState('')
-  const [closeText, setCloseText] = useState('')
+  const problemText = d.state.prepUrl
+  const setProblemText = d.setPrepUrl
+  const [closeText, setCloseText] = useBoxLine(d, 'close', d.view.workspace.id)
   const [folds, setFolds] = useState<WorkspaceId[]>([])
   const [tree, setTree] = useState<Record<string, boolean>>({})
-  const [noteMode, setNoteMode] = useState<Ui['noteMode']>('edit')
+  const [noteMode, setNoteMode] = useState<Ui['noteMode']>(d.live ? 'preview' : 'edit')
   const [noteTexts, setNoteTexts] = useState<Record<string, string>>({})
   const [savedAt, setSavedAt] = useState<Record<string, string>>({})
   const [dirty, setDirty] = useState(false)
@@ -317,23 +322,21 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
   const v = useMemo(() => {
     const fix = <T extends { id: string; text: string }>(l: T[]) => l.filter((y) => !ex.todoGone[y.id]).map((y) => (ex.todoText[y.id] ? { ...y, text: ex.todoText[y.id] } : y))
     const base = d.view
-    const left = ex.hold !== null ? ex.hold : base.focus.running ? Math.max(0, secs(base.focus.left) - ex.skew) : secs(base.focus.left)
     return {
       ...base,
       todos: fix(base.todos),
       workspaces: base.workspaces.map((w) => ({ ...w, todos: fix(w.todos) })),
       workspace: { ...base.workspace, todos: fix(base.workspace.todos) },
       note: pageNote ? { id: pageNote.id, title: pageNote.title, folder: 'New', edited: 'now', blocks: [] } : base.note,
-      focus: { ...base.focus, left: mmss(left), running: base.focus.running },
     }
-  }, [d.view, ex.todoGone, ex.todoText, ex.hold, ex.skew, pageNote]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d.view, ex.todoGone, ex.todoText, pageNote]) // eslint-disable-line react-hooks/exhaustive-deps
   const note = v.note
   const seed = useMemo(() => seedText(note), [note.id, note.title]) // eslint-disable-line react-hooks/exhaustive-deps
   const ui: Ui = {
     folds, panels, noteMode, tree, closing, x: ex,
     noteText: noteTexts[note.id] ?? seed, noteSeed: seed, noteDirty: dirty, noteSavedAt: savedAt[note.id] ?? null,
   }
-  const ctx: Ctx = { view: v, state: st, narrow, ui }
+  const ctx: Ctx = { view: v, state: st, narrow, ui, live: d.live }
   const empty = emptyFor === screen
   const pg = page(screen, ctx)
   const tabs = TAB_ORDER.filter((id) => !closed.includes(id) || (id === screen && !empty))
@@ -365,7 +368,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
     go('workspaces')
   }
   const openNote = (id: string) => {
-    if (NOTES.some((n) => n.id === id)) {
+    if (data.notes.some((n) => n.id === id)) {
       d.selectNote(id)
       px({ openPage: null, noteDelete: false })
     } else px({ openPage: id, noteDelete: false })
@@ -377,36 +380,20 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
     if (!t) return
     const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     const id = `p${ex.pages.length + 1}`
-    const path = `${dir ? `${dir}/` : ''}${dated ? `${NOW.iso} ` : ''}${slug}.md`
+    const path = `${dir ? `${dir}/` : ''}${dated ? `${nowOf(data).iso} ` : ''}${slug}.md`
     px({ pages: [...ex.pages, { id, title: t, path }], openPage: id })
     d.doAct('Made', 'a page')
     go('notes')
   }
-  const curWs = (): WorkspaceId => noteWs(note) ?? (NOTE_WS[note.folder] as WorkspaceId | undefined) ?? 'research'
+  const curWs = (): WorkspaceId => noteWs(note, data.notePaths) ?? (data.noteWs[note.folder] as WorkspaceId | undefined) ?? 'research'
   const goDate = (day: number, month: number) => {
-    const weeks = Math.floor((new Date(2026, 11 + month, day).getTime() - new Date(2026, 11, 14).getTime()) / (7 * 86400000))
+    const clock = nowOf(data)
+    const target = new Date(clock.year, clock.month + month, day)
+    const weeks = Math.floor((target.getTime() - clock.monday.getTime()) / (7 * 86400000))
     const by = weeks - d.state.weekOffset
     for (let i = 0; i < Math.abs(by); i++) (by > 0 ? d.nextWeek : d.prevWeek)()
     d.setCalView('week')
-    px({ pickDay: ((new Date(2026, 11 + month, day).getDay() + 6) % 7) })
-  }
-  const heldFocus = () => {
-    // Pause keeps the seconds that were left; the shared timer restarts at 25:00 and shows that much less.
-    if (ex.hold !== null) {
-      const w = heldWhat.current
-      const todo = w ? v.todos.find((y) => y.text === w) : null
-      px({ skew: FOCUS_FULL - ex.hold, hold: null })
-      if (todo) d.startTodo(todo.id)
-      else d.toggleFocus()
-    } else if (d.state.focus.running) {
-      heldWhat.current = v.focus.what
-      px({ hold: secs(v.focus.left), skew: 0 })
-      d.toggleFocus()
-    }
-  }
-  const resetFocus = () => {
-    if (d.state.focus.running) d.toggleFocus()
-    px({ hold: null, skew: 0 })
+    px({ pickDay: (target.getDay() + 6) % 7 })
   }
   const closeTab = (id: Screen) => {
     const i = tabs.indexOf(id)
@@ -423,7 +410,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
     const id = note.id
     saveTimer.current = window.setTimeout(() => {
       setDirty(false)
-      setSavedAt((m) => ({ ...m, [id]: NOW.time }))
+      setSavedAt((m) => ({ ...m, [id]: nowOf(data).time }))
     }, 1000)
   }
   useEffect(() => () => window.clearTimeout(saveTimer.current), [])
@@ -443,7 +430,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
       case 'prev': return d.prevTrack()
       case 'next': return d.nextTrack()
       case 'parkPrep':
-        d.selectWorkspace(WORKSPACES.findIndex((w) => w.id === 'prep'))
+        d.selectWorkspace(data.workspaces.findIndex((w) => w.id === 'prep'))
         return d.park()
       case 'fold': return setFolds((f) => (f.includes(x as WorkspaceId) ? f.filter((w) => w !== x) : [...f, x as WorkspaceId]))
       case 'openAll': return d.openAll()
@@ -533,7 +520,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
         }
         return px({ deleting: false })
       case 'bw': {
-        const i = WORKSPACES.findIndex((w) => w.id === rest)
+        const i = data.workspaces.findIndex((w) => w.id === rest)
         if (i >= 0) {
           px({ extraSel: null, renaming: false, deleting: false })
           if (i !== d.state.wsIndex) setClosing(false)
@@ -574,13 +561,14 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
       case 'pnote': return px({ noteView: rest || null })
       case 'pat': {
         const cur = v.reviews.find((r) => r.problem === rest)?.pattern ?? ATTEMPT_META[rest]?.patterns ?? 'Not set'
-        const next = PATTERN_CHOICES[(PATTERN_CHOICES.indexOf(cur) + 1) % PATTERN_CHOICES.length]
+        const choices = patternChoices(data.patterns)
+        const next = choices[(choices.indexOf(cur) + 1) % Math.max(1, choices.length)] ?? cur
         return d.editPatterns(rest, next)
       }
       case 'ndel':
         if (!ex.noteDelete) return px({ noteDelete: true })
         {
-          const keep = NOTES.find((n) => n.id !== note.id && !ex.goneNotes[n.id])
+          const keep = data.notes.find((n) => n.id !== note.id && !ex.goneNotes[n.id])
           px({ goneNotes: { ...ex.goneNotes, [note.id]: true }, noteDelete: false, openPage: null })
           if (keep) d.selectNote(keep.id)
           return d.doAct('Deleted', 'a page')
@@ -599,14 +587,14 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
       case 'ntab': return d.setNotesTab(x as never)
       case 'lopen': return d.doAct('Opened', 'a link in the browser')
       case 'ledit': {
-        const l = (ex.links[curWs()] ?? WS_LINKS_OF(curWs()))[Number(x)]
+        const l = (ex.links[curWs()] ?? wsLinksOf(curWs()))[Number(x)]
         setText('linkT', l?.label ?? '')
         setText('linkU', l?.url ?? '')
         return px({ linkEdit: Number(x), linkAdd: false })
       }
       case 'ldel': {
         const ws = curWs()
-        px({ links: { ...ex.links, [ws]: (ex.links[ws] ?? WS_LINKS_OF(ws)).filter((_l, i) => i !== Number(x)) } })
+        px({ links: { ...ex.links, [ws]: (ex.links[ws] ?? wsLinksOf(ws)).filter((_l, i) => i !== Number(x)) } })
         return d.doAct('Deleted', 'a link')
       }
       case 'ladd':
@@ -614,9 +602,9 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
         setText('linkU', '')
         return px({ linkAdd: true, linkEdit: null })
       case 'goto': return setReveal(`h:${y}`)
-      case 'mk': return makePage(rest, noteWs(note) ? `workspaces/${noteWs(note)}` : null, false)
+      case 'mk': return makePage(rest, noteWs(note, data.notePaths) ? `workspaces/${noteWs(note, data.notePaths)}` : null, false)
       case 'acct': return px({ acctOpen: ex.acctOpen === rest ? null : rest })
-      case 'keyrm': return d.saveKey(false)
+      case 'keyrm': return d.removeKey()
       case 'jobopen': return px({ jobOpen: ex.jobOpen === rest ? null : rest })
       case 'jbackup': return d.jobBackup(rest)
       case 'jreset': return d.jobReset(rest)
@@ -644,14 +632,14 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
       window.requestAnimationFrame(() => termInput.current?.focus())
       return
     }
-    const c = parseCommand(text)
+    const c = parseCommand(text, data)
     setCmd('')
     if (c.kind === 'empty') return
     const echo: Item = { kind: 'out', t: `❯ ${text.trim()}`, c: 'txt' }
     let cleared = false
     const out: Out[] = execute(c, {
       d, go, openWs, problems: probs,
-      setTheme: (id) => cz.set('theme', id),
+      setTheme,
       showProblems: () => window.requestAnimationFrame(() => setTermTab('problems')),
       clear: () => { cleared = true },
     })
@@ -666,7 +654,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
 
   // ---- keys: Ctrl ` opens the terminal; A focuses the page's add field; Esc closes the drawer and the peek
 
-  const slotFor: Partial<Record<Screen, Slot>> = { today: 'addTodo', prep: 'addProblem', workspaces: ex.extraSel ? 'newWs' : 'addWsTodo', notes: note.id === NOTES[0].id ? 'weekTodo' : undefined }
+  const slotFor: Partial<Record<Screen, Slot>> = { today: 'addTodo', prep: 'addProblem', workspaces: ex.extraSel ? 'newWs' : 'addWsTodo', notes: note.id === data.notes[0]?.id ? 'weekTodo' : undefined }
   const aSlot = slotFor[screen]
   /** Page keys: calendar W M and arrows; inbox O P and arrows; notes 1 to 6. True when the key was used. */
   const keyed = (k: string): boolean => {
@@ -709,9 +697,10 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
         px({ zoom: e.key === '0' ? 100 : Math.max(25, Math.min(200, ex.zoom + (e.key === '-' ? -25 : 25))) })
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && screen === 'notes') {
         e.preventDefault()
+        if (d.live) return
         window.clearTimeout(saveTimer.current)
         setDirty(false)
-        setSavedAt((m) => ({ ...m, [note.id]: NOW.time }))
+        setSavedAt((m) => ({ ...m, [note.id]: nowOf(data).time }))
       } else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && !d.state.switcherOpen && !pop.open && !empty && keyedRef.current(e.key)) {
         e.preventDefault()
       } else if ((e.key === 'a' || e.key === 'A') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !d.state.switcherOpen && !pop.open && aSlot && !empty) {
@@ -733,9 +722,6 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
   useEffect(() => {
     if (!d.state.switcherOpen) setPalBox(null)
   }, [d.state.switcherOpen])
-  useEffect(() => {
-    if (d.state.focus.running && ex.skew && secs(v.focus.left) <= 0) resetFocus()
-  }, [v.focus.left]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (closing) window.requestAnimationFrame(() => slotRefs.current.closeNote?.focus())
   }, [closing])
@@ -770,6 +756,12 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
   // ---- inline inputs inside the files
 
   const ws = v.workspace
+  function saveApiKey() {
+    const input = slotRefs.current.apiKey
+    if (!input?.value.trim()) return
+    d.saveKey(input.value.trim())
+    input.value = ''
+  }
   const ref = (k: Slot) => (el: HTMLInputElement | HTMLTextAreaElement | null) => {
     slotRefs.current[k] = el
   }
@@ -782,7 +774,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
   const addWeek = (text: string) => {
     const t = text.trim()
     if (!t) return
-    const p = parseTask(t, BOXES, NOW.iso)
+    const p = parseTask(t, boxesOf(data), nowOf(data).iso)
     d.addTodo(p.ok && p.task.due === null ? `${t} sun` : t)
     setWeekText('')
   }
@@ -791,12 +783,12 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
     const url = texts.linkU.trim()
     if (!title || !url) return
     const w = curWs()
-    const list = ex.links[w] ?? WS_LINKS_OF(w)
+    const list = ex.links[w] ?? wsLinksOf(w)
     const item = { label: title, url, site: url.split('/')[0] }
     px({ links: { ...ex.links, [w]: ex.linkEdit !== null ? list.map((l, i) => (i === ex.linkEdit ? item : l)) : [...list, item] }, linkAdd: false, linkEdit: null })
     d.doAct(ex.linkEdit !== null ? 'Edited' : 'Added', 'a link')
   }
-  const hint = parseHint(todoText)
+  const hint = parseHint(todoText, data)
   const slots: Record<Slot, ReactNode> = {
     addTodo: (
       <>
@@ -826,14 +818,14 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
           placeholder="two-sum" spellCheck={false}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
-            d.addProblem(problemText)
-            if (problemTitle(problemText)) setProblemText('')
+            d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
+            if (!d.live && problemTitle(problemText)) setProblemText('')
           }} />
         <span className="tk c-str">"</span><span className="tk c-punc">)</span>
         {problemTitle(problemText) && <span className="inlay c-com" aria-live="polite">  → {problemTitle(problemText)?.toLowerCase()} · {ex.addVerdict.toLowerCase()} · confidence {ex.addConf}</span>}
         <button type="button" className="seg is-lens slot-btn" onClick={() => {
-          d.addProblem(problemText)
-          if (problemTitle(problemText)) setProblemText('')
+          d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
+          if (!d.live && problemTitle(problemText)) setProblemText('')
         }}><span className="tk c-lens">▸ add</span></button>
       </>
     ),
@@ -898,14 +890,11 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
     ),
     apiKey: (
       <>
-        <input ref={ref('apiKey')} type="password" className="slot-in short" value={texts.key} onChange={(e) => setText('key', e.target.value)} aria-label="Anthropic API key, never shown"
+        <input ref={ref('apiKey')} type="password" className="slot-in short" aria-label="Anthropic API key, never shown"
           placeholder="paste the key" autoComplete="off" spellCheck={false} onKeyDown={(e) => {
-            if (e.key === 'Enter' && texts.key.trim()) {
-              d.saveKey(true)
-              setText('key', '')
-            }
+            if (e.key === 'Enter') saveApiKey()
           }} />
-        <button type="button" className="seg is-lens slot-btn" onClick={() => { if (texts.key.trim()) { d.saveKey(true); setText('key', '') } }}><span className="tk c-lens">▸ save</span></button>
+        <button type="button" className="seg is-lens slot-btn" onClick={saveApiKey}><span className="tk c-lens">▸ save</span></button>
       </>
     ),
     newNote: (
@@ -921,7 +910,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
       <input ref={ref('newPage')} className="slot-in short" value={texts.page} onChange={(e) => setText('page', e.target.value)} aria-label="New page title"
         placeholder="new page title" spellCheck={false} onKeyDown={(e) => {
           if (e.key === 'Enter') {
-            const w = noteWs(note)
+            const w = noteWs(note, data.notePaths)
             makePage(texts.page, w ? `workspaces/${w}` : null, !!w && ex.newPageDate)
             setText('page', '')
           }
@@ -941,15 +930,16 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
 
   const onCanvasDrag = (e: DragEnd) => {
     if ('key' in e) return px({ place: { ...ex.place, [e.key]: e.place } })
-    const w = winRows(ctx, WORKSPACES[0].id).concat(...WORKSPACES.slice(1).map((y) => winRows(ctx, y.id))).find((r) => `${r.ws}:${r.i}` === e.win)
+    if (d.live) return
+    const w = data.workspaces.flatMap((y) => winRows(ctx, y.id)).find((r) => `${r.ws}:${r.i}` === e.win)
     if (!w) return
     px({ movedWin: { ...ex.movedWin, [e.win]: e.box as WorkspaceId } })
-    d.doAct('Filed', `${w.app} window in ${WORKSPACES.find((y) => y.id === e.box)?.name ?? 'a box'}`)
+    d.doAct('Filed', `${w.app} window in ${data.workspaces.find((y) => y.id === e.box)?.name ?? 'a box'}`)
   }
   const canvasFor = (kind: Doc['canvas']): CanvasProps | undefined => {
     if (kind === 'map') {
       const hit = (cx: number, cy: number) => {
-        const lay = mapLayout(folds, ex.place, winCounts(ctx))
+        const lay = mapLayout(data.workspaces.map((w) => w.id), folds, ex.place, winCounts(ctx))
         const f = (Object.entries(lay.pos) as [WorkspaceId, [number, number]][]).find(([id, [bx, by]]) => cx >= bx && cx < bx + 38 && cy >= by && cy < by + lay.h(id))
         return f ? f[0] : null
       }
@@ -960,7 +950,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
         const cards = boardLayout(v.workspaceList.map((w) => w.id), ex.place)
         const lead = 3
         const f = cards.find((c) => cx >= c.x && cx < c.x + c.w && cy - lead >= c.y && cy - lead < c.y + c.h)
-        return f && WORKSPACES.some((w) => w.id === f.id) ? f.id : null
+        return f && data.workspaces.some((w) => w.id === f.id) ? f.id : null
       }
       return { zoom: ex.bzoom, setZoom: (z) => px({ bzoom: z }), place: ex.place, onDrag: onCanvasDrag, hit }
     }
@@ -999,15 +989,16 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
           ◆ {cz.values.wordmark === 'w' ? 'W' : 'WAYPOINT'}
         </button>
         <span className="hd-path">{narrow ? '' : '~/waypoint'}</span>
-        <span className="hd-build" aria-label="Build and signed-in user">{narrow ? '' : 'build 0.9 · tim@gmail'}</span>
+        {!d.live && <span className="hd-build" aria-label="Build and signed-in user">{narrow ? '' : 'build 0.9 · tim@gmail'}</span>}
         <span className="sp" />
         <button type="button" className="hd-search" onClick={() => { setPalBox(null); d.openSwitcher() }} aria-keyshortcuts="Control+K Meta+K">
           <span>&gt; search{narrow ? '' : ' or run a command'}</span>
           <span className="kbd">⌘K</span>
         </button>
         <span className="sp" />
+        {screen === 'notes' && <PageTools edit className="hd-cp" />}
         <button className="hd-cp" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
-        <span className="hd-mem">{STATS.memoryGb.toFixed(1)}G / 16G</span>
+        <span className="hd-mem">{data.stats.memoryGb.toFixed(1)}G / 16G</span>
       </header>
 
       <aside className="ex chrome" aria-label="Explorer">
@@ -1032,7 +1023,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
             return (
               <button type="button" key={w.id} className={`exrow${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => openWs(i)}
                 aria-label={`${w.name}, ${lc(w.state)}, ${w.windows.length} windows`}>
-                <span className="ic dot" style={{ color: `var(--w-${w.id})` }}>{stateGlyph(w)}</span>
+                <span className="ic dot" style={{ color: `var(--w-${w.id}, var(--dim))` }}>{stateGlyph(w)}</span>
                 <span className="nm">{w.id}/</span>
                 <span className="cnt">{w.windows.length}</span>
               </button>
@@ -1046,7 +1037,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
             </button>
           ))}
           <button type="button" className="ex-sec gap" aria-expanded={open.notes} onClick={() => toggle('notes')}>{open.notes ? '▾' : '▸'} notes</button>
-          {open.notes && noteTree(tree, ex.goneNotes).map((r) => {
+          {open.notes && noteTree(data.notes, data.notePaths, tree, ex.goneNotes).map((r) => {
             const pad = { paddingLeft: `${14 + r.depth * 14}px` }
             if (r.folder) {
               return (
@@ -1101,7 +1092,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
             return (
               <div key={id} className={`tab${on ? ' on' : ''}${isDirty ? ' dirty' : ''}`}>
                 <button type="button" className="tab-go" aria-current={on ? 'page' : undefined} onClick={() => go(id)}>
-                  <span className="tab-ic" style={id === 'workspaces' ? { color: `var(--w-${ws.id})` } : undefined} aria-hidden="true">{id === 'workspaces' ? '◧' : '◇'}</span>
+                  <span className="tab-ic" style={id === 'workspaces' ? { color: `var(--w-${ws.id}, var(--dim))` } : undefined} aria-hidden="true">{id === 'workspaces' ? '◧' : '◇'}</span>
                   {f}
                 </button>
                 <button type="button" className="tab-x" aria-label={`Close ${f}${isDirty ? ', unsaved' : ''}`} onClick={() => closeTab(id)}>
@@ -1150,7 +1141,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
               {termTab === 'output' && (
                 <>
                   <div className="tl c-com">// model runs today, from runs.log</div>
-                  {RUNS.map((r) => (
+                  {data.runs.map((r) => (
                     <div className="tl" key={r.time}>
                       <span className="c-dim">{lc(r.time).padStart(8)}</span>  <span className="c-txt">{lc(r.job).padEnd(14)}</span><span className="c-str">{lc(r.via).padEnd(9)}</span><span className="c-num">{r.tokens} tokens</span>
                     </div>
@@ -1173,7 +1164,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
               )}
             </div>
             <label className="prompt">
-              <span className="glw c-br">tim@waypoint ~ ❯</span>
+              <span className="glw c-br">{d.live ? 'waypoint' : 'tim@waypoint'} ~ ❯</span>
               <input ref={termInput} value={cmd} onChange={(e) => setCmd(e.target.value)} spellCheck={false} autoComplete="off"
                 aria-label="Command" placeholder={narrow ? 'help · today · ws research' : 'type a command: today · inbox · ws research · focus · help'}
                 onKeyDown={(e) => {
@@ -1197,11 +1188,10 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
         <button type="button" className="sb" onClick={() => go('inbox')}><span className="c-hot">✉ {waiting}</span>{narrow ? '' : ' need a reply'}</button>
         {cz.values.timer && (
           <>
-            <button type="button" className="sb" onClick={() => (ex.hold !== null ? heldFocus() : d.toggleFocus())} aria-pressed={v.focus.running}>
-              <span className="c-br">⏱ {mm(v.focus.left)}</span> {ex.hold !== null ? 'paused' : v.focus.running ? (focusName && !narrow ? `${focusName.length > 22 ? focusName.slice(0, 21) + '…' : focusName} · stop` : 'stop') : 'start'}
+            <button type="button" className="sb" onClick={d.toggleFocus} aria-pressed={v.focus.running}>
+              <span className="c-br">⏱ {mm(v.focus.left)}</span> {d.state.focus.paused ? 'resume' : v.focus.running ? (focusName && !narrow ? `${focusName.length > 22 ? focusName.slice(0, 21) + '…' : focusName} · pause` : 'pause') : 'start'}
             </button>
-            {(v.focus.running || ex.hold !== null) && <button type="button" className="sb" onClick={heldFocus}>{ex.hold !== null ? 'resume' : 'pause'}</button>}
-            {(v.focus.running || ex.hold !== null) && <button type="button" className="sb" onClick={resetFocus}>reset</button>}
+            {(v.focus.running || d.state.focus.paused) && <button type="button" className="sb" onClick={d.resetFocus}>reset</button>}
           </>
         )}
         {prep.running && (
@@ -1211,22 +1201,33 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
         {status && <span className="sb sb-status wide" role="status">› {lc(status)}</span>}
         {ex.down
           ? <button type="button" className="sb c-hot" onClick={() => go('map')}>✗ backend down</button>
-          : <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google synced {lc(STATUS.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
+          : <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
         <span className="sp" />
-        <button type="button" className="sb wide" onClick={() => go('models')}>tokens {STATS.tokensToday} / {d.state.capK}K</button>
+        <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
         <span className="sb wide">UTF-8</span>
         <button type="button" className="sb wide" onClick={() => pop.setOpen(true)}>{theme.label}</button>
-        <span className="sb wide c-fg">{lc(NOW.dateShort)}  {lc(NOW.time)}</span>
+        <span className="sb wide c-fg">{lc(nowOf(data).dateShort)}  {lc(nowOf(data).time)}</span>
       </footer>
 
       {pop.open && (
         <div className="cp chrome" {...pop.panelProps}>
+          {style && (
+            <>
+              <div className="cp-h">// style</div>
+              <button type="button" className="cp-row" aria-label={`Style: ${style.label}`} onClick={style.next}><span>▸</span>{style.label}</button>
+            </>
+          )}
           <div className="cp-h">// theme</div>
-          {(Object.keys(THEMES) as ThemeId[]).map((id) => (
-            <button type="button" key={id} className={`cp-row${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => cz.set('theme', id)}>
+          {style ? (
+            <button type="button" className="cp-row" aria-label={`Theme: ${styleTheme.label}`} disabled={styleThemes.length < 2}
+              title={styleThemes.length < 2 ? `${style.label} has one theme` : undefined}
+              onClick={() => setTheme(styleThemes[(styleThemes.findIndex((t) => t.id === theme.id) + 1) % styleThemes.length].id)}><span>▸</span>{styleTheme.label}</button>
+          ) : (Object.keys(THEMES) as ThemeId[]).map((id) => (
+            <button type="button" key={id} className={`cp-row${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => setTheme(id)}>
               <span>{theme.id === id ? '●' : '○'}</span>{id}.json
             </button>
           ))}
+          <PageTools className="cp-row" />
           <div className="cp-h">// text size</div>
           <div className="cp-inline">
             {SIZES.map((n) => (
@@ -1271,9 +1272,13 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
             <button type="button" className="cp-row" onClick={() => PANEL_ROWS.forEach(([k]) => cz.set(k, true))}>show all</button>
             <button type="button" className="cp-row" onClick={() => PANEL_ROWS.forEach(([k]) => cz.set(k, false))}>hide all</button>
           </div>
-          <div className="cp-h">// demo switches</div>
-          <button type="button" className="cp-row" aria-pressed={ex.down} onClick={() => px({ down: !ex.down })}><span>{check(ex.down)}</span>backend down</button>
-          <button type="button" className="cp-row" aria-pressed={ex.outside} onClick={() => px({ outside: !ex.outside })}><span>{check(ex.outside)}</span>note changed outside</button>
+          {!d.live && (
+            <>
+              <div className="cp-h">// demo switches</div>
+              <button type="button" className="cp-row" aria-pressed={ex.down} onClick={() => px({ down: !ex.down })}><span>{check(ex.down)}</span>backend down</button>
+              <button type="button" className="cp-row" aria-pressed={ex.outside} onClick={() => px({ outside: !ex.outside })}><span>{check(ex.outside)}</span>note changed outside</button>
+            </>
+          )}
           <button type="button" className="cp-reset" onClick={cz.reset} disabled={cz.isDefault}>▸ reset to defaults</button>
         </div>
       )}
@@ -1286,7 +1291,7 @@ export default function CodeEditor({ initialScreen }: VariantProps) {
           ))}
         </div>
       )}
-      {d.state.switcherOpen && <Palette env={{ d, ctx, px, go, openWs, openExtra, openNote, setTheme: (id) => cz.set('theme', id), runText, box: palBox }} init={palBox} />}
+      {d.state.switcherOpen && <Palette env={{ d, ctx, px, go, openWs, openExtra, openNote, setTheme, runText, box: palBox }} init={palBox} />}
       {narrow && drawer && <div className="ex-dim" aria-hidden="true" onClick={() => setDrawer(false)} />}
       {scanlines && <div className="crt" aria-hidden="true" />}
     </div>

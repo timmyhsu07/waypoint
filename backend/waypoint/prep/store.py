@@ -146,7 +146,18 @@ def due(conn: sqlite3.Connection, today: date) -> dict:
         " JOIN problems p ON p.slug = r.slug WHERE r.due_date <= ? ORDER BY r.due_date, r.slug",
         (today.isoformat(),),
     ).fetchall()
-    return {"items": [dict(r) for r in rows[:DUE_ROWS]], "more": max(0, len(rows) - DUE_ROWS)}
+    items = []
+    for r in rows[:DUE_ROWS]:
+        d = dict(r)
+        # ST-G4: what the styles show on a due row: its patterns and the last attempt's confidence.
+        d["patterns"] = problem(conn, d["slug"])["patterns"]
+        last = conn.execute(
+            "SELECT confidence FROM attempts WHERE slug = ? ORDER BY at_ms DESC, id DESC LIMIT 1",
+            (d["slug"],),
+        ).fetchone()
+        d["confidence"] = last["confidence"] if last else None
+        items.append(d)
+    return {"items": items, "more": max(0, len(rows) - DUE_ROWS)}
 
 
 def recent(conn: sqlite3.Connection, limit: int = 30) -> list[dict]:

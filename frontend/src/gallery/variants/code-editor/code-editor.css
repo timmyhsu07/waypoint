@@ -40,6 +40,8 @@
 .v-code-editor .c-punc, .v-code-editor .c-dim { color: var(--dim); }
 .v-code-editor .c-fn, .v-code-editor .c-txt, .v-code-editor .c-fg { color: var(--fg); }
 .v-code-editor .c-faint { color: var(--faint); }
+/* These also carry text and line numbers on live pages. */
+.style-host .v-code-editor :is(.gn, .c-faint, .crumbs .sep) { color: var(--dim); }
 .v-code-editor .c-br, .v-code-editor .c-on { color: var(--br); }
 .v-code-editor .c-b { font-weight: 700; }
 .v-code-editor .c-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
@@ -51,6 +53,7 @@
 .v-code-editor .c-w-internships { color: var(--w-internships); }
 .v-code-editor .c-w-realtorch { color: var(--w-realtorch); }
 .v-code-editor .c-w-prep { color: var(--w-prep); }
+.v-code-editor .c-w-other { color: var(--dim); }
 .v-code-editor.glow .c-br, .v-code-editor.glow .c-hot, .v-code-editor.glow .c-b, .v-code-editor.glow .glw {
   text-shadow: 0 0 6px currentColor;
 }
@@ -190,7 +193,9 @@
 .v-code-editor .cp {
   position: absolute; top: 28px; right: 70px; z-index: 60; width: 280px; padding: 10px 14px 12px;
   background: var(--side); border: 1px solid var(--bd); color: var(--fg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  max-height: calc(100% - 44px); overflow-y: auto;
 }
+.v-code-editor .cp-row:disabled { color: var(--dim); cursor: not-allowed; }
 .v-code-editor .cp-h { color: var(--dim); margin-top: 8px; }
 .v-code-editor .cp-h:first-child { margin-top: 0; }
 .v-code-editor .cp-row { display: flex; gap: 10px; width: 100%; padding: 2px 0; }

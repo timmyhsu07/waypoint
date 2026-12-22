@@ -92,10 +92,10 @@ export function Control({ d }: { d: Demo }) {
             </div>
           </div>
 
-          <div className="ad-seg">
+          {!d.live && <div className="ad-seg">
             <span className="ad-meta">Theme</span>
             <Seg label="Theme" value={look.theme} options={THEMES.map((t) => [t.id, t.label])} onPick={(theme) => d.setLook({ theme })} />
-          </div>
+          </div>}
 
           <div className="ad-seg">
             <span className="ad-meta">Wordmark</span>

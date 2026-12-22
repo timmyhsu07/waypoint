@@ -3,8 +3,10 @@
 // ground holds the tree (folders fold), the page with Edit and Preview, and the side column: This week's
 // to dos beside the week page, the workspace's links beside the others, and the backlinks.
 
+import { PageTools } from '../../../styles/pageTools'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BACKLINKS, NOTES, NOTE_PATHS, WORKSPACES, WS_LINKS, type WorkspaceId } from '../../sample'
+import type { SampleNote } from '../../sample'
+import { folderWs } from './now'
 import { parseMarkdown, toMarkdown } from './markdown'
 import type { Demo } from '../../useDemo'
 import { LandSil, Place, PlateHead } from './place'
@@ -13,20 +15,13 @@ import { Icon, Sec, TodoRow } from './parts'
 import { BAND } from './frames'
 import type { Look } from './spatial'
 import { townBuildings } from './terrain/scene'
-import { TOWNS, heightAt } from './terrain/world'
+import { TOWNS, heightAt, townSlots } from './terrain/world'
 import { NotesRequirements } from './requirements-ui'
 
-const FOLDER_WS: Record<string, WorkspaceId | null> = {
-  'This week': null,
-  Research: 'research',
-  Internships: 'internships',
-  Academic: 'academic',
-  RealTorch: 'realtorch',
-}
 const WEEK_DUE = ['Today', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** Text with [[name]] links: a link to the page when it exists. */
-function Linked({ text, d }: { text: string; d: Demo }) {
+function Linked({ text, d, notes: NOTES }: { text: string; d: Demo; notes: SampleNote[] }) {
   const parts = text.split(/(\[\[[^\]]+\]\])/g)
   return (
     <>
@@ -38,7 +33,7 @@ function Linked({ text, d }: { text: string; d: Demo }) {
           <button key={i} type="button" className="tp-wikilink" onClick={() => d.selectNote(target.id)}>
             {m[1]}
           </button>
-        ) : (
+        ) : d.live ? <Fragment key={i}>{p}</Fragment> : (
           <button key={i} type="button" className="tp-wikilink is-missing" title="Create this page" onClick={() => d.doAct('Created', m[1])}>
             {m[1]} +
           </button>
@@ -49,10 +44,12 @@ function Linked({ text, d }: { text: string; d: Demo }) {
 }
 
 export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; look: Look }) {
+  const { notes: NOTES, notePaths: NOTE_PATHS, backlinks: BACKLINKS, wsLinks: WS_LINKS } = d.state.data
   const note = d.view.note
-  const ws = FOLDER_WS[note.folder] ?? null
-  const town = ws ? WORKSPACES.findIndex((w) => w.id === ws) : -1
-  const mode = d.state.noteMode
+  const ws = folderWs(note.folder, d.view.workspaces)
+  const wsAt = ws ? d.view.workspaces.findIndex((w) => w.id === ws) : -1
+  const town = townSlots(d.view.workspaces).indexOf(wsAt)
+  const mode = d.live ? 'preview' : d.state.noteMode
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<'typing' | 'saved' | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -86,9 +83,9 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
         </Sec>
       ) : (
         <>
-          <Sec title="Links" aside={ws ? WORKSPACES[town].name : undefined} id="tp-links-h">
+          <Sec title="Links" aside={ws ? d.view.workspaces[wsAt]?.name : undefined} id="tp-links-h">
             <ul className="tp-links">
-              {(ws ? WS_LINKS[ws] : []).map((l) => (
+              {(ws ? (WS_LINKS[ws] ?? []) : []).map((l) => (
                 <li key={l.label}>
                   <span>{l.label}</span>
                   <span className="tp-mono tp-ink2">{l.site}</span>
@@ -132,14 +129,14 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
       town={town}
       band={BAND.notes}
       silH={silH}
-      plate={<PlateHead title="Notes" sub={`${t ? `${WORKSPACES[town].name} workspace` : 'The week page'}. Markdown files in a local git repo, committed every 5 minutes.`} />}
+      plate={<PlateHead title="Notes" sub={`${t ? `${d.view.workspaces[wsAt].name} workspace` : 'The week page'}. Markdown files in a local git repo, committed every 5 minutes.`} />}
       sil={(w, topo) => (
         <LandSil id={`tp-note-${town}`} p={look.palette} a={a} b={b} w={w} h={silH} topo={topo} maxPx={22}>
           {(s) =>
             t &&
             townBuildings(
               town,
-              d.view.workspaces[town].windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' })),
+              d.view.workspaces[wsAt].windows.map((x) => ({ memGb: x.memGb, live: x.mode === 'live' })),
             )
               .filter((bd) => bd.index >= 0)
               .map((bd) => {
@@ -186,16 +183,17 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
         </nav>
         <article className="tp-sec tp-note" aria-label={note.title}>
           <header className="tp-note-head">
-            <p className="tp-mono tp-note-path">{NOTE_PATHS[note.id]}</p>
+            <p className="tp-mono tp-note-path">{NOTE_PATHS[note.id] ?? ''}</p>
             <div className="tp-note-bar">
-              <div className="tp-seg" role="group" aria-label="Mode">
+              <PageTools edit className="tp-btn tp-btn-sm" />
+              {!d.live && <div className="tp-seg" role="group" aria-label="Mode">
                 <button type="button" aria-pressed={mode === 'edit'} onClick={() => d.setNoteMode('edit')}>
                   Edit
                 </button>
                 <button type="button" aria-pressed={mode === 'preview'} onClick={() => d.setNoteMode('preview')}>
                   Preview
                 </button>
-              </div>
+              </div>}
               <span className="tp-ink2">{BACKLINKS.length} backlinks</span>
               <span className="tp-ink2 tp-saved" role="status">
                 {saved === 'typing' ? 'Saving' : saved === 'saved' ? 'Saved' : `Edited ${note.edited}`}
@@ -223,13 +221,13 @@ export function NotesScreen({ d, compact, look }: { d: Demo; compact: boolean; l
                   <p key={i} className={`tp-note-check${l.done ? ' is-done' : ''}`}>
                     <span className="tp-box" aria-hidden="true" />
                     <span>
-                      <Linked text={l.text} d={d} />
+                      <Linked text={l.text} d={d} notes={NOTES} />
                       <span className="tp-sr">{l.done ? ', done' : ', open'}</span>
                     </span>
                   </p>
                 ) : (
                   <p key={i}>
-                    <Linked text={l.text} d={d} />
+                    <Linked text={l.text} d={d} notes={NOTES} />
                   </p>
                 ),
               )}

@@ -2,7 +2,6 @@
 // and the keys that work only when no field has the focus).
 
 import { useEffect, type ReactNode } from 'react'
-import { WORKSPACES } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { useLocal } from './store'
 
@@ -121,7 +120,7 @@ export function useKeys(keys: Record<string, () => void>, on = true) {
 export function useOpenWs(d: Demo) {
   const { up } = useLocal()
   return (id: string) => {
-    const i = WORKSPACES.findIndex((w) => w.id === id)
+    const i = d.state.data.workspaces.findIndex((w) => w.id === id)
     up({ sel: id })
     if (i >= 0) d.selectWorkspace(i)
     d.go('workspaces')

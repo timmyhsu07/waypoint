@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EVENTS, FREE, NOTES, PATTERNS, TODOS, WORKSPACES } from '../../sample'
 import { buildField, buildGround, buildParts, combine, gridSize, sampleField, summitAt, type Field } from './field'
-import { dueThisWeek, linkedTodos, liveGb, screenForKey, stepScreen } from './helpers'
+import { dueThisWeek, linkedTodos, liveGb, ordinalWord, screenForKey, stepScreen } from './helpers'
 import { isIndex, isolines, levelRange } from './isolines'
 import { bands, bearing, footprint, labelRows, places, ringPath, ringPoint, summits, LAKE_WIDE } from './layout'
 import { TEXT, WS_COLOR, contrast } from './looks'
@@ -256,4 +256,8 @@ describe('frame helpers', () => {
     const b = combine(parts, g, [1.2])
     expect(Math.max(...a.values.map((v, i) => Math.abs(v - b.values[i])))).toBeLessThan(1e-5)
   })
+})
+
+it('uses calendar ordinals after the twentieth', () => {
+  expect([21, 22, 23, 24, 31].map(ordinalWord)).toEqual(['21st', '22nd', '23rd', '24th', '31st'])
 })

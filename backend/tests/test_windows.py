@@ -78,6 +78,7 @@ def test_put_then_get_windows(client):
             "pointer": None,
             "focused_ms": None,
             "closed_ms": None,
+            "mem_mb": None,
         }
     ]
 

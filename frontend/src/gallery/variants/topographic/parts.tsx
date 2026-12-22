@@ -40,7 +40,7 @@ export function TodoRow({ t, d, showWs = true, showLength = false, start = false
     <li className={`tp-todo${t.done ? ' is-done' : ''}${start ? ' has-start' : ''}${focused ? ' is-focus' : ''}`}>
       <button type="button" className="tp-check" aria-pressed={t.done} onClick={() => d.toggleTodo(t.id)}>
         <span className="tp-box" aria-hidden="true" />
-        <span className="tp-todo-text">{text}</span>
+        <span className="tp-todo-text">{d.live ? t.text : text}</span>
         <span className="tp-sr">{t.done ? ', done' : ''}</span>
       </button>
       <span className="tp-todo-urg">{t.urgent && !t.done && <Urgent />}</span>
@@ -56,7 +56,7 @@ export function TodoRow({ t, d, showWs = true, showLength = false, start = false
             <span className="tp-start-label">Start timer</span>
           </button>
         ))}
-      {manage && (editing ? (
+      {!d.live && manage && (editing ? (
         <span className="tp-inline-edit">
           <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
             if (e.key === 'Enter') { setEditing(false); d.doAct('Edited', text) }

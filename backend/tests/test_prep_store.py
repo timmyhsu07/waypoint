@@ -95,6 +95,17 @@ def test_the_due_list_shows_five_oldest_first(conn):
     assert d["items"][0]["title"] == "P6" and d["items"][0]["url"] == "https://leetcode.com/problems/p6/"
 
 
+def test_a_due_review_carries_its_patterns_and_last_confidence(conn):
+    store.ensure_problem(conn, "two-sum")
+    store.set_patterns(conn, "two-sum", ["DP 2D"])
+    store.add_attempt(conn, attempt("two-sum", confidence=2, at_ms=1_000), TODAY)
+    store.add_attempt(conn, attempt("two-sum", confidence=4, at_ms=90_000_000), TODAY)
+    conn.execute("UPDATE reviews SET due_date = ? WHERE slug = 'two-sum'", (TODAY.isoformat(),))
+    row = store.due(conn, TODAY)["items"][0]
+    assert row["patterns"] == ["DP 2D"]
+    assert row["confidence"] == 4
+
+
 def test_unknown_pattern_names_are_refused(conn):
     store.ensure_problem(conn, "two-sum")
     store.set_patterns(conn, "two-sum", ["DP 2D", "greedy"])

@@ -22,6 +22,10 @@ type Props = {
   look: Look
   onLook: (patch: Partial<Look>) => void
   onReset: () => void
+  /** CP-1: the current style's name; a click on the Style row switches to the next style. */
+  styleLabel: string
+  onStyle: () => void
+  onBack?: () => void
   /** O10: the timer cell at the footer's right, when Control [+] shows it. */
   timer?: ReactNode
   /** P10: the footer's search field opens the guided search, docked above it. */
@@ -43,6 +47,9 @@ export default function Frame({
   look,
   onLook,
   onReset,
+  styleLabel,
+  onStyle,
+  onBack,
   timer,
   onSearch,
   children,
@@ -51,17 +58,21 @@ export default function Frame({
   return (
     <div className="wp grain">
       <header className="hdr">
-        <div className="fc" style={{ flex: look.wordmark === 'w' ? 'none' : '0 0 250px', padding: '0 12px' }}>
-          {/* O11: the ASCII wordmark; a click hides it to its W, and shows it again. */}
-          <button
-            className="logo"
-            aria-label={look.wordmark === 'w' ? 'Waypoint. Show the wordmark' : 'Waypoint. Hide the wordmark'}
-            title={look.wordmark === 'w' ? 'Show the wordmark' : 'Hide the wordmark'}
-            onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
-          >
-            {wordmarkText(look.wordmark)}
-          </button>
-        </div>
+        {onBack ? (
+          <button className="ctlbtn" onClick={onBack}>← Back to {styleLabel}</button>
+        ) : (
+          <div className="fc" style={{ flex: look.wordmark === 'w' ? 'none' : '0 0 250px', padding: '0 12px' }}>
+            {/* O11: the ASCII wordmark; a click hides it to its W, and shows it again. */}
+            <button
+              className="logo"
+              aria-label={look.wordmark === 'w' ? 'Waypoint. Show the wordmark' : 'Waypoint. Hide the wordmark'}
+              title={look.wordmark === 'w' ? 'Show the wordmark' : 'Hide the wordmark'}
+              onClick={() => onLook({ wordmark: nextWordmark(look.wordmark) })}
+            >
+              {wordmarkText(look.wordmark)}
+            </button>
+          </div>
+        )}
         <div className="vsep" aria-hidden="true">
           {VSEP}
         </div>
@@ -92,7 +103,7 @@ export default function Frame({
         <div className="vsep" aria-hidden="true">
           {VSEP}
         </div>
-        <ControlMenu look={look} onLook={onLook} onReset={onReset} />
+        <ControlMenu look={look} onLook={onLook} onReset={onReset} styleLabel={styleLabel} onStyle={onStyle} />
       </header>
       <div className="asc hr" aria-hidden="true">
         {RULE}

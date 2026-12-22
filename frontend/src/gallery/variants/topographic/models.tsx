@@ -2,7 +2,6 @@
 // row of stations (each with Test), each job's models in the order they are tried, the daily token cap
 // against today's tokens and the last 14 days, the cooldowns and the run log.
 
-import { ACCOUNTS, COOLDOWNS, RUNS, TOKENS_14D, TOKENS_TODAY_K } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { LandSil, Place, PlateHead } from './place'
 import { Sec } from './parts'
@@ -13,7 +12,8 @@ import { ModelsRequirements } from './requirements-ui'
 
 export function ModelsScreen({ d, compact, look }: { d: Demo; compact: boolean; look: Look }) {
   const cap = d.state.capK
-  const share = TOKENS_TODAY_K / cap
+  const { accounts: ACCOUNTS, cooldowns: COOLDOWNS, runs: RUNS, tokens14d: TOKENS_14D, tokensTodayK: TOKENS_TODAY_K } = d.state.data
+  const share = cap > 0 ? TOKENS_TODAY_K / cap : 0
   return (
     <Place
       id="models"
@@ -45,7 +45,7 @@ export function ModelsScreen({ d, compact, look }: { d: Demo; compact: boolean; 
       <div className="tp-cols tp-models-cols">
         <Sec title="Models per job" aside="Click the first to change it" id="tp-jobs-h">
           <ul className="tp-list">
-            {d.view.jobs.filter((_, i) => i !== 1).map((j) => (
+            {d.view.jobs.filter((_, i) => d.live || i !== 1).map((j) => (
               <li key={j.job} className="tp-line tp-job">
                 <span className="tp-line-main">{j.job}</span>
                 <span className="tp-chain">
@@ -100,8 +100,8 @@ export function ModelsScreen({ d, compact, look }: { d: Demo; compact: boolean; 
           </Sec>
           <Sec title="Run log" id="tp-runs-h">
             <ul className="tp-list">
-              {RUNS.filter((_, i) => i !== 2).map((r) => (
-                <li key={r.time} className="tp-line">
+              {RUNS.filter((_, i) => d.live || i !== 2).map((r, i) => (
+                <li key={i} className="tp-line">
                   <span className="tp-line-main">
                     {r.job}
                     <span className="tp-ink2 tp-block">

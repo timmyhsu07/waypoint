@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { mergeSaved, isDefault } from './customize'
 import * as demo from './demo'
 import { parseRoute } from './route'
+import { emptyData } from '../live/toData'
+import demoSource from './demo.ts?raw'
 
 const run = (s: demo.DemoState, ...actions: demo.DemoAction[]) => actions.reduce(demo.reduce, s)
 const start = () => demo.initialState('map')
@@ -66,7 +68,11 @@ describe('gallery demo state', () => {
     expect(demo.focusView(s).left).toBe('24:59')
     expect(demo.nowPlaying(s).pos).toBe('1:46')
     s = run(s, { type: 'focus' })
-    expect(demo.focusView(s)).toMatchObject({ running: false, label: 'Start focus' })
+    expect(demo.focusView(s)).toMatchObject({ running: false, label: 'Resume focus', left: '24:59' })
+    s = run(s, { type: 'tick' }, { type: 'focus' }, { type: 'tick' })
+    expect(demo.focusView(s).left).toBe('24:58')
+    s = run(s, { type: 'resetFocus' })
+    expect(demo.focusView(s)).toMatchObject({ running: false, left: '25:00' })
   })
 
   it('cycles models and keeps the cap in range', () => {
@@ -224,5 +230,57 @@ describe('0.7 detail', () => {
     const s = run({ type: 'startTodo', id: 't1' })
     expect(demo.focusView(s).running).toBe(true)
     expect(demo.focusView(s).what).toBeTruthy()
+  })
+})
+
+describe('gallery data bundle', () => {
+  const hash = (text: string) => [...text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0)
+
+  it('shows the same map view as before the bundle', () => {
+    const json = JSON.stringify(demo.viewOf(demo.initialState('map')))
+    expect([json.length, hash(json)]).toEqual([17251, 2878291954])
+  })
+
+  it('the data action replaces to dos and keeps the rest of the state', () => {
+    const s0 = run(demo.initialState('inbox'), { type: 'query', text: 'jane' })
+    const one = { ...s0.data.todos[0], id: 'z1', text: 'Only one' }
+    const s1 = demo.reduce(s0, { type: 'data', data: { todos: [one] } })
+    expect(demo.viewOf(s1).todos.map((t) => t.id)).toEqual(['z1'])
+    expect(s1.screen).toBe('inbox')
+    expect(s1.query).toBe('jane')
+    expect(s1.data.workspaces).toBe(s0.data.workspaces)
+  })
+
+  it('demo.ts reads sample constants only through the state', () => {
+    const block = /import \{([^}]*)\} from '\.\/sample'/.exec(demoSource)![1]
+    const names = block.split(',').map((x) => x.trim()).filter((x) => x && !x.startsWith('type '))
+    expect(names.sort()).toEqual(['SAMPLE_DATA', 'hourLabel12'])
+  })
+})
+
+describe('empty data', () => {
+  const screens: demo.Screen[] = ['map', 'today', 'workspaces', 'inbox', 'calendar', 'prep', 'notes', 'models']
+  it('draws every screen without lists, and ignores actions that need one', () => {
+    for (const screen of screens) {
+      const s = demo.initialState(screen, emptyData(1))
+      expect(() => demo.viewOf(s)).not.toThrow()
+      const v = demo.viewOf(s)
+      expect(v.workspace.id).toBe('')
+      expect(v.mail.id).toBe('')
+      expect(v.note.id).toBe('')
+      expect(() => [{ type: 'openAll' }, { type: 'park' }, { type: 'fileHere' }, { type: 'saveTabs' }, { type: 'addLastWindow' }, { type: 'closeWorkspace', note: 'x' }, { type: 'play' }, { type: 'tick' }].reduce((a, x) => demo.reduce(a, x as demo.DemoAction), s)).not.toThrow()
+    }
+  })
+  it('a data load keeps the selection in range and local edits', () => {
+    let s = demo.initialState('workspaces', emptyData(1))
+    const tabs = { a: [{ title: 't', site: 's', mode: 'live' as const }] } as unknown as demo.DemoState['data']['savedTabs']
+    const ws = (id: string) => ({ id, name: id, short: id, sub: '', memGb: 0, windows: [] })
+    s = demo.reduce(s, { type: 'data', data: { workspaces: [ws('a'), ws('b'), ws('c')], savedTabs: tabs } })
+    s = demo.reduce(s, { type: 'selectWorkspace', index: 2 })
+    s = demo.reduce(s, { type: 'cycleTabMode', ws: 'a', index: 0 })
+    const mode = s.wsTabs.a[0].mode
+    s = demo.reduce(s, { type: 'data', data: { workspaces: [ws('a')], savedTabs: tabs } })
+    expect(s.wsIndex).toBe(0)
+    expect(s.wsTabs.a[0].mode).toBe(mode)
   })
 })

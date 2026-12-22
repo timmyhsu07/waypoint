@@ -2,7 +2,7 @@
 // app shows: levels, attachments, places, token days, per-account numbers, notes for problems, workspace dates.
 // Nothing here is real data. Pure.
 
-import { PATTERNS, RUNS, TOKENS_14D, WEEK_DAYS, type WorkspaceId } from '../../sample'
+import type { SamplePattern, SampleRun, WorkspaceId } from '../../sample'
 
 export const LEVEL: Record<string, 'Easy' | 'Medium' | 'Hard'> = {
   'Merge Intervals': 'Medium', 'Coin Change': 'Medium', 'Course Schedule': 'Medium', 'LRU Cache': 'Medium', 'Top K Frequent': 'Medium',
@@ -15,7 +15,7 @@ export const ATTEMPT_META: Record<string, { conf: number; patterns: string }> = 
   'Merge Intervals': { conf: 3, patterns: 'Intervals' }, 'Coin Change': { conf: 2, patterns: 'DP 1D' },
   'Course Schedule': { conf: 3, patterns: 'Graphs' }, 'Top K Frequent': { conf: 4, patterns: 'Heap' },
 }
-export const PATTERN_CHOICES = PATTERNS.map((p) => p.name)
+export const patternChoices = (patterns: SamplePattern[]) => patterns.map((p) => p.name)
 
 /** Pattern coverage: confidence 1 to 4 and days since last practiced, by pattern. */
 export function patternMeta(name: string): { conf: number; days: number } {
@@ -34,17 +34,20 @@ export const EVENT_PLACE: Record<string, string> = {
   'CS 344 lecture': 'Hill 114', 'Lab sync': 'Busch 302', 'Algorithms review session': 'Hill 705', 'Mock interview': 'Zoom',
 }
 export const placeOf = (title: string) => EVENT_PLACE[title] ?? 'Online'
-export const CALENDAR_OF: Record<WorkspaceId, string> = { research: 'Lab', academic: 'Classes', internships: 'Recruiting', realtorch: 'Work', prep: 'Practice' }
+const CALENDAR_OF: Record<string, string> = { research: 'Lab', academic: 'Classes', internships: 'Recruiting', realtorch: 'Work', prep: 'Practice' }
+/** The calendar a workspace's events sit on; an added workspace has its own name. */
+export const calendarOf = (id: WorkspaceId) => CALENDAR_OF[id] ?? id
 
 /** Tokens per day for 7, 14 or 30 days ending today (the first 16 days of the 30 are invented). */
-export function tokenDays(range: 7 | 14 | 30): number[] {
+export function tokenDays(range: 7 | 14 | 30, tokens14d: number[], live = false): number[] {
+  if (live) return tokens14d.slice(-range)
   const early = Array.from({ length: 16 }, (_, i) => Math.round((1.2 + ((i * 7) % 11) * 0.45) * 10) / 10)
-  return [...early, ...TOKENS_14D].slice(-range)
+  return [...early, ...tokens14d].slice(-range)
 }
 /** Today's tokens by job, scaled to any day's total. */
-export function tokensByJob(total: number): { job: string; k: number }[] {
+export function tokensByJob(total: number, runs: SampleRun[]): { job: string; k: number }[] {
   const raw = new Map<string, number>()
-  for (const r of RUNS) raw.set(r.job, (raw.get(r.job) ?? 0) + parseFloat(r.tokens))
+  for (const r of runs) raw.set(r.job, (raw.get(r.job) ?? 0) + parseFloat(r.tokens))
   const sum = [...raw.values()].reduce((a, b) => a + b, 0) || 1
   return [...raw].map(([job, k]) => ({ job, k: Math.round(((k / sum) * total) * 10) / 10 }))
 }
@@ -65,7 +68,7 @@ export function problemNote(problem: string): string[] {
   return [`# ${problem}`, '', 'Sort by start, then merge while the next start is at or before the current end.', '', '- [x] first pass, brute force', '- [ ] redo from memory in 20 minutes', '', 'Watch the edge case where one interval swallows the next.']
 }
 
-export const WS_DATES: Record<string, { opened: string; closed: string; chrome: boolean }> = {
+const WS_DATES: Record<string, { opened: string; closed: string; chrome: boolean }> = {
   research: { opened: 'today, 9:12 am', closed: 'yesterday, 11:40 pm', chrome: true },
   academic: { opened: 'today, 9:02 am', closed: 'sun, 10:15 pm', chrome: true },
   internships: { opened: 'today, 2:30 pm', closed: 'sat, 6:05 pm', chrome: false },
@@ -74,7 +77,10 @@ export const WS_DATES: Record<string, { opened: string; closed: string; chrome: 
 }
 
 /** Days of the week as the Monday-first mini month uses them. */
-export const DAY_LABELS = WEEK_DAYS.map((d) => d.toLowerCase())
+export const dayLabels = (weekDays: string[]) => weekDays.map((d) => d.toLowerCase())
+
+/** When a workspace was last opened and closed; an added one has no dates yet. */
+export const datesOf = (id: string) => WS_DATES[id] ?? { opened: 'never', closed: 'never', chrome: false }
 
 /** A fixed Space number for a window row. */
 export const spaceOf = (i: number) => (i % 3) + 1

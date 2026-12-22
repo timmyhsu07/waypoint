@@ -2,8 +2,9 @@
 // Delete (with a confirm), Close with a note, the left-off note, saved tabs, the workspace's notes, its Chrome
 // facts, the Internships check and the Sheet link.
 
+import { useBoxLine } from '../../../styles/drafts'
 import { useState } from 'react'
-import { NOTES, STORY_CHECK, type TabMode } from '../../sample'
+import type { TabMode } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { FOLDER_WS } from './helpers'
 import { Label } from './parts'
@@ -76,7 +77,7 @@ export function RenameDelete({ d, id, name, fixed }: { d: Demo; id: string; name
 }
 
 export function CloseForm({ d, id, name, onDone }: { d: Demo; id: string; name: string; onDone: () => void }) {
-  const [note, setNote] = useState('')
+  const [note, setNote] = useBoxLine(d, 'close', id)
   return (
     <form
       className="ct-close"
@@ -105,13 +106,14 @@ export function LeftOff({ d, id }: { d: Demo; id: string }) {
   if (!note) return <p className="ct-quiet">No note yet.</p>
   return (
     <p className="ct-lastnote">
-      <span className="ct-meta">Left off {x.leftAt[id] ?? 'just now'}</span> <span className="ct-serif-inline">“{note}”</span>
+      <span className="ct-meta">Left off {d.live ? '' : x.leftAt[id] ?? 'just now'}</span> <span className="ct-serif-inline">“{note}”</span>
     </p>
   )
 }
 
 export function ChromeFacts({ id }: { id: string }) {
   const { x } = useX()
+  if (!x.seeded) return null
   return (
     <dl className="ct-kv ct-chrome">
       <div>
@@ -141,9 +143,9 @@ export function SavedTabs({ d, id }: { d: Demo; id: string }) {
         <ul className="ct-tabs">
           {tabs.map((t, i) => (
             <li key={`${t.title}-${i}`} className="ct-tab" data-mode={t.mode}>
-              <button type="button" className="ct-tab-title ct-link" onClick={() => d.doAct('Opened', `tab ${t.title}`)}>
+              {d.live ? <span className="ct-tab-title">{t.title}</span> : <button type="button" className="ct-tab-title ct-link" onClick={() => d.doAct('Opened', `tab ${t.title}`)}>
                 {t.title}
-              </button>
+              </button>}
               <span className="ct-tab-site">{t.site}</span>
               <span className="ct-actions">
                 <button type="button" className="ct-btn is-small" aria-label={`Mode for ${t.title}: ${MODE_WORD[t.mode]}. Change`} onClick={() => d.cycleTabMode(id, i)}>
@@ -165,7 +167,7 @@ export function SavedTabs({ d, id }: { d: Demo; id: string }) {
 
 export function WsNotes({ d, id }: { d: Demo; id: string }) {
   const [title, setTitle] = useState('')
-  const notes = NOTES.filter((n) => FOLDER_WS[n.folder] === id)
+  const notes = d.state.data.notes.filter((n) => (d.state.data.noteWs[n.id] ?? FOLDER_WS[n.folder]) === id)
   return (
     <>
       <Label as="h3" aside={notes.length}>
@@ -181,7 +183,7 @@ export function WsNotes({ d, id }: { d: Demo; id: string }) {
           </li>
         ))}
       </ul>
-      <form
+      {!d.live && <form
         className="ct-add"
         onSubmit={(e) => {
           e.preventDefault()
@@ -195,7 +197,7 @@ export function WsNotes({ d, id }: { d: Demo; id: string }) {
           <span className="ct-add-prompt" aria-hidden="true">+</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note" autoComplete="off" />
         </label>
-      </form>
+      </form>}
     </>
   )
 }
@@ -203,6 +205,7 @@ export function WsNotes({ d, id }: { d: Demo; id: string }) {
 export function Internships({ d }: { d: Demo }) {
   const { x, set } = useX()
   const [link, setLink] = useState(x.sheetLink)
+  const STORY_CHECK = d.state.data.storyCheck
   return (
     <>
       <Label as="h3">zero2sudo</Label>
@@ -221,7 +224,7 @@ export function Internships({ d }: { d: Demo }) {
             <span className="ct-sugg-co">{s.company}</span>
             <span className="ct-t2">{s.role}</span>
             <span className="ct-meta">
-              {s.place}, deadline {s.deadline}
+              {!d.live && `${s.place}, `}deadline {s.deadline}
             </span>
             {s.state ? (
               <span className="ct-sugg-done">{s.state === 'added' ? 'Added to the Sheet' : 'Skipped'}</span>
@@ -234,13 +237,13 @@ export function Internships({ d }: { d: Demo }) {
           </li>
         ))}
       </ul>
-      <form className="ct-add" onSubmit={(e) => { e.preventDefault(); set({ sheetLink: link }); d.doAct('Linked', link.trim() ? 'the Sheet' : 'no Sheet') }}>
+      {!d.live && <form className="ct-add" onSubmit={(e) => { e.preventDefault(); set({ sheetLink: link }); d.doAct('Linked', link.trim() ? 'the Sheet' : 'no Sheet') }}>
         <label className="ct-add-row">
           <span className="ct-sr">Sheet link</span>
           <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Sheet link" autoComplete="off" spellCheck={false} />
         </label>
         <button type="submit" className="ct-btn is-small">Save link</button>
-      </form>
+      </form>}
     </>
   )
 }

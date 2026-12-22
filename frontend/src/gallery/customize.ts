@@ -2,7 +2,9 @@
 // defaults and a reset. Saved per variant in this browser's localStorage, so the gallery's preview and the full
 // view agree; `?fresh=1` ignores what was saved, for previews that start from the defaults.
 
-import { useCallback, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+
+import { lookKey, type StyleId } from '../styles/styles'
 
 export type CustomValue = string | number | boolean
 export type CustomValues = Record<string, CustomValue>
@@ -27,25 +29,45 @@ export function mergeSaved<T extends CustomValues>(defaults: T, saved: unknown):
   return out as T
 }
 
-function load<T extends CustomValues>(variant: string, defaults: T): T {
-  if (freshFromUrl()) return defaults
-  try {
-    const raw = window.localStorage.getItem(KEY(variant))
-    return raw ? mergeSaved(defaults, JSON.parse(raw)) : defaults
-  } catch {
-    return defaults
-  }
+/** Where a variant's values live. The gallery uses localStorage; the live app (StyleHost) uses settings rows. */
+export type CustomStore = {
+  /** The saved values for a variant (anything unknown is dropped against `defaults`). */
+  load<T extends CustomValues>(variant: string, defaults: T): T
+  /** Saves the values, or clears them (null: back to the defaults). */
+  save(variant: string, values: CustomValues | null, defaults: CustomValues): void
+  /** Watches for changes made elsewhere (another tab); returns the stop function. */
+  watch?(variant: string, onChange: () => void): () => void
 }
 
-function save(variant: string, values: CustomValues | null) {
-  if (freshFromUrl()) return
-  try {
-    if (values === null) window.localStorage.removeItem(KEY(variant))
-    else window.localStorage.setItem(KEY(variant), JSON.stringify(values))
-  } catch {
-    // Storage can be off (private windows, some embeds); the settings then last until reload.
-  }
+export const localStore: CustomStore = {
+  load(variant, defaults) {
+    if (freshFromUrl()) return defaults
+    try {
+      const raw = window.localStorage.getItem(KEY(variant))
+      return raw ? mergeSaved(defaults, JSON.parse(raw)) : defaults
+    } catch {
+      return defaults
+    }
+  },
+  save(variant, values) {
+    if (freshFromUrl()) return
+    try {
+      if (values === null) window.localStorage.removeItem(KEY(variant))
+      else window.localStorage.setItem(KEY(variant), JSON.stringify(values))
+    } catch {
+      // Storage can be off (private windows, some embeds); the settings then last until reload.
+    }
+  },
+  watch(variant, onChange) {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY(variant)) onChange()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  },
 }
+
+export const CustomStoreContext = createContext<CustomStore>(localStore)
 
 export function isDefault(defaults: CustomValues, values: CustomValues): boolean {
   return Object.keys(defaults).every((k) => defaults[k] === values[k])
@@ -70,32 +92,80 @@ export function clearSavedSettings(variant: string) {
 
 /** `defaults` must be a module-level constant (it is a hook dependency). */
 export function useCustomize<T extends CustomValues>(variant: string, defaults: T) {
-  const [values, setValues] = useState<T>(() => load(variant, defaults))
+  const store = useContext(CustomStoreContext)
+  const [values, setValues] = useState<T>(() => store.load(variant, defaults))
 
   // Another tab or the gallery's preview changed this variant's settings.
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY(variant)) setValues(load(variant, defaults))
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [variant, defaults])
+  useEffect(() => store.watch?.(variant, () => setValues(store.load(variant, defaults))), [store, variant, defaults])
 
   const set = useCallback(
     <K extends keyof T>(key: K, value: T[K]) => {
       setValues((prev) => {
         const next = { ...prev, [key]: value }
-        save(variant, isDefault(defaults, next) ? null : next)
+        store.save(variant, isDefault(defaults, next) ? null : next, defaults)
         return next
       })
     },
-    [variant, defaults],
+    [store, variant, defaults],
   )
 
   const reset = useCallback(() => {
     setValues(defaults)
-    save(variant, null)
-  }, [variant, defaults])
+    store.save(variant, null, defaults)
+  }, [store, variant, defaults])
 
   return { values, set, reset, isDefault: isDefault(defaults, values) }
+}
+
+/**
+ * Build 0.10 (DEC4): values kept as settings rows look_<style>_<key>. `rows` is what getSettings returned
+ * (read once, before the design shows); `write` saves one row. A key too long or odd for lookKey is kept for
+ * the session only. The variant name does not matter: one style has one set of rows.
+ */
+export function settingsStore(
+  style: StyleId,
+  rows: Record<string, unknown>,
+  write: (key: string, value: CustomValue) => void,
+): CustomStore {
+  const session: CustomValues = {}
+  const rowKey = (k: string): string | null => {
+    try {
+      return lookKey(style, k)
+    } catch {
+      return null
+    }
+  }
+  return {
+    load(_variant, defaults) {
+      const saved: Record<string, unknown> = {}
+      for (const k of Object.keys(defaults)) {
+        const rk = rowKey(k)
+        if (rk && rk in rows) saved[k] = rows[rk]
+        else if (k in session) saved[k] = session[k]
+      }
+      return mergeSaved(defaults, saved)
+    },
+    save(_variant, values, defaults) {
+      const target = values ?? defaults
+      for (const [k, v] of Object.entries(target)) {
+        const rk = rowKey(k)
+        if (!rk) {
+          session[k] = v
+          continue
+        }
+        const had = rk in rows
+        if (had ? rows[rk] === v : v === defaults[k]) continue
+        rows[rk] = v
+        write(rk, v)
+      }
+    },
+  }
+}
+
+export function useSettingsStore(
+  style: StyleId,
+  rows: Record<string, unknown>,
+  write: (key: string, value: CustomValue) => void,
+): CustomStore {
+  return useMemo(() => settingsStore(style, rows, write), [style, rows, write])
 }

@@ -21,9 +21,11 @@ import {
   openGoogleCalendar,
   openOriginal,
   patchWindow,
+  putSetting,
   renameNode,
   updateTask,
 } from './api'
+import { STYLES } from './styles/styles'
 import { addDays, isoDate, mondayOf } from './calendar/week'
 import { handOff } from './handoff'
 import { initialSelection, isComposing, keepSelection, moveSelection } from './keys'
@@ -177,6 +179,14 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
       post,
       open: openView,
       pickTheme: (id) => emit({ type: 'theme', id }),
+      // The popup stays Terminal (DEC5): it only saves the style; Waypoint.app shows it on its next show.
+      pickStyle: (id) => {
+        if (!switcher) return emit({ type: 'style', id })
+        const label = STYLES.find((s) => s.id === id)?.label ?? id
+        putSetting('style', id)
+          .then(() => emit({ type: 'done', status: `Style: ${label}` }))
+          .catch((e: unknown) => emit({ type: 'fail', message: e instanceof Error ? e.message : String(e) }))
+      },
       goPage: (page) => emit({ type: 'page', page }),
       sync: () => emit({ type: 'sync' }),
       connectGoogle: () => emit({ type: 'connect' }),

@@ -1,29 +1,31 @@
 // Abstract, white on black: Today. The time and the next event in the center with the day on a scale; the to do
 // field and the to dos at the left; deadlines, review, practice, the week's load and the workspaces at the right.
 
+import { useTodoDraft } from '../../../styles/todoDraft'
 import { useRef, useState } from 'react'
 import { eventKey, mmss } from '../../demo'
 import { parseTask } from '../../../tasks/parse'
-import { EVENTS, FREE, NOW, WEEK_DAYS, WORKSPACES, hourLabel12 } from '../../sample'
+import { hourLabel12 } from '../../sample'
 import type { Demo } from '../../useDemo'
-import { ALL_DAY, EVENT_CAL, PLACES } from './data'
-import { agenda, dayFrac, durationLabel, nextEvent } from './helpers'
+import { ALL_DAY, PLACES, calOf } from './data'
+import { agenda, dayFrac, durationLabel, nextEvent, nowOf } from './helpers'
 import { CHECK, Head, useKeys, useOpenWs } from './parts'
 import { useLocal } from './store'
 
 const HOURS = Array.from({ length: 15 }, (_, i) => 8 + i)
-const BOXES = WORKSPACES.map((w, i) => ({ id: i + 1, name: w.name }))
 
-function dueLabel(iso: string | null): string {
+function dueLabel(iso: string | null, today: string): string {
   if (!iso) return 'No day'
-  if (iso === NOW.iso) return 'Today'
+  if (iso === today) return 'Today'
   const dt = new Date(`${iso}T12:00:00`)
   return `${dt.toLocaleString('en-US', { weekday: 'short' })} ${dt.getMonth() + 1}.${dt.getDate()}`
 }
 const lenLabel = (m: number | null) => (m === null ? 'No length' : m >= 60 && m % 30 === 0 ? `${m / 60} h` : `${m} min`)
 
 function AddTodo({ d }: { d: Demo }) {
-  const [text, setText] = useState('')
+  const NOW = nowOf(d.state.data.now)
+  const BOXES = d.state.data.workspaces.map((w, i) => ({ id: i + 1, name: w.name }))
+  const [text, setText] = useTodoDraft()
   const ref = useRef<HTMLInputElement | null>(null)
   useKeys({ a: () => ref.current?.focus() })
   const parsed = text.trim() ? parseTask(text, BOXES, NOW.iso) : null
@@ -61,8 +63,8 @@ function AddTodo({ d }: { d: Demo }) {
         ) : parsed.ok ? (
           <>
             <li className="ad-kv"><span>Title</span><span>{parsed.task.title}</span></li>
-            <li className="ad-kv"><span>Box</span><span>{parsed.task.node_id ? BOXES[parsed.task.node_id - 1].name : 'None'}</span></li>
-            <li className="ad-kv"><span>Due</span><span>{dueLabel(parsed.task.due)}</span></li>
+            <li className="ad-kv"><span>Box</span><span>{parsed.task.node_id ? BOXES[parsed.task.node_id - 1]?.name ?? 'None' : 'None'}</span></li>
+            <li className="ad-kv"><span>Due</span><span>{dueLabel(parsed.task.due, NOW.iso)}</span></li>
             <li className="ad-kv"><span>Length</span><span>{lenLabel(parsed.task.minutes)}</span></li>
             <li className="ad-kv"><span>Priority</span><span>{parsed.task.importance === 3 ? 'High' : parsed.task.importance === 1 ? 'Low' : 'Normal'}</span></li>
           </>
@@ -116,14 +118,14 @@ function Rows({ d }: { d: Demo }) {
               </span>
             </span>
           )}
-          <span className="ad-trow-act">
+          {!d.live && <span className="ad-trow-act">
             <button type="button" className="ad-link" onClick={() => { setEditing(t.id); setDraft(label(t.id, t.text)) }} aria-label={`Edit ${label(t.id, t.text)}`}>
               Edit
             </button>
             <button type="button" className="ad-link" onClick={() => { up({ todoGone: { ...s.todoGone, [t.id]: true } }); d.doAct('Deleted', label(t.id, t.text)) }} aria-label={`Delete ${label(t.id, t.text)}`}>
               Delete
             </button>
-          </span>
+          </span>}
         </li>
       ))}
     </ul>
@@ -134,6 +136,8 @@ export function TodayScreen({ d }: { d: Demo }) {
   const v = d.view
   const { s } = useLocal()
   const openWs = useOpenWs(d)
+  const { events: EVENTS, free: FREE, weekDays: WEEK_DAYS } = d.state.data
+  const NOW = nowOf(d.state.data.now)
   const next = nextEvent(EVENTS, NOW.hour)
   const rows = agenda(EVENTS, FREE, NOW.hour)
   const pct = (h: number) => `${dayFrac(h) * 100}%`
@@ -178,15 +182,15 @@ export function TodayScreen({ d }: { d: Demo }) {
             <span className="ad-meta">Next event, in {durationLabel(next.start - NOW.hour)}</span>
             <span className="ad-next-title">{next.title}</span>
             <span className="ad-t2">
-              {hourLabel12(next.start)} to {hourLabel12(next.end)}, {EVENT_CAL[next.ws]}
+              {hourLabel12(next.start)} to {hourLabel12(next.end)}{!d.live && `, ${calOf(next.ws)}`}
             </span>
-            <span className="ad-meta">{PLACES[next.title] ?? 'No place'}</span>
+            {!d.live && <><span className="ad-meta">{PLACES[next.title] ?? 'No place'}</span></>}
           </div>
         ) : null}
 
-        <p className="ad-meta ad-allday">
+        {!d.live && <><p className="ad-meta ad-allday">
           All day: {ALL_DAY.map((a) => a.title).join(', ')}
-        </p>
+        </p></>}
         <div className="ad-dayscale" role="group" aria-label="The day from 8 AM to 10 PM">
           <span className="ad-dayscale-axis" />
           {HOURS.map((h) => (
@@ -230,9 +234,9 @@ export function TodayScreen({ d }: { d: Demo }) {
             <span className="ad-meta">Event details</span>
             <span className="ad-next-title">{picked.title}</span>
             <span className="ad-t2">
-              {WEEK_DAYS[picked.day]}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}, {EVENT_CAL[picked.ws]}
+              {WEEK_DAYS[picked.day] ?? ''}, {hourLabel12(picked.start)} to {hourLabel12(picked.end)}{!d.live && `, ${calOf(picked.ws)}`}
             </span>
-            <span className="ad-meta">{PLACES[picked.title] ?? 'No place'}{picked.done ? ', done' : ''}</span>
+            <span className="ad-meta">{!d.live && (PLACES[picked.title] ?? 'No place')}{picked.done ? ', done' : ''}</span>
           </div>
         ) : null}
 
@@ -290,9 +294,9 @@ export function TodayScreen({ d }: { d: Demo }) {
               <p>{review.problem}</p>
               <p className="ad-meta">{review.pattern}, review {review.step}</p>
               <div className="ad-actions" style={{ marginTop: 8 }}>
-                <button type="button" className="ad-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+                {!d.live && <button type="button" className="ad-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
                   Open ↗
-                </button>
+                </button>}
                 <button type="button" className="ad-btn" onClick={() => d.go('prep')}>
                   Prep
                 </button>

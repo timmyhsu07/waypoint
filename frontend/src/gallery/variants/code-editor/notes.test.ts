@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NOTES } from '../../sample'
+import { NOTES, NOTE_PATHS } from '../../sample'
 import { changedLines, noteFile, noteTree, noteWs, parseMd, seedText, toggleCheck, weekTodos, wikiParts } from './notes'
 
 describe('notes', () => {
@@ -21,18 +21,18 @@ describe('notes', () => {
   })
 
   it('finds [[links]] and the note they open', () => {
-    expect(wikiParts('see [[GLIMPSE log]] and [[nope]]')).toEqual([
+    expect(wikiParts('see [[GLIMPSE log]] and [[nope]]', NOTES)).toEqual([
       { t: 'see ' }, { t: '[[GLIMPSE log]]', link: 'GLIMPSE log', id: 'glimpse-log' }, { t: ' and ' }, { t: '[[nope]]', link: 'nope', id: undefined },
     ])
   })
 
   it('builds the tree from the real paths, and folds', () => {
-    const rows = noteTree()
+    const rows = noteTree(NOTES, NOTE_PATHS)
     expect(rows.map((r) => r.name)).toEqual(['week', '2026-w50.md', 'workspaces', 'academic', 'algorithms-dp.md', 'internships', '2026-12-13 oa-prep.md', 'realtorch', '2026-12-09 onboarding.md', 'research', 'glimpse-log.md', 'time-series.md'])
-    expect(noteTree({ workspaces: true }).map((r) => r.name)).toEqual(['week', '2026-w50.md', 'workspaces'])
-    expect(noteFile('week-50')).toBe('2026-w50.md')
-    expect(noteWs(NOTES[1])).toBe('research')
-    expect(noteWs(NOTES[0])).toBeNull()
+    expect(noteTree(NOTES, NOTE_PATHS, { workspaces: true }).map((r) => r.name)).toEqual(['week', '2026-w50.md', 'workspaces'])
+    expect(noteFile('week-50', NOTE_PATHS)).toBe('2026-w50.md')
+    expect(noteWs(NOTES[1], NOTE_PATHS)).toBe('research')
+    expect(noteWs(NOTES[0], NOTE_PATHS)).toBeNull()
   })
 
   it("this week's to dos leave out stale ones", () => {
