@@ -5,6 +5,14 @@
 import { parseTask } from '../tasks/parse'
 import type { ThemeId } from '../themes'
 import {
+  ACCOUNTS,
+  RUNS,
+  COOLDOWNS,
+  PATTERNS,
+  STATUS,
+  PREP_SYNC,
+  STORY_CHECK,
+  NOTE_PATHS,
   ATTEMPTS,
   TOKENS_14D,
   TOKENS_TODAY_K,
@@ -1000,6 +1008,15 @@ export function viewOf(s: DemoState) {
     switcherAdd: switcherEmptyAdd(s),
     /** The demo's clock and place (the sample's fixed now). */
     now: NOW,
+    /** Fixed lists the Models, Prep and Status views draw. */
+    accounts: ACCOUNTS,
+    runs: RUNS,
+    cooldowns: COOLDOWNS,
+    patterns: PATTERNS,
+    status: STATUS,
+    prepSync: PREP_SYNC,
+    storyCheck: STORY_CHECK,
+    notePaths: NOTE_PATHS,
     /** Tokens used today and over 14 days (thousands), and one workspace's memory budget in GB. */
     tokensTodayK: TOKENS_TODAY_K,
     tokens14d: TOKENS_14D,
