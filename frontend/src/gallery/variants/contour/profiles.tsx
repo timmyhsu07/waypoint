@@ -43,7 +43,7 @@ export function DayProfile({ events, free, nowH, nowTime, narrow }: { events: Sa
   const floor = 142
   const base = 162
   const y = (lv: number) => (lv >= 1 ? top : lv <= 0 ? floor : ground)
-  const nowX = x(nowH)
+  const nowX = Math.max(0, x(nowH)) // before 8 AM, now is left of the drawing
   const evs = blocks.filter((b) => b.kind === 'event')
   const evW = evs.map((b) => textW(b.title, 7.6))
   const evX = evs.map((b, i) => Math.max(0, Math.min(x(b.start), W - 2 - evW[i])))
