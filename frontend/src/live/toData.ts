@@ -269,7 +269,8 @@ function dueText(date: string, now: number): string {
 }
 
 function toReviews(due: DueReview[], now: number): SampleReview[] {
-  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step }))
+  // The server counts steps from 0; the designs from 1 (step 1 is the 1 day review, 6 the 60 day check).
+  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step + 1 }))
 }
 
 function toAttempts(recent: PrepAttempt[], now: number): SampleAttempt[] {
@@ -289,6 +290,7 @@ function toAttempts(recent: PrepAttempt[], now: number): SampleAttempt[] {
       problem: a.title,
       result: a.verdict === 'Accepted' ? ('Accepted' as const) : ('Wrong answer' as const),
       tries: tries.get(a.id) ?? 1,
+      ...(a.patterns?.[0] ? { pattern: a.patterns[0] } : {}),
     }))
 }
 

@@ -83,7 +83,7 @@ describe('toNotes', () => {
 describe('toPrep, toModels and the rest', () => {
   it('maps prep', () => {
     const p = toPrep(f.PREP, f.PRACTICE, f.NOW)
-    expect(p.reviews).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 3 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 2 }])
+    expect(p.reviews).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 4 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 3 }])
     expect(p.attempts.map((a) => [a.result, a.tries])).toEqual([['Accepted', 2], ['Wrong answer', 1]])
     expect(p.prepHours).toEqual({ done: 6.5, target: 12, targetHigh: 15, nextMock: '' })
     expect(p.practiceSeed).toEqual([{ day: 0, start: 16.5, minutes: 50 }])

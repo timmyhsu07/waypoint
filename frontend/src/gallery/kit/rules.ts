@@ -29,3 +29,26 @@ export function tokenDates(iso: string, n: number): { label: string; date: strin
 export type Pattern = { name: string; solved: number; total: number }
 export const share = (p: Pattern) => p.solved / p.total
 export const weakestFirst = (list: Pattern[]) => [...list].sort((a, b) => share(a) - share(b) || b.total - a.total)
+
+/** Events of one day that run at the same time, as columns: its column and how many there are. `least` is the shortest
+ *  time a block is drawn as, in hours, so two short ones near each other do not overlap either. */
+export function sideBySide<T extends { start: number; end: number }>(events: T[], least = 0.75): Map<T, { col: number; cols: number }> {
+  const out = new Map<T, { col: number; cols: number }>()
+  let group: T[] = []
+  let ends: number[] = []
+  const close = () => {
+    for (const e of group) out.get(e)!.cols = ends.length
+    group = []
+    ends = []
+  }
+  for (const e of [...events].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (ends.every((t) => t <= e.start)) close()
+    const free = ends.findIndex((t) => t <= e.start)
+    const col = free < 0 ? ends.length : free
+    ends[col] = Math.max(e.end, e.start + least)
+    group.push(e)
+    out.set(e, { col, cols: 1 })
+  }
+  close()
+  return out
+}

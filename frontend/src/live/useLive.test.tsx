@@ -17,7 +17,9 @@ vi.mock('../api', () => ({
   getWindows: async () => f.WINDOWS,
   getWorkspaceItems: async (id: number) => f.ITEMS[id] ?? [],
   getLinks: async (id: number) => f.LINKS[id] ?? [],
+  // As the server does: the open ones here, today's done ones with Today.
   getTasks: async () => f.TASKS,
+  getToday: async () => ({ done_today: [{ ...f.TASKS[1], id: 99, status: 'done' }] }),
   getMail: async () => {
     throw new Error('mail down')
   },
@@ -73,6 +75,21 @@ describe('useLive', () => {
     await act(async () => root.unmount())
   })
 
+  it('keeps a to do finished today on the list, so it can be reopened', async () => {
+    let d: ReturnType<typeof useLive> | null = null
+    const Probe = () => {
+      d = useLive('today')
+      return null
+    }
+    const root = createRoot(document.createElement('div'))
+    await act(async () => root.render(createElement(Probe)))
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))))
+    const seen = (d as unknown as ReturnType<typeof useLive>).state
+    expect(seen.done['99']).toBe(true)
+    expect(seen.data.todos.map((t) => t.id)).toEqual([...f.TASKS.map((t) => String(t.id)), '99'])
+    await act(async () => root.unmount())
+  })
+
   it('shows the API data, and one failing route does not block the others', async () => {
     let live: Demo | null = null
     const Probe = () => {
@@ -87,7 +104,7 @@ describe('useLive', () => {
       await new Promise((r) => setTimeout(r, 20))
     })
     const d = live as unknown as Demo
-    expect(d.view.todos.map((t) => t.text)).toEqual(['Run the ablation', 'Write the plan', 'Someday thing'])
+    expect(d.view.todos.map((t) => t.text)).toEqual(['Run the ablation', 'Write the plan', 'Someday thing', 'Write the plan'])
     expect(d.view.workspaces.map((w) => w.id)).toEqual(['research', 'realtorch', 'side-quest'])
     expect(d.state.data.mail).toEqual([])
     // An empty Inbox that failed is not the same as one that loaded empty.

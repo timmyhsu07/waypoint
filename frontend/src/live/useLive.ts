@@ -55,7 +55,11 @@ const LOADERS: Record<Group, (now: number, selectedNote?: string) => Promise<Loa
     ])
     return { ...toWorkspaceData({ workspaces, nodes, windows, items, links }), ids: workspaceIds({ workspaces, nodes, windows, items, links }) }
   },
-  todos: async (now) => toTodos(await api.getTasks('open'), now),
+  // Today's done ones too, so a mistaken tick can be undone; without them the open ones still show.
+  todos: async (now) => {
+    const [open, done] = await Promise.all([api.getTasks('open'), api.getToday().then((t) => t.done_today, () => [])])
+    return toTodos([...open, ...done.filter((t) => !open.some((o) => o.id === t.id))], now)
+  },
   mail: async (now) => toMail(await api.getMail('all'), now),
   week: async (now) => {
     const week = await api.getWeek(mondayKey(now), 7)

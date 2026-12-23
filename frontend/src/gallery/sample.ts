@@ -41,7 +41,7 @@ export type SampleMail = {
 }
 export type SampleReview = { problem: string; pattern: string; due: string; step: number }
 export type SamplePattern = { name: string; solved: number; total: number }
-export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number }
+export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string }
 export type SampleNote = { id: string; title: string; folder: string; edited: string; blocks: NoteBlock[] }
 export type NoteBlock =
   | { kind: 'p'; text: string }

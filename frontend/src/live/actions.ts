@@ -11,6 +11,7 @@ import type { Demo } from '../gallery/useDemo'
 import type { ShellMessage } from '../shell'
 import { slugFrom } from '../prep/labels'
 import { parseTask } from '../tasks/parse'
+import { CAP_MAX, CAP_MIN } from '../models/labels'
 import { pause, reset, start, timerFrom } from '../timer'
 import { afterClose, afterOpen } from '../workspaces/labels'
 import { slugOf, toWeekData } from './toData'
@@ -37,8 +38,8 @@ const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 /** The item an action meant is gone or changed since the last load. */
 class Stale extends Error {}
 export const STALE_LINE: [string, string] = ['That item changed;', 'reloaded']
-const CAP_MIN_K = 10
-const CAP_MAX_K = 200
+const CAP_MIN_K = CAP_MIN / 1000
+export const CAP_MAX_K = CAP_MAX / 1000
 
 export const mondayKey = (now: number) => {
   const d = new Date(now)

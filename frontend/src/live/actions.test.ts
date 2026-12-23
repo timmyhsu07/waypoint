@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { reduce } from '../gallery/demo'
+import { CAP_MAX_K } from './actions'
 import { SOURCE, harness } from './fixtures'
 
 const named = (h: ReturnType<typeof harness>, name: string) => h.calls.filter((c) => c[0] === name).map((c) => c[1])
@@ -153,6 +154,8 @@ describe('live actions call their routes and reload their group', () => {
     await h.actions.capUp?.()
     await h.actions.capDown?.()
     expect(named(h, 'setDailyCap')).toEqual([[60_000], [40_000]])
+    // The app's limits, not a lower one: a cap over 200K moves by 10K.
+    expect(CAP_MAX_K).toBe(1000)
     await h.actions.jobBackup?.('Draft reply')
     await h.actions.jobReset?.('Draft reply')
     expect(named(h, 'setJobOrder')).toEqual([['Draft reply', ['Haiku 5.5', 'Sonnet 5.5']]])

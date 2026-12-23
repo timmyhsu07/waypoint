@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type Dispatch, type SetStateAction } from 'react'
 import type { Demo } from '../gallery/useDemo'
+import { useTodoDraft } from './todoDraft'
 
 type Lines = Record<number, string>
 type State<T> = [T, Dispatch<SetStateAction<T>>]
@@ -32,4 +33,15 @@ export function useWorkspaceLine(kind: 'task' | 'close', id: number | undefined)
 export function useBoxLine(d: Demo, kind: 'task' | 'close', slug: string) {
   const box = d.state.data.workspaces.find(w => w.id === slug)
   return useWorkspaceLine(kind, box?.nodeId)
+}
+
+/** The Notes page's "this week" line, kept beside the workspaces' lines; no workspace has this ID. */
+const WEEK_LINE = -2
+
+/** The unfinished text of a design's add field: Today's line, a workspace's (by name) or this week's. */
+export function useAddLine(d: Demo, box?: string, week = false): [string, (text: string) => void] {
+  const today = useTodoDraft()
+  const id = box === undefined ? undefined : d.state.data.workspaces.find((w) => w.name === box)?.nodeId
+  const other = useWorkspaceLine('task', week ? WEEK_LINE : id)
+  return box === undefined && !week ? today : other
 }

@@ -383,7 +383,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'selectNote':
       return s.data.notes.some((n) => n.id === a.id) ? { ...s, noteId: a.id } : s
     case 'cap': {
-      const capK = Math.max(10, Math.min(200, s.capK + a.byK))
+      const capK = Math.max(10, Math.min(1000, s.capK + a.byK))
       return logged(s, 'Set', `daily cap to ${capK}K tokens`, { capK })
     }
     case 'cycleModel': {

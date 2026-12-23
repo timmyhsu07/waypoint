@@ -3,7 +3,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, test } from 'vitest'
 import { DraftProvider } from './DraftProvider'
-import { usePrepDraft, useWorkspaceLine } from './drafts'
+import type { Demo } from '../gallery/useDemo'
+import { useAddLine, usePrepDraft, useWorkspaceLine } from './drafts'
 
 test('keeps unfinished lines across remounts and isolates tasks and notes by workspace', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -22,5 +23,23 @@ test('keeps unfinished lines across remounts and isolates tasks and notes by wor
   expect(host.textContent).toBe('||two-sum')
   await show(17)
   expect(host.textContent).toBe('task|note|two-sum')
+  await act(async () => root.unmount())
+})
+
+test('an add field keeps its line when the layout changes: Today, a workspace and this week apart', async () => {
+  const d = { state: { data: { workspaces: [{ id: 'research', name: 'Research', nodeId: 7 }] } } } as unknown as Demo
+  function Layout() {
+    const [today, setToday] = useAddLine(d)
+    const [box, setBox] = useAddLine(d, 'Research')
+    const [week, setWeek] = useAddLine(d, undefined, true)
+    return <button onClick={() => { setToday('a'); setBox('b'); setWeek('c') }}>{[today, box, week].join('|')}</button>
+  }
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  const show = (layout: string) => act(async () => root.render(<DraftProvider><Layout key={layout} /></DraftProvider>))
+  await show('cyber')
+  await act(async () => host.querySelector('button')!.click())
+  await show('wireframe')
+  expect(host.textContent).toBe('a|b|c')
   await act(async () => root.unmount())
 })
