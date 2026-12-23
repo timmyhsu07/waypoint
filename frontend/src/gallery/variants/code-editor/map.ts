@@ -22,6 +22,7 @@ import {
   s,
   lensRow,
   nextEvent,
+  noNext,
   nowOf,
   t12,
   trunc,
@@ -220,7 +221,7 @@ export function mapWide(ctx: Ctx): Line[] {
     x += len(t)
   }
   g.put(hx + 2, hy + 2, 'next', 'dim')
-  g.put(hx + 7, hy + 2, next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', 'no events'), 'key')
+  g.put(hx + 7, hy + 2, next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', noNext(data)), 'key')
   g.put(hx + 2, hy + 3, 'focus', v.focus.running ? 'br' : 'dim')
   g.put(hx + 8, hy + 3, trunc(lc(focusTarget(ctx)), 22), 'txt')
   if (v.focus.running) g.put(hx + hw - 2 - len(v.focus.left), hy + 3, v.focus.left, 'num')
@@ -246,7 +247,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
   L.push(rule('══', ' today ', 'br b', 'go:today', ` ${lc(now.dateShort)} `, 'br', '═'))
   L.push(ln(s(`${v.todos.filter((t) => !t.done).length} to do`, 'num', 'go:today'), s(' · ', 'dim'), s(`${evLeft} event${evLeft === 1 ? '' : 's'}`, 'key', 'go:today'), s(' · ', 'dim'), s(`${data.mail.filter((m) => isUnread(m)).length} unread`, 'hot', 'go:today')))
   L.push(ln(s(`${data.stats.freeHours.toFixed(1)}h free`, 'str'), s('  · ', 'dim'), s(`${urg} urgent`, urg ? 'hot' : 'dim'), s(' · ', 'dim'), s(`${v.doneCount.done}/${v.doneCount.total} done`, 'num')))
-  L.push(ln(s('next ', 'dim'), s(next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', 'no events'), 'key')))
+  L.push(ln(s('next ', 'dim'), s(next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', noNext(data)), 'key')))
   L.push(ln(s('focus ', v.focus.running ? 'br' : 'dim'), s(trunc(lc(focusTarget(ctx)), 26), 'txt'), s(v.focus.running ? ` ${v.focus.left}` : '', 'num')))
   L.push(ln(s('▸ open today', 'lens', 'go:today'), s('   '), s(v.focus.running ? '▸ stop focus' : '▸ start focus', 'lens', 'focus')))
   for (const w of v.workspaces) {

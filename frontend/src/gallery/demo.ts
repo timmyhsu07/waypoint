@@ -158,7 +158,7 @@ export function initialState(screen: Screen = 'map', data: DemoData = SAMPLE_DAT
     practice: {
       running: false,
       startedS: null,
-      weekMin: data.practiceSeed.reduce((n, x) => n + x.minutes, 0),
+      weekMin: seedMinutes(data),
       sessions: data.practiceSeed.map((x) => ({ ...x })),
     },
     calView: 'week',
@@ -269,6 +269,9 @@ export type DemoAction =
   | { type: 'checkStory' }
   /** Replaces part of the data (the live app pushes real data this way); keeps every other field. */
   | { type: 'data'; data: Partial<DemoData>; fresh?: boolean; eventDone?: Record<string, boolean>; server?: ServerState }
+
+/** This week's practice minutes in the data: the server's count live, else the sample's sessions. */
+const seedMinutes = (data: DemoData) => data.practiceMin ?? data.practiceSeed.reduce((n, x) => n + x.minutes, 0)
 
 /** The ISO week of a date (its Thursday's year decides), as the Notes pages and the server count. */
 export function isoWeek(d: Date): number {
@@ -641,7 +644,7 @@ function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDo
   }
   if (part.tokenCapK !== undefined && (fresh || s.capK === s.data.tokenCapK)) n.capK = part.tokenCapK
   if (part.practiceSeed && !n.practice.running) {
-    n.practice = { ...n.practice, weekMin: part.practiceSeed.reduce((t, x) => t + x.minutes, 0), sessions: part.practiceSeed.map((x) => ({ ...x })) }
+    n.practice = { ...n.practice, weekMin: seedMinutes(data), sessions: part.practiceSeed.map((x) => ({ ...x })) }
   }
   if (part.trackStartS !== undefined && !s.track.playing) n.track = { ...s.track, posS: part.trackStartS }
   if (part.tracks) n.track = { ...n.track, index: part.tracks.length ? Math.min(n.track.index, part.tracks.length - 1) : 0 }
@@ -1020,7 +1023,7 @@ export function attempts(s: DemoState): SampleAttempt[] {
 
 /** This week's practice for Prep: hours (sample sessions plus any logged here), the 12 to 15 h goal, the running timer. */
 export function prepView(s: DemoState) {
-  const seedMin = s.data.practiceSeed.reduce((n, x) => n + x.minutes, 0)
+  const seedMin = seedMinutes(s.data)
   const p = practiceView(s)
   return {
     hours: p.hours,

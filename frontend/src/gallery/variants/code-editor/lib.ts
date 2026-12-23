@@ -295,11 +295,13 @@ export function nowOf(data: DemoData) {
   return { ...c, weekday, dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`, dateLong: `${weekday}, ${c.date} ${month}` }
 }
 
-/** The next event today after now, else the last one; none when there are no events. */
+/** The next event today after now. The gallery falls back to the last one; live there is none then (see noNext). */
 export const nextEvent = (data: DemoData): SampleEvent | undefined => {
   const hour = clockOf(data.now).hour
-  return data.events.find((e) => e.start > hour) ?? data.events[data.events.length - 1]
+  return data.events.find((e) => e.start > hour) ?? (data.otherWeeks ? undefined : data.events[data.events.length - 1])
 }
+/** Words for no next event: the day may have had some. */
+export const noNext = (data: DemoData) => (data.events.length ? 'nothing more today' : 'no events')
 
 export const stateGlyph = (w: View['workspace']) => (w.state === 'Live' ? '●' : w.state === 'Asleep' ? '○' : '◐')
 /** "◐ mixed": the app's state word with its shape. */

@@ -46,12 +46,12 @@ export type SampleMail = {
   body: string[]
   suggested: string
 }
-/** `slug`, `hasNote` (its Obsidian note was read by a sync) and `done` (marked done) are live data only. */
-export type SampleReview = { problem: string; pattern: string; due: string; step: number; slug?: string; hasNote?: boolean; done?: boolean }
+/** `slug`, `hasNote` (its Obsidian note was read by a sync), `done` (marked done) and `difficulty` are live data only. */
+export type SampleReview = { problem: string; pattern: string; due: string; step: number; slug?: string; hasNote?: boolean; done?: boolean; difficulty?: string }
 /** Live data only: `confidence` (1 to 4, null when never rated), `lastMs` and `weak`; the list is then weakest first
  * already. `total` is 0 for a pattern with no notes and nothing solved. */
 export type SamplePattern = { name: string; solved: number; total: number; confidence?: number | null; lastMs?: number | null; weak?: boolean }
-export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string; slug?: string; hasNote?: boolean; done?: boolean }
+export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string; slug?: string; hasNote?: boolean; done?: boolean; difficulty?: string }
 export type SampleNote = { id: string; title: string; folder: string; edited: string; blocks: NoteBlock[] }
 export type NoteBlock =
   | { kind: 'p'; text: string }
@@ -520,6 +520,8 @@ export type DemoData = {
   prepHours: { done: number; target: number; targetHigh: number; nextMock: string }
   prepSync: { vault: string; folder: string; wouldMarkDone: string[] }
   practiceSeed: { day: number; start: number; minutes: number }[]
+  /** Live data only: this week's minutes as the server counts them, the timer's sessions plus minutes logged with a problem. */
+  practiceMin?: number
   practiceTarget: { min: number; max: number }
   accounts: SampleAccount[]
   jobs: SampleJob[]

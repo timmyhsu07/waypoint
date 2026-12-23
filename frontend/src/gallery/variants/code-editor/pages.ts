@@ -32,6 +32,7 @@ import {
   ln,
   marked,
   nextEvent,
+  noNext,
   nowOf,
   pad,
   padded,
@@ -100,7 +101,7 @@ export function today(ctx: Ctx): Line[] {
     ln(s('left', 'key'), s(': ', 'punc'), s(`"${lc(v.freeTime.text)}${v.todos.some((t) => !t.done && t.when === 'Today' && !t.length) ? ' ~' : ''}"`, 'str')),
     ln(s('---', 'faint')),
     ln(s('# ', 'kw'), s(lc(now.dateLong), 'br b')),
-    prose(next ? `> next: ${lc(next.title)} at ${t12(next.start)}, in ${untilNext(data)}` : `> next: ${emptyWord(ctx, 'week', 'no events')}`, 'com'),
+    prose(next ? `> next: ${lc(next.title)} at ${t12(next.start)}, in ${untilNext(data)}` : `> next: ${emptyWord(ctx, 'week', noNext(data))}`, 'com'),
     lensRow('', [s(f.running ? '▸ stop focus' : '▸ start focus', 'lens', 'focus'), s(f.running ? `${f.left} left` : '25 min', 'dim')]),
     ln(s('> ', 'com'), s('focus: ', f.running ? 'br' : 'com'), s(lc(focusTarget(ctx)), f.running ? 'br' : 'txt'), s(f.running ? `  ⏱ ${f.left}` : '', 'num')),
     blank(),
@@ -156,11 +157,11 @@ function todoRow(ctx: Ctx, t: Ctx['view']['todos'][number], withTimer: boolean):
   const sure = ctx.ui.x.delAsk === t.id
   const tools = ctx.live && !ctx.hub ? [] : [
     s(' '), s('✎', 'lens', `edit:${t.id}`), s(' '), s(sure ? '✕ delete?' : '✕', sure ? 'lens on' : 'lens', `del:${t.id}`),
-    ...ctx.hub && !t.done && t.when !== 'Today' ? [s(' '), s('→ today', 'lens', `tday:${t.id}`)] : [],
+    ...ctx.hub && !t.done && t.when !== 'Today' ? [s(' '), s('→', 'lens', `tday:${t.id}`)] : [],
   ]
   const row = n
     ? ln(...head, ...padded(trunc(lc(t.text), 19), 20, cls, a), s(pad(lc(t.when), 6), 'dim', a), s(t.urgent ? '! ' : '  ', 'hot', a), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
-    : ln(...head, ...padded(trunc(lc(t.text), 28), 30, cls, a), s(pad('#' + t.ws, 13), wsCls(t.ws), a), s(pad(t.length, 5), 'num', a), s(pad(lc(t.when), 9), 'dim', a), s(t.urgent ? '!' : ' ', 'hot', a), s('  '), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
+    : ln(...head, ...(ctx.hub ? padded(trunc(lc(t.text), 25), 26, cls, a) : padded(trunc(lc(t.text), 28), 30, cls, a)), s(pad('#' + t.ws, 13), wsCls(t.ws), a), s(pad(t.length, 5), 'num', a), s(pad(lc(t.when), 9), 'dim', a), s(t.urgent ? '!' : ' ', 'hot', a), s('  '), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
   return { ...anchor(marked(row, changes.todo(ctx.state, t.id)), a) }
 }
 
@@ -207,7 +208,7 @@ export function day(ctx: Ctx): Line[] {
     L.push(ln(s('◇ ', 'key'), s(lc(next.title), 'key', 'go:calendar'), s(`  ${t12(next.start)}, in ${untilNext(data)}`, 'num')))
     const at = whereOf(ctx, next)
     if (at.cal || at.place) L.push(ln(s('  ', ''), s(at.cal ? `calendar ${at.cal}` : '', wsCls(next.ws)), s(at.place ? `  place ${at.place}` : '', 'dim')))
-  } else L.push(ln(...emptySegs(ctx, 'week', s('  no events', 'dim'))))
+  } else L.push(ln(...emptySegs(ctx, 'week', s(`  ${noNext(data)}`, 'dim'))))
   const pk = ctx.view.pickedEvent
   if (pk) {
     L.push(blank(), ln(s('$ waypoint event', 'fn')), ln(s('◆ ', 'key'), s(lc(pk.title), 'br b')))
@@ -692,7 +693,7 @@ export function calSide(ctx: Ctx): Line[] {
   const labels = weekDays(data, st.weekOffset)
   const state = st.weekOffset === 0 ? loadState(ctx, 'week') : wk.state
   const next = nextEvent(data)
-  const L: Line[] = [ln(s('$ waypoint next', 'fn')), next ? ln(s('◇ ', 'key'), s(lc(next.title), 'key'), s(`  ${t12(next.start)}, in ${untilNext(data)}`, 'num')) : ln(...emptySegs(ctx, 'week', s('  no events', 'dim')))]
+  const L: Line[] = [ln(s('$ waypoint next', 'fn')), next ? ln(s('◇ ', 'key'), s(lc(next.title), 'key'), s(`  ${t12(next.start)}, in ${untilNext(data)}`, 'num')) : ln(...emptySegs(ctx, 'week', s(`  ${noNext(data)}`, 'dim')))]
   if (next) {
     const at = whereOf(ctx, next)
     if (at.cal || at.place) L.push(ln(s('  ', ''), s(at.cal, wsCls(next.ws)), s(at.place ? `  ${at.place}` : '', 'dim')))
@@ -806,7 +807,7 @@ export function prepDoc(ctx: Ctx): Line[] {
     L.push(r.reviewed
       ? lensRow('', [s(`✓ reviewed ${lc(now.time)}${r.result ? `, ${lc(r.result.result)}, confidence ${r.result.confidence}` : ''}`, 'str'), s(`back in ${intervalFor(r.step + 1)} days`, 'dim'), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`)])
       : lensRow('', [canOpen(ctx, r) && s('▸ open ↗', 'lens', `lcopen:${r.problem}`), s('▸ review', open ? 'lens on' : 'lens', `rvopen:${r.problem}`), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`), canOpen(ctx, r) && (r.done ? s('✓ done', 'str') : s('▸ mark done', 'lens', doneAct(ctx, r.problem))), s(`step ${r.step}, next in ${iv} ${iv === 1 ? 'day' : 'days'}`, 'dim', '', `step:${r.step}`)]))
-    L.push(anchor(marked(ln(s('@due', 'fn'), s('(', 'punc'), s(`"${lc(r.due)}"`, late ? 'hot' : 'str'), s(', ', 'punc'), s('step', 'key'), s('=', 'punc'), s(String(r.step), 'num', '', `step:${r.step}`), s(', ', 'punc'), s('pattern', 'key'), s('=', 'punc'), s(`"${lc(r.pattern)}"`, 'str'), s(', ', 'punc'), s('level', 'key'), s('=', 'punc'), s(`"${ctx.live ? '—' : lc(levelOf(r.problem))}"`, 'str'), s(')', 'punc')), added ? 'add' : undefined), a))
+    L.push(anchor(marked(ln(s('@due', 'fn'), s('(', 'punc'), s(`"${lc(r.due)}"`, late ? 'hot' : 'str'), s(', ', 'punc'), s('step', 'key'), s('=', 'punc'), s(String(r.step), 'num', '', `step:${r.step}`), s(', ', 'punc'), s('pattern', 'key'), s('=', 'punc'), s(`"${lc(r.pattern)}"`, 'str'), s(', ', 'punc'), s('level', 'key'), s('=', 'punc'), s(`"${ctx.live ? lc(r.difficulty ?? '—') : lc(levelOf(r.problem))}"`, 'str'), s(')', 'punc')), added ? 'add' : undefined), a))
     L.push(marked(ln(s('def ', 'kw'), s(`test_${key(r.problem)}`, 'fn'), s('():', 'punc')), added ? 'add' : undefined))
     if (open && !r.reviewed) {
       L.push(
@@ -847,7 +848,7 @@ export function coverage(ctx: Ctx): Line[] {
     const result = ctx.state.reviewResult[a.problem]
     const conf = result?.confidence ?? meta?.conf ?? (ctx.live ? '—' : 3)
     L.push(marked(ln(
-      s(pad(lc(a.day), 5), 'dim'), s(pad(trunc(lc(a.problem), n ? 15 : 17), n ? 16 : 18), 'txt'), s(pad(ctx.live ? '—' : lc(levelOf(a.problem)).slice(0, 4), 7), 'dim'),
+      s(pad(lc(a.day), 5), 'dim'), s(pad(trunc(lc(a.problem), n ? 15 : 17), n ? 16 : 18), 'txt'), s(pad((ctx.live ? lc(a.difficulty ?? '—') : lc(levelOf(a.problem))).slice(0, 4), 7), 'dim'),
       s(pad(lc(a.result), 15), a.result === 'Accepted' ? 'str' : 'hot'), s(`${conf}  `, 'num'), s(lc(pat), 'key tap', `pat:${a.problem}`),
       s('  '), ...canNote(ctx, a) ? [s('▸ note', 'lens', `pnote:${a.problem}`)] : [], ...(rv && !rv.reviewed && !rv.done && canOpen(ctx, rv) ? [s(' '), s('▸ done', 'lens', doneAct(ctx, a.problem))] : []),
     ), added.has(a) ? 'add' : undefined))

@@ -291,7 +291,7 @@ function dueText(date: string, now: number): string {
 
 function toReviews(due: DueReview[], now: number, noted: Set<string>): SampleReview[] {
   // The server counts steps from 0; the designs from 1 (step 1 is the 1 day review, 6 the 60 day check).
-  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step + 1, slug: r.slug, hasNote: noted.has(r.slug), done: !!r.done }))
+  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step + 1, slug: r.slug, hasNote: noted.has(r.slug), done: !!r.done, ...(r.difficulty ? { difficulty: r.difficulty } : {}) }))
 }
 
 function toAttempts(recent: PrepAttempt[], now: number, noted: Set<string>): SampleAttempt[] {
@@ -315,6 +315,7 @@ function toAttempts(recent: PrepAttempt[], now: number, noted: Set<string>): Sam
       slug: a.slug,
       hasNote: noted.has(a.slug),
       done: !!a.done,
+      ...(a.difficulty ? { difficulty: a.difficulty } : {}),
     }))
 }
 
@@ -323,7 +324,7 @@ function toPatterns(coverage: Coverage[]): SamplePattern[] {
   return coverage.map((c) => ({ name: c.pattern, solved: c.solved, total: c.total, confidence: c.avg_confidence, lastMs: c.last_ms, weak: c.weak }))
 }
 
-export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoData, 'reviews' | 'attempts' | 'patterns' | 'prepHours' | 'practiceSeed' | 'practiceTarget'> {
+export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoData, 'reviews' | 'attempts' | 'patterns' | 'prepHours' | 'practiceSeed' | 'practiceMin' | 'practiceTarget'> {
   // The server counts the goal in minutes; the designs show hours.
   const [lo, hi] = prep.week.target.map((m) => round1(m / 60))
   const noted = new Set(prep.notes ?? [])
@@ -337,6 +338,7 @@ export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoDa
     patterns: toPatterns(prep.coverage),
     prepHours: { done: round1(prep.week.minutes / 60), target: lo, targetHigh: hi, nextMock: '' },
     practiceSeed,
+    practiceMin: prep.week.minutes,
     practiceTarget: { min: lo, max: hi },
   }
 }

@@ -301,6 +301,17 @@ describe('empty data', () => {
   })
 })
 
+describe('live practice hours', () => {
+  it('counts minutes logged with a problem, not only the timer sessions', () => {
+    const at = new Date(2026, 11, 23, 12).getTime()
+    const data = { ...emptyData(at), practiceSeed: [{ day: 0, start: 9, minutes: 90 }], practiceMin: 310 }
+    const s = demo.initialState('prep', data)
+    expect(demo.prepView(s)).toMatchObject({ hours: 5.2, loggedMin: 0 })
+    const next = demo.reduce(demo.initialState('prep', emptyData(at)), { type: 'data', data })
+    expect(demo.prepView(next).hours).toBe(5.2)
+  })
+})
+
 describe('other weeks', () => {
   it('numbers live weeks as the notes do, across the new year', () => {
     const at = new Date(2026, 11, 23, 12).getTime()

@@ -343,6 +343,16 @@ group('real data (0.12)', () => {
     expect(shown('today', c)).not.toContain('updated 8 min')
   })
 
+  it('says nothing more today once the last event is over, and gives the real difficulty', () => {
+    const late = new Date(base.data.now)
+    late.setHours(23, 0, 0, 0)
+    const s = at(base, { now: late.getTime(), otherWeeks: {}, reviews: [{ problem: 'Two Sum', pattern: 'arrays', due: 'Today', step: 1, slug: 'two-sum', difficulty: 'Easy' }] })
+    expect(shown('today', live(s))).toContain('nothing more today')
+    expect(shown('today', live(s))).not.toContain('in 0 h 0 min')
+    expect(shown('today', live(at(s, { events: [] })))).toContain('no events')
+    expect(shown('prep', live(s))).toContain('level="easy"')
+  })
+
   it('offers Hint, says no problems yet for an empty pattern, and counts write-back', () => {
     const s = at(base, { patterns: [{ name: 'Tries', solved: 0, total: 0, weak: false, confidence: null, lastMs: null }, { name: 'Heap', solved: 1, total: 4, weak: true, confidence: 2, lastMs: base.data.now - 3 * 864e5 }] })
     const t = shown('prep', live(s))

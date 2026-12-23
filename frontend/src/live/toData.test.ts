@@ -82,10 +82,11 @@ describe('toNotes', () => {
 describe('toPrep, toModels and the rest', () => {
   it('maps prep', () => {
     const p = toPrep(f.PREP, f.PRACTICE, f.NOW)
-    expect(p.reviews.map(({ slug: _slug, hasNote: _note, done: _done, ...r }) => r)).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 4 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 3 }])
+    expect(p.reviews.map(({ slug: _slug, hasNote: _note, done: _done, difficulty: _level, ...r }) => r)).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 4 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 3 }])
     expect(toPrep({ ...f.PREP, notes: ['coin-change'] }, f.PRACTICE, f.NOW).reviews.map((r) => [r.slug, r.hasNote])).toEqual([['merge-intervals', false], ['coin-change', true]])
     const done = toPrep({ ...f.PREP, due: f.PREP.due.map((r, i) => ({ ...r, done: i === 0 })) }, f.PRACTICE, f.NOW)
     expect(done.reviews.map((r) => r.done)).toEqual([true, false])
+    expect(p.practiceMin).toBe(f.PREP.week.minutes)
     expect(p.patterns).toEqual([{ name: 'Graphs', solved: 4, total: 4, confidence: 2, lastMs: null, weak: true }])
     expect(p.attempts.map((a) => [a.result, a.tries])).toEqual([['Accepted', 2], ['Wrong answer', 1]])
     expect(p.prepHours).toEqual({ done: 6.5, target: 12, targetHigh: 15, nextMock: '' })
