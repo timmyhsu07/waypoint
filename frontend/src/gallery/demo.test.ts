@@ -237,8 +237,16 @@ describe('gallery data bundle', () => {
   const hash = (text: string) => [...text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0)
 
   it('shows the same map view as before the bundle', () => {
-    const json = JSON.stringify(demo.viewOf(demo.initialState('map')))
+    const v: Record<string, unknown> = { ...demo.viewOf(demo.initialState('map')) }
+    // Build 0.11 added these straight from the data for the round 5 designs; the rest must not have moved.
+    for (const k of ['now', 'accounts', 'runs', 'cooldowns', 'patterns', 'status', 'prepSync', 'storyCheck', 'notePaths', 'notes', 'tokensTodayK', 'tokens14d', 'memBudgetGb']) delete v[k]
+    const json = JSON.stringify(v)
     expect([json.length, hash(json)]).toEqual([17251, 2878291954])
+  })
+
+  it('names the shown moment in words, across a month end too', () => {
+    expect(demo.viewOf(demo.initialState('map')).now).toMatchObject({ weekday: 'Monday', dateShort: 'Mon 14 Dec', dateLong: 'Monday, 14 December', weekRange: '14 to 20 December' })
+    expect(demo.nowView(new Date(2027, 0, 1, 9).getTime()).weekRange).toBe('28 December to 3 January')
   })
 
   it('the data action replaces to dos and keeps the rest of the state', () => {

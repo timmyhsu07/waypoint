@@ -1,0 +1,117 @@
+/* Cyber mono: Inbox, a ledger ruled to the foot of the page. */
+.cm-inbox {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 560px minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  min-height: 560px;
+}
+.cm-ledger .cm-seg {
+  align-self: start;
+}
+.cm-ledger-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 3px double var(--rule);
+  /* The columns run on down the empty page, and so do the lines. */
+  background: linear-gradient(90deg, transparent 29px, var(--line) 0 30px, transparent 0 calc(100% - 134px), var(--line) 0 calc(100% - 133px), transparent 0 calc(100% - 84px), var(--line) 0 calc(100% - 83px), transparent 0 calc(100% - 34px), var(--line) 0 calc(100% - 33px), transparent 0),
+    repeating-linear-gradient(180deg, transparent 0 53px, var(--hair) 53px 54px) 0 28px;
+  background-repeat: no-repeat;
+}
+.cm-led {
+  display: flex;
+  align-items: center;
+  height: 54px;
+}
+.cm-led-head {
+  display: grid;
+  grid-template-columns: 30px 1fr 50px 50px 33px;
+  height: 28px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+}
+.cm-led-head span {
+  padding-left: 10px;
+}
+.cm-led-open {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 30px 1fr 50px 50px;
+  align-items: center;
+  height: 53px;
+  color: var(--soft);
+}
+.cm-led-open > * {
+  padding-left: 10px;
+}
+.cm-led .cm-strong {
+  font-weight: 400;
+}
+.cm-led[data-unread] .cm-strong {
+  font-weight: 600;
+}
+.cm-led .cm-icon {
+  width: 33px;
+}
+.cm-led-open:hover {
+  box-shadow: inset 0 0 0 1px var(--grey);
+}
+.cm-led[data-open] {
+  background: var(--bar);
+}
+.cm-led[data-open] :is(.cm-led-open, .cm-strong, .cm-px, .cm-icon) {
+  color: var(--on-ink);
+}
+.cm-led[data-open] .cm-sq {
+  border-color: var(--on-ink);
+}
+.cm-led-none {
+  padding: 16px 0 0 40px;
+  color: var(--soft);
+}
+.cm-reader > .cm-body {
+  gap: 18px;
+  padding: 18px 26px;
+}
+.cm-reader-bar,
+.cm-reader-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 30px;
+}
+.cm-reader-foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.cm-from {
+  padding-bottom: 14px;
+  border-bottom: 3px double var(--rule);
+}
+.cm-sent {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 4px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+}
+.cm-sent dt {
+  color: var(--soft);
+}
+.cm-letter {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  max-width: 66ch;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.cm-letter p + p {
+  margin-top: 14px;
+}
+.cm-letter[data-original] {
+  font-size: 14px;
+  line-height: 1.5;
+}

@@ -1,0 +1,162 @@
+// Phosphor terminal: Waypoint as a 1986 workstation screen. A wireframe city is the map, dotted leaders carry the
+// readings, folders and a command line run along the bottom, and every page has one thing drawn from its own data.
+
+import '@fontsource/inter-tight/400.css'
+import '@fontsource/inter-tight/500.css'
+import '@fontsource/inter-tight/600.css'
+import '@fontsource/inter-tight/800.css'
+import '@fontsource/inter-tight/800-italic.css'
+import '@fontsource/share-tech-mono/400.css'
+import './phosphor.css'
+import './controls.css'
+import './theme.css'
+import './city.css'
+import './map.css'
+import './deck.css'
+import './today.css'
+import './notes.css'
+import './works.css'
+import './calendar.css'
+import './prep.css'
+import './small.css'
+
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCustomize } from '../../customize'
+import { SCREENS, isScreen, type Screen } from '../../demo'
+import { useHub } from '../../kit/hub'
+import type { VariantProps } from '../../types'
+import { useDemo } from '../../useDemo'
+import { CalendarPage } from './CalendarPage'
+import { Control } from './Control'
+import { Deck } from './Deck'
+import { Finder } from './Finder'
+import { InboxPage } from './InboxPage'
+import { MapPage } from './MapPage'
+import { ModelsPage } from './ModelsPage'
+import { NotesPage } from './NotesPage'
+import { FocusTimer, Icon } from './parts'
+import { PrepPage } from './PrepPage'
+import { DEFAULTS, ID, THEMES, recall, remember } from './settings'
+import { TodayPage } from './TodayPage'
+import { WorkspacesPage } from './WorkspacesPage'
+
+/** The live app's build (src/App.tsx). */
+const BUILD = '0.9'
+
+function firstScreen(initial: Screen, embed: boolean): Screen {
+  try {
+    // Alone in its own tab with no page asked for, it opens on the last one.
+    if (embed || window.top !== window.self || new URLSearchParams(window.location.search).has('screen')) return initial
+  } catch {
+    return initial
+  }
+  const last = recall('page')
+  return isScreen(last) ? last : initial
+}
+
+export default function PhosphorTerminal({ initialScreen, embed }: VariantProps) {
+  const [start] = useState(() => firstScreen(initialScreen, embed))
+  const d = useDemo(start)
+  const hub = useHub(d)
+  const c = useCustomize(ID, DEFAULTS)
+  const [only, setOnly] = useState<string | null>(null)
+  const [box, setBox] = useState<string | null>(null)
+  const { closeSwitcher, openSwitcher } = d
+  const screen = d.state.screen
+  const { set } = c
+  // A saved name that is no longer a scheme falls back to the default.
+  const theme = THEMES.some((t) => t.id === c.values.theme) ? c.values.theme : DEFAULTS.theme
+  const setTheme = useCallback((id: string) => set('theme', id), [set])
+  const closeFinder = useCallback(() => {
+    setBox(null)
+    closeSwitcher()
+  }, [closeSwitcher])
+
+  useEffect(() => {
+    if (!embed) remember('page', screen)
+  }, [screen, embed])
+
+  // Esc leaves a text field (the field's own Esc, if it has one, runs first).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement
+      if (e.key === 'Escape' && el instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(el.tagName)) el.blur()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const { status, now } = d.view
+  const backend = status.find((s) => s.name === 'Backend')
+  const google = status.find((s) => s.name === 'Google sync')
+  const last = d.state.log[0]
+  const page = { d, hub }
+
+  return (
+    <div
+      className="pt-root"
+      data-theme={theme}
+      data-texture={c.values.texture || undefined}
+      data-glow={c.values.glow || undefined}
+      data-scan={c.values.scanlines || undefined}
+      data-embed={embed || undefined}
+      data-screen={screen}
+      style={{ '--zoom': c.values.zoom / 100 } as CSSProperties}
+    >
+      <header className="pt-top">
+        <div className="pt-title">
+          <button type="button" aria-label="Waypoint, switch the wordmark" onClick={() => c.set('wordmark', c.values.wordmark === 'full' ? 'w' : 'full')}>
+            {c.values.wordmark === 'full' ? 'Waypoint' : 'W'}
+          </button>
+          <span>
+            {now.dateShort}, <b>{now.time}</b>
+          </span>
+        </div>
+        <nav className="pt-nav" aria-label="Pages">
+          {SCREENS.map((p) => (
+            <button key={p.id} type="button" className="pt-nav-btn" aria-current={screen === p.id ? 'page' : undefined} onClick={() => d.go(p.id)}>
+              <Icon name={p.id} size={18} />
+              <span>{p.label}</span>
+            </button>
+          ))}
+        </nav>
+        <button type="button" className="pt-nav-btn" aria-label="Search, Command K" title="Ctrl or Cmd K" onClick={openSwitcher}>
+          <Icon name="search" size={18} />
+          <span>Search</span>
+        </button>
+        <Control c={c} theme={theme} />
+      </header>
+
+      <main className="pt-main">
+        {screen === 'map' && (
+          <MapPage
+            {...page}
+            c={c}
+            onBox={(id) => {
+              setBox(id)
+              openSwitcher()
+            }}
+          />
+        )}
+        {screen === 'today' && <TodayPage {...page} only={only} />}
+        {screen === 'workspaces' && <WorkspacesPage {...page} c={c} />}
+        {screen === 'notes' && <NotesPage {...page} />}
+        {screen === 'inbox' && <InboxPage {...page} />}
+        {screen === 'calendar' && <CalendarPage {...page} />}
+        {screen === 'prep' && <PrepPage {...page} />}
+        {screen === 'models' && <ModelsPage {...page} />}
+      </main>
+
+      <div className="pt-rule" aria-hidden />
+      <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
+      <footer className="pt-foot">
+        <span role="status">{d.state.status ?? `${last.verb} ${last.what}, ${last.time}`}</span>
+        {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>Google synced {google.detail}</span>}
+        <span className="pt-gap" />
+        {c.values.timer && <FocusTimer hub={hub} />}
+        <span>Build {BUILD}, signed in as —</span>
+      </footer>
+      {d.state.switcherOpen && <Finder key={box ?? 'all'} d={d} hub={hub} c={c} box={box} onClose={closeFinder} />}
+    </div>
+  )
+}

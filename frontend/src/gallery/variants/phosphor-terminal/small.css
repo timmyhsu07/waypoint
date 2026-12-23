@@ -1,0 +1,245 @@
+/* ---- a 900 px tall window */
+@media (max-height: 959px) and (min-width: 1181px) {
+  .pt-root {
+    padding-top: 14px;
+  }
+  .pt-main {
+    padding: 12px 0 9px;
+  }
+  .pt-deck:not([data-slim]) {
+    height: 150px;
+    padding-top: 10px;
+  }
+  .pt-folder svg {
+    height: 67px;
+  }
+  .pt-square-box {
+    width: 42px;
+    height: 42px;
+  }
+  .pt-clock strong {
+    font-size: 40px;
+  }
+  .pt-clock-next {
+    margin-bottom: 3px;
+  }
+  .pt-map-side {
+    gap: 7px;
+  }
+  .pt-district {
+    padding: 34px 14px 9px;
+  }
+  .pt-district-mem {
+    margin: 8px 0;
+  }
+  .pt-win {
+    height: 30px;
+  }
+  .pt-reads-sm .pt-read {
+    line-height: 23px;
+  }
+  .pt-root .pt-panel-head {
+    height: 25px;
+  }
+  .pt-diag .pt-read {
+    line-height: 29px;
+  }
+  .pt-todo-row {
+    height: 38px;
+  }
+  .pt-tokens {
+    display: none;
+  }
+  .pt-ahead {
+    gap: 7px;
+  }
+  .pt-load li {
+    line-height: 17px;
+  }
+  .pt-weekart {
+    height: 200px;
+  }
+  .pt-letters {
+    height: 280px;
+  }
+  .pt-skyline .pt-tower16 {
+    height: 196px;
+  }
+  .pt-wiring {
+    height: 250px;
+  }
+  .pt-reviews > li {
+    padding: 6px 0;
+  }
+  .pt-orders > li {
+    padding: 6px 0;
+  }
+  .pt-prep-grid,
+  .pt-models-grid {
+    gap: 28px;
+  }
+  .pt-stack {
+    gap: 13px;
+  }
+}
+
+/* ---- narrow */
+@media (max-width: 1180px) {
+  .pt-root {
+    height: auto;
+    min-height: 100%;
+  }
+  .pt-top {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .pt-title {
+    height: 36px;
+  }
+  .pt-nav {
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  :is(.pt-map, .pt-today, .pt-notes, .pt-works, .pt-inbox, .pt-cal, .pt-models, .pt-prep) {
+    height: auto;
+  }
+  :is(.pt-map, .pt-today, .pt-notes, .pt-works, .pt-inbox, .pt-cal, .pt-models, .pt-prep-grid, .pt-models-grid) {
+    grid-template: none / minmax(0, 1fr);
+  }
+  .pt-hero {
+    flex: none;
+    aspect-ratio: 980 / 520;
+  }
+  .pt-close-up {
+    flex: none;
+    aspect-ratio: 940 / 262;
+  }
+  .pt-window {
+    min-height: 420px;
+  }
+  .pt-week-body {
+    flex: none;
+    height: 520px;
+  }
+  .pt-weekart,
+  .pt-letters,
+  .pt-wiring {
+    height: auto;
+  }
+  .pt-skyline > ul {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .pt-deck:not([data-slim]) {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) 92px;
+  }
+  .pt-folders {
+    grid-column: 1 / -1;
+  }
+  .pt-term:not([data-slim]) {
+    min-height: 164px;
+  }
+  .pt-alert {
+    margin-top: 16px;
+  }
+  .pt-foot {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+  }
+}
+@media (max-width: 720px) {
+  .pt-root {
+    padding: 14px 14px 10px;
+  }
+  .pt-nav .pt-icon {
+    display: none;
+  }
+  .pt-root .pt-nav-btn {
+    padding: 0 10px;
+  }
+  .pt-control {
+    position: static;
+  }
+  .pt-top {
+    position: relative;
+    z-index: 50;
+  }
+  .pt-pop {
+    inset: calc(100% + 6px) 0 auto;
+    width: auto;
+    max-height: calc(100vh - 80px);
+    overflow: auto;
+  }
+  .pt-ev-name,
+  .pt-tick:nth-of-type(even),
+  .pt-point,
+  .pt-marks,
+  .pt-pin,
+  .pt-win-app {
+    display: none;
+  }
+  .pt-hero {
+    aspect-ratio: 1.3;
+  }
+  .pt-folders {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pt-read {
+    font-size: 15px;
+  }
+  .pt-todos > header {
+    flex-wrap: wrap;
+  }
+  .pt-todo-row {
+    grid-template-columns: 17px minmax(0, 1fr) 58px 74px;
+    height: auto;
+    min-height: 44px;
+  }
+  .pt-todo-ws,
+  .pt-todo-len {
+    display: none;
+  }
+  .pt-window-bar > span,
+  .pt-week-heads span,
+  .pt-allday {
+    display: none;
+  }
+  .pt-window-foot {
+    height: auto !important;
+    flex-wrap: wrap;
+  }
+  .pt-week {
+    overflow-x: auto;
+  }
+  .pt-week > * {
+    min-width: 700px;
+  }
+  .pt-cal-head,
+  .pt-skyline > header,
+  .pt-wires > header {
+    flex-wrap: wrap;
+  }
+  .pt-skyline > ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pt-find {
+    flex-direction: column;
+  }
+  .pt-acts {
+    width: auto;
+    border: 0;
+    padding: 0;
+  }
+  .pt-term[data-slim] .pt-term-out {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-root *,
+  .pt-root *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

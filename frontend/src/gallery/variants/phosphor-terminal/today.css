@@ -1,0 +1,228 @@
+/* ---- today */
+.pt-today {
+  height: 100%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 428px) minmax(0, 1fr) 316px;
+  gap: 4px 34px;
+}
+.pt-today .pt-day {
+  grid-column: 1 / -1;
+}
+.pt-diag {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pt-diag h1 {
+  flex: none;
+  font: 36px/42px var(--mono);
+  color: var(--mark);
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 5px;
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+}
+.pt-diag .pt-read dt::after {
+  margin: 0 7px;
+}
+.pt-block {
+  width: 16px;
+  height: 30px;
+  background: var(--mark);
+  margin-left: 8px;
+}
+/* Urgent: a solid head on a tinted box. */
+.pt-alert {
+  margin-top: auto;
+  border: 2px solid var(--hot);
+  background: color-mix(in srgb, var(--hot) 9%, var(--bg));
+  color: var(--text);
+}
+.pt-alert-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 14px;
+  background: var(--hot);
+  color: var(--hotfg);
+}
+.pt-alert h2 {
+  font: 27px/36px var(--mono);
+  text-transform: uppercase;
+}
+.pt-alert ul {
+  padding: 5px 14px !important;
+}
+.pt-alert li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 16px;
+  line-height: 20px;
+}
+.pt-alert li > span {
+  flex: 1;
+}
+.pt-root .pt-alert small {
+  color: var(--text);
+}
+.pt-calm {
+  margin-top: 20px !important;
+  font-family: var(--mono);
+  color: var(--ok);
+}
+.pt-todos {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pt-todos > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex: none;
+  min-height: 49px;
+  padding-top: 6px;
+  border-bottom: 2px solid var(--line);
+}
+.pt-todos h2 {
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pt-todos .pt-field {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 6px;
+}
+.pt-todos h3 {
+  color: var(--dim);
+  padding: 11px 0 3px !important;
+}
+.pt-todo-row {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) 78px 34px 58px 74px;
+  gap: 9px;
+  align-items: center;
+  height: 41px;
+  border-bottom: 1px solid var(--faint);
+}
+.pt-todo-text {
+  font-size: 16px;
+  line-height: 18px;
+  color: var(--text);
+}
+.pt-todo-ws,
+.pt-todo-len,
+.pt-todo-when {
+  color: var(--dim);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pt-todo-ws {
+  color: var(--ws, var(--dim));
+}
+.pt-todo-when {
+  color: var(--num);
+}
+.pt-todo-when[data-stale] {
+  justify-self: start;
+  background: var(--hot);
+  color: var(--hotfg);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0 4px;
+}
+.pt-todo-acts {
+  display: flex;
+  justify-content: flex-end;
+}
+.pt-todo-row[data-done] .pt-todo-text {
+  text-decoration: line-through;
+  color: var(--dim);
+}
+.pt-todo-edit {
+  flex: 1;
+  padding: 5px 0;
+}
+.pt-todo-editing {
+  border-bottom: 1px solid var(--faint);
+}
+.pt-ahead {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pt-event-time {
+  font: 24px/27px var(--mono);
+  color: var(--mark);
+}
+.pt-event-time span {
+  font-size: 15px;
+  color: var(--text);
+}
+.pt-event-title {
+  font-size: 17px;
+  color: var(--ws, var(--text));
+}
+.pt-event .pt-btns {
+  margin-top: 6px;
+}
+.pt-load li {
+  display: grid;
+  grid-template-columns: 38px 1fr 44px;
+  align-items: center;
+  font: 14px/18px var(--mono);
+}
+.pt-load li > :last-child {
+  text-align: right;
+}
+.pt-load [data-today] {
+  color: var(--mark);
+}
+.pt-cells {
+  display: flex;
+  gap: 3px;
+}
+.pt-cells i {
+  flex: 1;
+  height: 9px;
+  border: 1px solid var(--line);
+}
+.pt-cells i[data-on] {
+  background: currentColor;
+  border-color: currentColor;
+}
+.pt-tokens {
+  margin-top: auto;
+  padding-top: 14px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: end;
+  font-size: 14px;
+  color: var(--dim);
+}
+.pt-tokens > div {
+  height: 82px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.pt-tokens > div span {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  background: repeating-linear-gradient(-62deg, var(--line) 0 2px, transparent 2px 6px);
+}
+.pt-tokens > div span[data-now] {
+  border-color: var(--mark);
+  background: var(--mark);
+}

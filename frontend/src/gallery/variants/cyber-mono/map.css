@@ -1,0 +1,411 @@
+/* Cyber mono: the Map. */
+.cm-map {
+  height: 100%;
+  min-height: 420px;
+}
+.cm-hub {
+  height: 100%;
+}
+.cm-hub-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  cursor: grab;
+  touch-action: none;
+}
+.cm-hub-head:focus-visible {
+  outline-offset: -3px;
+}
+.cm-hub > .cm-body {
+  padding: 0;
+  gap: 0;
+}
+.cm-sun {
+  flex: none;
+  width: 270px;
+  height: 186px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 10px var(--halo));
+}
+.cm-hub-in {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 12px 16px 16px;
+}
+.cm-hub-date {
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  font: 700 30px/1.1 'Tektur', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bright);
+  text-shadow: 0 0 14px var(--glow);
+}
+.cm-hub-date span + span {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.cm-hub-events {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  margin: 0 -16px;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+.cm-hub-events li {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 16px;
+}
+.cm-hub-events li[data-past],
+.cm-hub-events li[data-past] .cm-px {
+  color: var(--soft);
+}
+.cm-hub-events li[data-next] {
+  background: var(--bar-next);
+  color: var(--on-next);
+  font-weight: 600;
+}
+.cm-hub-events li[data-next] .cm-px {
+  color: var(--on-next);
+}
+.cm-board {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background-image: linear-gradient(var(--grid) 1px, transparent 0), linear-gradient(90deg, var(--grid) 1px, transparent 0);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cm-board[data-panning] {
+  cursor: grabbing;
+}
+.cm-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.cm-world > div {
+  position: absolute;
+  cursor: auto;
+}
+.cm-ghost {
+  fill: none !important;
+  stroke: var(--ink);
+  stroke-dasharray: 6 5;
+}
+.cm-wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.cm-wires path {
+  fill: none;
+  stroke: var(--wire);
+}
+.cm-wires rect {
+  fill: var(--wire);
+}
+.cm-wires [data-asleep] path {
+  stroke-dasharray: 5 5;
+}
+.cm-wires [data-on] path {
+  stroke: var(--ink);
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+.cm-wires [data-on] rect,
+.cm-wires .cm-port {
+  fill: var(--ink);
+}
+.cm-box {
+  position: absolute;
+}
+.cm-box[data-drag] {
+  z-index: 5;
+  border-color: var(--title);
+}
+.cm-box > .cm-body {
+  padding: 0;
+  gap: 0;
+}
+.cm-box-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--bar-grey);
+  font: 700 15px/1 'Tektur', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-grey);
+  cursor: grab;
+  touch-action: none;
+}
+.cm-box[data-drag] .cm-box-head {
+  cursor: grabbing;
+}
+.cm-box[data-state='Asleep'] .cm-box-head {
+  background: var(--panel);
+  box-shadow: inset 0 -1px 0 var(--line);
+  color: var(--soft);
+}
+.cm-box[data-focal] .cm-box-head {
+  background: var(--bar);
+  color: var(--on-ink);
+}
+.cm-box-head:hover {
+  filter: brightness(1.18);
+}
+.cm-box-head:focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--on-grey);
+}
+.cm-box[data-state='Asleep']:not([data-focal]) .cm-box-head:focus-visible {
+  outline-color: var(--title);
+}
+.cm-box-state {
+  font: 400 18px/1 'VT323', monospace;
+}
+.cm-box-in {
+  padding: 10px 12px;
+}
+.cm-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--rh);
+  white-space: nowrap;
+}
+.cm-box-mem {
+  gap: 12px;
+}
+.cm-win > i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
+  box-shadow: 0 0 6px var(--glow);
+}
+.cm-win[data-mode]:not([data-mode='open']) > i {
+  background: none;
+  border: 1px solid var(--off);
+  box-shadow: none;
+}
+.cm-win .cm-clip {
+  flex: 1;
+  color: var(--title);
+}
+.cm-win[data-mode]:not([data-mode='open']) :is(.cm-clip, .cm-soft, .cm-win-mode) {
+  color: var(--off);
+}
+.cm-win-mode {
+  width: 44px;
+  font: 400 17px/1 'VT323', monospace;
+  text-align: right;
+  color: var(--title);
+}
+.cm-win:hover {
+  box-shadow: 0 0 0 1px var(--grey);
+}
+.cm-box-todos {
+  border-top: 1px solid var(--line);
+}
+.cm-box-todo .cm-clip {
+  flex: 1;
+}
+.cm-hub-counts {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text);
+}
+.cm-hub-counts .cm-px {
+  display: block;
+  font-size: 30px;
+}
+.cm-grow {
+  flex: 1;
+}
+.cm-box-count,
+.cm-box-todos .cm-soft {
+  white-space: nowrap;
+}
+.cm-box-count {
+  color: var(--text);
+}
+.cm-win {
+  touch-action: none;
+}
+.cm-win[data-mode='closed'] > i {
+  border-style: dashed;
+}
+.cm-more {
+  color: var(--link);
+}
+.cm-box[data-target] {
+  border-color: var(--ink);
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
+}
+.cm-carry {
+  position: fixed;
+  z-index: 80;
+  margin: 12px 0 0 12px;
+  padding: 4px 10px;
+  background: var(--bar);
+  color: var(--on-ink);
+  pointer-events: none;
+}
+/* Hues, where a theme has them: a workspace's frame and name, nothing else. */
+.cm-root[data-hues] [data-ws='research'] {
+  --hue: var(--ws-research);
+}
+.cm-root[data-hues] [data-ws='academic'] {
+  --hue: var(--ws-academic);
+}
+.cm-root[data-hues] [data-ws='internships'] {
+  --hue: var(--ws-internships);
+}
+.cm-root[data-hues] [data-ws='realtorch'] {
+  --hue: var(--ws-realtorch);
+}
+.cm-root[data-hues] [data-ws='prep'] {
+  --hue: var(--ws-prep);
+}
+.cm-root[data-hues] .cm-box:not([data-focal]) {
+  border-color: color-mix(in srgb, var(--hue, var(--line)) 62%, var(--bg));
+}
+.cm-root[data-hues] .cm-box:not([data-focal]) .cm-box-head {
+  background: var(--dots-lo);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--hue, var(--line)) 62%, var(--bg));
+  color: var(--hue, var(--soft));
+}
+.cm-root[data-hues] .cm-wsname {
+  color: var(--hue, inherit);
+}
+
+/* ---- panels */
+.cm-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden auto;
+}
+.cm-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 0 4px;
+  background: var(--bg);
+}
+.cm-dock .cm-panel {
+  flex: none;
+  height: auto;
+}
+.cm-dock [data-panel='tokens'] {
+  flex: 1 0 230px;
+}
+.cm-byjob {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+.cm-byjob li {
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.cm-byjob li,
+.cm-statlist li,
+.cm-statlist button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 24px;
+}
+.cm-byjob .cm-px,
+.cm-statlist .cm-px {
+  font-size: 18px;
+}
+.cm-statlist button:hover {
+  box-shadow: 0 0 0 1px var(--grey);
+}
+.cm-stats {
+  display: flex;
+  flex-direction: column;
+}
+.cm-stats > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 18px;
+}
+.cm-stats dt {
+  color: var(--soft);
+}
+.cm-stats dd {
+  font-size: 18px;
+}
+.cm-play-title {
+  font: 700 15px/1.2 'Tektur', sans-serif;
+  color: var(--title);
+}
+.cm-play-title .cm-soft {
+  margin-left: 6px;
+  font: 400 13px/1.2 'IBM Plex Mono', monospace;
+}
+.cm-play-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cm-play-row > :first-child {
+  flex: 1;
+}
+.cm-panel .cm-meter {
+  flex: none;
+}
+.cm-tokens-pick {
+  color: var(--soft);
+}
+.cm-cols {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--off);
+}
+.cm-cols button {
+  position: relative;
+  height: 100%;
+}
+.cm-cols i {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--col);
+}
+.cm-cols button:hover i {
+  background: var(--grey);
+}
+.cm-cols button[aria-pressed='true'] i {
+  background: var(--bar);
+  box-shadow: 0 0 10px var(--glow);
+}
+.cm-cols-x {
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+}

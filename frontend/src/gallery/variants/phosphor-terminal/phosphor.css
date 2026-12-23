@@ -1,0 +1,440 @@
+/* Phosphor terminal: thin glowing lines on black. The frame, the controls every page shares, Control and Search.
+   Colors are in theme.css; each page's layout is in its own file. */
+.pt-root {
+  --sans: 'Inter Tight', system-ui, sans-serif;
+  --mono: 'Share Tech Mono', ui-monospace, monospace;
+  --pick: var(--hi);
+  color-scheme: dark;
+  zoom: var(--zoom, 1);
+  height: calc(100% / var(--zoom, 1));
+  min-height: 880px;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 28px 8px;
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 15px/1.35 var(--sans);
+  letter-spacing: 0.01em;
+}
+body:has(.pt-root) {
+  background: #050505;
+}
+/* The screen's dot grid sits behind everything; boxes that hold reading text are solid. */
+.pt-root[data-texture]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--dot) 0.7px, transparent 1px) 0 0 / 5px 5px;
+  opacity: var(--dot-opacity);
+}
+/* The tube's lines lie over everything, as strong as the scheme says. */
+.pt-root[data-scan]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / var(--scan)) 0 1px, transparent 1px 3px);
+}
+:where(.pt-root) :where(h1, h2, h3, p, ul, ol, dl, dd, dt, figure) {
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+  font-size: inherit;
+  list-style: none;
+}
+.pt-root :is(button, input, textarea) {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}
+.pt-root button {
+  cursor: pointer;
+}
+.pt-root button:disabled {
+  cursor: default;
+}
+.pt-root :focus-visible {
+  outline: 2px solid var(--hi);
+  outline-offset: 2px;
+}
+.pt-root ::selection {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pt-mono {
+  font-family: var(--mono);
+}
+.pt-gap {
+  flex: 1;
+}
+.pt-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pt-dim {
+  color: var(--dim);
+  font-size: 14px;
+}
+.pt-num {
+  color: var(--num);
+}
+.pt-ok {
+  color: var(--ok);
+}
+.pt-warn {
+  color: var(--warn);
+}
+/* Urgent is always a solid block, so it is never taken for a workspace's color. */
+.pt-hotb {
+  background: var(--hot);
+  color: var(--hotfg) !important;
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.pt-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+.pt-root small {
+  display: block;
+  font-size: 13px;
+  color: var(--dim);
+}
+.pt-root[data-glow] :is(.pt-city, .pt-folder svg, .pt-pointer) {
+  filter: drop-shadow(0 0 var(--halo) var(--glow));
+}
+.pt-root[data-glow] .pt-city[data-turning] {
+  filter: none;
+}
+.pt-root[data-glow] :is(.pt-window, .pt-term, .pt-square-box, .pt-day-strip) {
+  box-shadow: 0 0 7px -1px var(--glow), inset 0 0 7px -2px var(--glow);
+}
+.pt-root[data-glow] :is(.pt-diag h1, .pt-read-v, .pt-title button, .pt-detail h1, .pt-event-time, .pt-cap-n, .pt-practice-run, .pt-win[data-live] .pt-win-name) {
+  text-shadow: 0 0 var(--tglow-r) color-mix(in srgb, currentColor var(--tglow), transparent);
+}
+
+/* ---- top */
+.pt-top {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  height: 36px;
+  flex: none;
+  position: relative;
+  z-index: 50;
+}
+.pt-top {
+  container-type: inline-size;
+}
+/* Zoomed in, the keys give up their icons first, then the tools their names. */
+@container (max-width: 1280px) and (min-width: 900px) {
+  .pt-nav .pt-icon {
+    display: none;
+  }
+  .pt-root .pt-nav .pt-nav-btn {
+    padding: 0 9px;
+  }
+  .pt-nav {
+    margin-right: 0;
+  }
+}
+@container (max-width: 1080px) and (min-width: 900px) {
+  .pt-top > .pt-nav-btn > span,
+  .pt-control > .pt-nav-btn > span {
+    display: none;
+  }
+}
+.pt-title {
+  display: flex;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin-right: auto;
+  white-space: nowrap;
+}
+.pt-title > * {
+  padding: 0 12px !important;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pt-root .pt-title button {
+  color: var(--head);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pt-title span {
+  border-left: 1px solid var(--line);
+}
+.pt-title b {
+  color: var(--text);
+  font-weight: 600;
+}
+.pt-nav {
+  display: flex;
+  gap: 5px;
+  margin-right: 8px;
+}
+.pt-root .pt-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0 10px 0 8px;
+}
+.pt-root .pt-nav-btn:hover {
+  background: var(--wash);
+  color: var(--hi);
+}
+.pt-root .pt-nav-btn[aria-current],
+.pt-root .pt-nav-btn[aria-expanded='true'] {
+  background: var(--sel);
+  border-color: var(--sel);
+  color: var(--selfg);
+}
+.pt-nav-btn[aria-current] {
+  font-weight: 600;
+}
+.pt-main {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 0 12px;
+}
+
+/* ---- Control */
+.pt-control {
+  position: relative;
+}
+.pt-pop {
+  position: absolute;
+  right: 0;
+  top: 43px;
+  z-index: 50;
+  width: 452px;
+  padding: 12px 16px 16px;
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  display: grid;
+  gap: 7px;
+}
+.pt-pop h3 {
+  color: var(--dim);
+  font-size: 14px;
+  padding-top: 5px !important;
+}
+.pt-pop-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pt-pop-end {
+  padding-top: 8px;
+  border-top: 1px solid var(--faint);
+}
+.pt-schemes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.pt-root .pt-scheme {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  font-size: 14px;
+  line-height: 18px;
+}
+.pt-swatch {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.pt-swatch svg {
+  display: block;
+  width: 100%;
+}
+.pt-swatch path {
+  fill: none;
+  stroke-width: 1.2;
+}
+.pt-sw-off {
+  stroke: var(--e);
+}
+.pt-swatch .pt-sw-live {
+  stroke: var(--l);
+  fill: var(--lf);
+}
+.pt-swatch .pt-sw-on {
+  stroke: var(--ol);
+  fill: var(--olf);
+}
+.pt-sw-lit {
+  stroke: var(--lit);
+}
+.pt-sw-c .pt-sw-lit {
+  stroke: var(--lit-on);
+}
+.pt-swatch .pt-sw-now {
+  fill: var(--mark);
+}
+.pt-swatch[data-theme='orbital'] .pt-sw-a {
+  --e: #39d6c8;
+}
+.pt-swatch[data-theme='orbital'] .pt-sw-b {
+  --l: #ff5fd2;
+}
+.pt-swatch[data-theme='orbital'] .pt-sw-c {
+  --ol: #7d93ff;
+  --lit-on: #47ffa9;
+}
+.pt-root .pt-scheme:hover {
+  color: var(--hi);
+}
+.pt-root .pt-scheme[aria-pressed='true'] {
+  font-weight: 600;
+}
+.pt-scheme[aria-pressed='true'] .pt-swatch {
+  outline: 2px solid var(--sel-ring, #fff);
+  outline-offset: 1px;
+}
+
+/* ---- Search */
+.pt-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: 90px 20px 20px;
+}
+.pt-switcher {
+  width: min(800px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  padding: 12px 14px;
+}
+.pt-crumbs {
+  font: 14px var(--mono);
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.pt-root .pt-switcher input {
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  font-size: 18px;
+  color: var(--text);
+  caret-color: var(--hi);
+}
+.pt-find {
+  display: flex;
+  gap: 14px;
+  min-height: 0;
+  height: 440px;
+  margin: 8px 0;
+}
+.pt-find > ul {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pt-find h3 {
+  font-size: 14px;
+  color: var(--dim);
+  padding: 8px 8px 2px !important;
+}
+.pt-root .pt-find > ul button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 29px;
+  padding: 0 8px;
+  color: var(--text);
+  text-align: left;
+}
+.pt-find i {
+  flex: 1;
+  min-width: 10px;
+  border-bottom: 1px dotted var(--line);
+}
+.pt-find > ul button > :last-child {
+  font-size: 14px;
+  color: var(--dim);
+}
+.pt-root .pt-find > ul button[aria-selected='true'],
+.pt-root .pt-find > ul button[aria-selected='true'] > :last-child {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-acts {
+  width: 220px;
+  flex: none;
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.pt-root .pt-acts button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  text-align: left;
+}
+.pt-acts button:disabled {
+  color: var(--dim);
+}
+.pt-root .pt-acts button:hover:not(:disabled) {
+  color: var(--hi);
+}
+.pt-acts kbd,
+.pt-switcher footer kbd {
+  font: 13px var(--mono);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+}
+.pt-acts[data-on] kbd {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-switcher footer {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--faint);
+  padding-top: 8px;
+  font-size: 14px;
+  color: var(--dim);
+}

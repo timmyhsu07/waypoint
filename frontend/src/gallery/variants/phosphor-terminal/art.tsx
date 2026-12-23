@@ -1,0 +1,287 @@
+// The drawn centerpieces of the five added pages, each from that page's own data: a workspace's street, a stack of
+// letters, a week of blocks, a skyline of patterns, a line diagram of jobs to models. Same camera family as the city.
+
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { eventKey } from '../../demo'
+import type { Hub, Win, Ws } from '../../kit/hub'
+import { DAY, STATUS_WORD, type Pattern } from '../../kit/rules'
+import { lengthMin } from '../../kit/todo'
+import { shape } from './city'
+import { box, depth, drawPrism, path, project, type Camera, type P2, type Prism } from './iso'
+import { END, START, clock12, duration } from './levels'
+
+const press = (run: () => void) => (e: KeyboardEvent) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  e.preventDefault()
+  run()
+}
+const lines = (cam: Camera, list: [P2, P2][]) => list.map(([a, b]) => path([project(cam, ...a), project(cam, ...b)], false)).join('')
+
+function Solids({ cam, solids, lit, floor }: { cam: Camera; solids: Prism[]; lit?: boolean; floor?: number }) {
+  return (
+    <>
+      {solids.map((p, i) => {
+        const s = drawPrism(cam, p, floor)
+        return (
+          <g key={i}>
+            {s.faces.map((f, j) => (
+              <path key={j} d={f} className="pt-face" />
+            ))}
+            {lit && <path d={s.hatch} className="pt-hatch" />}
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/** Drawn at the size it is shown, so its text never shrinks with it. */
+function Frame({ w0, h0, label, className, children }: { w0: number; h0: number; label: string; className: string; children: (w: number, h: number) => ReactNode }) {
+  const [el, setEl] = useState<SVGSVGElement | null>(null)
+  const [size, setSize] = useState({ w: w0, h: h0 })
+  useEffect(() => {
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      const w = Math.max(320, el.clientWidth)
+      const h = Math.max(100, el.clientHeight)
+      setSize((x) => (x.w === w && x.h === h ? x : { w, h }))
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el])
+  return (
+    <svg ref={setEl} className={`pt-city pt-art ${className}`} viewBox={`0 0 ${size.w} ${size.h}`} role="group" aria-label={label}>
+      {children(size.w, size.h)}
+    </svg>
+  )
+}
+
+/** One workspace up close: its windows along the street as tall as their memory, its open to dos in front. */
+export function Street({ ws, onFlip }: { ws: Ws; onFlip: (w: Win) => void }) {
+  return (
+    <Frame w0={960} h0={300} label={`${ws.name} up close: height is memory`} className="pt-street">
+      {(w, h) => <StreetPlan w={w} h={h} ws={ws} onFlip={onFlip} />}
+    </Frame>
+  )
+}
+
+function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; onFlip: (w: Win) => void }) {
+  const n = Math.max(ws.windows.length, 2)
+  const long = 27
+  const lot = long / n
+  const wide = Math.min(4.8, lot - 1.6)
+  const k = W / 960
+  // The ground's near corner is the lowest point; the tallest building takes what is left above, less two lines of text.
+  const low: Camera = { theta: 0.14, scale: 33 * k, tilt: 0.52, cx: 58 * k, cy: 0 }
+  const cam: Camera = { ...low, cy: H - 6 - project(low, long, 5.2)[1] }
+  const tallest = Math.max(0.5, ...ws.windows.map((w) => w.memGb))
+  const perGb = Math.min(210, ...ws.windows.map((w, i) => (project(cam, lot * i, 0)[1] - 42) / w.memGb), (cam.cy + 40) / tallest)
+  const todos = ws.todos.filter((t) => !t.done)
+  const grid: [P2, P2][] = []
+  for (let x = 0; x <= long + 0.01; x += long / 27) grid.push([[x, -0.4], [x, 5.2]])
+  for (let y = -0.4; y <= 5.21; y += 0.8) grid.push([[0, y], [long, y]])
+  const corners: P2[] = [[0, -0.4], [long, -0.4], [long, 5.2], [0, 5.2]]
+  return (
+    <g data-ws={ws.id}>
+      <path d={lines(cam, grid)} className="pt-ground" />
+      <path d={path(corners.map(([x, y]) => project(cam, x, y)))} className="pt-plot-area" />
+      {ws.windows.map((w, i) => {
+        const x = lot * i + (lot - wide) / 2
+        const z = w.status === 'closed' ? 2 : w.memGb * perGb
+        const top = project(cam, x, 0, z)
+        const verb = w.status === 'open' ? 'Sleep' : w.status === 'asleep' ? 'Wake' : 'Reopen'
+        return (
+          <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${w.memGb} GB, ${STATUS_WORD[w.status]}`} onClick={() => onFlip(w)} onKeyDown={press(() => onFlip(w))}>
+            <Solids cam={cam} solids={shape(w.app, x, 0, wide, 2.6, z).sort((a, b) => a.z0 - b.z0)} lit={w.status === 'open'} />
+            <text x={top[0]} y={top[1] - 21} className="pt-art-name">
+              {w.title}
+            </text>
+            <text x={top[0]} y={top[1] - 6} className="pt-art-sub">
+              {w.memGb.toFixed(2)} GB, {STATUS_WORD[w.status].toLowerCase()}
+            </text>
+          </g>
+        )
+      })}
+      {todos.map((t, i) => (
+        <g key={t.id} className="pt-todo" data-on data-urgent={t.urgent || undefined}>
+          <Solids cam={cam} solids={[box((long / Math.max(2, todos.length)) * i + lot * 0.3, 3.6, 1.6, 1.1, 0, Math.max(6, lengthMin(t.length) * 0.16))]} />
+          <title>{t.text}</title>
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/** The list as a stack of letters, newest on top; the open one is drawn out, one ruled line per paragraph. */
+export function Letters({ list, open, unread, onOpen }: { list: Hub['mail']; open: string | null; unread: (id: string) => boolean; onOpen: (id: string) => void }) {
+  return (
+    <Frame w0={920} h0={320} label="The threads as a stack of letters" className="pt-letters">
+      {(W, H) => {
+        const n = list.length
+        const step = Math.min(H * 0.125, (H * 0.5) / Math.max(1, n - 1))
+        const cam: Camera = { theta: 0.62, scale: H / 9.6, tilt: 0.5, cx: W * 0.24, cy: H * 0.745 }
+        const stack = list.map((m, i) => ({ m, z: (n - 1 - i) * step, at: i })).reverse()
+        const gap = Math.min(56, (H - 40) / Math.max(1, n - 1))
+        const x1 = W * 0.6
+        return stack.map(({ m, z, at }) => {
+          const on = m.id === open
+          const x = -4.5 + (on ? 2.4 : 0)
+          const right = project(cam, x + 9, -2.8, z + 3)
+          const y = (H - gap * (n - 1)) / 2 + at * gap
+          const lift: Camera = { ...cam, cy: cam.cy - z - 5 }
+          const rule = m.body.map((b, k): [P2, P2] => [[x + 1, -1.8 + k * 0.9], [x + 1 + Math.min(7, 1 + b.length / 12), -1.8 + k * 0.9]])
+          return (
+            <g key={m.id} className="pt-letter" data-ws={m.ws} data-on={on || undefined} data-unread={unread(m.id) || undefined} role="button" tabIndex={0} aria-label={`Open ${m.subject}`} onClick={() => onOpen(m.id)} onKeyDown={press(() => onOpen(m.id))}>
+              <Solids cam={cam} solids={[box(x, -2.8, 9, 5.6, z, z + 5)]} />
+              <path d={lines(lift, rule)} className="pt-letter-text" />
+              {m.priority && <path d={path(([[x + 7.4, -2.8], [x + 9, -2.8], [x + 9, -1.4]] as P2[]).map(([a, b]) => project(lift, a, b)))} className="pt-letter-flag" />}
+              <path d={path([right, [x1 - 38, y - 4], [x1 - 8, y - 4]], false)} className="pt-mark-line" />
+              <text x={x1} y={y} className="pt-art-name">
+                {m.from}
+              </text>
+              <text x={W - 6} y={y} textAnchor="end" className="pt-art-sub">
+                {m.age} ago
+              </text>
+            </g>
+          )
+        })
+      }}
+    </Frame>
+  )
+}
+
+type Session = { day: number; start: number; minutes: number }
+/** The week as ground: a row for each day, 8 AM to 10 PM along it, every event a block as high as it is long. */
+export function WeekBlocks(p: { events: Hub['events']; sessions: Session[]; now: number | null; picked: string | null; done: Record<string, boolean>; onPick: (key: string) => void }) {
+  return (
+    <Frame w0={1000} h0={206} label="The week as blocks: length and height are hours" className="pt-weekart">
+      {(w, h) => <WeekPlan w={w} h={h} {...p} />}
+    </Frame>
+  )
+}
+
+function WeekPlan({ w: W, h: H, events, sessions, now, picked, done, onPick }: { w: number; h: number } & Parameters<typeof WeekBlocks>[0]) {
+  const long = END - START
+  const theta = 0.2
+  const row = 1
+  // The ground fills the box: a margin for the day names, the tallest block above and the hours below.
+  const scale = (W - 62) / (long * Math.cos(theta) + 7 * Math.sin(theta))
+  const tilt = (H - 34 - 20) / (scale * (long * Math.sin(theta) + 7 * Math.cos(theta)))
+  const cam: Camera = { theta, scale, tilt, cx: 48 + 7 * Math.sin(theta) * scale, cy: 34 }
+  const clip = (h: number) => Math.max(START, Math.min(END, h)) - START
+  const ground = lines(cam, [
+    ...Array.from({ length: long + 1 }, (_, i): [P2, P2] => [[i, 0], [i, 7 * row]]),
+    ...Array.from({ length: 8 }, (_, i): [P2, P2] => [[0, i * row], [long, i * row]]),
+  ])
+  const blocks = [
+    ...sessions.map((s, i) => ({ key: `p${i}`, event: null, ws: 'prep', y: s.day * row, x0: clip(s.start), x1: clip(s.start + s.minutes / 60), z: 3, name: `Practice, ${DAY[s.day]} ${clock12(s.start)}, ${duration(s.minutes)}` })),
+    ...events.map((e) => ({ key: eventKey(e), event: e, ws: e.ws as string, y: e.day * row, x0: clip(e.start), x1: clip(e.end), z: 5 + (e.end - e.start) * 8, name: `${e.title}, ${DAY[e.day]} ${clock12(e.start)}` })),
+  ].sort((a, b) => a.y - b.y || depth(cam, a.x0, a.y) - depth(cam, b.x0, b.y))
+  return (
+    <>
+      <path d={ground} className="pt-ground" />
+      {DAY.map((name, i) => (
+        <text key={name} x={project(cam, 0, i + 0.5)[0] - 10} y={project(cam, 0, i + 0.5)[1] + 5} textAnchor="end" className="pt-art-sub">
+          {name}
+        </text>
+      ))}
+      {blocks.map((b) =>
+        b.event ? (
+          <g key={b.key} className="pt-bld" data-ws={b.ws} data-live={done[b.key] ? undefined : true} data-pick={picked === b.key || undefined} data-kind={b.event.kind} role="button" tabIndex={-1} aria-label={b.name} onClick={() => onPick(b.key)}>
+            <title>{b.name}</title>
+            <Solids cam={cam} solids={[box(b.x0, b.y + 0.14, b.x1 - b.x0, 0.72, 0, b.z)]} lit={!done[b.key]} floor={5} />
+          </g>
+        ) : (
+          <g key={b.key} className="pt-slab">
+            <title>{b.name}</title>
+            <Solids cam={cam} solids={[box(b.x0, b.y + 0.3, Math.max(0.15, b.x1 - b.x0), 0.4, 0, b.z)]} />
+          </g>
+        ),
+      )}
+      {now !== null && <path d={path([project(cam, clip(now), row), project(cam, clip(now), 0), project(cam, clip(now), 0, 26)], false)} className="pt-nowline" />}
+      {Array.from({ length: long / 2 + 1 }, (_, i) => i * 2).map((h) => {
+        const [x, y] = project(cam, h, 7 * row)
+        return (
+          <text key={h} x={x} y={y + 14} textAnchor={h === long ? 'end' : 'middle'} className="pt-art-sub">
+            {clock12(START + h).replace(':00', '')}
+          </text>
+        )
+      })}
+    </>
+  )
+}
+
+/** One pattern as a building: a floor for each problem, lit for each solved. */
+export function Tower({ p, on }: { p: Pattern; on: boolean }) {
+  const cam: Camera = { theta: 0.6, scale: 17, tilt: 0.5, cx: 43, cy: 218 }
+  const h = 12.4
+  return (
+    <svg className="pt-city pt-art pt-tower16" viewBox="0 0 86 246" data-on={on || undefined} aria-hidden>
+      <path d={path(([[-2, -2], [2, -2], [2, 2], [-2, 2]] as P2[]).map(([x, y]) => project(cam, x, y)))} className="pt-plot-area" />
+      {Array.from({ length: p.total }, (_, i) => (
+        <g key={i} className="pt-floor" data-lit={i < p.solved || undefined}>
+          <Solids cam={cam} solids={[box(-1.35, -1.35, 2.7, 2.7, i * h, (i + 1) * h)]} floor={99} />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+type Job = Hub['v']['jobs'][number]
+/** Which model each job goes to: the first choice as a lit line, its backups dashed, in the order they are tried. */
+export function Wiring(p: { jobs: Job[]; open: string | null; onOpen: (job: string) => void }) {
+  return (
+    <Frame w0={960} h0={310} label="Jobs and the models they use, in order" className="pt-wiring">
+      {(w, h) => <WiringPlan w={w} h={h} {...p} />}
+    </Frame>
+  )
+}
+
+function WiringPlan({ w: W, h: H, jobs, open, onOpen }: { w: number; h: number } & Parameters<typeof Wiring>[0]) {
+  const models = [...new Set(jobs.flatMap((j) => j.models))]
+  const x2 = W - 190
+  const jy = (i: number) => 34 + i * ((H - 62) / Math.max(1, jobs.length - 1))
+  const my = (m: string) => 46 + models.indexOf(m) * ((H - 90) / Math.max(1, models.length - 1))
+  const node = (x: number, y: number, z: number): Camera => ({ theta: 0.7, scale: 11, tilt: 0.5, cx: x, cy: y + z / 2 })
+  const wires = jobs.flatMap((j, i) => j.models.map((m, k) => ({ job: j.job, i, m, k })))
+  return (
+    <>
+      {[...wires].sort((a, b) => b.k - a.k || Number(a.job === open) - Number(b.job === open)).map((w) => {
+        // Each wire leaves its job at its own height and turns in its own lane, so none runs along another.
+        const a = jy(w.i) + (w.k - 0.5) * 9
+        const b = my(w.m) + (w.i - (jobs.length - 1) / 2) * 6
+        const lane = 180 + (w.i * 3 + w.k) * ((x2 - 330) / (jobs.length * 3))
+        return (
+          <g key={`${w.job}${w.m}`} className="pt-wire" data-first={w.k === 0 || undefined} data-on={w.job === open || undefined}>
+            <path d={path([[164, a], [lane, a], [lane + Math.abs(b - a) * 0.5, b], [x2 - 26, b]], false)} />
+            <circle cx={x2 - 26} cy={b} r="2.5" />
+          </g>
+        )
+      })}
+      {jobs.map((j, i) => (
+        <g key={j.job} className="pt-node" data-on={j.job === open || undefined} role="button" tabIndex={0} aria-pressed={j.job === open} aria-label={`${j.job}: ${j.models.join(', then ')}`} onClick={() => onOpen(j.job)} onKeyDown={press(() => onOpen(j.job))}>
+          <rect x="0" y={jy(i) - 22} width="166" height="44" className="pt-mark-hit" />
+          <text x="2" y={jy(i) + 5} className="pt-art-name">
+            {j.job}
+          </text>
+          <Solids cam={node(142, jy(i), 14)} solids={[box(-1.2, -1.2, 2.4, 2.4, 0, 14)]} />
+        </g>
+      ))}
+      {models.map((m) => {
+        const first = jobs.filter((j) => j.models[0] === m).length
+        const z = 12 + first * 10
+        return (
+          <g key={m} className="pt-node" data-lit={first > 0 || undefined}>
+            <Solids cam={node(x2, my(m), 14)} solids={[box(-1.4, -1.4, 2.8, 2.8, 0, z)]} lit={first > 0} floor={5} />
+            <text x={x2 + 32} y={my(m) - 1} className="pt-art-name">
+              {m}
+            </text>
+            <text x={x2 + 32} y={my(m) + 15} className="pt-art-sub">
+              {first === 0 ? 'Backup only' : first === 1 ? 'First for 1 job' : `First for ${first} jobs`}
+            </text>
+          </g>
+        )
+      })}
+    </>
+  )
+}

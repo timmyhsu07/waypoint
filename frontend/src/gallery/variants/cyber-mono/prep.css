@@ -1,0 +1,101 @@
+/* Cyber mono: Prep. */
+.cm-prep {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  height: 100%;
+  min-height: 640px;
+}
+.cm-cover {
+  grid-column: 1 / -1;
+}
+.cm-cover-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.cm-cover-head > :last-child {
+  margin-left: auto;
+}
+.cm-spines {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 10px;
+}
+.cm-spines button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  text-align: center;
+}
+.cm-spines .cm-spine {
+  height: 172px;
+  border: 1px solid var(--line);
+  font-size: 24px;
+}
+.cm-spines .cm-spine-t {
+  inset: 12px 0 0;
+}
+.cm-spines button:hover .cm-spine {
+  border-color: var(--title);
+}
+.cm-spines button[aria-pressed='true'] .cm-spine {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink), 0 0 18px var(--glow);
+}
+.cm-spines button[aria-pressed='true'] .cm-spine-on {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.cm-prep .cm-frame > .cm-body {
+  gap: 10px;
+}
+.cm-queue > .cm-body,
+.cm-prepweek > .cm-body,
+.cm-lclog > .cm-body {
+  overflow: auto;
+}
+.cm-problems > li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px 0 8px;
+}
+.cm-problems .cm-row {
+  gap: 6px;
+}
+.cm-problems .cm-btn-low {
+  padding: 0 8px;
+  letter-spacing: 0.04em;
+}
+.cm-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.cm-rate .cm-seg button {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.cm-reviewform {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0 2px;
+}
+.cm-addproblem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cm-addproblem label {
+  color: var(--soft);
+}
+.cm-addproblem .cm-btn {
+  height: 32px;
+}

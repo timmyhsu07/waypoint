@@ -1,0 +1,226 @@
+// Cyber code: the first Cyber HUD with live terminal buffers inside its frames. The composition is the old one
+// (VHS transport, extruded wordmark, Now panel, workspace deck, vertical tags, bottom readouts); the contents are
+// code; and one command line along the bottom runs everything, whether a command is typed or its button is clicked.
+
+import '@fontsource/tektur/700.css'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/700.css'
+import '@fontsource/vt323/400.css'
+import './cyber.css'
+import './pages.css'
+
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCustomize } from '../../customize'
+import { SCREENS, isScreen, type Screen } from '../../demo'
+import { useHub } from '../../kit/hub'
+import { FOCUS_S, useTimer } from '../../kit/timer'
+import type { VariantProps } from '../../types'
+import { useDemo } from '../../useDemo'
+import { CanvasZoom } from './Board'
+import { CalendarPage } from './calendar'
+import { CommandLine, type Entry } from './CommandLine'
+import { execute, wordsFor } from './commands'
+import { Control } from './Control'
+import { UI, slot, tagsOf, type Canvas, type Ctx, type Ui } from './ctx'
+import { liveMem } from './helpers'
+import { InboxPage } from './inbox'
+import { MapPage } from './map'
+import { ModelsPage } from './models'
+import { NotesPage } from './notes'
+import { Tear } from './parts'
+import { PrepPage } from './prep'
+import { Search } from './Search'
+import { DEFAULTS, ID, recall, remember } from './settings'
+import { THEMES, themeOf, themeVars } from './themes'
+import { TodayPage } from './today'
+import { WorkspacesPage } from './workspaces'
+
+/** The live app's build (src/App.tsx). */
+const BUILD = '0.9'
+const PAGES: Record<Screen, (p: { ctx: Ctx }) => React.JSX.Element> = { map: MapPage, today: TodayPage, workspaces: WorkspacesPage, notes: NotesPage, inbox: InboxPage, calendar: CalendarPage, prep: PrepPage, models: ModelsPage }
+
+function firstScreen(initial: Screen, embed: boolean): Screen {
+  try {
+    // Alone in its own tab with no page asked for, it opens on the last one.
+    if (embed || window.top !== window.self || new URLSearchParams(window.location.search).has('screen')) return initial
+  } catch {
+    return initial
+  }
+  const last = recall('page')
+  return isScreen(last) ? last : initial
+}
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+/** The focus timer as the old HUD's tape transport. */
+function Transport({ ctx }: { ctx: Ctx }) {
+  const t = useTimer(ctx.hub.timer)
+  const fresh = !t.running && t.leftS === FOCUS_S
+  const word = t.running ? 'PAUSE ❚❚' : fresh ? 'START ▶' : 'RESUME ▶'
+  return (
+    <div className="cc-vhs" role="group" aria-label="Focus timer">
+      <button type="button" className="go" aria-label={`${t.running ? 'Pause' : fresh ? 'Start' : 'Resume'} the focus timer, ${mmss(t.leftS)} left`} onClick={() => ctx.run('focus')}>
+        <Tear value={t.running}>{word}</Tear> <b>{mmss(t.leftS)}</b>
+      </button>
+      {!fresh && (
+        <button type="button" onClick={() => ctx.run('focus reset')}>
+          RESET
+        </button>
+      )}
+      <small>{t.what ? `Focus: ${t.what}` : 'Focus timer'}</small>
+    </div>
+  )
+}
+
+export default function CyberCode({ initialScreen, embed }: VariantProps) {
+  const [start] = useState(() => firstScreen(initialScreen, embed))
+  const d = useDemo(start)
+  const hub = useHub(d)
+  const c = useCustomize(ID, DEFAULTS)
+  const v = d.view
+  const screen = d.state.screen
+  const [ui, setUiState] = useState<Ui>(UI)
+  const setUi = useCallback((p: Partial<Ui>) => setUiState((u) => ({ ...u, ...p })), [])
+  const [firstIds] = useState(() => v.todos.map((t) => t.id))
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [open, setOpen] = useState(false)
+  /** The last line run, and its answer when the kit's status has none. */
+  const [said, setSaid] = useState<{ cmd: string; text: string; bad: boolean; log: unknown } | null>(null)
+  const cli = useRef<HTMLInputElement>(null)
+  const [saver] = useState(() => slot<() => void>())
+  const [board] = useState(() => slot<Canvas>())
+
+  const todos = useMemo(() => {
+    const byId = new Map(hub.todos.map((t) => [t.id, t]))
+    return [...firstIds, ...d.state.added.map((t) => t.id)].flatMap((id, i) => {
+      const t = byId.get(id)
+      return t ? [{ ...t, n: i + 1 }] : []
+    })
+  }, [hub.todos, firstIds, d.state.added])
+  const tags = useMemo(() => tagsOf(hub.workspaces, v.workspaces.map((w) => w.short)), [hub.workspaces, v.workspaces])
+  const tag = useCallback((id: string) => tags[id] ?? id, [tags])
+
+  /** Runs one line. Typed ones open the output when there is some to read; clicked ones stay quiet. */
+  const run = (line: string, typed = false) => {
+    const cmd = line.trim()
+    if (!cmd) return
+    if (/^clear$/i.test(cmd)) {
+      setEntries([])
+      setOpen(false)
+      setSaid({ cmd: '', text: '', bad: false, log: d.state.log })
+      return
+    }
+    const r = execute(cmd, ctx) ?? undefined
+    const out = r?.out ?? []
+    // A key typed here by mistake is refused, and not kept in the history either.
+    const shown = /^key\s+(?!rm\b)/i.test(cmd) ? 'key' : cmd
+    setEntries((e) => [...e, { cmd: shown, out: r?.bad ? [r.say] : out, bad: r?.bad }].slice(-40))
+    setSaid({ cmd: typed ? '' : cmd, text: r?.say ?? '', bad: !!r?.bad, log: d.state.log })
+    if (out.length) setOpen(true)
+    else if (typed) setOpen(false)
+  }
+  const ctx: Ctx = { d, hub, c, ui, setUi, run: (cmd) => run(cmd), todos, tag, saver, board }
+
+  useEffect(() => {
+    if (!embed) remember('page', screen)
+  }, [screen, embed])
+
+  // `/` goes to the command line; Esc leaves a text field (the field's own Esc, if it has one, runs first).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      const field = el instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(el.tagName)
+      if (e.key === 'Escape' && field) el.blur()
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || field || (el instanceof HTMLElement && el.closest('[role="dialog"]'))) return
+      e.preventDefault()
+      cli.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const words = useMemo(() => wordsFor(ctx), [hub.workspaces, hub.pages, todos, v.attempts, v.reviews, v.suggestions])
+  const { closeSwitcher } = d
+  const closeSearch = () => {
+    setUi({ box: null })
+    closeSwitcher()
+  }
+
+  const theme = themeOf(c.values.theme)
+  const wins = hub.workspaces.flatMap((w) => w.windows)
+  const mem = liveMem(wins)
+  const live = wins.filter((w) => w.status === 'open').length
+  const backend = v.status.find((s) => s.name === 'Backend')
+  const google = v.status.find((s) => s.name === 'Google sync')
+  const label = SCREENS.find((s) => s.id === screen)?.label ?? ''
+  const own = said && (said.log === d.state.log || said.bad) && said.text
+  const Page = PAGES[screen]
+  const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
+  return (
+    <div className="cc-root" data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} style={style}>
+      <header className="cc-top">
+        <div>{c.values.timer && <Transport ctx={ctx} />}</div>
+        <div className="mid">
+          <button type="button" className="cc-word" onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
+            {c.values.wordmark === 'full' ? 'WAYPOINT' : 'W'}
+          </button>
+          <nav aria-label="Pages">
+            {SCREENS.map((s) => (
+              <button key={s.id} type="button" aria-current={screen === s.id ? 'page' : undefined} onClick={() => ctx.run(s.id)}>
+                {s.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <div className="end">
+          <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
+            Search <kbd>⌘K</kbd>
+          </button>
+          <Control ctx={ctx} theme={theme} />
+          {screen === 'map' && <CanvasZoom ctx={ctx} view={ui.mapView} />}
+          {screen === 'workspaces' && <CanvasZoom ctx={ctx} view={ui.wsView} />}
+        </div>
+      </header>
+
+      <aside className="cc-sidetag" aria-label="Page and time">
+        <span className="bx">
+          {label} · {v.now.weekLabel}
+        </span>
+        <span>{screen === 'map' || screen === 'today' ? v.now.weekRange : `${v.now.dateShort}  ${v.now.time}`}</span>
+      </aside>
+
+      <main className="cc-main" data-page={screen}>
+        <Page ctx={ctx} />
+      </main>
+
+      <footer className="cc-foot">
+        <CommandLine
+          input={cli}
+          entries={entries}
+          words={words}
+          open={open}
+          setOpen={setOpen}
+          onRun={(t) => run(t, true)}
+          last={said?.cmd ?? ''}
+          say={own || (said?.log !== d.state.log || !said ? (d.state.status ?? '') : '')}
+          bad={!!own && !!said?.bad}
+        />
+        <div className="cc-read">
+          <span>
+            MEM <Tear value={mem}>{mem.toFixed(1)}</Tear> GB live
+          </span>
+          <span>
+            WINDOWS <Tear value={live}>{live}</Tear> of {wins.length} open
+          </span>
+          <span>
+            TOKENS <Tear value={v.tokensTodayK}>{v.tokensTodayK}K</Tear> of <Tear value={d.state.capK}>{d.state.capK}K</Tear>
+          </span>
+          <span className="g">{backend && !backend.ok ? <b className="hot">BACKEND DOWN</b> : google ? `GOOGLE synced ${google.detail}` : ''}</span>
+          <small>build {BUILD}, signed in as —</small>
+        </div>
+      </footer>
+      {d.state.switcherOpen && <Search key={ui.box ?? 'all'} ctx={ctx} onClose={closeSearch} />}
+    </div>
+  )
+}

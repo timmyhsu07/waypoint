@@ -1,0 +1,284 @@
+/* ---- the canvas and the drawn city */
+/* The canvas, shared with the Workspaces board. */
+.pt-board {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.pt-board[data-panning] {
+  cursor: grabbing;
+}
+.pt-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.pt-tools {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+}
+.pt-zoom {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.pt-root .pt-zoom button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+}
+.pt-zoom span {
+  min-width: 46px;
+  text-align: center;
+  color: var(--text);
+}
+.pt-root .pt-zoom button:hover:not(:disabled) {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-zoom button:disabled {
+  color: var(--dim);
+}
+.pt-hero {
+  flex: 1;
+  min-height: 0;
+}
+.pt-hero > .pt-tools {
+  left: 0;
+  top: 0;
+}
+.pt-city {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pt-hero .pt-city {
+  overflow: visible;
+}
+.pt-city path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.pt-city .pt-ground {
+  stroke: var(--road);
+  stroke-width: 0.8;
+}
+.pt-far {
+  display: none;
+  opacity: 0.6;
+}
+.pt-city .pt-plot {
+  cursor: pointer;
+}
+.pt-city .pt-plot-area {
+  stroke: var(--plot);
+  fill: var(--plot-f);
+}
+.pt-city .pt-plot:hover .pt-plot-area {
+  fill: var(--wash);
+}
+.pt-city .pt-plot[data-on] .pt-plot-area {
+  stroke: var(--plot-on);
+  stroke-width: 2;
+  fill: var(--wash);
+}
+.pt-city .pt-plot-fill {
+  stroke: var(--plot-lines);
+  stroke-width: 0.6;
+  opacity: 0.8;
+}
+.pt-city .pt-face {
+  fill: var(--bg);
+  transition: stroke 0.25s, fill 0.25s;
+}
+.pt-bld,
+.pt-tower,
+.pt-mark,
+.pt-letter,
+.pt-node[role] {
+  cursor: pointer;
+  outline: none;
+}
+.pt-city .pt-bld .pt-face {
+  stroke: var(--e);
+  fill: var(--ef);
+}
+.pt-city .pt-bld[data-live] .pt-face {
+  stroke: var(--l);
+  stroke-width: 1.3;
+  fill: var(--lf);
+}
+.pt-city .pt-hatch {
+  stroke: var(--lit);
+  stroke-width: 0.9;
+  pointer-events: none;
+  animation: pt-lit 0.4s ease-out;
+}
+@keyframes pt-lit {
+  from {
+    opacity: 0;
+  }
+}
+.pt-city .pt-bld[data-on] .pt-face {
+  stroke: var(--o);
+}
+.pt-city .pt-bld[data-on][data-live] .pt-face {
+  stroke: var(--ol);
+  stroke-width: 1.6;
+  fill: var(--olf);
+}
+.pt-city .pt-bld[data-on] .pt-hatch {
+  stroke: var(--lit-on);
+}
+.pt-city .pt-todo {
+  pointer-events: none;
+}
+.pt-city .pt-todo .pt-face {
+  stroke: var(--o);
+  fill: var(--ef);
+}
+/* Urgent: the one solid block in a city of lines. */
+.pt-city .pt-todo[data-urgent] .pt-face {
+  stroke: var(--bg);
+  fill: var(--hot);
+}
+.pt-city .pt-tower .pt-face {
+  stroke: var(--ink);
+}
+.pt-city .pt-floor .pt-face {
+  stroke: var(--ink);
+}
+.pt-city .pt-floor[data-lit] .pt-face {
+  fill: var(--hi);
+  stroke: var(--bg);
+}
+.pt-city text {
+  fill: var(--ink);
+  font-family: var(--sans);
+}
+.pt-city .pt-mark-hit {
+  fill: transparent;
+}
+.pt-city .pt-mark-head {
+  fill: transparent;
+}
+.pt-city .pt-mark-line {
+  stroke: var(--ws, var(--line));
+}
+.pt-city .pt-mark-name {
+  fill: var(--ws, var(--ink));
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.pt-city .pt-mark-sub {
+  font-size: 14.5px;
+}
+.pt-city .pt-mark:hover .pt-mark-head {
+  fill: var(--wash);
+}
+.pt-city .pt-mark:is([data-on], [data-over]) .pt-mark-head {
+  fill: var(--sel);
+}
+.pt-city .pt-mark:is([data-on], [data-over]) .pt-mark-name {
+  fill: var(--selfg);
+}
+.pt-city .pt-mark:is([data-on], [data-over]) .pt-mark-line {
+  stroke: var(--sel);
+}
+:is(.pt-mark, .pt-node, .pt-letter):focus-visible .pt-mark-hit {
+  stroke: var(--hi);
+  stroke-width: 2;
+}
+.pt-pin {
+  pointer-events: none;
+}
+.pt-city .pt-pin path {
+  stroke: var(--mark);
+}
+.pt-city .pt-pin .pt-pin-head {
+  fill: var(--mark);
+}
+.pt-city .pt-pin text {
+  fill: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pt-marks,
+.pt-pin {
+  transition: opacity 0.15s;
+}
+.pt-city[data-turning] :is(.pt-marks, .pt-pin) {
+  opacity: 0;
+}
+/* Pointed at, in every scheme: last, so it wins. */
+.pt-city :is(.pt-bld, .pt-tower)[data-hot] .pt-face,
+.pt-city :is(.pt-bld, .pt-tower, .pt-letter, .pt-node[role]):is(:hover, :focus-visible) .pt-face {
+  stroke: var(--hi);
+  stroke-width: 2.2;
+}
+.pt-turn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pt-root .pt-turn button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font: 17px/1 var(--mono);
+}
+.pt-root .pt-turn button:hover {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-compass {
+  overflow: visible;
+}
+.pt-compass g {
+  transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pt-compass path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+}
+.pt-compass .pt-compass-thin {
+  stroke: var(--line);
+  stroke-width: 0.8;
+}
+.pt-compass circle {
+  fill: var(--mark);
+}
+.pt-point {
+  position: absolute;
+  right: 0;
+  top: 128px;
+  text-align: right;
+  font-size: 14px !important;
+  line-height: 19px;
+  pointer-events: none;
+}
+.pt-point b {
+  color: var(--hi);
+  font-weight: 600;
+}
+.pt-held {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  transform: translate(12px, 8px);
+  background: var(--sel);
+  color: var(--selfg);
+  padding: 3px 9px;
+}

@@ -1,0 +1,352 @@
+// The Map's hero: the city drawn as SVG lines, with a box for every workspace and for Today. It turns in quarter turns (a short sweep, or at once with reduced
+// motion) and redraws only when the city, the selection or the pointed-at building changes.
+
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { track } from '../../kit/drag'
+import type { Ws } from '../../kit/hub'
+import { count } from '../../kit/rules'
+import { HALF, buildCity, todayTower, type Building, type District } from './city'
+import { depth, drawPrism, path, project, type Camera, type P2 } from './iso'
+
+const VIEW = { w: 980, h: 520 }
+const BASE = (37 * Math.PI) / 180
+/** Workspaces made here settle outside the first blocks, so the view steps back for them. */
+const camera = (turn: number, more: boolean): Camera => ({ theta: BASE + (turn * Math.PI) / 2, scale: more ? 18 : 25.5, tilt: 0.5, cx: VIEW.w / 2, cy: 318 })
+
+function useTurn(target: number) {
+  const [turn, setTurn] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    if (from.current === target) return
+    const start = from.current
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden
+    const t0 = performance.now()
+    let raf = 0
+    const step = (t: number) => {
+      const k = still ? 1 : Math.min(1, (t - t0) / 420)
+      const now = start + (target - start) * (1 - (1 - k) ** 3)
+      from.current = k === 1 ? target : now
+      setTurn(from.current)
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target])
+  return { turn, turning: turn !== target }
+}
+
+export type HubFacts = { todos: number; events: number; unread: number }
+type Props = {
+  workspaces: Ws[]
+  /** Changes when anything drawn from the workspaces changes; the only data the memo compares. */
+  sig: string
+  done: number
+  total: number
+  facts: HubFacts
+  /** The next event's workspace and time, pinned over its district. */
+  next: { ws: string; label: string } | null
+  selected: string
+  turn: number
+  hot: string | null
+  showTodos: boolean
+  /** Boxes the user has moved, in the drawing's own units. */
+  places: Record<string, { x: number; y: number }>
+  /** The box a window row is held over. */
+  over: string | null
+  onHot: (key: string | null) => void
+  onSelect: (id: string) => void
+  onFlip: (ws: string, key: string) => void
+  onOpen: (id: string) => void
+  onPlace: (id: string, x: number, y: number) => void
+  onToday: () => void
+}
+
+const PLATE = { w: 138, h: 66 }
+type Plate = { id: string; right: boolean; y: number; anchor: P2 }
+
+/** One box per district in the side margins, and Today's, pushed apart so none touch. */
+function plates(cam: Camera, city: District[], towerTop: number): Plate[] {
+  const list: Plate[] = city.map((d) => {
+    const anchor = project(cam, d.edge[0], d.edge[1])
+    const up = anchor[1] < cam.cy
+    return { id: d.id, right: anchor[0] > cam.cx, y: anchor[1] + (up ? -72 : 24), anchor }
+  })
+  list.push({ id: 'today', right: false, y: 74, anchor: project(cam, 0, 0, towerTop) })
+  for (const right of [false, true]) {
+    const side = list.filter((l) => l.right === right).sort((a, b) => a.y - b.y)
+    const gap = PLATE.h + 14
+    side.forEach((l, i) => {
+      l.y = Math.max(l.y, i ? side[i - 1].y + gap : 74)
+    })
+    for (let i = side.length - 1; i >= 0; i--) side[i].y = Math.min(side[i].y, i === side.length - 1 ? VIEW.h - 46 : side[i + 1].y - gap)
+  }
+  return list
+}
+
+const enter = (run: () => void) => (e: React.KeyboardEvent) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  e.preventDefault()
+  run()
+}
+
+function Terrain(p: Props) {
+  const { turn, turning } = useTurn(p.turn)
+  const more = p.workspaces.length > 5
+  const cam = useMemo(() => camera(turn, more), [turn, more])
+  const city = useMemo(() => buildCity(p.workspaces, p.showTodos), [p.sig, p.showTodos]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ground = useMemo(() => {
+    let d = ''
+    for (let i = -HALF; i <= HALF; i++) {
+      d += path([project(cam, i, -HALF), project(cam, i, HALF)], false)
+      d += path([project(cam, -HALF, i), project(cam, HALF, i)], false)
+    }
+    return d
+  }, [cam])
+  // The streets beyond the city, fading out: scenery, so it carries no data.
+  const far = useMemo(() => {
+    const R = HALF + 12
+    let d = ''
+    for (let i = -R; i <= R; i += 2) {
+      d += path([project(cam, i, -R), project(cam, i, R)], false)
+      d += path([project(cam, -R, i), project(cam, R, i)], false)
+    }
+    return d
+  }, [cam])
+  const drawn = useMemo(
+    () =>
+      city.map((d) => ({
+        ...d,
+        path: path(d.plot.map(([x, y]) => project(cam, x, y))),
+        // Lines every half cell across the plot, shown when it is selected.
+        fill: (() => {
+          const [a, , c] = d.plot
+          let s = ''
+          for (let y = a[1] + 0.5; y < c[1]; y += 0.5) s += path([project(cam, a[0], y), project(cam, c[0], y)], false)
+          return s
+        })(),
+      })),
+    [city, cam],
+  )
+  const tower = useMemo(() => {
+    const t = todayTower(p.done, p.total)
+    return { top: t.floors.at(-1)?.solid.z1 ?? 9, base: drawPrism(cam, t.base), floors: t.floors.map((f) => ({ ...drawPrism(cam, f.solid, 5), lit: f.lit })) }
+  }, [cam, p.done, p.total])
+  const blocks = useMemo(() => {
+    const all = city.flatMap((d) =>
+      d.buildings.map((b) => ({
+        b,
+        ws: d.id,
+        near: depth(cam, b.at[0], b.at[1]),
+        solids: [...b.solids].sort((m, n) => m.z0 - n.z0 || depth(cam, ...mid(m.base)) - depth(cam, ...mid(n.base))).map((s) => drawPrism(cam, s)),
+      })),
+    )
+    return all.sort((a, b) => a.near - b.near)
+  }, [city, cam])
+  const marks = useMemo(() => plates(camera(p.turn, more), city, tower.top), [p.turn, more, city, tower.top])
+  const byId = (id: string) => p.workspaces.find((w) => w.id === id)
+  const pin = useMemo(() => {
+    const d = p.next && city.find((x) => x.id === p.next?.ws)
+    if (!d) return null
+    const z = Math.max(20, ...d.buildings.flatMap((b) => b.solids.map((s) => s.z1)))
+    const at = d.buildings[0]?.at ?? mid(d.plot)
+    return [project(cam, at[0], at[1], z + 12), project(cam, at[0], at[1], z + 34)] as const
+  }, [p.next, city, cam])
+
+  const svg = useRef<SVGSVGElement>(null)
+  const [held, setHeld] = useState<{ id: string; x: number; y: number } | null>(null)
+  const dragged = useRef(false)
+  const grab = (e: React.PointerEvent, id: string, x: number, y: number) => {
+    if (e.button !== 0) return
+    const r = svg.current?.getBoundingClientRect()
+    const k = r ? Math.min(r.width / VIEW.w, r.height / VIEW.h) : 1
+    const x0 = e.clientX
+    const y0 = e.clientY
+    dragged.current = false
+    const to = (m: PointerEvent) => ({ id, x: Math.round(Math.max(0, Math.min(VIEW.w - PLATE.w, x + (m.clientX - x0) / k))), y: Math.round(Math.max(20, Math.min(VIEW.h - 46, y + (m.clientY - y0) / k))) })
+    track(
+      (m) => {
+        if (!dragged.current && Math.hypot(m.clientX - x0, m.clientY - y0) < 5) return
+        dragged.current = true
+        setHeld(to(m))
+      },
+      (m) => {
+        setHeld(null)
+        const q = to(m)
+        if (dragged.current) p.onPlace(id, q.x, q.y)
+      },
+    )
+  }
+
+  const block = ({ b, ws, solids }: { b: Building; ws: string; solids: ReturnType<typeof drawPrism>[] }) => {
+    const shapes = solids.map((s, i) => (
+      <g key={i}>
+        {s.faces.map((f, j) => (
+          <path key={j} d={f} className="pt-face" />
+        ))}
+        {b.live && <path d={s.hatch} className="pt-hatch" />}
+      </g>
+    ))
+    const on = ws === p.selected || undefined
+    if (b.kind === 'todo')
+      return (
+        <g key={b.key} className="pt-todo" data-ws={ws} data-on={on} data-urgent={b.urgent || undefined}>
+          {shapes}
+        </g>
+      )
+    const w = byId(ws)?.windows[b.index]
+    if (!w) return null
+    const flip = () => p.onFlip(ws, w.key)
+    return (
+      <g
+        key={b.key}
+        className="pt-bld"
+        data-solid
+        data-ws={ws}
+        data-live={b.live || undefined}
+        data-on={on}
+        data-hot={p.hot === b.key || undefined}
+        data-key={b.key}
+        role="button"
+        tabIndex={on ? 0 : -1}
+        aria-label={`${b.live ? 'Sleep' : b.closed ? 'Reopen' : 'Wake'} ${w.title}, ${w.app}, ${w.memGb} GB`}
+        onClick={flip}
+        onKeyDown={enter(flip)}
+        onPointerEnter={() => p.onHot(b.key)}
+        onPointerLeave={() => p.onHot(null)}
+        onFocus={() => p.onHot(b.key)}
+        onBlur={() => p.onHot(null)}
+      >
+        {shapes}
+      </g>
+    )
+  }
+
+  const placeOf = (m: Plate) => {
+    const own = held?.id === m.id ? held : p.places[m.id]
+    return { x: own?.x ?? (m.right ? VIEW.w - PLATE.w - 2 : 2), y: own?.y ?? m.y }
+  }
+  /** Each box's line to its district, drawn under the buildings. */
+  const lead = (m: Plate) => {
+    const { x, y } = placeOf(m)
+    const near = m.anchor[0] > x + PLATE.w / 2 ? x + PLATE.w : x
+    return (
+      <g key={m.id} className="pt-mark" data-ws={m.id} data-on={m.id === p.selected || undefined} data-over={p.over === m.id || undefined}>
+        <path d={path([[2 * x + PLATE.w - near, y + 6], [near, y + 6], m.anchor], false)} className="pt-mark-line" />
+      </g>
+    )
+  }
+
+  const plate = (m: Plate) => {
+    const ws = byId(m.id)
+    const { x, y } = placeOf(m)
+    const today = m.id === 'today'
+    if (!ws && !today) return null
+    const open = () => {
+      if (dragged.current) return
+      if (today) p.onToday()
+      else p.onOpen(m.id)
+    }
+    const shut = ws?.windows.filter((w) => w.status === 'closed').length ?? 0
+    const todos = ws?.todos.filter((t) => !t.done).length ?? 0
+    const lines = ws
+      ? [`${count(ws.windows.length, 'window')}, ${ws.windows.filter((w) => w.status === 'open').length} live`, `${todos ? count(todos, 'to do') : 'No to dos'}${shut ? `, ${shut} closed` : ''}`]
+      : [`${count(p.facts.todos, 'to do')} left`, `${count(p.facts.events, 'event')}, ${p.facts.unread} unread`]
+    return (
+      <g
+        key={m.id}
+        className="pt-mark"
+        data-solid
+        data-ws={m.id}
+        data-on={m.id === p.selected || undefined}
+        data-over={p.over === m.id || undefined}
+        role="button"
+        tabIndex={0}
+        aria-label={today ? `Open Today: ${lines.join(', ')}` : `Look inside ${ws?.name}: ${lines.join(', ')}`}
+        onClick={open}
+        onKeyDown={(e) => enter(open)(e)}
+        onPointerDown={(e) => grab(e, m.id, x, y)}
+      >
+        <rect x={x} y={y - 20} width={PLATE.w} height={PLATE.h} className="pt-mark-hit" />
+        <rect x={x} y={y - 19} width={PLATE.w} height={25} className="pt-mark-head" />
+        <text x={x + 7} y={y - 1} className="pt-mark-name">
+          {today ? 'Today' : ws?.name}
+        </text>
+        <text x={x + 1} y={y + 23} className="pt-mark-sub">
+          {lines[0]}
+        </text>
+        <text x={x + 1} y={y + 41} className="pt-mark-sub">
+          {lines[1]}
+        </text>
+      </g>
+    )
+  }
+
+  return (
+    <svg ref={svg} className="pt-city" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} data-turning={turning || undefined} role="group" aria-label="Workspaces as a city">
+      <defs>
+        <radialGradient id="pt-fade" gradientUnits="userSpaceOnUse" cx={VIEW.w / 2} cy="318" r="560" gradientTransform={`translate(0 ${318 * 0.45}) scale(1 .55)`}>
+          <stop offset=".35" stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <mask id="pt-fade-m" maskUnits="userSpaceOnUse" x="-300" y="-100" width="1580" height="800">
+          <rect x="-300" y="-100" width="1580" height="800" fill="url(#pt-fade)" />
+        </mask>
+      </defs>
+      <g className="pt-far" mask="url(#pt-fade-m)">
+        <path d={far} className="pt-ground" />
+      </g>
+      <path d={ground} className="pt-ground" />
+      {drawn.map((d) => (
+        <g key={d.id} className="pt-plot" data-on={d.id === p.selected || undefined} data-ws={d.id} onClick={() => p.onSelect(d.id)}>
+          <path d={d.path} className="pt-plot-area" />
+          {d.id === p.selected && <path d={d.fill} className="pt-plot-fill" />}
+        </g>
+      ))}
+      <g className="pt-marks">{marks.map(lead)}</g>
+      {blocks.filter((x) => x.near < 0).map(block)}
+      <g
+        className="pt-tower"
+        data-solid
+        role="button"
+        tabIndex={0}
+        aria-label={`Open Today, ${p.done} of ${p.total} to dos done`}
+        data-hot={p.hot === 'today' || undefined}
+        onClick={p.onToday}
+        onKeyDown={enter(p.onToday)}
+        onPointerEnter={() => p.onHot('today')}
+        onPointerLeave={() => p.onHot(null)}
+        onFocus={() => p.onHot('today')}
+        onBlur={() => p.onHot(null)}
+      >
+        {tower.base.faces.map((f, i) => (
+          <path key={i} d={f} className="pt-face" />
+        ))}
+        {tower.floors.map((f, i) => (
+          <g key={i} data-lit={f.lit || undefined} className="pt-floor">
+            {f.faces.map((x, j) => (
+              <path key={j} d={x} className="pt-face" />
+            ))}
+          </g>
+        ))}
+      </g>
+      {blocks.filter((x) => x.near >= 0).map(block)}
+      {pin && (
+        <g className="pt-pin" aria-hidden>
+          <path d={path([pin[0], pin[1]], false)} />
+          <path d={`M${pin[1][0] + 5} ${pin[1][1]}h-110v-20h110z`} className="pt-pin-head" />
+          <text x={pin[1][0] - 2} y={pin[1][1] - 5} textAnchor="end">
+            {p.next?.label}
+          </text>
+        </g>
+      )}
+      <g className="pt-marks">{marks.map(plate)}</g>
+    </svg>
+  )
+}
+
+function mid(base: P2[]): P2 {
+  return [base.reduce((n, q) => n + q[0], 0) / base.length, base.reduce((n, q) => n + q[1], 0) / base.length]
+}
+
+const KEYS = ['sig', 'done', 'total', 'selected', 'turn', 'hot', 'showTodos', 'over', 'places'] as const
+export default memo(Terrain, (a, b) => KEYS.every((k) => a[k] === b[k]) && a.next?.label === b.next?.label && a.next?.ws === b.next?.ws && Object.values(a.facts).join() === Object.values(b.facts).join())

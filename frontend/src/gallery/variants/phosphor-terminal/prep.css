@@ -1,0 +1,246 @@
+/* ---- prep */
+.pt-prep {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pt-skyline > header,
+.pt-wires > header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.pt-skyline b {
+  color: var(--key);
+  font-weight: 600;
+}
+.pt-skyline > ul {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+.pt-root .pt-skyline li button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+  padding-bottom: 5px;
+  white-space: nowrap;
+}
+.pt-skyline .pt-tower16 {
+  position: static;
+  width: 100%;
+  height: 246px;
+}
+.pt-city.pt-tower16 .pt-face {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.pt-city.pt-tower16 [data-lit] .pt-face {
+  stroke: var(--bg);
+  fill: var(--lit);
+}
+.pt-skyline button:hover .pt-floor:not([data-lit]) .pt-face {
+  stroke: var(--hi);
+}
+.pt-root .pt-skyline button[aria-pressed='true'] > span {
+  align-self: stretch;
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-tower16[data-on] .pt-plot-area {
+  fill: var(--sel);
+  stroke: var(--sel);
+}
+.pt-prep-grid,
+.pt-models-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 34px;
+}
+:is(.pt-prep-grid, .pt-models-grid) > * {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pt-stack > * {
+  flex: none;
+}
+.pt-reviews > li {
+  border-bottom: 1px solid var(--faint);
+  padding: 10px 0;
+}
+.pt-reviews p,
+.pt-reviews > li > div:not([class]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pt-reviews p {
+  justify-content: space-between;
+  font-size: 16px;
+  color: var(--text);
+}
+.pt-reviews p .pt-num {
+  font-size: 14px;
+  font-weight: 500;
+}
+.pt-reviews > li > div:not([class]) {
+  padding-top: 3px;
+}
+.pt-reviews > li > div:not([class]) > :first-child {
+  margin-right: auto;
+}
+.pt-reviews .pt-chips {
+  padding-top: 8px;
+}
+.pt-reviewform {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0 5px;
+}
+.pt-below {
+  margin-top: 8px;
+}
+.pt-rate {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.pt-field .pt-below {
+  margin-top: 8px;
+}
+.pt-rate {
+  padding-top: 7px;
+}
+.pt-notecard {
+  border: 1px solid var(--sel);
+  padding: 4px 12px 8px;
+}
+
+/* ---- models */
+.pt-models {
+  height: 100%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 380px;
+  gap: 18px 34px;
+}
+.pt-models-grid {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+.pt-wires {
+  display: flex;
+  flex-direction: column;
+}
+.pt-wiring {
+  position: static;
+  height: 310px;
+}
+.pt-city .pt-wire path {
+  stroke: var(--dim);
+  stroke-dasharray: 5 5;
+}
+.pt-city .pt-wire[data-first] path {
+  stroke: var(--lit);
+  stroke-width: 1.7;
+  stroke-dasharray: none;
+}
+.pt-wire circle {
+  fill: var(--dim);
+}
+.pt-wire[data-first] circle {
+  fill: var(--lit);
+}
+.pt-city .pt-wire[data-on] path {
+  stroke: var(--sel);
+  stroke-width: 2.6;
+}
+.pt-city .pt-node .pt-face {
+  stroke: var(--ink);
+}
+.pt-city .pt-node[data-lit] .pt-face {
+  stroke: var(--lit);
+}
+.pt-city .pt-node[data-on] .pt-face {
+  fill: var(--sel);
+  stroke: var(--bg);
+}
+.pt-node[role]:hover .pt-art-name {
+  text-decoration: underline;
+}
+.pt-captoday {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.pt-captoday > header {
+  margin: 0;
+}
+.pt-cap-n {
+  font: 34px/36px var(--mono);
+  color: var(--hi);
+}
+.pt-cap-n span {
+  font-size: 16px;
+  color: var(--text);
+}
+.pt-accounts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 92px auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--faint);
+  font-size: 14px;
+}
+.pt-accounts li > button:first-child {
+  font-size: 15px;
+}
+.pt-accounts p {
+  grid-column: 1 / -1;
+  color: var(--text);
+}
+.pt-models-grid .pt-field {
+  margin: 9px 0 6px;
+}
+.pt-orders > li {
+  border-bottom: 1px solid var(--faint);
+  padding: 9px 0;
+}
+
+.pt-orders ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 5px;
+  counter-reset: n;
+}
+.pt-orders ol li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  counter-increment: n;
+  color: var(--text);
+}
+.pt-orders ol li::before {
+  content: counter(n);
+  font: 14px var(--mono);
+  color: var(--dim);
+}
+.pt-runs .pt-line > :first-child {
+  color: var(--dim);
+  width: 66px;
+  white-space: nowrap;
+}
+.pt-runs .pt-line > :nth-child(2) {
+  color: var(--text);
+}

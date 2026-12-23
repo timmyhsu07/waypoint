@@ -285,6 +285,14 @@ function rangeText(a: Date, b: Date): string {
   return a.getMonth() === b.getMonth() ? `${a.getDate()} to ${b.getDate()} ${monthName(b)}` : `${a.getDate()} ${monthName(a)} to ${b.getDate()} ${monthName(b)}`
 }
 const clockNow = (s: DemoState) => clockOf(s.data.now).time
+/** The shown moment as the clock plus its words: "Monday", "Mon 14 Dec", "Monday, 14 December", "14 to 20 December". */
+export function nowView(now: number) {
+  const c = clockOf(now)
+  const d = new Date(now)
+  const weekday = d.toLocaleString('en-US', { weekday: 'long' })
+  const month = monthName(d)
+  return { ...c, weekday, dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`, dateLong: `${weekday}, ${c.date} ${month}`, weekRange: rangeText(c.monday, c.sunday) }
+}
 
 function logged(s: DemoState, verb: string, what: string, patch: Partial<DemoState> = {}): DemoState {
   return { ...s, ...patch, log: [{ time: clockNow(s), verb, what }, ...s.log].slice(0, 8), status: `${verb} ${what}` }
@@ -1072,6 +1080,20 @@ export function viewOf(s: DemoState) {
     attempts: attempts(s),
     prep: prepView(s),
     suggestions: suggestions(s),
+    /** What the round 5 designs read straight from the view: the moment, and the lists drawn as they come. */
+    now: nowView(s.data.now),
+    accounts: s.data.accounts,
+    runs: s.data.runs,
+    cooldowns: s.data.cooldowns,
+    patterns: s.data.patterns,
+    status: s.data.status,
+    prepSync: s.data.prepSync,
+    storyCheck: s.data.storyCheck,
+    notePaths: s.data.notePaths,
+    notes: s.data.notes,
+    tokensTodayK: s.data.tokensTodayK,
+    tokens14d: s.data.tokens14d,
+    memBudgetGb: s.data.memBudgetGb,
   }
 }
 export type DemoView = ReturnType<typeof viewOf>

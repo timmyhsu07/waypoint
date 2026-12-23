@@ -1,0 +1,190 @@
+// Cyber mono, Today: the day as a tape. What has played is dithered, the next event is solid, now is the marked head.
+
+import { useRef } from 'react'
+import { eventKey } from '../../demo'
+import { useKeys } from '../../kit/keys'
+import { DAY } from '../../kit/rules'
+import { isLate } from '../../kit/todo'
+import { DAY_FROM, DAY_TO, along, clock12, hour12 } from './helpers'
+import { AddTodo, Due, EventPanel, Frame, Head, Lead, Load, Practice, TodoRow, type PageProps } from './parts'
+
+const pct = (h: number) => along(h, DAY_FROM, DAY_TO) * 100
+
+function Tape({ d, hub }: PageProps) {
+  const now = d.view.now
+  const events = hub.events.filter((e) => e.day === 0).sort((a, b) => a.start - b.start)
+  const next = events.find((e) => e.start > now.hour)
+  const hours = Array.from({ length: DAY_TO - DAY_FROM + 1 }, (_, i) => DAY_FROM + i)
+  return (
+    <div className="cm-tape">
+      <ul className="cm-track" aria-label="Today's events">
+        <li className="cm-played" aria-hidden style={{ width: `${pct(now.hour)}%` }} />
+        {next && (
+          <li className="cm-gap" aria-hidden style={{ left: `${pct(now.hour)}%`, width: `${pct(next.start) - pct(now.hour)}%` }}>
+            <span>Free</span>
+          </li>
+        )}
+        {events.map((e) => {
+          const key = eventKey(e)
+          return (
+            <li
+              key={key}
+              className="cm-ev"
+              data-past={e.end <= now.hour || undefined}
+              data-next={e === next || undefined}
+              data-done={d.state.eventDone[key] || undefined}
+              style={{ left: `${pct(e.start)}%`, width: `${pct(e.end) - pct(e.start)}%` }}
+            >
+              <button type="button" aria-pressed={d.state.pickedEvent === key} onClick={() => d.pickEvent(d.state.pickedEvent === key ? null : key)}>
+                <span className="cm-ev-label">
+                  <span className="cm-px">
+                    {clock12(e.start)} to {clock12(e.end)}
+                  </span>
+                  <span className="cm-ev-title">{e.title}</span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+        <li className="cm-now" aria-hidden style={{ left: `${pct(now.hour)}%` }}>
+          <span>Now</span>
+        </li>
+      </ul>
+      <div className="cm-scale" aria-hidden>
+        {hours.map((h) => (
+          <span key={h} style={{ left: `${pct(h)}%` }}>
+            {h % 3 === 2 ? hour12(h) : ''}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function TodayPage({ d, hub }: PageProps) {
+  const { v } = hub
+  const now = v.now
+  const field = useRef<HTMLInputElement>(null)
+  useKeys(d, { a: () => field.current?.focus() })
+  const open = hub.todos.filter((t) => !t.done)
+  const done = hub.todos.filter((t) => t.done)
+  const gone = along(now.hour, DAY_FROM, DAY_TO)
+  const guessed = open.some((t) => t.when === 'Today' && !t.length)
+  const deadlines = hub.events.filter((e) => e.kind === 'deadline').sort((a, b) => a.day - b.day || a.start - b.start)
+  const review = v.reviews.filter((r) => !r.reviewed).sort((a, b) => Number(isLate({ when: b.due })) - Number(isLate({ when: a.due })))[0]
+  return (
+    <div className="cm-today">
+      <Frame label="The day" spine={`${Math.round(gone * 100)}% of the day gone`} share={gone} focal className="cm-day">
+        <div className="cm-day-head">
+          <h1 className="cm-h1">{now.dateLong}</h1>
+          <span className="cm-soft">No all-day events</span>
+          <span className="cm-px cm-day-free">{guessed ? v.freeTime.text.replace(', ', ', ~') : v.freeTime.text}</span>
+        </div>
+        <Tape d={d} hub={hub} />
+      </Frame>
+      <Frame label="To dos" spine={`${done.length} of ${hub.todos.length} done`} share={done.length / hub.todos.length} className="cm-todos">
+        <Head n="01" title="To dos" />
+        <AddTodo hub={hub} inputRef={field} />
+        <div className="cm-todo-scroll">
+          <ul className="cm-list cm-todo-list">
+            {open.map((t) => (
+              <TodoRow key={t.id} d={d} hub={hub} t={t} />
+            ))}
+          </ul>
+          {done.length > 0 && (
+            <>
+              <h3 className="cm-h3">Done today</h3>
+              <ul className="cm-list cm-todo-list">
+                {done.map((t) => (
+                  <TodoRow key={t.id} d={d} hub={hub} t={t} />
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </Frame>
+      <Frame label="What comes" spine={v.pickedEvent ? 'Picked event' : 'Next'} share={v.pickedEvent ? 1 : 0} className="cm-coming">
+        <Head n="02" title={v.pickedEvent ? 'Event' : 'Next event'} />
+        <EventPanel d={d} hub={hub} />
+        <Head n="03" title="Deadlines" />
+        <ul className="cm-list cm-pairs">
+          {open.filter(isLate).map((t) => (
+            <li key={t.id}>
+              <span>{t.text}</span>
+              <Lead />
+              <Due when={t.when} urgent={false} />
+            </li>
+          ))}
+          {deadlines.map((e) => (
+            <li key={eventKey(e)}>
+              <span>{e.title}</span>
+              <Lead />
+              <span className="cm-due">
+                {DAY[e.day]} {hour12(e.start)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Head n="04" title="Review" />
+        {review ? (
+          <div className="cm-review1">
+            <p className="cm-pair">
+              <span className="cm-strong">{review.problem}</span>
+              <Lead />
+              <Due when={review.due} urgent={false} />
+            </p>
+            <div className="cm-row">
+              <button type="button" className="cm-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+                Open ↗
+              </button>
+              <button type="button" className="cm-btn" onClick={() => d.go('prep')}>
+                All reviews
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="cm-soft">Nothing due</p>
+        )}
+      </Frame>
+      <Frame label="The week" spine={`${Math.round(v.weekLoad.reduce((n, x) => n + x.hours, 0) * 10) / 10} h this week`} share={0} className="cm-week">
+        <Head n="05" title="Week load" />
+        <ul className="cm-list cm-load-list">
+          {v.weekLoad.map((x, i) => (
+            <li key={x.label} data-today={i === 0 || undefined}>
+              <span>{x.label}</span>
+              <Load hours={x.hours} />
+              <span className={`cm-px cm-r${x.hours > 16 ? ' cm-bad' : ''}`}>{x.text}</span>
+            </li>
+          ))}
+        </ul>
+        <Head n="06" title="Practice" />
+        <Practice d={d} />
+        <Head n="07" title="Workspaces" />
+        <ul className="cm-list cm-wslist">
+          {hub.workspaces.map((w) => {
+            const n = w.todos.filter((t) => !t.done).length
+            return (
+              <li key={w.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hub.select(w.id)
+                    d.go('workspaces')
+                  }}
+                >
+                  <i className="cm-sq" data-word={w.word} aria-hidden />
+                  <span className="cm-wsname" data-ws={w.id}>
+                    {w.name}
+                  </span>
+                  <Lead />
+                  <span className="cm-soft">{w.word}</span>
+                  <span className="cm-px cm-r">{n ? `${n} to do` : 'clear'}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </Frame>
+    </div>
+  )
+}

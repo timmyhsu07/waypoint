@@ -1,0 +1,307 @@
+/* Phosphor terminal's eight color schemes. The swatches in Control carry the same data-theme, so each scheme is written once.
+   ink: labels. text: reading text. head: headings, values. dim: quieter text. hi: live, now. sel + selfg: the selection block.
+   key: links and keys. num: due days. hot + hotfg: urgent, always a filled block. mark: now, next and markers.
+   line: frames. faint: rules. lit: the lines in a live window.
+   City: road, plot; e = a building asleep, l = live, o = in the selected district (edge, then f for its fill). */
+:where(.pt-root, .pt-swatch) {
+  --dim: var(--ink);
+  --sel: var(--fill);
+  --selfg: var(--bg);
+  --key: var(--head);
+  --num: var(--head);
+  --hot: var(--bad);
+  --hotfg: var(--bg);
+  --mark: var(--hi);
+  --road: var(--line);
+  --plot: var(--line);
+  --plot-f: transparent;
+  --plot-on: var(--hi);
+  --plot-lines: var(--ink);
+  --e: color-mix(in srgb, var(--line) 80%, var(--bg));
+  --ef: var(--bg);
+  --l: var(--ink);
+  --lf: color-mix(in srgb, var(--line) 16%, var(--bg));
+  --o: var(--ink);
+  --ol: var(--hi);
+  --olf: color-mix(in srgb, var(--ink) 20%, var(--bg));
+  --lit-on: var(--ink);
+  --tglow: 55%;
+  --tglow-r: 10px;
+  --scan: 0.16;
+}
+/* Orbital: the code editor's own, value for value: near-black violet ground, amber as the working text, teal for
+   keys and links, green for live and bright, an amber block for what is selected, red only for urgent. */
+:is(.pt-root, .pt-swatch)[data-theme='orbital'] {
+  --bg: #05040a;
+  --panel: #0a0713;
+  --ink: #f0b32a;
+  --text: #f0b32a;
+  --head: #47ffa9;
+  --dim: #a3852f;
+  --hi: #47ffa9;
+  --fill: #f0b32a;
+  --sel: #f0b32a;
+  --selfg: #05040a;
+  --key: #39d6c8;
+  --num: #ff6a1f;
+  --line: #6b5418;
+  --lit: #47ffa9;
+  --faint: #2a1f08;
+  --wash: #17112a;
+  --glow: rgba(71, 255, 169, 0.28);
+  --halo: 3px;
+  --dot: #2a1f08;
+  --dot-opacity: 0.7;
+  --ok: #47ffa9;
+  --warn: #ff6a1f;
+  --bad: #ff4747;
+  --mark: #f0b32a;
+  --road: #2a1f3f;
+  --plot-on: #f0b32a;
+  --plot-lines: #f0b32a;
+  --tglow: 100%;
+  --tglow-r: 6px;
+  --scan: 0.22;
+}
+/* Night map: the city at night on a red-black ground. Red line work, cyan for what is live or selected, yellow for
+   now, next and markers; urgent is solid white, since red is the ground here. */
+:is(.pt-root, .pt-swatch)[data-theme='night'] {
+  --bg: #0a0204;
+  --panel: #120407;
+  --ink: #ff6b62;
+  --text: #ffd3cc;
+  --head: #5df2ff;
+  --dim: #d1625c;
+  --hi: #5df2ff;
+  --fill: #5df2ff;
+  --sel: #5df2ff;
+  --selfg: #0a0204;
+  --key: #5df2ff;
+  --num: #ffe34a;
+  --line: #a3242c;
+  --lit: #5df2ff;
+  --faint: #4b1118;
+  --wash: rgba(255, 60, 60, 0.12);
+  --glow: rgba(255, 40, 50, 0.5);
+  --halo: 3px;
+  --dot: #4b1118;
+  --dot-opacity: 0.45;
+  --ok: #5df2ff;
+  --warn: #ffe34a;
+  --bad: #ffffff;
+  --hotfg: #0a0204;
+  --mark: #ffe34a;
+  --road: #6a1a22;
+  --plot: #c22f38;
+  --plot-f: rgba(200, 30, 40, 0.08);
+  --plot-on: #5df2ff;
+  --plot-lines: #2f8b95;
+  --e: #d23640;
+  --ef: rgba(110, 12, 22, 0.52);
+  --l: #ff5a55;
+  --lf: rgba(150, 18, 30, 0.56);
+  --o: #ff8a80;
+  --ol: #5df2ff;
+  --olf: rgba(24, 78, 92, 0.62);
+  --lit-on: #5df2ff;
+}
+/* Steel: blue, white and gray, nothing else. Gray line work, blue for live, white for selected; urgent is solid white. */
+:is(.pt-root, .pt-swatch)[data-theme='steel'] {
+  --bg: #0a0d12;
+  --panel: #10151d;
+  --ink: #a9b8ca;
+  --text: #dbe4ef;
+  --head: #ffffff;
+  --dim: #8495a9;
+  --hi: #62a8ff;
+  --fill: #62a8ff;
+  --sel: #62a8ff;
+  --key: #62a8ff;
+  --num: #c9d6e6;
+  --line: #56677c;
+  --lit: #3f8dff;
+  --faint: #273140;
+  --wash: rgba(98, 168, 255, 0.13);
+  --glow: rgba(90, 150, 230, 0.34);
+  --halo: 3px;
+  --dot: #3b4a5e;
+  --dot-opacity: 0.32;
+  --ok: #a9b8ca;
+  --warn: #ffffff;
+  --bad: #ffffff;
+  --mark: #ffffff;
+  --road: #2b3747;
+  --plot: #56677c;
+  --plot-on: #ffffff;
+  --plot-lines: #56677c;
+  --e: #61738a;
+  --ef: #0d1118;
+  --l: #a9b8ca;
+  --lf: #142338;
+  --o: #dbe4ef;
+  --ol: #ffffff;
+  --olf: #173a6b;
+  --lit-on: #8fc2ff;
+  --tglow: 35%;
+}
+:is(.pt-root, .pt-swatch)[data-theme='amber'] {
+  --bg: #070302;
+  --panel: #0c0503;
+  --ink: #ff8a3a;
+  --text: #ffb884;
+  --head: #ffb52b;
+  --dim: #cf6f2f;
+  --hi: #ffb52b;
+  --fill: #ff8a3a;
+  --line: #e4500f;
+  --lit: #e4500f;
+  --faint: #7a2c0b;
+  --wash: rgba(255, 106, 26, 0.13);
+  --glow: rgba(255, 84, 10, 0.55);
+  --halo: 3px;
+  --dot: #7a2c0b;
+  --dot-opacity: 0.42;
+  --ok: #8fdc6c;
+  --warn: #ffc93c;
+  --bad: #ff4a4a;
+}
+:is(.pt-root, .pt-swatch)[data-theme='phosphor'] {
+  --bg: #030705;
+  --panel: #050c08;
+  --ink: #3fe08c;
+  --text: #cdf3dc;
+  --head: #a6ffcd;
+  --dim: #35b874;
+  --hi: #a6ffcd;
+  --fill: #3fe08c;
+  --line: #1fae66;
+  --lit: #1fae66;
+  --faint: #14573a;
+  --wash: rgba(63, 224, 140, 0.11);
+  --glow: rgba(40, 220, 130, 0.45);
+  --halo: 3px;
+  --dot: #14573a;
+  --dot-opacity: 0.42;
+  --ok: #3fe08c;
+  --warn: #ffc53d;
+  --bad: #ff5a4f;
+}
+/* Mono, red or blue: gray line art, and one ink for what is live, selected or now. */
+:is(.pt-root, .pt-swatch):is([data-theme='mono-red'], [data-theme='mono-blue']) {
+  --bg: #080808;
+  --panel: #0e0e0e;
+  --ink: #c9c9c6;
+  --text: #ecece9;
+  --head: #ffffff;
+  --dim: #9b9b98;
+  --line: #757573;
+  --faint: #3b3b3a;
+  --road: #3b3b3a;
+  --glow: rgba(255, 255, 255, 0.13);
+  --halo: 2px;
+  --dot: #5a5a58;
+  --dot-opacity: 0.3;
+  --ok: #c9c9c6;
+  --warn: #ffffff;
+  --lf: color-mix(in srgb, var(--lit) 7%, var(--bg));
+  --olf: color-mix(in srgb, var(--lit) 26%, var(--bg));
+  --plot-lines: var(--hi);
+  --lit-on: var(--lit);
+}
+:is(.pt-root, .pt-swatch)[data-theme='mono-red'] {
+  --hi: #ff3b48;
+  --fill: #ff3b48;
+  --lit: #ff3b48;
+  --wash: rgba(255, 59, 72, 0.13);
+  --bad: #ffffff;
+}
+:is(.pt-root, .pt-swatch)[data-theme='mono-blue'] {
+  --hi: #5b8cff;
+  --fill: #5b8cff;
+  --lit: #4f83ff;
+  --wash: rgba(79, 131, 255, 0.16);
+  --bad: #ff4d4d;
+}
+/* Ice: one cold hue, told apart by brightness; what is selected is solid light. */
+:is(.pt-root, .pt-swatch)[data-theme='ice'] {
+  --bg: #0a0a0a;
+  --panel: #0c0e10;
+  --ink: #a9cfe6;
+  --text: #dcebf4;
+  --head: #f2faff;
+  --dim: #7ea4bb;
+  --hi: #f2faff;
+  --fill: #d8efff;
+  --line: #5f8ba6;
+  --lit: #a9cfe6;
+  --faint: #2a4150;
+  --road: #38566a;
+  --wash: rgba(150, 210, 245, 0.12);
+  --glow: rgba(120, 200, 255, 0.4);
+  --halo: 3px;
+  --dot: #35505f;
+  --dot-opacity: 0.35;
+  --ok: #7fe0d0;
+  --warn: #ffd166;
+  --bad: #ff5c5c;
+  --ol: #0a0a0a;
+  --olf: #cfe9fa;
+  --lit-on: #1d4259;
+}
+
+/* ---- rules only some schemes need */
+
+/* Orbital: each workspace's own hue, on its frame, its name and its buildings. */
+:where(.pt-root[data-theme='orbital']) [data-ws='research'] {
+  --ws: #39d6c8;
+}
+:where(.pt-root[data-theme='orbital']) [data-ws='academic'] {
+  --ws: #7d93ff;
+}
+:where(.pt-root[data-theme='orbital']) [data-ws='internships'] {
+  --ws: #ff5fd2;
+}
+:where(.pt-root[data-theme='orbital']) [data-ws='realtorch'] {
+  --ws: #ff6a1f;
+}
+:where(.pt-root[data-theme='orbital']) [data-ws='prep'] {
+  --ws: #47ffa9;
+}
+.pt-root[data-theme='orbital'] [data-ws] {
+  --plot: var(--ws, #6b5418);
+  --plot-f: color-mix(in srgb, var(--ws, #6b5418) 7%, transparent);
+  --e: color-mix(in srgb, var(--ws, #a3852f) 66%, var(--bg));
+  --l: var(--ws, #f0b32a);
+  --lf: color-mix(in srgb, var(--ws, #a3852f) 15%, var(--bg));
+  --o: var(--ws, #f0b32a);
+  --ol: var(--ws, #f0b32a);
+  --olf: color-mix(in srgb, var(--ws, #a3852f) 27%, var(--bg));
+  --lit-on: var(--hi);
+}
+/* The streets run out past the city where the city is the picture. */
+.pt-root:is([data-theme='night'], [data-theme='orbital']) .pt-far {
+  display: block;
+}
+/* Where one ink already means live, levels are told by form: good is plain, watch is boxed, high is solid. */
+.pt-root:is([data-theme^='mono'], [data-theme='steel'], [data-theme='night']) .pt-read[data-level='bad'] .pt-read-v {
+  background: var(--bad);
+  color: var(--bg);
+  padding: 0 7px;
+  line-height: 1.25;
+  align-self: center;
+  text-shadow: none;
+}
+.pt-root:is([data-theme^='mono'], [data-theme='steel']) .pt-read[data-level='warn'] .pt-read-v {
+  outline: 1px solid var(--warn);
+  outline-offset: -1px;
+  padding: 0 7px;
+  line-height: 1.25;
+  align-self: center;
+}
+/* Steel's urgent is the only solid white, so its marker for the next event is an outline. */
+.pt-root[data-theme='steel'] .pt-pin .pt-pin-head {
+  fill: var(--bg);
+}
+.pt-root[data-theme='steel'] .pt-pin text {
+  fill: var(--mark);
+}
