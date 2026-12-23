@@ -382,6 +382,7 @@ local function settle(win, wid, refull)
     trace(wid, string.format("settled after %.1f s full=%s", waited, tostring(full)))
     M.storeTimers[wid]:stop()
     M.storeTimers[wid] = nil
+    schedule(EVENT_DELAY) -- macOS may send no event for a window back from the Dock, so scan again
   end)
 end
 

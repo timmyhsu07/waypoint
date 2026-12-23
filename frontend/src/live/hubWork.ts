@@ -10,7 +10,7 @@ import { toLine } from '../gallery/kit/todo'
 import { parseTask } from '../tasks/parse'
 import type { TaskFields } from '../tasks/parse'
 import { afterClose, afterOpen } from '../workspaces/labels'
-import { STALE_LINE } from './actions'
+import { STALE_LINE, makeFollow } from './actions'
 import type { ApiLike, Env, Group, Reload, ShellLike } from './actions'
 import { slugOf, windowStatus } from './toData'
 
@@ -28,17 +28,21 @@ export type HubWork = ReturnType<typeof makeHubWork>
 
 export function makeHubWork(api: ApiLike, shell: ShellLike, reload: Reload, env: Env) {
   const wait = env.wait ?? sleep
+  const follow = makeFollow(reload, wait)
   const say = (verb: string, what = '') => env.act({ type: 'act', verb, what })
 
   async function run(label: string, groups: Group[], call: () => Promise<Line>, settle = false) {
+    let moved = false
     try {
       say(...(await call()))
       if (settle) await wait(600)
+      moved = settle
     } catch (e) {
       if (e instanceof Stale) say(...STALE_LINE)
       else say("Couldn't save", label)
     }
     await reload(groups)
+    if (moved) void follow(groups)
   }
 
   const shown = (id: number): HubWindow | undefined =>

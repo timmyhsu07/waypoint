@@ -6,6 +6,7 @@ import { readLine, toLine } from '../gallery/kit/todo'
 import type { ShellMessage } from '../shell'
 import type { Group } from './actions'
 import * as f from './fixtures'
+import { makeFollow } from './actions'
 import { makeHubWork } from './hubWork'
 import { toTodos, toWorkspaceData } from './toData'
 
@@ -41,13 +42,34 @@ function harness(src = SRC, failing: string[] = [], seen = src.windows) {
       state = reduce(state, a)
       said.push(state.status ?? '')
     },
-    wait: async () => {},
+    wait: (ms) => (ms === 600 ? Promise.resolve() : new Promise(() => {})), // the later reads have their own test
   })
   const writes = () => calls.filter((c) => !c[0].startsWith('get'))
   return { work, sent, reloaded, said, writes, data }
 }
 const todoOf = (h: ReturnType<typeof harness>): Todo => ({ ...h.data.todos[0], wsName: 'Side Quest' })
 const flush = () => new Promise((r) => setTimeout(r, 0))
+
+describe('reading again after a window action', () => {
+  it('reads three more times, so a slow window change shows', async () => {
+    const waits: number[] = []
+    const read: Group[][] = []
+    await makeFollow(async (g) => void read.push(g), async (ms) => void waits.push(ms))(['workspaces'])
+    expect(read).toEqual(Array(3).fill(['workspaces']))
+    expect(waits.reduce((a, b) => a + b, 0)).toBeGreaterThan(5000)
+  })
+  it('stops when a newer action takes over', async () => {
+    let read = 0
+    const go: (() => void)[] = []
+    const follow = makeFollow(async () => void read++, () => new Promise<void>((r) => go.push(r)))
+    void follow(['workspaces'])
+    void follow(['workspaces'])
+    go[0]()
+    go[1]()
+    await flush()
+    expect(read).toBe(1)
+  })
+})
 
 describe('live window actions', () => {
   it('opens, sleeps, wakes, reopens and closes', async () => {

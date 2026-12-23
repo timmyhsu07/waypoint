@@ -56,22 +56,42 @@ export function weekEvents(week: Week, now: number, monday?: string): { key: str
   return toWeekData(week, now, monday).week.flatMap((e, i) => (raw[i] ? [{ key: eventKey(e), raw: raw[i] }] : []))
 }
 
+/** After a window action's first reload, when to read again: the Mac takes from 1 s (hide) to several (reopen an app). */
+const FOLLOW_MS = [900, 2000, 4500]
+
+/** Reads the groups again a few times, so the page shows what the Mac did; a newer action takes over. */
+export function makeFollow(reload: Reload, wait: (ms: number) => Promise<void>) {
+  let turn = 0
+  return async (groups: Group[]) => {
+    const mine = ++turn
+    for (const ms of FOLLOW_MS) {
+      await wait(ms)
+      if (mine !== turn) return
+      await reload(groups)
+    }
+  }
+}
+
 export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, env: Env): Overrides {
   const wait = env.wait ?? sleep
+  const follow = makeFollow(reload, wait)
   const say = (verb: string, what = '') => env.act({ type: 'act', verb, what })
 
   /** Runs one call; `done` is the verbs-and-counts line; always reloads. A failure's message is never shown. */
   async function run<T>(label: string, groups: Group[], call: () => Promise<T>, done: (r: T) => [string, string] | null, settle = false) {
+    let moved = false
     try {
       const r = await call()
       const line = done(r)
       if (line) say(line[0], line[1])
       if (settle) await wait(600)
+      moved = settle
     } catch (e) {
       if (e instanceof Stale) say(...STALE_LINE)
       else say("Couldn't save", label)
     }
     await reload(groups)
+    if (moved) void follow(groups)
   }
 
   const realWs = async (slug: string | undefined) => {
