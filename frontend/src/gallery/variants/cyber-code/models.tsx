@@ -2,15 +2,13 @@
 // and where it falls back. Under it the accounts, today's tokens against the cap, cooldowns and the run log.
 
 import { useId, useState } from 'react'
+import { accountOf } from '../../kit/accounts'
 import { count } from '../../kit/rules'
 import { wait } from './ctx'
 import { RANGES, byJob, slug, todays } from './helpers'
 import { DayLine, TokenDays } from './panels'
 import { Bar, Cmd, Frame, Head, Seg, Sure, type Ctx } from './parts'
 
-/** A run's "via" as the account it used. */
-const VIA: Record<string, string> = { Pro: 'Claude Pro', API: 'Anthropic API' }
-const accountOf = (via: string) => VIA[via] ?? via
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
 
 function Routes({ ctx }: { ctx: Ctx }) {
@@ -85,7 +83,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
       {v.accounts.map((a) => {
         const mine = v.runs.filter((r) => accountOf(r.via) === a.name)
         const res = resultOf(ctx, a.name)
-        const cool = v.cooldowns.some((x) => x.via === a.name)
+        const cool = v.cooldowns.some((x) => accountOf(x.via) === a.name)
         const s = slug(a.name)
         const open = ctx.ui.fold === a.name
         return (
@@ -175,7 +173,7 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
         {(!d.live || used > cap) && <div className={used > cap ? 'hot' : 'com'}>// {used > cap ? 'over the cap: calls stop until midnight' : api ? `${count(api, 'API call')} today` : 'no API calls today, $0 spent'}</div>}
         <div className="cc-cmds">
           <Cmd ctx={ctx} cmd="cap -10" text="− 10K" disabled={cap <= 10} />
-          <Cmd ctx={ctx} cmd="cap +10" text="+ 10K" disabled={cap >= 200} />
+          <Cmd ctx={ctx} cmd="cap +10" text="+ 10K" disabled={cap >= 1000} />
         </div>
       </Frame>
       <Frame tag="RUNS" label="Run log" className="cc-runs">

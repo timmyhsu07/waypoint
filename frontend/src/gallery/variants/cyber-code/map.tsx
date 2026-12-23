@@ -156,7 +156,10 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
   const mine = ctx.todos.filter((q) => q.ws === ws.id).sort((a, b) => Number(a.done) - Number(b.done))
   const open = mine.filter((q) => !q.done).length
   const closed = ws.windows.filter((w) => w.status === 'closed').length
-  const rows = ws.windows.length > SHOWN ? SHOWN - 1 : SHOWN
+  // Two to dos and the actions need their rows too: a full box gives up a window row for them.
+  const room = mine.length > 1 ? SHOWN - 1 : SHOWN
+  const rows = ws.windows.length > room ? room - 1 : room
+  const more = open - mine.slice(0, 2).filter((q) => !q.done).length
   return (
     <section className="cc-ws" data-solid data-ws={ws.id} data-sel={ctx.hub.ws?.id === ws.id || undefined} data-drop={drop || undefined} aria-label={ws.name} style={{ ...wsColor(ws.id), '--x': at.x, '--y': at.y, '--h': h } as CSSProperties}>
       <header onPointerDown={grab}>
@@ -194,7 +197,7 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
           {ws.word !== 'Live' && ws.windows.length > 0 && <Cmd ctx={ctx} cmd={`wake ${t}`} />}
           {(ws.word === 'Live' || ws.word === 'Mixed') && <Cmd ctx={ctx} cmd={`sleep ${t}`} />}
           <Cmd ctx={ctx} cmd={`ws ${t}`} label={`Select ${ws.name}`} />
-          {mine.length > 2 && <Cmd ctx={ctx} cmd="todos" text={`+${count(mine.length - 2, 'to do')}`} />}
+          {more > 0 && <Cmd ctx={ctx} cmd="todos" text={`+${more}`} label={`${count(more, 'more to do')}`} />}
         </div>
       </div>
     </section>

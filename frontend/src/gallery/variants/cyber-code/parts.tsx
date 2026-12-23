@@ -1,6 +1,7 @@
 // Cyber code: the pieces every page is made of. An action is written as the command it runs.
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useAddLine } from '../../../styles/drafts'
 import { readLine, toLine } from '../../kit/todo'
 import { wait, type Ctx, type Todo } from './ctx'
 import { bar, clock12, evWhen, hourTick, isUrgent, span, whenText } from './helpers'
@@ -10,7 +11,7 @@ export type { Ctx, Todo } from './ctx'
 /** A thin rounded frame with a vertical label in a hairline box on its left side. */
 export function Frame({ tag, label, focal, className = '', style, children }: { tag: string; label: string; focal?: boolean; className?: string; style?: CSSProperties; children: ReactNode }) {
   return (
-    <section className={`cc-frame ${className}`} data-focal={focal || undefined} aria-label={label} style={style}>
+    <section className={`cc-frame ${className}`} data-focal={focal || undefined} aria-label={label} style={{ '--tag': tag.length, ...style } as CSSProperties}>
       <span className="cc-tag" aria-hidden>
         {tag}
       </span>
@@ -116,7 +117,7 @@ export function Bar({ share, cells, className }: { share: number; cells: number;
 }
 
 /** One line that runs `cmd(text)` on Enter; Esc clears it, then leaves it. */
-export function Field({ label, name, cmd, start = '', inputRef, read, autoFocus, onDone, ok = (t) => !!t, children }: {
+export function Field({ label, name, cmd, start = '', inputRef, read, autoFocus, onDone, ok = (t) => !!t, line, keep, children }: {
   label: string
   /** The word shown before the field. */
   name: string
@@ -128,10 +129,15 @@ export function Field({ label, name, cmd, start = '', inputRef, read, autoFocus,
   autoFocus?: boolean
   onDone?: () => void
   ok?: (text: string) => boolean
+  /** Text the app keeps when the layout changes; without it the field keeps its own. */
+  line?: [string, (text: string) => void]
+  /** The text stays until the command itself empties it. */
+  keep?: boolean
   children?: ReactNode
 }) {
   const id = useId()
-  const [text, setText] = useState(start)
+  const own = useState(start)
+  const [text, setText] = line ?? own
   const r = text.trim() ? read?.(text.trim()) : null
   const good = ok(text.trim()) && !r?.bad
   return (
@@ -141,7 +147,7 @@ export function Field({ label, name, cmd, start = '', inputRef, read, autoFocus,
         e.preventDefault()
         if (!good) return
         cmd(text.trim())
-        setText('')
+        if (!keep) setText('')
         onDone?.()
       }}
     >
@@ -179,6 +185,7 @@ export function Field({ label, name, cmd, start = '', inputRef, read, autoFocus,
 /** Adds a to do from one line, with what it will save underneath. `box` and `day` stand in when the line names none. */
 export function AddTodo({ ctx, box, day, inputRef, label = 'Add a to do' }: { ctx: Ctx; box?: string; day?: string; inputRef?: RefObject<HTMLInputElement | null>; label?: string }) {
   const { boxes, v } = ctx.hub
+  const line = useAddLine(ctx.d, box, !!day)
   const full = (t: string) => {
     const r = readLine(t, boxes, v.now.iso)
     if (!r.ok) return t
@@ -188,6 +195,7 @@ export function AddTodo({ ctx, box, day, inputRef, label = 'Add a to do' }: { ct
     <Field
       label={label}
       name="+ add"
+      line={line}
       inputRef={inputRef}
       cmd={(t) => ctx.run(`add ${full(t)}`)}
       read={(t) => {

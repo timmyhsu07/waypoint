@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { complete } from './commands'
 import { tagsOf } from './ctx'
-import { clock12, evWhen, flipCheck, liveMem, nextFor, slug, span, sunRows } from './helpers'
+import { clock12, crowded, evWhen, flipCheck, liveMem, nextFor, slug, span, sunRows } from './helpers'
 import { num, read } from './line'
 import { TEXT_ROLES, THEMES, contrast } from './themes'
 
@@ -56,4 +56,10 @@ describe('cyber-code themes', () => {
       expect(contrast(t.selFg, t.sel)).toBeGreaterThanOrEqual(4.5)
     })
   }
+})
+
+it('gives labels that would collide a line each, and leaves the rest alone', () => {
+  const [lab, advisor, dinner] = [{ start: 13, title: 'Lab sync' }, { start: 13.5, title: 'Advisor 1:1' }, { start: 19, title: 'Dinner' }]
+  const line = crowded([dinner, advisor, lab], 4.5)
+  expect([line.get(lab), line.get(advisor), line.get(dinner)]).toEqual([0, 1, undefined])
 })

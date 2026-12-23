@@ -30,7 +30,7 @@ function Rate({ value, onChange, live }: { value: Rating; onChange: (r: Rating) 
   )
 }
 
-const patternOf = (ctx: Ctx, problem: string) => ctx.d.state.patternEdit[problem] ?? ctx.hub.v.reviews.find((r) => r.problem === problem)?.pattern ?? null
+const patternOf = (ctx: Ctx, problem: string) => ctx.d.state.patternEdit[problem] ?? ctx.hub.v.reviews.find((r) => r.problem === problem)?.pattern ?? ctx.hub.v.attempts.find((a) => a.problem === problem)?.pattern ?? null
 
 function Coverage({ ctx }: { ctx: Ctx }) {
   const { v } = ctx.hub
@@ -132,9 +132,9 @@ function Add({ ctx, input }: { ctx: Ctx; input: React.RefObject<HTMLInputElement
     <Frame tag="ADD" label="Add a problem">
       <Head title="add a problem" />
       <Field
-        // Search can send a name here ("lc two-sum").
-        key={d.state.prepUrl}
-        start={d.state.prepUrl}
+        // Shared by every layout; Search can send a link here ("lc two-sum"), and logging it empties it.
+        line={[d.state.prepUrl, d.setPrepUrl]}
+        keep
         label="LeetCode or NeetCode link"
         name="link"
         inputRef={input}

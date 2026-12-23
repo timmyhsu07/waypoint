@@ -6,7 +6,7 @@ import { useKeys } from '../../kit/keys'
 import { DAY, addDays, weekOf } from '../../kit/rules'
 import type { SampleEvent } from '../../sample'
 import { PageTools } from '../../../styles/pageTools'
-import { along, clock12, hourTick, mondayOf, span } from './helpers'
+import { crowded, along, clock12, hourTick, mondayOf, span } from './helpers'
 import { wait } from './ctx'
 import { Cmd, EventLines, Frame, Head, Practice, Seg, type Ctx } from './parts'
 
@@ -112,6 +112,7 @@ function Week({ ctx, cmdOf }: { ctx: Ctx; cmdOf: (e: SampleEvent) => string }) {
         {DAY.map((name, i) => {
           const date = addDays(mondayOf(v.now), weekOffset * 7 + i)
           const today = here && i === day
+          const line = crowded(v.week.events.filter((e) => e.day === i), 4.5)
           return (
             <li key={name} data-today={today || undefined} aria-label={date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}>
               <span className="day">
@@ -130,7 +131,7 @@ function Week({ ctx, cmdOf }: { ctx: Ctx; cmdOf: (e: SampleEvent) => string }) {
                     // A label that would run off the end of the row hangs to the left of its block.
                     const back = e.start + e.title.length * 0.14 > TO
                     return (
-                      <button key={eventKey(e)} type="button" className="ev" data-past={past || done || undefined} data-back={back || undefined} data-next={(here && e === next) || undefined} data-due={e.kind === 'deadline' || undefined} aria-pressed={d.state.pickedEvent === eventKey(e)} style={{ left: pct(e.start), '--w': along(e.end, FROM, TO) - along(e.start, FROM, TO) } as React.CSSProperties} onClick={() => ctx.run(cmdOf(e))}>
+                      <button key={eventKey(e)} type="button" className="ev" data-line={line.get(e)} data-past={past || done || undefined} data-back={(back && !line.has(e)) || undefined} data-next={(here && e === next) || undefined} data-due={e.kind === 'deadline' || undefined} aria-pressed={d.state.pickedEvent === eventKey(e)} style={{ left: pct(e.start), '--w': along(e.end, FROM, TO) - along(e.start, FROM, TO) } as React.CSSProperties} onClick={() => ctx.run(cmdOf(e))}>
                         <span className="l">
                           <span className="tm">{clock12(e.start).replace(':00', '')}</span>
                           <span className={done ? 'dn' : ''}>{e.title}</span>

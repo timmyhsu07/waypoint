@@ -6,7 +6,7 @@ import { eventKey } from '../../demo'
 import { useKeys } from '../../kit/keys'
 import { CELLS, DAY, loadCells } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
-import { along, hourTick, slug, span, whenText } from './helpers'
+import { crowded, along, hourTick, slug, span, whenText } from './helpers'
 import { wait } from './ctx'
 import { AddTodo, Bar, Cmd, EventLines, Frame, Head, Practice, Tear, TodoLine, type Ctx } from './parts'
 
@@ -19,6 +19,7 @@ function Tape({ ctx }: { ctx: Ctx }) {
   const today = events.filter((e) => e.day === v.now.day)
   const next = today.filter((e) => e.start > now).sort((a, b) => a.start - b.start)[0]
   const pct = (h: number) => `${along(h, FROM, TO) * 100}%`
+  const line = crowded(today, 9)
   return (
     <div className="cc-tape">
       <div className="track">
@@ -32,6 +33,7 @@ function Tape({ ctx }: { ctx: Ctx }) {
               key={key}
               type="button"
               className="ev"
+              data-line={line.get(e)}
               data-past={past || done || undefined}
               data-next={e === next || undefined}
               aria-pressed={ctx.d.state.pickedEvent === key}

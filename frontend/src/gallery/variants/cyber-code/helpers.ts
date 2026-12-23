@@ -58,6 +58,20 @@ export function spark(vals: number[]): string {
   return vals.map((v) => '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor((v / max) * 7.999))]).join('')
 }
 
+/** Events of a day whose labels would run into each other: each takes one line, 0 or 1, instead of two. `perHour` is how
+ *  many letters an hour has room for. The rest are not in the map and keep their time over their title. */
+export function crowded<T extends { start: number; title: string }>(events: T[], perHour: number): Map<T, 0 | 1> {
+  const out = new Map<T, 0 | 1>()
+  const list = [...events].sort((a, b) => a.start - b.start)
+  list.forEach((e, i) => {
+    const before = list[i - 1]
+    if (!before || (e.start - before.start) * perHour >= Math.max(before.title.length, 8) + 1) return
+    if (!out.has(before)) out.set(before, 0)
+    out.set(e, out.get(before) === 0 ? 1 : 0)
+  })
+  return out
+}
+
 type Ev = { day: number; start: number; end: number; title: string; ws: string }
 /** A workspace's next event this week, after `hour` on the day `today` (Monday 0). */
 export function nextFor<T extends Ev>(events: T[], ws: string, hour: number, today = 0): T | undefined {

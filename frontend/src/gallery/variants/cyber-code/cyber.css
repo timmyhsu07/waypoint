@@ -142,7 +142,8 @@
 .cc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- frames */
-.cc-frame { position: relative; min-width: 0; min-height: 0; padding: 11px 14px 10px 42px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+/* Never shorter than its upright tag (--tag: how many letters). */
+.cc-frame { position: relative; min-width: 0; min-height: calc(var(--tag, 0) * 11px + 40px); padding: 11px 14px 10px 42px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .cc-frame[data-focal] { border-color: var(--focal); box-shadow: 0 0 26px var(--lit), inset 0 0 24px color-mix(in srgb, var(--focal) 9%, transparent); }
 .cc-tag,
 .cc-boxtag { writing-mode: vertical-rl; border: 1px solid var(--line); font: 400 17px/1 var(--vhs); letter-spacing: 0.12em; color: var(--com); }
