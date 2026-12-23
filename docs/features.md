@@ -175,16 +175,17 @@ Implementation notes:
 - [ ] Z16 Cost guards: daily token cap, per-job caps, circuit breaker, API spend cap, Console limit with auto-reload off
 - [ ] Z17 8-day soak and sign-off, then tag v1.0
 
-## ST. Styles (builds 0.10 and 0.11, docs/build-0.10-prompt.md, docs/build-0.11-prompt.md)
+## ST. Styles (builds 0.10 to 0.12, docs/build-0.10-prompt.md, docs/build-0.11-prompt.md, docs/build-0.12-prompt.md)
+Since 0.12 the control panel offers four designs: Code terminal, Wireframe terminal, Cyber + Mono and Cyber + code. Mono and Contour stay reachable from Search.
 The designs share the full page actions through Page tools. Edit notes opens the shared editor directly. See .agents/PROGRESS.md for the checks and the features available through Page tools.
 - [x] ST-1 Mono (id `terminal`): the original frame, themes White, Red, Orbital, Ice
-- [x] ST-2 Code (gallery variants/code-editor), themes Orbital, Ice, Arasaka, Scarlet, Tokyo, Phosphor, Amber, Mono, Mono red, Mono blue, Daylight
-- [x] ST-6 Terminal (id `wireframe`, variants/phosphor-terminal), themes Orbital, Night map, Steel, Amber, Phosphor, Mono red, Mono blue, Ice
-- [x] ST-7 Cyber (id `cyber`, variants/cyber-mono), themes Mono, Mono blue, Mono red, Steel, Steel light, Orbital, Arasaka, Night map
-- [x] ST-8 Cyber code (id `cyber_code`, variants/cyber-code), themes Orbital, Glow, Mono, Steel, Amber, Night map
+- [x] ST-2 Code terminal (Code until 0.12; gallery variants/code-editor), themes Orbital, Ice, Arasaka, Scarlet, Tokyo, Phosphor, Amber, Mono, Mono red, Mono blue, Daylight
+- [x] ST-6 Wireframe terminal (Terminal until 0.12; id `wireframe`, variants/phosphor-terminal), themes Orbital, Night map, Steel, Amber, Phosphor, Mono red, Mono blue, Ice
+- [x] ST-7 Cyber + Mono (Cyber until 0.12; id `cyber`, variants/cyber-mono), themes Mono, Mono blue, Mono red, Steel, Steel light, Orbital, Arasaka, Night map
+- [x] ST-8 Cyber + code (Cyber code until 0.12; id `cyber_code`, variants/cyber-code), themes Orbital, Glow, Mono, Steel, Amber, Night map
 - [x] ST-5 Contour (variants/contour), themes Abstract, Orbital HUD
-- [x] CP-1 Layout names in every control panel; one brings back that layout with its last theme
-- [x] CP-2 Every theme of every layout in the same panel; one click switches to it directly
+- [x] CP-1 The four designs' names in every control panel; one brings back that layout with its last theme
+- [x] CP-2 Every theme of the four designs in the same panel; one click switches to it directly
 - [x] CP-3 The switcher's Commands tab has a "Style: <name>" row per style
 
 ## Cut / parking lot

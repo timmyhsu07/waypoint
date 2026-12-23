@@ -380,3 +380,12 @@ The Control panel lists each layout and its themes together. A layout button res
 - A note save names the file text it started from. If the file changed outside Waypoint the save is refused, and the page offers Reload or Keep mine.
 - To dos finished today stay on the list in the designs (from `/api/today`), so a wrong tick can be undone.
 - The week number in the designs' headings counts from Jan 1, as the Academic agendas do; the Notes week page keeps its ISO name, so the two can differ by one.
+
+## 2026-12-23: build 0.12, the four designs finished (docs/build-0.12-prompt.md)
+
+- The control panel offers Code terminal, Wireframe terminal, Cyber + Mono and Cyber + code. Mono and Contour leave the panel and stay reachable from Search. Their ids, and a saved Mono or Contour, are kept.
+- A fresh install opens in Code terminal. Mono stays the way out when the settings can't be read or a design breaks.
+- Missing data was added in the shared live layer (`frontend/src/live/`, `gallery/kit/`), not in one design at a time: any week's events, all-day events, places, the whole email, prep totals and confidence, tokens by job, the Sheet link.
+- Old data says so: "Updated 8 min ago" with Retry. "All caught up" and its like show only after a load that worked.
+- The live week number is now the ISO week, the one the Notes week page uses. This replaces 0.11's count from Jan 1 in the headings. The Academic agendas still count from Jan 1.
+- Known gaps: Cyber + Mono's Notes History tab lists the first page's commits; Cyber + code's Search finds only this week's events and its Notes has no History tab; Code terminal's Map rows have no window buttons (they are in the workspace file and in Search).
