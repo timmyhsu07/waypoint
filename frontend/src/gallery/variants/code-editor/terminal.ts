@@ -3,6 +3,7 @@
 
 import { SCREENS, type Screen } from '../../demo'
 import type { DemoData, TabMode } from '../../sample'
+import { THEME_IDS, themeFor } from './themes'
 
 export type WsAction = 'open' | 'close' | 'save' | 'last' | 'file' | 'park'
 export type MailAction = 'flag' | 'original' | 'sync' | 'gmail' | 'all' | 'priority'
@@ -74,7 +75,7 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'add <n> | skip <n>', about: 'add suggested internship n to the sheet, or skip it', run: 'add 1' },
   { cmd: 'status | log | tokens', about: "print the map's panels here", run: 'status' },
   { cmd: 'problems', about: 'open the problems panel' },
-  { cmd: 'theme orbital|mono|ice|arasaka|daylight', about: 'switch the color theme', run: 'theme mono' },
+  { cmd: 'theme <name>', about: 'switch the color theme', run: 'theme mono' },
   { cmd: 'clear', about: 'clear this terminal' },
 ]
 
@@ -181,7 +182,10 @@ export function parseCommand(input: string, data: DemoData): Command {
       if (a1 === 'down') return { kind: 'cap', by: -10 }
       return { kind: 'error', message: 'try: cap +10 or cap -10' }
     }
-    case 'theme': return ['orbital', 'mono', 'ice', 'arasaka', 'daylight'].includes(a1) ? { kind: 'theme', id: a1 } : { kind: 'error', message: 'themes: orbital, mono, ice, arasaka, daylight' }
+    case 'theme': {
+      const id = themeFor(arg)
+      return id ? { kind: 'theme', id } : { kind: 'error', message: `themes: ${THEME_IDS.join(', ')}` }
+    }
     case 'sync': return { kind: 'error', message: 'sync what? mail sync or prep sync' }
     case 'ws':
     case 'cd':

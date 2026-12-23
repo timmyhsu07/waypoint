@@ -87,6 +87,13 @@ const cls = (c = '') => ['tk', ...c.split(' ').filter(Boolean).map((x) => `c-${x
 function SegSpan({ g, fixed, onPeek }: { g: Seg; fixed: boolean; onPeek?: OnPeek }) {
   const style = fixed ? { width: `${Array.from(g.t).length * CH}em` } : undefined
   const hov = g.h && onPeek ? { onMouseEnter: (e: React.MouseEvent<HTMLElement>) => onPeek(g.h!, e.currentTarget), onMouseLeave: () => onPeek(null) } : {}
+  // Urgent text may be a filled block (themes.ts hotFill): keep the padding out of it, and bars and blanks unfilled.
+  if (g.c === 'hot') {
+    const text = g.t.trim()
+    if (!/[^▓░█]/.test(text)) return <span className={cls('heat')} style={style} {...hov}>{g.t}</span>
+    const at = g.t.indexOf(text)
+    return <span className="tk" style={style} {...hov}>{g.t.slice(0, at)}<span className="c-hot">{text}</span>{g.t.slice(at + text.length)}</span>
+  }
   return <span className={cls(g.c)} style={style} {...hov}>{g.t}</span>
 }
 
@@ -963,7 +970,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const warnings = probs.filter((p) => p.sev === 'warning').length
   const badge = (id: Screen) => (id === 'inbox' ? waiting : id === 'prep' ? overdueReviews(ctx) : 0)
   const rootCls = [
-    'v-code-editor', `theme-${theme.id}`, glow && 'glow', narrow && 'narrow', compact && 'compact', drawer && 'drawer-open',
+    'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', drawer && 'drawer-open',
   ].filter(Boolean).join(' ')
   const rootStyle = { ...themeVars(theme), '--fs': `${(size * cz.values.zoom) / 100}px` } as CSSProperties
   const showG2 = !!pg.g2 && split

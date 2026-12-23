@@ -12,6 +12,7 @@ import { boxesOf } from './commands'
 import { eventKey } from './palette-keys'
 import { lc, nowOf, winRows, type Ctx, type Extra } from './lib'
 import { COMMANDS, parseCommand } from './terminal'
+import { THEME_IDS } from './themes'
 
 export type Act = { key: string; label: string; run: () => void; off?: string }
 export type Row = { id: string; tab: string; glyph: string; label: string; meta: string; acts: Act[]; sub?: () => void }
@@ -158,7 +159,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   // commands
   const cmd = (label: string, meta: string, f: () => void) => out.push({ id: `cmd:${label}`, tab: 'commands', glyph: GLYPH.commands, label, meta, acts: [{ key: '↵', label, run: run(f) }] })
   for (const p of ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models'] as Screen[]) cmd(`Open ${p[0].toUpperCase()}${p.slice(1)}`, 'page', () => env.go(p))
-  for (const t of d.live ? ['orbital', 'mono', 'daylight'] : ['mono', 'ice', 'arasaka', 'orbital']) cmd(`Theme ${t[0].toUpperCase()}${t.slice(1)}`, 'theme', () => env.setTheme(t))
+  for (const t of THEME_IDS) cmd(`Theme ${t[0].toUpperCase()}${t.slice(1).replace('-', ' ')}`, 'theme', () => env.setTheme(t))
   cmd('Sync mail and calendar', 'now', () => d.syncMail())
   if (d.live) return out
   cmd('Connect Google', 'sign in, read only', () => d.doAct('Opened', 'Google sign-in in the browser'))
