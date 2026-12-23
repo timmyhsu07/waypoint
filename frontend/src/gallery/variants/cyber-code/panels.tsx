@@ -1,0 +1,151 @@
+// Cyber code: the Map's five panels. Stats, Tokens and Now playing sit under the third box, Status and Log under the
+// lower deck; each closes from its own head and comes back from Control or `panel <name>`.
+
+import type { ReactNode } from 'react'
+import { tokenDates } from '../../kit/rules'
+import { RANGES, byJob, span } from './helpers'
+import { Bar, Cmd, KV, Seg, type Ctx } from './parts'
+import { PANELS, type PanelId } from './settings'
+
+function Panel({ ctx, id, head, children }: { ctx: Ctx; id: PanelId; head?: ReactNode; children: ReactNode }) {
+  const title = PANELS.find((p) => p.id === id)?.label ?? id
+  return (
+    <section className="cc-panel" data-panel={id} aria-label={title}>
+      <header>
+        <h2>{title.toLowerCase()}</h2>
+        {head}
+        <button type="button" className="x" aria-label={`Close ${title}`} title={`panel ${id}`} onClick={() => ctx.run(`panel ${id}`)}>
+          ✕
+        </button>
+      </header>
+      <div>{children}</div>
+    </section>
+  )
+}
+
+/** Tokens per day as columns; pick a day to read it. */
+export function TokenDays({ ctx, days: n }: { ctx: Ctx; days: number }) {
+  const { v } = ctx.hub
+  const kept = Math.min(n, v.tokens14d.length)
+  const values = v.tokens14d.slice(-kept)
+  const max = Math.max(...values, 0.1)
+  const days = tokenDates(v.now.iso, kept)
+  return (
+    <div className="cc-days" role="group" aria-label="Tokens per day">
+      {values.map((k, i) => {
+        const ago = kept - 1 - i
+        return (
+          <button key={ago} type="button" aria-pressed={ago === ctx.ui.ago} aria-label={`${days[i].date}, ${k}K tokens`} title={`${days[i].date}, ${k}K`} onClick={() => ctx.run(`tokens ago ${ago}`)}>
+            <i style={{ height: `${Math.max(4, (k / max) * 100)}%` }} />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The picked day in words: "Today: 3.1K", and how many days there are when more were asked for. */
+export function DayLine({ ctx }: { ctx: Ctx }) {
+  const { v } = ctx.hub
+  const { ago, range } = ctx.ui
+  const day = tokenDates(v.now.iso, ago + 1)[0]
+  return (
+    <div className="cc-kv">
+      <span className="k">{ago === 0 ? 'today' : day.date.toLowerCase()}</span>
+      <span className="p">: </span>
+      {v.tokens14d[v.tokens14d.length - 1 - ago]}K{range > v.tokens14d.length && <span className="com"> // {v.tokens14d.length} days kept</span>}
+    </div>
+  )
+}
+
+function Status({ ctx }: { ctx: Ctx }) {
+  const by = Object.fromEntries(ctx.hub.v.status.map((s) => [s.name, s]))
+  const google = by['Google sync']
+  const rows = [
+    { name: 'gmail', s: google, cmd: 'inbox' },
+    { name: 'calendar', s: google, cmd: 'calendar' },
+    { name: 'windows', s: by.Hammerspoon, cmd: 'sweep' },
+    { name: 'chrome', s: by['Chrome extension'], cmd: 'workspaces' },
+    { name: 'model', s: by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, cmd: 'models' },
+  ].filter((r) => r.s)
+  return (
+    <>
+      {rows.map((r) => (
+        <button key={r.name} type="button" className="cc-line" title={r.cmd} onClick={() => ctx.run(r.cmd)}>
+          <span className={r.s.ok ? 'osd' : 'com'}>{r.s.ok ? '✓' : '✗'} </span>
+          <span className="k">{r.name.padEnd(9)}</span>
+          {r.s.detail}
+        </button>
+      ))}
+    </>
+  )
+}
+
+export function MapPanels({ ctx }: { ctx: Ctx }) {
+  const { v } = ctx.hub
+  const on = ctx.c.values
+  const np = v.nowPlaying
+  return (
+    <>
+      <div className="cc-rail" data-solid>
+        {on.stats && (
+          <Panel ctx={ctx} id="stats">
+            <div className="two">
+              <KV k="free">{span(v.freeTime.freeMin)}</KV>
+              <KV k="due today">{span(v.freeTime.dueMin)}</KV>
+              <KV k="practice">{v.prep.hours} h</KV>
+              <KV k="done">
+                {ctx.todos.filter((t) => t.done).length} of {ctx.todos.length}
+              </KV>
+            </div>
+          </Panel>
+        )}
+        {on.tokens && (
+          <Panel ctx={ctx} id="tokens" head={<Seg label="Days" value={ctx.ui.range} of={RANGES} onPick={(n) => ctx.run(`tokens ${n}`)} />}>
+            <TokenDays ctx={ctx} days={ctx.ui.range} />
+            <DayLine ctx={ctx} />
+            <div className="two">
+              {byJob(v.runs).map(([job, k]) => (
+                <div key={job} className="cc-kv com">
+                  {job.toLowerCase()} {k.toFixed(1)}K
+                </div>
+              ))}
+            </div>
+          </Panel>
+        )}
+        {on.playing && (
+          <Panel ctx={ctx} id="playing">
+            <div className="cc-kv">
+              <span className="str">"{np.title}"</span> <span className="com">{np.artist}</span>
+            </div>
+            <div className="cc-kv">
+              {np.pos} <Bar share={np.progress} cells={26} /> {np.length}
+            </div>
+            <div className="cc-cmds">
+              <Cmd ctx={ctx} cmd="prev" label="Previous track" />
+              <Cmd ctx={ctx} cmd={np.playing ? 'pause' : 'play'} />
+              <Cmd ctx={ctx} cmd="next" label="Next track" />
+              <Cmd ctx={ctx} cmd="spotify" label="Open Spotify" />
+            </div>
+          </Panel>
+        )}
+      </div>
+      <div className="cc-strip" data-solid>
+        {on.status && (
+          <Panel ctx={ctx} id="status">
+            <Status ctx={ctx} />
+          </Panel>
+        )}
+        {on.log && (
+          <Panel ctx={ctx} id="log">
+            {ctx.d.state.log.slice(0, 6).map((l, i) => (
+              <div key={`${i}${l.what}`} className="cc-kv" title={`${l.verb} ${l.what}`}>
+                <span className="com">{l.time.padStart(8)}</span> <span className="k">{l.verb.toLowerCase()}</span> {l.what}
+              </div>
+            ))}
+          </Panel>
+        )}
+      </div>
+    </>
+  )
+}

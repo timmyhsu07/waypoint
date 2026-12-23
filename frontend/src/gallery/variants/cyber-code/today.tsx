@@ -1,39 +1,54 @@
-// Cyber code: Today. The day tape across the top, the to dos as numbered lines, the week as block meters and the
-// music as a small object with its transport.
+// Cyber code: Today. The day tape across the top, filled to now; the to dos as numbered lines; what is next, what is
+// due and the week as block meters beside them.
 
-import { useState, type FormEvent } from 'react'
-import { parseTask } from '../../../tasks/parse'
-import { along, bar, hourTick, wsColor } from './helpers'
-import { Cmd, Frame, KV, Tear, type Ctx } from './parts'
+import { useRef, useState } from 'react'
+import { eventKey } from '../../demo'
+import { useKeys } from '../../kit/keys'
+import { CELLS, DAY, loadCells } from '../../kit/rules'
+import { dueText, isLate } from '../../kit/todo'
+import { along, hourTick, slug, span, whenText } from './helpers'
+import { AddTodo, Bar, Cmd, EventLines, Frame, Head, Practice, Tear, TodoLine, type Ctx } from './parts'
 
 const FROM = 8
 const TO = 22
 
 function Tape({ ctx }: { ctx: Ctx }) {
-  const { now, week } = ctx.d.view
-  const events = week.events.filter((e) => e.day === 0)
-  const next = events.filter((e) => e.start > now.hour).sort((a, b) => a.start - b.start)[0]
+  const { v, events } = ctx.hub
+  const now = v.now.hour
+  const today = events.filter((e) => e.day === 0)
+  const next = today.filter((e) => e.start > now).sort((a, b) => a.start - b.start)[0]
   const pct = (h: number) => `${along(h, FROM, TO) * 100}%`
   return (
     <div className="cc-tape">
-      <div className="track" role="list" aria-label="Today's events">
-        <span className="gone" style={{ width: pct(now.hour) }} />
-        {events.map((e) => {
-          const past = e.end <= now.hour
+      <div className="track">
+        <span className="gone" role="progressbar" aria-label="Day so far" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(along(now, FROM, TO) * 100)} style={{ width: pct(now) }} />
+        {today.map((e) => {
+          const past = e.end <= now
+          const key = eventKey(e)
+          const done = ctx.d.state.eventDone[key]
           return (
-            <div key={`${e.start}${e.title}`} role="listitem" className="ev" data-past={past || undefined} data-next={e === next || undefined} style={{ ...wsColor(e.ws), left: pct(e.start) }}>
+            <button
+              key={key}
+              type="button"
+              className="ev"
+              data-past={past || done || undefined}
+              data-next={e === next || undefined}
+              aria-pressed={ctx.d.state.pickedEvent === key}
+              style={{ left: pct(e.start) }}
+              onClick={() => ctx.run(ctx.d.state.pickedEvent === key ? 'event off' : `event ${events.indexOf(e) + 1}`)}
+            >
               <span className="t">
                 {past && '// '}
                 {hourTick(e.start)} to {hourTick(e.end)}
               </span>
-              <span className="n">{e.title}</span>
-            </div>
+              <span className={`n${done ? ' dn' : ''}`}>{e.title}</span>
+            </button>
           )
         })}
-        {events.map((e) => (
-          <i key={`${e.start}b`} className="blk" data-past={e.end <= now.hour || undefined} style={{ ...wsColor(e.ws), left: pct(e.start), width: `calc(${pct(e.end)} - ${pct(e.start)})` }} />
+        {today.map((e) => (
+          <i key={eventKey(e)} className="blk" data-past={e.end <= now || undefined} data-next={e === next || undefined} style={{ left: pct(e.start), width: `calc(${pct(e.end)} - ${pct(e.start)})` }} />
         ))}
-        <span className="head" style={{ left: pct(now.hour) }}>
+        <span className="head" style={{ left: pct(now) }}>
           <b>now</b>
         </span>
       </div>
@@ -48,124 +63,142 @@ function Tape({ ctx }: { ctx: Ctx }) {
   )
 }
 
-function Add({ ctx }: { ctx: Ctx }) {
-  const [text, setText] = useState('')
-  const boxes = ctx.d.view.workspaces.map((w, i) => ({ id: i + 1, name: w.name }))
-  const p = text.trim() ? parseTask(text, boxes, ctx.d.view.now.iso) : null
-  const read = !p
-    ? ''
-    : p.ok
-      ? [p.task.node_id && boxes[p.task.node_id - 1].name, p.task.due && new Date(`${p.task.due}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), p.task.minutes && `${p.task.minutes} min`, p.task.importance === 3 && 'high', p.task.importance === 1 && 'low'].filter(Boolean).join(', ')
-      : p.error
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (!p?.ok) return
-    ctx.run(`add ${text.trim()}`)
-    setText('')
-  }
+function Due({ ctx }: { ctx: Ctx }) {
+  const { v, events } = ctx.hub
+  const late = ctx.todos.filter((t) => !t.done && isLate(t))
+  const day = (w: string) => (w === 'Today' ? 0 : DAY.indexOf(w))
+  const rows = [
+    ...events.filter((e) => e.kind === 'deadline').map((e) => ({ key: eventKey(e), text: e.title, day: e.day, when: `${DAY[e.day]} ${hourTick(e.start)}` })),
+    ...ctx.todos.filter((t) => !t.done && day(t.when) >= 0).map((t) => ({ key: t.id, text: t.text, day: day(t.when), when: t.when })),
+  ].sort((a, b) => a.day - b.day)
+  const review = v.reviews.filter((r) => !r.reviewed).sort((a, b) => Number(isLate({ when: b.due })) - Number(isLate({ when: a.due })))[0]
   return (
-    <form className="cc-add" onSubmit={submit}>
-      <span className="gut">+</span>
-      <label className="k" htmlFor="cc-add">
-        add
-      </label>
-      <input id="cc-add" value={text} autoComplete="off" spellCheck={false} onChange={(e) => setText(e.target.value)} />
-      <span className={p && !p.ok ? 'hot' : 'com'} role="status">
-        {read}
-      </span>
-      <button type="submit" className="cc-cmd" disabled={!p?.ok}>
-        <i aria-hidden>↵ </i>add
-      </button>
-    </form>
+    <Frame tag="DUE" label="Deadlines" className="cc-due">
+      <Head title="deadlines" />
+      <ul className="rows">
+        {late.map((t) => (
+          <li key={t.id}>
+            <span>{t.text}</span>
+            <span className="hot">{whenText(t.when)}</span>
+          </li>
+        ))}
+        {rows.map((r) => (
+          <li key={r.key}>
+            <span>{r.text}</span>
+            <span className="com">{r.when}</span>
+          </li>
+        ))}
+        {!late.length && !rows.length && <li className="com">// nothing due</li>}
+      </ul>
+      <div className="rev">
+        <h2>review</h2>
+        {review ? (
+          <>
+            <div>
+              {review.problem} <span className={isLate({ when: review.due }) ? 'hot' : 'com'}>{isLate({ when: review.due }) ? review.due : dueText(review.due)}</span>
+            </div>
+            <div className="cc-cmds">
+              <Cmd ctx={ctx} cmd={`lc open ${slug(review.problem)}`} text="open ↗" label={`Open ${review.problem} on LeetCode`} />
+              <Cmd ctx={ctx} cmd="prep" />
+            </div>
+          </>
+        ) : (
+          <div className="com">// nothing to review</div>
+        )}
+      </div>
+    </Frame>
   )
 }
 
 export function TodayPage({ ctx }: { ctx: Ctx }) {
-  const { d, run, todos } = ctx
-  const v = d.view
+  const { d, todos, hub } = ctx
+  const { v } = hub
+  const [editing, setEditing] = useState<string | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+  useKeys(d, { a: () => field.current?.focus() })
   const np = v.nowPlaying
-  const maxH = Math.max(8, ...v.weekLoad.map((x) => x.hours))
-  const [on, off] = bar(np.progress, 30)
+  const due = todos.filter((t) => !t.done && t.when === 'Today')
+  const open = todos.filter((t) => !t.done)
+  const done = todos.filter((t) => t.done)
+  const line = (t: (typeof todos)[number]) => <TodoLine key={t.id} ctx={ctx} t={t} editing={editing === t.id} onEdit={(on) => setEditing(on ? t.id : null)} />
   return (
     <div className="cc-today">
       <Frame tag="TODAY" label="The day" focal className="cc-day">
         <div className="cc-dayhead">
           <div>
             <h1 className="cc-h1">{v.now.dateLong}</h1>
-            <div className="com">
-              // {v.now.weekLabel.toLowerCase()}, {v.now.weekRange}
-            </div>
+            <div className="com">// {v.now.weekRange}, no all-day events</div>
           </div>
           <div className="r">
             <span className="cc-clock">{v.now.time}</span>
-            <span>{v.freeTime.text}</span>
+            <span>
+              {span(v.freeTime.freeMin)} free, {due.some((t) => !t.length) && '~'}
+              {span(v.freeTime.dueMin)} of to dos due
+            </span>
           </div>
         </div>
         <Tape ctx={ctx} />
       </Frame>
-      <Frame tag="TO DO" label="To dos">
-        <div className="cc-head">
-          <h2>to dos</h2>
+
+      <Frame tag="TO DO" label="To dos" className="cc-list">
+        <Head title="to dos">
           <span className="com">
-            // <Tear value={v.doneCount.done}>{v.doneCount.done}</Tear> of {v.doneCount.total} done
+            // <Tear value={done.length}>{done.length}</Tear> of {todos.length} done
           </span>
-        </div>
+        </Head>
         <ol className="cc-todos">
-          {todos.map((t) => {
-            const timing = v.focus.running && v.focus.what === t.text
-            return (
-              <li key={t.id} style={wsColor(t.ws)}>
-                <button type="button" className="cc-line" role="checkbox" aria-checked={t.done} aria-label={t.text} onClick={() => run(`done ${t.n}`)}>
-                  <span className="gut">{t.n}</span>
-                  <span className="wc">{t.done ? '[x]' : '[ ]'}</span>
-                  <span className={t.done ? 'dn' : ''}>{t.text}</span>
-                </button>
-                <span className="wc">#{t.wsName.toLowerCase()}</span>
-                <span className="num">{t.length}</span>
-                <span className={t.urgent && !t.done ? 'hot' : 'com'}>{t.when}</span>
-                {timing ? <span className="osd">▶ {v.focus.left}</span> : t.done ? <span /> : <Cmd ctx={ctx} cmd={`timer ${t.n}`} label={`Start the focus timer on ${t.text}`} />}
-              </li>
-            )
-          })}
+          {open.map(line)}
+          {done.length > 0 && <li className="com sec">// done today</li>}
+          {done.map(line)}
         </ol>
-        <Add ctx={ctx} />
+        <AddTodo ctx={ctx} inputRef={field} />
       </Frame>
+
+      <div className="cc-side">
+        <Frame tag="NEXT" label={v.pickedEvent ? 'Event' : 'Next event'}>
+          <EventLines ctx={ctx} />
+        </Frame>
+        <Due ctx={ctx} />
+      </div>
+
       <div className="cc-side">
         <Frame tag="WEEK" label="Week load">
-          <div className="cc-head">
-            <h2>week load</h2>
-          </div>
+          <Head title="week load" />
           <ul className="cc-load">
-            {v.weekLoad.map((x, i) => {
-              const [a, b] = bar(x.hours / maxH, 33)
-              return (
-                <li key={x.label} data-today={i === 0 || undefined}>
-                  <span className="k">{x.label.toLowerCase()}</span>
-                  <span>
-                    <span className={x.hot ? 'hot' : i === 0 ? 'nx' : ''}>{a}</span>
-                    <span className="off">{b}</span>
-                  </span>
-                  <span className="num">{x.text}</span>
-                </li>
-              )
-            })}
+            {v.weekLoad.map((x, i) => (
+              <li key={x.label} data-today={i === 0 || undefined}>
+                <span className="k">{x.label.toLowerCase()}</span>
+                {/* Each of the 12 cells is two characters wide. */}
+                <Bar share={loadCells(x.hours) / CELLS} cells={CELLS * 2} className={x.hours > 16 ? 'hot' : i === 0 ? 'nx' : ''} />
+                <span className={x.hours > 16 ? 'hot' : ''}>{x.text}</span>
+              </li>
+            ))}
           </ul>
         </Frame>
-        <Frame tag="AUDIO" label="Now playing" className="cc-audio">
-          <div className="cc-osd">{np.playing ? 'PLAY ▶' : 'PAUSE ❚❚'}</div>
-          <KV k="track">
-            <span className="str">"{np.title}"</span>
-          </KV>
-          <KV k="by">
-            <span className="str">"{np.artist}, {np.album}"</span>
-          </KV>
-          <div className="prog">
-            <span className="num">{np.pos}</span>
-            <span aria-hidden>
-              {on}
-              <span className="off">{off}</span>
-            </span>
-            <span className="num">{np.length}</span>
+        <Frame tag="BOXES" label="Workspaces">
+          <ul className="rows">
+            {hub.workspaces.map((w) => (
+              <li key={w.id}>
+                <button type="button" className="cc-line" title={`ws ${ctx.tag(w.id)}`} onClick={() => ctx.run(`ws ${ctx.tag(w.id)}`)}>
+                  <span className={w.word === 'Live' || w.word === 'Mixed' ? 'osd' : 'com'}>{w.word === 'Live' ? '■' : w.word === 'Mixed' ? '◧' : '□'} </span>
+                  {w.name}
+                </button>
+                <span className="com">
+                  {w.word.toLowerCase()}, {w.todos.filter((t) => !t.done).length} to do
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Frame>
+        <Frame tag="LC" label="Practice">
+          <Practice ctx={ctx} cells={15} />
+        </Frame>
+        <Frame tag="AUDIO" label="Now playing">
+          <div className="cc-kv">
+            <span className="str">"{np.title}"</span> <span className="com">{np.artist}</span>
+          </div>
+          <div className="cc-kv">
+            {np.pos} <Bar share={np.progress} cells={22} /> {np.length}
           </div>
           <div className="cc-cmds">
             <Cmd ctx={ctx} cmd="prev" label="Previous track" />
@@ -177,4 +210,3 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
     </div>
   )
 }
-

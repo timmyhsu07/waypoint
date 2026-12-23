@@ -1,36 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { complete, parseCommand } from './commands'
-import { clock12, evWhen, flipCheck, liveMem, nextFor, noteFacts, span, splitLinks, sunRows, toMarkdown } from './helpers'
+import { complete } from './commands'
+import { tagsOf } from './ctx'
+import { clock12, evWhen, flipCheck, liveMem, nextFor, slug, span, sunRows } from './helpers'
+import { num, read } from './line'
 import { TEXT_ROLES, THEMES, contrast } from './themes'
 
-const WS = [
-  { id: 'research', name: 'Research', short: 'RES' },
-  { id: 'internships', name: 'Internships', short: 'INT' },
-]
-
-describe('cyber-code commands', () => {
-  it('reads workspaces by tag or name', () => {
-    expect(parseCommand('wake int', WS)).toEqual({ kind: 'wake', index: 1 })
-    expect(parseCommand('WS research', WS)).toEqual({ kind: 'ws', index: 0 })
-    expect(parseCommand('win res 2', WS)).toEqual({ kind: 'win', index: 0, n: 2 })
-    expect(parseCommand('win 2', WS)).toEqual({ kind: 'win', index: null, n: 2 })
-    expect(parseCommand('sleep', WS)).toEqual({ kind: 'sleep', index: null })
-  })
-  it('says what is wrong instead of guessing', () => {
-    for (const bad of ['done', 'timer x', 'win res', 'theme pink', 'cap 40', 'add', 'nope', 'inbox', 'ws zzz']) expect(parseCommand(bad, WS).kind).toBe('error')
+describe('cyber-code lines', () => {
+  it('reads the command, its words and its flags', () => {
+    expect(read('  WS  Research ')).toEqual({ head: 'ws', args: ['Research'], rest: 'Research', flags: [] })
+    expect(read('delete w1 --yes')).toEqual({ head: 'delete', args: ['w1'], rest: 'w1', flags: ['yes'] })
+    expect(read('')).toEqual({ head: '', args: [], rest: '', flags: [] })
+    expect([num('2'), num('0'), num('x'), num(undefined)]).toEqual([2, null, null, null])
   })
   it('completes from the front only', () => {
     expect(complete('wa', ['sleep res', 'wake res'])).toBe('wake res')
     expect(complete('wake res', ['wake res'])).toBeNull()
     expect(complete('', ['wake res'])).toBeNull()
   })
+  it('tags a new workspace by its name, or its id when that is taken', () => {
+    const list = [{ id: 'research', name: 'Research', index: 0 }, { id: 'w1', name: 'Side project', index: -1 }, { id: 'w2', name: 'Reservoir', index: -1 }]
+    expect(tagsOf(list, ['RES'])).toEqual({ research: 'res', w1: 'sid', w2: 'w2' })
+  })
 })
 
 describe('cyber-code helpers', () => {
-  it('times, spans and memory', () => {
+  it('times, spans, names and memory', () => {
     expect([clock12(17.5), clock12(9), clock12(12.25), clock12(23.999)]).toEqual(['5:30 PM', '9:00 AM', '12:15 PM', '12:00 AM'])
     expect([span(100), span(30), span(120)]).toEqual(['1h 40m', '30m', '2h'])
-    expect(liveMem([{ memGb: 0.62, mode: 'live' }, { memGb: 0.4, mode: 'asleep' }, { memGb: 0.18, mode: 'live' }])).toBe(0.8)
+    expect(slug('Top K Frequent')).toBe('top-k-frequent')
+    expect(liveMem([{ memGb: 0.62, status: 'open' }, { memGb: 0.4, status: 'asleep' }, { memGb: 0.18, status: 'open' }])).toBe(0.8)
   })
   it('finds the next event of a workspace', () => {
     const ev = [
@@ -42,23 +40,20 @@ describe('cyber-code helpers', () => {
     expect([n.title, evWhen(n)]).toEqual(['b', 'Tue 2:00 PM'])
     expect(nextFor(ev, 'y', 12)).toBeUndefined()
   })
-  it('draws a symmetric sun', () => {
+  it('draws a symmetric sun and flips a check line', () => {
     const r = sunRows(14, 24)
     expect(r).toEqual([...r].reverse())
-    expect(Math.max(...r)).toBe(24)
-  })
-  it('writes, flips and reads markdown', () => {
-    const md = toMarkdown('W', [{ kind: 'p', text: 'See [[A]]' }, { kind: 'h', text: 'Goals' }, { kind: 'check', text: 'One', done: false }])
-    expect(md).toBe('# W\n\nSee [[A]]\n\n## Goals\n- [ ] One')
-    expect(noteFacts(flipCheck(md, 5))).toEqual({ outline: [{ text: 'Goals', line: 4 }], links: ['A'], words: 4, open: 0, done: 1 })
-    expect(splitLinks('See [[A]]')).toEqual([{ text: 'See ', link: false }, { text: 'A', link: true }])
+    expect(flipCheck('a\n- [ ] One', 1)).toBe('a\n- [x] One')
   })
 })
 
 describe('cyber-code themes', () => {
   for (const [id, t] of Object.entries(THEMES)) {
     it(`${id}: every text role reaches 4.5:1`, () => {
-      for (const r of TEXT_ROLES) for (const on of [t.bg, t.panel, t.hover]) expect(contrast(t[r], on), `${r} on ${on}`).toBeGreaterThanOrEqual(4.5)
+      const grounds = [t.bg, t.panel, t.hover]
+      for (const r of TEXT_ROLES) for (const on of grounds) expect(contrast(t[r], on), `${r} on ${on}`).toBeGreaterThanOrEqual(4.5)
+      for (const on of t.hotBg === 'transparent' ? grounds : [t.hotBg]) expect(contrast(t.hot, on), `hot on ${on}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t.selFg, t.sel)).toBeGreaterThanOrEqual(4.5)
     })
   }
 })

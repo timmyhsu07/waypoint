@@ -1,17 +1,17 @@
 // Cyber code: pure helpers (tested in code.test.ts).
 import type { CSSProperties } from 'react'
-import type { NoteBlock } from '../../sample'
+import type { NotesTabId } from '../../demo'
+import { isLate, type Todo } from '../../kit/todo'
 
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** Sets --c, the workspace color its lines use. */
-export const wsColor = (id: string) => ({ '--c': `var(--${id})` }) as CSSProperties
-/** The short name a workspace answers to on the command line. */
-export const tagOf = (short: string) => short.toLowerCase()
+export const wsColor = (id: string) => ({ '--c': `var(--${id}, var(--fg))` }) as CSSProperties
+export const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 /** Memory of live windows, in GB, rounded to 0.1. */
-export function liveMem(windows: { memGb: number; mode: 'live' | 'asleep' }[]): number {
-  return Math.round(windows.filter((w) => w.mode === 'live').reduce((n, w) => n + w.memGb, 0) * 10) / 10
+export function liveMem(windows: { memGb: number; status: string }[]): number {
+  return Math.round(windows.filter((w) => w.status === 'open').reduce((n, w) => n + w.memGb, 0) * 10) / 10
 }
 
 /** 17.5 -> "5:30 PM". */
@@ -55,17 +55,6 @@ export function sunRows(rows: number, cells: number): number[] {
 
 // ---- notes as markdown
 
-export function toMarkdown(title: string, blocks: NoteBlock[]): string {
-  const out = [`# ${title}`, '']
-  blocks.forEach((b, i) => {
-    const prev = blocks[i - 1]
-    if (b.kind === 'h') out.push(...(i ? [''] : []), `## ${b.text}`)
-    else if (b.kind === 'check') out.push(`- [${b.done ? 'x' : ' '}] ${b.text}`)
-    else out.push(...(prev && prev.kind !== 'h' ? [''] : []), b.text)
-  })
-  return out.join('\n')
-}
-
 export type Md = { kind: 'h1' | 'h2' | 'p' | 'item' | 'blank'; text: string } | { kind: 'check'; text: string; done: boolean }
 export function parseLine(l: string): Md {
   if (!l.trim()) return { kind: 'blank', text: l }
@@ -83,21 +72,16 @@ export function flipCheck(text: string, line: number): string {
     .join('\n')
 }
 
-/** Splits text on [[links]], brackets dropped. */
-export function splitLinks(text: string): { text: string; link: boolean }[] {
-  return text
-    .split(/(\[\[[^\]]+\]\])/)
-    .filter(Boolean)
-    .map((p) => (/^\[\[.+\]\]$/.test(p) ? { text: p.slice(2, -2), link: true } : { text: p, link: false }))
-}
+// ---- words and choices several pages share
 
-export function noteFacts(text: string) {
-  const md = text.split('\n').map(parseLine)
-  return {
-    outline: md.flatMap((m, line) => (m.kind === 'h2' ? [{ text: m.text, line }] : [])),
-    links: [...new Set([...text.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]))],
-    words: md.filter((m) => m.kind !== 'h1').map((m) => m.text).join(' ').split(/\s+/).filter(Boolean).length,
-    open: md.filter((m) => m.kind === 'check' && !m.done).length,
-    done: md.filter((m) => m.kind === 'check' && m.done).length,
-  }
+export const whenText = (when: string) => (when.startsWith('Stale') ? `${when.slice(6)} late` : when)
+export const isUrgent = (t: Todo) => !t.done && (t.urgent || isLate(t))
+
+export const SIDE_TABS: readonly (readonly [NotesTabId, string])[] = [['links', 'links'], ['outline', 'outline'], ['both', 'both ways'], ['recent', 'recent'], ['history', 'history'], ['stats', 'stats']]
+export const RANGES = [[7, '7d'], [14, '14d'], [30, '30d']] as const
+/** Tokens by job today, most first. */
+export function byJob(runs: { job: string; tokens: string }[]): [string, number][] {
+  const m: Record<string, number> = {}
+  for (const r of runs) m[r.job] = (m[r.job] ?? 0) + parseFloat(r.tokens)
+  return Object.entries(m).sort((a, b) => b[1] - a[1])
 }
