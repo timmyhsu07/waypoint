@@ -162,6 +162,7 @@ export function toMail(threads: MailThread[], now: number): Pick<DemoData, 'mail
       subject: t.subject,
       age: ageText(t.date_ms, now),
       needsReply: !!t.priority,
+      unread: t.unread,
       ws: '',
       body: t.snippet ? [t.snippet] : [],
       suggested: '',

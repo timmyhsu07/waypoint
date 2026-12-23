@@ -1,14 +1,19 @@
 // Gallery kit: the shared demo state plus what a full design keeps itself, as one object the pages read. The kit
 // (useDemo) holds the sample day; closing, locking and filing windows, editing to dos, links and pages are kept
-// here for the session, and each writes the status line through the kit like any other action.
+// here for the session, and each writes the status line through the kit like any other action. In the live app
+// hubLive.ts replaces those with the real ones.
 
 import { useCallback, useMemo, useState } from 'react'
 import { mails, notePanels, week, type DemoView } from '../demo'
 import type { WorkspaceId } from '../sample'
 import type { Demo } from '../useDemo'
+import { useLiveParts } from './hubLive'
 import { linksOut, toMarkdown, type Page } from './notes'
+import { stateWord } from './state'
 import { createTimer, type Timer } from './timer'
 import { readLine, type Boxes, type Todo } from './todo'
+
+export { stateWord }
 
 export type WinStatus = 'open' | 'asleep' | 'closed'
 export type Win = { key: string; app: string; title: string; memGb: number; status: WinStatus; locked: boolean; from: { ws: WorkspaceId; index: number } }
@@ -49,14 +54,9 @@ type Local = {
   /** A review whose form Prep should open. */
   attempt: string | null
 }
+/** A page of the session is always loaded and saved. */
+const HERE = { rev: 0, loaded: true, state: 'saved' } as const
 const EMPTY: Local = { win: {}, todo: {}, todoGone: {}, links: {}, text: {}, saved: {}, pages: [], pageGone: {}, noteId: null, opened: {}, closed: {}, sheet: '', selected: null, read: {}, file: {}, attempt: null }
-
-export const stateWord = (wins: Win[]): string => {
-  const there = wins.filter((w) => w.status !== 'closed')
-  if (!there.length) return wins.length ? 'Closed' : 'Empty'
-  const open = there.filter((w) => w.status === 'open').length
-  return open === there.length ? 'Live' : open === 0 ? 'Asleep' : 'Mixed'
-}
 
 /** The to dos with this session's edits and deletions. */
 export function editTodos(v: DemoView, l: Pick<Local, 'todo' | 'todoGone'>): Todo[] {
@@ -99,22 +99,26 @@ export function useHub(d: Demo) {
 
   const pages: Page[] = useMemo(
     () =>
-      [...v.notes.map((n) => ({ ...n, path: v.notePaths[n.id] ?? `${n.id}.md`, md: toMarkdown(n.blocks) })), ...l.pages]
+      [...v.notes.map((n) => ({ ...n, path: v.notePaths[n.id] ?? `${n.id}.md`, md: toMarkdown(n.blocks), ...HERE })), ...l.pages]
         .filter((p) => !l.pageGone[p.id])
         .map((p) => ({ ...p, md: l.text[p.id] ?? p.md, edited: l.saved[p.id] ?? p.edited })),
     [v.notes, v.notePaths, l.pages, l.pageGone, l.text, l.saved],
   )
   // This week whatever week the Calendar is turned to: Today and the Map always read the day itself.
-  const { addedEvents } = d.state
+  const { addedEvents, data } = d.state
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const events = useMemo(() => week({ ...d.state, weekOffset: 0 }).events, [addedEvents])
+  const events = useMemo(() => week({ ...d.state, weekOffset: 0 }).events, [addedEvents, data])
   const page = pages.find((p) => p.id === (l.noteId ?? v.note.id)) ?? pages[0]
 
   const editWin = (key: string, e: WinEdit) => patch((x) => ({ win: { ...x.win, [key]: { ...x.win[key], ...e } } }))
   const winOf = (key: string) => workspaces.flatMap((w) => w.windows).find((w) => w.key === key)
+  const fileText = (id: string): string => {
+    const n = v.notes.find((x) => x.id === id)
+    return l.file[id] ?? (n ? toMarkdown(n.blocks) : (pages.find((p) => p.id === id)?.md ?? ''))
+  }
   const nameOf = (id: string) => workspaces.find((w) => w.id === id)?.name ?? id
 
-  return {
+  const session = {
     v,
     todos,
     workspaces,
@@ -123,6 +127,8 @@ export function useHub(d: Demo) {
     pages,
     page,
     events,
+    /** Whether the internships Sheet can be linked here; live that is the page's own job (Page tools). */
+    canSheet: true,
     /** Every thread, whichever Inbox tab is open. */
     mail: mails({ ...d.state, mailFilter: 'all' }),
     unread: (id: string) => !l.read[id],
@@ -239,16 +245,19 @@ export function useHub(d: Demo) {
       patch(() => ({ noteId: id }))
       if (v.notes.some((n) => n.id === id)) d.selectNote(id)
     },
-    savePage: (id: string, md: string) => patch((x) => ({ text: { ...x.text, [id]: md }, saved: { ...x.saved, [id]: v.now.time } })),
-    /** The page as its file holds it: this page's saves never reach the file, so the two can differ. */
-    fileText: (id: string): string => {
-      const n = v.notes.find((x) => x.id === id)
-      return l.file[id] ?? (n ? toMarkdown(n.blocks) : '')
-    },
-    keepMine: (id: string, md: string) => patch((x) => ({ file: { ...x.file, [id]: md } })),
+    /** `rev` is the page's rev when the editor opened. */
+    savePage: (id: string, md: string, _rev?: number) => patch((x) => ({ text: { ...x.text, [id]: md }, saved: { ...x.saved, [id]: v.now.time } })),
+    /** True when the file differs from the page (in the gallery, saves never reach the file, so the two can). */
+    fileDiffers: (id: string): boolean => fileText(id) !== pages.find((p) => p.id === id)?.md,
+    /** Takes the file's text. */
+    reloadPage: (id: string) => patch((x) => ({ text: { ...x.text, [id]: fileText(id) }, saved: { ...x.saved, [id]: v.now.time } })),
+    /** Writes this page over the file. */
+    keepMine: (id: string) => patch((x) => ({ file: { ...x.file, [id]: pages.find((p) => p.id === id)?.md ?? '' } })),
+    /** Settles when nothing is being saved; editors run it when the window hides (flush.ts). */
+    flushNotes: (): Promise<void> => Promise.resolve(),
     addPage: (title: string, folder: string, path: string) => {
       const id = `p${l.pages.length + 1}`
-      patch((x) => ({ pages: [...x.pages, { id, title, folder, path, edited: v.now.time, blocks: [], md: '' }], noteId: id }))
+      patch((x) => ({ pages: [...x.pages, { id, title, folder, path, edited: v.now.time, blocks: [], md: '', ...HERE }], noteId: id }))
       doAct('Added', `page ${title}`)
     },
     deletePage: (p: Page) => {
@@ -257,5 +266,7 @@ export function useHub(d: Demo) {
     },
     linksHere: (p: Page) => pages.filter((x) => x.id !== p.id && linksOut(x.md).includes(p.title)),
   }
+  const live = useLiveParts(d, { selected: l.selected, noteId: l.noteId, openNote: (id) => patch(() => ({ noteId: id })) })
+  return live ? { ...session, ...live } : session
 }
 export type Hub = ReturnType<typeof useHub>

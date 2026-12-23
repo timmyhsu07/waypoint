@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import * as demo from './demo'
 import type { DemoAction, DemoState, Screen } from './demo'
+import type { LiveHub, Loads } from './kit/hubLive'
 import type { DemoData } from './sample'
 
 export type Demo = ReturnType<typeof useDemo>
@@ -138,8 +139,8 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
     [act],
   )
 
-  /** `live` is false here; useLive() says true, so a design can hide controls that have no real route (add event, drafts). */
-  return { state: s as DemoState, act, ...actions, view: demo.viewOf(s), live: false as boolean }
+  /** `live` is false here; useLive() says true, so a design can hide controls that have no real route (add event, drafts). `hub` is the live app's (kit/hubLive.ts). */
+  return { state: s as DemoState, act, ...actions, view: demo.viewOf(s), live: false as boolean, hub: undefined as LiveHub | undefined, loads: undefined as Loads | undefined }
 }
 
 /** Everything a screen draws, computed from the state. */

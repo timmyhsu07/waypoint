@@ -13,7 +13,7 @@ const v = viewOf(s0)
 const cam: Camera = { theta: 0.6, scale: 20, tilt: 0.5, cx: 0, cy: 0 }
 const FRESH = { win: {}, todo: {}, todoGone: {} }
 const workspaces = buildWorkspaces(v, FRESH)
-const pages = v.notes.map((n) => ({ ...n, path: `${n.id}.md`, md: '' }))
+const pages = v.notes.map((n) => ({ ...n, path: `${n.id}.md`, md: '', rev: 0, loaded: true, state: 'saved' as const }))
 const ctx: Ctx = { workspaces, ws: workspaces[0], todos: editTodos(v, FRESH), pages, focus: { running: false, left: '25:00' }, practice: false }
 const facts: Facts = { v, workspaces, todos: ctx.todos, mail: mails(s0), events: v.week.events }
 

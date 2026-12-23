@@ -4,11 +4,15 @@ import { usePrepDraft } from '../styles/drafts'
 // comes from the API and the actions that touch real data call their routes (live/actions.ts); the UI-only ones stay
 // the demo ones. Nothing is logged: titles, subjects, URLs and note text live only in the returned state.
 
-import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../api'
 import { post } from '../shell'
-import type { Group } from './actions'
+import type { LiveHub, Loads } from '../gallery/kit/hubLive'
+import type { Env, Group } from './actions'
 import { makeLiveActions, mondayKey, weekEvents } from './actions'
+import { createNotesStore } from './hubNotes'
+import { makeHubWork } from './hubWork'
+import { flusher } from '../flush'
 import { leftS, timerFrom } from '../timer'
 import type { ServerState } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
@@ -37,7 +41,7 @@ const settled = async <T,>(list: Promise<T>[]): Promise<T[]> =>
 
 import type { Ids } from './toData'
 
-type Loaded = Part & { eventDone?: Record<string, boolean>; server?: ServerState; ids?: Partial<Ids> }
+type Loaded = Part & { eventDone?: Record<string, boolean>; server?: ServerState; ids?: Partial<Ids>; notesIndex?: { index: api.NotesIndex; nodes: api.NodeRow[] } }
 
 /** One loader per group of fields. Each is independent: a failing route rejects only its own group. */
 const LOADERS: Record<Group, (now: number, selectedNote?: string) => Promise<Loaded>> = {
@@ -67,7 +71,7 @@ const LOADERS: Record<Group, (now: number, selectedNote?: string) => Promise<Loa
     const pages = notePreviewPages(index, selectedNote)
     const docs = await settled(pages.map((p) => api.getNote(p.path)))
     const history = docs[0] ? await api.getNoteHistory(docs[0].path).catch(() => null) : null
-    return toNotes({ index, docs, history, nodes, now })
+    return { ...toNotes({ index, docs, history, nodes, now }), notesIndex: { index, nodes } }
   },
   prep: async (now) => {
     const [prep, practice] = await Promise.all([api.getPrep(), api.getPractice()])
@@ -102,6 +106,9 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
   const acc = useRef<DemoData>(emptyData())
   const idsRef = useRef<Ids>(emptyIds())
 
+  const [loads, setLoads] = useState<Loads>({})
+  const notesRef = useRef<ReturnType<typeof createNotesStore> | null>(null)
+
   /** Loads the groups (all by default). A load is fresh: what the reducer kept on top of the data is dropped. */
   const load = useCallback(
     async (groups: Group[] = ALL) => {
@@ -110,8 +117,15 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       act({ type: 'data', data: { now } })
       await Promise.allSettled(
         groups.map(async (group) => {
-          const { eventDone, server, ids, ...part } = await LOADERS[group](now, selections?.values.notes)
+          const got = await LOADERS[group](now, selections?.values.notes).catch((e) => {
+            // Only a group that never loaded is shown as failed; later failures keep the last good data.
+            if (alive.current) setLoads((x) => (x[group] ? x : { ...x, [group]: 'failed' }))
+            throw e
+          })
           if (!alive.current) return
+          const { eventDone, server, ids, notesIndex, ...part } = got
+          setLoads((x) => (x[group] === 'ready' ? x : { ...x, [group]: 'ready' }))
+          if (notesIndex) notesRef.current?.setIndex(notesIndex.index, notesIndex.nodes)
           if (ids) idsRef.current = { ...idsRef.current, ...ids }
           acc.current = { ...acc.current, ...part }
           act({ type: 'data', data: { ...part, stats: toStats(acc.current) }, fresh: true, eventDone, server })
@@ -125,14 +139,25 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
   useEffect(() => {
     latest.current = state
   })
-  const overrides = useMemo(() => makeLiveActions(api, { post }, (groups) => load(groups), {
+  const env = useMemo<Env>(() => ({
     get: () => latest.current,
     ids: () => idsRef.current,
     act: action => {
       if (action.type === 'prepUrl') setPrepUrl(action.text)
       else act(action)
     },
-  }), [load, act, setPrepUrl])
+  }), [act, setPrepUrl])
+  const overrides = useMemo(() => makeLiveActions(api, { post }, (groups) => load(groups), env), [load, env])
+  /** Build 0.11 (DEC3): what the round 5 designs' hub does on real data. */
+  const hub = useMemo<LiveHub>(() => ({
+    work: makeHubWork(api, { post }, (groups) => load(groups), env),
+    notes: createNotesStore({ api, say: (verb, what) => env.act({ type: 'act', verb, what }), now: () => Date.now(), reload: (groups) => load(groups) }),
+  }), [load, env])
+  useEffect(() => {
+    notesRef.current = hub.notes
+    // A page typed a moment before the window hides or the app quits is still saved.
+    return flusher.on(() => hub.notes.flush())
+  }, [hub])
 
   useEffect(() => {
     alive.current = true
@@ -156,5 +181,5 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
     }
   }, [load, act])
 
-  return useMemo(() => ({ ...demo, ...overrides, state, setPrepUrl, live: true as boolean }), [demo, overrides, state, setPrepUrl])
+  return useMemo(() => ({ ...demo, ...overrides, state, setPrepUrl, live: true as boolean, hub, loads }), [demo, overrides, state, setPrepUrl, hub, loads])
 }

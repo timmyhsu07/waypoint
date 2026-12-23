@@ -24,6 +24,8 @@ const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 type Line = [string, string]
 const KEPT: Line = ['Kept', '1 window, it is locked']
 
+export type HubWork = ReturnType<typeof makeHubWork>
+
 export function makeHubWork(api: ApiLike, shell: ShellLike, reload: Reload, env: Env) {
   const wait = env.wait ?? sleep
   const say = (verb: string, what = '') => env.act({ type: 'act', verb, what })

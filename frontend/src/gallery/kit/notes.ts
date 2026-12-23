@@ -32,4 +32,5 @@ export const size = (md: string) => {
   return n < 1000 ? `${n} B` : `${(n / 1000).toFixed(1)} KB`
 }
 
-export type Page = SampleNote & { path: string; md: string }
+/** `rev` names the file text an edit starts from; `state` and `loaded` matter only live (live/hubNotes.ts). */
+export type Page = SampleNote & { path: string; md: string; rev: number; loaded: boolean; state: 'saved' | 'saving' | 'unsaved' | 'conflict' | 'failed' }

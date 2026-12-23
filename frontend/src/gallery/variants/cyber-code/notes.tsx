@@ -2,6 +2,7 @@
 // (or drawn, in preview), and what belongs to it beside it. The text saves 1 s after the last key.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flusher } from '../../../flush'
 import { fromMarkdown, linksOut, size, type Page } from '../../kit/notes'
 import { useKeys } from '../../kit/keys'
 import { SIDE_TABS, flipCheck, isUrgent, parseLine, slug, whenText } from './helpers'
@@ -30,7 +31,7 @@ function Source({ ctx, page }: { ctx: Ctx; page: Page }) {
     const flush = () => {
       if (!now.dirty) return
       now.dirty = false
-      now.save(page.id, now.text)
+      now.save(page.id, now.text, page.rev)
     }
     saver.set(() => {
       flush()
@@ -41,7 +42,14 @@ function Source({ ctx, page }: { ctx: Ctx; page: Page }) {
       saver.set(null)
       flush()
     }
-  }, [page.id, saver])
+  }, [page.id, page.rev, saver])
+  // Nothing typed here since the last save: show what the page holds now (its file reloaded, or text saved as the editor redrew).
+  useEffect(() => {
+    if (!latest.current.dirty) setText(page.md)
+  }, [page.md])
+  // Typed a moment before the window hides: saved at once.
+  const { flushNotes } = hub
+  useEffect(() => flusher.on(() => (saver.get()?.(), flushNotes())), [flushNotes, saver])
   useEffect(() => {
     if (state !== 'typing') return
     const t = window.setTimeout(() => saver.get()?.(), 1000)
@@ -60,6 +68,7 @@ function Source({ ctx, page }: { ctx: Ctx; page: Page }) {
           </div>
           <textarea
             aria-label={`Edit ${page.title}`}
+            readOnly={!page.loaded}
             spellCheck={false}
             value={text}
             onChange={(e) => {
@@ -94,7 +103,7 @@ function Preview({ ctx, page }: { ctx: Ctx; page: Page }) {
         if (m.kind === 'h1' || m.kind === 'h2') return <h2 key={i} data-line={i} tabIndex={-1}>{m.text}</h2>
         if (m.kind === 'check')
           return (
-            <button key={i} type="button" className="cc-line ck" role="checkbox" aria-checked={m.done} onClick={() => ctx.hub.savePage(page.id, flipCheck(page.md, i))}>
+            <button key={i} type="button" className="cc-line ck" role="checkbox" aria-checked={m.done} onClick={() => ctx.hub.savePage(page.id, flipCheck(page.md, i), page.rev)}>
               <span className="osd flat">{m.done ? '[x] ' : '[ ] '}</span>
               <span className={m.done ? 'dn' : ''}>{m.text}</span>
             </button>
@@ -258,7 +267,7 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
             )}
           </div>
         )}
-        {mode === 'edit' ? <Source key={`${page.id}${file ?? ''}`} ctx={ctx} page={page} /> : <Preview ctx={ctx} page={page} />}
+        {mode === 'edit' ? <Source key={`${page.id}:${page.rev}:${page.state === 'conflict'}${file ?? ''}`} ctx={ctx} page={page} /> : <Preview ctx={ctx} page={page} />}
       </Frame>
       <div className="cc-side">
         <NoteSide ctx={ctx} jump={jump} out={linksOut(page.md)} open={checks.filter((b) => b.kind === 'check' && !b.done).length} done={checks.filter((b) => b.kind === 'check' && b.done).length} />

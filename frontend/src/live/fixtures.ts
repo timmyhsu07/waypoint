@@ -5,6 +5,7 @@ import type { DemoAction, DemoState } from '../gallery/demo'
 import type { ShellMessage } from '../shell'
 import { makeLiveActions, weekEvents } from './actions'
 import type { Group } from './actions'
+import { makeHubWork } from './hubWork'
 import { emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toPrep, toTodos, toWeekData, toWorkspaceData } from './toData'
 import type {
   LinkRow, MailThread, ModelsStatus, NodeRow, NoteDoc, NotesIndex, Practice, Prep, SpotifyState, Status, StoryCheck,
@@ -228,11 +229,14 @@ export function harness(src: Source = SOURCE, failing: string[] = []) {
     events: Object.fromEntries(weekEvents(src.week, NOW).map((e) => [e.key, { calendar_id: e.raw.calendar_id, id: e.raw.id }])),
   }
   let state: DemoState = initialState('today', data)
-  const actions = makeLiveActions(fakeApi(calls, src, failing), { post: (m) => sent.push(m) }, async (g) => void reloaded.push(g), {
+  const api = fakeApi(calls, src, failing)
+  const shell = { post: (m: ShellMessage) => sent.push(m) }
+  const reload = async (g: Group[]) => void reloaded.push(g)
+  const env = {
     get: () => state,
     ids: () => ids,
     act: (a: DemoAction) => void (state = reduce(state, a)),
     wait: async () => {},
-  })
-  return { actions, calls, sent, reloaded, ids, s: () => state }
+  }
+  return { actions: makeLiveActions(api, shell, reload, env), work: makeHubWork(api, shell, reload, env), api, env, calls, sent, reloaded, ids, s: () => state }
 }

@@ -33,6 +33,8 @@ export type SampleMail = {
   subject: string
   age: string
   needsReply: boolean
+  /** Live only: what Gmail says. */
+  unread?: boolean
   ws: WorkspaceId
   body: string[]
   suggested: string

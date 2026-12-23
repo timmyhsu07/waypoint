@@ -1,6 +1,7 @@
 // Cyber mono, Notes: pages and this week's to dos on the left, the page in the middle, what belongs to it on the right.
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { flusher } from '../../../flush'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { fromMarkdown, size, type Page } from '../../kit/notes'
@@ -36,7 +37,7 @@ function Editor({ d, hub, page }: PageProps & { page: Page }) {
   const save = () => {
     if (!latest.current.dirty) return
     latest.current.dirty = false
-    latest.current.save(page.id, latest.current.text)
+    latest.current.save(page.id, latest.current.text, page.rev)
     setState('saved')
   }
   const saveRef = useRef(save)
@@ -53,14 +54,22 @@ function Editor({ d, hub, page }: PageProps & { page: Page }) {
   useEffect(() => {
     const now = latest.current
     return () => {
-      if (now.dirty) now.save(page.id, now.text)
+      if (now.dirty) now.save(page.id, now.text, page.rev)
     }
-  }, [page.id])
+  }, [page.id, page.rev])
+  // Nothing typed here since the last save: show what the page holds now (its file reloaded, or text saved as the editor redrew).
+  useEffect(() => {
+    if (!latest.current.dirty) setText(page.md)
+  }, [page.md])
+  // Typed a moment before the window hides: saved at once.
+  const { flushNotes } = hub
+  useEffect(() => flusher.on(() => (saveRef.current(), flushNotes())), [flushNotes])
   return (
     <>
       <textarea
         className="cm-src"
         aria-label={`Edit ${page.title}`}
+        readOnly={!page.loaded}
         value={text}
         spellCheck={false}
         onChange={(e) => {
@@ -176,7 +185,6 @@ export function NotesPage({ d, hub }: PageProps) {
   const here = hub.linksHere(page)
   const week = hub.todos.filter((t) => WEEK_DAYS.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || WEEK_DAYS.indexOf(a.when) - WEEK_DAYS.indexOf(b.when))
   const done = week.filter((t) => t.done).length
-  const inFile = v.notes.some((n) => n.id === page.id) ? hub.fileText(page.id) : page.md
   const create = (t: string) => hub.addPage(t, page.folder, `${page.path.replace(/[^/]+$/, '')}${slug(t)}.md`)
 
   return (
@@ -210,7 +218,7 @@ export function NotesPage({ d, hub }: PageProps) {
           <div className="cm-page-acts">
             <Seg label="Mode" options={[{ id: 'edit', label: 'Edit' }, { id: 'preview', label: 'Preview' }] as const} value={mode} onPick={d.setNoteMode} />
             <div className="cm-row">
-              <button type="button" className="cm-btn cm-btn-low" onClick={() => setCheck({ id: page.id, same: inFile === page.md })}>
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => setCheck({ id: page.id, same: !hub.fileDiffers(page.id) })}>
                 Check the file
               </button>
               <Confirm low label="Delete" sure="Delete it?" disabled={pages.length < 2} onYes={() => hub.deletePage(page)} />
@@ -223,16 +231,16 @@ export function NotesPage({ d, hub }: PageProps) {
           ) : (
             <div className="cm-notice">
               <span className="cm-grow">The file changed outside Waypoint</span>
-              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.savePage(page.id, inFile), setCheck(null), d.doAct('Reloaded', page.title))}>
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.reloadPage(page.id), setCheck(null), d.doAct('Reloaded', page.title))}>
                 Reload
               </button>
-              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.keepMine(page.id, page.md), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.keepMine(page.id), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
                 Keep mine
               </button>
             </div>
           ))}
         {mode === 'edit' ? (
-          <Editor key={`${page.id}${outside ? 1 : 0}`} d={d} hub={hub} page={page} />
+          <Editor key={`${page.id}:${page.rev}:${page.state === 'conflict'}${outside ? 1 : 0}`} d={d} hub={hub} page={page} />
         ) : (
           <div className="cm-prose" tabIndex={0} aria-label="Preview">
             {blocks.length === 0 && <p className="cm-soft">Nothing written yet</p>}

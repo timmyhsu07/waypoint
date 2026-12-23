@@ -2,6 +2,7 @@
 // surrounds the page (links, outline, history) and this week's to dos on the other.
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { flusher } from '../../../flush'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { fromMarkdown, type Page } from '../../kit/notes'
@@ -43,7 +44,7 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
     save.current = () => {
       if (!latest.current.dirty) return
       latest.current.dirty = false
-      latest.current.save(page.id, latest.current.text)
+      latest.current.save(page.id, latest.current.text, page.rev)
       said.current(`Saved ${time}`)
     }
   })
@@ -56,9 +57,16 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
   useEffect(() => {
     const now = latest.current
     return () => {
-      if (now.dirty) now.save(page.id, now.text)
+      if (now.dirty) now.save(page.id, now.text, page.rev)
     }
-  }, [page.id])
+  }, [page.id, page.rev])
+  // Nothing typed here since the last save: show what the page holds now (its file reloaded, or text saved as the editor redrew).
+  useEffect(() => {
+    if (!latest.current.dirty) setText(page.md)
+  }, [page.md])
+  // Typed a moment before the window hides: saved at once.
+  const { flushNotes } = hub
+  useEffect(() => flusher.on(() => (save.current(), flushNotes())), [flushNotes])
   return (
     <div className="pt-editor">
       <div className="pt-source">
@@ -71,6 +79,7 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
         </ol>
         <textarea
           aria-label={`Edit ${page.title}`}
+          readOnly={!page.loaded}
           value={text}
           spellCheck={false}
           onChange={(e) => {
@@ -111,7 +120,6 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
   const here = hub.linksHere(page)
   const tabs = pages.filter((x) => x.folder === page.folder)
   const create = (t: string) => hub.addPage(t, page.folder, `${page.path.replace(/[^/]+$/, '')}${t.toLowerCase().replace(/\s+/g, '-')}.md`)
-  const fileText = () => (v.notes.some((n) => n.id === page.id) ? hub.fileText(page.id) : page.md)
   const toHeading = (h: string) => {
     d.setNoteMode('preview')
     window.requestAnimationFrame(() => heads.current[h]?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }))
@@ -136,10 +144,10 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
             <span>{outside.same ? 'The file matches this page.' : 'The file was changed outside Waypoint.'}</span>
             {!outside.same && (
               <>
-                <button type="button" className="pt-btn" onClick={() => (hub.savePage(page.id, fileText()), setCheck(null), d.doAct('Reloaded', page.title))}>
+                <button type="button" className="pt-btn" onClick={() => (hub.reloadPage(page.id), setCheck(null), d.doAct('Reloaded', page.title))}>
                   Reload
                 </button>
-                <button type="button" className="pt-btn" onClick={() => (hub.keepMine(page.id, page.md), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
+                <button type="button" className="pt-btn" onClick={() => (hub.keepMine(page.id), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
                   Keep mine
                 </button>
               </>
@@ -147,7 +155,7 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
           </div>
         )}
         {mode === 'edit' ? (
-          <Editor key={`${page.id}${outside ? 'c' : ''}`} d={d} hub={hub} page={page} onState={(say) => setSaved({ id: page.id, say })} />
+          <Editor key={`${page.id}:${page.rev}:${page.state === 'conflict'}${outside ? 'c' : ''}`} d={d} hub={hub} page={page} onState={(say) => setSaved({ id: page.id, say })} />
         ) : (
           <div className="pt-page">
             <h1>{page.title}</h1>
@@ -179,7 +187,7 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
           <span>{here.length === 0 ? 'No page links here' : `${here.length} page${here.length === 1 ? ' links' : 's link'} here`}</span>
           <span>Committed {v.notePanels.history[0].time}</span>
           <span className="pt-gap" />
-          <button type="button" className="pt-tb" onClick={() => setCheck({ id: page.id, same: fileText() === page.md })}>
+          <button type="button" className="pt-tb" onClick={() => setCheck({ id: page.id, same: !hub.fileDiffers(page.id) })}>
             Check the file
           </button>
           <Confirm label="Delete page" sure="Delete it?" className="pt-tb" onYes={() => hub.deletePage(page)} disabled={pages.length < 2} />

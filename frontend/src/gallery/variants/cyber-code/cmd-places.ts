@@ -37,7 +37,7 @@ function sleepAll(w: Ws, x: Ctx) {
   const open = w.windows.filter((k) => k.status === 'open')
   const free = open.filter((k) => !k.locked)
   if (!free.length) return say(open.length ? `${w.name}: every open window is locked` : `${w.name} is asleep`)
-  free.forEach((k) => x.d.flipWindow(k.from.ws, k.from.index))
+  free.forEach((k) => x.hub.flip(k))
   x.d.doAct('Slept', `${w.name}, ${free.length} ${free.length === 1 ? 'window' : 'windows'}`)
 }
 
@@ -135,15 +135,15 @@ export const PLACE_CMDS: Command[] = [
         x.saver.get()?.()
         d.doAct('Saved', p.title)
       } else if (how === 'check') {
-        const same = fileOf(x) === p.md
+        const same = !hub.fileDiffers(p.id)
         x.setUi({ file: { id: p.id, is: same ? 'same' : 'differs' } })
         return say(same ? 'The file matches this page' : 'The file is different from this page')
       } else if (how === 'reload') {
-        hub.savePage(p.id, fileOf(x))
+        hub.reloadPage(p.id)
         x.setUi({ file: null })
         d.doAct('Reloaded', p.title)
       } else if (how === 'keep') {
-        hub.keepMine(p.id, p.md)
+        hub.keepMine(p.id)
         x.setUi({ file: null })
         d.doAct('Kept', `your ${p.title}`)
       } else if (how === 'rm') {
@@ -183,5 +183,3 @@ export const PLACE_CMDS: Command[] = [
 const findTag = (x: Ctx, w: string | undefined) => x.hub.workspaces.find((k) => x.tag(k.id) === w?.toLowerCase())
 /** The workspace a page belongs to by its folder; the week's page goes with the first. */
 export const noteWs = (x: Ctx): Ws => x.hub.workspaces.find((w) => w.name === x.hub.page.folder) ?? x.hub.workspaces[0]
-/** The page as its file holds it; a page made here has no other copy. */
-const fileOf = (x: Ctx) => (x.hub.v.notes.some((n) => n.id === x.hub.page.id) ? x.hub.fileText(x.hub.page.id) : x.hub.page.md)
