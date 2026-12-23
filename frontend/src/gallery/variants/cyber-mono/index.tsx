@@ -23,7 +23,8 @@ import './panels.css'
 import './narrow.css'
 
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
-import { useCustomize } from '../../customize'
+import { BUILD } from '../../../build'
+import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { useHub, type Hub } from '../../kit/hub'
 import { FOCUS_S, useTimer } from '../../kit/timer'
@@ -44,8 +45,6 @@ import { cssVars, themeOf } from './themes'
 import { TodayPage } from './today'
 import { WorkspacesPage } from './workspaces'
 
-/** The live app's build (src/App.tsx). */
-const BUILD = '0.9'
 const WORDS = { full: wordPaths('WAYPOINT'), w: wordPaths('W') }
 
 function firstScreen(initial: Screen, embed: boolean): Screen {
@@ -83,11 +82,13 @@ function Transport({ hub }: { hub: Hub }) {
   )
 }
 
-export default function CyberMono({ initialScreen, embed }: VariantProps) {
-  const [start] = useState(() => firstScreen(initialScreen, embed))
-  const d = useDemo(start)
+export default function CyberMono({ initialScreen, embed, useData, theme: styleTheme, onTheme }: VariantProps) {
+  // Live, the shell owns the page and the style settings own the theme.
+  const hosted = !!useData
+  const [start] = useState(() => (hosted ? initialScreen : firstScreen(initialScreen, embed)))
+  const d = (useData ?? useDemo)(start)
   const hub = useHub(d)
-  const c = useCustomize(ID, DEFAULTS)
+  const c = useThemed(useCustomize(ID, DEFAULTS), styleTheme, onTheme)
   const v = c.values
   const theme = themeOf(v.theme)
   const screen = d.state.screen
@@ -99,8 +100,8 @@ export default function CyberMono({ initialScreen, embed }: VariantProps) {
     closeSwitcher()
   }, [closeSwitcher])
   useEffect(() => {
-    if (!embed) remember('page', screen)
-  }, [screen, embed])
+    if (!embed && !hosted) remember('page', screen)
+  }, [screen, embed, hosted])
   // Esc leaves a text field (the field's own Esc, if it has one, runs first).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

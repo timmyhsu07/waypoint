@@ -35,7 +35,7 @@ export function Control({ c, theme }: { c: Custom; theme: string }) {
   const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
   const all = PANELS.every((p) => v[p.id])
   const zoom = (z: number) => c.set('zoom', Math.max(70, Math.min(130, z)))
-  const flip = (key: 'glow' | 'scanlines' | 'texture' | 'todosOnMap' | 'timer', label: string) => (
+  const flip = (key: 'glow' | 'scanlines' | 'texture' | 'todos_on_map' | 'timer', label: string) => (
     <button type="button" className="pt-chip" aria-pressed={v[key]} onClick={() => c.set(key, !v[key])}>
       {label}
     </button>
@@ -73,7 +73,7 @@ export function Control({ c, theme }: { c: Custom; theme: string }) {
             {flip('glow', 'Glow')}
             {flip('scanlines', 'Scanlines')}
             {flip('texture', 'Dot texture')}
-            {flip('todosOnMap', 'To dos on the map')}
+            {flip('todos_on_map', 'To dos on the map')}
             {flip('timer', 'Focus timer')}
             <button type="button" className="pt-chip" aria-pressed={v.wordmark === 'full'} onClick={() => c.set('wordmark', v.wordmark === 'full' ? 'w' : 'full')}>
               Full wordmark

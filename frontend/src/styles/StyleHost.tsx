@@ -16,6 +16,9 @@ import { STYLES, type StyleId } from './styles'
 type DesignId = Exclude<StyleId, 'terminal'>
 const DESIGNS: Record<DesignId, LazyExoticComponent<ComponentType<VariantProps>>> = {
   code_editor: lazy(loaders.code_editor),
+  wireframe: lazy(loaders.wireframe),
+  cyber: lazy(loaders.cyber),
+  cyber_code: lazy(loaders.cyber_code),
   contour: lazy(loaders.contour),
 }
 

@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
+import { STYLES, themeIds } from '../../../styles/styles'
 import { useDemo } from '../../useDemo'
 import Contour from './index'
 import { places, placesFor, summits } from './layout'
@@ -50,7 +51,7 @@ it.each(['Customize', 'Control'])('selects another style and theme directly from
   await ui.click(panel)
   expect(ui.host.querySelectorAll('.style-picker')).toHaveLength(1)
   expect(ui.host.querySelector('[role="group"][aria-label="Theme"]')).toBeNull()
-  expect(ui.host.querySelectorAll('.style-picker [aria-label^="Theme:"]')).toHaveLength(9)
+  expect(ui.host.querySelectorAll('.style-picker [aria-label^="Theme:"]')).toHaveLength(STYLES.flatMap((x) => themeIds(x.id)).length)
   await ui.click('Style: Mono')
   expect(ui.pick).toHaveBeenCalledWith('terminal')
   await ui.click('Theme: Mono (Code)')

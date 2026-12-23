@@ -10,7 +10,8 @@ import './cyber.css'
 import './pages.css'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { useCustomize } from '../../customize'
+import { BUILD } from '../../../build'
+import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { useHub } from '../../kit/hub'
 import { FOCUS_S, useTimer } from '../../kit/timer'
@@ -35,8 +36,6 @@ import { THEMES, themeOf, themeVars } from './themes'
 import { TodayPage } from './today'
 import { WorkspacesPage } from './workspaces'
 
-/** The live app's build (src/App.tsx). */
-const BUILD = '0.9'
 const PAGES: Record<Screen, (p: { ctx: Ctx }) => React.JSX.Element> = { map: MapPage, today: TodayPage, workspaces: WorkspacesPage, notes: NotesPage, inbox: InboxPage, calendar: CalendarPage, prep: PrepPage, models: ModelsPage }
 
 function firstScreen(initial: Screen, embed: boolean): Screen {
@@ -72,11 +71,13 @@ function Transport({ ctx }: { ctx: Ctx }) {
   )
 }
 
-export default function CyberCode({ initialScreen, embed }: VariantProps) {
-  const [start] = useState(() => firstScreen(initialScreen, embed))
-  const d = useDemo(start)
+export default function CyberCode({ initialScreen, embed, useData, theme: styleTheme, onTheme }: VariantProps) {
+  // Live, the shell owns the page and the style settings own the theme.
+  const hosted = !!useData
+  const [start] = useState(() => (hosted ? initialScreen : firstScreen(initialScreen, embed)))
+  const d = (useData ?? useDemo)(start)
   const hub = useHub(d)
-  const c = useCustomize(ID, DEFAULTS)
+  const c = useThemed(useCustomize(ID, DEFAULTS), styleTheme, onTheme)
   const v = d.view
   const screen = d.state.screen
   const [ui, setUiState] = useState<Ui>(UI)
@@ -122,8 +123,8 @@ export default function CyberCode({ initialScreen, embed }: VariantProps) {
   const ctx: Ctx = { d, hub, c, ui, setUi, run: (cmd) => run(cmd), todos, tag, saver, board }
 
   useEffect(() => {
-    if (!embed) remember('page', screen)
-  }, [screen, embed])
+    if (!embed && !hosted) remember('page', screen)
+  }, [screen, embed, hosted])
 
   // `/` goes to the command line; Esc leaves a text field (the field's own Esc, if it has one, runs first).
   useEffect(() => {

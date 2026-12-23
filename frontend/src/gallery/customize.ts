@@ -90,6 +90,8 @@ export function clearSavedSettings(variant: string) {
   }
 }
 
+export type Customize<T> = { values: T; set: <K extends keyof T>(key: K, value: T[K]) => void; reset: () => void; isDefault: boolean }
+
 /** `defaults` must be a module-level constant (it is a hook dependency). */
 export function useCustomize<T extends CustomValues>(variant: string, defaults: T) {
   const store = useContext(CustomStoreContext)
@@ -115,6 +117,18 @@ export function useCustomize<T extends CustomValues>(variant: string, defaults: 
   }, [store, variant, defaults])
 
   return { values, set, reset, isDefault: isDefault(defaults, values) }
+}
+
+/** Build 0.11: in the live app the theme belongs to the style settings (theme_<style>), not to a design's own rows. */
+export function useThemed<T extends { theme: string }>(c: Customize<T>, theme?: string, onTheme?: (id: string) => void): Customize<T> {
+  return useMemo(() => {
+    if (theme === undefined || !onTheme) return c
+    return {
+      ...c,
+      values: { ...c.values, theme },
+      set: (key, value) => (key === 'theme' ? onTheme(String(value)) : c.set(key, value)),
+    }
+  }, [c, theme, onTheme])
 }
 
 /**

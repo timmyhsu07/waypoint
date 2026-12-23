@@ -21,7 +21,8 @@ import './prep.css'
 import './small.css'
 
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
-import { useCustomize } from '../../customize'
+import { BUILD } from '../../../build'
+import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { useHub } from '../../kit/hub'
 import type { VariantProps } from '../../types'
@@ -40,8 +41,6 @@ import { DEFAULTS, ID, THEMES, recall, remember } from './settings'
 import { TodayPage } from './TodayPage'
 import { WorkspacesPage } from './WorkspacesPage'
 
-/** The live app's build (src/App.tsx). */
-const BUILD = '0.9'
 
 function firstScreen(initial: Screen, embed: boolean): Screen {
   try {
@@ -54,11 +53,13 @@ function firstScreen(initial: Screen, embed: boolean): Screen {
   return isScreen(last) ? last : initial
 }
 
-export default function PhosphorTerminal({ initialScreen, embed }: VariantProps) {
-  const [start] = useState(() => firstScreen(initialScreen, embed))
-  const d = useDemo(start)
+export default function PhosphorTerminal({ initialScreen, embed, useData, theme: styleTheme, onTheme }: VariantProps) {
+  // Live, the shell owns the page and the style settings own the theme.
+  const hosted = !!useData
+  const [start] = useState(() => (hosted ? initialScreen : firstScreen(initialScreen, embed)))
+  const d = (useData ?? useDemo)(start)
   const hub = useHub(d)
-  const c = useCustomize(ID, DEFAULTS)
+  const c = useThemed(useCustomize(ID, DEFAULTS), styleTheme, onTheme)
   const [only, setOnly] = useState<string | null>(null)
   const [box, setBox] = useState<string | null>(null)
   const { closeSwitcher, openSwitcher } = d
@@ -73,8 +74,8 @@ export default function PhosphorTerminal({ initialScreen, embed }: VariantProps)
   }, [closeSwitcher])
 
   useEffect(() => {
-    if (!embed) remember('page', screen)
-  }, [screen, embed])
+    if (!embed && !hosted) remember('page', screen)
+  }, [screen, embed, hosted])
 
   // Esc leaves a text field (the field's own Esc, if it has one, runs first).
   useEffect(() => {
@@ -150,7 +151,7 @@ export default function PhosphorTerminal({ initialScreen, embed }: VariantProps)
       <div className="pt-rule" aria-hidden />
       <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
       <footer className="pt-foot">
-        <span role="status">{d.state.status ?? `${last.verb} ${last.what}, ${last.time}`}</span>
+        <span role="status">{d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')}</span>
         {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>Google synced {google.detail}</span>}
         <span className="pt-gap" />
         {c.values.timer && <FocusTimer hub={hub} />}

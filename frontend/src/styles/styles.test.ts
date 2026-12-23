@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULTS as CYBER_CODE } from '../gallery/variants/cyber-code/settings'
+import { DEFAULTS as CYBER } from '../gallery/variants/cyber-mono/settings'
+import { DEFAULTS as WIREFRAME } from '../gallery/variants/phosphor-terminal/settings'
 import {
   lookKey,
   STYLES,
@@ -32,8 +35,15 @@ describe('styles', () => {
     expect(styleFrom({ style: 'zzz' }).style).toBe('terminal')
   })
 
-  it('offers only the three supported layouts', () => {
-    expect(STYLES.map(s => s.label)).toEqual(['Code', 'Mono', 'Contour'])
+  it('saves every option of the round 5 designs as a settings row', () => {
+    for (const [id, d] of [['wireframe', WIREFRAME], ['cyber', CYBER], ['cyber_code', CYBER_CODE]] as const) {
+      for (const k of Object.keys(d)) expect(lookKey(id, k)).toMatch(PATTERN)
+      expect(themeIds(id)[0]).toBe(d.theme)
+    }
+  })
+
+  it('offers the six layouts', () => {
+    expect(STYLES.map(s => s.label)).toEqual(['Code', 'Terminal', 'Cyber', 'Cyber code', 'Mono', 'Contour'])
   })
 
   it('uses the original colorways in Mono and falls back from retired layouts', () => {

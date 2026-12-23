@@ -27,8 +27,8 @@ import { warmDesign } from './styles/loaders'
 import { StyleHost } from './styles/StyleHost'
 import { createSelections, pageTarget, SelectionContext, ToolsContext } from './styles/selections'
 import { useTimer } from './useTimer'
+import { BUILD } from './build'
 
-const BUILD = '0.10'
 const STATUS_MS = 4000
 /** On show, sync Google if the last sync is older than this (seconds). */
 const SHOW_SYNC_AGE_S = 60

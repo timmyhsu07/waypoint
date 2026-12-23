@@ -147,15 +147,18 @@ test('M11: inside Waypoint.app (no openApp) there is no Open Waypoint row', () =
   expect(p.search('waypoint', null).map((i) => i.title)).not.toContain('Open Waypoint')
 })
 
-test('the three styles are rows, and running one picks it', () => {
+test('the six styles are rows, and running one picks it', () => {
   const { p, styles } = make()
   const rows = p.search('style', null)
   expect(rows.map((i) => i.title)).toEqual([
     'Style: Code',
+    'Style: Terminal',
+    'Style: Cyber',
+    'Style: Cyber code',
     'Style: Mono',
     'Style: Contour',
   ])
   expect(p.search('', null).map((i) => i.title)).not.toContain('Style: Contour')
-  p.actions?.(rows[2])[0].run()
+  p.actions?.(rows[5])[0].run()
   expect(styles).toEqual(['contour'])
 })

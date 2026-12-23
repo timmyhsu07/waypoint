@@ -9,7 +9,7 @@ export const DEFAULTS = {
   texture: true,
   glow: true,
   scanlines: true,
-  todosOnMap: true,
+  todos_on_map: true,
   wordmark: 'full',
   timer: true,
   zoom: 100,

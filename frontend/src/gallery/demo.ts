@@ -291,7 +291,8 @@ export function nowView(now: number) {
   const d = new Date(now)
   const weekday = d.toLocaleString('en-US', { weekday: 'long' })
   const month = monthName(d)
-  return { ...c, weekday, dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`, dateLong: `${weekday}, ${c.date} ${month}`, weekRange: rangeText(c.monday, c.sunday) }
+  // `day` counts like an event's day: Monday is 0.
+  return { ...c, day: (d.getDay() + 6) % 7, weekday, dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`, dateLong: `${weekday}, ${c.date} ${month}`, weekRange: rangeText(c.monday, c.sunday) }
 }
 
 function logged(s: DemoState, verb: string, what: string, patch: Partial<DemoState> = {}): DemoState {
@@ -902,7 +903,8 @@ export function freeTime(s: DemoState) {
 /** Each day's hours of events plus to dos due that day, with a text bar. */
 export function weekLoad(s: DemoState) {
   const list = week({ ...s, weekOffset: 0 }).events
-  return s.data.weekDays.map((label, day) => {
+  // Always seven days: the live app's week has none until it loads.
+  return (s.data.weekDays.length ? s.data.weekDays : DAY_NAMES).map((label, day) => {
     const short = label.slice(0, 3)
     const ev = list.filter((e) => e.day === day && e.kind === 'event').reduce((n, e) => n + (e.end - e.start), 0)
     const td = todos(s).filter((t) => !t.done && t.when === short).reduce((n, t) => n + lengthMin(t.length) / 60, 0)

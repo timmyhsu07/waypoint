@@ -9,6 +9,46 @@ export const STYLES = [
     ],
   },
   {
+    id: 'wireframe',
+    label: 'Terminal',
+    themes: [
+      { id: 'orbital', label: 'Orbital' },
+      { id: 'night', label: 'Night map' },
+      { id: 'steel', label: 'Steel' },
+      { id: 'amber', label: 'Amber' },
+      { id: 'phosphor', label: 'Phosphor' },
+      { id: 'mono-red', label: 'Mono red' },
+      { id: 'mono-blue', label: 'Mono blue' },
+      { id: 'ice', label: 'Ice' },
+    ],
+  },
+  {
+    id: 'cyber',
+    label: 'Cyber',
+    themes: [
+      { id: 'mono', label: 'Mono' },
+      { id: 'blue', label: 'Mono blue' },
+      { id: 'red', label: 'Mono red' },
+      { id: 'steel', label: 'Steel' },
+      { id: 'daylight-steel', label: 'Steel light' },
+      { id: 'orbital', label: 'Orbital' },
+      { id: 'arasaka', label: 'Arasaka' },
+      { id: 'night', label: 'Night map' },
+    ],
+  },
+  {
+    id: 'cyber_code',
+    label: 'Cyber code',
+    themes: [
+      { id: 'orbital', label: 'Orbital' },
+      { id: 'glow', label: 'Glow' },
+      { id: 'mono', label: 'Mono' },
+      { id: 'steel', label: 'Steel' },
+      { id: 'amber', label: 'Amber' },
+      { id: 'night', label: 'Night map' },
+    ],
+  },
+  {
     id: 'terminal',
     label: 'Mono',
     themes: [

@@ -49,7 +49,7 @@ export function readings(h: Facts, capK: number): Record<'memory' | 'load' | 'fr
   const { v } = h
   const mem = round1(liveGb(h.workspaces.flatMap((w) => w.windows)))
   const budget = v.memBudgetGb * h.workspaces.length
-  const load = v.weekLoad[0].hours
+  const load = v.weekLoad[v.now.day].hours
   const done = h.todos.filter((t) => t.done).length
   const total = h.todos.length
   const waiting = h.mail.filter((m) => m.needsReply).length

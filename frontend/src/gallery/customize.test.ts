@@ -37,9 +37,9 @@ test('a key too long for a row stays for the session', () => {
   expect(store.load('v', long)).toEqual({ a_very_long_option_name_that_cannot_be_a_key: 'y' })
 })
 
-test('the registry has two entries; the old orbital id is Contour on the orbital theme', () => {
+test('the registry has the five designs; the old orbital id is Contour on the orbital theme', () => {
   const ids = VARIANTS.map((v) => v.meta.id)
-  expect(ids).toEqual(['code-editor', 'contour'])
+  expect(ids).toEqual(['code-editor', 'phosphor-terminal', 'cyber-mono', 'cyber-code', 'contour'])
   expect(parseRoute('?v=contour-orbital&bare=1', ids)).toEqual({
     kind: 'alone',
     id: 'contour',

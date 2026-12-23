@@ -136,7 +136,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             selected={sel.id}
             turn={turn}
             hot={hot}
-            showTodos={c.values.todosOnMap}
+            showTodos={c.values.todos_on_map}
             places={here}
             over={over}
             onHot={setHot}

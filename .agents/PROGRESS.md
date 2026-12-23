@@ -155,3 +155,7 @@ The design views cover different subsets of the 112 mapped requirements. These a
 - Installed 0.10 (branch installed-0.10). Tim then kept only Code, Mono and Contour, asked for direct style and theme picks in the control panel (d2e69f7) and for a list of usability improvements (docs/usability-review.md).
 - 2026-12-22: checked on the demo at 1280x800: 9 themes, 24 pages, 18 one-click switches, and the old topographic and abstract settings falling back to Mono. Fixed in Contour: made-up dates under the token chart, a drawing error before data loads, the footer covering the open panel, doubled account status words.
 - Open: items 1 to 6 of docs/usability-review.md wait for Tim's pick (1 is partly done). Gallery round 4 (origin/gallery-round4) isn't merged. Nothing after 4a4f7d9 is on GitHub's main.
+
+## Build 0.11: four new looks (plan: docs/build-0.11-prompt.md, branch build-0.11 in ~/Programming/waypoint-011)
+- Wave A done, 2026-12-23: the three round 5 designs are copied in and registered as Terminal (`wireframe`), Cyber and Cyber code; all six layouts open on all eight pages of the demo. Their changes still last only for the session until Wave B.
+- For Wave C: the new designs treat day 0 (Monday) as today; live they must use `v.now.day`. Cyber code numbers to dos from the list at first paint, which is empty live.

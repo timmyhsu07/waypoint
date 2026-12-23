@@ -245,8 +245,13 @@ describe('gallery data bundle', () => {
   })
 
   it('names the shown moment in words, across a month end too', () => {
-    expect(demo.viewOf(demo.initialState('map')).now).toMatchObject({ weekday: 'Monday', dateShort: 'Mon 14 Dec', dateLong: 'Monday, 14 December', weekRange: '14 to 20 December' })
-    expect(demo.nowView(new Date(2027, 0, 1, 9).getTime()).weekRange).toBe('28 December to 3 January')
+    expect(demo.viewOf(demo.initialState('map')).now).toMatchObject({ day: 0, weekday: 'Monday', dateShort: 'Mon 14 Dec', dateLong: 'Monday, 14 December', weekRange: '14 to 20 December' })
+    expect(demo.nowView(new Date(2027, 0, 1, 9).getTime())).toMatchObject({ day: 4, weekRange: '28 December to 3 January' })
+  })
+
+  it('gives seven days of load before the week has loaded', () => {
+    const s = demo.initialState('map')
+    expect(demo.weekLoad({ ...s, data: { ...s.data, weekDays: [], week: [] } })).toHaveLength(7)
   })
 
   it('the data action replaces to dos and keeps the rest of the state', () => {

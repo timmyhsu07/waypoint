@@ -7,6 +7,9 @@ import { themeIds, type StyleId } from '../styles/styles'
 import type { VariantMeta, VariantProps } from './types'
 import codeEditor from './variants/code-editor/meta'
 import contour from './variants/contour/meta'
+import cyberCode from './variants/cyber-code/meta'
+import cyberMono from './variants/cyber-mono/meta'
+import phosphorTerminal from './variants/phosphor-terminal/meta'
 
 export type VariantEntry = {
   meta: VariantMeta
@@ -17,6 +20,10 @@ export type VariantEntry = {
 
 export const VARIANTS: VariantEntry[] = [
   { meta: codeEditor, style: 'code_editor', Component: lazy(() => import('./variants/code-editor/index')) },
+  // Build 0.11: the three round 5 picks, in the live app as Terminal, Cyber and Cyber code.
+  { meta: phosphorTerminal, style: 'wireframe', Component: lazy(() => import('./variants/phosphor-terminal/index')) },
+  { meta: cyberMono, style: 'cyber', Component: lazy(() => import('./variants/cyber-mono/index')) },
+  { meta: cyberCode, style: 'cyber_code', Component: lazy(() => import('./variants/cyber-code/index')) },
   // Build 0.10 (DEC8): one Contour with two themes (abstract, orbital HUD).
   { meta: contour, style: 'contour', Component: lazy(() => import('./variants/contour/index')) },
 ]
