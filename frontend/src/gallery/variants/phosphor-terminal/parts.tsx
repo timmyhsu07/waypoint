@@ -7,6 +7,7 @@ import { FOCUS_S, useTimer } from '../../kit/timer'
 import { dueText, isLate, readLine, toLine, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { clock12, duration, mmss, nextEvent, type Reading } from './levels'
+import { waiting } from './live'
 
 const ICONS = {
   map: 'M3 13l7-4 7 4-7 4zM7 11V5l3-2 3 2v6M10 3v6',
@@ -94,8 +95,8 @@ export function Leader({ r }: { r: Pick<Reading, 'label' | 'value'> & Partial<Re
 export function Bar({ share, label, level = 'ok', goal }: { share: number; label: string; level?: string; goal?: number }) {
   return (
     <div className="pt-bar" data-level={level} role="img" aria-label={label}>
-      <span style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }} />
-      {goal !== undefined && <i style={{ left: `${goal * 100}%` }} />}
+      <span style={{ width: `${Math.min(100, Math.max(0, share * 100 || 0))}%` }} />
+      {goal !== undefined && Number.isFinite(goal) && <i style={{ left: `${goal * 100}%` }} />}
     </div>
   )
 }
@@ -149,14 +150,14 @@ export function Field({ label, button, onRun, onCancel, start = '', type = 'text
 }
 
 /** The one-line to do field, with what it will save read back under it. Typing stays inside it. */
-export function AddTodo({ hub, label = 'Add a to do', box, day, inputRef, showLabel }: { hub: Hub; label?: string; box?: string; day?: string; inputRef?: RefObject<HTMLInputElement | null>; showLabel?: boolean }) {
+export function AddTodo({ hub, label = 'Add a to do', box, day, inputRef, showLabel, live }: { hub: Hub; live?: boolean; label?: string; box?: string; day?: string; inputRef?: RefObject<HTMLInputElement | null>; showLabel?: boolean }) {
   const [text, setText] = useState('')
   const id = useId()
   const r = text.trim() ? readLine(text, hub.boxes, hub.v.now.iso) : null
   const saved =
     r &&
     (r.ok
-      ? [r.typed.title, r.typed.box ?? box ?? 'Prep', r.typed.when ? dueText(r.typed.when) : day ? dueText('Sun') : 'no date', r.typed.length, r.typed.urgent ? 'urgent' : r.typed.low ? 'low' : ''].filter(Boolean).join(', ')
+      ? [r.typed.title, r.typed.box ?? box ?? (live ? '' : 'Prep'), r.typed.when ? dueText(r.typed.when) : day ? dueText('Sun') : 'no date', r.typed.length, r.typed.urgent ? 'urgent' : r.typed.low ? 'low' : ''].filter(Boolean).join(', ')
       : r.error)
   return (
     <form
@@ -251,8 +252,8 @@ export function EventPanel({ d, hub }: { d: Demo; hub: Hub }) {
   const now = v.now.hour
   const picked = v.pickedEvent
   const e = picked ?? nextEvent(hub)
-  if (!e) return <p className="pt-quiet">No more events today.</p>
-  const wait = e.day !== 0 ? DAY[e.day] : e.start > now ? `in ${duration((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
+  if (!e) return <p className="pt-quiet">{waiting(d, 'week') ?? 'No more events today.'}</p>
+  const wait = e.day !== v.now.day ? DAY[e.day] : e.start > now ? `in ${duration((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
   return (
     <div className="pt-event" data-ws={e.ws}>
       <p className="pt-event-time">
@@ -260,7 +261,8 @@ export function EventPanel({ d, hub }: { d: Demo; hub: Hub }) {
       </p>
       <p className="pt-event-title">{e.title}</p>
       <p className="pt-dim">
-        Until {clock12(e.end)}, {duration((e.end - e.start) * 60)}. {v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given.
+        Until {clock12(e.end)}, {duration((e.end - e.start) * 60)}.
+        {!d.live && ` ${v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given.`}
       </p>
       {picked && (
         <div className="pt-btns">
@@ -279,6 +281,8 @@ export function EventPanel({ d, hub }: { d: Demo; hub: Hub }) {
 /** The one practice timer, on Calendar and Prep (Today has it as a square key). */
 export function PracticeTimer({ d }: { d: Demo }) {
   const p = d.view.prep
+  const wait = waiting(d, 'prep')
+  if (wait) return <p className="pt-quiet">{wait}</p>
   return (
     <div className="pt-practice">
       <button type="button" className="pt-btn" data-on={p.running || undefined} onClick={d.togglePrepTimer}>
@@ -290,7 +294,7 @@ export function PracticeTimer({ d }: { d: Demo }) {
       <span className="pt-mono">
         {p.hours} of {p.target} to {p.targetHigh} h
       </span>
-      <Bar share={p.hours / p.targetHigh} goal={p.target / p.targetHigh} label={`${p.hours} of ${p.target} to ${p.targetHigh} hours`} level={p.hours >= p.target ? 'ok' : 'warn'} />
+      <Bar share={p.targetHigh ? p.hours / p.targetHigh : 0} goal={p.targetHigh ? p.target / p.targetHigh : 0} label={`${p.hours} of ${p.target} to ${p.targetHigh} hours`} level={p.hours >= p.target ? 'ok' : 'warn'} />
     </div>
   )
 }

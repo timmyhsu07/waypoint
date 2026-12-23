@@ -66,7 +66,10 @@ export function Street({ ws, onFlip }: { ws: Ws; onFlip: (w: Win) => void }) {
 }
 
 function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; onFlip: (w: Win) => void }) {
-  const n = Math.max(ws.windows.length, 2)
+  // Past eight the names would run into each other; the rest are counted.
+  const shown = ws.windows.slice(0, 8)
+  const more = ws.windows.length - shown.length
+  const n = Math.max(shown.length, 2)
   const long = 27
   const lot = long / n
   const wide = Math.min(4.8, lot - 1.6)
@@ -74,9 +77,9 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
   // The ground's near corner is the lowest point; the tallest building takes what is left above, less two lines of text.
   const low: Camera = { theta: 0.14, scale: 33 * k, tilt: 0.52, cx: 58 * k, cy: 0 }
   const cam: Camera = { ...low, cy: H - 6 - project(low, long, 5.2)[1] }
-  const tallest = Math.max(0.5, ...ws.windows.map((w) => w.memGb))
-  const perGb = Math.min(210, ...ws.windows.map((w, i) => (project(cam, lot * i, 0)[1] - 42) / w.memGb), (cam.cy + 40) / tallest)
-  const todos = ws.todos.filter((t) => !t.done)
+  const tallest = Math.max(0.5, ...shown.map((w) => w.memGb))
+  const perGb = Math.min(210, ...shown.map((w, i) => (project(cam, lot * i, 0)[1] - 42) / w.memGb), (cam.cy + 40) / tallest)
+  const todos = ws.todos.filter((t) => !t.done).slice(0, 12)
   const grid: [P2, P2][] = []
   for (let x = 0; x <= long + 0.01; x += long / 27) grid.push([[x, -0.4], [x, 5.2]])
   for (let y = -0.4; y <= 5.21; y += 0.8) grid.push([[0, y], [long, y]])
@@ -85,7 +88,12 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
     <g data-ws={ws.id}>
       <path d={lines(cam, grid)} className="pt-ground" />
       <path d={path(corners.map(([x, y]) => project(cam, x, y)))} className="pt-plot-area" />
-      {ws.windows.map((w, i) => {
+      {more > 0 && (
+        <text x={W - 6} y={16} textAnchor="end" className="pt-art-sub">
+          +{more} more windows
+        </text>
+      )}
+      {shown.map((w, i) => {
         const x = lot * i + (lot - wide) / 2
         const z = w.status === 'closed' ? 2 : w.memGb * perGb
         const top = project(cam, x, 0, z)
@@ -113,7 +121,10 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
 }
 
 /** The list as a stack of letters, newest on top; the open one is drawn out, one ruled line per paragraph. */
-export function Letters({ list, open, unread, onOpen }: { list: Hub['mail']; open: string | null; unread: (id: string) => boolean; onOpen: (id: string) => void }) {
+export function Letters({ list: all, open, unread, onOpen }: { list: Hub['mail']; open: string | null; unread: (id: string) => boolean; onOpen: (id: string) => void }) {
+  // Ten fit; the whole list is beside them.
+  const from = Math.max(0, Math.min(all.length - 10, all.findIndex((m) => m.id === open) - 5))
+  const list = all.slice(from, from + 10)
   return (
     <Frame w0={920} h0={320} label="The threads as a stack of letters" className="pt-letters">
       {(W, H) => {
@@ -152,7 +163,7 @@ export function Letters({ list, open, unread, onOpen }: { list: Hub['mail']; ope
 
 type Session = { day: number; start: number; minutes: number }
 /** The week as ground: a row for each day, 8 AM to 10 PM along it, every event a block as high as it is long. */
-export function WeekBlocks(p: { events: Hub['events']; sessions: Session[]; now: number | null; picked: string | null; done: Record<string, boolean>; onPick: (key: string) => void }) {
+export function WeekBlocks(p: { events: Hub['events']; sessions: Session[]; now: number | null; today: number; picked: string | null; done: Record<string, boolean>; onPick: (key: string) => void }) {
   return (
     <Frame w0={1000} h0={206} label="The week as blocks: length and height are hours" className="pt-weekart">
       {(w, h) => <WeekPlan w={w} h={h} {...p} />}
@@ -160,7 +171,7 @@ export function WeekBlocks(p: { events: Hub['events']; sessions: Session[]; now:
   )
 }
 
-function WeekPlan({ w: W, h: H, events, sessions, now, picked, done, onPick }: { w: number; h: number } & Parameters<typeof WeekBlocks>[0]) {
+function WeekPlan({ w: W, h: H, events, sessions, now, today, picked, done, onPick }: { w: number; h: number } & Parameters<typeof WeekBlocks>[0]) {
   const long = END - START
   const theta = 0.2
   const row = 1
@@ -198,7 +209,7 @@ function WeekPlan({ w: W, h: H, events, sessions, now, picked, done, onPick }: {
           </g>
         ),
       )}
-      {now !== null && <path d={path([project(cam, clip(now), row), project(cam, clip(now), 0), project(cam, clip(now), 0, 26)], false)} className="pt-nowline" />}
+      {now !== null && <path d={path([project(cam, clip(now), (today + 1) * row), project(cam, clip(now), today * row), project(cam, clip(now), today * row, 26)], false)} className="pt-nowline" />}
       {Array.from({ length: long / 2 + 1 }, (_, i) => i * 2).map((h) => {
         const [x, y] = project(cam, h, 7 * row)
         return (

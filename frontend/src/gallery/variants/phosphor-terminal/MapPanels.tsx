@@ -5,7 +5,9 @@ import { useState, type ReactNode } from 'react'
 import type { Hub } from '../../kit/hub'
 import { tokenDates } from '../../kit/rules'
 import type { Demo } from '../../useDemo'
+import { post } from '../../../shell'
 import { readings } from './levels'
+import { read as whenReady, waiting } from './live'
 import { IconBtn, Leader, Seg } from './parts'
 import { PANELS, type Custom, type PanelId } from './settings'
 
@@ -22,7 +24,7 @@ export function TokenBars({ values, picked, onPick, dates }: { values: number[];
   )
 }
 
-function Tokens({ hub }: { hub: Hub }) {
+function Tokens({ d, hub }: { d: Demo; hub: Hub }) {
   const { v } = hub
   const [range, setRange] = useState(14)
   const [pick, setPick] = useState<string | null>(null)
@@ -32,7 +34,9 @@ function Tokens({ hub }: { hub: Hub }) {
   const dates = tokenDates(v.now.iso, n).map((x) => x.date)
   const found = pick ? dates.indexOf(pick) : -1
   const at = found < 0 ? n - 1 : found
-  const byJob = Object.entries(v.runs.reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
+  const byJob = Object.entries(v.runs.filter((r) => !d.live || /\d/.test(r.time)).reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
+  const wait = waiting(d, 'models')
+  if (wait || !kept) return <p className="pt-quiet">{wait ?? 'No tokens yet.'}</p>
   return (
     <>
       <div className="pt-pair">
@@ -59,6 +63,15 @@ function Tokens({ hub }: { hub: Hub }) {
 
 function Playing({ d }: { d: Demo }) {
   const t = d.view.nowPlaying
+  if (d.live && !t.title)
+    return (
+      <>
+        <p className="pt-quiet">Nothing playing.</p>
+        <button type="button" className="pt-btn" onClick={d.openSpotify}>
+          Open Spotify
+        </button>
+      </>
+    )
   return (
     <>
       <p>
@@ -95,10 +108,10 @@ function statusRows(d: Demo, hub: Hub) {
   return [
     { name: 'Gmail', s: google, go: () => d.go('inbox') },
     { name: 'Calendar', s: google, go: () => d.go('calendar') },
-    { name: 'Windows', s: by.Hammerspoon, go: () => d.doAct('Swept', 'every Space for windows') },
+    { name: 'Windows', s: by.Hammerspoon, go: () => (d.live ? post({ type: 'sweep' }) : d.doAct('Swept', 'every Space for windows')) },
     { name: 'Chrome', s: by['Chrome extension'], go: () => d.go('workspaces') },
     { name: 'Notes', s: by['Notes git'], go: () => d.go('notes') },
-    { name: 'Model', s: by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, go: () => d.go('models') },
+    { name: 'Model', s: by.Ollama ? { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` } : by.Model, go: () => d.go('models') },
   ].filter((r) => r.s)
 }
 
@@ -110,23 +123,24 @@ export function MapPanels({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) {
   const t = hub.v.nowPlaying
   const value: Record<PanelId, string> = {
     stats: 'Today',
-    tokens: read.tokens.value,
-    playing: t.title,
-    status: `${rows.filter((r) => r.s.ok).length} of ${rows.length} up`,
+    tokens: whenReady(d, read.tokens, 'models').value,
+    playing: t.title || 'Nothing',
+    status: waiting(d, 'status') ?? `${rows.filter((r) => r.s.ok).length} of ${rows.length} up`,
     log: log[0]?.time ?? 'Empty',
   }
   const body: Record<PanelId, () => ReactNode> = {
     stats: () => (
       <dl className="pt-reads pt-reads-sm">
-        {[read.memory, read.load, read.done, read.replies].map((r) => (
+        {[whenReady(d, read.memory, 'workspaces'), whenReady(d, read.load, 'week', 'todos'), whenReady(d, read.done, 'todos'), whenReady(d, read.replies, 'mail')].map((r) => (
           <Leader key={r.id} r={r} />
         ))}
       </dl>
     ),
-    tokens: () => <Tokens hub={hub} />,
+    tokens: () => <Tokens d={d} hub={hub} />,
     playing: () => <Playing d={d} />,
     status: () => (
       <ul className="pt-lines">
+        {waiting(d, 'status') && <li className="pt-quiet">{waiting(d, 'status')}</li>}
         {rows.map((r) => (
           <li key={r.name}>
             <button type="button" onClick={r.go}>

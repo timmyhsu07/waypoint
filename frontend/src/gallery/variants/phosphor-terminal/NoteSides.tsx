@@ -4,14 +4,16 @@ import { useState } from 'react'
 import type { Hub } from '../../kit/hub'
 import { fromMarkdown, linksOut, size, words, type Page } from '../../kit/notes'
 import { isLate } from '../../kit/todo'
+import { DAY } from '../../kit/rules'
+import { openUrl } from '../../../shell'
+import { hostOf, waiting, withScheme } from './live'
 import type { Demo } from '../../useDemo'
 import { AddTodo, Bar, Check, Field, IconBtn, Leader } from './parts'
 import { SIDE_TABS, type SideTab } from './settings'
 
-const DUE = ['Today', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-export function NoteTree({ hub }: { hub: Hub }) {
+export function NoteTree({ hub, live }: { hub: Hub; live?: boolean }) {
   const { pages, page, v } = hub
   const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
   const [shut, setShut] = useState<Record<string, boolean>>({})
@@ -20,9 +22,10 @@ export function NoteTree({ hub }: { hub: Hub }) {
   const add = (folder: string, t: string) => {
     const id = hub.workspaces.find((w) => w.name === folder)?.id
     if (form === 'week') {
-      const n = pages.filter((p) => p.path.includes('/weeks/')).length + 1
-      const jan = new Date(2027, 0, 1 + 7 * (n - 1))
-      hub.addPage(`Week ${n}, ${t}`, folder, `workspaces/academic/weeks/2027-w${n}-${jan.toLocaleString('en-US', { month: 'short' }).toLowerCase()}${jan.getDate()}-${slug(t)}.md`)
+      const n = live ? v.now.week : pages.filter((p) => p.path.includes('/weeks/')).length + 1
+      const year = live ? v.now.year : 2027
+      const jan = new Date(year, 0, 1 + 7 * (n - 1))
+      hub.addPage(`Week ${n}, ${t}`, folder, `workspaces/academic/weeks/${year}-w${n}-${jan.toLocaleString('en-US', { month: 'short' }).toLowerCase()}${jan.getDate()}-${slug(t)}.md`)
     } else {
       const dated = id && auto ? `${v.now.iso} ` : ''
       hub.addPage(`${dated}${t}`, folder, id ? `workspaces/${id}/${dated}${slug(t)}.md` : `${slug(t)}.md`)
@@ -43,7 +46,7 @@ export function NoteTree({ hub }: { hub: Hub }) {
     <li key={p.id}>
       <button type="button" className="pt-leaf" aria-current={p.id === page.id ? 'page' : undefined} onClick={() => hub.openPage(p.id)}>
         <span>{p.title}</span>
-        <span>{size(p.md)}</span>
+        {p.loaded && <span>{size(p.md)}</span>}
       </button>
     </li>
   )
@@ -115,7 +118,8 @@ function Links({ d, hub, id }: { d: Demo; hub: Hub; id: string }) {
         onKeyDown={(e) => e.key === 'Escape' && setForm(null)}
         onSubmit={(e) => {
           e.preventDefault()
-          const row = { label: form.label.trim(), url: form.url.trim().replace(/^https?:\/\//, '') }
+          const url = form.url.trim()
+          const row = { label: form.label.trim(), url: d.live ? url && withScheme(url) : url.replace(/^https?:\/\//, '') }
           if (!row.label || !row.url) return
           const old = form.at < rows.length
           hub.setLinks(id, old ? rows.map((r, k) => (k === form.at ? row : r)) : [...rows, row], old ? 'Changed' : 'Added', `link ${row.label}`)
@@ -145,16 +149,16 @@ function Links({ d, hub, id }: { d: Demo; hub: Hub; id: string }) {
       <ul className="pt-lines">
         {rows.map((l, i) => (
           <li key={l.url} className="pt-linkrow">
-            <button type="button" onClick={() => d.doAct('Opened', l.label)}>
+            <button type="button" onClick={() => (d.live ? openUrl(withScheme(l.url)) : d.doAct('Opened', l.label))}>
               <span>{l.label} ↗</span>
               <i aria-hidden />
-              <span>{l.url.split('/')[0]}</span>
+              <span>{hostOf(l.url)}</span>
             </button>
             <IconBtn icon="edit" label={`Edit ${l.label}`} onClick={() => setForm({ at: i, label: l.label, url: l.url })} />
             <IconBtn icon="close" label={`Delete ${l.label}`} onClick={() => hub.setLinks(id, rows.filter((_, k) => k !== i), 'Deleted', `link ${l.label}`)} />
           </li>
         ))}
-        {rows.length === 0 && <li className="pt-quiet">No links yet.</li>}
+        {rows.length === 0 && <li className="pt-quiet">{waiting(d, 'workspaces') ?? 'No links yet.'}</li>}
       </ul>
       <button type="button" className="pt-tb" onClick={() => setForm({ at: rows.length, label: '', url: '' })}>
         + Link
@@ -163,7 +167,7 @@ function Links({ d, hub, id }: { d: Demo; hub: Hub; id: string }) {
   )
 }
 
-const Rows = ({ list }: { list: { key: string; label: string; meta?: string; go?: () => void }[] }) => (
+const Rows = ({ list, empty = 'None.' }: { list: { key: string; label: string; meta?: string; go?: () => void }[]; empty?: string }) => (
   <ul className="pt-lines">
     {list.map((x) => (
       <li key={x.key} className={x.go ? undefined : 'pt-line'}>
@@ -182,7 +186,7 @@ const Rows = ({ list }: { list: { key: string; label: string; meta?: string; go?
         )}
       </li>
     ))}
-    {list.length === 0 && <li className="pt-quiet">None.</li>}
+    {list.length === 0 && <li className="pt-quiet">{empty}</li>}
   </ul>
 )
 
@@ -200,7 +204,12 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
   const blocks = fromMarkdown(page.md)
   const checks = blocks.filter((b) => b.kind === 'check')
   const commits = v.notePanels.history
-  const week = hub.todos.filter((t) => DUE.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || DUE.indexOf(a.when) - DUE.indexOf(b.when))
+  // Today and the days left until Sunday.
+  const due = ['Today', ...DAY.slice(v.now.day + 1)]
+  const week = hub.todos.filter((t) => due.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || due.indexOf(a.when) - due.indexOf(b.when))
+  const todoWait = waiting(d, 'todos')
+  const pageWait = d.live && !page.loaded ? (waiting(d, 'notes') ?? (pages.length ? 'Loading this page…' : 'No pages yet.')) : null
+  const recent = d.live ? v.notes : pages
   const done = week.filter((t) => t.done).length
   return (
     <aside className="pt-notes-side">
@@ -214,17 +223,24 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
         </div>
         {tab === 'links' && (
           <>
-            <h3>{ws.name}</h3>
-            <Links key={ws.id} d={d} hub={hub} id={ws.id} />
+            {ws ? (
+              <>
+                <h3>{ws.name}</h3>
+                <Links key={ws.id} d={d} hub={hub} id={ws.id} />
+              </>
+            ) : (
+              <p className="pt-quiet">{waiting(d, 'workspaces') ?? 'No workspaces yet.'}</p>
+            )}
           </>
         )}
-        {tab === 'outline' && <Rows list={blocks.filter((b) => b.kind === 'h').map((b) => ({ key: b.text, label: b.text, go: () => toHeading(b.text) }))} />}
+        {tab === 'outline' && <Rows empty={pageWait ?? undefined} list={blocks.filter((b) => b.kind === 'h').map((b, i) => ({ key: `${i}`, label: b.text, go: () => toHeading(b.text) }))} />}
         {tab === 'both' && (
           <>
             <h3>Links here</h3>
-            <Rows list={hub.linksHere(page).map((n) => ({ key: n.id, label: n.title, meta: n.folder, go: () => hub.openPage(n.id) }))} />
+            <Rows empty={pageWait ?? undefined} list={hub.linksHere(page).map((n) => ({ key: n.id, label: n.title, meta: n.folder, go: () => hub.openPage(n.id) }))} />
             <h3>Links out</h3>
             <Rows
+              empty={pageWait ?? undefined}
               list={linksOut(page.md).map((t) => {
                 const to = pages.find((x) => x.title === t)
                 return { key: t, label: to ? t : `+ Create ${t}`, meta: to?.folder, go: () => (to ? hub.openPage(to.id) : create(t)) }
@@ -232,16 +248,18 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
             />
           </>
         )}
-        {tab === 'recent' && <Rows list={pages.slice(0, 8).map((n) => ({ key: n.id, label: n.title, meta: n.edited, go: () => hub.openPage(n.id) }))} />}
+        {tab === 'recent' && <Rows empty={waiting(d, 'notes') ?? undefined} list={recent.slice(0, 8).map((n) => ({ key: n.id, label: n.title, meta: n.edited, go: () => hub.openPage(n.id) }))} />}
         {tab === 'history' && (
           <>
-            <h3>
-              {commits.length} commits, the last at {commits[0].time}
-            </h3>
-            <Rows list={commits.slice(0, 5).map((x) => ({ key: x.time, label: `${x.note}, ${x.files} file${x.files === 1 ? '' : 's'}`, meta: x.time }))} />
+            <h3>{!commits[0] ? 'History' : d.live ? 'Latest commits' : `${commits.length} commits, the last at ${commits[0].time}`}</h3>
+            <Rows
+              empty={waiting(d, 'notes') ?? undefined}
+              list={commits.slice(0, 5).map((x, i) => ({ key: `${i}`, label: d.live ? 'Commit' : `${x.note}, ${x.files} file${x.files === 1 ? '' : 's'}`, meta: x.time }))}
+            />
           </>
         )}
-        {tab === 'stats' && (
+        {tab === 'stats' && pageWait && <p className="pt-quiet">{pageWait}</p>}
+        {tab === 'stats' && !pageWait && (
           <dl className="pt-reads pt-reads-sm">
             {[
               { label: 'Words', value: String(words(page.md)) },
@@ -264,6 +282,7 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
           </span>
         </header>
         <ul>
+          {todoWait && <li className="pt-quiet">{todoWait}</li>}
           {week.map((t) => (
             <li key={t.id} data-done={t.done || undefined}>
               <Check done={t.done} label={t.text} onClick={() => d.toggleTodo(t.id)} />
@@ -272,7 +291,7 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
             </li>
           ))}
         </ul>
-        <AddTodo hub={hub} label="Add for this week" day="sun" inputRef={addRef} showLabel />
+        <AddTodo hub={hub} live={d.live} label="Add for this week" day="sun" inputRef={addRef} showLabel />
       </section>
     </aside>
   )

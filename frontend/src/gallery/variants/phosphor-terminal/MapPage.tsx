@@ -10,7 +10,9 @@ import { Board } from './Board'
 import { DayRuler } from './DayRuler'
 import { clock12, duration, liveGb, nextEvent, rising } from './levels'
 import { MapPanels } from './MapPanels'
+import { waiting } from './live'
 import { Bar, Icon } from './parts'
+import { PLOT_COUNT } from './city'
 import { readPlaces, type Custom } from './settings'
 import Terrain from './Terrain'
 
@@ -67,9 +69,10 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
   const [held, setHeld] = useState<Held | null>(null)
   const over = held ? dropAt(held.x, held.y) : null
   const sig = JSON.stringify(list.map((w) => [w.id, w.name, w.windows.map((x) => [x.key, x.status]), w.todos.map((t) => [t.id, t.done, t.urgent, t.length])]))
-  const live = liveGb(sel.windows)
+  const live = liveGb(sel?.windows ?? [])
   const next = nextEvent(hub)
-  const todo = sel.todos.find((t) => !t.done)
+  const todo = sel?.todos.find((t) => !t.done)
+  const wsWait = waiting(d, 'workspaces')
   const now = v.now.hour
   const places = useMemo(() => readPlaces(c.values.places), [c.values.places])
   // A box's place is kept for each side of the city it is seen from, so a turn never puts two on one spot.
@@ -77,7 +80,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
   const here = useMemo(() => Object.fromEntries(Object.entries(places).flatMap(([k, p]) => (k.endsWith(`@${side}`) ? [[k.split('@')[0], p]] : []))), [places, side])
   const facts = {
     todos: hub.todos.filter((t) => !t.done).length,
-    events: hub.events.filter((e) => e.day === 0 && e.end > now).length,
+    events: hub.events.filter((e) => e.day === v.now.day && e.end > now).length,
     unread: hub.mail.filter((m) => hub.unread(m.id)).length,
   }
 
@@ -97,7 +100,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
     if (!hot || hot === 'today') return null
     return list.flatMap((w) => w.windows).find((w) => w.key === hot) ?? null
   }, [hot, list])
-  const step = (by: number) => hub.select(list[(list.findIndex((w) => w.id === sel.id) + by + list.length) % list.length].id)
+  const step = (by: number) => hub.select(list[(list.findIndex((w) => w.id === sel?.id) + by + list.length) % list.length].id)
 
   return (
     <div className="pt-map">
@@ -133,7 +136,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             total={hub.todos.length}
             facts={facts}
             next={next ? { ws: next.ws, label: `Next, ${clock12(next.start)}` } : null}
-            selected={sel.id}
+            selected={sel?.id ?? ''}
             turn={turn}
             hot={hot}
             showTodos={c.values.todos_on_map}
@@ -172,75 +175,85 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
               Height is memory.
               <br />
               Low blocks are open to dos.
+              {list.length > PLOT_COUNT && (
+                <>
+                  <br />
+                  +{list.length - PLOT_COUNT} more workspaces not drawn.
+                </>
+              )}
             </>
           )}
         </p>
       </div>
 
       <aside className="pt-map-side">
-        <section className="pt-district" data-ws={sel.id} aria-label={`${sel.name} district`}>
-          <div className="pt-district-tab">
-            <button type="button" onClick={() => step(-1)} aria-label="Previous workspace">
-              <Icon name="left" size={18} />
-            </button>
-            <button type="button" onClick={() => step(1)} aria-label="Next workspace">
-              <Icon name="right" size={18} />
-            </button>
-          </div>
-          <header className="pt-district-head">
-            <h1>
-              <button type="button" onClick={() => onBox(sel.id)}>
-                {sel.name}
+        {sel ? (
+          <section className="pt-district" data-ws={sel.id} aria-label={`${sel.name} district`}>
+            <div className="pt-district-tab">
+              <button type="button" onClick={() => step(-1)} aria-label="Previous workspace">
+                <Icon name="left" size={18} />
               </button>
-            </h1>
-            <span>{sel.sub}</span>
-          </header>
-          <ul className="pt-wins">
-            {sel.windows.slice(0, 5).map((w) => (
-              <Row key={w.key} hub={hub} w={w} hot={hot === w.key} onHot={setHot} onHold={setHeld} />
-            ))}
-            {sel.windows.length > 5 && (
-              <li>
-                <button type="button" className="pt-tb" onClick={() => onBox(sel.id)}>
-                  +{sel.windows.length - 5} more
+              <button type="button" onClick={() => step(1)} aria-label="Next workspace">
+                <Icon name="right" size={18} />
+              </button>
+            </div>
+            <header className="pt-district-head">
+              <h1>
+                <button type="button" onClick={() => onBox(sel.id)}>
+                  {sel.name}
                 </button>
-              </li>
-            )}
-            {sel.windows.length === 0 && <li className="pt-quiet">No windows filed here.</li>}
-          </ul>
-          <div className="pt-district-mem">
-            <span>Live memory</span>
-            <Bar share={live / v.memBudgetGb} level={rising(live / v.memBudgetGb, 0.6, 0.85)} label={`${live} of ${v.memBudgetGb} GB`} />
-            <span className="pt-mono">
-              {live} of {v.memBudgetGb} GB
-            </span>
-          </div>
-          <div className="pt-district-next">
-            {todo ? (
-              <>
-                <p>
-                  {todo.text}
-                  <small>
-                    {todo.when}, {todo.length}
-                  </small>
-                </p>
-                <button type="button" className="pt-btn" onClick={() => hub.focusOn(todo)}>
-                  Start
-                </button>
-                <button type="button" className="pt-btn" onClick={() => d.toggleTodo(todo.id)}>
-                  Done
-                </button>
-              </>
-            ) : (
-              <p>No open to dos here.</p>
-            )}
-          </div>
-        </section>
+              </h1>
+              <span>{sel.sub}</span>
+            </header>
+            <ul className="pt-wins">
+              {sel.windows.slice(0, 5).map((w) => (
+                <Row key={w.key} hub={hub} w={w} hot={hot === w.key} onHot={setHot} onHold={setHeld} />
+              ))}
+              {sel.windows.length > 5 && (
+                <li>
+                  <button type="button" className="pt-tb" onClick={() => onBox(sel.id)}>
+                    +{sel.windows.length - 5} more
+                  </button>
+                </li>
+              )}
+              {sel.windows.length === 0 && <li className="pt-quiet">{wsWait ?? 'No windows filed here.'}</li>}
+            </ul>
+            <div className="pt-district-mem">
+              <span>Live memory</span>
+              <Bar share={live / v.memBudgetGb} level={rising(live / v.memBudgetGb, 0.6, 0.85)} label={`${live} of ${v.memBudgetGb} GB`} />
+              <span className="pt-mono">
+                {live} of {v.memBudgetGb} GB
+              </span>
+            </div>
+            <div className="pt-district-next">
+              {todo ? (
+                <>
+                  <p>
+                    {todo.text}
+                    <small>
+                      {todo.when}, {todo.length}
+                    </small>
+                  </p>
+                  <button type="button" className="pt-btn" onClick={() => hub.focusOn(todo)}>
+                    Start
+                  </button>
+                  <button type="button" className="pt-btn" onClick={() => d.toggleTodo(todo.id)}>
+                    Done
+                  </button>
+                </>
+              ) : (
+                <p>{waiting(d, 'todos') ?? 'No open to dos here.'}</p>
+              )}
+            </div>
+          </section>
+        ) : (
+          <p className="pt-quiet">{wsWait ?? 'No workspaces yet.'}</p>
+        )}
 
         <MapPanels d={d} hub={hub} c={c} />
 
         <p className="pt-clock">
-          <span className="pt-clock-next">{next ? `${next.title} in ${duration((next.start - now) * 60)}` : 'Nothing more today'}</span>
+          <span className="pt-clock-next">{next ? `${next.title} in ${duration((next.start - now) * 60)}` : (waiting(d, 'week') ?? 'Nothing more today')}</span>
           <strong>
             {v.now.time.split(' ')[0]}
             <em>{v.now.time.split(' ')[1]}</em>
@@ -254,7 +267,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
         </div>
       )}
       <span className="pt-sr" role="status">
-        {sel.name}, {count(sel.windows.length, 'window')}
+        {sel && `${sel.name}, ${count(sel.windows.length, 'window')}`}
       </span>
     </div>
   )

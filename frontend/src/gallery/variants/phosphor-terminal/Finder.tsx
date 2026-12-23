@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SCREENS } from '../../demo'
 import type { Demo } from '../../useDemo'
+import { openUrl, post } from '../../../shell'
+import { GOOGLE_CALENDAR, leetcode, waiting } from './live'
 import type { Hub, Win } from '../../kit/hub'
 import { DAY, STATUS_WORD } from '../../kit/rules'
 import { clock12 } from './levels'
@@ -89,11 +91,17 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
           tab: 'Chrome tabs',
           label: t.title,
           meta: `${t.site}, ${w.name}`,
-          actions: [
-            { key: 'Enter', label: 'Focus', run: () => d.doAct('Went to', `tab ${t.title}`) },
-            { key: 'C', label: 'Close', run: () => d.forgetTab(w.id, i), stay: true },
-            { key: 'U', label: 'Copy link', run: () => (void navigator.clipboard?.writeText(`https://${t.site}`).catch(() => {}), d.doAct('Copied', `link to ${t.title}`)), stay: true },
-          ],
+          // Live a saved tab can't be focused from here and only its site is kept, so there is no link to copy.
+          actions: d.live
+            ? [
+                { key: 'Enter', label: 'Go to its page', run: () => (hub.select(w.id), d.go('workspaces')) },
+                { key: 'F', label: 'Forget', run: () => d.forgetTab(w.id, i), stay: true },
+              ]
+            : [
+                { key: 'Enter', label: 'Focus', run: () => d.doAct('Went to', `tab ${t.title}`) },
+                { key: 'C', label: 'Close', run: () => d.forgetTab(w.id, i), stay: true },
+                { key: 'U', label: 'Copy link', run: () => (void navigator.clipboard?.writeText(`https://${t.site}`).catch(() => {}), d.doAct('Copied', `link to ${t.title}`)), stay: true },
+              ],
         }),
       )
     for (const t of hub.todos)
@@ -116,7 +124,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         meta: `${m.from}, ${m.age}`,
         actions: [
           { key: 'Enter', label: 'Read', run: () => (d.setMailFilter('all'), d.selectMail(m.id), v.mail.original && d.toggleOriginal(), d.go('inbox')) },
-          { key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) },
+          ...(d.live ? [] : [{ key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) }]),
         ],
       })
     for (const e of hub.events)
@@ -135,7 +143,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         label: r.problem,
         meta: `${r.pattern}, due ${r.due}`,
         actions: [
-          { key: 'Enter', label: 'Open', run: () => d.doAct('Opened', `${r.problem} on LeetCode`) },
+          { key: 'Enter', label: d.live ? 'Search LeetCode' : 'Open', run: () => (d.live ? openUrl(leetcode(r.problem)) : d.doAct('Opened', `${r.problem} on LeetCode`)) },
           { key: 'L', label: 'Log an attempt', run: () => (d.setPrepUrl(''), hub.logAttempt(r.problem), d.go('prep')) },
         ],
       })
@@ -143,10 +151,10 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
     for (const s of SCREENS) cmd(`Go to ${s.label}`, 'Page', go(s.id))
     for (const t of THEMES) cmd(`Theme ${t.label}`, 'Theme', () => c.set('theme', t.id))
     cmd('Sync mail and calendar', 'Google', d.syncMail)
-    cmd('Connect Google', 'Opens the sign-in', () => d.doAct('Opened', 'the Google sign-in in Chrome'))
-    cmd('Google Calendar', 'Opens Chrome', () => d.doAct('Opened', 'Google Calendar in Chrome'))
-    cmd('Sweep all Spaces', 'Refreshes the window list', () => d.doAct('Swept', 'every Space for windows'))
-    cmd('Open Waypoint', 'The full window', () => d.doAct('Opened', 'Waypoint'))
+    if (!d.live) cmd('Connect Google', 'Opens the sign-in', () => d.doAct('Opened', 'the Google sign-in in Chrome'))
+    cmd('Google Calendar', 'Opens Chrome', () => (d.live ? openUrl(GOOGLE_CALENDAR) : d.doAct('Opened', 'Google Calendar in Chrome')))
+    cmd('Sweep all Spaces', 'Refreshes the window list', () => (d.live ? post({ type: 'sweep' }) : d.doAct('Swept', 'every Space for windows')))
+    if (!d.live) cmd('Open Waypoint', 'The full window', () => d.doAct('Opened', 'Waypoint'))
     return out
     // `d`'s actions are stable; its view and state are what the rows read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -176,6 +184,8 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
       actions: [{ key: 'Enter', label: level.id ? 'Rename' : 'New box', run: () => (level.id ? d.renameWorkspace(level.id, typed) : hub.addWorkspace(typed)) }],
     })
   const all = [...shown, ...extra]
+  const GROUPS: Partial<Record<Tab, Parameters<typeof waiting>[1]>> = { Workspaces: 'workspaces', Windows: 'workspaces', 'Chrome tabs': 'workspaces', 'To dos': 'todos', Inbox: 'mail', Calendar: 'week', Notes: 'notes', Prep: 'prep' }
+  const waitFor = (t: Tab | null) => (t && GROUPS[t] ? waiting(d, GROUPS[t]) : null)
   const count = picking ? TABS.length : all.length
   const i = Math.min(at, Math.max(0, count - 1))
   const row = picking ? undefined : all[i]
@@ -271,7 +281,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
                     <button type="button" role="option" aria-selected={k === i} onClick={() => pickTab(t)} onPointerMove={() => k !== i && setAt(k)}>
                       <span>{t}</span>
                       <i aria-hidden />
-                      <span>{rows.filter((r) => r.tab === t && r.id !== 'ws:new').length}</span>
+                      <span>{waitFor(t) ?? rows.filter((r) => r.tab === t && r.id !== 'ws:new').length}</span>
                     </button>
                   </li>
                 ))
@@ -285,7 +295,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
                     </button>
                   </li>
                 ))}
-            {!picking && !all.length && <li className="pt-quiet">{level?.kind === 'name' ? 'Type a name' : 'Nothing found'}</li>}
+            {!picking && !all.length && <li className="pt-quiet">{level?.kind === 'name' ? 'Type a name' : (waitFor(level ? 'Windows' : tab) ?? 'Nothing found')}</li>}
           </ul>
           {row && (
             <div className="pt-acts" data-on={acting || undefined} role="group" aria-label={`Actions for ${row.label}`}>

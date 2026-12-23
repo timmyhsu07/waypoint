@@ -4,17 +4,20 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { openUrl } from '../../../shell'
+import { PageTools } from '../../../styles/pageTools'
 import type { Demo } from '../../useDemo'
 import { Letters } from './art'
+import { waiting } from './live'
 import { IconBtn, Seg } from './parts'
 
 /** Web addresses in a line of mail become links that open in the browser. */
-function Text({ text }: { text: string }) {
+function Text({ text, live }: { text: string; live: boolean }) {
   return (
     <>
       {text.split(/(https?:\/\/[^\s)]+)/g).map((part, i) =>
         /^https?:/.test(part) ? (
-          <a key={i} className="pt-link" href={part} target="_blank" rel="noreferrer">
+          <a key={i} className="pt-link" href={part} target="_blank" rel="noreferrer" onClick={live ? (e) => (e.preventDefault(), openUrl(part)) : undefined}>
             {part}
           </a>
         ) : (
@@ -42,8 +45,11 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
     const to = list[Math.max(0, Math.min(list.length - 1, i + by))]
     if (to) d.selectMail(to.id)
   }
-  useKeys(d, { ArrowDown: () => step(1), ArrowUp: () => step(-1), o: d.openInGmail, p: () => shown && d.togglePriority(m.id) })
+  useKeys(d, { ArrowDown: () => step(1), ArrowUp: () => step(-1), o: () => shown && d.openInGmail(), p: () => shown && d.togglePriority(m.id) })
   const google = v.status.find((s) => s.name === 'Google sync')
+  const wait = waiting(d, 'mail')
+  // Live, the email as sent is in Page tools.
+  const original = !d.live && m.original
 
   return (
     <div className="pt-inbox">
@@ -58,13 +64,13 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
           label="Show"
           value={d.state.mailFilter}
           options={[
-            { id: 'all', label: `All ${v.mailCounts.all}` },
-            { id: 'priority', label: `Needs reply / Priority ${v.mailCounts.priority}` },
+            { id: 'all', label: wait ? 'All' : `All ${v.mailCounts.all}` },
+            { id: 'priority', label: wait ? 'Needs reply / Priority' : `Needs reply / Priority ${v.mailCounts.priority}` },
           ]}
           onPick={d.setMailFilter}
         />
         {google && !google.ok && <p className="pt-warn">Couldn’t load mail. {google.detail}</p>}
-        {list.length === 0 && <p className="pt-quiet">{d.state.mailFilter === 'priority' ? 'Nothing flagged.' : 'No mail.'}</p>}
+        {list.length === 0 && <p className="pt-quiet">{wait ?? (d.state.mailFilter === 'priority' ? 'Nothing flagged.' : 'No mail.')}</p>}
         <ul className="pt-scroll">
           {list.map((x) => (
             <li key={x.id} data-ws={x.ws} data-open={x.id === m.id || undefined} data-unread={hub.unread(x.id) || undefined}>
@@ -74,7 +80,8 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
                 <span>{x.age} ago</span>
                 <span className="pt-mail-from">
                   {x.from}
-                  {hub.unread(x.id) && <span className="pt-sr">, unread</span>}, 1 message
+                  {hub.unread(x.id) && <span className="pt-sr">, unread</span>}
+                  {!d.live && ', 1 message'}
                 </span>
               </button>
               <IconBtn icon="flag" label={`Priority, ${x.subject}`} pressed={x.priority} onClick={() => d.togglePriority(x.id)} />
@@ -87,14 +94,18 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
         {shown ? (
           <article className="pt-window">
             <header className="pt-window-bar">
-              <div role="group" aria-label="View">
-                <button type="button" aria-pressed={!m.original} onClick={() => m.original && d.toggleOriginal()}>
-                  Clean
-                </button>
-                <button type="button" aria-pressed={m.original} onClick={() => !m.original && d.toggleOriginal()}>
-                  Original
-                </button>
-              </div>
+              {d.live ? (
+                <PageTools className="pt-btn" />
+              ) : (
+                <div role="group" aria-label="View">
+                  <button type="button" aria-pressed={!m.original} onClick={() => m.original && d.toggleOriginal()}>
+                    Clean
+                  </button>
+                  <button type="button" aria-pressed={m.original} onClick={() => !m.original && d.toggleOriginal()}>
+                    Original
+                  </button>
+                </div>
+              )}
               <span className="pt-btns">
                 <button type="button" className="pt-btn" onClick={() => d.togglePriority(m.id)}>
                   {m.priority ? 'Remove priority' : 'Mark priority'}
@@ -106,7 +117,7 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
             </header>
             <div className="pt-letter-page">
               <h2>{m.subject}</h2>
-              {m.original ? (
+              {original ? (
                 <dl className="pt-sent">
                   {[
                     ['From', m.from],
@@ -128,13 +139,13 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
               )}
               {m.body.map((x) => (
                 <p key={x}>
-                  <Text text={x} />
+                  <Text text={x} live={d.live} />
                 </p>
               ))}
             </div>
             <footer className="pt-window-foot">
-              <span>No attachments</span>
-              {m.original &&
+              {!d.live && <span>No attachments</span>}
+              {original &&
                 (images === m.id ? (
                   <span>No images in this email</span>
                 ) : (
@@ -145,7 +156,7 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
             </footer>
           </article>
         ) : (
-          <p className="pt-quiet">No thread open.</p>
+          <p className="pt-quiet">{wait ?? 'No thread open.'}</p>
         )}
         {list.length > 0 && <Letters list={list} open={shown ? m.id : null} unread={hub.unread} onOpen={d.selectMail} />}
       </div>

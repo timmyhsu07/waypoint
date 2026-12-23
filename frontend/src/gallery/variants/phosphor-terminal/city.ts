@@ -35,6 +35,11 @@ const PLOTS: Plot[] = [
   { x: 0, y: 21, w: 13, h: 6, outer: 's' },
 ]
 
+export const PLOT_COUNT = PLOTS.length
+/** A plot holds this many of each; a box's header gives the whole count. */
+const WINDOWS = 10
+const TODOS = 8
+
 /** A box inside a plot, given along its street side and in from its outer edge. */
 function place(p: Plot, along: number, inFrom: number, len: number, deep: number) {
   if (p.outer === 'n') return { x: p.x + along, y: p.y + inFrom, w: len, h: deep }
@@ -67,9 +72,10 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
   return list.slice(0, PLOTS.length).map((ws, index) => {
     const p = { ...PLOTS[index], x: PLOTS[index].x - HALF, y: PLOTS[index].y - HALF }
     const along = p.outer === 'n' || p.outer === 's' ? p.w : p.h
-    const cell = along / Math.max(1, ws.windows.length)
-    const buildings: Building[] = ws.windows.map((win, i) => {
-      const len = Math.min(cell - 0.6, 2.7)
+    const shown = ws.windows.slice(0, WINDOWS)
+    const cell = along / Math.max(1, shown.length)
+    const buildings: Building[] = shown.map((win, i) => {
+      const len = Math.max(0.15, Math.min(cell - 0.6, 2.7))
       const r = place(p, cell * i + (cell - len) / 2, 0.5, len, 2.8)
       return {
         key: `${ws.id}:${i}`,
@@ -82,7 +88,7 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
         urgent: false,
       }
     })
-    const open = withTodos ? ws.todos.filter((t) => !t.done) : []
+    const open = withTodos ? ws.todos.filter((t) => !t.done).slice(0, TODOS) : []
     const step = along / Math.max(1, open.length)
     open.forEach((t, i) => {
       const r = place(p, step * i + (step - 1.5) / 2, 4, 1.5, 1.4)

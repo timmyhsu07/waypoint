@@ -5,6 +5,16 @@
   grid-template-columns: 226px minmax(0, 1fr) 330px;
   gap: 24px;
 }
+.pt-notes {
+  grid-template-rows: minmax(0, 1fr);
+}
+.pt-tree,
+.pt-notes-side {
+  min-height: 0;
+}
+.pt-notes-side {
+  overflow: auto;
+}
 .pt-tree {
   overflow: auto;
   scrollbar-width: thin;

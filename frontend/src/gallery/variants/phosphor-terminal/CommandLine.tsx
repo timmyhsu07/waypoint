@@ -41,11 +41,13 @@ export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: 
   }
   const winOf = (key: string) => hub.workspaces.flatMap((w) => w.windows).find((w) => w.key === key)
 
-  const apply = (e: Effect) => {
+  // Live, park and openAll act on the workspace the app last drew, so a `select` in the same line is followed here.
+  const apply = (e: Effect, at: { ws: typeof hub.ws | undefined }) => {
     switch (e.do) {
       case 'go':
         return d.go(e.screen)
       case 'select':
+        at.ws = hub.workspaces.find((w) => w.id === e.id) ?? at.ws
         return hub.select(e.id)
       case 'open':
       case 'flip': {
@@ -53,9 +55,9 @@ export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: 
         return w && (e.do === 'open' ? hub.openWindow(w) : hub.flip(w))
       }
       case 'park':
-        return d.park()
+        return d.live ? at.ws?.windows.forEach((w) => w.status === 'open' && hub.flip(w)) : d.park()
       case 'openAll':
-        return d.openAll()
+        return d.live ? at.ws && hub.openAll(at.ws) : d.openAll()
       case 'toggleTodo':
         return d.toggleTodo(e.id)
       case 'startTodo': {
@@ -85,7 +87,8 @@ export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: 
     const line = text.trim()
     if (!line) return
     const r = command(line, ctx())
-    r.effects.forEach(apply)
+    const at = { ws: hub.ws }
+    r.effects.forEach((e) => apply(e, at))
     past.current = [line, ...past.current.filter((x) => x !== line)].slice(0, 20)
     back.current = 0
     setSaid({ cmd: line, say: r.say, error: !!r.error, after: d.state.log[0] })

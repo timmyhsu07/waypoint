@@ -28,6 +28,16 @@
   grid-template-columns: none;
   gap: 16px;
 }
+.pt-folders[data-many] {
+  grid-auto-columns: minmax(112px, 1fr);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pt-folders[data-many] b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pt-folder {
   min-width: 0;
 }

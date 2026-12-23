@@ -9,6 +9,8 @@ import { isLate, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { DayRuler } from './DayRuler'
 import { clock12, readings } from './levels'
+import { leetcode, read as whenReady, waiting } from './live'
+import { openUrl } from '../../../shell'
 import { AddTodo, EditTodo, EventPanel, Icon, IconBtn, Leader, Sec, TodoRow } from './parts'
 
 export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | null }) {
@@ -22,7 +24,9 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
   const done = hub.todos.filter((t) => t.done && (!only || t.ws === only))
   const name = hub.workspaces.find((w) => w.id === only)?.name
   const deadlines = hub.events.filter((e) => e.kind === 'deadline').sort((a, b) => a.day - b.day || a.start - b.start)
-  const max = Math.max(...v.tokens14d)
+  const max = Math.max(...v.tokens14d, 1)
+  const todoWait = waiting(d, 'todos')
+  const weekWait = waiting(d, 'week', 'todos')
   const dates = tokenDates(v.now.iso, v.tokens14d.length)
   const review = v.reviews.filter((r) => !r.reviewed).sort((a, b) => Number(isLate({ when: b.due })) - Number(isLate({ when: a.due })))[0]
 
@@ -35,7 +39,14 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
           <span className="pt-block" aria-hidden />
         </h1>
         <dl className="pt-reads">
-          {[read.memory, read.load, read.free, read.due, read.done, read.practice].map((r) => (
+          {[
+            whenReady(d, read.memory, 'workspaces'),
+            whenReady(d, read.load, 'week', 'todos'),
+            whenReady(d, read.free, 'week', 'todos'),
+            whenReady(d, read.due, 'todos'),
+            whenReady(d, read.done, 'todos'),
+            whenReady(d, read.practice, 'prep'),
+          ].map((r) => (
             <Leader key={r.id} r={r} />
           ))}
         </dl>
@@ -52,21 +63,21 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
             </ul>
           </div>
         ) : (
-          <p className="pt-calm">Nothing urgent.</p>
+          <p className="pt-calm">{todoWait ?? 'Nothing urgent.'}</p>
         )}
       </section>
 
       <section className="pt-todos" aria-label="To dos">
         <header>
           <h2>{name ? `${name} to dos` : 'To dos'}</h2>
-          <AddTodo hub={hub} inputRef={field} />
+          <AddTodo hub={hub} live={d.live} inputRef={field} />
         </header>
         <div className="pt-scroll">
           <ul>
             {rest.map((t) => (
               <TodoRow key={t.id} d={d} hub={hub} t={t} />
             ))}
-            {rest.length === 0 && <li className="pt-quiet">Nothing open here.</li>}
+            {rest.length === 0 && <li className="pt-quiet">{todoWait ?? 'Nothing open here.'}</li>}
           </ul>
           {done.length > 0 && (
             <>
@@ -86,7 +97,7 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
               <span key={i} title={`${t}K on ${dates[i].date}`} data-now={i === v.tokens14d.length - 1 || undefined} style={{ height: `${(t / max) * 100}%` }} />
             ))}
           </div>
-          <p>Most in a day, {max}K</p>
+          <p>{waiting(d, 'models') ?? (v.tokens14d.length ? `Most in a day, ${Math.max(...v.tokens14d)}K` : 'No tokens yet.')}</p>
         </figure>
       </section>
 
@@ -96,6 +107,7 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
         </Sec>
         <Sec title="Deadlines">
           <ul className="pt-lines">
+            {weekWait && <li className="pt-quiet">{weekWait}</li>}
             {open.filter(isLate).map((t) => (
               <li key={t.id} className="pt-line">
                 <span>{t.text}</span>
@@ -115,9 +127,10 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
           </ul>
         </Sec>
         <Sec title="Week load">
-          <ul className="pt-load">
+          {weekWait && <p className="pt-quiet">{weekWait}</p>}
+          <ul className="pt-load" hidden={!!weekWait}>
             {v.weekLoad.map((x, i) => (
-              <li key={x.label} data-today={i === 0 || undefined}>
+              <li key={x.label} data-today={i === v.now.day || undefined}>
                 <span>{DAY[i]}</span>
                 <span className="pt-cells" aria-hidden>
                   {Array.from({ length: CELLS }, (_, k) => (
@@ -136,8 +149,8 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
                 {review.problem} <b className={isLate({ when: review.due }) ? 'pt-hotb' : 'pt-num'}>{review.due}</b>
               </span>
               <span className="pt-btns">
-                <button type="button" className="pt-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
-                  Open ↗
+                <button type="button" className="pt-btn" onClick={() => (d.live ? openUrl(leetcode(review.problem)) : d.doAct('Opened', `${review.problem} on LeetCode`))}>
+                  {d.live ? 'Search LeetCode ↗' : 'Open ↗'}
                 </button>
                 <button type="button" className="pt-btn" onClick={() => d.go('prep')}>
                   All reviews

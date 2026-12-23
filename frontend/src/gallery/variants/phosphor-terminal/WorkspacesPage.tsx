@@ -9,6 +9,9 @@ import { useKeys } from '../../kit/keys'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { isLate } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
+import { openUrl } from '../../../shell'
+import { PageTools } from '../../../styles/pageTools'
+import { hostOf, waiting as loading, withScheme } from './live'
 import { Street } from './art'
 import { Board } from './Board'
 import { liveGb, rising } from './levels'
@@ -62,7 +65,7 @@ function Card({ d, hub, ws, box, zoom, on, onPlace, addRef }: { d: Demo; hub: Hu
           ))}
         </ul>
       </div>
-      {ws.index >= 0 && <AddTodo hub={hub} box={ws.name} label={`Add a to do to ${ws.name}`} inputRef={on ? addRef : undefined} />}
+      {ws.index >= 0 && <AddTodo hub={hub} live={d.live} box={ws.name} label={`Add a to do to ${ws.name}`} inputRef={on ? addRef : undefined} />}
       <span
         className="pt-corner"
         aria-hidden
@@ -128,16 +131,16 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
           </span>
         </div>
         <div className="pt-btns">
-          <button type="button" className="pt-btn" onClick={() => hub.openAll(ws)} disabled={allOpen || !ws.windows.length}>
+          <button type="button" className="pt-btn" onClick={() => hub.openAll(ws)} disabled={d.live ? allOpen && !ws.tabs.length : allOpen || !ws.windows.length}>
             Open all
           </button>
           <button type="button" className="pt-btn" aria-expanded={closing} onClick={() => setClosing(!closing)}>
             Close…
           </button>
-          <button type="button" className="pt-btn" onClick={() => (kit ? d.saveTabs() : d.doAct('Saved', `0 tabs to ${ws.name}`))}>
+          <button type="button" className="pt-btn" disabled={d.live && !kit} onClick={() => (kit ? d.saveTabs() : d.doAct('Saved', `0 tabs to ${ws.name}`))}>
             Save tabs
           </button>
-          <button type="button" className="pt-btn" onClick={() => (kit ? d.addLastWindow() : d.doAct('Added', `last window to ${ws.name}`))}>
+          <button type="button" className="pt-btn" disabled={d.live && !kit} onClick={() => (kit ? d.addLastWindow() : d.doAct('Added', `last window to ${ws.name}`))}>
             Add last window
           </button>
           {!ws.fixed && (
@@ -163,23 +166,28 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
         )}
       </header>
 
-      <Sec title="Left off" aside={hub.closed[ws.id] ? `Written ${hub.closed[ws.id]}` : undefined}>
-        <p>{ws.leftOff || 'No note yet.'}</p>
+      <Sec title="Left off" aside={!d.live && hub.closed[ws.id] ? `Written ${hub.closed[ws.id]}` : undefined}>
+        <p>{ws.leftOff || (loading(d, 'workspaces') ?? 'No note yet.')}</p>
         <p className="pt-dim">
-          {hub.opened[ws.id] ? `Opened ${hub.opened[ws.id]}` : 'Not opened here today'}, {hub.closed[ws.id] ? `closed ${hub.closed[ws.id]}` : 'not closed today'}. Chrome window {chrome ? 'open' : 'not open'}.
+          {!d.live && `${hub.opened[ws.id] ? `Opened ${hub.opened[ws.id]}` : 'Not opened here today'}, ${hub.closed[ws.id] ? `closed ${hub.closed[ws.id]}` : 'not closed today'}. `}
+          Chrome window {chrome ? 'open' : 'not open'}.
         </p>
       </Sec>
 
       {ws.id === 'internships' && <Story d={d} hub={hub} />}
 
       <Sec title="Saved tabs" aside={ws.tabs.length ? 'On close' : undefined}>
-        {ws.tabs.length === 0 && <p className="pt-quiet">No saved tabs.</p>}
+        {ws.tabs.length === 0 && <p className="pt-quiet">{loading(d, 'workspaces') ?? 'No saved tabs.'}</p>}
         <ul className="pt-tabs">
           {ws.tabs.map((t, i) => (
-            <li key={t.title}>
-              <button type="button" className="pt-tb" onClick={() => d.doAct('Opened', `tab ${t.title}`)}>
-                {t.title}
-              </button>
+            <li key={`${t.title}${i}`}>
+              {d.live ? (
+                <span title={t.site}>{t.title}</span>
+              ) : (
+                <button type="button" className="pt-tb" onClick={() => d.doAct('Opened', `tab ${t.title}`)}>
+                  {t.title}
+                </button>
+              )}
               <Seg label={`${t.title} on close`} value={t.mode} options={MODES} onPick={(m) => d.setTabMode(ws.id, i, m)} />
               <IconBtn icon="close" label={`Forget ${t.title}`} onClick={() => d.forgetTab(ws.id, i)} />
             </li>
@@ -200,12 +208,12 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
                 </button>
               </li>
             ))}
-          {hub.linksOf(ws.id).map((l) => (
-            <li key={l.url}>
-              <button type="button" onClick={() => d.doAct('Opened', l.label)}>
+          {hub.linksOf(ws.id).map((l, i) => (
+            <li key={`${l.url}${i}`}>
+              <button type="button" onClick={() => (d.live ? openUrl(withScheme(l.url)) : d.doAct('Opened', l.label))}>
                 <span>{l.label} ↗</span>
                 <i aria-hidden />
-                <span>{l.url.split('/')[0]}</span>
+                <span>{hostOf(l.url)}</span>
               </button>
             </li>
           ))}
@@ -218,12 +226,13 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
 
 function Story({ d, hub }: { d: Demo; hub: Hub }) {
   const { v } = hub
-  const waiting = v.suggestions.filter((s) => s.state === null).length
+  const undecided = v.suggestions.filter((s) => s.state === null).length
+  const wait = loading(d, 'internships')
   return (
-    <Sec title="Suggested internships" aside={`${waiting} waiting`}>
+    <Sec title="Suggested internships" aside={wait ? undefined : `${undecided} waiting`}>
       <div className="pt-pair">
         <span className="pt-dim">
-          {v.storyCheck.last}: {v.storyCheck.found} found in {v.storyCheck.frames} frames
+          {wait ?? (v.storyCheck.last ? `${v.storyCheck.last}: ${v.storyCheck.found} found in ${v.storyCheck.frames} frames` : 'Not checked yet.')}
         </span>
         <button type="button" className="pt-btn" onClick={d.checkStory}>
           Check zero2sudo
@@ -231,11 +240,11 @@ function Story({ d, hub }: { d: Demo; hub: Hub }) {
       </div>
       <ul className="pt-sugg">
         {v.suggestions.map((s) => (
-          <li key={s.company}>
+          <li key={s.index}>
             <span>
               {s.company}
               <small>
-                {s.role}, {s.place}, {s.deadline === 'Rolling' ? 'rolling' : `by ${s.deadline}`}
+                {[s.role, s.place, s.deadline === 'Rolling' ? 'rolling' : s.deadline && `by ${s.deadline}`].filter(Boolean).join(', ')}
               </small>
             </span>
             {s.state ? (
@@ -253,7 +262,7 @@ function Story({ d, hub }: { d: Demo; hub: Hub }) {
           </li>
         ))}
       </ul>
-      <Field label={hub.sheet ? 'Google Sheet link, linked' : 'Google Sheet link'} button="Save" start={hub.sheet} keep onRun={hub.setSheet} />
+      {hub.canSheet ? <Field label={hub.sheet ? 'Google Sheet link, linked' : 'Google Sheet link'} button="Save" start={hub.sheet} keep onRun={hub.setSheet} /> : <PageTools className="pt-btn" />}
     </Sec>
   )
 }
@@ -273,7 +282,7 @@ export function WorkspacesPage({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) 
     <div className="pt-works">
       <div className="pt-works-main">
         <div className="pt-close-up">
-          <Street ws={ws} onFlip={hub.flip} />
+          {ws ? <Street ws={ws} onFlip={hub.flip} /> : <p className="pt-quiet">{loading(d, 'workspaces') ?? 'No workspaces yet.'}</p>}
         </div>
         <Board
           view={view}
@@ -301,11 +310,11 @@ export function WorkspacesPage({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) 
           }
         >
           {workspaces.map((w, i) => (
-            <Card key={w.id} d={d} hub={hub} ws={w} box={boxes[i]} zoom={view.z} on={w.id === ws.id} onPlace={(b) => c.set('board', JSON.stringify({ ...own, [w.id]: b }))} addRef={addRef} />
+            <Card key={w.id} d={d} hub={hub} ws={w} box={boxes[i]} zoom={view.z} on={w.id === ws?.id} onPlace={(b) => c.set('board', JSON.stringify({ ...own, [w.id]: b }))} addRef={addRef} />
           ))}
         </Board>
       </div>
-      <Detail key={ws.id} d={d} hub={hub} ws={ws} />
+      {ws ? <Detail key={ws.id} d={d} hub={hub} ws={ws} /> : <aside className="pt-detail" />}
     </div>
   )
 }

@@ -63,7 +63,7 @@ function items({ d, hub, only, setOnly }: Props): FolderItem[] {
       return {
         id: hub.workspaces.find((w) => w.name === name)?.id ?? 'week',
         name,
-        dots: pages.map((p) => p.id === hub.page.id),
+        dots: pages.slice(0, 12).map((p) => p.id === hub.page.id),
         fill: Math.min(1, pages.length / 6),
         tag: n,
         on: hub.page.folder === name,
@@ -79,10 +79,10 @@ function items({ d, hub, only, setOnly }: Props): FolderItem[] {
     return {
       id: w.id,
       name: w.name,
-      dots: w.windows.map((x) => x.status === 'open'),
+      dots: w.windows.slice(0, 12).map((x) => x.status === 'open'),
       fill: Math.min(1, liveGb(w.windows) / hub.v.memBudgetGb),
       tag: `${w.word}, ${todos}`,
-      on: today ? only === w.id : hub.ws.id === w.id,
+      on: today ? only === w.id : hub.ws?.id === w.id,
       aria: `${today ? 'Open' : 'Select'} ${w.name}: ${w.word}, ${w.windows.length} windows, ${todos}`,
       pick: () => {
         hub.select(w.id)
@@ -114,12 +114,12 @@ function Squares({ d, hub }: { d: Demo; hub: Hub }) {
         <Square icon={v.practice.running ? 'stop' : 'play'} label={v.practice.running ? `Stop ${v.practice.elapsed}` : 'Start practice'} onClick={v.practice.running ? d.practiceStop : d.practiceStart} />
       </>
     )
-  const there = hub.ws.windows.filter((w) => w.status !== 'closed')
+  const there = (hub.ws?.windows ?? []).filter((w) => w.status !== 'closed')
   const live = there.filter((w) => w.status === 'open').length
   return (
     <>
-      <Square icon="asleep" label="Sleep all" name={`Sleep all in ${hub.ws.name}`} disabled={live === 0} onClick={() => there.forEach((w) => w.status === 'open' && hub.flip(w))} />
-      <Square icon="open" label="Wake all" name={`Wake all in ${hub.ws.name}`} disabled={live === there.length} onClick={() => there.forEach((w) => w.status === 'asleep' && hub.flip(w))} />
+      <Square icon="asleep" label="Sleep all" name={`Sleep all in ${hub.ws?.name ?? 'this workspace'}`} disabled={live === 0} onClick={() => there.forEach((w) => w.status === 'open' && hub.flip(w))} />
+      <Square icon="open" label="Wake all" name={`Wake all in ${hub.ws?.name ?? 'this workspace'}`} disabled={live === there.length} onClick={() => there.forEach((w) => w.status === 'asleep' && hub.flip(w))} />
     </>
   )
 }
@@ -127,11 +127,12 @@ function Squares({ d, hub }: { d: Demo; hub: Hub }) {
 export function Deck(p: Props & { setTheme: (id: string) => void }) {
   const { d, hub, setTheme } = p
   const slim = !['map', 'today', 'notes'].includes(d.state.screen)
+  const folders = slim ? [] : items(p)
   return (
     <div className="pt-deck" data-slim={slim || undefined}>
       {!slim && (
-        <div className="pt-folders" role="group" aria-label={d.state.screen === 'notes' ? 'Note folders' : 'Workspaces'}>
-          {items(p).map((f) => (
+        <div className="pt-folders" role="group" aria-label={d.state.screen === 'notes' ? 'Note folders' : 'Workspaces'} data-many={folders.length > 7 || undefined}>
+          {folders.map((f) => (
             <Folder key={f.id} f={f} />
           ))}
         </div>

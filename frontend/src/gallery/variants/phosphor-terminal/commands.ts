@@ -99,7 +99,7 @@ export function command(text: string, c: Ctx): Result {
     case 'wake': {
       if (!arg) return fail(`${verb === 'sleep' ? 'Sleep' : 'Wake'} what? A workspace or window.`)
       // "all" is the selected workspace, like the two buttons beside the command line.
-      const p = place(arg.toLowerCase() === 'all' ? c.ws.name : arg, c, 'workspace or window')
+      const p = place(arg.toLowerCase() === 'all' ? (c.ws?.name ?? arg) : arg, c, 'workspace or window')
       if (isResult(p)) return p
       const [want, state] = verb === 'sleep' ? ['asleep', 'asleep'] : ['open', 'live']
       if (p.kind === 'ws') {

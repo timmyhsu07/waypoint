@@ -3,6 +3,9 @@
 
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
+import type { VariantProps } from '../../types'
+import { StylePicker } from '../../../styles/StylePicker'
+import { PageTools } from '../../../styles/pageTools'
 import { usePopover } from '../../usePopover'
 import { Icon } from './parts'
 import { ID, PANELS, THEMES, type Custom } from './settings'
@@ -29,7 +32,7 @@ function Swatch({ id }: { id: string }) {
   )
 }
 
-export function Control({ c, theme }: { c: Custom; theme: string }) {
+export function Control({ c, theme, style, live }: { c: Custom; theme: string; style?: VariantProps['style']; live?: boolean }) {
   const pop = usePopover()
   const v = c.values
   const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
@@ -48,15 +51,22 @@ export function Control({ c, theme }: { c: Custom; theme: string }) {
       </button>
       {pop.open && (
         <div {...pop.panelProps} aria-label="Control" className="pt-pop">
-          <h3>Theme</h3>
-          <div className="pt-schemes" role="group" aria-label="Theme">
-            {THEMES.map((t) => (
-              <button key={t.id} type="button" className="pt-scheme" aria-pressed={theme === t.id} onClick={() => c.set('theme', t.id)}>
-                <Swatch id={t.id} />
-                {t.label}
-              </button>
-            ))}
-          </div>
+          {style ? (
+            <StylePicker style={style} theme={theme} />
+          ) : (
+            <>
+              <h3>Theme</h3>
+              <div className="pt-schemes" role="group" aria-label="Theme">
+                {THEMES.map((t) => (
+                  <button key={t.id} type="button" className="pt-scheme" aria-pressed={theme === t.id} onClick={() => c.set('theme', t.id)}>
+                    <Swatch id={t.id} />
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <PageTools className="pt-btn" />
           <h3>Map panels</h3>
           <div className="pt-chips">
             {PANELS.map((p) => (
@@ -95,9 +105,11 @@ export function Control({ c, theme }: { c: Custom; theme: string }) {
             </span>
           </div>
           <div className="pt-pop-row pt-pop-end">
-            <a className="pt-btn" href={href({ v: next.id })}>
-              Next style: {next.name}
-            </a>
+            {!live && (
+              <a className="pt-btn" href={href({ v: next.id })}>
+                Next style: {next.name}
+              </a>
+            )}
             <button type="button" className="pt-btn" disabled={c.isDefault} onClick={c.reset}>
               Reset everything
             </button>

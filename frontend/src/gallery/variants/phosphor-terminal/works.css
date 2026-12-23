@@ -191,6 +191,10 @@
   grid-template-columns: 430px minmax(0, 1fr);
   gap: 30px;
 }
+.pt-works,
+.pt-inbox {
+  grid-template-rows: minmax(0, 1fr);
+}
 .pt-mails {
   display: flex;
   flex-direction: column;

@@ -72,5 +72,5 @@ export function readings(h: Facts, capK: number): Record<'memory' | 'load' | 'fr
 
 /** Today's events still ahead, soonest first. */
 export function nextEvent(h: Pick<Hub, 'v' | 'events'>) {
-  return h.events.filter((e) => e.day === 0 && e.kind === 'event' && e.start > h.v.now.hour).sort((a, b) => a.start - b.start)[0] ?? null
+  return h.events.filter((e) => e.day === h.v.now.day && e.kind === 'event' && e.start > h.v.now.hour).sort((a, b) => a.start - b.start)[0] ?? null
 }

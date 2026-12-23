@@ -7,6 +7,7 @@ import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { fromMarkdown, type Page } from '../../kit/notes'
 import type { Demo } from '../../useDemo'
+import { waiting } from './live'
 import { NoteSide, NoteTree } from './NoteSides'
 import { Confirm, Icon } from './parts'
 import { SIDE_TABS, recall, remember, type SideTab } from './settings'
@@ -45,7 +46,8 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
       if (!latest.current.dirty) return
       latest.current.dirty = false
       latest.current.save(page.id, latest.current.text, page.rev)
-      said.current(`Saved ${time}`)
+      // Live, only the page's own state says it is saved.
+      said.current(d.live ? '' : `Saved ${time}`)
     }
   })
   useEffect(() => {
@@ -92,7 +94,7 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
               e.preventDefault()
               save.current()
-              d.doAct('Saved', page.title)
+              if (!d.live) d.doAct('Saved', page.title)
             }
           }}
         />
@@ -118,6 +120,29 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
 
   const blocks = useMemo(() => fromMarkdown(page.md), [page.md])
   const here = hub.linksHere(page)
+  const conflict = d.live && page.state === 'conflict'
+  const loading = d.live && !page.loaded
+  const typed = saved?.id === page.id ? saved.say : ''
+  const state = !d.live
+    ? typed || `Last saved ${page.edited}`
+    : loading
+      ? ''
+      : page.state === 'conflict'
+        ? 'Not saved: the file changed outside Waypoint'
+        : page.state === 'failed'
+          ? 'The note is not saved yet'
+          : typed || (page.state === 'saved' ? `Saved ${page.edited}` : page.state === 'saving' ? 'Saving' : 'Not saved yet')
+  const commit = v.notePanels.history[0]
+  const reload = () => {
+    hub.reloadPage(page.id)
+    setCheck(null)
+    if (!d.live) d.doAct('Reloaded', page.title)
+  }
+  const keep = () => {
+    hub.keepMine(page.id)
+    setCheck(null)
+    if (!d.live) d.doAct('Kept', `your ${page.title}`)
+  }
   const tabs = pages.filter((x) => x.folder === page.folder)
   const create = (t: string) => hub.addPage(t, page.folder, `${page.path.replace(/[^/]+$/, '')}${t.toLowerCase().replace(/\s+/g, '-')}.md`)
   const toHeading = (h: string) => {
@@ -127,7 +152,7 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
 
   return (
     <div className="pt-notes">
-      <NoteTree hub={hub} />
+      <NoteTree hub={hub} live={d.live} />
       <article className="pt-window">
         <header className="pt-window-bar">
           <div role="group" aria-label={`Pages in ${page.folder}`}>
@@ -139,22 +164,26 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
           </div>
           <span className="pt-dim">{page.path}</span>
         </header>
-        {outside && (
+        {(outside || conflict) && (
           <div className="pt-outside">
-            <span>{outside.same ? 'The file matches this page.' : 'The file was changed outside Waypoint.'}</span>
-            {!outside.same && (
+            <span>{!conflict && outside?.same ? 'The file matches this page.' : 'The file was changed outside Waypoint.'}</span>
+            {(conflict || !outside?.same) && (
               <>
-                <button type="button" className="pt-btn" onClick={() => (hub.reloadPage(page.id), setCheck(null), d.doAct('Reloaded', page.title))}>
+                <button type="button" className="pt-btn" onClick={reload}>
                   Reload
                 </button>
-                <button type="button" className="pt-btn" onClick={() => (hub.keepMine(page.id), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
+                <button type="button" className="pt-btn" onClick={keep}>
                   Keep mine
                 </button>
               </>
             )}
           </div>
         )}
-        {mode === 'edit' ? (
+        {loading ? (
+          <div className="pt-page">
+            <p className="pt-quiet">{waiting(d, 'notes') ?? (pages.length ? 'Loading this page…' : 'No pages yet.')}</p>
+          </div>
+        ) : mode === 'edit' ? (
           <Editor key={`${page.id}:${page.rev}:${page.state === 'conflict'}${outside ? 'c' : ''}`} d={d} hub={hub} page={page} onState={(say) => setSaved({ id: page.id, say })} />
         ) : (
           <div className="pt-page">
@@ -183,14 +212,16 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
           </div>
         )}
         <footer className="pt-window-foot">
-          <span role="status">{saved?.id === page.id ? saved.say : `Last saved ${page.edited}`}</span>
+          <span role="status">{state}</span>
           <span>{here.length === 0 ? 'No page links here' : `${here.length} page${here.length === 1 ? ' links' : 's link'} here`}</span>
-          <span>Committed {v.notePanels.history[0].time}</span>
+          {!d.live && commit && <span>Committed {commit.time}</span>}
           <span className="pt-gap" />
-          <button type="button" className="pt-tb" onClick={() => setCheck({ id: page.id, same: !hub.fileDiffers(page.id) })}>
-            Check the file
-          </button>
-          <Confirm label="Delete page" sure="Delete it?" className="pt-tb" onYes={() => hub.deletePage(page)} disabled={pages.length < 2} />
+          {!d.live && (
+            <button type="button" className="pt-tb" onClick={() => setCheck({ id: page.id, same: !hub.fileDiffers(page.id) })}>
+              Check the file
+            </button>
+          )}
+          <Confirm label="Delete page" sure="Delete it?" className="pt-tb" onYes={() => hub.deletePage(page)} disabled={loading || pages.length < 2} />
         </footer>
       </article>
       <NoteSide d={d} hub={hub} tab={tab} setTab={setTab} create={create} toHeading={toHeading} addRef={add} />

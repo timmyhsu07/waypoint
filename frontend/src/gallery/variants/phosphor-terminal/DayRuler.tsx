@@ -11,7 +11,7 @@ const HOURS = Array.from({ length: END - START + 1 }, (_, i) => START + i)
 
 export function DayRuler({ d, hub, pick }: { d: Demo; hub: Hub; pick?: boolean }) {
   const { now } = hub.v
-  const events = hub.events.filter((e) => e.day === 0).sort((a, b) => a.start - b.start)
+  const events = hub.events.filter((e) => e.day === hub.v.now.day).sort((a, b) => a.start - b.start)
   const through = Math.round(frac(now.hour) * 100)
   return (
     <section className="pt-day" aria-label={`Today from 8 AM to 10 PM, now ${now.time}`}>

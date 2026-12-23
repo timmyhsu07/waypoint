@@ -7,6 +7,7 @@ import { count, tokenDates } from '../../kit/rules'
 import type { Demo } from '../../useDemo'
 import { Wiring } from './art'
 import { rising } from './levels'
+import { waiting } from './live'
 import { TokenBars } from './MapPanels'
 import { Bar, Confirm, Field, IconBtn, Sec } from './parts'
 
@@ -25,7 +26,13 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
   const [job, setJob] = useState<string | null>(null)
   const [day, setDay] = useState(last)
   const [tests, setTests] = useState<{ time: string; name: string }[]>([])
-  const apiRuns = v.runs.filter((r) => accountOf(r.via) === 'Anthropic API').length
+  const wait = waiting(d, 'models')
+  // Live the log goes further back than today; today's runs read as a time, older ones as a weekday.
+  const todays = d.live ? v.runs.filter((r) => /\d/.test(r.time)) : v.runs
+  const share = cap > 0 ? used / cap : 0
+  const apiRuns = todays.filter((r) => accountOf(r.via) === 'Anthropic API').length
+  // The data can arrive after the page does, so the last day is picked until one is.
+  const at = day >= 0 && day <= last ? day : last
   const resultOf = (name: string) => d.state.log.find((x) => x.verb === 'Tested' && x.what.startsWith(`${name}: `))?.what.slice(name.length + 2)
   const toggleJob = (id: string) => setJob(job === id ? null : id)
   const runs = [
@@ -43,35 +50,39 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
         <Wiring jobs={v.jobs} open={job} onOpen={toggleJob} />
       </section>
 
-      <Sec title="Tokens" className="pt-captoday" aside={apiRuns ? `${count(apiRuns, 'API call')} today` : 'API spend today $0'}>
-        <p className="pt-cap-n">
+      <Sec title="Tokens" className="pt-captoday" aside={apiRuns ? `${count(apiRuns, 'API call')} today` : d.live ? undefined : 'API spend today $0'}>
+        {wait && <p className="pt-quiet">{wait}</p>}
+        <p className="pt-cap-n" hidden={!!wait}>
           {used}K <span>of {cap}K today</span>
         </p>
-        <Bar share={used / cap} level={rising(used / cap, 0.6, 0.9)} label={`${used}K of ${cap}K tokens`} />
-        {used > cap && <p className="pt-hotb">Over the cap: calls stop until midnight.</p>}
+        <Bar share={share} level={rising(share, 0.6, 0.9)} label={`${used}K of ${cap}K tokens`} />
+        {cap > 0 && used > cap && <p className="pt-hotb">Over the cap: calls stop until midnight.</p>}
         <div className="pt-pair">
           <span>Daily cap</span>
           <span className="pt-btns">
-            <button type="button" className="pt-btn" onClick={d.capDown} disabled={cap <= 10}>
+            <button type="button" className="pt-btn" onClick={d.capDown} disabled={!!wait || cap <= 10}>
               − 10K
             </button>
-            <button type="button" className="pt-btn" onClick={d.capUp} disabled={cap >= 200}>
+            <button type="button" className="pt-btn" onClick={d.capUp} disabled={!!wait || cap >= 200}>
               + 10K
             </button>
           </span>
         </div>
-        <TokenBars values={v.tokens14d} dates={dates} picked={day} onPick={setDay} />
-        <div className="pt-pair">
-          <span>{dates[day]}</span>
-          <span className="pt-mono">{v.tokens14d[day]}K</span>
-        </div>
+        <TokenBars values={v.tokens14d} dates={dates} picked={at} onPick={setDay} />
+        {at >= 0 && (
+          <div className="pt-pair">
+            <span>{dates[at]}</span>
+            <span className="pt-mono">{v.tokens14d[at]}K</span>
+          </div>
+        )}
       </Sec>
 
       <div className="pt-models-grid">
         <Sec title="Accounts" aside="Today">
+          {wait && <p className="pt-quiet">{wait}</p>}
           <ul className="pt-accounts">
             {v.accounts.map((a) => {
-              const mine = v.runs.filter((r) => accountOf(r.via) === a.name)
+              const mine = todays.filter((r) => accountOf(r.via) === a.name)
               const tokens = mine.reduce((n, r) => n + parseFloat(r.tokens), 0)
               const res = resultOf(a.name)
               const cool = v.cooldowns.some((x) => x.via === a.name)
@@ -87,7 +98,8 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                     className="pt-btn"
                     onClick={() => {
                       d.testAccount(a.name)
-                      setTests([{ time: v.now.time, name: a.name }, ...tests.filter((t) => t.name !== a.name)])
+                      // Live the result comes back in the status line.
+                      if (!d.live) setTests([{ time: v.now.time, name: a.name }, ...tests.filter((t) => t.name !== a.name)])
                     }}
                   >
                     Test
@@ -95,15 +107,18 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                   {(res || open === a.name) && (
                     <p>
                       {res && <span className={failed(res) ? 'pt-warn' : 'pt-ok'}>Test: {res}. </span>}
-                      {open === a.name && `Reached through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today.' : 'No spend per call.'}`}
+                      {open === a.name &&
+                        (d.live
+                          ? `Reached through ${a.via}. ${a.note}`
+                          : `Reached through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today.' : 'No spend per call.'}`)}
                     </p>
                   )}
                 </li>
               )
             })}
           </ul>
-          <Field label={`Anthropic API key, ${d.state.keySaved ? 'saved in the Keychain' : 'none saved'}`} button="Save" type="password" onRun={() => d.saveKey(true)} />
-          {d.state.keySaved && <Confirm label="Remove the key" sure="Remove it?" className="pt-tb" onYes={() => d.saveKey(false)} />}
+          <Field label={`Anthropic API key, ${d.state.keySaved ? 'saved in the Keychain' : 'none saved'}`} button="Save" type="password" onRun={(key) => d.saveKey(d.live ? key : true)} />
+          {d.state.keySaved && <Confirm label="Remove the key" sure="Remove it?" className="pt-tb" onYes={d.removeKey} />}
         </Sec>
 
         <Sec title="Models per job" aside="Tried in order">
@@ -144,7 +159,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                   </ol>
                   {job === j.job && (
                     <p className="pt-dim">
-                      Fallback: {j.fallback}. {mine.length ? `Last run ${mine[0].time} on ${accountOf(mine[0].via)}, ${mine[0].tokens} tokens.` : 'Not run today.'}
+                      {j.fallback && `Fallback: ${j.fallback}. `} {mine.length ? `Last run ${mine[0].time} on ${accountOf(mine[0].via)}, ${mine[0].tokens} tokens.` : d.live ? 'No runs logged.' : 'Not run today.'}
                     </p>
                   )}
                 </li>
@@ -165,11 +180,12 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                   <span className="pt-warn">Until {x.until}</span>
                 </li>
               ))}
-              {v.cooldowns.length === 0 && <li className="pt-quiet">None.</li>}
+              {v.cooldowns.length === 0 && <li className="pt-quiet">{wait ?? 'None.'}</li>}
             </ul>
           </Sec>
           <Sec title="Run log">
             <ul className="pt-lines pt-runs">
+              {wait && <li className="pt-quiet">{wait}</li>}
               {runs.map((r, i) => (
                 <li key={`${r.time}${r.job}${i}`} className="pt-line">
                   <span className="pt-mono">{r.time}</span>

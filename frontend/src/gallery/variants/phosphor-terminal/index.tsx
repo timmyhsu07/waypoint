@@ -53,7 +53,7 @@ function firstScreen(initial: Screen, embed: boolean): Screen {
   return isScreen(last) ? last : initial
 }
 
-export default function PhosphorTerminal({ initialScreen, embed, useData, theme: styleTheme, onTheme }: VariantProps) {
+export default function PhosphorTerminal({ initialScreen, embed, useData, theme: styleTheme, onTheme, style }: VariantProps) {
   // Live, the shell owns the page and the style settings own the theme.
   const hosted = !!useData
   const [start] = useState(() => (hosted ? initialScreen : firstScreen(initialScreen, embed)))
@@ -125,7 +125,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
           <Icon name="search" size={18} />
           <span>Search</span>
         </button>
-        <Control c={c} theme={theme} />
+        <Control c={c} theme={theme} style={style} live={d.live} />
       </header>
 
       <main className="pt-main">
@@ -152,10 +152,13 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
       <footer className="pt-foot">
         <span role="status">{d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')}</span>
-        {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>Google synced {google.detail}</span>}
+        {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>{d.live ? 'Google:' : 'Google synced'} {google.detail}</span>}
         <span className="pt-gap" />
         {c.values.timer && <FocusTimer hub={hub} />}
-        <span>Build {BUILD}, signed in as —</span>
+        <span>
+          Build {BUILD}
+          {!d.live && ', signed in as —'}
+        </span>
       </footer>
       {d.state.switcherOpen && <Finder key={box ?? 'all'} d={d} hub={hub} c={c} box={box} onClose={closeFinder} />}
     </div>

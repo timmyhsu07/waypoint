@@ -4,15 +4,22 @@
 import { eventKey } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { openUrl } from '../../../shell'
 import { DAY, addDays, weekOf } from '../../kit/rules'
 import type { SampleEvent } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { WeekBlocks } from './art'
 import { END, START, clock12, duration, frac } from './levels'
+import { GOOGLE_CALENDAR, waiting } from './live'
 import { EventPanel, IconBtn, PracticeTimer, Sec, Seg } from './parts'
 
 const HOURS = Array.from({ length: END - START }, (_, i) => START + i)
 const short = (h: number) => clock12(h).replace(':00', '')
+/** This week's Monday, which the weeks here are counted from (weekOf counts from the day it is given). */
+const mondayOf = (v: Hub['v']) => {
+  const x = addDays(v.now.iso, -v.now.day)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}
 
 export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
   const { v } = hub
@@ -25,14 +32,17 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
   const now = v.now.hour
   const events = v.week.events
   const here = weekOffset === 0
+  const today = v.now.day
+  const monday = mondayOf(v)
+  const wait = waiting(d, 'week')
   const goTo = (date: Date) => {
-    d.thisWeek(weekOffset - weekOf(v.now.iso, date))
+    d.thisWeek(weekOffset - weekOf(monday, date))
     d.setCalView('week')
   }
-  const sessions = [...v.practice.sessions, ...(v.prep.running ? [{ day: 0, start: now, minutes: Math.max(4, (d.state.practice.startedS ?? 0) / 60) }] : [])]
-  const pickedDay = v.pickedEvent?.day ?? 0
+  const sessions = [...v.practice.sessions, ...(v.prep.running ? [{ day: today, start: now, minutes: Math.max(4, (d.state.practice.startedS ?? 0) / 60) }] : [])]
+  const pickedDay = v.pickedEvent?.day ?? today
   const dayList = hub.events.filter((e) => e.day === pickedDay).sort((a, b) => a.start - b.start)
-  const over = (e: SampleEvent) => !!d.state.eventDone[eventKey(e)] || (here && e.day === 0 && e.end <= now)
+  const over = (e: SampleEvent) => !!d.state.eventDone[eventKey(e)] || (here && (e.day < today || (e.day === today && e.end <= now)))
   const pick = (key: string) => d.pickEvent(d.state.pickedEvent === key ? null : key)
 
   return (
@@ -50,7 +60,8 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
             </button>
             <IconBtn icon="right" label={month ? 'Next month' : 'Next week'} onClick={() => step(1)} />
           </span>
-          <button type="button" className="pt-btn" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>
+          {d.live && !month && weekOffset !== 0 && <span className="pt-dim">Only this week is loaded here</span>}
+          <button type="button" className="pt-btn" onClick={() => (d.live ? openUrl(GOOGLE_CALENDAR) : d.doAct('Opened', 'Google Calendar in Chrome'))}>
             Google Calendar ↗
           </button>
         </header>
@@ -59,14 +70,14 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
           <Month d={d} hub={hub} goTo={goTo} />
         ) : (
           <>
-            <WeekBlocks events={events} sessions={here ? sessions : []} now={here ? now : null} picked={d.state.pickedEvent} done={d.state.eventDone} onPick={pick} />
+            <WeekBlocks events={events} sessions={here ? sessions : []} now={here ? now : null} today={today} picked={d.state.pickedEvent} done={d.state.eventDone} onPick={pick} />
             <div className="pt-week">
               <div className="pt-week-heads">
                 <span />
                 {DAY.map((name, i) => (
-                  <p key={name} data-today={(here && i === 0) || undefined}>
+                  <p key={name} data-today={(here && i === today) || undefined}>
                     <b>
-                      {name} {addDays(v.now.iso, weekOffset * 7 + i).getDate()}
+                      {name} {addDays(monday, weekOffset * 7 + i).getDate()}
                     </b>
                     {here && <span>{v.weekLoad[i].hours} h</span>}
                   </p>
@@ -74,7 +85,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
               </div>
               <div className="pt-allday">
                 <span>All day</span>
-                <span>No all-day events</span>
+                <span>{d.live ? 'Not shown here' : 'No all-day events'}</span>
               </div>
               <div className="pt-week-body">
                 <div className="pt-hours" aria-hidden>
@@ -85,7 +96,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                   ))}
                 </div>
                 {DAY.map((name, i) => (
-                  <div key={name} className="pt-weekday" data-today={(here && i === 0) || undefined}>
+                  <div key={name} className="pt-weekday" data-today={(here && i === today) || undefined}>
                     {events
                       .filter((e) => e.day === i)
                       .map((e) => (
@@ -120,7 +131,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                             style={{ top: `${frac(x.start) * 100}%`, height: `${(frac(x.start + x.minutes / 60) - frac(x.start)) * 100}%` }}
                           />
                         ))}
-                    {here && i === 0 && <span className="pt-weeknow" style={{ top: `${frac(now) * 100}%` }} />}
+                    {here && i === today && <span className="pt-weeknow" style={{ top: `${frac(now) * 100}%` }} />}
                   </div>
                 ))}
               </div>
@@ -133,8 +144,9 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
         <Sec title={v.pickedEvent ? 'Event' : 'Next event'}>
           <EventPanel d={d} hub={hub} />
         </Sec>
-        <Sec title={pickedDay === 0 ? 'Today' : `${DAY[pickedDay]} ${addDays(v.now.iso, pickedDay).getDate()}`}>
+        <Sec title={pickedDay === today ? 'Today' : `${DAY[pickedDay]} ${addDays(monday, pickedDay).getDate()}`}>
           <ul className="pt-lines">
+            {wait && <li className="pt-quiet">{wait}</li>}
             {dayList.map((e) => (
               <li key={eventKey(e)} data-done={d.state.eventDone[eventKey(e)] || undefined}>
                 <button type="button" onClick={() => d.pickEvent(eventKey(e))}>
@@ -165,7 +177,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
             {v.miniMonth.cells.map((x) => {
               const base = addDays(v.now.iso, 0)
               const date = new Date(base.getFullYear(), base.getMonth() + miniMonth, x.day, 12)
-              const off = weekOf(v.now.iso, date)
+              const off = weekOf(monday, date)
               const i = (date.getDay() + 6) % 7
               const busy = off === 0 && hub.events.some((e) => e.day === i)
               const full = off === 0 && v.weekLoad[i].hours > 8
@@ -215,7 +227,7 @@ function Month({ d, hub, goTo }: { d: Demo; hub: Hub; goTo: (x: Date) => void })
         ))}
         {cells.map((x) => {
           const date = new Date(base.getFullYear(), base.getMonth() + d.state.miniMonth, x.day, 12)
-          const i = weekOf(v.now.iso, date) === 0 ? (date.getDay() + 6) % 7 : -1
+          const i = weekOf(mondayOf(v), date) === 0 ? (date.getDay() + 6) % 7 : -1
           const list = hub.events.filter((e) => e.day === i).sort((a, b) => a.start - b.start)
           return (
             <div key={x.day} data-today={x.today || undefined}>

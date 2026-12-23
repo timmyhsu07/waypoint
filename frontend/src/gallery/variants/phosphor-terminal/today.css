@@ -54,6 +54,11 @@
 .pt-alert ul {
   padding: 5px 14px !important;
 }
+.pt-alert ul {
+  max-height: 220px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
 .pt-alert li {
   display: flex;
   align-items: center;
