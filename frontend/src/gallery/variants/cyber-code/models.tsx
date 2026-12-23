@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 import { accountOf } from '../../kit/accounts'
 import { count } from '../../kit/rules'
 import { wait } from './ctx'
-import { RANGES, byJob, slug, todays } from './helpers'
+import { RANGES, byJob, dayJobs, slug, todays } from './helpers'
 import { DayLine, TokenDays } from './panels'
 import { Bar, Cmd, Frame, Head, Seg, Sure, type Ctx } from './parts'
 
@@ -77,7 +77,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
   return (
     <Frame tag="ACCOUNTS" label="Accounts" className="cc-accts">
       <Head title="accounts">
-        {!d.live && <span className="com">// today</span>}
+        {(!d.live || v.accounts.some((a) => a.today)) && <span className="com">// today</span>}
       </Head>
       {!v.accounts.length && <div className="com">{wait(ctx, 'models') ?? '// no accounts'}</div>}
       {v.accounts.map((a) => {
@@ -92,8 +92,16 @@ function Accounts({ ctx }: { ctx: Ctx }) {
               {open ? '▾' : '▸'} <span className="k">{a.name}</span>
             </button>
             <span className={a.connected && !cool ? 'osd flat' : 'com'}>{a.connected ? (cool ? 'cooling down' : 'connected') : 'not running'}</span>
-            {/* The live run list names accounts differently and is only the latest runs: no count per account. */}
-            <span>{d.live ? '' : mine.length ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K` : <span className="com">no calls</span>}</span>
+            {/* Live, the server's own count: the run list is only the latest runs. */}
+            <span>
+              {d.live ? (
+                a.today && (a.today.calls ? `${count(a.today.calls, 'call')}, ${a.today.tokensK.toFixed(1)}K, $${a.today.usd.toFixed(2)}` : <span className="com">no calls</span>)
+              ) : mine.length ? (
+                `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K`
+              ) : (
+                <span className="com">no calls</span>
+              )}
+            </span>
             <Cmd ctx={ctx} cmd={`test ${s}`} text="test" label={`Test ${a.name}`} />
             {(res || open) && (
               <div className="more com">
@@ -137,7 +145,9 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
   const { v } = hub
   const cap = d.state.capK
   const used = v.tokensTodayK
-  const api = v.runs.filter((r) => accountOf(r.via) === 'Anthropic API').length
+  const spend = d.state.data.apiUsdToday
+  const api = d.live ? (v.accounts.find((a) => a.name === 'Anthropic API')?.today?.calls ?? 0) : v.runs.filter((r) => accountOf(r.via) === 'Anthropic API').length
+  const jobsOfDay = dayJobs(d.state.data.tokens30d, ui.ago)
   const runs = [
     ...ui.tests.map((t) => {
       const r = resultOf(ctx, t.name) ?? 'done'
@@ -157,8 +167,8 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
         <DayLine ctx={ctx} />
         <div className="com">
           //{' '}
-          {d.live && 'recent runs today: '}
-          {byJob(d.live ? todays(v.runs) : v.runs)
+          {d.live && !jobsOfDay && 'recent runs today: '}
+          {(jobsOfDay ?? byJob(d.live ? todays(v.runs) : v.runs))
             .map(([j, k]) => `${j.toLowerCase()} ${k.toFixed(1)}K`)
             .join(', ')}
         </div>
@@ -170,7 +180,11 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
             {used}K of {cap}K
           </span>
         </div>
-        {(!d.live || used > cap) && <div className={used > cap ? 'hot' : 'com'}>// {used > cap ? 'over the cap: calls stop until midnight' : api ? `${count(api, 'API call')} today` : 'no API calls today, $0 spent'}</div>}
+        {(!d.live || used > cap || (spend !== undefined && !wait(ctx, 'models'))) && (
+          <div className={used > cap ? 'hot' : 'com'}>
+            // {used > cap ? 'over the cap: calls stop until midnight' : d.live ? `${api ? `${count(api, 'API call')} today` : 'no API calls today'}, $${(spend ?? 0).toFixed(2)} spent` : api ? `${count(api, 'API call')} today` : 'no API calls today, $0 spent'}
+          </div>
+        )}
         <div className="cc-cmds">
           <Cmd ctx={ctx} cmd="cap -10" text="− 10K" disabled={cap <= 10} />
           <Cmd ctx={ctx} cmd="cap +10" text="+ 10K" disabled={cap >= 1000} />

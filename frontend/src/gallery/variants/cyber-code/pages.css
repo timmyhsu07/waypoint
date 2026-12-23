@@ -280,6 +280,7 @@
 .cc-prep { display: grid; grid-template-columns: minmax(0, 524fr) minmax(0, 404fr) minmax(0, 400fr); gap: 12px; height: 100%; min-height: 600px; }
 .cc-cover .cc-h1 + .com { margin: 8px 0; }
 .cc-cover .row { display: grid; grid-template-columns: 15ch minmax(0, 1fr) 6ch 5ch 4ch; gap: 1ch; align-items: center; width: 100%; white-space: nowrap; }
+.cc-cover .row[data-live] { grid-template-columns: 15ch minmax(0, 1fr) 6ch 5ch 11ch; }
 .cc-cover .list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; justify-content: space-between; }
 .cc-cover .list .row { flex: none; }
 .cc-cover .list .row { min-height: 26px; padding: 0 4px; margin: 0 -4px; width: calc(100% + 8px); }

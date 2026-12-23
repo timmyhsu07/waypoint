@@ -96,10 +96,10 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
           tab: 'Chrome tabs',
           label: t.title,
           meta: `${t.site}, ${w.name}`,
-          // Live, a saved tab cannot be focused or its full address copied.
+          // Live, a saved tab opens in the browser; its full address is not copied.
           actions: live
             ? [
-                { key: 'Enter', label: 'Show its workspace', cmd: `ws ${tag(w.id)}` },
+                t.url ? { key: 'Enter', label: 'Focus', cmd: ref } : { key: 'Enter', label: 'Show its workspace', cmd: `ws ${tag(w.id)}` },
                 { key: 'F', label: 'Forget', cmd: `${ref} forget`, stay: true },
               ]
             : [
@@ -129,7 +129,7 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
         meta: `${m.from}, ${m.age}`,
         actions: [
           { key: 'Enter', label: 'Read', cmd: `mail ${i + 1} clean` },
-          ...(live ? [] : [{ key: 'O', label: 'Original', cmd: `mail ${i + 1} original` }]),
+          { key: 'O', label: 'Original', cmd: `mail ${i + 1} original` },
         ],
       }),
     )
@@ -142,20 +142,18 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
         label: r.problem,
         meta: `${r.pattern}, ${dueText(r.due)}`,
         actions: [
-          ...(live ? [] : [{ key: 'Enter', label: 'Open', cmd: `lc open ${slug(r.problem)}` }]),
-          { key: live ? 'Enter' : 'L', label: 'Log an attempt', cmd: `lc review ${slug(r.problem)}` },
+          { key: 'Enter', label: 'Open', cmd: `lc open ${slug(r.problem)}` },
+          { key: 'L', label: 'Log an attempt', cmd: `lc review ${slug(r.problem)}` },
         ],
       })
     const cmd = (label: string, meta: string, c: string) => out.push({ id: `cmd:${c}`, tab: 'Commands', label, meta, actions: [{ key: 'Enter', label: 'Run', cmd: c }] })
     for (const s of SCREENS) cmd(`Go to ${s.label}`, 'page', s.id)
     for (const id of THEME_IDS) cmd(`${THEMES[id].label} theme`, 'theme', `theme ${id}`)
     cmd('Sync mail and calendar', 'Google', 'sync')
-    if (!live) cmd('Connect Google', 'opens the sign-in', 'connect')
+    cmd('Connect Google', 'opens the sign-in', 'connect')
     cmd('Google Calendar', live ? 'opens in the browser' : 'opens Chrome', 'gcal')
-    if (!live) {
-      cmd('Sweep all Spaces', 'refreshes the window list', 'sweep')
-      cmd('Open Waypoint', 'the full window', 'waypoint')
-    }
+    cmd('Sweep all Spaces', 'refreshes the window list', 'sweep')
+    if (!live) cmd('Open Waypoint', 'the full window', 'waypoint')
     return out
   }, [level, workspaces, ctx.todos, hub.mail, hub.events, hub.pages, v.reviews, tag, live])
 

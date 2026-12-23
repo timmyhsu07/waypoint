@@ -4,10 +4,11 @@
 import { useRef, useState } from 'react'
 import { problemTitle } from '../../demo'
 import { useKeys } from '../../kit/keys'
+import { daysAgo, useProblemNote } from '../../kit/liveMore'
 import { count, share, weakestFirst } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
 import type { Rating, Verdict } from './ctx'
-import { slug } from './helpers'
+import { hasNote, problemSlugOf, slug } from './helpers'
 import { wait } from './ctx'
 import { Cmd, Field, Frame, Head, KV, Practice, Seg, Sure, type Ctx } from './parts'
 
@@ -17,11 +18,10 @@ const VERDICTS = [['ok', 'accepted'], ['no', 'not accepted'], ['hint', 'hint']] 
 const WORD: Record<Verdict, string> = { ok: 'accepted', no: 'not accepted', hint: 'hint' }
 const CONF = [[1, '1'], [2, '2'], [3, '3'], [4, '4']] as const
 
-function Rate({ value, onChange, live }: { value: Rating; onChange: (r: Rating) => void; live: boolean }) {
+function Rate({ value, onChange }: { value: Rating; onChange: (r: Rating) => void }) {
   return (
     <>
-      {/* The live log has no "hint" result. */}
-      <Seg label="Result" value={value.verdict} of={live ? VERDICTS.slice(0, 2) : VERDICTS} onPick={(verdict) => onChange({ ...value, verdict })} />
+      <Seg label="Result" value={value.verdict} of={VERDICTS} onPick={(verdict) => onChange({ ...value, verdict })} />
       <span className="cc-conf">
         <span className="k">confidence</span>
         <Seg label="Confidence" value={value.confidence} of={CONF} onPick={(confidence) => onChange({ ...value, confidence })} />
@@ -35,8 +35,7 @@ const patternOf = (ctx: Ctx, problem: string) => ctx.d.state.patternEdit[problem
 function Coverage({ ctx }: { ctx: Ctx }) {
   const { v } = ctx.hub
   const live = ctx.d.live
-  // Live, only solved counts are known: fewest first, no totals.
-  const list = live ? [...v.patterns].sort((a, b) => a.solved - b.solved) : weakestFirst(v.patterns)
+  const list = weakestFirst(v.patterns)
   const loading = wait(ctx, 'prep')
   const picked = ctx.ui.pattern
   const solved = v.patterns.reduce((n, x) => n + x.solved, 0)
@@ -45,11 +44,11 @@ function Coverage({ ctx }: { ctx: Ctx }) {
     <Frame tag="COVERAGE" label="Pattern coverage, weakest first" focal className="cc-cover">
       <h1 className="cc-h1">Prep</h1>
       <div className="com">
-        {loading ?? (live ? `// ${solved} solved by pattern, fewest first` : `// ${solved} solved, ${total - solved} to go, weakest first`)}
+        {loading ?? (list.length && !total ? '// no problems yet' : `// ${solved} solved, ${total - solved} to go, weakest first`)}
       </div>
-      <div className="row head com" aria-hidden>
+      <div className="row head com" data-live={live || undefined} aria-hidden>
         <span>pattern</span>
-        <span>{live ? '' : 'problems'}</span>
+        <span>problems</span>
         <span>solved</span>
         <span>conf</span>
         <span>last</span>
@@ -58,21 +57,26 @@ function Coverage({ ctx }: { ctx: Ctx }) {
         {!loading && !list.length && <div className="com">// no patterns yet</div>}
         {list.map((p) => {
           const tried = v.attempts.filter((a) => patternOf(ctx, a.problem) === p.name)
-          const conf = tried.map((a) => ctx.ui.rated[a.problem]?.confidence).find((n) => n !== undefined)
+          const conf = live ? p.confidence : tried.map((a) => ctx.ui.rated[a.problem]?.confidence).find((n) => n !== undefined)
+          const last = !live ? tried[0]?.day : p.lastMs ? daysAgo(p.lastMs, ctx.d.state.data.now) : undefined
           return (
-            <button key={p.name} type="button" className="row" aria-pressed={p.name === picked} title={`lc pattern ${slug(p.name)}`} onClick={() => ctx.run(`lc pattern ${slug(p.name)}`)}>
+            <button key={p.name} type="button" className="row" data-live={live || undefined} aria-pressed={p.name === picked} title={`lc pattern ${slug(p.name)}`} onClick={() => ctx.run(`lc pattern ${slug(p.name)}`)}>
               <span>{p.name}</span>
-              <span className="cells" aria-hidden>
-                {Array.from({ length: live ? 0 : p.total }, (_, i) => (
-                  <i key={i} data-on={i < p.solved || undefined} />
-                ))}
-              </span>
-              <span className={!live && share(p) === 1 ? 'osd flat' : ''}>
+              {p.total ? (
+                <span className="cells" aria-hidden>
+                  {Array.from({ length: p.total }, (_, i) => (
+                    <i key={i} data-on={i < p.solved || undefined} />
+                  ))}
+                </span>
+              ) : (
+                <span className="com">no problems yet</span>
+              )}
+              <span className={share(p) === 1 ? 'osd flat' : ''}>
                 {p.solved}
-                {!live && `/${p.total}`}
+                {p.total > 0 && `/${p.total}`}
               </span>
               <span className={conf ? '' : 'com'}>{conf ? `${conf}/4` : '—'}</span>
-              <span className="com">{tried[0]?.day ?? '—'}</span>
+              <span className="com">{last ?? '—'}</span>
             </button>
           )
         })}
@@ -103,17 +107,13 @@ function Queue({ ctx }: { ctx: Ctx }) {
             </span>
             <span className="cc-cmds">
               <Cmd ctx={ctx} cmd={`lc review ${s}`} text="review" label={`Review ${x.problem}`} on={attempt === x.problem} />
-              {!live && (
-                <>
-                  <Cmd ctx={ctx} cmd={`lc open ${s}`} text="open ↗" label={`Open ${x.problem} on LeetCode`} />
-                  <Cmd ctx={ctx} cmd={`lc note ${s}`} text="note" label={`Note on ${x.problem}`} />
-                  <Cmd ctx={ctx} cmd={`lc done ${s}`} text="mark done" label={`Mark ${x.problem} done`} />
-                </>
-              )}
+              <Cmd ctx={ctx} cmd={`lc open ${s}`} text="open ↗" label={`Open ${x.problem} on LeetCode`} />
+              {(!live || hasNote(v, x.problem)) && <Cmd ctx={ctx} cmd={`lc note ${s}`} text="note" label={`Note on ${x.problem}`} />}
+              <Cmd ctx={ctx} cmd={`lc done ${s}`} text="mark done" label={`Mark ${x.problem} done`} />
             </span>
             {attempt === x.problem && (
               <div className="cc-rate">
-                <Rate value={r} onChange={setR} live={live} />
+                <Rate value={r} onChange={setR} />
                 <Cmd ctx={ctx} cmd={`lc review ${s} ${r.verdict} ${r.confidence}`} text="save" label={`Save the review of ${x.problem}`} />
               </div>
             )}
@@ -146,7 +146,7 @@ function Add({ ctx, input }: { ctx: Ctx; input: React.RefObject<HTMLInputElement
         }}
       />
       <div className="cc-rate">
-        <Rate value={r} onChange={setR} live={d.live} />
+        <Rate value={r} onChange={setR} />
       </div>
     </Frame>
   )
@@ -157,6 +157,9 @@ function Log({ ctx }: { ctx: Ctx }) {
   const { ui, d } = ctx
   const [tagging, setTagging] = useState<string | null>(null)
   const note = ui.lcNote
+  // Live, the note itself, read only; the gallery has none to read.
+  const noteSlug = note && d.live && hasNote(v, note) ? problemSlugOf(v, note) : null
+  const read = useProblemNote(d, noteSlug)
   return (
     <Frame tag={note ? 'NOTE' : 'LOG'} label={note ? `Note: ${note}` : 'LeetCode log'} className="cc-lclog">
       {note ? (
@@ -165,11 +168,22 @@ function Log({ ctx }: { ctx: Ctx }) {
             <Cmd ctx={ctx} cmd="lc note off" text="close" label="Close the note" />
           </Head>
           <div className="com">
-            // {v.prepSync.folder}/{note}.md, read only
+            // {v.prepSync.folder && `${v.prepSync.folder}/`}
+            {note}.md, read only
           </div>
           <KV k="pattern">{patternOf(ctx, note) ?? 'not set'}</KV>
           <KV k="last result">{(v.attempts.find((a) => a.problem === note)?.result ?? 'none logged').toLowerCase()}</KV>
           <KV k="next review">{v.reviews.find((r) => r.problem === note && !r.reviewed)?.due ?? 'none waiting'}</KV>
+          {read?.state === 'loading' && <div className="com">// loading note…</div>}
+          {read?.state === 'failed' && (
+            <div className="com">
+              // could not load the note{' '}
+              <button type="button" className="cc-cmd" onClick={() => noteSlug && void d.hub?.more?.openProblemNote(noteSlug)}>
+                Retry
+              </button>
+            </div>
+          )}
+          {read?.note && <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{read.note.body}</div>}
         </>
       ) : (
         <>
@@ -193,12 +207,8 @@ function Log({ ctx }: { ctx: Ctx }) {
                     <i aria-hidden>▸ </i>
                     {pattern ? pattern.toLowerCase() : 'set pattern'}
                   </button>
-                  {!d.live && (
-                    <>
-                      <Cmd ctx={ctx} cmd={`lc note ${s}`} text="note" label={`Note on ${a.problem}`} />
-                      <Cmd ctx={ctx} cmd={`lc done ${s}`} text={done ? 'done' : 'mark done'} disabled={done} label={`Mark ${a.problem} done`} />
-                    </>
-                  )}
+                  {(!d.live || hasNote(v, a.problem)) && <Cmd ctx={ctx} cmd={`lc note ${s}`} text="note" label={`Note on ${a.problem}`} />}
+                  <Cmd ctx={ctx} cmd={`lc done ${s}`} text={done ? 'done' : 'mark done'} disabled={done} label={`Mark ${a.problem} done`} />
                 </span>
                 {tagging === a.problem && (
                   <div className="cc-rate">
@@ -243,7 +253,9 @@ export function PrepPage({ ctx }: { ctx: Ctx }) {
             <Cmd ctx={ctx} cmd="lc sync" text="sync" label="Sync Obsidian" />
           </Head>
           <div className="com">
-            {d.live ? '// sync reads the NeetCode notes' : `// ${sync.vault}/${sync.folder}: ${d.state.prepSynced ? `${sync.wouldMarkDone.length} marked done` : `a sync marks ${count(sync.wouldMarkDone.length, 'problem')} done`}`}
+            {d.live
+              ? `// sync reads the NeetCode notes${d.state.writeBack ? `, write-back would mark ${count(sync.wouldMarkDone.length, 'note')}` : ''}`
+              : `// ${sync.vault}/${sync.folder}: ${d.state.prepSynced ? `${sync.wouldMarkDone.length} marked done` : `a sync marks ${count(sync.wouldMarkDone.length, 'problem')} done`}`}
           </div>
           <div className="cc-cmds">
             <span className="k">write done to obsidian: {d.state.writeBack ? 'on' : 'off'}</span>

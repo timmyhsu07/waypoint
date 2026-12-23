@@ -4,7 +4,8 @@
 
 import { Fragment, useEffect } from 'react'
 import { useKeys } from '../../kit/keys'
-import { PageTools } from '../../../styles/pageTools'
+import { threadCounts, useThread } from '../../kit/liveMore'
+import { MailThread } from '../../kit/MailThread'
 import { evWhen, isUrgent, nextFor, noteCmd, whenText } from './helpers'
 import { WinLine } from './map'
 import { wait } from './ctx'
@@ -51,7 +52,11 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
   const ws = hub.workspaces.find((w) => w.id === m.ws)
   const next = nextFor(hub.events, m.ws, v.now.hour, v.now.day)
   const loading = wait(ctx, 'mail')
-  const original = m.original && !d.live
+  const original = m.original
+  // Live, the whole thread; null in the gallery, which shows its sample text.
+  const thread = useThread(d, true)
+  const more = d.hub?.more
+  const [messages, files] = threadCounts(thread)?.split(', ') ?? []
   return (
     <div className="cc-inbox">
       <Frame tag="SPOOL" label="Threads" className="cc-spool">
@@ -75,6 +80,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
                   <span>
                     <span className="k">{x.from}</span>
                     {!d.live && <span className="com">, 1 message</span>}
+                    {d.live && x.id === m.id && messages && <span className="com">, {messages}</span>}
                   </span>
                 </button>
                 <button type="button" className="flag" aria-pressed={x.priority} aria-label={`Priority, ${x.subject}`} title={`flag ${ref(x.id)}`} onClick={() => run(`flag ${ref(x.id)}`)}>
@@ -89,13 +95,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
         {shown ? (
           <>
             <div className="cc-head">
-              {d.live ? (
-                <span className="com">
-                  // the email as sent: <PageTools className="cc-cmd" />
-                </span>
-              ) : (
-                <Seg label="View" value={d.state.original ? 'original' : 'clean'} of={[['clean', 'HUD'], ['original', 'ORIGINAL']]} onPick={(x) => run(x)} />
-              )}
+              <Seg label="View" value={d.state.original ? 'original' : 'clean'} of={[['clean', 'HUD'], ['original', 'ORIGINAL']]} onPick={(x) => run(x)} />
               <span className="cc-cmds">
                 <Cmd ctx={ctx} cmd="flag" text={m.priority ? 'priority on' : 'priority'} on={m.priority} />
                 <Cmd ctx={ctx} cmd="gmail" text="open in gmail ↗" />
@@ -104,24 +104,32 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
             <h1 className="cc-h1">{m.subject}</h1>
             <div className="heads">
               <KV k="from">{m.from}</KV>
-              {original && <KV k="to">{m.sent.to}</KV>}
+              {original && m.sent?.to && <KV k="to">{m.sent.to}</KV>}
               <KV k="date">{m.sent?.date}</KV>
               {original && <KV k="subject">{m.subject}</KV>}
-              {!d.live && (
+              {(!d.live || files) && (
                 <KV k="attached">
-                  <span className="com">none</span>
+                  <span className="com">{!files || files === 'no attachments' ? 'none' : files}</span>
                 </KV>
               )}
             </div>
-            {d.live && <div className="com">// a preview only: the whole email is in Gmail</div>}
-            <div className="text" data-plain={original || undefined}>
-              {m.body.map((x, i) => (
-                <p key={x} data-n={i + 1}>
-                  <Text text={x} />
-                </p>
-              ))}
-            </div>
-            {original && <div className="cc-cmds">{ui.images === m.id ? <span className="com">// no images in this email</span> : <Cmd ctx={ctx} cmd="images" text="load images" />}</div>}
+            {thread && more ? (
+              <div className="text" data-plain={original || undefined}>
+                <MailThread id={m.id} thread={thread} original={d.state.original} onLink={(href) => more.openLink(href)} onRetry={() => void more.openThread(m.id)} buttonClass="cc-cmd" />
+              </div>
+            ) : (
+              <>
+                {d.live && <div className="com">// a preview only: the whole email is in Gmail</div>}
+                <div className="text" data-plain={original || undefined}>
+                  {m.body.map((x, i) => (
+                    <p key={x} data-n={i + 1}>
+                      <Text text={x} />
+                    </p>
+                  ))}
+                </div>
+                {original && <div className="cc-cmds">{ui.images === m.id ? <span className="com">// no images in this email</span> : <Cmd ctx={ctx} cmd="images" text="load images" />}</div>}
+              </>
+            )}
           </>
         ) : (
           <div className="com">{loading ?? '// no thread open'}</div>
@@ -140,7 +148,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
                 <span className={next.day === v.now.day ? 'nx' : 'com'}>{evWhen(next, v.now.day)}</span> {next.title}
               </>
             ) : (
-              <span className="com">// no events this week</span>
+              <span className="com">{wait(ctx, 'week') ?? '// no events this week'}</span>
             )}
           </div>
           <h2>to do</h2>

@@ -5,7 +5,7 @@ import { eventKey, problemSlug, problemTitle } from '../../demo'
 import { weekOf } from '../../kit/rules'
 import { bad, num, say, type Command } from './line'
 import type { Ctx, Verdict } from './ctx'
-import { mondayOf, slug } from './helpers'
+import { dayValues, hasNote, mondayOf, problemSlugOf, slug } from './helpers'
 
 const VERDICT: Record<Verdict, string> = { ok: 'accepted', no: 'not accepted', hint: 'with a hint' }
 
@@ -33,19 +33,33 @@ export const PAGE_CMDS: Command[] = [
       if (!m) return bad(`there are ${hub.mail.length} threads`)
       if (!d.view.mails.some((k) => k.id === m.id)) d.setMailFilter('all')
       d.selectMail(m.id)
-      if (l.args[1] === 'original' && !d.live && !d.state.original) d.toggleOriginal()
+      if (l.args[1] === 'original' && !d.state.original) d.toggleOriginal()
       if (l.args[1] === 'clean' && d.state.original) d.toggleOriginal()
       d.go('inbox')
-      return say(`Opened ${m.subject}`)
+      return say(d.live ? 'Opened 1 thread' : `Opened ${m.subject}`)
     },
   },
   { names: ['flag'], use: 'flag <n>', help: 'priority on or off, in Waypoint only', run: (l, { d, hub }) => { const m = l.args[0] ? hub.mail[(num(l.args[0]) ?? 0) - 1] : d.view.mail; return m ? d.togglePriority(m.id) : bad(`there are ${hub.mail.length} threads`) } },
-  { names: ['original', 'clean'], live: null, use: 'original, clean, images', help: 'the email as sent, or cleaned; load its images', run: (l, { d }) => { if (d.state.original !== (l.head === 'original')) d.toggleOriginal(); d.go('inbox'); return say(l.head === 'original' ? 'As it was sent' : 'Cleaned up') } },
-  { names: ['images'], live: null, use: '', help: '', run: (_, x) => { if (!x.d.state.original) return bad('images load in original'); x.setUi({ images: x.d.view.mail.id }); return say('This email has no images') } },
+  { names: ['original', 'clean'], use: 'original, clean, images', help: 'the email as sent, or cleaned; load its images', run: (l, { d }) => { if (d.state.original !== (l.head === 'original')) d.toggleOriginal(); d.go('inbox'); return say(l.head === 'original' ? 'As it was sent' : 'Cleaned up') } },
+  {
+    names: ['images'], use: '', help: '',
+    run: (_, x) => {
+      // Live, the reader's own Load images button is pressed; it is there only when the thread has remote images.
+      if (x.d.live) {
+        const load = document.querySelector<HTMLButtonElement>('.cc-mail .kit-mail > button')
+        if (!load) return bad('no images to load on screen')
+        load.click()
+        return say('Loading images')
+      }
+      if (!x.d.state.original) return bad('images load in original')
+      x.setUi({ images: x.d.view.mail.id })
+      return say('This email has no images')
+    },
+  },
   { names: ['gmail'], use: 'gmail', help: 'open the thread in Gmail', run: (_, { d }) => d.openInGmail() },
-  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar; sign in to Google', live: { use: 'sync', help: 'sync mail and calendar' }, run: (_, { d }) => d.syncMail() },
-  { names: ['connect'], live: null, use: '', help: '', run: (_, { d }) => d.doAct('Opened', 'the Google sign-in in Chrome') },
-  { names: ['sweep'], live: null, use: 'sweep', help: 'refresh the window list on every Space', run: (_, { d }) => d.doAct('Swept', 'every Space for windows') },
+  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar; sign in to Google', run: (_, { d }) => d.syncMail() },
+  { names: ['connect'], use: '', help: '', run: (_, { d }) => (d.live ? void d.hub?.more?.connectGoogle() : d.doAct('Opened', 'the Google sign-in in Chrome')) },
+  { names: ['sweep'], use: 'sweep', help: 'refresh the window list on every Space', run: (_, { d }) => (d.live ? d.hub?.more?.sweep() : d.doAct('Swept', 'every Space for windows')) },
   { names: ['waypoint'], live: null, use: 'waypoint', help: 'open the full window', run: (_, { d }) => d.doAct('Opened', 'Waypoint') },
 
   // ---- calendar
@@ -86,19 +100,17 @@ export const PAGE_CMDS: Command[] = [
         d.thisWeek(d.state.weekOffset)
         d.go('calendar')
       }
-      return say(`Picked ${e.title}`)
+      return say(d.live ? 'Picked 1 event' : `Picked ${e.title}`)
     },
   },
 
   // ---- prep
   {
     names: ['lc'], use: 'lc open|review|note|done|tag <problem>', help: 'a problem by name: lc review coin-change ok 3 (ok, no or hint; 1 to 4)',
-    live: { use: 'lc review|tag <problem>, lc add <link>', help: 'a problem by name: lc review coin-change ok 3 (ok or no; 1 to 4)' },
+    live: { use: 'lc open|review|note|done|tag <problem>, lc add <link>', help: 'a problem by name: lc review coin-change ok 3 (ok, no or hint; 1 to 4)' },
     run: (l, x) => {
       const { d, hub } = x
       const [how, ref, ...more] = l.args.map((a) => a.toLowerCase())
-      if (d.live && (how === 'open' || how === 'done' || (how === 'note' && ref !== 'off'))) return bad(`lc ${how} is not here: see Page tools`)
-      if (d.live && (how === 'review' || how === 'add') && more.includes('hint')) return bad('a hint cannot be logged here: use ok or no')
       if (how === 'sync') return d.prepSync()
       if (how === 'write') {
         if (ref !== 'on' && ref !== 'off') return bad('lc write on --yes, or lc write off')
@@ -109,7 +121,7 @@ export const PAGE_CMDS: Command[] = [
         const p = hub.v.patterns.find((k) => slug(k.name) === ref)
         if (!p) return bad(`patterns: ${hub.v.patterns.map((k) => slug(k.name)).join(', ')}`)
         x.setUi({ pattern: p.name })
-        return d.go('prep'), say(`${p.name}, ${p.solved} of ${p.total} solved`)
+        return d.go('prep'), say(p.total ? `${p.name}, ${p.solved} of ${p.total} solved` : `${p.name}, no problems yet`)
       }
       if (how === 'add') {
         const title = problemTitle(l.args[1] ?? '')
@@ -117,7 +129,7 @@ export const PAGE_CMDS: Command[] = [
         if (problems(x).includes(title)) return bad(`${title} is already in the log`)
         const rated = rating(more) ?? { verdict: 'ok', confidence: 3 }
         // The live log needs a result with the problem; what it shows afterwards is the server's.
-        d.addProblem(l.args[1], rated.verdict === 'ok' ? 'Accepted' : 'Wrong answer', rated.confidence)
+        d.addProblem(l.args[1], d.live && rated.verdict === 'hint' ? 'Hint' : rated.verdict === 'ok' ? 'Accepted' : 'Wrong answer', rated.confidence)
         if (!d.live) x.setUi({ rated: { ...x.ui.rated, [title]: rated } })
         return
       }
@@ -125,9 +137,12 @@ export const PAGE_CMDS: Command[] = [
       if (how === 'note' && ref === 'off') return x.setUi({ lcNote: null }), say('Note closed')
       if (!how || !['open', 'review', 'note', 'done', 'tag'].includes(how)) return bad('lc takes open, review, note, done, tag, add, sync, write or pattern')
       if (!p) return bad(`no problem "${ref ?? ''}" in the log. lc add <link> adds one`)
-      if (how === 'open') return d.doAct('Opened', `${p} on LeetCode`)
-      if (how === 'done') return d.review(p)
-      if (how === 'note') return x.setUi({ lcNote: p }), d.go('prep'), say(`${p}, read only`)
+      if (how === 'open') return d.live ? d.hub?.more?.openProblem(problemSlugOf(hub.v, p)) : d.doAct('Opened', `${p} on LeetCode`)
+      if (how === 'done') return d.live ? void d.hub?.more?.markDone(problemSlugOf(hub.v, p)) : d.review(p)
+      if (how === 'note') {
+        if (d.live && !hasNote(hub.v, p)) return bad('that problem has no note')
+        return x.setUi({ lcNote: p }), d.go('prep'), say(d.live ? 'Note open, read only' : `${p}, read only`)
+      }
       if (how === 'tag') {
         const t = hub.v.patterns.find((k) => slug(k.name) === more[0])
         return t ? d.editPatterns(p, t.name) : bad(`patterns: ${hub.v.patterns.map((k) => slug(k.name)).join(', ')}`)
@@ -139,7 +154,8 @@ export const PAGE_CMDS: Command[] = [
       }
       if (!d.live) x.setUi({ rated: { ...x.ui.rated, [p]: r } })
       hub.logAttempt(null)
-      if (r.verdict === 'hint') {
+      if (r.verdict === 'hint' && d.live) d.reviewResult(p, 'Hint', r.confidence)
+      else if (r.verdict === 'hint') {
         d.review(p)
         d.doAct('Reviewed', `${p}, ${VERDICT.hint}, confidence ${r.confidence}`)
       } else d.reviewResult(p, r.verdict === 'ok' ? 'Accepted' : 'Wrong answer', r.confidence)
@@ -199,9 +215,10 @@ export const PAGE_CMDS: Command[] = [
       const n = Number(l.args[0])
       if ([7, 14, 30].includes(n)) return x.setUi({ range: n, ago: Math.min(x.ui.ago, n - 1) }), say(`Tokens, ${n} days`)
       const ago = l.args[0] === 'ago' && /^\d+$/.test(l.args[1] ?? '') ? Number(l.args[1]) : -1
-      if (ago < 0 || ago >= x.hub.v.tokens14d.length) return bad(`tokens takes 7, 14 or 30, or ago 0 to ${x.hub.v.tokens14d.length - 1}`)
+      const days = dayValues(x.d.state.data.tokens30d, x.hub.v.tokens14d)
+      if (ago < 0 || ago >= days.length) return bad(`tokens takes 7, 14 or 30, or ago 0 to ${days.length - 1}`)
       x.setUi({ ago })
-      return say(`${x.hub.v.tokens14d[x.hub.v.tokens14d.length - 1 - ago]}K tokens`)
+      return say(`${days[days.length - 1 - ago]}K tokens`)
     },
   },
 ]

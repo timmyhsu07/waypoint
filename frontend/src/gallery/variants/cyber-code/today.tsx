@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react'
 import { eventKey } from '../../demo'
+import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
 import { CELLS, DAY, loadCells } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
@@ -103,7 +104,7 @@ function Due({ ctx }: { ctx: Ctx }) {
               {review.problem} <span className={isLate({ when: review.due }) ? 'hot' : 'com'}>{isLate({ when: review.due }) ? review.due : dueText(review.due)}</span>
             </div>
             <div className="cc-cmds">
-              {!ctx.d.live && <Cmd ctx={ctx} cmd={`lc open ${slug(review.problem)}`} text="open ↗" label={`Open ${review.problem} on LeetCode`} />}
+              <Cmd ctx={ctx} cmd={`lc open ${slug(review.problem)}`} text="open ↗" label={`Open ${review.problem} on LeetCode`} />
               <Cmd ctx={ctx} cmd="prep" />
             </div>
           </>
@@ -122,6 +123,7 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
   const field = useRef<HTMLInputElement>(null)
   useKeys(d, { a: () => field.current?.focus() })
   const np = v.nowPlaying
+  const whole = (d.state.data.allDay ?? []).filter((e) => e.day === v.now.day).map((e) => e.title)
   const due = todos.filter((t) => !t.done && t.when === 'Today')
   const open = todos.filter((t) => !t.done)
   const done = todos.filter((t) => t.done)
@@ -132,7 +134,10 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
         <div className="cc-dayhead">
           <div>
             <h1 className="cc-h1">{v.now.dateLong}</h1>
-            <div className="com">// {v.now.weekRange}{!d.live && ', no all-day events'}</div>
+            <div className="com">
+              // {v.now.weekRange}
+              {whole.length > 0 ? `, all day: ${whole.join(', ')}` : loadOf(d, 'week') === 'ready' && ', no all-day events'}
+            </div>
           </div>
           <div className="r">
             <span className="cc-clock">{v.now.time}</span>

@@ -72,13 +72,14 @@ export const PLACE_CMDS: Command[] = [
   { names: ['last'], use: '', help: '', run: onWs((w, _, x) => { if (x.d.live && w.id !== x.hub.ws.id) return x.hub.select(w.id), say(`Selected ${w.name}. Run last again`); x.hub.select(w.id); if (w.index >= 0) x.d.addLastWindow(); else x.d.doAct('Added', `last window to ${w.name}`) }) },
   {
     names: ['tab'], use: 'tab <tag> <n> [close|sleep|live|copy|forget]', help: 'open saved tab n, or set what Close does with it',
-    live: { use: 'tab <tag> <n> close|sleep|live|forget', help: 'what Close does with saved tab n, or forget it' },
+    live: { use: 'tab <tag> <n> [close|sleep|live|forget]', help: 'open saved tab n, or set what Close does with it' },
     run: onWs((w, l, x) => {
       const i = (num(l.args[1]) ?? 0) - 1
       const t = w.tabs[i]
       const how = l.args[2]?.toLowerCase()
       if (!t) return bad(`${w.name} has ${w.tabs.length} saved tabs`)
-      if (x.d.live && (!how || how === 'copy')) return bad('a saved tab takes close, sleep, live or forget; open all opens them')
+      if (x.d.live && how === 'copy') return bad('a saved tab takes close, sleep, live or forget')
+      if (!how && x.d.live) return t.url ? x.d.hub?.more?.openLink(t.url) : bad('that tab has no saved address')
       if (!how) return x.d.doAct('Opened', `tab ${t.title}`)
       if (how === 'close' || how === 'sleep' || how === 'live') return x.d.setTabMode(w.id, i, how)
       if (how === 'forget') return x.d.forgetTab(w.id, i)
@@ -94,7 +95,7 @@ export const PLACE_CMDS: Command[] = [
     if (s.state) return bad(`${s.company} is already ${s.state}`)
     return l.args[1] === 'add' ? d.addSuggestion(s.index) : l.args[1] === 'skip' ? d.skipSuggestion(s.index) : bad('add or skip?')
   } },
-  { names: ['sheet'], live: null, use: 'sheet <link>', help: 'the internships Sheet; empty unlinks it', run: (l, { hub }) => hub.setSheet(l.rest) },
+  { names: ['sheet'], use: 'sheet <link>', help: 'the internships Sheet; empty unlinks it', live: { use: 'sheet <link>', help: 'link the internships Sheet' }, run: (l, { hub }) => hub.setSheet(l.rest) },
   { names: ['canvas'], use: 'canvas +, canvas -, canvas fit', help: 'zoom the Map or Workspaces, or fit it', run: (l, x) => {
     const b = x.board.get()
     if (!b) return bad('the canvas is on Map and Workspaces')
@@ -112,7 +113,7 @@ export const PLACE_CMDS: Command[] = [
     if (!p) return bad(q ? `no page "${l.rest}"` : 'which page?')
     x.hub.openPage(p.id)
     x.d.go('notes')
-    return say(`Opened ${p.title}`)
+    return say(x.d.live ? 'Opened 1 page' : `Opened ${p.title}`)
   } },
   { names: ['side'], use: 'side <tab>', help: `beside the note: ${SIDES.join(', ')}`, run: (l, x) => { const t = SIDES.find((s) => s === l.args[0]); return t ? (x.d.setNotesTab(t), x.d.go('notes'), say(`Showing ${t === 'both' ? 'both ways' : t}`)) : bad(`tabs: ${SIDES.join(', ')}`) } },
   {

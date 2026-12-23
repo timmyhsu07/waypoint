@@ -11,10 +11,12 @@ import './pages.css'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BUILD } from '../../../build'
+import type { Group } from '../../../live/actions'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { useHub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
+import { staleOf } from '../../kit/liveMore'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
@@ -39,6 +41,18 @@ import { TodayPage } from './today'
 import { WorkspacesPage } from './workspaces'
 
 const PAGES: Record<Screen, (p: { ctx: Ctx }) => React.JSX.Element> = { map: MapPage, today: TodayPage, workspaces: WorkspacesPage, notes: NotesPage, inbox: InboxPage, calendar: CalendarPage, prep: PrepPage, models: ModelsPage }
+
+/** The data groups each page shows. */
+const STALE: Record<Screen, Group[]> = {
+  map: ['workspaces', 'week', 'todos'],
+  today: ['todos', 'week', 'prep', 'workspaces'],
+  workspaces: ['workspaces', 'todos'],
+  notes: ['notes', 'todos'],
+  inbox: ['mail'],
+  calendar: ['week', 'prep'],
+  prep: ['prep'],
+  models: ['models'],
+}
 
 function firstScreen(initial: Screen, embed: boolean): Screen {
   try {
@@ -119,9 +133,10 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
     const r = execute(cmd, ctx) ?? undefined
     const out = r?.out ?? []
     // A key typed here by mistake is refused, and not kept in the history either.
-    const shown = /^key\s+(?!rm\b)/i.test(cmd) ? 'key' : cmd
+    // Live, the Sheet's link is not kept or shown either.
+    const shown = /^key\s+(?!rm\b)/i.test(cmd) ? 'key' : d.live && /^sheet\s/i.test(cmd) ? 'sheet' : cmd
     setEntries((e) => [...e, { cmd: shown, out: r?.bad ? [r.say] : out, bad: r?.bad }].slice(-40))
-    setSaid({ cmd: typed ? '' : cmd, text: r?.say ?? '', bad: !!r?.bad, log: d.state.log })
+    setSaid({ cmd: typed ? '' : shown, text: r?.say ?? '', bad: !!r?.bad, log: d.state.log })
     if (out.length) setOpen(true)
     else if (typed) setOpen(false)
   }
@@ -160,6 +175,8 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   const backend = v.status.find((s) => s.name === 'Backend')
   const google = v.status.find((s) => s.name === 'Google sync')
   const label = SCREENS.find((s) => s.id === screen)?.label ?? ''
+  // A page whose data failed to reload says how old it is, once.
+  const stale = STALE[screen].flatMap((g) => staleOf(d, g) ?? [])
   const own = said && (said.log === d.state.log || said.bad) && said.text
   const Page = PAGES[screen]
   const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
@@ -231,6 +248,14 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
             </span>
           ) : (
             <span>TOKENS {wait(ctx, 'models')}</span>
+          )}
+          {stale.length > 0 && (
+            <span>
+              {stale[0].text}{' '}
+              <button type="button" className="cc-cmd" onClick={() => stale.forEach((s) => s.retry())}>
+                Retry
+              </button>
+            </span>
           )}
           <span className="g">{backend && !backend.ok ? <b className="hot">BACKEND DOWN</b> : google ? `GOOGLE ${d.live ? google.detail.toLowerCase() : `synced ${google.detail}`}` : ''}</span>
           <small>build {BUILD}{!d.live && ', signed in as —'}</small>

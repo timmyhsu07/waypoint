@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flusher } from '../../../flush'
 import { fromMarkdown, linksOut, size, type Page } from '../../kit/notes'
 import { useKeys } from '../../kit/keys'
+import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { DAY } from '../../kit/rules'
 import { SIDE_TABS, flipCheck, isUrgent, noteCmd, parseLine, slug, whenText } from './helpers'
 import { NoteSide, Wiki } from './notes-side'
@@ -96,6 +97,9 @@ function Source({ ctx, page }: { ctx: Ctx; page: Page }) {
 }
 
 /** What the line under the editor says. "Saved" only once the page's own state says so. */
+/** A commit's time today, else how long ago. */
+const commitWord = (ms: number, now: number) => (daysAgo(ms, now) === 'today' ? new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : daysAgo(ms, now))
+
 function savedWord(page: Page, typed: 'saved' | 'typing' | null, now: string): string {
   if (typed === 'typing') return 'not saved yet'
   if (page.state === 'conflict') return 'not saved: changed outside Waypoint'
@@ -236,6 +240,9 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
   const checks = useMemo(() => fromMarkdown(page.md).filter((b) => b.kind === 'check'), [page.md])
   const conflict = page.state === 'conflict'
   const commit = v.notePanels.history[0]
+  // Live, the open page's own last commit.
+  const committedMs = useCommitTime(d, page.path, page.edited)
+  const committed = d.live ? committedMs && commitWord(committedMs, d.state.data.now) : commit?.time
 
   /** Goes to a heading, in the source or the preview. */
   const jump = (line: number) => {
@@ -263,8 +270,7 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
           <div className="com meta">
             <span>
               // {here === 1 ? '1 page links' : `${here || 'no'} pages link`} here
-              {/* Live, the history read is another page's as often as not. */}
-              {!d.live && commit && `, committed ${commit.time}`}
+              {committed ? `, committed ${committed}` : ''}
             </span>
             <span className="cc-cmds">
               {!d.live && <Cmd ctx={ctx} cmd="page check" text="check file" />}

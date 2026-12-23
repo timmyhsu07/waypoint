@@ -7,6 +7,7 @@ import { openUrl } from '../../../shell'
 import { appZoom, track, useMove } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { useSheet } from '../../kit/liveMore'
 import { count } from '../../kit/rules'
 import { Board } from './Board'
 import { evWhen, hostOf, liveMem, nextFor, noteCmd, slug, webUrl, wsColor } from './helpers'
@@ -135,13 +136,19 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
 
       <section>
         <Head title="left off">
-          {!live && <span className="com">{hub.closed[ws.id] ? `// written ${hub.closed[ws.id]}` : '// from an earlier close'}</span>}
+          {(hub.closed[ws.id] || !live) && <span className="com">{hub.closed[ws.id] ? `// written ${hub.closed[ws.id]}` : '// from an earlier close'}</span>}
         </Head>
         <div className="str2">"{ws.leftOff || 'no note yet'}"</div>
-        {!live && (
+        {!live ? (
           <div className="com">
             // {hub.opened[ws.id] ? `opened ${hub.opened[ws.id]}` : 'not opened today'}, {hub.closed[ws.id] ? `closed ${hub.closed[ws.id]}` : 'not closed today'}
           </div>
+        ) : (
+          (hub.opened[ws.id] || hub.closed[ws.id]) && (
+            <div className="com">
+              // {[hub.opened[ws.id] && `opened ${hub.opened[ws.id]}`, hub.closed[ws.id] && `closed ${hub.closed[ws.id]}`].filter(Boolean).join(', ')}
+            </div>
+          )
         )}
       </section>
 
@@ -151,7 +158,7 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
         <Head title="saved tabs">{ws.tabs.length > 0 && <span className="com">// what close does with each</span>}</Head>
         {ws.tabs.map((x, i) => (
           <div key={i} className="cc-tabrow">
-            {live ? (
+            {live && !x.url ? (
               <span className="cc-line" title={x.site}>
                 <span className="gut">{i + 1}</span> <span className="k">{x.title}</span>
               </span>
@@ -190,6 +197,8 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
 function Story({ ctx }: { ctx: Ctx }) {
   const { v, sheet, canSheet } = ctx.hub
   const loading = wait(ctx, 'internships')
+  // Live, only whether a Sheet is linked is read; the link is never shown.
+  const linked = useSheet(ctx.d)?.linked
   return (
     <section>
       <Head title="suggested internships">
@@ -214,7 +223,10 @@ function Story({ ctx }: { ctx: Ctx }) {
           </span>
         </div>
       ))}
-      {canSheet && <Field key={sheet} label="Google Sheet link" name={sheet ? 'sheet (linked)' : 'sheet link'} start={sheet} ok={(t) => t !== sheet} cmd={(t) => ctx.run(`sheet ${t}`)} />}
+      {canSheet && (
+        // Live, the link goes straight to the app: not through the command line and its history.
+        <Field key={sheet} label="Google Sheet link" name={sheet || linked ? 'sheet (linked)' : 'sheet link'} start={sheet} ok={(t) => t !== sheet} cmd={(t) => (ctx.d.live ? ctx.hub.setSheet(t) : ctx.run(`sheet ${t}`))} />
+      )}
     </section>
   )
 }

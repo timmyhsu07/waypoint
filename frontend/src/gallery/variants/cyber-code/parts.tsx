@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useAddLine } from '../../../styles/drafts'
+import { DAY, addDays } from '../../kit/rules'
 import { readLine, toLine } from '../../kit/todo'
 import { wait, type Ctx, type Todo } from './ctx'
-import { bar, clock12, evWhen, hourTick, isUrgent, span, whenText } from './helpers'
+import { bar, clock12, evWhen, hourTick, isUrgent, mondayOf, span, whenText } from './helpers'
 
 export type { Ctx, Todo } from './ctx'
 
@@ -245,7 +246,9 @@ export function EventLines({ ctx }: { ctx: Ctx }) {
   const today = v.now.day
   const e = picked ?? events.filter((x) => x.day === today && x.kind === 'event' && x.start > now).sort((a, b) => a.start - b.start)[0]
   if (!e) return <div className="com">{wait(ctx, 'week') ?? '// nothing else today'}</div>
-  const until = e.day !== today ? evWhen(e, today).split(' ')[0] : e.start > now ? `in ${span(Math.round((e.start - now) * 60))}` : e.end > now ? 'on now' : 'over'
+  // An event of another week is named by its date.
+  const away = e.week && e.week !== mondayOf(v.now) ? addDays(e.week, e.day) : null
+  const until = away ? `${DAY[e.day]} ${away.getDate()}` : e.day !== today ? evWhen(e, today).split(' ')[0] : e.start > now ? `in ${span(Math.round((e.start - now) * 60))}` : e.end > now ? 'on now' : 'over'
   return (
     <div className="cc-event">
       <div>
@@ -255,8 +258,13 @@ export function EventLines({ ctx }: { ctx: Ctx }) {
       <KV k="until">
         {hourTick(e.end)}, {span(Math.round((e.end - e.start) * 60))}
       </KV>
-      {/* The live week carries no calendar name or place. */}
-      {!ctx.d.live && (
+      {/* Live, what Google has; what it lacks is left out. */}
+      {ctx.d.live ? (
+        <>
+          {e.calendar && <KV k="calendar">{e.calendar}</KV>}
+          {e.place && <KV k="place">{e.place}</KV>}
+        </>
+      ) : (
         <>
           <KV k="calendar">{v.workspaces.find((w) => w.id === e.ws)?.name}</KV>
           <KV k="place">

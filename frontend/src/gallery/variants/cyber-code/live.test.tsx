@@ -4,6 +4,8 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Fresh } from '../../../live/freshness'
+import type { HubMore, MoreSnapshot } from '../../../live/hubMore'
 import { emptyData } from '../../../live/toData'
 import { ToolsContext } from '../../../styles/selections'
 import { SCREENS, type Screen } from '../../demo'
@@ -53,14 +55,33 @@ function store(pages: NotePage[]): NotesStore {
   return { subscribe: none(), get: () => snap, open: async () => {}, flush: async () => {} } as unknown as NotesStore
 }
 
-type Setup = { data: DemoData; loads?: Record<string, 'ready' | 'failed'>; pages?: NotePage[] }
+type Setup = { data: DemoData; loads?: Record<string, 'ready' | 'failed'>; pages?: NotePage[]; more?: ReturnType<typeof fakeMore>; fresh?: Fresh; reload?: (g?: string[]) => Promise<void> }
 const READY = Object.fromEntries(['workspaces', 'todos', 'mail', 'week', 'notes', 'prep', 'models', 'status', 'internships', 'tracks', 'timer'].map((g) => [g, 'ready' as const]))
 
-function liveData({ data, loads = READY, pages = [] }: Setup) {
-  const hub = { work: {} as never, notes: store(pages) }
+function liveData({ data, loads = READY, pages = [], more, fresh, reload }: Setup) {
+  const hub = { work: {} as never, notes: store(pages), more: more as unknown as HubMore | undefined }
   return function useData(screen: Screen) {
     const d = useDemo(screen, data)
-    return { ...d, live: true as boolean, loads, hub }
+    return { ...d, live: true as boolean, loads, hub, fresh, reload }
+  }
+}
+
+/** The on-demand half of the hub, already holding what it read. */
+function fakeMore(part: Partial<MoreSnapshot> = {}) {
+  const snap: MoreSnapshot = { threads: {}, problemNotes: {}, commits: {}, sheet: null, ...part }
+  return {
+    subscribe: () => () => {},
+    get: () => snap,
+    openThread: vi.fn(async () => {}),
+    openProblemNote: vi.fn(async () => {}),
+    readCommit: vi.fn(async () => {}),
+    readSheet: vi.fn(async () => {}),
+    linkSheet: vi.fn(async () => true),
+    connectGoogle: vi.fn(async () => {}),
+    sweep: vi.fn(),
+    openLink: vi.fn(),
+    openProblem: vi.fn(),
+    markDone: vi.fn(async () => {}),
   }
 }
 
@@ -152,13 +173,9 @@ describe('no fakes live', () => {
 
   it.each<[Screen, string]>([
     ['today', 'signed in as'],
-    ['today', 'no all-day events'],
     ['inbox', '1 message'],
-    ['inbox', 'ORIGINAL'],
     ['inbox', 'attached'],
     ['notes', 'check file'],
-    ['prep', 'mark done'],
-    ['prep', 'hint'],
     ['workspaces', 'not opened today'],
   ])('%s: "%s" is in the gallery only', (screen, words) => {
     expect(text(screen, false)).toContain(words)
@@ -171,18 +188,17 @@ describe('no fakes live', () => {
       click(button(/^Search/))
       click([...box.querySelectorAll('[role="option"]')].find((x) => x.textContent?.startsWith('Commands')))
       const rows = box.querySelector('[role="listbox"]')!.textContent!
-      for (const gone of ['Connect Google', 'Sweep all Spaces', 'Open Waypoint']) expect(rows.includes(gone), gone).toBe(!live)
-      expect(rows).toContain('Google Calendar')
+      expect(rows.includes('Open Waypoint')).toBe(!live)
+      for (const kept of ['Connect Google', 'Sweep all Spaces', 'Google Calendar']) expect(rows, kept).toContain(kept)
     }
-    for (const gone of ['sweep', 'waypoint', 'sheet <link>', 'original, clean']) {
-      expect(helpLines().join('\n')).toContain(gone)
-      expect(helpLines(true).join('\n')).not.toContain(gone)
-    }
+    expect(helpLines().join('\n')).toContain('waypoint ')
+    expect(helpLines(true).join('\n')).not.toContain('open the full window')
+    for (const kept of ['sweep', 'sheet <link>', 'original, clean', 'lc open']) expect(helpLines(true).join('\n')).toContain(kept)
   })
 
   it('refuses a hidden command typed by hand, and never claims a save', () => {
     mount('notes', setup())
-    type('sweep')
+    type('waypoint')
     expect(box.querySelector('.cc-foot [role="status"]')!.textContent).toContain('Page tools')
     type('page save')
     expect(box.querySelector('.cc-foot')!.textContent).not.toContain('Saved')
@@ -253,5 +269,137 @@ describe('live behaviour', () => {
     expect(el.querySelector('textarea')).toBeNull()
     expect(el.textContent).toContain('loading page')
     expect(el.textContent).not.toContain('nothing written yet')
+  })
+})
+
+describe('the shared data, shown', () => {
+  const text = () => box.textContent ?? ''
+  const other = (state: 'loading' | 'ready' | 'failed'): DemoData => {
+    const d = big()
+    d.allDay = [{ day: 2, title: 'Synthetic holiday' }]
+    d.otherWeeks = { '2026-12-28': { state, events: state === 'ready' ? [{ day: 1, start: 10, end: 11, title: 'Synthetic review', ws: '' as DemoData['week'][number]['ws'], kind: 'event', week: '2026-12-28', place: 'Room 1', calendar: 'Synthetic calendar' }] : [], allDay: [] } }
+    return d
+  }
+
+  it('shows another week, its event line and the month', () => {
+    mount('calendar', { data: other('ready'), more: fakeMore() })
+    type('cal next')
+    expect(box.querySelector('.cc-weekrows .ev')?.textContent).toContain('Synthetic review')
+    click(box.querySelector('.cc-weekrows .ev')!)
+    const event = box.querySelector('.cc-event')!.textContent
+    for (const part of ['Synthetic review', 'Synthetic calendar', 'Room 1', 'Tue 29']) expect(event).toContain(part)
+    type('cal now')
+    type('cal month')
+    expect(box.querySelector('.cc-month')!.textContent).toContain('all day Synthetic holiday')
+    expect(text()).not.toContain('only this week')
+  })
+
+  it('leaves out what an event lacks', () => {
+    mount('calendar', { data: big() })
+    click(box.querySelector('.cc-weekrows .ev')!)
+    expect(box.querySelector('.cc-event')!.textContent).not.toMatch(/calendar|place/)
+  })
+
+  it('says a week is loading, or could not load with a Retry', () => {
+    mount('calendar', { data: other('loading') })
+    type('cal next')
+    expect(text()).toContain('loading')
+    expect(box.querySelector('.cc-side')!.textContent).not.toContain('Couldn')
+    const reload = vi.fn(async () => {})
+    mount('calendar', { data: other('failed'), reload })
+    type('cal next')
+    expect(text()).toContain("Couldn't load this week")
+    click(button('Retry'))
+    expect(reload).toHaveBeenCalledWith(['week'])
+  })
+
+  it('names all-day events on Today, and says none only when the week is ready', () => {
+    expect(mount('today', { data: other('ready') }).textContent).toContain('all day: Synthetic holiday')
+    expect(mount('today', { data: big() }).textContent).toContain('no all-day events')
+    expect(mount('today', { data: emptyData(NOW), loads: {} }).textContent).not.toContain('no all-day events')
+  })
+
+  const message = { id: 'x1', from_name: 'Synthetic Sender', from_addr: 'a@example.org', to: [], date_ms: NOW, unread: false, text: null, html: '<p>Synthetic whole body</p><img src="https://example.org/a.png">', attachments: [] }
+
+  it('reads the whole thread, turns to Original and loads images', () => {
+    const more = fakeMore({ threads: { m1: { state: 'ready', messages: [message] } } })
+    mount('inbox', { data: big(), more })
+    expect(more.openThread).toHaveBeenCalledWith('m1')
+    expect(box.querySelector('.kit-mail')!.textContent).toContain('Synthetic whole body')
+    expect(text()).toContain('1 message')
+    expect(text()).not.toContain('a preview only')
+    expect(button('Load images')).toBeDefined()
+    type('images')
+    expect(button('Load images')).toBeUndefined()
+    click(button('ORIGINAL'))
+    expect(box.querySelector('.kit-mail iframe')).not.toBeNull()
+  })
+
+  it('takes a hint, shows a pattern with no problems and goes to the problem', () => {
+    const data = big()
+    data.patterns = [{ name: 'Tries', solved: 0, total: 0, confidence: null, lastMs: null, weak: true }, { name: 'Arrays', solved: 1, total: 4, confidence: 2, lastMs: NOW - 3 * 864e5, weak: false }]
+    data.reviews = [{ problem: 'Two Sum', pattern: 'Arrays', due: 'Today', step: 1, slug: 'two-sum-server', hasNote: true }]
+    const more = fakeMore({ problemNotes: { 'two-sum-server': { state: 'ready', note: { title: 'Two Sum', number: 1, category: null, done: false, body: 'Synthetic note body' } } } })
+    mount('prep', { data, more })
+    expect(button('hint')).toBeDefined()
+    expect(box.querySelector('.cc-cover')!.textContent).toMatch(/Tries.*no problems yet.*Arrays.*1\/4.*2\/4.*3 days ago/)
+    expect(text()).not.toMatch(/NaN|Infinity/)
+    click(button('Open Two Sum on LeetCode'))
+    expect(more.openProblem).toHaveBeenCalledWith('two-sum-server')
+    click(button('Mark Two Sum done'))
+    expect(more.markDone).toHaveBeenCalledWith('two-sum-server')
+    click(button('Note on Two Sum'))
+    expect(text()).toContain('Synthetic note body')
+  })
+
+  it('shows old data once, with a Retry', () => {
+    const reload = vi.fn(async () => {})
+    mount('inbox', { data: big(), reload, fresh: { mail: { at: NOW - 8 * 60_000, failed: true } } })
+    expect(text().match(/Updated 8 min ago/g)).toHaveLength(1)
+    click(button('Retry'))
+    expect(reload).toHaveBeenCalledWith(['mail'])
+  })
+
+  it('calls nothing empty when it failed to load', () => {
+    const loads = Object.fromEntries(Object.keys(READY).map((g) => [g, 'failed' as const]))
+    for (const s of SCREENS) expect(mount(s.id, { data: emptyData(NOW), loads }).textContent, s.id).not.toMatch(/nothing due|no mail|no events|no pages yet|no attempts yet|no all-day/)
+  })
+
+  it('opens a saved tab and links a Sheet without keeping the link', () => {
+    const data = big()
+    data.savedTabs = { research: [{ title: 'Synthetic tab', site: 'example.org', mode: 'sleep', url: 'https://example.org/t' }] } as unknown as DemoData['savedTabs']
+    const more = fakeMore({ sheet: { linked: true } as MoreSnapshot['sheet'] })
+    mount('workspaces', { data, more })
+    type('tab res 1')
+    expect(more.openLink).toHaveBeenCalledWith('https://example.org/t')
+    type('sheet https://example.org/private')
+    expect(more.linkSheet).toHaveBeenCalledWith('https://example.org/private')
+    expect(text()).not.toContain('example.org/private')
+    type('ws int')
+    expect(text()).toContain('sheet (linked)')
+  })
+
+  it('shows the calls and spend per account, and a picked day by job', () => {
+    const data = emptyData(NOW)
+    data.accounts = [{ name: 'Anthropic API', via: 'API', connected: true, note: '', today: { calls: 2, tokensK: 1.5, usd: 0.02 } }]
+    data.apiUsdToday = 0.02
+    data.tokens14d = [1, 2]
+    data.tokens30d = [{ k: 1, jobs: [{ job: 'Triage', k: 1 }] }, { k: 2, jobs: [{ job: 'Story', k: 2 }] }]
+    mount('models', { data })
+    expect(text()).toContain('2 calls, 1.5K, $0.02')
+    expect(text()).toContain('2 API calls today, $0.02 spent')
+    expect(text()).toContain('story 2.0K')
+    type('tokens ago 1')
+    expect(text()).toContain('triage 1.0K')
+  })
+
+  it('shows the last commit, connects Google and sweeps', () => {
+    const more = fakeMore({ commits: { 'p1.md': NOW - 864e5 } })
+    mount('notes', { data: emptyData(NOW), pages: [page(1)], more })
+    expect(text()).toContain('committed yesterday')
+    type('connect')
+    type('sweep')
+    expect(more.connectGoogle).toHaveBeenCalled()
+    expect(more.sweep).toHaveBeenCalled()
   })
 })

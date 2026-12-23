@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react'
 import { tokenDates } from '../../kit/rules'
 import { wait } from './ctx'
-import { RANGES, byJob, span, todays } from './helpers'
+import { RANGES, byJob, dayJobs, dayValues, span, todays } from './helpers'
 import { Bar, Cmd, KV, Seg, type Ctx } from './parts'
 import { PANELS, type PanelId } from './settings'
 
@@ -27,8 +27,9 @@ function Panel({ ctx, id, head, children }: { ctx: Ctx; id: PanelId; head?: Reac
 /** Tokens per day as columns; pick a day to read it. */
 export function TokenDays({ ctx, days: n }: { ctx: Ctx; days: number }) {
   const { v } = ctx.hub
-  const kept = Math.min(n, v.tokens14d.length)
-  const values = v.tokens14d.slice(-kept)
+  const all = dayValues(ctx.d.state.data.tokens30d, v.tokens14d)
+  const kept = Math.min(n, all.length)
+  const values = all.slice(all.length - kept)
   const max = Math.max(...values, 0.1)
   const days = tokenDates(v.now.iso, kept)
   return (
@@ -50,13 +51,14 @@ export function DayLine({ ctx }: { ctx: Ctx }) {
   const { v } = ctx.hub
   const { ago, range } = ctx.ui
   const day = tokenDates(v.now.iso, ago + 1)[0]
-  const none = wait(ctx, 'models') ?? (v.tokens14d.length ? null : '// no tokens yet')
+  const all = dayValues(ctx.d.state.data.tokens30d, v.tokens14d)
+  const none = wait(ctx, 'models') ?? (all.length ? null : '// no tokens yet')
   if (none) return <div className="com">{none}</div>
   return (
     <div className="cc-kv">
       <span className="k">{ago === 0 ? 'today' : day.date.toLowerCase()}</span>
       <span className="p">: </span>
-      {v.tokens14d[v.tokens14d.length - 1 - ago]}K{range > v.tokens14d.length && <span className="com"> // {v.tokens14d.length} days kept</span>}
+      {all[all.length - 1 - ago]}K{range > all.length && <span className="com"> // {all.length} days kept</span>}
     </div>
   )
 }
@@ -67,7 +69,7 @@ function Status({ ctx }: { ctx: Ctx }) {
   const rows = [
     { name: 'gmail', s: google, cmd: 'inbox' },
     { name: 'calendar', s: google, cmd: 'calendar' },
-    { name: 'windows', s: by.Hammerspoon, cmd: ctx.d.live ? 'workspaces' : 'sweep' },
+    { name: 'windows', s: by.Hammerspoon, cmd: 'sweep' },
     { name: 'chrome', s: by['Chrome extension'], cmd: 'workspaces' },
     { name: 'model', s: ctx.d.live ? by.Model : by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, cmd: 'models' },
   ].filter((r) => r.s)
@@ -110,7 +112,7 @@ export function MapPanels({ ctx }: { ctx: Ctx }) {
             <TokenDays ctx={ctx} days={ctx.ui.range} />
             <DayLine ctx={ctx} />
             <div className="two">
-              {byJob(ctx.d.live ? todays(v.runs) : v.runs).map(([job, k]) => (
+              {(dayJobs(ctx.d.state.data.tokens30d, ctx.ui.ago) ?? byJob(ctx.d.live ? todays(v.runs) : v.runs)).map(([job, k]) => (
                 <div key={job} className="cc-kv com">
                   {job.toLowerCase()} {k.toFixed(1)}K
                 </div>

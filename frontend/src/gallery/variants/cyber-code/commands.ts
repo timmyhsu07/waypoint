@@ -31,7 +31,7 @@ export const helpLines = (live = false) =>
   })
 
 /** Lines the live app can't back, left out of completion there. */
-const NOT_LIVE = /^(connect|sweep|waypoint|original|clean|images|page check|side history|lc (open|note|done) .*|tab \S+ \d+)$/
+const NOT_LIVE = /^(waypoint|page check|side history)$/
 
 /** Every whole line Tab can complete to, for what is on the pages now. */
 export function wordsFor(x: Ctx): string[] {

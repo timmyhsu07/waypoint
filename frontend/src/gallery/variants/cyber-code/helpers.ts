@@ -106,6 +106,24 @@ export function flipCheck(text: string, line: number): string {
     .join('\n')
 }
 
+// ---- live values the gallery sample has none of
+
+/** The server's slug of a problem, else one made from its name. */
+export function problemSlugOf(v: { reviews: { problem: string; slug?: string }[]; attempts: { problem: string; slug?: string }[] }, problem: string): string {
+  return [...v.reviews, ...v.attempts].find((x) => x.problem === problem && x.slug)?.slug ?? slug(problem)
+}
+export const hasNote = (v: { reviews: { problem: string; hasNote?: boolean }[]; attempts: { problem: string; hasNote?: boolean }[] }, problem: string) =>
+  [...v.reviews, ...v.attempts].some((x) => x.problem === problem && x.hasNote)
+
+type Days = { k: number; jobs: { job: string; k: number }[] }[] | undefined
+/** Tokens per day, oldest first: the 30 the app holds, else the 14 of the view. */
+export const dayValues = (month: Days, kept: number[]) => (month?.length ? month.map((x) => x.k) : kept)
+/** The jobs of the day `ago` days back, most first; null when the data has no jobs per day. */
+export function dayJobs(month: Days, ago: number): [string, number][] | null {
+  if (!month?.length) return null
+  return (month[month.length - 1 - ago]?.jobs ?? []).map((j): [string, number] => [j.job, j.k]).sort((a, b) => b[1] - a[1])
+}
+
 // ---- words and choices several pages share
 
 export const whenText = (when: string) => (when.startsWith('Stale') ? `${when.slice(6)} late` : when)
