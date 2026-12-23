@@ -202,6 +202,14 @@
   max-width: 62%;
   text-align: right;
 }
+.pt-term[data-slim] .pt-term-out p:not(:last-child) {
+  display: none;
+}
+.pt-term[data-slim] .pt-term-out p:not(.pt-term-say) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pt-term-out p[data-new] {
   color: var(--text);
 }

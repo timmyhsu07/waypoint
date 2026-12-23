@@ -286,7 +286,9 @@ function WiringPlan({ w: W, h: H, jobs, open, onOpen }: { w: number; h: number }
           <g key={m} className="pt-node" data-lit={first > 0 || undefined}>
             <Solids cam={node(x2, my(m), 14)} solids={[box(-1.4, -1.4, 2.8, 2.8, 0, z)]} lit={first > 0} floor={5} />
             <text x={x2 + 32} y={my(m) - 1} className="pt-art-name">
-              {m}
+              {/* Live ids name the account first: "anthropic:claude-haiku-5-5". The whole id is the tooltip. */}
+              <title>{m}</title>
+              {m.replace(/^[a-z]+:/, '')}
             </text>
             <text x={x2 + 32} y={my(m) + 15} className="pt-art-sub">
               {first === 0 ? 'Backup only' : first === 1 ? 'First for 1 job' : `First for ${first} jobs`}

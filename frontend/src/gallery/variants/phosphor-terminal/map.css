@@ -224,14 +224,23 @@ button.pt-ev:hover .pt-ev-block {
 }
 .pt-win-gb {
   font: 14px var(--mono);
+  flex: none;
+  white-space: nowrap;
 }
 .pt-win-name {
   color: var(--text);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pt-win-app {
   font-size: 14px;
   white-space: nowrap;
+  min-width: 0;
+  flex-shrink: 4;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pt-win[data-live] :is(.pt-win-name, .pt-icon) {
   color: var(--hi);
