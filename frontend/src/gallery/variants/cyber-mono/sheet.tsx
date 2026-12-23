@@ -4,8 +4,10 @@ import { useRef, useState } from 'react'
 import type { Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { STATUS_WORD } from '../../kit/rules'
-import { liveMem } from './helpers'
-import { AddTodo, Check, Confirm, Due, Field, Head, IconBtn, Lead, Meter, Seg, type PageProps } from './parts'
+import { liveMem, orWait, visit } from './helpers'
+import { PageTools } from '../../../styles/pageTools'
+import { loadOf } from '../../kit/hubLive'
+import { AddTodo, Check, Confirm, Due, Field, Head, IconBtn, Lead, Meter, Seg, Waiting, type PageProps } from './parts'
 
 const MODES = [
   { id: 'close', label: 'Close' },
@@ -19,14 +21,15 @@ function Story({ d, hub }: PageProps) {
   return (
     <section className="cm-sec">
       <Head n="06" title="Suggested">
-        {v.suggestions.filter((s) => s.state === null).length} waiting
+        {loadOf(d, 'internships') === 'ready' ? `${v.suggestions.filter((s) => s.state === null).length} waiting` : undefined}
       </Head>
+      <Waiting d={d} group="internships" what="suggestions" />
       <div className="cm-pair">
         <button type="button" className="cm-btn" onClick={d.checkStory}>
           Check zero2sudo
         </button>
         <span className="cm-soft">
-          {v.storyCheck.last}, {v.storyCheck.found} in {v.storyCheck.frames} frames
+          {loadOf(d, 'internships') === 'ready' && (v.storyCheck.last ? `${v.storyCheck.last}, ${v.storyCheck.found} in ${v.storyCheck.frames} frames` : 'Not checked yet')}
         </span>
       </div>
       <ul className="cm-list cm-ruled cm-story">
@@ -46,12 +49,16 @@ function Story({ d, hub }: PageProps) {
               </span>
             )}
             <span className="cm-soft cm-full">
-              {s.role}, {s.place}, {s.deadline === 'Rolling' ? 'rolling' : `by ${s.deadline}`}
+              {[s.role, s.place, s.deadline && (s.deadline === 'Rolling' ? 'rolling' : `by ${s.deadline}`)].filter(Boolean).join(', ')}
             </span>
           </li>
         ))}
       </ul>
-      <Field label={`Google Sheet link${hub.sheet ? ', linked' : ''}`} value={sheet} onChange={setSheet} go="Save" disabled={sheet.trim() === hub.sheet} onSubmit={() => hub.setSheet(sheet.trim())} />
+      {hub.canSheet ? (
+        <Field label={`Google Sheet link${hub.sheet ? ', linked' : ''}`} value={sheet} onChange={setSheet} go="Save" disabled={sheet.trim() === hub.sheet} onSubmit={() => hub.setSheet(sheet.trim())} />
+      ) : (
+        <PageTools className="cm-btn" />
+      )}
     </section>
   )
 }
@@ -66,7 +73,7 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
   const mem = liveMem(ws.windows)
   const own = ws.index >= 0
   const pages = hub.pages.filter((n) => n.folder === ws.name)
-  const chrome = ws.windows.some((w) => w.app === 'Chrome' && w.status !== 'closed')
+  const chrome = ws.windows.some((w) => w.app.includes('Chrome') && w.status !== 'closed')
   const allOpen = ws.windows.every((w) => w.status === 'open')
   return (
     <>
@@ -92,7 +99,7 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
           />
         )}
         <div className="cm-row cm-sheet-acts">
-          <button type="button" className="cm-btn cm-btn-solid" disabled={!ws.windows.length || allOpen} onClick={() => hub.openAll(ws)}>
+          <button type="button" className="cm-btn cm-btn-solid" disabled={d.live ? !ws.windows.length && !ws.tabs.length : !ws.windows.length || allOpen} onClick={() => hub.openAll(ws)}>
             Open all
           </button>
           <button type="button" className="cm-btn" aria-expanded={closing !== null} onClick={() => setClosing(closing === null ? '' : null)}>
@@ -146,17 +153,16 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
                 <span className="cm-win-mode">{STATUS_WORD[w.status]}</span>
               </button>
             ))}
-            {ws.windows.length === 0 && <p className="cm-soft">No windows yet</p>}
+            {ws.windows.length === 0 && <p className="cm-soft">{orWait(d, 'workspaces', 'windows', 'No windows yet')}</p>}
           </section>
           <section className="cm-sec">
             <Head n="02" title="Left off">
-              {hub.closed[ws.id] ? `written ${hub.closed[ws.id]}` : 'earlier'}
+              {d.live ? undefined : hub.closed[ws.id] ? `written ${hub.closed[ws.id]}` : 'earlier'}
             </Head>
             <p className="cm-strong">{ws.leftOff || 'No note yet'}</p>
             <ul className="cm-list cm-pairs">
               {[
-                ['Last opened', hub.opened[ws.id] ?? 'not today'],
-                ['Last closed', hub.closed[ws.id] ?? 'not today'],
+                ...(d.live ? [] : [['Last opened', hub.opened[ws.id] ?? 'not today'], ['Last closed', hub.closed[ws.id] ?? 'not today']]),
                 ['Chrome window', chrome ? 'open' : 'not open'],
               ].map(([k, x]) => (
                 <li key={k}>
@@ -180,10 +186,14 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
                 </li>
               ))}
             </ul>
-            {own ? <AddTodo hub={hub} box={ws.name} inputRef={add} /> : ws.todos.length === 0 && <p className="cm-soft">Nothing to do</p>}
+            <Waiting d={d} group="todos" what="to dos">
+              {ws.todos.length === 0 && <p className="cm-soft">Nothing to do</p>}
+            </Waiting>
+            {own && <AddTodo hub={hub} box={ws.name} inputRef={add} />}
           </section>
           <section className="cm-sec">
             <Head n="04" title="Notes and links" />
+            <Waiting d={d} group="notes" what="notes" />
             <ul className="cm-list cm-pairs">
               {pages.map((n) => (
                 <li key={n.id}>
@@ -194,13 +204,13 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
                   <span className="cm-px">{n.edited}</span>
                 </li>
               ))}
-              {hub.linksOf(ws.id).map((l) => (
-                <li key={l.url}>
-                  <button type="button" className="cm-wiki" onClick={() => d.doAct('Opened', l.label)}>
+              {hub.linksOf(ws.id).map((l, i) => (
+                <li key={`${l.url}${i}`}>
+                  <button type="button" className="cm-wiki" onClick={() => (d.live ? visit(l.url) : d.doAct('Opened', l.label))}>
                     {l.label} ↗
                   </button>
                   <Lead />
-                  <span className="cm-soft">{l.url.split('/')[0]}</span>
+                  <span className="cm-soft">{l.url.replace(/^https?:\/\//, '').split('/')[0]}</span>
                 </li>
               ))}
             </ul>
@@ -225,11 +235,15 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
             {ws.tabs.length === 0 && <p className="cm-soft">No saved tabs</p>}
             <ul className="cm-list cm-ruled cm-tabs">
               {ws.tabs.map((t, i) => (
-                <li key={t.title}>
+                <li key={`${t.title}${i}`}>
                   <span className="cm-two">
-                    <button type="button" className="cm-wiki" onClick={() => d.doAct('Opened', `tab ${t.title}`)}>
-                      {t.title}
-                    </button>
+                    {d.live ? (
+                      <span>{t.title}</span>
+                    ) : (
+                      <button type="button" className="cm-wiki" onClick={() => d.doAct('Opened', `tab ${t.title}`)}>
+                        {t.title}
+                      </button>
+                    )}
                     <span className="cm-soft">{t.site}</span>
                   </span>
                   <Seg label={`${t.title} on close`} options={MODES} value={t.mode} onPick={(m) => d.setTabMode(ws.id, i, m)} />

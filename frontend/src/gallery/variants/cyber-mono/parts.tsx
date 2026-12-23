@@ -2,13 +2,20 @@
 // full-height spine that fills from the top with whatever the panel counts.
 
 import { useEffect, useId, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import type { Group } from '../../../live/actions'
 import type { Hub } from '../../kit/hub'
+import { loadOf } from '../../kit/hubLive'
 import { CELLS, DAY, loadCells } from '../../kit/rules'
 import { dueText, isLate, readLine, toLine, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
-import { hour12, span } from './helpers'
+import { hour12, orWait, span } from './helpers'
 
 export type PageProps = { d: Demo; hub: Hub }
+
+/** What stands for a part until its data is there. */
+export function Waiting({ d, group, what, children = null }: { d: Demo; group: Group; what: string; children?: ReactNode }) {
+  return loadOf(d, group) === 'ready' ? children : <p className="cm-soft">{orWait(d, group, what, '')}</p>
+}
 
 /** The vertical tag. `share` (0 to 1) is how much of it is solid; the words flip where it is. */
 export function Spine({ text, share }: { text: string; share: number }) {
@@ -164,9 +171,10 @@ export function EventPanel({ d, hub }: PageProps) {
   const { v } = hub
   const now = v.now.hour
   const picked = v.pickedEvent
-  const e = picked ?? hub.events.filter((x) => x.day === 0 && x.start > now).sort((a, b) => a.start - b.start)[0]
-  if (!e) return <p className="cm-soft">No more events today</p>
-  const wait = e.day !== 0 ? DAY[e.day] : e.start > now ? `in ${span((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
+  const today = v.now.day
+  const e = picked ?? hub.events.filter((x) => x.day === today && x.start > now).sort((a, b) => a.start - b.start)[0]
+  if (!e) return <p className="cm-soft">{orWait(d, 'week', 'events', 'No more events today')}</p>
+  const wait = e.day !== today ? DAY[e.day] : e.start > now ? `in ${span((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
   return (
     <div className="cm-event">
       <p className="cm-event-when">
@@ -174,7 +182,8 @@ export function EventPanel({ d, hub }: PageProps) {
       </p>
       <p className="cm-event-title">{e.title}</p>
       <p className="cm-soft">
-        Until {hour12(e.end)}, {span((e.end - e.start) * 60)}. {v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given
+        Until {hour12(e.end)}, {span((e.end - e.start) * 60)}
+        {!d.live && `. ${v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given`}
       </p>
       {picked && (
         <div className="cm-row">
@@ -193,6 +202,7 @@ export function EventPanel({ d, hub }: PageProps) {
 /** The one practice timer, shown on Today, Calendar and Prep. */
 export function Practice({ d }: { d: Demo }) {
   const p = d.view.prep
+  if (loadOf(d, 'prep') !== 'ready') return <Waiting d={d} group="prep" what="practice" />
   return (
     <div className="cm-practice">
       <button type="button" className="cm-btn" data-on={p.running || undefined} onClick={d.togglePrepTimer}>

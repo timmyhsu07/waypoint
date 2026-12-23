@@ -1,11 +1,14 @@
 // Cyber mono: Control, one popover: theme, scan lines and glow, the Map's panels, the header, the whole app's zoom.
 
+import { PageTools } from '../../../styles/pageTools'
+import { StylePicker } from '../../../styles/StylePicker'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
+import type { VariantProps } from '../../types'
 import { usePopover } from '../../usePopover'
 import { Seg, Switch } from './parts'
 import { ID, PANELS, type Custom } from './settings'
-import { THEMES } from './themes'
+import { THEMES, themeOf } from './themes'
 
 const GLOW = [
   { id: 'full', label: 'Full' },
@@ -13,7 +16,7 @@ const GLOW = [
   { id: 'off', label: 'Off' },
 ]
 
-export function Control({ c }: { c: Custom }) {
+export function Control({ c, style, live }: { c: Custom; style?: VariantProps['style']; live: boolean }) {
   const pop = usePopover()
   const v = c.values
   const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
@@ -27,19 +30,24 @@ export function Control({ c }: { c: Custom }) {
       </button>
       {pop.open && (
         <div {...pop.panelProps} aria-label="Control" className="cm-pop">
-          <div className="cm-themes" role="radiogroup" aria-label="Theme">
-            {THEMES.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={t.id === v.theme} onClick={() => c.set('theme', t.id)}>
-                <span className="cm-swatch" aria-hidden style={{ background: t.t.bg }}>
-                  <i style={{ background: t.t.ink }} />
-                  <i style={{ background: t.t.grey }} />
-                  <i style={{ background: t.t.title }} />
-                  <i style={{ background: t.t.urgent }} />
-                </span>
-                {t.label}
-              </button>
-            ))}
-          </div>
+          {style ? (
+            <StylePicker style={style} theme={themeOf(v.theme).id} />
+          ) : (
+            <div className="cm-themes" role="radiogroup" aria-label="Theme">
+              {THEMES.map((t) => (
+                <button key={t.id} type="button" role="radio" aria-checked={t.id === v.theme} onClick={() => c.set('theme', t.id)}>
+                  <span className="cm-swatch" aria-hidden style={{ background: t.t.bg }}>
+                    <i style={{ background: t.t.ink }} />
+                    <i style={{ background: t.t.grey }} />
+                    <i style={{ background: t.t.title }} />
+                    <i style={{ background: t.t.urgent }} />
+                  </span>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <PageTools className="cm-btn" />
           <div className="cm-pop-row">
             <span className="cm-k">Glow</span>
             <Seg label="Glow" options={GLOW} value={v.glow} onPick={(g) => c.set('glow', g)} />
@@ -87,9 +95,13 @@ export function Control({ c }: { c: Custom }) {
             </button>
           </div>
           <div className="cm-pop-row cm-pop-end">
-            <a className="cm-a" href={href({ v: next.id })}>
-              Next style: {next.name}
-            </a>
+            {live ? (
+              <span />
+            ) : (
+              <a className="cm-a" href={href({ v: next.id })}>
+                Next style: {next.name}
+              </a>
+            )}
             <button type="button" className="cm-btn cm-btn-low" disabled={c.isDefault} onClick={c.reset}>
               Reset everything
             </button>

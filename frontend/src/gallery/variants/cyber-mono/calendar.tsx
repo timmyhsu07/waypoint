@@ -5,13 +5,18 @@ import { eventKey } from '../../demo'
 import type { SampleEvent } from '../../sample'
 import { useKeys } from '../../kit/keys'
 import { DAY, addDays, weekOf } from '../../kit/rules'
-import { along, hour12, span } from './helpers'
-import { EventPanel, Frame, Head, Lead, Practice, Seg, type PageProps } from './parts'
+import { along, hour12, span, visit } from './helpers'
+import { EventPanel, Frame, Head, Lead, Practice, Seg, Waiting, type PageProps } from './parts'
 
 const FROM = 8
 const TO = 22
 const HOURS = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i)
 const y = (h: number) => along(h, FROM, TO) * 100
+/** The Monday of the week that holds `iso`, as a date text: the kit's week math counts from it. */
+function mondayOf(iso: string, day: number): string {
+  const m = addDays(iso, -day)
+  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`
+}
 
 export function CalendarPage({ d, hub }: PageProps) {
   const { v } = hub
@@ -19,16 +24,17 @@ export function CalendarPage({ d, hub }: PageProps) {
   const month = calView === 'month'
   const step = (by: number) => (month ? d.moveMiniMonth(by) : by < 0 ? d.prevWeek() : d.nextWeek())
   useKeys(d, { w: () => d.setCalView('week'), m: () => d.setCalView('month'), ArrowLeft: () => step(-1), ArrowRight: () => step(1) })
+  const monday = mondayOf(v.now.iso, v.now.day)
   const goTo = (date: Date) => {
-    d.thisWeek(weekOffset - weekOf(v.now.iso, date))
+    d.thisWeek(weekOffset - weekOf(monday, date))
     d.setCalView('week')
   }
-  const picked = v.pickedEvent?.day ?? 0
+  const picked = v.pickedEvent?.day ?? v.now.day
   const list = hub.events.filter((e) => e.day === picked).sort((a, b) => a.start - b.start)
   const what = month ? 'month' : 'week'
   return (
     <div className="cm-cal">
-      <Frame label={month ? 'Month' : 'Week'} spine={month ? 'Month' : `${v.week.events.length} events`} share={weekOffset === 0 && !month ? 1 / 7 : 0} focal className="cm-cal-main">
+      <Frame label={month ? 'Month' : 'Week'} spine={month ? 'Month' : `${v.week.events.length} events`} share={weekOffset === 0 && !month ? (v.now.day + 1) / 7 : 0} focal className="cm-cal-main">
         <header className="cm-cal-head">
           <h1 className="cm-h1">{month ? v.miniMonth.label : v.week.label}</h1>
           {!month && <span className="cm-px">{v.week.range}</span>}
@@ -45,16 +51,18 @@ export function CalendarPage({ d, hub }: PageProps) {
               ▶
             </button>
           </span>
-          <button type="button" className="cm-btn" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>
+          <button type="button" className="cm-btn" onClick={() => (d.live ? visit('https://calendar.google.com') : d.doAct('Opened', 'Google Calendar in Chrome'))}>
             Google Calendar ↗
           </button>
         </header>
+        <Waiting d={d} group="week" what="events" />
+        {d.live && (month || weekOffset !== 0) && <p className="cm-soft">{month ? 'Only this week’s events are shown here' : 'Only this week’s events are loaded here'}</p>}
         {month ? <Month d={d} hub={hub} goTo={goTo} /> : <Week d={d} hub={hub} />}
       </Frame>
       <Frame label="Beside the calendar" spine={v.pickedEvent ? 'Picked event' : 'Next'} share={v.pickedEvent ? 1 : 0} className="cm-cal-side">
         <Head n="01" title={v.pickedEvent ? 'Event' : 'Next event'} />
         <EventPanel d={d} hub={hub} />
-        <Head n="02" title={picked === 0 ? 'Today' : `${DAY[picked]} ${addDays(v.now.iso, picked).getDate()}`} />
+        <Head n="02" title={picked === v.now.day ? 'Today' : `${DAY[picked]} ${addDays(monday, picked).getDate()}`} />
         <ul className="cm-list cm-pairs">
           {list.map((e) => (
             <li key={eventKey(e)} data-done={d.state.eventDone[eventKey(e)] || undefined}>
@@ -91,25 +99,27 @@ function Week({ d, hub }: PageProps) {
   const { weekOffset, pickedEvent, eventDone } = d.state
   const now = v.now.hour
   const here = weekOffset === 0
+  const today = v.now.day
+  const monday = mondayOf(v.now.iso, today)
   const running = v.prep.running
-  const sessions = [...v.practice.sessions, ...(running ? [{ day: 0, start: now, minutes: Math.max(8, (d.state.practice.startedS ?? 0) / 60) }] : [])]
-  const past = (e: SampleEvent) => (here && e.day === 0 && e.end <= now) || !!eventDone[eventKey(e)]
-  const next = here ? hub.events.filter((e) => e.day === 0 && e.start > now).sort((a, b) => a.start - b.start)[0] : undefined
+  const sessions = [...v.practice.sessions, ...(running ? [{ day: today, start: now, minutes: Math.max(8, (d.state.practice.startedS ?? 0) / 60) }] : [])]
+  const past = (e: SampleEvent) => (here && (e.day < today || (e.day === today && e.end <= now))) || !!eventDone[eventKey(e)]
+  const next = here ? hub.events.filter((e) => e.day === today && e.start > now).sort((a, b) => a.start - b.start)[0] : undefined
   return (
     <div className="cm-wk">
       <div className="cm-wk-heads">
         <span />
         {DAY.map((name, i) => (
-          <div key={name} data-today={(here && i === 0) || undefined}>
+          <div key={name} data-today={(here && i === today) || undefined}>
             <span>{name}</span>
-            <span className="cm-px">{addDays(v.now.iso, weekOffset * 7 + i).getDate()}</span>
+            <span className="cm-px">{addDays(monday, weekOffset * 7 + i).getDate()}</span>
             {here && <span className="cm-wk-load">{v.weekLoad[i].text}</span>}
           </div>
         ))}
       </div>
       <div className="cm-wk-all">
         <span>All day</span>
-        <span>No all-day events</span>
+        <span>{d.live ? 'Not shown here' : 'No all-day events'}</span>
       </div>
       <div className="cm-wk-body">
         <div className="cm-wk-hours" aria-hidden>
@@ -120,8 +130,8 @@ function Week({ d, hub }: PageProps) {
           ))}
         </div>
         {DAY.map((name, i) => (
-          <div key={name} className="cm-wk-day" data-today={(here && i === 0) || undefined}>
-            {here && i === 0 && <span className="cm-wk-played" aria-hidden style={{ height: `${y(now)}%` }} />}
+          <div key={name} className="cm-wk-day" data-today={(here && i === today) || undefined}>
+            {here && i === today && <span className="cm-wk-played" aria-hidden style={{ height: `${y(now)}%` }} />}
             {v.week.events
               .filter((e) => e.day === i)
               .map((e) => {
@@ -150,7 +160,7 @@ function Week({ d, hub }: PageProps) {
                   const label = `Practice, ${hour12(x.start)}, ${span(x.minutes)}`
                   return <span key={k} className="cm-lane" role="img" aria-label={label} title={label} data-on={(running && x.start === now) || undefined} style={{ top: `${y(x.start)}%`, height: `${y(x.start + x.minutes / 60) - y(x.start)}%` }} />
                 })}
-            {here && i === 0 && (
+            {here && i === today && (
               <span className="cm-wk-now" style={{ top: `${y(now)}%` }}>
                 <b>Now</b>
               </span>
@@ -181,7 +191,7 @@ function Month({ d, hub, goTo }: PageProps & Go) {
         {blank(lead, 'a')}
         {cells.map((x) => {
           const date = new Date(base.getFullYear(), base.getMonth() + d.state.miniMonth, x.day, 12)
-          const i = weekOf(v.now.iso, date) === 0 ? (date.getDay() + 6) % 7 : -1
+          const i = weekOf(mondayOf(v.now.iso, v.now.day), date) === 0 ? (date.getDay() + 6) % 7 : -1
           const list = hub.events.filter((e) => e.day === i).sort((a, b) => a.start - b.start)
           const max = list.length > 3 ? 2 : 3
           return (
@@ -232,7 +242,7 @@ function Mini({ d, hub, goTo }: PageProps & Go) {
         ))}
         {v.miniMonth.cells.map((x) => {
           const date = new Date(base.getFullYear(), base.getMonth() + d.state.miniMonth, x.day, 12)
-          const off = weekOf(v.now.iso, date)
+          const off = weekOf(mondayOf(v.now.iso, v.now.day), date)
           const i = (date.getDay() + 6) % 7
           const busy = off === 0 && hub.events.some((e) => e.day === i)
           const full = busy && v.weekLoad[i].hours > 8

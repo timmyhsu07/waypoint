@@ -7,7 +7,7 @@ import type { Ws } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { Board } from './board'
 import { useItemDrag, useSize } from './drag'
-import { liveMem } from './helpers'
+import { liveMem, orWait } from './helpers'
 import { fitView, readCards, settle, type Rect } from './layout'
 import { Frame, Meter, Spine, type PageProps } from './parts'
 import type { Custom } from './settings'
@@ -73,7 +73,8 @@ function Card({ hub, ws, i, rect, on, dragging, onDown, wasDrag, onSize }: {
 }
 
 export function WorkspacesPage({ d, hub, c, slot }: PageProps & { c: Custom; slot: HTMLElement | null }) {
-  const { ws, workspaces } = hub
+  const { workspaces } = hub
+  const ws = hub.ws as Ws | undefined
   const field = useRef<HTMLDivElement>(null)
   const size = useSize(field, { w: 1340, h: 788 })
   const [seen, setView] = useState<View | null>(null)
@@ -119,14 +120,14 @@ export function WorkspacesPage({ d, hub, c, slot }: PageProps & { c: Custom; slo
       },
     )
   }
-  const from = at(ws.id)
+  const from = ws ? at(ws.id) : sheet
   const fy = Math.round(from.y + from.h / 2)
   const ty = Math.max(24, Math.min(sheet.h - 24, fy))
   const fx = from.x < sheet.x ? from.x + from.w : from.x
   const tx = from.x < sheet.x ? sheet.x : sheet.x + sheet.w
   const mid = Math.round((fx + tx) / 2)
   const ghost = drag && landing(drag.id, { ...rects[drag.id], x: snap(rects[drag.id].x + drag.dx), y: snap(rects[drag.id].y + drag.dy) })
-  const open = ws.windows.filter((w) => w.status === 'open').length
+  const open = ws?.windows.filter((w) => w.status === 'open').length ?? 0
 
   return (
     <div className="cm-works">
@@ -161,24 +162,30 @@ export function WorkspacesPage({ d, hub, c, slot }: PageProps & { c: Custom; slo
         }
       >
         <svg className="cm-wires" width={size.w} height={size.h} aria-hidden>
-          <g data-on data-asleep={open === 0 || undefined}>
-            <path d={`M${fx} ${fy}H${mid}V${ty}H${tx}`} strokeWidth={open === 0 ? 1.5 : 1 + open * 1.5} />
-            <rect x={fx - 3} y={fy - 9} width={8} height={18} />
-            <rect x={tx - 6} y={ty - 5} width={10} height={10} />
-          </g>
+          {ws && (
+            <g data-on data-asleep={open === 0 || undefined}>
+              <path d={`M${fx} ${fy}H${mid}V${ty}H${tx}`} strokeWidth={open === 0 ? 1.5 : 1 + open * 1.5} />
+              <rect x={fx - 3} y={fy - 9} width={8} height={18} />
+              <rect x={tx - 6} y={ty - 5} width={10} height={10} />
+            </g>
+          )}
           {ghost && <rect className="cm-ghost" x={ghost.x} y={ghost.y} width={ghost.w} height={ghost.h} rx={12} />}
         </svg>
         {workspaces.map((w, i) => (
-          <Card key={w.id} hub={hub} ws={w} i={i} rect={at(w.id)} on={w.id === ws.id} dragging={drag?.id === w.id} onDown={down(w.id)} wasDrag={wasDrag} onSize={onSize(w.id)} />
+          <Card key={w.id} hub={hub} ws={w} i={i} rect={at(w.id)} on={w.id === ws?.id} dragging={drag?.id === w.id} onDown={down(w.id)} wasDrag={wasDrag} onSize={onSize(w.id)} />
         ))}
-        <div ref={opened} className="cm-sheet-at" data-solid data-ws={ws.id} style={{ left: sheet.x, top: sheet.y, width: sheet.w, maxHeight: Math.max(560, size.h) }}>
-          <Frame label={`${ws.name}, opened out`} spine={ws.windows.length ? `${open} of ${ws.windows.length} windows open` : 'No windows yet'} share={open / ws.windows.length} focal className="cm-sheet">
-            <Sheet key={ws.id} d={d} hub={hub} ws={ws} />
-          </Frame>
+        <div ref={opened} className="cm-sheet-at" data-solid data-ws={ws?.id} style={{ left: sheet.x, top: sheet.y, width: sheet.w, maxHeight: Math.max(560, size.h) }}>
+          {ws ? (
+            <Frame label={`${ws.name}, opened out`} spine={ws.windows.length ? `${open} of ${ws.windows.length} windows open` : 'No windows yet'} share={open / ws.windows.length} focal className="cm-sheet">
+              <Sheet key={ws.id} d={d} hub={hub} ws={ws} />
+            </Frame>
+          ) : (
+            <p className="cm-soft">{orWait(d, 'workspaces', 'workspaces', 'No workspaces yet')}</p>
+          )}
         </div>
       </Board>
       <span className="cm-sr" role="status">
-        {ws.name}, {count(ws.windows.length, 'window')}
+        {ws && `${ws.name}, ${count(ws.windows.length, 'window')}`}
       </span>
     </div>
   )

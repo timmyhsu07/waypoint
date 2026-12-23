@@ -5,11 +5,12 @@ import { flusher } from '../../../flush'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { fromMarkdown, size, type Page } from '../../kit/notes'
+import { DAY } from '../../kit/rules'
+import { orWait } from './helpers'
 import { NoteSide } from './notes-side'
-import { AddTodo, Check, Confirm, Due, Field, Frame, Head, Lead, Meter, Seg, Switch, type PageProps } from './parts'
+import { AddTodo, Check, Confirm, Due, Field, Frame, Head, Lead, Meter, Seg, Switch, Waiting, type PageProps } from './parts'
 import { NOTE_TABS, recall, remember, type TabId } from './settings'
 
-const WEEK_DAYS = ['Today', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 function Inline({ text, hub, onMissing }: { text: string; hub: Hub; onMissing: (title: string) => void }) {
@@ -28,6 +29,9 @@ function Inline({ text, hub, onMissing }: { text: string; hub: Hub; onMissing: (
     </>
   )
 }
+
+/** Live: what to say while the file does not hold the page's text. */
+const UNSAVED = { saving: 'Saving', unsaved: 'Not saved yet', failed: 'Not saved yet: the last save failed', conflict: 'Not saved: the file changed outside Waypoint' }
 
 /** The page's text. Typing stays in here; the hub gets it 1 s after the last key, or at once on Cmd S. */
 function Editor({ d, hub, page }: PageProps & { page: Page }) {
@@ -82,18 +86,18 @@ function Editor({ d, hub, page }: PageProps & { page: Page }) {
           if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
             e.preventDefault()
             save()
-            d.doAct('Saved', page.title)
+            if (!d.live) d.doAct('Saved', page.title)
           }
         }}
       />
       <p className="cm-soft" role="status">
-        {state === 'typing' ? 'Not saved yet' : state === 'saved' ? `Saved ${hub.v.now.time}` : `Last saved ${page.edited}`}
+        {state === 'typing' ? 'Not saved yet' : d.live && page.state !== 'saved' ? UNSAVED[page.state] : state === 'saved' ? `Saved ${hub.v.now.time}` : `Last saved ${page.edited}`}
       </p>
     </>
   )
 }
 
-function Tree({ hub }: { hub: Hub }) {
+function Tree({ d, hub }: PageProps) {
   const { pages, page, v } = hub
   const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
   const [shut, setShut] = useState<Record<string, boolean>>({})
@@ -128,7 +132,7 @@ function Tree({ hub }: { hub: Hub }) {
     <button key={x.id} type="button" className="cm-page-row" aria-current={x.id === page.id ? 'page' : undefined} onClick={() => hub.openPage(x.id)}>
       <span className="cm-clip">{x.title}</span>
       <Lead />
-      <span>{size(x.md)}</span>
+      <span>{x.loaded ? size(x.md) : x.edited}</span>
     </button>
   )
   return (
@@ -138,6 +142,9 @@ function Tree({ hub }: { hub: Hub }) {
           + New page
         </button>
       </Head>
+      <Waiting d={d} group="notes" what="pages">
+        {pages.length === 0 && <p className="cm-soft">No pages yet</p>}
+      </Waiting>
       <nav className="cm-tree" aria-label="Pages">
         {form === 'top' && newForm('Pages', false)}
         {pages.filter((p) => !folders.includes(p.folder)).map(leaf)}
@@ -172,7 +179,10 @@ export function NotesPage({ d, hub }: PageProps) {
   const mode = d.state.noteMode
   const [tab, setTabState] = useState<TabId>(() => NOTE_TABS.find((t) => t.id === recall('notes-tab'))?.id ?? 'links')
   const [check, setCheck] = useState<{ id: string; same: boolean } | null>(null)
-  const outside = check?.id === page.id ? check : null
+  // Live, the store knows when the file changed; the gallery finds out on Check the file.
+  const outside = d.live ? (page.state === 'conflict' ? { same: false } : null) : check?.id === page.id ? check : null
+  const none = !page.id
+  const waiting = d.live && (none || !page.loaded)
   const heads = useRef<Record<string, HTMLHeadingElement | null>>({})
   const add = useRef<HTMLInputElement>(null)
   const setTab = (t: TabId) => {
@@ -183,18 +193,20 @@ export function NotesPage({ d, hub }: PageProps) {
 
   const blocks = useMemo(() => fromMarkdown(page.md), [page.md])
   const here = hub.linksHere(page)
-  const week = hub.todos.filter((t) => WEEK_DAYS.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || WEEK_DAYS.indexOf(a.when) - WEEK_DAYS.indexOf(b.when))
+  // Today and the days left up to Sunday.
+  const weekDays = ['Today', ...DAY.slice(v.now.day + 1)]
+  const week = hub.todos.filter((t) => weekDays.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || weekDays.indexOf(a.when) - weekDays.indexOf(b.when))
   const done = week.filter((t) => t.done).length
   const create = (t: string) => hub.addPage(t, page.folder, `${page.path.replace(/[^/]+$/, '')}${slug(t)}.md`)
 
   return (
     <div className="cm-notes">
-      <Frame label="Pages and to dos" spine={`${pages.length} pages`} share={0} className="cm-lib">
-        <Tree hub={hub} />
+      <Frame label="Pages and to dos" spine={orWait(d, 'notes', 'pages', `${pages.length} pages`)} share={0} className="cm-lib">
+        <Tree d={d} hub={hub} />
         <Head n="02" title="This week">
-          {done} of {week.length} done
+          {orWait(d, 'todos', 'to dos', `${done} of ${week.length} done`)}
         </Head>
-        <Meter share={done / week.length} label="This week" />
+        <Meter share={week.length ? done / week.length : 0} label="This week" />
         <ul className="cm-list cm-ruled cm-lib-todos">
           {week.map((t) => (
             <li key={t.id} data-done={t.done || undefined}>
@@ -207,40 +219,45 @@ export function NotesPage({ d, hub }: PageProps) {
         <AddTodo hub={hub} label="Add" day="sun" inputRef={add} />
       </Frame>
       <Frame label={page.title} spine={page.folder} share={1} focal className="cm-page">
-        <div className="cm-page-head">
+        {!none && <div className="cm-page-head">
           <div>
             <h1 className="cm-h1">{page.title}</h1>
             <p className="cm-soft">{page.path}</p>
             <p className="cm-soft">
-              {here.length === 0 ? 'No page links' : here.length === 1 ? '1 page links' : `${here.length} pages link`} here. Committed {v.notePanels.history[0].time}
+              {here.length === 0 ? 'No page links' : here.length === 1 ? '1 page links' : `${here.length} pages link`} here.{!d.live && v.notePanels.history[0] && ` Committed ${v.notePanels.history[0].time}`}
             </p>
           </div>
           <div className="cm-page-acts">
             <Seg label="Mode" options={[{ id: 'edit', label: 'Edit' }, { id: 'preview', label: 'Preview' }] as const} value={mode} onPick={d.setNoteMode} />
             <div className="cm-row">
-              <button type="button" className="cm-btn cm-btn-low" onClick={() => setCheck({ id: page.id, same: !hub.fileDiffers(page.id) })}>
-                Check the file
-              </button>
+              {!d.live && (
+                <button type="button" className="cm-btn cm-btn-low" onClick={() => setCheck({ id: page.id, same: !hub.fileDiffers(page.id) })}>
+                  Check the file
+                </button>
+              )}
               <Confirm low label="Delete" sure="Delete it?" disabled={pages.length < 2} onYes={() => hub.deletePage(page)} />
             </div>
           </div>
-        </div>
+        </div>}
+        {d.live && page.state === 'failed' && <p className="cm-notice cm-bad">Not saved yet: the last save failed</p>}
         {outside &&
           (outside.same ? (
             <p className="cm-notice">The file matches this page</p>
           ) : (
             <div className="cm-notice">
               <span className="cm-grow">The file changed outside Waypoint</span>
-              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.reloadPage(page.id), setCheck(null), d.doAct('Reloaded', page.title))}>
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.reloadPage(page.id), setCheck(null), d.live || d.doAct('Reloaded', page.title))}>
                 Reload
               </button>
-              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.keepMine(page.id), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.keepMine(page.id), setCheck(null), d.live || d.doAct('Kept', `your ${page.title}`))}>
                 Keep mine
               </button>
             </div>
           ))}
-        {mode === 'edit' ? (
-          <Editor key={`${page.id}:${page.rev}:${page.state === 'conflict'}${outside ? 1 : 0}`} d={d} hub={hub} page={page} />
+        {waiting ? (
+          <p className="cm-soft">{none ? orWait(d, 'notes', 'pages', 'No pages yet') : 'Loading the page'}</p>
+        ) : mode === 'edit' ? (
+          <Editor key={`${page.id}:${page.rev}:${page.state === 'conflict'}${!d.live && outside ? 1 : 0}`} d={d} hub={hub} page={page} />
         ) : (
           <div className="cm-prose" tabIndex={0} aria-label="Preview">
             {blocks.length === 0 && <p className="cm-soft">Nothing written yet</p>}

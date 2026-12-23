@@ -5,10 +5,11 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { track, type View } from '../../kit/drag'
 import type { Win, Ws } from '../../kit/hub'
+import { loadOf } from '../../kit/hubLive'
 import { STATUS_WORD } from '../../kit/rules'
 import { Board } from './board'
 import { useItemDrag, useSize } from './drag'
-import { DAY_FROM, DAY_TO, along, clock12, liveMem } from './helpers'
+import { DAY_FROM, DAY_TO, along, clock12, liveMem, orWait } from './helpers'
 import { fitView, layout, readPlaces, settle, settleAll, wire, type Rect } from './layout'
 import { Log, Playing, Stats, Status, Tokens } from './panels'
 import { Due, Frame, Meter, Spine, type PageProps } from './parts'
@@ -35,13 +36,13 @@ const boxAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest
 
 function Today({ d, hub, ink, onDown, wasDrag, onKey }: PageProps & { ink: string; onDown: (e: PointerEvent) => void; wasDrag: () => boolean; onKey: (e: KeyboardEvent) => void }) {
   const now = d.view.now
-  const events = hub.events.filter((e) => e.day === 0).sort((a, b) => a.start - b.start)
+  const events = hub.events.filter((e) => e.day === now.day).sort((a, b) => a.start - b.start)
   const next = events.find((e) => e.start > now.hour)
   const done = hub.todos.filter((t) => t.done).length
-  const counts: [number, string][] = [
-    [hub.todos.length - done, 'to do'],
-    [events.filter((e) => e.end > now.hour).length, 'events to go'],
-    [hub.mail.filter((m) => hub.unread(m.id)).length, 'unread'],
+  const counts: [number | string, string][] = [
+    [loadOf(d, 'todos') === 'ready' ? hub.todos.length - done : '…', 'to do'],
+    [loadOf(d, 'week') === 'ready' ? events.filter((e) => e.end > now.hour).length : '…', 'events to go'],
+    [loadOf(d, 'mail') === 'ready' ? hub.mail.filter((m) => hub.unread(m.id)).length : '…', 'unread'],
   ]
   return (
     <Frame label="Today" spine={`${done} of ${hub.todos.length} to dos done`} share={done / hub.todos.length} focal className="cm-hub">
@@ -68,7 +69,7 @@ function Today({ d, hub, ink, onDown, wasDrag, onKey }: PageProps & { ink: strin
             </li>
           ))}
         </ul>
-        <p className="cm-hub-free">{d.view.freeTime.text}</p>
+        <p className="cm-hub-free">{orWait(d, 'week', 'your day', d.view.freeTime.text)}</p>
         <button type="button" className="cm-btn cm-btn-solid" onClick={() => d.go('today')}>
           Open Today
         </button>
@@ -251,6 +252,11 @@ export function MapPage({ d, hub, c, ink, slot, onBox }: PageProps & { c: Custom
   return (
     <div className="cm-map" style={{ '--rh': `${L.rowH}px` } as CSSProperties}>
       <Board label="Map of workspaces" view={view} onView={setView} box={field} size={size} slot={slot}>
+        {all.length === 0 && (
+          <p className="cm-soft" style={{ position: 'absolute', left: L.hub.w + 40, top: L.trunk - 40 }}>
+            {orWait(d, 'workspaces', 'workspaces', 'No workspaces yet')}
+          </p>
+        )}
         <svg className="cm-wires" width={size.w} height={size.h} aria-hidden>
           {wires.map(({ ws, live, w }) => (
             <g key={ws.id} data-on={ws === hub.ws || undefined} data-asleep={live === 0 || undefined}>

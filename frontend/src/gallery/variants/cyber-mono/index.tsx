@@ -28,6 +28,7 @@ import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { useHub, type Hub } from '../../kit/hub'
 import { FOCUS_S, useTimer } from '../../kit/timer'
+import { loadOf } from '../../kit/hubLive'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './calendar'
@@ -82,7 +83,7 @@ function Transport({ hub }: { hub: Hub }) {
   )
 }
 
-export default function CyberMono({ initialScreen, embed, useData, theme: styleTheme, onTheme }: VariantProps) {
+export default function CyberMono({ initialScreen, embed, useData, theme: styleTheme, onTheme, style }: VariantProps) {
   // Live, the shell owns the page and the style settings own the theme.
   const hosted = !!useData
   const [start] = useState(() => (hosted ? initialScreen : firstScreen(initialScreen, embed)))
@@ -142,7 +143,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
           <button type="button" className="cm-btn" onClick={openSwitcher}>
             Search <kbd>⌘K</kbd>
           </button>
-          <Control c={c} />
+          <Control c={c} style={style} live={d.live} />
         </div>
         <nav className="cm-nav" aria-label="Pages">
           {SCREENS.map((s) => (
@@ -186,16 +187,23 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
           {now.dateShort} <span className="cm-px">{now.time}</span>
         </span>
         <span>
-          Memory <Tear value={mem} className="cm-px">{mem.toFixed(1)}</Tear> GB open
+          Memory <Tear value={mem} className="cm-px">{loadOf(d, 'workspaces') === 'ready' ? mem.toFixed(1) : '…'}</Tear> GB open
         </span>
         <span>
-          Tokens <span className="cm-px">{d.view.tokensTodayK}K</span> of {d.state.capK}K today
+          Tokens{' '}
+          {loadOf(d, 'models') === 'ready' ? (
+            <>
+              <span className="cm-px">{d.view.tokensTodayK}K</span> of {d.state.capK}K today
+            </>
+          ) : (
+            <span className="cm-px">…</span>
+          )}
         </span>
         <span className="cm-status" role="status">
           <Tear value={said}>{said}</Tear>
         </span>
-        {backend && !backend.ok ? <span className="cm-bad">Backend down</span> : google && <span>Google synced {google.detail}</span>}
-        <span>Build {BUILD}, signed in as —</span>
+        {backend && !backend.ok ? <span className="cm-bad">Backend down</span> : google && <span>{d.live ? 'Google' : 'Google synced'} {google.detail}</span>}
+        <span>Build {BUILD}{!d.live && ', signed in as —'}</span>
       </footer>
       {d.state.switcherOpen && <Finder key={box ?? 'all'} d={d} hub={hub} c={c} box={box} onClose={closeFinder} />}
     </div>

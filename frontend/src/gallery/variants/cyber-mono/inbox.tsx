@@ -3,15 +3,18 @@
 
 import { Fragment, useEffect, useState } from 'react'
 import { useKeys } from '../../kit/keys'
+import { PageTools } from '../../../styles/pageTools'
+import { loadOf } from '../../kit/hubLive'
+import { orWait, visit } from './helpers'
 import { Frame, Head, IconBtn, Lead, Seg, type PageProps } from './parts'
 
 /** Web addresses in a line of mail become links that open in the browser. */
-function Text({ text }: { text: string }) {
+function Text({ text, live }: { text: string; live: boolean }) {
   return (
     <>
       {text.split(/(https?:\/\/[^\s)]+)/g).map((part, i) =>
         /^https?:/.test(part) ? (
-          <a key={i} className="cm-a" href={part} target="_blank" rel="noreferrer">
+          <a key={i} className="cm-a" href={part} target="_blank" rel="noreferrer" onClick={live ? (e) => (e.preventDefault(), visit(part)) : undefined}>
             {part}
           </a>
         ) : (
@@ -45,7 +48,7 @@ export function InboxPage({ d, hub }: PageProps) {
 
   return (
     <div className="cm-inbox">
-      <Frame label="Threads" spine={`${unread} of ${hub.mail.length} unread`} share={unread / hub.mail.length} className="cm-ledger">
+      <Frame label="Threads" spine={orWait(d, 'mail', 'mail', `${unread} of ${hub.mail.length} unread`)} share={hub.mail.length ? unread / hub.mail.length : 0} className="cm-ledger">
         <Head n="01" title="Inbox">
           <button type="button" className="cm-btn cm-btn-low" onClick={d.syncMail}>
             Sync now
@@ -62,7 +65,7 @@ export function InboxPage({ d, hub }: PageProps) {
           <div className="cm-led cm-led-head" aria-hidden>
             <span />
             <span>Thread</span>
-            <span>Mail</span>
+            <span>{d.live ? '' : 'Mail'}</span>
             <span>Age</span>
             <span />
           </div>
@@ -78,23 +81,27 @@ export function InboxPage({ d, hub }: PageProps) {
                     <span className="cm-strong">{x.subject}</span>
                     <span>{x.from}</span>
                   </span>
-                  <span className="cm-px" aria-label="1 message">
-                    1
+                  <span className="cm-px" aria-label={d.live ? undefined : '1 message'}>
+                    {d.live ? '' : 1}
                   </span>
                   <span className="cm-px">{x.age}</span>
                 </button>
                 <IconBtn icon="flag" label={`Priority: ${x.subject}`} on={x.priority} onClick={() => d.togglePriority(x.id)} />
               </li>
             ))}
-            {list.length === 0 && <li className="cm-led-none">{d.state.mailFilter === 'priority' ? 'Nothing flagged' : 'No mail'}</li>}
+            {list.length === 0 && <li className="cm-led-none">{orWait(d, 'mail', 'mail', d.state.mailFilter === 'priority' ? 'Nothing flagged' : 'No mail')}</li>}
           </ul>
         </div>
       </Frame>
-      <Frame label="Reader" spine={shown && ws ? ws.name : 'No thread'} share={shown ? 1 : 0} focal className="cm-reader">
+      <Frame label="Reader" spine={shown ? (ws?.name ?? 'Thread') : 'No thread'} share={shown ? 1 : 0} focal className="cm-reader">
         {shown ? (
           <>
             <div className="cm-reader-bar">
-              <Seg label="View" options={[{ id: 'clean', label: 'Clean' }, { id: 'original', label: 'Original' }] as const} value={m.original ? 'original' : 'clean'} onPick={(id) => (id === 'original') !== m.original && d.toggleOriginal()} />
+              {d.live ? (
+                <PageTools className="cm-btn" />
+              ) : (
+                <Seg label="View" options={[{ id: 'clean', label: 'Clean' }, { id: 'original', label: 'Original' }] as const} value={m.original ? 'original' : 'clean'} onPick={(id) => (id === 'original') !== m.original && d.toggleOriginal()} />
+              )}
               <span className="cm-row">
                 <button type="button" className="cm-btn" aria-pressed={m.priority} onClick={() => d.togglePriority(m.id)}>
                   {m.priority ? 'Priority on' : 'Mark priority'}
@@ -129,11 +136,11 @@ export function InboxPage({ d, hub }: PageProps) {
             <div className="cm-letter" data-original={m.original || undefined}>
               {m.body.map((x) => (
                 <p key={x}>
-                  <Text text={x} />
+                  <Text text={x} live={d.live} />
                 </p>
               ))}
             </div>
-            <div className="cm-reader-foot">
+            {!d.live && <div className="cm-reader-foot">
               <span>No attachments</span>
               {m.original &&
                 (images === m.id ? (
@@ -143,10 +150,10 @@ export function InboxPage({ d, hub }: PageProps) {
                     Load images
                   </button>
                 ))}
-            </div>
+            </div>}
           </>
         ) : (
-          <p className="cm-soft">No thread open</p>
+          <p className="cm-soft">{loadOf(d, 'mail') === 'ready' ? 'No thread open' : orWait(d, 'mail', 'mail', '')}</p>
         )}
       </Frame>
     </div>

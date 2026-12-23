@@ -250,3 +250,7 @@ li[data-today] .cm-loadbar i[data-on] {
     height: 32px;
   }
 }
+/* Many late to dos scroll. */
+.cm-coming > .cm-body {
+  overflow: auto;
+}

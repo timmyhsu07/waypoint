@@ -8,7 +8,8 @@ export function useSize(ref: RefObject<HTMLElement | null>, start: { w: number; 
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    // An element not laid out yet measures 0 by 0: the size before it stands.
+    const read = () => (el.clientWidth && el.clientHeight ? setSize({ w: el.clientWidth, h: el.clientHeight }) : undefined)
     read()
     const ro = new ResizeObserver(read)
     ro.observe(el)

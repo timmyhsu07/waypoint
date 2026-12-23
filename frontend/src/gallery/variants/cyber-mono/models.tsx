@@ -3,7 +3,9 @@
 
 import { useState } from 'react'
 import { count } from '../../kit/rules'
-import { Confirm, Field, Frame, Head, IconBtn, Lead, Meter, type PageProps } from './parts'
+import { loadOf } from '../../kit/hubLive'
+import { orWait } from './helpers'
+import { Confirm, Field, Frame, Head, IconBtn, Lead, Meter, Waiting, type PageProps } from './parts'
 
 /** A run's "via" as the account it used. */
 const VIA: Record<string, string> = { Pro: 'Claude Pro', API: 'Anthropic API' }
@@ -27,7 +29,7 @@ function Patch({ d, hub }: PageProps) {
     tops.push(y)
     y += JOB_H + j.models.length * LINE_H + (open === j.job ? MORE_H : 0) + FOOT_H
   }
-  const height = y - FOOT_H
+  const height = Math.max(0, y - FOOT_H)
   const models = [...new Set(v.jobs.flatMap((j) => j.models))]
   const gap = (height - models.length * PLATE_H) / Math.max(1, models.length - 1)
   const plate = (m: string) => models.indexOf(m) * (PLATE_H + gap)
@@ -75,7 +77,8 @@ function Patch({ d, hub }: PageProps) {
               </ol>
               {open === j.job && (
                 <p className="cm-soft" style={{ height: MORE_H }}>
-                  Fallback {j.fallback}. {mine.length ? `Last run ${mine[0].time}, ${mine[0].tokens} tokens` : 'Not run today'}
+                  {j.fallback && `Fallback ${j.fallback}. `}
+                  {mine.length ? `Last run ${mine[0].time}, ${mine[0].tokens} tokens` : 'Not run today'}
                 </p>
               )}
             </li>
@@ -118,6 +121,7 @@ export function ModelsPage({ d, hub }: PageProps) {
   const [open, setOpen] = useState<string | null>(null)
   const [key, setKey] = useState('')
   const [tests, setTests] = useState<{ time: string; name: string }[]>([])
+  const ready = loadOf(d, 'models') === 'ready'
   const api = v.runs.filter((r) => accountOf(r.via) === 'Anthropic API').length
   const resultOf = (name: string) => d.state.log.find((x) => x.verb === 'Tested' && x.what.startsWith(`${name}: `))?.what.slice(name.length + 2)
   const up = v.accounts.filter((a) => a.connected).length
@@ -128,27 +132,33 @@ export function ModelsPage({ d, hub }: PageProps) {
   return (
     <div className="cm-models">
       <div>
-        <Frame label="Models per job" spine={`${v.jobs.length} jobs`} share={0} focal className="cm-jobs">
+        <Frame label="Models per job" spine={orWait(d, 'models', 'jobs', `${v.jobs.length} jobs`)} share={0} focal className="cm-jobs">
           <Head n="01" title="Models per job">
             tried in order
           </Head>
-          <Patch d={d} hub={hub} />
+          <Waiting d={d} group="models" what="jobs">
+            {v.jobs.length === 0 ? <p className="cm-soft">No jobs</p> : <Patch d={d} hub={hub} />}
+          </Waiting>
         </Frame>
-        <Frame label="Daily cap" spine={used > cap ? 'Over the cap' : `${Math.round((used / cap) * 100)}% used`} share={Math.min(1, used / cap)} className="cm-cap">
+        <Frame label="Daily cap" spine={orWait(d, 'models', 'the cap', used > cap ? 'Over the cap' : `${cap ? Math.round((used / cap) * 100) : 0}% used`)} share={cap ? Math.min(1, used / cap) : 0} className="cm-cap">
           <Head n="03" title="Daily cap" />
           <div className="cm-cap-row">
-            <p>
-              <span className="cm-px cm-big">{used}K</span> of <span className="cm-px">{cap}K</span> tokens
-            </p>
-            <Meter share={used / cap} label="Tokens today against the cap" />
-            <button type="button" className="cm-btn" disabled={cap <= 10} onClick={d.capDown}>
+            {ready ? (
+              <p>
+                <span className="cm-px cm-big">{used}K</span> of <span className="cm-px">{cap}K</span> tokens
+              </p>
+            ) : (
+              <p className="cm-soft">{orWait(d, 'models', 'the cap', '')}</p>
+            )}
+            <Meter share={cap ? used / cap : 0} label="Tokens today against the cap" />
+            <button type="button" className="cm-btn" disabled={!ready || cap <= 10} onClick={d.capDown}>
               − 10K
             </button>
-            <button type="button" className="cm-btn" disabled={cap >= 200} onClick={d.capUp}>
+            <button type="button" className="cm-btn" disabled={!ready || cap >= 200} onClick={d.capUp}>
               + 10K
             </button>
           </div>
-          <p className={used > cap ? 'cm-bad' : 'cm-soft'}>{used > cap ? 'Over the cap: calls stop until midnight' : api === 0 ? 'No API calls today, $0 spent' : `${api} API calls today`}</p>
+          {ready && (used > cap || !d.live) && <p className={used > cap ? 'cm-bad' : 'cm-soft'}>{used > cap ? 'Over the cap: calls stop until midnight' : api === 0 ? 'No API calls today, $0 spent' : `${api} API calls today`}</p>}
           <Head n="04" title="Cooldowns" />
           <ul className="cm-list cm-pairs">
             {v.cooldowns.map((x) => (
@@ -159,18 +169,21 @@ export function ModelsPage({ d, hub }: PageProps) {
                 <span className="cm-px">until {x.until}</span>
               </li>
             ))}
-            {v.cooldowns.length === 0 && <li className="cm-soft">None</li>}
+            {v.cooldowns.length === 0 && <li className="cm-soft">{orWait(d, 'models', 'cooldowns', 'None')}</li>}
           </ul>
         </Frame>
       </div>
       <div>
-        <Frame label="Accounts" spine={`${up} of ${v.accounts.length} connected`} share={up / v.accounts.length} className="cm-accounts">
+        <Frame label="Accounts" spine={orWait(d, 'models', 'accounts', `${up} of ${v.accounts.length} connected`)} share={v.accounts.length ? up / v.accounts.length : 0} className="cm-accounts">
           <Head n="02" title="Accounts" />
+          <Waiting d={d} group="models" what="accounts">
+            {v.accounts.length === 0 && <p className="cm-soft">No accounts</p>}
+          </Waiting>
           <ul className="cm-list cm-ruled">
             {v.accounts.map((a) => {
               const mine = v.runs.filter((r) => accountOf(r.via) === a.name)
               const res = resultOf(a.name)
-              const cool = v.cooldowns.some((x) => x.via === a.name)
+              const cool = d.live ? a.note.startsWith('Cooling') : v.cooldowns.some((x) => x.via === a.name)
               return (
                 <li key={a.name} className="cm-acct">
                   <i className="cm-sq" data-on={a.connected || undefined} aria-hidden />
@@ -180,13 +193,14 @@ export function ModelsPage({ d, hub }: PageProps) {
                     </button>
                     <span className="cm-soft cm-acct-state">{!a.connected ? 'Not running' : cool ? 'Cooling down' : 'Connected'}</span>
                   </span>
-                  <span className="cm-px cm-r">{mine.length ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K` : 'no calls'}</span>
+                  <span className="cm-px cm-r">{d.live ? '' : mine.length ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K` : 'no calls'}</span>
                   <button
                     type="button"
                     className="cm-btn cm-btn-low"
                     onClick={() => {
                       d.testAccount(a.name)
-                      setTests([{ time: v.now.time, name: a.name }, ...tests.filter((t) => t.name !== a.name)])
+                      // Live, the status line says passed or failed; a row made up here would not know.
+                      if (!d.live) setTests([{ time: v.now.time, name: a.name }, ...tests.filter((t) => t.name !== a.name)])
                     }}
                   >
                     Test
@@ -194,7 +208,7 @@ export function ModelsPage({ d, hub }: PageProps) {
                   {(res || open === a.name) && (
                     <p className="cm-acct-more">
                       {res && <span className={failed(res) ? 'cm-bad' : undefined}>Test {res}. </span>}
-                      {open === a.name && `Through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}`}
+                      {open === a.name && (d.live ? [`Through ${a.via}`, a.note].filter(Boolean).join('. ') : `Through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}`)}
                     </p>
                   )}
                 </li>
@@ -210,16 +224,20 @@ export function ModelsPage({ d, hub }: PageProps) {
             disabled={!key.trim()}
             onSubmit={() => {
               setKey('')
-              d.saveKey(true)
+              // Live, the key's text goes to the Keychain route; the gallery only flips a flag.
+              d.saveKey(d.live ? key : true)
             }}
           >
-            <Confirm label="Remove" sure="Remove it?" onYes={() => d.saveKey(false)} disabled={!d.state.keySaved} />
+            <Confirm label="Remove" sure="Remove it?" onYes={d.removeKey} disabled={!d.state.keySaved} />
           </Field>
         </Frame>
-        <Frame label="Run log" spine={`${runs.length} runs`} share={0} className="cm-runs">
+        <Frame label="Run log" spine={orWait(d, 'models', 'runs', `${runs.length} runs`)} share={0} className="cm-runs">
           <Head n="05" title="Run log">
-            today
+            {d.live ? 'latest' : 'today'}
           </Head>
+          <Waiting d={d} group="models" what="runs">
+            {runs.length === 0 && <p className="cm-soft">No runs yet</p>}
+          </Waiting>
           <ul className="cm-list cm-ruled">
             {runs.map((r, i) => (
               <li key={`${r.time}${r.job}${r.via}${i}`}>

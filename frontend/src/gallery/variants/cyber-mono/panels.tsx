@@ -5,7 +5,9 @@ import { useState, type ReactNode } from 'react'
 import type { Hub } from '../../kit/hub'
 import { tokenDates } from '../../kit/rules'
 import type { Demo } from '../../useDemo'
-import { Head, IconBtn, Lead, Meter, Seg } from './parts'
+import { post } from '../../../shell'
+import { loadOf } from '../../kit/hubLive'
+import { Head, IconBtn, Lead, Meter, Seg, Waiting } from './parts'
 import type { Custom, PanelId } from './settings'
 import { Tear } from './tear'
 
@@ -25,19 +27,29 @@ function Panel({ id, n, title, c, extra, children }: { id: PanelId; n: string; t
 
 const RANGES = [7, 14, 30].map((id) => ({ id, label: `${id}D` }))
 
-export function Tokens({ hub, c, n }: Props) {
+export function Tokens({ d, hub, c, n }: Props) {
   const { v } = hub
   const [range, setRange] = useState(14)
   const kept = v.tokens14d.length
   const shown = Math.min(range, kept)
   const values = v.tokens14d.slice(-shown)
   const days = tokenDates(v.now.iso, shown)
-  const max = Math.max(...values)
+  const max = Math.max(0, ...values)
   const [pick, setPick] = useState<string | null>(null)
   const found = days.findIndex((x) => x.date === pick)
   const at = found < 0 ? values.indexOf(max) : found
   const name = (i: number) => (i === shown - 1 ? 'Today' : days[i].date)
-  const jobs = Object.entries(v.runs.reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
+  // Live, the run list reaches back past today: an older run shows its weekday, today's its time.
+  const runs = d.live ? v.runs.filter((r) => /[AP]M$/.test(r.time)) : v.runs
+  const jobs = Object.entries(runs.reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
+  if (loadOf(d, 'models') !== 'ready' || !shown)
+    return (
+      <Panel id="tokens" n={n} title="Tokens" c={c}>
+        <Waiting d={d} group="models" what="tokens">
+          <p className="cm-soft">No token counts yet</p>
+        </Waiting>
+      </Panel>
+    )
   return (
     <Panel id="tokens" n={n} title="Tokens" c={c} extra={<Seg label="Days shown" options={RANGES} value={range} onPick={setRange} />}>
       <p className="cm-tokens-pick">
@@ -48,7 +60,7 @@ export function Tokens({ hub, c, n }: Props) {
       <div className="cm-cols" style={{ gridTemplateColumns: `repeat(${shown}, 1fr)` }}>
         {values.map((k, i) => (
           <button key={days[i].date} type="button" aria-pressed={i === at} aria-label={`${name(i)}: ${k}K tokens`} onClick={() => setPick(days[i].date)}>
-            <i style={{ height: `${(k / max) * 100}%` }} />
+            <i style={{ height: `${max ? (k / max) * 100 : 0}%` }} />
           </button>
         ))}
       </div>
@@ -74,12 +86,13 @@ export function Status({ d, hub, c, n }: Props) {
   const rows = [
     { name: 'Gmail', s: google, go: () => d.go('inbox') },
     { name: 'Calendar', s: google, go: () => d.go('calendar') },
-    { name: 'Windows', s: by.Hammerspoon, go: () => d.doAct('Swept', 'every Space for windows') },
+    { name: 'Windows', s: by.Hammerspoon, go: () => (d.live ? (post({ type: 'sweep' }), d.doAct('Sweeping', 'every Space for windows')) : d.doAct('Swept', 'every Space for windows')) },
     { name: 'Chrome', s: by['Chrome extension'], go: () => d.go('workspaces') },
-    { name: 'Model', s: by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, go: () => d.go('models') },
+    { name: 'Model', s: d.live ? by.Model : by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, go: () => d.go('models') },
   ].filter((r) => r.s)
   return (
     <Panel id="status" n={n} title="Status" c={c}>
+      <Waiting d={d} group="status" what="status" />
       <ul className="cm-statlist">
         {rows.map((r) => (
           <li key={r.name}>
@@ -114,15 +127,16 @@ export function Log({ d, c, n }: Props) {
   )
 }
 
-export function Stats({ hub, c, n }: Props) {
+export function Stats({ d, hub, c, n }: Props) {
   const { v } = hub
   const wins = hub.workspaces.flatMap((w) => w.windows)
-  const events = hub.events.filter((e) => e.day === 0).reduce((h, e) => h + e.end - e.start, 0)
+  const events = hub.events.filter((e) => e.day === v.now.day).reduce((h, e) => h + e.end - e.start, 0)
+  const known = (group: 'workspaces' | 'week' | 'prep', x: string) => (loadOf(d, group) === 'ready' ? x : '…')
   const rows: [string, string][] = [
-    ['Windows open', `${wins.filter((w) => w.status === 'open').length} of ${wins.length}`],
-    ['In events today', `${events.toFixed(1)} h`],
-    ['Practice, week', `${v.prep.hours} h`],
-    ['Reviews waiting', String(v.reviews.filter((r) => !r.reviewed).length)],
+    ['Windows open', known('workspaces', `${wins.filter((w) => w.status === 'open').length} of ${wins.length}`)],
+    ['In events today', known('week', `${events.toFixed(1)} h`)],
+    ['Practice, week', known('prep', `${v.prep.hours} h`)],
+    ['Reviews waiting', known('prep', String(v.reviews.filter((r) => !r.reviewed).length))],
   ]
   return (
     <Panel id="stats" n={n} title="Stats" c={c}>
@@ -144,7 +158,7 @@ export function Playing({ d, c, n }: Props) {
   return (
     <Panel id="playing" n={n} title="Now playing" c={c}>
       <p className="cm-play-title">
-        <Tear value={t.title}>{t.title}</Tear> <span className="cm-soft">{t.artist}</span>
+        <Tear value={t.title}>{t.title || 'Nothing playing'}</Tear> <span className="cm-soft">{t.artist}</span>
       </p>
       <Meter share={t.progress} label="Track progress" />
       <div className="cm-play-row">
@@ -154,8 +168,8 @@ export function Playing({ d, c, n }: Props) {
         <button type="button" className="cm-btn cm-btn-icon" aria-label="Previous track" onClick={d.prevTrack}>
           ◀◀
         </button>
-        <button type="button" className="cm-btn cm-btn-icon" aria-label={t.playing ? 'Pause' : 'Play'} onClick={d.togglePlay}>
-          {t.playing ? '❚❚' : '▶'}
+        <button type="button" className="cm-btn cm-btn-icon" aria-label={d.live ? 'Play or pause' : t.playing ? 'Pause' : 'Play'} onClick={d.togglePlay}>
+          {d.live ? '▶❚❚' : t.playing ? '❚❚' : '▶'}
         </button>
         <button type="button" className="cm-btn cm-btn-icon" aria-label="Next track" onClick={d.nextTrack}>
           ▶▶

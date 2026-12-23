@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+// Build 0.11 (ST-C2): Cyber on real data. Live it shows no fake, says what is still loading, and holds any amount.
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { emptyData } from '../../../live/toData'
+import { ToolsContext } from '../../../styles/selections'
+import { SCREENS, type Screen } from '../../demo'
+import type { LiveHub, Loads } from '../../kit/hubLive'
+import { SAMPLE_DATA, type DemoData } from '../../sample'
+import type { VariantProps } from '../../types'
+import { useDemo } from '../../useDemo'
+import CyberMono from './index'
+
+const WED = new Date(2026, 11, 23, 9).getTime()
+const GROUPS = ['workspaces', 'todos', 'mail', 'week', 'notes', 'prep', 'models', 'status', 'internships'] as const
+const READY = Object.fromEntries(GROUPS.map((g) => [g, 'ready'])) as Loads
+
+type LivePage = ReturnType<LiveHub['notes']['get']>['pages'][number]
+const page = (i: number, state: LivePage['state'] = 'saved'): LivePage => ({
+  id: `p${i}.md`, path: `p${i}.md`, title: `Page ${i}`, folder: i % 2 ? 'Research' : 'This week', edited: 'Mon', md: 'A line', loaded: true, state, backlinks: [], rev: 1,
+})
+
+function hubOf(pages: LivePage[]): LiveHub {
+  const snap = { pages, ready: true }
+  const notes = { subscribe: () => () => {}, get: () => snap, open: async () => {}, flush: async () => {}, save: () => {} }
+  return { work: {}, notes } as unknown as LiveHub
+}
+
+let root: Root | null = null
+let host: HTMLElement
+
+beforeAll(() => {
+  Object.assign(globalThis, {
+    IS_REACT_ACT_ENVIRONMENT: true,
+    ResizeObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+  })
+  Element.prototype.scrollIntoView = () => {}
+})
+afterEach(async () => {
+  await act(async () => root?.unmount())
+  root = null
+  host.remove()
+})
+
+type Opts = { data?: DemoData; loads?: Loads; live?: boolean; pages?: LivePage[]; style?: VariantProps['style'] }
+async function show(screen: Screen, { data = emptyData(WED), loads = READY, live = true, pages = [], style }: Opts = {}) {
+  if (root) {
+    await act(async () => root?.unmount())
+    host.remove()
+  }
+  const hub = hubOf(pages)
+  const useData = () => {
+    const d = useDemo(screen, data)
+    return live ? { ...d, live: true, hub, loads } : d
+  }
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+  await act(async () =>
+    root!.render(
+      <ToolsContext.Provider value={() => {}}>
+        <CyberMono initialScreen={screen} embed={false} useData={useData} style={style} theme="mono" onTheme={() => {}} />
+      </ToolsContext.Provider>,
+    ),
+  )
+  return host
+}
+const buttons = () => [...host.querySelectorAll('button, a')].map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim() ?? '')
+const click = async (name: string) => {
+  const b = [...host.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') ?? x.textContent?.trim()) === name)
+  expect(b, name).toBeDefined()
+  await act(async () => b!.click())
+}
+
+function bigData(): DemoData {
+  const ids = ['research', 'academic', 'internships', 'realtorch', 'prep', 'zeta1', 'zeta2', 'zeta3', 'zeta4']
+  const long = 'A very long window title that keeps going '.repeat(4)
+  const windows = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, app: 'Google Chrome', title: `${long}${i}`, memGb: 0.25, status: 'open' as const, locked: false }))
+  return {
+    ...emptyData(WED),
+    workspaces: ids.map((id, i) => ({ nodeId: i + 1, id, name: id, short: id.slice(0, 3), sub: '', memGb: 1, windows: [] })),
+    hubWindows: Object.fromEntries(ids.map((id, i) => [id, windows.filter((_, k) => k % 9 === i)])) as DemoData['hubWindows'],
+    todos: Array.from({ length: 60 }, (_, i) => ({ id: String(i + 1), text: `To do ${i + 1}`, ws: ids[i % 9], length: '', when: 'Late 2d', urgent: false, done: false })),
+  }
+}
+
+describe('Cyber on real data', () => {
+  it('renders all eight pages with no data, while loading and with a lot of data', async () => {
+    const cases: Opts[] = [{}, { loads: {} }, { data: bigData(), pages: Array.from({ length: 200 }, (_, i) => page(i)) }]
+    for (const o of cases)
+      for (const s of SCREENS) {
+        const html = (await show(s.id, o)).innerHTML
+        expect(html, s.id).toContain('cm-root')
+        expect(/.{80}(NaN|undefined|Infinity).{40}/.exec(html.replace(/<(style|svg)[\s\S]*?<\/\1>/g, ''))?.[0], s.id).toBeUndefined()
+      }
+  })
+
+  it('says it is loading rather than empty', async () => {
+    for (const [screen, empty] of [['notes', 'Nothing written yet'], ['inbox', 'No mail'], ['today', 'Nothing to do'], ['models', 'No accounts']] as const) {
+      const text = (await show(screen, { loads: {} })).textContent
+      expect(text, screen).toContain('Loading')
+      expect(text, screen).not.toContain(empty)
+    }
+    expect((await show('inbox', { loads: { mail: 'failed' } })).textContent).toContain('Could not load mail')
+  })
+
+  it('hides the fakes live and keeps them in the gallery', async () => {
+    const fakes: [Screen, string[]][] = [
+      ['today', ['signed in as', 'No all-day events']],
+      ['inbox', ['signed in as', 'Load images', '>Original<', 'No attachments']],
+      ['calendar', ['No all-day events', 'no place given']],
+      ['prep', ['Mark done', 'Open ↗', 'A sync would mark done']],
+      ['notes', ['Check the file', 'Committed']],
+      ['models', ['$0']],
+      ['workspaces', ['Last opened', 'Last closed', 'Google Sheet link']],
+    ]
+    for (const [screen, words] of fakes) {
+      const live = (await show(screen, { data: { ...SAMPLE_DATA, now: WED }, pages: [page(1)] })).innerHTML
+      for (const w of words) expect(live, `live ${screen}: ${w}`).not.toContain(w)
+    }
+    for (const [screen, word] of [['today', 'signed in as'], ['inbox', '>Original<'], ['prep', 'Mark done'], ['notes', 'Check the file'], ['workspaces', 'Last opened']] as const)
+      expect((await show(screen, { live: false, data: SAMPLE_DATA })).innerHTML, `gallery ${screen}`).toContain(word)
+  })
+
+  it('offers every style in the panel', async () => {
+    const pick = vi.fn()
+    await show('today', { style: { id: 'cyber' as never, label: 'Cyber', pick } })
+    await click('Control')
+    expect(host.querySelector('.style-picker')).not.toBeNull()
+    expect(buttons()).toContain('Page tools')
+    expect(host.textContent).not.toContain('Next style')
+    await click('Theme: Mono (Code)')
+    expect(pick).toHaveBeenCalledWith('code_editor', 'mono')
+  })
+
+  it("counts a Wednesday's event as today on a Wednesday", async () => {
+    const ev = (day: number, title: string) => ({ day, start: 14, end: 15, title, ws: '', kind: 'event' as const })
+    await show('today', { data: { ...emptyData(WED), week: [ev(0, 'Monday thing'), ev(2, 'Wednesday thing')] } })
+    const tape = host.querySelector('.cm-track')!.textContent
+    expect(tape).toContain('Wednesday thing')
+    expect(tape).not.toContain('Monday thing')
+  })
+
+  it('shows both ways out of a conflict at once', async () => {
+    await show('notes', { pages: [page(1, 'conflict')] })
+    expect(host.textContent).toContain('The file changed outside Waypoint')
+    expect(buttons()).toEqual(expect.arrayContaining(['Reload', 'Keep mine']))
+  })
+})

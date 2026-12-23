@@ -1,4 +1,9 @@
-// Cyber mono: pure helpers (tested in helpers.test.ts).
+// Cyber mono: pure helpers (tested in helpers.test.ts), and the two every page's live parts share.
+
+import { openUrl } from '../../../shell'
+import type { Group } from '../../../live/actions'
+import { loadOf } from '../../kit/hubLive'
+import type { Demo } from '../../useDemo'
 
 /** The hours the day tape and the sun run over. */
 export const DAY_FROM = 8
@@ -105,4 +110,16 @@ export function wordPaths(word: string, cell = 3, depth = 4): { w: number; h: nu
   let front = ''
   for (const p of face) front += `M${p % w} ${Math.floor(p / w)}h1v1h-1z`
   return { w, h, face: front, back }
+}
+
+// ---- live
+
+const WITH_SCHEME = /^(https?:\/\/|mailto:)/i
+/** A website link in the browser; an address with no scheme gets https://. */
+export const visit = (url: string) => openUrl(WITH_SCHEME.test(url) ? url : `https://${url}`)
+
+/** `empty` once the group has loaded; until then, or when it could not, a line that says so. */
+export function orWait(d: Demo, group: Group, what: string, empty: string): string {
+  const s = loadOf(d, group)
+  return s === 'ready' ? empty : s === 'loading' ? `Loading ${what}` : `Could not load ${what}`
 }

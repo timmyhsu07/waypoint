@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import type { Page } from '../../kit/notes'
 import { linksOut, words } from '../../kit/notes'
 import type { NoteBlock } from '../../sample'
+import { orWait, visit } from './helpers'
 import { Frame, IconBtn, Lead, type PageProps } from './parts'
 import { NOTE_TABS, type TabId } from './settings'
 
@@ -19,7 +20,10 @@ function Links({ d, hub, id }: PageProps & { id: string }) {
         onKeyDown={(e) => e.key === 'Escape' && setForm(null)}
         onSubmit={(e) => {
           e.preventDefault()
-          const row = { label: form.label.trim(), url: form.url.trim().replace(/^https?:\/\//, '') }
+          const typed = form.url.trim()
+          // Live, the address is kept whole, with https:// when it has no scheme.
+          const url = !d.live ? typed.replace(/^https?:\/\//, '') : !typed || /^(https?:\/\/|mailto:)/i.test(typed) ? typed : `https://${typed}`
+          const row = { label: form.label.trim(), url }
           if (!row.label || !row.url) return
           hub.setLinks(id, old ? rows.map((r, k) => (k === form.at ? row : r)) : [...rows, row], old ? 'Changed' : 'Added', `link ${row.label}`)
           setForm(null)
@@ -48,9 +52,9 @@ function Links({ d, hub, id }: PageProps & { id: string }) {
     <>
       <ul className="cm-list cm-ruled">
         {rows.map((l, i) => (
-          <li key={l.url}>
+          <li key={`${l.url}${i}`}>
             <span className="cm-two">
-              <button type="button" className="cm-wiki" onClick={() => d.doAct('Opened', l.label)}>
+              <button type="button" className="cm-wiki" onClick={() => (d.live ? visit(l.url) : d.doAct('Opened', l.label))}>
                 {l.label} ↗
               </button>
               <span className="cm-soft">{l.url}</span>
@@ -59,7 +63,7 @@ function Links({ d, hub, id }: PageProps & { id: string }) {
             <IconBtn icon="cross" label={`Delete ${l.label}`} onClick={() => hub.setLinks(id, rows.filter((_, k) => k !== i), 'Deleted', `link ${l.label}`)} />
           </li>
         ))}
-        {rows.length === 0 && <li className="cm-soft">No links yet</li>}
+        {rows.length === 0 && <li className="cm-soft">{orWait(d, 'workspaces', 'links', 'No links yet')}</li>}
       </ul>
       <button type="button" className="cm-btn cm-btn-low" onClick={() => setForm({ at: rows.length, label: '', url: '' })}>
         + Link
@@ -98,23 +102,25 @@ export function NoteSide({ d, hub, tab, setTab, blocks, here, create, goHeading 
   goHeading: (h: string) => void
 }) {
   const { page, pages, v } = hub
-  const ws = hub.workspaces.find((w) => w.name === page.folder) ?? hub.workspaces[0]
+  const ws = hub.workspaces.find((w) => w.name === page.folder) ?? (hub.workspaces[0] as (typeof hub.workspaces)[number] | undefined)
   const outline = blocks.filter((b) => b.kind === 'h').map((b) => b.text)
   const out = linksOut(page.md)
   const checks = blocks.filter((b) => b.kind === 'check')
   const ticked = checks.filter((b) => b.kind === 'check' && b.done).length
   const commits = v.notePanels.history
+  // Live, the kit's page list is by path; the loaded previews are newest first.
+  const recent = d.live ? v.notes.flatMap((n) => pages.filter((p) => p.id === n.id)) : pages
   const total = words(page.md)
   const counts: Record<TabId, string> = {
-    links: ws.name,
+    links: ws?.name ?? '',
     outline: String(outline.length),
     both: `${here.length} in, ${out.length} out`,
-    recent: String(Math.min(8, pages.length)),
+    recent: String(Math.min(8, recent.length)),
     history: String(commits.length),
     stats: `${total} words`,
   }
   const body: Record<TabId, () => ReactNode> = {
-    links: () => <Links key={ws.id} d={d} hub={hub} id={ws.id} />,
+    links: () => (ws ? <Links key={ws.id} d={d} hub={hub} id={ws.id} /> : <p className="cm-soft">{orWait(d, 'workspaces', 'links', 'No workspace yet')}</p>),
     outline: () => (
       <ul className="cm-list cm-pairs">
         <Row name={page.title} onClick={() => d.setNoteMode('preview')} />
@@ -148,15 +154,15 @@ export function NoteSide({ d, hub, tab, setTab, blocks, here, create, goHeading 
     ),
     recent: () => (
       <ul className="cm-list cm-pairs">
-        {pages.slice(0, 8).map((n) => (
+        {recent.slice(0, 8).map((n) => (
           <Row key={n.id} name={n.title} onClick={() => hub.openPage(n.id)} end={n.edited} />
         ))}
       </ul>
     ),
     history: () => (
       <ul className="cm-list cm-pairs">
-        {commits.slice(0, 5).map((x) => (
-          <Row key={x.time} name={`${x.note}, ${x.files} file${x.files === 1 ? '' : 's'}`} end={x.time} />
+        {commits.slice(0, 5).map((x, i) => (
+          <Row key={`${x.time}${i}`} name={d.live ? x.note : `${x.note}, ${x.files} file${x.files === 1 ? '' : 's'}`} end={x.time} />
         ))}
       </ul>
     ),
@@ -170,7 +176,7 @@ export function NoteSide({ d, hub, tab, setTab, blocks, here, create, goHeading 
     ),
   }
   return (
-    <Frame label="About this page" spine={checks.length ? `${ticked} of ${checks.length} checked` : 'No checklist'} share={ticked / checks.length} className="cm-index">
+    <Frame label="About this page" spine={checks.length ? `${ticked} of ${checks.length} checked` : 'No checklist'} share={checks.length ? ticked / checks.length : 0} className="cm-index">
       {NOTE_TABS.map((t, i) => (
         <section key={t.id} data-open={tab === t.id || undefined}>
           <h2>

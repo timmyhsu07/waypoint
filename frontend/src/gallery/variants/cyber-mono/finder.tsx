@@ -8,7 +8,9 @@ import type { Demo } from '../../useDemo'
 import type { Hub, Win } from '../../kit/hub'
 import { DAY, STATUS_WORD } from '../../kit/rules'
 import { dueText } from '../../kit/todo'
-import { hour12 } from './helpers'
+import { post } from '../../../shell'
+import { loadOf } from '../../kit/hubLive'
+import { hour12, visit } from './helpers'
 import type { Custom } from './settings'
 import { THEMES } from './themes'
 
@@ -90,11 +92,17 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
           tab: 'Chrome tabs',
           label: t.title,
           meta: `${t.site}, ${w.name}`,
-          actions: [
-            { key: 'Enter', label: 'Focus', run: () => d.doAct('Went to', `tab ${t.title}`) },
-            { key: 'C', label: 'Close', run: () => d.forgetTab(w.id, i), stay: true },
-            { key: 'U', label: 'Copy link', run: () => (void navigator.clipboard?.writeText(`https://${t.site}`).catch(() => {}), d.doAct('Copied', `link to ${t.title}`)), stay: true },
-          ],
+          // Live, a saved tab has no window to focus and only its site is known.
+          actions: d.live
+            ? [
+                { key: 'Enter', label: 'Go to its box', run: () => (hub.select(w.id), d.go('workspaces')) },
+                { key: 'F', label: 'Forget', run: () => d.forgetTab(w.id, i), stay: true },
+              ]
+            : [
+                { key: 'Enter', label: 'Focus', run: () => d.doAct('Went to', `tab ${t.title}`) },
+                { key: 'C', label: 'Close', run: () => d.forgetTab(w.id, i), stay: true },
+                { key: 'U', label: 'Copy link', run: () => (void navigator.clipboard?.writeText(`https://${t.site}`).catch(() => {}), d.doAct('Copied', `link to ${t.title}`)), stay: true },
+              ],
         }),
       )
     for (const t of hub.todos)
@@ -117,7 +125,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         meta: `${m.from}, ${m.age}`,
         actions: [
           { key: 'Enter', label: 'Read', run: () => (d.setMailFilter('all'), d.selectMail(m.id), v.mail.original && d.toggleOriginal(), d.go('inbox')) },
-          { key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) },
+          ...(d.live ? [] : [{ key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) }]),
         ],
       })
     for (const e of hub.events)
@@ -136,18 +144,23 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         label: r.problem,
         meta: `${r.pattern}, due ${r.due}`,
         actions: [
-          { key: 'Enter', label: 'Open', run: () => d.doAct('Opened', `${r.problem} on LeetCode`) },
-          { key: 'L', label: 'Log an attempt', run: () => (d.setPrepUrl(''), hub.logAttempt(r.problem), d.go('prep')) },
+          ...(d.live ? [] : [{ key: 'Enter', label: 'Open', run: () => d.doAct('Opened', `${r.problem} on LeetCode`) }]),
+          { key: d.live ? 'Enter' : 'L', label: 'Log an attempt', run: () => (d.setPrepUrl(''), hub.logAttempt(r.problem), d.go('prep')) },
         ],
       })
     const cmd = (label: string, meta: string, run: () => void) => out.push({ id: `cmd:${label}`, tab: 'Commands', label, meta, actions: [{ key: 'Enter', label: 'Run', run }] })
     for (const s of SCREENS) cmd(`Go to ${s.label}`, 'Page', go(s.id))
     for (const t of THEMES) cmd(`Theme ${t.label}`, 'Theme', () => c.set('theme', t.id))
     cmd('Sync mail and calendar', 'Google', d.syncMail)
-    cmd('Connect Google', 'Opens the sign-in', () => d.doAct('Opened', 'the Google sign-in in Chrome'))
-    cmd('Google Calendar', 'Opens Chrome', () => d.doAct('Opened', 'Google Calendar in Chrome'))
-    cmd('Sweep all Spaces', 'Refreshes the window list', () => d.doAct('Swept', 'every Space for windows'))
-    cmd('Open Waypoint', 'The full window', () => d.doAct('Opened', 'Waypoint'))
+    if (d.live) {
+      cmd('Google Calendar', 'Opens the browser', () => visit('https://calendar.google.com'))
+      cmd('Sweep all Spaces', 'Refreshes the window list', () => (post({ type: 'sweep' }), d.doAct('Sweeping', 'every Space for windows')))
+    } else {
+      cmd('Connect Google', 'Opens the sign-in', () => d.doAct('Opened', 'the Google sign-in in Chrome'))
+      cmd('Google Calendar', 'Opens Chrome', () => d.doAct('Opened', 'Google Calendar in Chrome'))
+      cmd('Sweep all Spaces', 'Refreshes the window list', () => d.doAct('Swept', 'every Space for windows'))
+      cmd('Open Waypoint', 'The full window', () => d.doAct('Opened', 'Waypoint'))
+    }
     return out
     // `d`'s actions are stable; its view and state are what the rows read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,6 +190,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
       actions: [{ key: 'Enter', label: level.id ? 'Rename' : 'New box', run: () => (level.id ? d.renameWorkspace(level.id, typed) : hub.addWorkspace(typed)) }],
     })
   const all = [...shown, ...extra]
+  const loading = (['workspaces', 'todos', 'mail', 'week', 'notes', 'prep'] as const).some((g) => loadOf(d, g) === 'loading')
   const count = picking ? TABS.length : all.length
   const i = Math.min(at, Math.max(0, count - 1))
   const row = picking ? undefined : all[i]
@@ -277,7 +291,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
                     </button>
                   </li>
                 ))}
-            {!picking && !all.length && <li className="cm-empty">{level?.kind === 'name' ? 'Type a name' : 'Nothing found'}</li>}
+            {!picking && !all.length && <li className="cm-empty">{level?.kind === 'name' ? 'Type a name' : loading ? 'Still loading' : 'Nothing found'}</li>}
           </ul>
           {row && (
             <div className={`cm-acts${acting ? ' cm-acting' : ''}`} role="group" aria-label={`Actions for ${row.label}`}>

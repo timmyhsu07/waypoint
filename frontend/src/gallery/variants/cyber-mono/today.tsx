@@ -5,14 +5,14 @@ import { eventKey } from '../../demo'
 import { useKeys } from '../../kit/keys'
 import { DAY } from '../../kit/rules'
 import { isLate } from '../../kit/todo'
-import { DAY_FROM, DAY_TO, along, clock12, hour12 } from './helpers'
-import { AddTodo, Due, EventPanel, Frame, Head, Lead, Load, Practice, TodoRow, type PageProps } from './parts'
+import { DAY_FROM, DAY_TO, along, clock12, hour12, orWait } from './helpers'
+import { AddTodo, Due, EventPanel, Frame, Head, Lead, Load, Practice, TodoRow, Waiting, type PageProps } from './parts'
 
 const pct = (h: number) => along(h, DAY_FROM, DAY_TO) * 100
 
 function Tape({ d, hub }: PageProps) {
   const now = d.view.now
-  const events = hub.events.filter((e) => e.day === 0).sort((a, b) => a.start - b.start)
+  const events = hub.events.filter((e) => e.day === now.day).sort((a, b) => a.start - b.start)
   const next = events.find((e) => e.start > now.hour)
   const hours = Array.from({ length: DAY_TO - DAY_FROM + 1 }, (_, i) => DAY_FROM + i)
   return (
@@ -77,8 +77,8 @@ export function TodayPage({ d, hub }: PageProps) {
       <Frame label="The day" spine={`${Math.round(gone * 100)}% of the day gone`} share={gone} focal className="cm-day">
         <div className="cm-day-head">
           <h1 className="cm-h1">{now.dateLong}</h1>
-          <span className="cm-soft">No all-day events</span>
-          <span className="cm-px cm-day-free">{guessed ? v.freeTime.text.replace(', ', ', ~') : v.freeTime.text}</span>
+          {!d.live && <span className="cm-soft">No all-day events</span>}
+          <span className="cm-px cm-day-free">{orWait(d, 'week', 'your day', guessed ? v.freeTime.text.replace(', ', ', ~') : v.freeTime.text)}</span>
         </div>
         <Tape d={d} hub={hub} />
       </Frame>
@@ -86,6 +86,9 @@ export function TodayPage({ d, hub }: PageProps) {
         <Head n="01" title="To dos" />
         <AddTodo hub={hub} inputRef={field} />
         <div className="cm-todo-scroll">
+          <Waiting d={d} group="todos" what="to dos">
+            {open.length === 0 && <p className="cm-soft">Nothing to do</p>}
+          </Waiting>
           <ul className="cm-list cm-todo-list">
             {open.map((t) => (
               <TodoRow key={t.id} d={d} hub={hub} t={t} />
@@ -134,32 +137,39 @@ export function TodayPage({ d, hub }: PageProps) {
               <Due when={review.due} urgent={false} />
             </p>
             <div className="cm-row">
-              <button type="button" className="cm-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
-                Open ↗
-              </button>
+              {!d.live && (
+                <button type="button" className="cm-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+                  Open ↗
+                </button>
+              )}
               <button type="button" className="cm-btn" onClick={() => d.go('prep')}>
                 All reviews
               </button>
             </div>
           </div>
         ) : (
-          <p className="cm-soft">Nothing due</p>
+          <p className="cm-soft">{orWait(d, 'prep', 'reviews', 'Nothing due')}</p>
         )}
       </Frame>
       <Frame label="The week" spine={`${Math.round(v.weekLoad.reduce((n, x) => n + x.hours, 0) * 10) / 10} h this week`} share={0} className="cm-week">
         <Head n="05" title="Week load" />
-        <ul className="cm-list cm-load-list">
-          {v.weekLoad.map((x, i) => (
-            <li key={x.label} data-today={i === 0 || undefined}>
-              <span>{x.label}</span>
-              <Load hours={x.hours} />
-              <span className={`cm-px cm-r${x.hours > 16 ? ' cm-bad' : ''}`}>{x.text}</span>
-            </li>
-          ))}
-        </ul>
+        <Waiting d={d} group="week" what="the week">
+          <ul className="cm-list cm-load-list">
+            {v.weekLoad.map((x, i) => (
+              <li key={x.label} data-today={i === now.day || undefined}>
+                <span>{x.label}</span>
+                <Load hours={x.hours} />
+                <span className={`cm-px cm-r${x.hours > 16 ? ' cm-bad' : ''}`}>{x.text}</span>
+              </li>
+            ))}
+          </ul>
+        </Waiting>
         <Head n="06" title="Practice" />
         <Practice d={d} />
         <Head n="07" title="Workspaces" />
+        <Waiting d={d} group="workspaces" what="workspaces">
+          {hub.workspaces.length === 0 && <p className="cm-soft">No workspaces yet</p>}
+        </Waiting>
         <ul className="cm-list cm-wslist">
           {hub.workspaces.map((w) => {
             const n = w.todos.filter((t) => !t.done).length
@@ -178,7 +188,7 @@ export function TodayPage({ d, hub }: PageProps) {
                   </span>
                   <Lead />
                   <span className="cm-soft">{w.word}</span>
-                  <span className="cm-px cm-r">{n ? `${n} to do` : 'clear'}</span>
+                  <span className="cm-px cm-r">{n ? `${n} to do` : orWait(d, 'todos', 'to dos', 'clear')}</span>
                 </button>
               </li>
             )
