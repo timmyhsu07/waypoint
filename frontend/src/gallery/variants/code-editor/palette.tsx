@@ -4,6 +4,7 @@
 // letters (a disabled one says why); Esc steps back one level; ">" still takes a terminal command.
 
 import { eventKey } from '../../demo'
+import { matching } from '../../kit/rank'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import type { Screen } from '../../demo'
@@ -249,7 +250,7 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
       }))
     }
     let pool = all.filter((r) => tabId === null || r.tab === tabId)
-    if (needle && !cmdMode) pool = pool.filter((r) => `${r.label} ${r.meta}`.toLowerCase().includes(needle))
+    if (needle && !cmdMode) pool = matching(pool, needle)
     else if (tabId === null) {
       const seen: Record<string, number> = {}
       pool = pool.filter((r) => (seen[r.tab] = (seen[r.tab] ?? 0) + 1) <= 3)

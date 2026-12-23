@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SCREENS } from '../../demo'
+import { matching } from '../../kit/rank'
 import type { Win } from '../../kit/hub'
 import { STATUS_WORD } from '../../kit/rules'
 import { dueText } from '../../kit/todo'
@@ -166,7 +167,7 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
       within = 'Prep'
       text = text.slice(2).trim()
     }
-    return rows.filter((r) => (level || !within || r.tab === within) && (!text || `${r.label} ${r.meta}`.toLowerCase().includes(text)))
+    return matching(rows.filter((r) => level || !within || r.tab === within), text)
   }, [rows, q, tab, level])
   const extra: Row[] = []
   const lc = /^lc\s+(\S+)$/i.exec(typed)?.[1] ?? (tab === 'Prep' && shown.length === 0 ? typed : '')

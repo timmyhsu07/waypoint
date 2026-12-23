@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SCREENS, eventKey } from '../../demo'
+import { matching } from '../../kit/rank'
 import type { Demo } from '../../useDemo'
 import type { Hub, Win } from '../../kit/hub'
 import { DAY, STATUS_WORD } from '../../kit/rules'
@@ -183,7 +184,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
       within = 'Prep'
       text = text.slice(2).trim()
     }
-    return rows.filter((r) => (level || !within || r.tab === within) && (!text || `${r.label} ${r.meta}`.toLowerCase().includes(text)))
+    return matching(rows.filter((r) => level || !within || r.tab === within), text)
   }, [rows, q, tab, level])
   const extra: Row[] = []
   const typed = q.trim()
