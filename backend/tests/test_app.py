@@ -50,6 +50,18 @@ def test_ui_served_when_built(settings):
         assert "Waypoint" in c.get("/").text
 
 
+def test_an_open_page_checks_for_a_new_build(settings):
+    settings.ui_dist.mkdir(parents=True)
+    (settings.ui_dist / "index.html").write_text("<title>Waypoint</title>")
+    (settings.ui_dist / "main-abc.js").write_text("1")
+    with TestClient(create_app(settings), base_url="http://127.0.0.1:8787") as c:
+        page = c.get("/")
+        assert page.headers["cache-control"] == "no-cache"
+        again = c.get("/", headers={"if-none-match": page.headers["etag"]})
+        assert again.status_code == 304
+        assert "cache-control" not in c.get("/main-abc.js").headers
+
+
 def test_ui_missing_says_how_to_build(client):
     assert "make build" in client.get("/").text
 

@@ -170,6 +170,9 @@ def create_app(
     async def content_security_policy(request: Request, call_next):
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = csp_for(request.url.path)
+        # A page names its scripts by build: an old copy shows the old UI, or misses files a build removed.
+        if response.headers.get("content-type", "").startswith("text/html"):
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     # Added last so it runs first: anything not addressed to this machine by name is refused.
