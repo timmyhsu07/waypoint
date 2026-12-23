@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Demo } from '../../useDemo'
+import type { Demo } from '../useDemo'
 
 /** A page's own keys: only while no field has focus and Search is closed. */
 export function useKeys(d: Demo, map: Record<string, () => void>) {

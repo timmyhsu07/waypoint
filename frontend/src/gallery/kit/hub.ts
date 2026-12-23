@@ -1,11 +1,11 @@
-// Topo drift: the shared demo state plus what this design keeps itself, as one object the pages read. The kit
+// Gallery kit: the shared demo state plus what a full design keeps itself, as one object the pages read. The kit
 // (useDemo) holds the sample day; closing, locking and filing windows, editing to dos, links and pages are kept
 // here for the session, and each writes the status line through the kit like any other action.
 
 import { useCallback, useMemo, useState } from 'react'
-import { mails, notePanels, week, type DemoView } from '../../demo'
-import type { WorkspaceId } from '../../sample'
-import type { Demo } from '../../useDemo'
+import { mails, notePanels, week, type DemoView } from '../demo'
+import type { WorkspaceId } from '../sample'
+import type { Demo } from '../useDemo'
 import { linksOut, toMarkdown, type Page } from './notes'
 import { createTimer, type Timer } from './timer'
 import { readLine, type Boxes, type Todo } from './todo'

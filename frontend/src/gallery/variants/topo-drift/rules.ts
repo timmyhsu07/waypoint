@@ -1,34 +1,11 @@
 // Topo drift: small pure rules the pages share (model.test.ts).
 
 import type { SampleEvent } from '../../sample'
-import type { Win } from './hub'
 import { DAY_END, DAY_START } from './model'
 import type { Mark } from './profile'
 import type { Box } from './settings'
 
-export const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-export const STATUS_WORD: Record<Win['status'], string> = { open: 'Open', asleep: 'Hidden', closed: 'Closed' }
-export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
-
-/** A day's load bar: 12 cells that never fill, 16 hours at the last lit one. */
-export const CELLS = 12
-export const loadCells = (hours: number) => Math.min(CELLS - 1, Math.round((hours / 16) * (CELLS - 1)))
-
-export const addDays = (iso: string, n: number) => {
-  const x = new Date(`${iso}T12:00:00`)
-  x.setDate(x.getDate() + n)
-  return x
-}
-/** Whole weeks from the week that starts on `iso` to the one holding a date. */
-export const weekOf = (iso: string, date: Date) => Math.floor(Math.round((date.getTime() - addDays(iso, 0).getTime()) / 864e5) / 7)
-
-/** The days a list of n daily numbers covers, ending on `iso`. */
-export function tokenDates(iso: string, n: number): { label: string; date: string }[] {
-  return Array.from({ length: n }, (_, i) => {
-    const x = addDays(iso, i - n + 1)
-    return { label: String(x.getDate()), date: x.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) }
-  })
-}
+export { CELLS, DAY, STATUS_WORD, addDays, count, loadCells, share, tokenDates, weakestFirst, weekOf, type Pattern } from '../../kit/rules'
 
 export const dayFrac = (h: number) => Math.max(0, Math.min(1, (h - DAY_START) / (DAY_END - DAY_START)))
 
@@ -58,10 +35,6 @@ export function dayMarks(events: SampleEvent[]): Mark[] {
   if (last < 1) marks.push({ x: 1, y: 0.1 })
   return marks
 }
-
-export type Pattern = { name: string; solved: number; total: number }
-export const share = (p: Pattern) => p.solved / p.total
-export const weakestFirst = (list: Pattern[]) => [...list].sort((a, b) => share(a) - share(b) || b.total - a.total)
 
 /** A window's name on a card: the app too, when there is room for both. */
 export const winLabel = (w: { title: string; app: string }) => (w.title.length + w.app.length > 19 ? w.title : `${w.title}, ${w.app}`)

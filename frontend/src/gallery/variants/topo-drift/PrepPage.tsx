@@ -4,13 +4,13 @@
 import { useRef, useState } from 'react'
 import { problemTitle } from '../../demo'
 import type { Demo } from '../../useDemo'
-import type { Hub } from './hub'
+import type { Hub } from '../../kit/hub'
 import type { Palette } from './palette'
 import { PracticeTimer, Profile, Sec } from './parts'
-import { useKeys } from './keys'
+import { useKeys } from '../../kit/keys'
 import { share, weakestFirst } from './rules'
 import type { Opts } from './settings'
-import { dueText, isLate } from './todo'
+import { dueText, isLate } from '../../kit/todo'
 
 /** Days between reviews, by step; then every 60. */
 const STEPS = [1, 3, 7, 14, 30, 60]

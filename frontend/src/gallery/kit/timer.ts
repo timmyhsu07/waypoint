@@ -1,4 +1,4 @@
-// Topo drift: the focus timer, 25 minutes, with pause. A small store of its own so only the clock on screen
+// Gallery kit: the focus timer, 25 minutes, with pause. A small store of its own so only the clock on screen
 // re-renders each second; it ticks only while running.
 
 import { useSyncExternalStore } from 'react'

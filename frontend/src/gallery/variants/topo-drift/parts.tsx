@@ -2,11 +2,11 @@
 
 import { useEffect, useId, useMemo, useState, type ReactNode, type RefObject } from 'react'
 import type { Demo } from '../../useDemo'
-import type { Hub } from './hub'
+import type { Hub } from '../../kit/hub'
 import { hour12, span } from './model'
 import { profilePaths, type Mark } from './profile'
 import { DAY } from './rules'
-import { dueText, isLate, readLine, toLine, type Todo } from './todo'
+import { dueText, isLate, readLine, toLine, type Todo } from '../../kit/todo'
 
 export function Sec({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   const id = useId()

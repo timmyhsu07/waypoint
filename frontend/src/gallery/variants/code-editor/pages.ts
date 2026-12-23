@@ -30,6 +30,7 @@ import {
   blank,
   changes,
   focusTarget,
+  freeLeft,
   key,
   lc,
   len,
@@ -72,7 +73,7 @@ export function today(ctx: Ctx): Line[] {
   const L: Line[] = [
     ln(s('---', 'faint')),
     ln(s('date', 'key'), s(': ', 'punc'), s(NOW.iso, 'num'), s(`   # ${lc(NOW.weekday)}, ${lc(NOW.weekLabel)}`, 'com')),
-    ln(s('free', 'key'), s(': ', 'punc'), s(`${STATS.freeHours.toFixed(1)}h`, 'str'), s('   '), s('done', 'key'), s(': ', 'punc'), s(`${v.doneCount.done}/${v.doneCount.total}`, 'num'), s('   '), s('urgent', 'key'), s(': ', 'punc'), s(String(urg), urg ? 'hot' : 'num')),
+    ln(s('free', 'key'), s(': ', 'punc'), s(`${freeLeft(v)}`, 'str'), s('   '), s('done', 'key'), s(': ', 'punc'), s(`${v.doneCount.done}/${v.doneCount.total}`, 'num'), s('   '), s('urgent', 'key'), s(': ', 'punc'), s(String(urg), urg ? 'hot' : 'num')),
     ln(s('---', 'faint')),
     ln(s('# ', 'kw'), s(lc(NOW.dateLong), 'br b')),
     prose(`> next: ${lc(NEXT_EVENT.title)} at ${t12(NEXT_EVENT.start)}, in ${untilNext()}`, 'com'),
@@ -122,8 +123,7 @@ export function day(ctx: Ctx): Line[] {
     if (nowRow) segs.push(s(`  ◀ now ${lc(NOW.time)}`, 'hot'))
     L.push({ s: segs, wrap: n })
   }
-  const blocks = FREE.length
-  L.push(blank(), ln(s(`// █ busy  ░ free  · ${STATS.freeHours.toFixed(1)}h free in ${blocks} blocks`, 'com')))
+  L.push(blank(), ln(s(`// █ busy  ░ free  · ${freeLeft(ctx.view)} free left`, 'com')))
   L.push(blank(), ln(s('$ waypoint next', 'fn')), ln(s('◇ ', 'key'), s(lc(NEXT_EVENT.title), 'key', 'go:calendar'), s(`  ${t12(NEXT_EVENT.start)}, in ${untilNext()}`, 'num')))
   return L
 }

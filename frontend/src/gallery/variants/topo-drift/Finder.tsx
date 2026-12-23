@@ -5,12 +5,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SCREENS } from '../../demo'
 import type { Demo } from '../../useDemo'
-import type { Hub, Win } from './hub'
+import type { Hub, Win } from '../../kit/hub'
 import { hour12 } from './model'
 import { PALETTES, THEME_IDS } from './palette'
 import { DAY, STATUS_WORD } from './rules'
 import type { Custom } from './settings'
-import { dueText } from './todo'
+import { dueText } from '../../kit/todo'
 
 const TABS = ['Workspaces', 'Windows', 'Chrome tabs', 'To dos', 'Inbox', 'Calendar', 'Notes', 'Prep', 'Commands'] as const
 export type Tab = (typeof TABS)[number]

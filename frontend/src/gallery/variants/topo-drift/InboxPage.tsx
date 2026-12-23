@@ -4,10 +4,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { Demo } from '../../useDemo'
 import { sourcesKey } from './field'
-import type { Hub } from './hub'
+import type { Hub } from '../../kit/hub'
 import { behindSources } from './model'
 import type { Palette } from './palette'
-import { useKeys } from './keys'
+import { useKeys } from '../../kit/keys'
 import type { Opts } from './settings'
 import Terrain from './Terrain'
 

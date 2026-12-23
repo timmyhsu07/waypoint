@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import type { Demo } from '../../useDemo'
-import type { Hub } from './hub'
+import type { Hub } from '../../kit/hub'
 import type { Palette } from './palette'
 import { Confirm, Profile, Sec } from './parts'
 import { count, tokenDates } from './rules'

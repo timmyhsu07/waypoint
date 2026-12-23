@@ -57,7 +57,7 @@ group('map.wp', () => {
 
   it('shows the hub numbers and the boxes as in the draft', () => {
     const t = rows.join('\n')
-    expect(t).toContain('6.0h free  · 2 urgent · 1/9 done')
+    expect(t).toContain('1h 40m free  · 2 urgent · 1/9 done')
     expect(t).toContain('◇ mock interview 7:00 pm')
     expect(t).toContain(' research ')
     expect(t).toContain('time series baseline…')

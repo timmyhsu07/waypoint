@@ -7,8 +7,8 @@
 
 import type { SampleEvent } from '../../sample'
 import type { Link, Source } from './field'
-import type { Win, Ws } from './hub'
-import { dueText, type Todo } from './todo'
+import type { Win, Ws } from '../../kit/hub'
+import { dueText, type Todo } from '../../kit/todo'
 
 export const DAY_START = 8
 export const DAY_END = 22

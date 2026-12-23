@@ -1,0 +1,13 @@
+# G6 common (round 5, Tim's picks made whole, 2026-12-23)
+Tim picked four designs: code-editor (done), cyber-mono, cyber-code, phosphor-terminal. Take yours from three pages to a complete design, plus his color asks (in your own brief). Read .claude/agents/designer.md, .agents/tasks/G5-COMMON.md (its rules hold), docs/ui-requirements.md (112 ids: the contract).
+- KEEP the layout and identity he picked: Map, Today and Notes stay recognizably what they are. Add what the ids still need there; new pages speak the same language as the old ones. No generic card grids.
+- Behavior is shared: `src/gallery/kit/` (useHub, readLine, notes, timer, useKeys, drag, rules) already does windows, workspaces, to dos, notes, timer, links and keys. Read kit/hub.ts first and use it; import it, never copy or edit it (tell me if it lacks something). variants/topo-drift/ is a complete worked example of every id (pages, Finder.tsx for the switcher, coverage.ts): borrow its logic and structure, never its look, and never import from it.
+- Pages: Map, Today, Workspaces, Notes, Inbox, Calendar, Prep, Models, plus the Search palette and Control panel. Inbox never replies, drafts or sends. All eight in the nav, no "not in this draft" note.
+- coverage.ts maps all 112 ids honestly: where the sample has no value, say what stands there. Theme ids: your own set counts for UR-CT-03.
+- Free time is `d.view.freeTime` everywhere.
+- Idle focus timer reads Start, running reads Stop or Pause: a button names what a click does.
+- The Orbital reference is `orbital` in variants/code-editor/themes.ts (copy the hex values; do not import across variants). Look at a code-editor Orbital shot first (`npm run -s shot -- code-editor map 1440 980 orbital`). Its feel: near-black violet ground, amber as the working text color, green #47ffa9 for live, bright and selected, teal #39d6c8 for keys and links, red #ff4747 only for urgent; the workspace hues on frames and names only.
+- Two other designers run in parallel on 2 cores: vitest on your folder plus `src/gallery/requirements.test.ts` only, no build, no dev server left running. Split files by page, none over about 500 lines.
+- Order of work: colors first, then pages; save working states as you go, so nothing is lost if you are cut off.
+- Shots at 1440 x 980 for all eight pages in the default theme, Map and Today in every new or changed theme; open and look at each. Check 1440 x 900 for overflow on all pages. Text at least 12 px and 4.5:1, measured, in every theme on every page.
+Do not commit. Return result JSON per designer.md: files, themes, contrast minimums per theme, what you exercised in a browser, gaps.

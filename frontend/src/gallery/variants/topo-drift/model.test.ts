@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { initialState, reduce, viewOf, week, type DemoState } from '../../demo'
-import { buildWorkspaces } from './hub'
+import { buildWorkspaces } from '../../kit/hub'
 import { HUB, calmSpans, closeSources, daySources, elevation, freeBlocks, mapLinks, mapSources, placesOf, plan, todayEvents } from './model'
-import { fromMarkdown, linksOut, toMarkdown, words } from './notes'
+import { fromMarkdown, linksOut, toMarkdown, words } from '../../kit/notes'
 import { profilePaths, ridgeLine } from './profile'
 import { dayMarks, loadCells, stack, tokenDates, weakestFirst, weekOf } from './rules'
 import { readPlaces } from './settings'
-import { readLine, toLine } from './todo'
+import { readLine, toLine } from '../../kit/todo'
 
 const NOW_H = 17 + 20 / 60
 const NONE = { win: {}, todo: {}, todoGone: {} }

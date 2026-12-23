@@ -1,6 +1,6 @@
-// Topo drift: notes as markdown text, and what the side tabs read from it. Pure (model.test.ts).
+// Gallery kit: notes as markdown text, and what the side tabs read from it. Pure (model.test.ts).
 
-import type { NoteBlock, SampleNote } from '../../sample'
+import type { NoteBlock, SampleNote } from '../sample'
 
 export function toMarkdown(blocks: NoteBlock[]): string {
   const out: string[] = []

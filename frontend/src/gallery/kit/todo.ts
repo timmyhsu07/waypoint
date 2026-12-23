@@ -1,7 +1,7 @@
-// Topo drift: a to do as one typed line, with the app's own parser. Pure (model.test.ts).
+// Gallery kit: a to do as one typed line, with the app's own parser. Pure (model.test.ts).
 
-import { parseTask } from '../../../tasks/parse'
-import type { DemoView } from '../../demo'
+import { parseTask } from '../../tasks/parse'
+import type { DemoView } from '../demo'
 
 export type Todo = DemoView['todos'][number]
 export type Boxes = { id: number; name: string }[]

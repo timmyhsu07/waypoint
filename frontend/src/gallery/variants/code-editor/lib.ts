@@ -267,3 +267,6 @@ export function defaultUi(): Ui {
     tree: {},
   }
 }
+
+/** Free time left today, as the shared state counts it ("1h 40m"). */
+export const freeLeft = (v: { freeTime: { text: string } }) => v.freeTime.text.split(' free')[0]

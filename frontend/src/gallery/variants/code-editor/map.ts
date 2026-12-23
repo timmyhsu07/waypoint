@@ -10,6 +10,7 @@ import {
   bar,
   blank,
   focusTarget,
+  freeLeft,
   lc,
   len,
   ln,
@@ -138,7 +139,7 @@ export function mapWide(ctx: Ctx): Line[] {
   const { done, total } = v.doneCount
   let x = hx + 2
   for (const [t, c] of [
-    [`${STATS.freeHours.toFixed(1)}h free`, 'str'], ['  ', ''], ['·', 'dim'], [' ', ''],
+    [`${freeLeft(v)} free`, 'str'], ['  ', ''], ['·', 'dim'], [' ', ''],
     [`${urg} urgent`, urg ? 'hot' : 'dim'], [' ', ''], ['·', 'dim'], [' ', ''], [`${done}/${total} done`, 'num'],
   ]) {
     g.put(x, hy + 1, t, c)
@@ -165,7 +166,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
     ln(s(lead, c), s(name, nc, na), s(fill.repeat(Math.max(2, W - len(lead) - len(name) - len(meta) - 2)), c), s(meta, 'dim'), s(fill.repeat(2), c))
   const urg = urgentOpen(ctx).length
   L.push(rule('══', ' today ', 'br b', 'go:today', ` ${lc(NOW.dateShort)} `, 'br', '═'))
-  L.push(ln(s(`${STATS.freeHours.toFixed(1)}h free`, 'str'), s('  · ', 'dim'), s(`${urg} urgent`, urg ? 'hot' : 'dim'), s(' · ', 'dim'), s(`${v.doneCount.done}/${v.doneCount.total} done`, 'num')))
+  L.push(ln(s(`${freeLeft(v)} free`, 'str'), s('  · ', 'dim'), s(`${urg} urgent`, urg ? 'hot' : 'dim'), s(' · ', 'dim'), s(`${v.doneCount.done}/${v.doneCount.total} done`, 'num')))
   L.push(ln(s('next ', 'dim'), s(`◇ ${lc(NEXT_EVENT.title)} ${t12(NEXT_EVENT.start)}`, 'key')))
   L.push(ln(s('focus ', v.focus.running ? 'br' : 'dim'), s(trunc(lc(focusTarget(ctx)), 26), 'txt'), s(v.focus.running ? ` ${v.focus.left}` : '', 'num')))
   L.push(ln(s('▸ open today', 'lens', 'go:today'), s('   '), s(v.focus.running ? '▸ stop focus' : '▸ start focus', 'lens', 'focus')))
@@ -212,7 +213,7 @@ export function stats(ctx: Ctx): Line[] {
   const blocks: Block[] = []
   if (p.stats) {
     blocks.push((more) => [
-      ln(s('  '), s('"freeTime"', 'key'), s(': ', 'punc'), s(`"${STATS.freeHours.toFixed(1)}h"`, 'str'), s(',', 'punc')),
+      ln(s('  '), s('"freeTime"', 'key'), s(': ', 'punc'), s(`"${freeLeft(v)}"`, 'str'), s(',', 'punc')),
       ln(s('  '), s('"done"', 'key'), s(': ', 'punc'), s(`"${v.doneCount.done}/${v.doneCount.total}"`, 'str'), s(',', 'punc')),
       ln(s('  '), s('"inbox"', 'key'), s(': { ', 'punc'), s('"needsReply"', 'key'), s(': ', 'punc'), s(String(needs), 'num', 'go:inbox'), s(', ', 'punc'), s('"fyi"', 'key'), s(': ', 'punc'), s(String(fyi), 'num'), s(' }', 'punc'), comma(more)),
     ])

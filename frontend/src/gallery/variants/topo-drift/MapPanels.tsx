@@ -3,7 +3,7 @@
 
 import { useState, type ReactNode } from 'react'
 import type { Demo } from '../../useDemo'
-import type { Hub } from './hub'
+import type { Hub } from '../../kit/hub'
 import { gb, liveGb, span } from './model'
 import { tokenDates } from './rules'
 import type { Custom, PanelId } from './settings'

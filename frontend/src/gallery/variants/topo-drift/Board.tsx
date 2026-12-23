@@ -2,7 +2,7 @@
 // + and - to zoom (25% to 200%), Ctrl or Cmd 0 to fit. Things on it move by their header (useMove).
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { HOME, appZoom, track, type View } from './drag'
+import { HOME, appZoom, track, type View } from '../../kit/drag'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 

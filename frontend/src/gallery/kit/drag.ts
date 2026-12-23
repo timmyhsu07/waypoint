@@ -1,4 +1,4 @@
-// Topo drift: dragging, for the board and the things on it.
+// Gallery kit: dragging, for the board and the things on it.
 
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 
