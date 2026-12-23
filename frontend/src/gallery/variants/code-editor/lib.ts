@@ -3,6 +3,7 @@
 // action become one button in index.tsx. A line can be a CodeLens (`lens`, drawn small above the code, without
 // a line number) and carry a git gutter mark (`mark`) for what changed this session. Pure, no React.
 
+import type { Group } from '../../../live/actions'
 import { clockOf, initialState, type DemoState } from '../../demo'
 import { hourLabel12, type DemoData, type SampleEvent, type WorkspaceId } from '../../sample'
 import type { Demo } from '../../useDemo'
@@ -13,7 +14,7 @@ export type Mark = 'add' | 'mod'
 export type Seg = { t: string; c?: string; a?: string; h?: string }
 export type Slot =
   | 'addTodo' | 'editTodo' | 'addWsTodo' | 'addProblem' | 'closeNote' | 'weekTodo' | 'newWs' | 'renameWs' | 'sheet' | 'apiKey'
-  | 'newNote' | 'newPage' | 'linkAdd'
+  | 'newNote' | 'newPage' | 'linkAdd' | 'mailBody' | 'problemNote'
 /** `id` anchors a line (the Problems panel jumps to it). */
 export type Line = { s: Seg[]; wrap?: boolean; slot?: Slot; lens?: boolean; mark?: Mark; id?: string }
 export type Crumb = { t: string; a?: string }
@@ -101,8 +102,24 @@ export type Ui = {
   /** Folded folders in the notes tree, by path. */
   tree: Record<string, boolean>
 }
-/** `live`: the live app's data: hide what it can't back (invented calendar names, places, usage numbers). */
-export type Ctx = { view: View; state: DemoState; narrow: boolean; ui: Ui; live?: boolean }
+/** `live`: the live app's data: hide what it can't back (invented calendar names, places, usage numbers). `more`: the app
+ * can read threads and problem notes and open things. `load` and `stale`: whether a group of data is there, and how old
+ * it is when its last reload failed; both absent in the gallery. */
+export type Ctx = { view: View; state: DemoState; narrow: boolean; ui: Ui; live?: boolean; more?: boolean; load?: (g: Group) => LoadState; stale?: (g: Group) => string | null }
+
+export type LoadState = 'loading' | 'ready' | 'failed'
+export const loadState = (ctx: Ctx, g: Group): LoadState => ctx.load?.(g) ?? 'ready'
+/** Words for "there is nothing", only once the group loaded. */
+export const emptyWord = (ctx: Ctx, g: Group, words: string) => ({ ready: words, loading: 'loading', failed: "couldn't load" })[loadState(ctx, g)]
+/** The line for an empty list: `ready` once loaded, else that it is loading, or failed with a retry. */
+export function emptySegs(ctx: Ctx, g: Group, ...ready: Seg[]): Seg[] {
+  const st = loadState(ctx, g)
+  if (st === 'ready') return ready
+  return st === 'loading' ? [s('  // loading', 'com')] : [s("  // couldn't load  ", 'hot'), s('▸ retry', 'lens', `retry:${g}`)]
+}
+/** A problem's slug, from its review or the log; live data only. */
+export const slugOf = (data: DemoData, problem: string) =>
+  data.reviews.find((r) => r.problem === problem)?.slug ?? data.attempts.find((a) => a.problem === problem && a.slug)?.slug
 
 export const DEFAULT_PANELS: Panels = { stats: true, tokens: true, playing: true, status: true, log: false }
 

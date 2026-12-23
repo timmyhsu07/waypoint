@@ -286,3 +286,89 @@ group('requirements coverage in the files', () => {
     expect(t).toContain('Attachments')
   })
 })
+
+group('real data (0.12)', () => {
+  const base = demo.initialState('today')
+  const at = (s: demo.DemoState, patch: Partial<demo.DemoState['data']>, over: Partial<demo.DemoState> = {}) => ({ ...s, ...over, data: { ...s.data, ...patch } })
+  const live = (s: demo.DemoState, more: Partial<Ctx> = {}): Ctx => ({ ...ctxOf(s), live: true, more: true, ...more })
+  const wed = at(base, { now: base.data.now + 2 * 864e5 })
+  const shown = (screen: demo.Screen, c: Ctx) => {
+    const p = page(screen, c)
+    return all([...p.g1.lines, ...(p.g2?.lines ?? [])])
+  }
+  const next = new Date(demo.viewOf(base).now.monday)
+  next.setDate(next.getDate() + 7)
+  const monday = demo.clockOf(next.getTime()).iso
+  const event = { day: 2, start: 10, end: 11, title: 'Zeta talk', ws: 'research', kind: 'event' as const, week: monday, place: 'Room Q', calendar: 'Seminars' }
+  const otherWeek = at(base, { otherWeeks: { [monday]: { state: 'ready', events: [event], allDay: [{ day: 3, title: 'Offsite' }] } } }, { weekOffset: 1 })
+
+  it('takes today from the clock, not day 0', () => {
+    const t = shown('calendar', ctxOf(wed))
+    expect(t).toContain('wed 16 · today')
+    expect(t).not.toContain('mon 14 · today')
+    expect(t).toContain('## wed 16  events')
+    expect(shown('calendar', ctxOf(wed, true))).toContain('wed 16  today')
+  })
+
+  it('shows another week, its all-day events, and the picked event with its calendar and place', () => {
+    const c = live({ ...otherWeek, pickedEvent: demo.eventKey(event) })
+    const t = shown('calendar', c)
+    expect(t).toContain('zeta talk')
+    expect(t).toContain('▌ offsite')
+    expect(t).toContain('seminars · room q')
+    expect(t).not.toContain('nothing synced')
+    expect(segs(page('calendar', c).g1.lines).some((g) => g.a === `ev:${demo.eventKey(event)}`)).toBe(true)
+    expect(shown('calendar', live({ ...otherWeek, calView: 'month' }))).toContain('zeta talk')
+  })
+
+  it('says loading or failed instead of empty, with a retry', () => {
+    const lost = at(base, { otherWeeks: { [monday]: { state: 'failed', events: [], allDay: [] } } }, { weekOffset: 1 })
+    const t = shown('calendar', live(lost))
+    expect(t).toContain("couldn't load week")
+    expect(t).not.toContain('nothing synced')
+    const none = at(base, { mail: [], todos: [], events: [] })
+    const failed = live(none, { load: () => 'failed' })
+    expect(shown('inbox', failed)).not.toContain('no mail yet')
+    expect(segs(page('inbox', failed).g1.lines).some((g) => g.a === 'retry:mail')).toBe(true)
+    const loading = shown('today', live(none, { load: () => 'loading' }))
+    expect(loading).not.toMatch(/nothing due|no events|none today/)
+    expect(loading).toContain('// loading')
+  })
+
+  it('puts the age of old data on top, with a retry', () => {
+    const c = live(base, { stale: (g) => (g === 'mail' ? 'Updated 8 min ago' : null) })
+    const [top] = page('inbox', c).g1.lines
+    expect(text(top)).toBe('// updated 8 min ago  ▸ retry')
+    expect(segs([top]).some((g) => g.a === 'retry:mail')).toBe(true)
+    expect(shown('today', c)).not.toContain('updated 8 min')
+  })
+
+  it('offers Hint, says no problems yet for an empty pattern, and counts write-back', () => {
+    const s = at(base, { patterns: [{ name: 'Tries', solved: 0, total: 0, weak: false, confidence: null, lastMs: null }, { name: 'Heap', solved: 1, total: 4, weak: true, confidence: 2, lastMs: base.data.now - 3 * 864e5 }] })
+    const t = shown('prep', live(s))
+    expect(t).toContain('no problems yet')
+    expect(t).toContain('2/4  3d')
+    expect(t).toContain('write-back is off')
+    expect(shown('prep', live({ ...s, writeBack: true }))).toContain('write-back would mark 2')
+    expect(t).toContain('hint')
+    expect(t).not.toContain('▸ note')
+  })
+
+  it('counts real model use and spend', () => {
+    const s = at(base, { apiUsdToday: 1.5, accounts: [{ name: 'Acme', via: 'api', connected: true, note: '', today: { calls: 7, tokensK: 3.2, usd: 0.25 } }] })
+    const t = shown('models', live(s))
+    expect(t).toContain('calls 7  tokens 3.2K  spend $0.25')
+    expect(t).toContain('api_spend_today = "$1.50"')
+  })
+
+  it('draws 30 days of tokens with the picked day by job', () => {
+    const tokens30d = Array.from({ length: 30 }, (_, i) => ({ k: i + 1, jobs: [{ job: `job_${i}`, k: i + 1 }] }))
+    const s = at(base, { tokens30d })
+    const c = live(s)
+    c.ui = { ...c.ui, x: { ...c.ui.x, tokRange: 30, tokDay: 0 } }
+    const t = shown('map', c)
+    expect(t).toContain('30 days')
+    expect(t).toContain('job_0')
+    expect(t).not.toContain('job_29')
+  })
+})

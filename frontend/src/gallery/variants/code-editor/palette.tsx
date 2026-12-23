@@ -3,13 +3,13 @@
 // or type to search all of them; Enter runs a row's first action; Cmd-K shows the row's actions with their
 // letters (a disabled one says why); Esc steps back one level; ">" still takes a terminal command.
 
+import { eventKey } from '../../demo'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import type { Screen } from '../../demo'
 import type { WorkspaceId } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { boxesOf } from './commands'
-import { eventKey } from './palette-keys'
 import { lc, nowOf, winRows, type Ctx, type Extra } from './lib'
 import { COMMANDS, parseCommand } from './terminal'
 import { THEME_IDS } from './themes'

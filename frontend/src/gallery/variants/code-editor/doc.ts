@@ -2,6 +2,7 @@
 // side by side), problems() is the Problems panel (what needs attention, with the file and line it points
 // at), peek() is the hover peek, describe() names the clickable segments for screen readers. Pure, no React.
 
+import type { Group } from '../../../live/actions'
 import { viewOf, type DemoState, type Screen } from '../../demo'
 import { defaultUi, lc, s, t12, wsCls, type Crumb, type Ctx, type Doc, type Line, type Ui } from './lib'
 import { mapNarrow, mapWide, stats } from './map'
@@ -42,7 +43,19 @@ export type Page = { g1: Doc; g2?: Doc; ratio: number }
 const W: Crumb = { t: 'waypoint', a: 'go:map' }
 const T: Crumb = { t: 'terminal' }
 
+/** The data a page mostly shows: its age is a line at the top when the last reload failed. */
+const MAIN_GROUP: Record<Screen, Group> = { map: 'workspaces', today: 'todos', workspaces: 'workspaces', inbox: 'mail', calendar: 'week', prep: 'prep', notes: 'notes', models: 'models' }
+
 export function page(screen: Screen, ctx: Ctx): Page {
+  const made = filesOf(screen, ctx)
+  const group = MAIN_GROUP[screen]
+  const old = ctx.stale?.(group)
+  if (!old) return made
+  const note: Line = { id: 'stale', s: [s(`// ${lc(old)}  `, 'com'), s('▸ retry', 'lens', `retry:${group}`)] }
+  return { ...made, g1: { ...made.g1, lines: [note, ...made.g1.lines] } }
+}
+
+function filesOf(screen: Screen, ctx: Ctx): Page {
   const sel = ctx.ui.x.extraSel
   const xw = sel ? ctx.view.workspaceList.find((w) => w.id === sel) ?? null : null
   const f = fileName(screen, ctx.state, xw)
@@ -244,6 +257,7 @@ export function describe(a: string, ctx: Ctx): Described {
     case 'closeWs': return { label: `Close ${v.workspace.name} with a note`, expanded: ctx.ui.closing }
     case 'prepTimer': return { label: v.prep.running ? 'Stop the practice timer and log it' : 'Start the practice timer' }
     case 'review': return { label: `Review ${rest}` }
+    case 'markdone': return { label: `Mark ${rest} done` }
   }
   return {}
 }

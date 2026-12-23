@@ -217,7 +217,7 @@ export function PrepPage({ d, hub }: PageProps) {
         {loadOf(d, 'prep') === 'ready' && (
           <p>
             {d.state.prepSynced ? 'Synced, marked done: ' : 'A sync would mark done: '}
-            {v.prepSync.wouldMarkDone.length ? `${v.prepSync.wouldMarkDone.join(', ')} (${v.prepSync.wouldMarkDone.length})` : '0'}
+            {d.live && !d.state.writeBack ? 'nothing, write-back is off' : v.prepSync.wouldMarkDone.length ? `${v.prepSync.wouldMarkDone.join(', ')} (${v.prepSync.wouldMarkDone.length})` : '0'}
           </p>
         )}
         <div className="cm-row">

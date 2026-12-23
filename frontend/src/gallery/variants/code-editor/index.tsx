@@ -12,13 +12,16 @@ import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/700.css'
 import './code-editor.css'
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import { useCustomize } from '../../customize'
-import { asciiBar, problemTitle, type MailFilter, type Screen } from '../../demo'
+import type { Group as DataGroup } from '../../../live/actions'
+import { asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
+import { loadOf } from '../../kit/hubLive'
+import { staleOf, threadCounts, useProblemNote, useThread } from '../../kit/liveMore'
 import type { LogEntry, TabMode, WorkspaceId } from '../../sample'
 import type { VariantProps } from '../../types'
-import { useDemo } from '../../useDemo'
+import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
 import { boardLayout } from './board'
 import { boxesOf, execute, parseHint, type Out } from './commands'
@@ -42,7 +45,7 @@ import {
   type Ui,
 } from './doc'
 import { ATTEMPT_META, patternChoices } from './extras'
-import { DEFAULT_PANELS, defaultExtra, nowOf, winRows, type Extra, type Panels, type Place } from './lib'
+import { DEFAULT_PANELS, defaultExtra, nowOf, slugOf, winRows, type Extra, type Panels, type Place } from './lib'
 import { mapLayout, winCounts } from './map'
 import { setPages } from './notes'
 import { noteTree, noteWs, seedText, toggleCheck } from './notes'
@@ -64,6 +67,46 @@ const lc = (x: string) => x.toLowerCase()
 const SCREEN_IDS: Screen[] = ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models']
 const mm = (x: string) => x.padStart(5, '0')
 const CH = 0.6 // JetBrains Mono's advance, in em: every code character sits on this grid.
+
+// Loaded when a thread first shows: its sanitizer needs a window, and only the live app draws mail.
+const MailThread = lazy(() => import('../../kit/MailThread').then((m) => ({ default: m.MailThread })))
+
+/** The picked thread, live only. It is mounted only while the Inbox shows it, so nothing else reads mail. */
+function MailBody({ d }: { d: Demo }) {
+  const thread = useThread(d)
+  const more = d.hub?.more
+  if (!thread || !more) return null
+  const counts = threadCounts(thread)
+  const id = d.state.mailId
+  return (
+    <div className="ce-mail">
+      {counts && <p className="kit-mail-note c-com">// {counts}</p>}
+      <Suspense fallback={<p className="kit-mail-note" role="status">Loading the email</p>}>
+        <MailThread id={id} thread={thread} original={d.view.mail.original} buttonClass="seg is-lens c-lens"
+          onLink={(href) => more.openLink(href)} onRetry={() => void more.openThread(id)} />
+      </Suspense>
+    </div>
+  )
+}
+
+/** A problem's Obsidian note as the last sync read it, read only. */
+function ProblemNoteBody({ d, slug }: { d: Demo; slug: string }) {
+  const n = useProblemNote(d, slug)
+  if (!n || n.state === 'loading') return <div className="ce-mail c-com" role="status">// loading the note</div>
+  if (n.state === 'failed' || !n.note) {
+    return (
+      <div className="ce-mail c-hot" role="status">
+        // couldn’t load the note{' '}
+        <button type="button" className="seg is-lens c-lens" onClick={() => void d.hub?.more?.openProblemNote(slug)}>▸ retry</button>
+      </div>
+    )
+  }
+  return (
+    <div className="ce-mail ce-note">
+      {n.note.body.split('\n').map((t, i) => <div key={i} className={t.startsWith('#') ? 'c-br b' : 'c-txt'}>{t || '\u00a0'}</div>)}
+    </div>
+  )
+}
 
 type Item = { kind: 'log'; e: LogEntry } | { kind: 'out'; t: string; c: string }
 type TermTab = 'terminal' | 'output' | 'problems'
@@ -178,7 +221,7 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
     const base = canvas.place[key] ?? { x: 0, y: 0 }
     const fontPx = parseFloat(getComputedStyle(el).fontSize) || 13
     const cw = fontPx * CH * (canvas.zoom / 100)
-    const first = el.querySelector<HTMLElement>('.ln')
+    const first = el.querySelector<HTMLElement>('.ln:not([data-id="stale"])')
     const ch = (first?.getBoundingClientRect().height ?? fontPx * 1.54)
     moved.current = false
     const move = (ev: PointerEvent) => {
@@ -196,7 +239,7 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       if (mode === 'win' && moved.current) {
-        const origin = el.querySelector<HTMLElement>('.ln .lc')?.getBoundingClientRect()
+        const origin = el.querySelector<HTMLElement>('.ln:not([data-id="stale"]) .lc')?.getBoundingClientRect()
         const row0 = first?.getBoundingClientRect()
         if (origin && row0) {
           const box = canvas.hit((ev.clientX - origin.left) / cw, (ev.clientY - row0.top) / ch)
@@ -341,17 +384,20 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     folds, panels, noteMode, tree, closing, x: ex,
     noteText: noteTexts[note.id] ?? seed, noteSeed: seed, noteDirty: dirty, noteSavedAt: savedAt[note.id] ?? null,
   }
-  const ctx: Ctx = { view: v, state: st, narrow, ui, live: d.live }
+  const ctx: Ctx = {
+    view: v, state: st, narrow, ui, live: d.live, more: !!d.hub?.more,
+    load: (g) => loadOf(d, g), stale: (g) => staleOf(d, g)?.text ?? null,
+  }
   const empty = emptyFor === screen
   const pg = page(screen, ctx)
   const tabs = TAB_ORDER.filter((id) => !closed.includes(id) || (id === screen && !empty))
   // Problems and the explorer's change marks read every file; recompute only when the state or the ui changes.
   const uiKey = JSON.stringify([folds, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex])
-  const probs = useMemo(() => findProblems(ctx), [d.state, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const probs = useMemo(() => findProblems(ctx), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const changed = useMemo(() => new Set(TAB_ORDER.filter((id) => {
     const p = page(id, { ...ctx, state: { ...d.state, screen: id } })
     return [...p.g1.lines, ...(p.g2?.lines ?? [])].some((l) => l.mark)
-  })), [d.state, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  })), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (s: Screen) => {
     setClosed((c) => c.filter((x) => x !== s))
@@ -457,6 +503,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'prio': return d.togglePriority(x)
       case 'original': return d.toggleOriginal()
       case 'gmail': return d.openInGmail()
+      case 'retry': return void d.reload?.([rest as DataGroup])
       case 'syncMail': return d.syncMail()
       case 'filter': return d.setMailFilter(x as MailFilter)
       case 'week': return x === '0' ? d.thisWeek(d.state.weekOffset) : x.startsWith('-') ? d.prevWeek() : d.nextWeek()
@@ -506,10 +553,21 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'del':
         px({ todoGone: { ...ex.todoGone, [rest]: true } })
         return d.doAct('Deleted', 'a to do')
-      case 'lcopen': return d.doAct('Opened', 'a problem on LeetCode')
-      case 'ev':
+      case 'lcopen': {
+        if (!d.live) return d.doAct('Opened', 'a problem on LeetCode')
+        const slug = slugOf(data, rest)
+        return slug ? d.hub?.more?.openProblem(slug) : undefined
+      }
+      case 'markdone': {
+        const slug = slugOf(data, rest)
+        return slug ? void d.hub?.more?.markDone(slug) : undefined
+      }
+      case 'ev': {
         d.pickEvent(rest)
-        return px({ pickDay: Number(rest.split(':')[0]) })
+        const all = [...data.week, ...d.state.addedEvents, ...Object.values(data.otherWeeks ?? {}).flatMap((w) => w.events)]
+        const found = all.find((e) => eventKey(e) === rest)
+        return found ? px({ pickDay: found.day }) : undefined
+      }
       case 'evdone': return d.toggleEventDone(rest)
       case 'wx': return openExtra(rest)
       case 'tabopen': return d.doAct('Opened', 'a saved tab')
@@ -542,7 +600,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'calnav':
         if (d.state.calView === 'month') return x === '0' ? d.moveMiniMonth(-d.state.miniMonth) : d.moveMiniMonth(Number(x))
         return x === '0' ? d.thisWeek(d.state.weekOffset) : x.startsWith('-') ? d.prevWeek() : d.nextWeek()
-      case 'gcal': return d.doAct('Opened', 'Google Calendar in Chrome')
+      case 'gcal': return d.hub?.more ? d.hub.more.openLink('https://calendar.google.com/') : d.doAct('Opened', 'Google Calendar in Chrome')
       case 'cday': return px({ pickDay: Number(x) })
       case 'cdate': return goDate(Number(x), d.state.miniMonth)
       case 'mini': return d.moveMiniMonth(Number(x))
@@ -561,7 +619,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'rvc': return px({ conf: Number(x) })
       case 'rvcancel': return px({ reviewOpen: null })
       case 'rvsave':
-        d.reviewResult(rest, ex.verdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.conf)
+        d.reviewResult(rest, ex.verdict === 'Not accepted' ? 'Wrong answer' : ex.verdict, ex.conf)
         return px({ reviewOpen: null })
       case 'pnote': return px({ noteView: rest || null })
       case 'pat': {
@@ -794,7 +852,10 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     d.doAct(ex.linkEdit !== null ? 'Edited' : 'Added', 'a link')
   }
   const hint = parseHint(todoText, data)
+  const noteSlug = ex.noteView ? slugOf(data, ex.noteView) : undefined
   const slots: Record<Slot, ReactNode> = {
+    mailBody: d.hub?.more ? <MailBody d={d} /> : null,
+    problemNote: d.hub?.more && noteSlug ? <ProblemNoteBody d={d} slug={noteSlug} /> : null,
     addTodo: (
       <>
         <input ref={ref('addTodo')} className="slot-in" value={todoText} onChange={(e) => setTodoText(e.target.value)} aria-label="Add a to do: title #research fri 90m !"
@@ -823,13 +884,13 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           placeholder="two-sum" spellCheck={false}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
-            d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
+            d.addProblem(problemText, ex.addVerdict === 'Not accepted' ? 'Wrong answer' : ex.addVerdict, ex.addConf)
             if (!d.live && problemTitle(problemText)) setProblemText('')
           }} />
         <span className="tk c-str">"</span><span className="tk c-punc">)</span>
         {problemTitle(problemText) && <span className="inlay c-com" aria-live="polite">  → {problemTitle(problemText)?.toLowerCase()} · {ex.addVerdict.toLowerCase()} · confidence {ex.addConf}</span>}
         <button type="button" className="seg is-lens slot-btn" onClick={() => {
-          d.addProblem(problemText, ex.addVerdict === 'Accepted' ? 'Accepted' : 'Wrong answer', ex.addConf)
+          d.addProblem(problemText, ex.addVerdict === 'Not accepted' ? 'Wrong answer' : ex.addVerdict, ex.addConf)
           if (!d.live && problemTitle(problemText)) setProblemText('')
         }}><span className="tk c-lens">▸ add</span></button>
       </>

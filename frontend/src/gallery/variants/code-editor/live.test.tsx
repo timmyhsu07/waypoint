@@ -1,6 +1,8 @@
-import { createElement } from 'react'
+// @vitest-environment jsdom
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { initialState, viewOf, type Screen } from '../../demo'
 import { SAMPLE_DATA } from '../../sample'
 import { useDemo } from '../../useDemo'
@@ -52,5 +54,64 @@ describe('live app', () => {
     expect(data.workspaces).toHaveLength(9)
     const html = run({})
     for (const w of data.workspaces) expect(html.match(/data-act="[^"]*"/g)?.join('|') ?? '', w.name).toContain(`data-act="box:${w.id}"`)
+  })
+})
+
+class RO { observe() {} unobserve() {} disconnect() {} }
+
+describe('live app with the hub', () => {
+  const thread = { state: 'ready' as const, messages: [{ id: 'x1', from_name: 'Ann', from_addr: 'a@example.com', date_ms: 0, text: 'Whole body here', html: '<p>Whole body here</p>', attachments: [{ filename: 'plan.pdf', size: 10 }] }] }
+  async function open(screen: Screen, extra: Record<string, unknown> = {}) {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= RO
+    const snap = { threads: { [SAMPLE_DATA.mail[0].id]: thread }, problemNotes: {}, commits: {}, sheet: null }
+    const more = { subscribe: () => () => {}, get: () => snap, openThread: vi.fn(async () => {}), openLink: vi.fn() }
+    const reload = vi.fn(async () => {})
+    const toggle = vi.fn()
+    const review = vi.fn()
+    const useData = () => {
+      const s = initialState(screen, SAMPLE_DATA)
+      return { ...useDemo(screen), live: true, state: s, view: viewOf(s), hub: { more }, reload, toggleOriginal: toggle, reviewResult: review, ...extra } as unknown as ReturnType<typeof useDemo>
+    }
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => root.render(createElement(CodeEditor, { initialScreen: screen, embed: false, useData })))
+    await vi.dynamicImportSettled()
+    await act(async () => {})
+    const click = (a: string) => act(async () => host.querySelector<HTMLButtonElement>(`[data-act="${a}"]`)!.click())
+    return { host, more, reload, toggle, review, click, done: () => act(async () => { root.unmount(); host.remove() }) }
+  }
+
+  it('reads the whole thread on the Inbox only, and toggles Original', async () => {
+    const other = await open('today')
+    expect(other.more.openThread).not.toHaveBeenCalled()
+    await other.done()
+    const t = await open('inbox')
+    expect(t.more.openThread).toHaveBeenCalledWith(SAMPLE_DATA.mail[0].id)
+    await vi.waitFor(() => expect(t.host.textContent).toContain('Whole body here'))
+    expect(t.host.textContent).toContain('1 message, 1 attachment')
+    await t.click('original')
+    expect(t.toggle).toHaveBeenCalled()
+    await t.done()
+  })
+
+  it('saves a review solved with a hint as Hint', async () => {
+    const t = await open('prep')
+    const problem = SAMPLE_DATA.reviews[0].problem
+    await t.click(`rvopen:${problem}`)
+    await t.click('rvv:Hint')
+    await t.click(`rvsave:${problem}`)
+    expect(t.review).toHaveBeenCalledWith(problem, 'Hint', 3)
+    await t.done()
+  })
+
+  it('retries the group whose data is old', async () => {
+    const now = SAMPLE_DATA.now
+    const t = await open('inbox', { fresh: { mail: { at: now - 8 * 60_000, failed: true } } })
+    expect(t.host.textContent).toContain('updated 8 min ago')
+    await t.click('retry:mail')
+    expect(t.reload).toHaveBeenCalledWith(['mail'])
+    await t.done()
   })
 })

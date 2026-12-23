@@ -169,6 +169,8 @@
 .v-code-editor .slot-in { height: 1.54em; }
 .v-code-editor .slot-ta { resize: vertical; display: block; min-height: 4.6em; width: min(64ch, 100%); }
 .v-code-editor .slot-btn { margin-left: 2ch; }
+.v-code-editor .ce-mail { flex: 1 1 auto; min-width: 0; max-width: 92ch; white-space: normal; }
+.v-code-editor .ce-note { white-space: pre-wrap; overflow-wrap: break-word; }
 
 /* terminal */
 .v-code-editor .term { height: 160px; flex: none; border-top: 1px solid var(--bd); display: flex; flex-direction: column; background: var(--bg); }

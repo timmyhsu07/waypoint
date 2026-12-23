@@ -5,6 +5,7 @@
 import { asciiBar } from '../../demo'
 import type { WorkspaceId } from '../../sample'
 import { tokenDays, tokensByJob } from './extras'
+import { emptyWord } from './lib'
 import {
   Grid,
   bar,
@@ -218,7 +219,7 @@ export function mapWide(ctx: Ctx): Line[] {
     x += len(t)
   }
   g.put(hx + 2, hy + 2, 'next', 'dim')
-  g.put(hx + 7, hy + 2, next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : 'no events', 'key')
+  g.put(hx + 7, hy + 2, next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', 'no events'), 'key')
   g.put(hx + 2, hy + 3, 'focus', v.focus.running ? 'br' : 'dim')
   g.put(hx + 8, hy + 3, trunc(lc(focusTarget(ctx)), 22), 'txt')
   if (v.focus.running) g.put(hx + hw - 2 - len(v.focus.left), hy + 3, v.focus.left, 'num')
@@ -244,7 +245,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
   L.push(rule('══', ' today ', 'br b', 'go:today', ` ${lc(now.dateShort)} `, 'br', '═'))
   L.push(ln(s(`${v.todos.filter((t) => !t.done).length} to do`, 'num', 'go:today'), s(' · ', 'dim'), s(`${evLeft} event${evLeft === 1 ? '' : 's'}`, 'key', 'go:today'), s(' · ', 'dim'), s(`${data.mail.filter((m) => isUnread(m.age)).length} unread`, 'hot', 'go:today')))
   L.push(ln(s(`${data.stats.freeHours.toFixed(1)}h free`, 'str'), s('  · ', 'dim'), s(`${urg} urgent`, urg ? 'hot' : 'dim'), s(' · ', 'dim'), s(`${v.doneCount.done}/${v.doneCount.total} done`, 'num')))
-  L.push(ln(s('next ', 'dim'), s(next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : 'no events', 'key')))
+  L.push(ln(s('next ', 'dim'), s(next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', 'no events'), 'key')))
   L.push(ln(s('focus ', v.focus.running ? 'br' : 'dim'), s(trunc(lc(focusTarget(ctx)), 26), 'txt'), s(v.focus.running ? ` ${v.focus.left}` : '', 'num')))
   L.push(ln(s('▸ open today', 'lens', 'go:today'), s('   '), s(v.focus.running ? '▸ stop focus' : '▸ start focus', 'lens', 'focus')))
   for (const w of v.workspaces) {
@@ -313,19 +314,22 @@ export function stats(ctx: Ctx): Line[] {
   }
   if (p.tokens) {
     blocks.push((more) => {
-      const days = tokenDays(x.tokRange, data.tokens14d, ctx.live)
+      const month = ctx.live ? data.tokens30d : undefined
+      const shown = month?.slice(-x.tokRange)
+      const days = shown ? shown.map((y) => y.k) : tokenDays(x.tokRange, data.tokens14d, ctx.live)
       const pick = x.tokDay !== null && x.tokDay < days.length ? x.tokDay : null
       const back = (i: number) => days.length - 1 - i
       const L: Line[] = [
-        lensRow('  ', [...(ctx.live ? [7, 14] : [7, 14, 30]).map((r) => s(`▸ ${r}d`, x.tokRange === r ? 'lens on' : 'lens', `tokrange:${r}`)), s('▸ ✕ close', 'lens', 'panel:tokens:off')]),
+        lensRow('  ', [...(ctx.live && !month ? [7, 14] : [7, 14, 30]).map((r) => s(`▸ ${r}d`, x.tokRange === r ? 'lens on' : 'lens', `tokrange:${r}`)), s('▸ ✕ close', 'lens', 'panel:tokens:off')]),
         ln(s('  '), s('"tokens"', 'key'), s(': ', 'punc'), s(String(Math.round(data.tokensTodayK * 1000)), 'num', 'go:models'), comma(more), s(`   // cap ${ctx.state.capK * 1000}`, 'com')),
         ln(s(`  // tokens per day, ${x.tokRange} days. pick a day`, 'com')),
         ln(s('  // ', 'com'), ...days.map((k, i) => s('▁▂▃▄▅▆▇█'[Math.min(7, Math.floor((k / Math.max(1e-9, ...days)) * 7.999))], i === pick ? 'br' : i === days.length - 1 ? 'num' : 'dim', `tokday:${i}`)), s(`  ${pick === null ? `today ${data.stats.tokensToday}` : `${dayLabel(data.now, back(pick))} ${days[pick].toFixed(1)}K`}`, 'com')),
       ]
       const total = pick === null ? data.tokensTodayK : days[pick]
-      if (!ctx.live) {
+      const jobs = !ctx.live ? tokensByJob(total, data.runs) : shown?.[pick ?? shown.length - 1]?.jobs ?? []
+      if (!ctx.live || jobs.length) {
         L.push(ln(s('  // by job', 'com')))
-        for (const j of tokensByJob(total, data.runs)) L.push(ln(s('  //   ', 'com'), s(pad(lc(j.job), 15), 'txt', '', `job:${j.job}`), s(`${j.k.toFixed(1)}K`, 'num')))
+        for (const j of jobs) L.push(ln(s('  //   ', 'com'), s(pad(lc(j.job), 15), 'txt', '', `job:${j.job}`), s(`${j.k.toFixed(1)}K`, 'num')))
       }
       return L
     })
