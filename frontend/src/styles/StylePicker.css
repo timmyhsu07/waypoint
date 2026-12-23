@@ -64,13 +64,7 @@
 .style-picker [data-swatch=ice] { background: linear-gradient(120deg, #061023 50%, #81daff 50%); }
 .style-picker [data-swatch=night] { background: linear-gradient(120deg, #0c0405 50%, #5ef0f5 50%); }
 .style-picker [data-swatch=steel] { background: linear-gradient(120deg, #0b0f14 50%, #7fa6d6 50%); }
-.style-picker [data-swatch=daylight-steel] { background: linear-gradient(120deg, #d9e0e7 50%, #1f4675 50%); }
-.style-picker [data-swatch=amber] { background: linear-gradient(120deg, #0b0700 50%, #ffb000 50%); }
-.style-picker [data-swatch=phosphor] { background: linear-gradient(120deg, #03100a 50%, #4dff9a 50%); }
 .style-picker [data-swatch=mono-red] { background: linear-gradient(120deg, #0b0b0c 50%, #ff5a5a 50%); }
-.style-picker [data-swatch=red] { background: linear-gradient(120deg, #0b0b0c 50%, #ff5a5a 50%); }
 .style-picker [data-swatch=mono-blue] { background: linear-gradient(120deg, #0b0b0c 50%, #7aa7ff 50%); }
-.style-picker [data-swatch=blue] { background: linear-gradient(120deg, #0b0b0c 50%, #7aa7ff 50%); }
 .style-picker [data-swatch=glow] { background: linear-gradient(120deg, #0c0607 50%, #8fb4e6 50%); }
-.style-picker [data-swatch=scarlet] { background: linear-gradient(120deg, #120406 50%, #ff3b4e 50%); }
 .style-picker [data-swatch=tokyo] { background: linear-gradient(120deg, #1a1b26 50%, #7aa2f7 50%); }

@@ -14,7 +14,7 @@ const coverage: Coverage = {
   'UR-SH-08': 'Every field: Esc leaves it (add fields also clear)',
   'UR-CT-01': 'Top bar › Control; Esc or a click outside closes',
   'UR-CT-02': 'Control › Map panels: five toggles, Show all / Hide all',
-  'UR-CT-03': 'Control › Theme: this design’s own eight as small buildings; also `theme <name>`',
+  'UR-CT-03': 'Control › Theme: this design’s own four, Orbital, Night map, Mono blue, Ice, as small buildings; also `theme <name>`',
   'UR-CT-04': 'Control › Screen: Full wordmark, Focus timer, Scanlines, Glow, and Dot texture, To dos on the map',
   'UR-CT-05': 'Control › Zoom: − and +, percent, 100%',
   'UR-SW-01': 'Search › field; typing first searches everything',

@@ -1,4 +1,4 @@
-/* Phosphor terminal's eight color schemes. The swatches in Control carry the same data-theme, so each scheme is written once.
+/* Phosphor terminal's four color schemes. The swatches in Control carry the same data-theme, so each scheme is written once.
    ink: labels. text: reading text. head: headings, values. dim: quieter text. hi: live, now. sel + selfg: the selection block.
    key: links and keys. num: due days. hot + hotfg: urgent, always a filled block. mark: now, next and markers.
    line: frames. faint: rules. lit: the lines in a live window.
@@ -105,89 +105,8 @@
   --olf: rgba(24, 78, 92, 0.62);
   --lit-on: #5df2ff;
 }
-/* Steel: blue, white and gray, nothing else. Gray line work, blue for live, white for selected; urgent is solid white. */
-:is(.pt-root, .pt-swatch)[data-theme='steel'] {
-  --bg: #0a0d12;
-  --panel: #10151d;
-  --ink: #a9b8ca;
-  --text: #dbe4ef;
-  --head: #ffffff;
-  --dim: #8495a9;
-  --hi: #62a8ff;
-  --fill: #62a8ff;
-  --sel: #62a8ff;
-  --key: #62a8ff;
-  --num: #c9d6e6;
-  --line: #56677c;
-  --lit: #3f8dff;
-  --faint: #273140;
-  --wash: rgba(98, 168, 255, 0.13);
-  --glow: rgba(90, 150, 230, 0.34);
-  --halo: 3px;
-  --dot: #3b4a5e;
-  --dot-opacity: 0.32;
-  --ok: #a9b8ca;
-  --warn: #ffffff;
-  --bad: #ffffff;
-  --mark: #ffffff;
-  --road: #2b3747;
-  --plot: #56677c;
-  --plot-on: #ffffff;
-  --plot-lines: #56677c;
-  --e: #61738a;
-  --ef: #0d1118;
-  --l: #a9b8ca;
-  --lf: #142338;
-  --o: #dbe4ef;
-  --ol: #ffffff;
-  --olf: #173a6b;
-  --lit-on: #8fc2ff;
-  --tglow: 35%;
-}
-:is(.pt-root, .pt-swatch)[data-theme='amber'] {
-  --bg: #070302;
-  --panel: #0c0503;
-  --ink: #ff8a3a;
-  --text: #ffb884;
-  --head: #ffb52b;
-  --dim: #cf6f2f;
-  --hi: #ffb52b;
-  --fill: #ff8a3a;
-  --line: #e4500f;
-  --lit: #e4500f;
-  --faint: #7a2c0b;
-  --wash: rgba(255, 106, 26, 0.13);
-  --glow: rgba(255, 84, 10, 0.55);
-  --halo: 3px;
-  --dot: #7a2c0b;
-  --dot-opacity: 0.42;
-  --ok: #8fdc6c;
-  --warn: #ffc93c;
-  --bad: #ff4a4a;
-}
-:is(.pt-root, .pt-swatch)[data-theme='phosphor'] {
-  --bg: #030705;
-  --panel: #050c08;
-  --ink: #3fe08c;
-  --text: #cdf3dc;
-  --head: #a6ffcd;
-  --dim: #35b874;
-  --hi: #a6ffcd;
-  --fill: #3fe08c;
-  --line: #1fae66;
-  --lit: #1fae66;
-  --faint: #14573a;
-  --wash: rgba(63, 224, 140, 0.11);
-  --glow: rgba(40, 220, 130, 0.45);
-  --halo: 3px;
-  --dot: #14573a;
-  --dot-opacity: 0.42;
-  --ok: #3fe08c;
-  --warn: #ffc53d;
-  --bad: #ff5a4f;
-}
-/* Mono, red or blue: gray line art, and one ink for what is live, selected or now. */
-:is(.pt-root, .pt-swatch):is([data-theme='mono-red'], [data-theme='mono-blue']) {
+/* Mono blue: gray line art, and one ink for what is live, selected or now. */
+:is(.pt-root, .pt-swatch)[data-theme='mono-blue'] {
   --bg: #080808;
   --panel: #0e0e0e;
   --ink: #c9c9c6;
@@ -207,15 +126,6 @@
   --olf: color-mix(in srgb, var(--lit) 26%, var(--bg));
   --plot-lines: var(--hi);
   --lit-on: var(--lit);
-}
-:is(.pt-root, .pt-swatch)[data-theme='mono-red'] {
-  --hi: #ff3b48;
-  --fill: #ff3b48;
-  --lit: #ff3b48;
-  --wash: rgba(255, 59, 72, 0.13);
-  --bad: #ffffff;
-}
-:is(.pt-root, .pt-swatch)[data-theme='mono-blue'] {
   --hi: #5b8cff;
   --fill: #5b8cff;
   --lit: #4f83ff;
@@ -283,7 +193,7 @@
   display: block;
 }
 /* Where one ink already means live, levels are told by form: good is plain, watch is boxed, high is solid. */
-.pt-root:is([data-theme^='mono'], [data-theme='steel'], [data-theme='night']) .pt-read[data-level='bad'] .pt-read-v {
+.pt-root:is([data-theme='mono-blue'], [data-theme='night']) .pt-read[data-level='bad'] .pt-read-v {
   background: var(--bad);
   color: var(--bg);
   padding: 0 7px;
@@ -291,17 +201,10 @@
   align-self: center;
   text-shadow: none;
 }
-.pt-root:is([data-theme^='mono'], [data-theme='steel']) .pt-read[data-level='warn'] .pt-read-v {
+.pt-root[data-theme='mono-blue'] .pt-read[data-level='warn'] .pt-read-v {
   outline: 1px solid var(--warn);
   outline-offset: -1px;
   padding: 0 7px;
   line-height: 1.25;
   align-self: center;
-}
-/* Steel's urgent is the only solid white, so its marker for the next event is an outline. */
-.pt-root[data-theme='steel'] .pt-pin .pt-pin-head {
-  fill: var(--bg);
-}
-.pt-root[data-theme='steel'] .pt-pin text {
-  fill: var(--mark);
 }

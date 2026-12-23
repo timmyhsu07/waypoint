@@ -11,7 +11,7 @@ const coverage: Coverage = {
   'UR-SH-08': 'Every field › Esc blurs it (and cancels an edit)',
   'UR-CT-01': 'Header › Control Panel [+] popover; Esc or outside click closes',
   'UR-CT-02': 'Control Panel › map panels switches, show all, hide all',
-  'UR-CT-03': 'Control Panel › theme files orbital, mono, ice, arasaka (and daylight)',
+  'UR-CT-03': 'Control Panel › theme files, this design’s own six: orbital, tokyo, mono, mono red, mono blue, daylight',
   'UR-CT-04': 'Control Panel › wordmark full / W, footer timer, crt scanlines, glow',
   'UR-CT-05': 'Control Panel › zoom [−] [+] 70 to 130, percent, reset',
   'UR-SW-01': 'Search palette › one input; typing before a kind searches all kinds',

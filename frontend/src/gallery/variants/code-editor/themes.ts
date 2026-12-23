@@ -1,10 +1,8 @@
-// Code editor direction: its eleven color schemes. Orbital is the user's portfolio palette (timothyhsu.dev,
-// "THcode"), measured on the site; Ice and Arasaka start from .th-ice and .th-arasaka in src/theme.css. Every
-// text role must reach 4.5:1 on every ground of its scheme (themes.test.ts checks it).
+// Code editor direction: its six color schemes. Orbital is the user's portfolio palette (timothyhsu.dev,
+// "THcode"), measured on the site. Every text role must reach 4.5:1 on every ground of its scheme (themes.test.ts
+// checks it).
 
-export type ThemeId =
-  | 'orbital' | 'ice' | 'arasaka' | 'scarlet' | 'tokyo' | 'phosphor' | 'amber'
-  | 'mono' | 'mono-red' | 'mono-blue' | 'daylight'
+export type ThemeId = 'orbital' | 'tokyo' | 'mono' | 'mono-red' | 'mono-blue' | 'daylight'
 
 type PerWs<T> = { research: T; academic: T; internships: T; realtorch: T; prep: T }
 
@@ -64,36 +62,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     ws: { research: '#39d6c8', academic: '#7d93ff', internships: '#ff5fd2', realtorch: '#ff6a1f', prep: '#47ffa9' },
     crt: { glow: 6, glowPct: 100, scan: 0.22, pitch: 3 },
   },
-  ice: {
-    id: 'ice', label: 'Ice', dark: true,
-    bg: '#0a0a0a', side: '#0a1226', hover: '#132042', bar: '#0c1836', bd: '#22397a', bd2: '#132042',
-    fg: '#c9d6f2', br: '#ffffff', dim: '#8a9dcb', com: '#7f93c4', done: '#a98be0',
-    key: '#6ea2ff', kw: '#b78bff', str: '#2ff3e0', num: '#ff7ac8', hot: '#ffffff', link: '#2ff3e0',
-    hotFill: { bg: '#ffffff', fg: '#0a0a0a' },
-    gutter: '#2c4fa3', faint: '#22397a', root: '#0f67f5', rootFg: '#ffffff', sel: '#0f67f5', selFg: '#ffffff',
-    ws: { research: '#5b95ff', academic: '#b78bff', internships: '#ff7ac8', realtorch: '#2ff3e0', prep: '#dbe6ff' },
-    crt: { glow: 7, glowPct: 80, scan: 0.16, pitch: 3 },
-  },
-  arasaka: {
-    id: 'arasaka', label: 'Arasaka', dark: true,
-    bg: '#0a0a0b', side: '#130f10', hover: '#24161a', bar: '#1a0d10', bd: '#5a222a', bd2: '#24161a',
-    fg: '#d0d0d4', br: '#ffffff', dim: '#98989f', com: '#928b8f', done: '#928b8f',
-    key: '#ff5f66', kw: '#ff5f66', str: '#39d6c8', num: '#ffd400', hot: '#ffffff', link: '#39d6c8',
-    hotFill: { bg: '#ffffff', fg: '#0a0a0b' },
-    gutter: '#5a2a31', faint: '#4d1f26', root: '#e34c52', rootFg: '#0a0a0b', sel: '#e34c52', selFg: '#0a0a0b',
-    ws: { research: '#ff5f66', academic: '#c8c8cc', internships: '#ffd400', realtorch: '#ff9d5c', prep: '#39d6c8' },
-    crt: { glow: 5, glowPct: 85, scan: 0.26, pitch: 3 },
-  },
-  scarlet: {
-    id: 'scarlet', label: 'Scarlet', dark: true,
-    bg: '#42060c', side: '#2c0307', hover: '#5e0c15', bar: '#1d0204', bd: '#8f1a26', bd2: '#5e0c15',
-    fg: '#f6dfcd', br: '#ffffff', dim: '#dda596', com: '#d49c8e', done: '#d49c8e',
-    key: '#ffb09f', kw: '#ffc861', str: '#fff0b8', num: '#ffc861', hot: '#fff3e2', link: '#9fd9cc',
-    hotFill: { bg: '#fff3e2', fg: '#8a0713' },
-    gutter: '#93333a', faint: '#8f2a33', root: '#e3202e', rootFg: '#ffffff', sel: '#d81a28', selFg: '#ffffff',
-    ws: { research: '#fff3e2', academic: '#ffc861', internships: '#ff9f93', realtorch: '#9fd9cc', prep: '#e9b3e6' },
-    crt: { glow: 8, glowPct: 45, scan: 0.14, pitch: 3, bloom: '#570911' },
-  },
   tokyo: {
     id: 'tokyo', label: 'Tokyo', dark: true,
     bg: '#1a1b26', side: '#16161e', hover: '#292e42', bar: '#16161e', bd: '#3b4261', bd2: '#24283b',
@@ -102,28 +70,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     gutter: '#414868', faint: '#414868', root: '#7aa2f7', rootFg: '#15161e', sel: '#3d59a1', selFg: '#ffffff',
     ws: { research: '#7aa2f7', academic: '#bb9af7', internships: '#e0af68', realtorch: '#73daca', prep: '#9ece6a' },
     crt: { glow: 6, glowPct: 35, scan: 0.08, pitch: 3 },
-  },
-  phosphor: {
-    id: 'phosphor', label: 'Phosphor', dark: true, oneInk: true,
-    bg: '#020a05', side: '#031108', hover: '#0a2a15', bar: '#05200f', bd: '#1a5c31', bd2: '#0c2f18',
-    fg: '#62ea8a', br: '#dcffe5', dim: '#3fb863', com: '#3bb05e', done: '#3bb05e',
-    key: '#8ff5ac', kw: '#4fd077', str: '#c4ffd3', num: '#8ff5ac', hot: '#dcffe5', link: '#c4ffd3',
-    hotFill: { bg: '#c4ffd3', fg: '#021006' },
-    gutter: '#1f6638', faint: '#1a5c31', root: '#62ea8a', rootFg: '#021006', sel: '#43bf69', selFg: '#010602',
-    ws: { research: '#f0fff3', academic: '#3bb05e', internships: '#82e39e', realtorch: '#50c675', prep: '#b4f6c5' },
-    wsWeight: HEAVY,
-    crt: { glow: 9, glowPct: 90, halo: 40, scan: 0.34, pitch: 4, bloom: '#06200f' },
-  },
-  amber: {
-    id: 'amber', label: 'Amber', dark: true, oneInk: true,
-    bg: '#0e0600', side: '#160900', hover: '#331700', bar: '#2a1200', bd: '#6b3205', bd2: '#351800',
-    fg: '#ff9736', br: '#fff0dc', dim: '#dc7a1e', com: '#d2731a', done: '#d2731a',
-    key: '#ffb870', kw: '#ee8420', str: '#ffd6a6', num: '#ffb870', hot: '#fff0dc', link: '#ffd6a6',
-    hotFill: { bg: '#ffd9ad', fg: '#1a0a00' },
-    gutter: '#7a3b08', faint: '#6b3205', root: '#ff8a1f', rootFg: '#1a0a00', sel: '#ee8420', selFg: '#0e0600',
-    ws: { research: '#fff0dc', academic: '#d8741a', internships: '#ffb870', realtorch: '#ee8420', prep: '#ffd6a6' },
-    wsWeight: HEAVY,
-    crt: { glow: 9, glowPct: 80, halo: 35, scan: 0.3, pitch: 4, bloom: '#261000' },
   },
   mono: {
     id: 'mono', label: 'Mono', dark: true, oneInk: true,

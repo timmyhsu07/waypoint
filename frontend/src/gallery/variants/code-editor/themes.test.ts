@@ -6,11 +6,11 @@ import { TEXT_ROLES, THEMES, THEME_IDS, contrast, grounds, swatch } from './them
 const all = THEME_IDS.map((id) => THEMES[id])
 
 describe('themes', () => {
-  it('has eleven schemes, and each has its own ground and its own set of inks', () => {
-    expect(THEME_IDS).toHaveLength(11)
+  it('has six schemes, and each has its own ground and its own set of inks', () => {
+    expect(THEME_IDS).toHaveLength(6)
     expect(THEME_IDS[0]).toBe('orbital')
-    expect(new Set(all.map((t) => t.bg)).size).toBe(11)
-    expect(new Set(all.map((t) => swatch(t).join())).size).toBe(11)
+    expect(new Set(all.map((t) => t.bg)).size).toBe(6)
+    expect(new Set(all.map((t) => swatch(t).join())).size).toBe(6)
     for (const id of THEME_IDS) expect(THEMES[id].id).toBe(id)
   })
 

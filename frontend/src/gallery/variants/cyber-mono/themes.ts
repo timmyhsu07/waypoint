@@ -18,9 +18,8 @@ const MONO: Tokens = {
   next: '#ffffff', 'next-lo': '#dedede', 'on-next': '#000000', now: '#ff4545', 'on-now': '#000000', urgent: '#ff4545', 'on-urgent': '#000000',
   clock: '#ffffff', 'clock-lo': '#dedede', 'on-clock': '#000000', word: '#ffffff', 'word-lo': '#8a8a8a', depth: '#555555', 'glow-c': '#ffffff', scan: 'rgba(0, 0, 0, 0.2)', scrim: 'rgba(0, 0, 0, 0.78)',
 }
-const inkOf = (ink: string, lo: string): Partial<Tokens> => ({ ink, 'ink-lo': lo, next: ink, 'next-lo': lo, 'glow-c': ink })
 
-export type ThemeId = 'mono' | 'blue' | 'red' | 'steel' | 'daylight-steel' | 'orbital' | 'arasaka' | 'night'
+export type ThemeId = 'mono' | 'orbital' | 'arasaka'
 export type Theme = {
   id: ThemeId
   label: string
@@ -32,28 +31,6 @@ export type Theme = {
 
 export const THEMES: Theme[] = [
   { id: 'mono', label: 'Mono', dark: true, t: MONO },
-  { id: 'blue', label: 'Mono blue', dark: true, t: { ...MONO, ...inkOf('#7aa7ff', '#6996ee') } },
-  { id: 'red', label: 'Mono red', dark: true, t: { ...MONO, ...inkOf('#ff5a5a', '#ee5050'), now: '#ffffff', urgent: '#ffffff' } },
-  {
-    id: 'steel', label: 'Steel', dark: true,
-    t: {
-      bg: '#0b0f14', panel: '#121920', text: '#d3dce6', title: '#f1f5f9', bright: '#ffffff', num: '#ffffff', soft: '#9dabbb', off: '#8292a4', link: '#a9c8ee',
-      line: '#364453', hair: '#222d39', rule: '#5d6f83', head: '#48586a', dash: '#56687b', grid: '#161e27', wire: '#6f8398', col: '#5f7388', dot: '#3f5063', 'dot-lo': '#1f2934',
-      ink: '#7fa6d6', 'ink-lo': '#6f96c6', 'on-ink': '#05090e', grey: '#aab8c6', 'grey-lo': '#98a7b6', 'on-grey': '#0b0f14', cell: '#aab8c6',
-      next: '#7fa6d6', 'next-lo': '#6f96c6', 'on-next': '#05090e', now: '#ff5a52', 'on-now': '#0b0f14', urgent: '#ff5a52', 'on-urgent': '#0b0f14',
-      clock: '#e6edf4', 'clock-lo': '#cbd6e1', 'on-clock': '#0b0f14', word: '#ffffff', 'word-lo': '#7089a4', depth: '#41556b', 'glow-c': '#7fa6d6', scan: 'rgba(3, 7, 12, 0.24)', scrim: 'rgba(5, 8, 12, 0.8)',
-    },
-  },
-  {
-    id: 'daylight-steel', label: 'Steel light', dark: false,
-    t: {
-      bg: '#d9e0e7', panel: '#e9eef3', text: '#22303f', title: '#12233a', bright: '#10294a', num: '#12233a', soft: '#475769', off: '#506174', link: '#1c4d86',
-      line: '#a3b1bf', hair: '#c7d1da', rule: '#6b7f94', head: '#93a3b4', dash: '#8596a7', grid: '#cdd6de', wire: '#73869a', col: '#8396a9', dot: '#a9b7c5', 'dot-lo': '#cbd5de',
-      ink: '#1f4675', 'ink-lo': '#2c5485', 'on-ink': '#ffffff', grey: '#9fb1c3', 'grey-lo': '#92a6b9', 'on-grey': '#0e1c2e', cell: '#5b7590',
-      next: '#1f4675', 'next-lo': '#2c5485', 'on-next': '#ffffff', now: '#ad1a12', 'on-now': '#ffffff', urgent: '#ad1a12', 'on-urgent': '#ffffff',
-      clock: '#10294a', 'clock-lo': '#1b3658', 'on-clock': '#ffffff', word: '#10294a', 'word-lo': '#7c93ab', depth: '#a9bacb', 'glow-c': '#7fa6d6', scan: 'rgba(28, 52, 84, 0.07)', scrim: 'rgba(120, 136, 152, 0.72)',
-    },
-  },
   {
     id: 'orbital', label: 'Orbital', dark: true,
     t: {
@@ -73,16 +50,6 @@ export const THEMES: Theme[] = [
       ink: '#e34c52', 'ink-lo': '#d9484e', 'on-ink': '#0a0a0b', grey: '#5a222a', 'grey-lo': '#4f1e25', 'on-grey': '#ffffff', cell: '#b83e46',
       next: '#e34c52', 'next-lo': '#d9484e', 'on-next': '#0a0a0b', now: '#ffffff', 'on-now': '#0a0a0b', urgent: '#ffffff', 'on-urgent': '#0a0a0b',
       clock: '#e34c52', 'clock-lo': '#d9484e', 'on-clock': '#0a0a0b', word: '#ffffff', 'word-lo': '#a8343c', depth: '#6b2830', 'glow-c': '#e34c52', scan: 'rgba(0, 0, 0, 0.26)', scrim: 'rgba(6, 6, 7, 0.82)',
-    },
-  },
-  {
-    id: 'night', label: 'Night map', dark: true,
-    t: {
-      bg: '#0c0305', panel: '#160609', text: '#f2b8b0', title: '#ffd3cb', bright: '#5ff0f5', num: '#ffd3cb', soft: '#c47f7a', off: '#b0706c', link: '#5ff0f5',
-      line: '#6e1a22', hair: '#3a1016', rule: '#a5262f', head: '#7d1f28', dash: '#7d1f28', grid: '#240a0f', wire: '#a5262f', col: '#8a222b', dot: '#6e1a22', 'dot-lo': '#2c0c12',
-      ink: '#5ff0f5', 'ink-lo': '#4fdade', 'on-ink': '#0c0305', grey: '#7d1f28', 'grey-lo': '#701b24', 'on-grey': '#ffe4de', cell: '#c4303b',
-      next: '#f7e34a', 'next-lo': '#e6d23c', 'on-next': '#0c0305', now: '#f7e34a', 'on-now': '#0c0305', urgent: '#fff8f2', 'on-urgent': '#0c0305',
-      clock: '#f7e34a', 'clock-lo': '#e6d23c', 'on-clock': '#0c0305', word: '#5ff0f5', 'word-lo': '#a5262f', depth: '#7d1f28', 'glow-c': '#5ff0f5', scan: 'rgba(0, 0, 0, 0.24)', scrim: 'rgba(12, 3, 5, 0.82)',
     },
   },
 ]

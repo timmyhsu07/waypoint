@@ -179,10 +179,10 @@ Implementation notes:
 Since 0.12 the control panel offers four designs: Code terminal, Wireframe terminal, Cyber + Mono and Cyber + code. Mono and Contour stay reachable from Search.
 The designs share the full page actions through Page tools. Edit notes opens the shared editor directly. See .agents/PROGRESS.md for the checks and the features available through Page tools.
 - [x] ST-1 Mono (id `terminal`): the original frame, themes White, Red, Orbital, Ice
-- [x] ST-2 Code terminal (Code until 0.12; gallery variants/code-editor), themes Orbital, Ice, Arasaka, Scarlet, Tokyo, Phosphor, Amber, Mono, Mono red, Mono blue, Daylight
-- [x] ST-6 Wireframe terminal (Terminal until 0.12; id `wireframe`, variants/phosphor-terminal), themes Orbital, Night map, Steel, Amber, Phosphor, Mono red, Mono blue, Ice
-- [x] ST-7 Cyber + Mono (Cyber until 0.12; id `cyber`, variants/cyber-mono), themes Mono, Mono blue, Mono red, Steel, Steel light, Orbital, Arasaka, Night map
-- [x] ST-8 Cyber + code (Cyber code until 0.12; id `cyber_code`, variants/cyber-code), themes Orbital, Glow, Mono, Steel, Amber, Night map
+- [x] ST-2 Code terminal (Code until 0.12; gallery variants/code-editor), themes Orbital, Tokyo, Mono, Mono red, Mono blue, Daylight
+- [x] ST-6 Wireframe terminal (Terminal until 0.12; id `wireframe`, variants/phosphor-terminal), themes Orbital, Night map, Mono blue, Ice
+- [x] ST-7 Cyber + Mono (Cyber until 0.12; id `cyber`, variants/cyber-mono), themes Mono, Orbital, Arasaka
+- [x] ST-8 Cyber + code (Cyber code until 0.12; id `cyber_code`, variants/cyber-code), themes Orbital, Glow, Mono, Steel
 - [x] ST-5 Contour (variants/contour), themes Abstract, Orbital HUD
 - [x] CP-1 The four designs' names in every control panel; one brings back that layout with its last theme
 - [x] CP-2 Every theme of the four designs in the same panel; one click switches to it directly

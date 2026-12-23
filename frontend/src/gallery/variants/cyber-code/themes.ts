@@ -1,7 +1,8 @@
-// Cyber code: its six themes. Orbital is the code editor's reference; Glow is the old HUD's pale blue; Mono and Amber
-// are one ink; Steel is blue, white and gray; Night map is red-black with cyan and yellow. Every text role must reach 4.5:1 on the background and on a panel (code.test.ts checks it).
+// Cyber code: its four themes. Orbital is the code editor's reference; Glow is the old HUD's pale blue; Mono is one
+// ink; Steel is blue, white and gray. Every text role must reach 4.5:1 on the background and on a panel (code.test.ts
+// checks it).
 
-export const THEME_IDS = ['orbital', 'glow', 'mono', 'steel', 'amber', 'night'] as const
+export const THEME_IDS = ['orbital', 'glow', 'mono', 'steel'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 
 /** Text roles: fg body, hi headings, com comments, gut line numbers, key names and links, str strings (what is
@@ -59,18 +60,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     fg: '#c3ced9', hi: '#ffffff', com: '#8d9cab', gut: '#8797a7', key: '#79b0e8', str: '#eef3f8', num: '#c3ced9', hot: '#ff7b72', hotBg: 'transparent', osd: '#a9d6ff', now: '#ffffff',
     research: '#79a9da', academic: '#a9b6c3', internships: '#8fa9c4', realtorch: '#c3ced9', prep: '#94c3ee',
     sunOn: '#ffffff', sunTop: '#6f9cc9', sunLow: '#2f4c69',
-  },
-  amber: {
-    label: 'Amber', bg: '#0b0700', panel: '#120c02', hover: '#231803', haze: '#2a1c04', line: '#6e4c0c', focal: '#ffb000', sel: '#ffb000', selFg: '#0b0700', extrude: '#553a08',
-    fg: '#eba51a', hi: '#ffc94d', com: '#ad7f27', gut: '#aa7d26', key: '#cf942a', str: '#ffc94d', num: '#eba51a', hot: '#0b0700', hotBg: '#ffb000', osd: '#ffd98a', now: '#ffd98a',
-    research: '#e0a02a', academic: '#cc9026', internships: '#ba8323', realtorch: '#d69826', prep: '#c48a24',
-    sunOn: '#ffc94d', sunTop: '#b87f12', sunLow: '#5e410a',
-  },
-  night: {
-    label: 'Night map', bg: '#0c0405', panel: '#150709', hover: '#280c10', haze: '#3b0d13', line: '#8a222c', focal: '#e23b46', sel: '#5ef0f5', selFg: '#0c0405', extrude: '#6b1720',
-    fg: '#f0c4bd', hi: '#ffe6e1', com: '#c07a76', gut: '#b57370', key: '#ff8079', str: '#5ef0f5', num: '#f0c4bd', hot: '#0c0405', hotBg: '#ff5a50', osd: '#5ef0f5', now: '#f5e63d',
-    research: '#ee6d68', academic: '#d99a94', internships: '#e2706a', realtorch: '#d08079', prep: '#e88a80',
-    sunOn: '#ff5a50', sunTop: '#a82a33', sunLow: '#571018',
   },
 }
 

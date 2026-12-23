@@ -71,9 +71,10 @@ describe('commands', () => {
   it('opens notes and every theme, and says what it could not match', () => {
     expect(command('note oa', ctx).effects[0]).toEqual({ do: 'note', id: 'oa-prep' })
     expect(command('open glimpse log', ctx).effects[0]).toEqual({ do: 'note', id: 'glimpse-log' })
-    expect(command('theme mono', ctx).error).toBe(true)
+    expect(command('theme steel', ctx).error).toBe(true)
+    expect(command('theme mono', ctx).effects).toEqual([{ do: 'theme', id: 'mono-blue' }])
     for (const x of THEMES) for (const n of [x.label, x.id]) expect(command(`theme ${n}`, ctx).effects).toEqual([{ do: 'theme', id: x.id }])
-    expect(command('theme', ctx).say).toBe('Themes: Orbital, Night map, Steel, Amber, Phosphor, Mono red, Mono blue, Ice.')
+    expect(command('theme', ctx).say).toBe('Themes: Orbital, Night map, Mono blue, Ice.')
     expect(command('fly', ctx).error).toBe(true)
     expect(command('start review', ctx).say).toMatch(/match/)
   })

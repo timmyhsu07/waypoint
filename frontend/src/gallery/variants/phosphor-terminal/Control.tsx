@@ -1,4 +1,4 @@
-// The Control panel: the eight schemes as small buildings, the Map's panels, the screen's own effects, the
+// The Control panel: the four schemes as small buildings, the Map's panels, the screen's own effects, the
 // wordmark, the timer and the zoom of the whole app. Laid out to fit a 900 px window without scrolling.
 
 import { VARIANTS } from '../../registry'

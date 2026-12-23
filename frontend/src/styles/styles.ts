@@ -5,12 +5,7 @@ export const STYLES = [
     label: 'Code terminal',
     themes: [
       { id: 'orbital', label: 'Orbital' },
-      { id: 'ice', label: 'Ice' },
-      { id: 'arasaka', label: 'Arasaka' },
-      { id: 'scarlet', label: 'Scarlet' },
       { id: 'tokyo', label: 'Tokyo' },
-      { id: 'phosphor', label: 'Phosphor' },
-      { id: 'amber', label: 'Amber' },
       { id: 'mono', label: 'Mono' },
       { id: 'mono-red', label: 'Mono red' },
       { id: 'mono-blue', label: 'Mono blue' },
@@ -23,10 +18,6 @@ export const STYLES = [
     themes: [
       { id: 'orbital', label: 'Orbital' },
       { id: 'night', label: 'Night map' },
-      { id: 'steel', label: 'Steel' },
-      { id: 'amber', label: 'Amber' },
-      { id: 'phosphor', label: 'Phosphor' },
-      { id: 'mono-red', label: 'Mono red' },
       { id: 'mono-blue', label: 'Mono blue' },
       { id: 'ice', label: 'Ice' },
     ],
@@ -36,13 +27,8 @@ export const STYLES = [
     label: 'Cyber + Mono',
     themes: [
       { id: 'mono', label: 'Mono' },
-      { id: 'blue', label: 'Mono blue' },
-      { id: 'red', label: 'Mono red' },
-      { id: 'steel', label: 'Steel' },
-      { id: 'daylight-steel', label: 'Steel light' },
       { id: 'orbital', label: 'Orbital' },
       { id: 'arasaka', label: 'Arasaka' },
-      { id: 'night', label: 'Night map' },
     ],
   },
   {
@@ -53,8 +39,6 @@ export const STYLES = [
       { id: 'glow', label: 'Glow' },
       { id: 'mono', label: 'Mono' },
       { id: 'steel', label: 'Steel' },
-      { id: 'amber', label: 'Amber' },
-      { id: 'night', label: 'Night map' },
     ],
   },
   {

@@ -15,7 +15,7 @@ const coverage: Coverage = {
   'UR-SH-08': 'Every field: Esc leaves it (add fields also clear)',
   'UR-CT-01': 'Header › Control [+]; Esc or a click outside closes',
   'UR-CT-02': 'Control › map panels: five toggles, Show all / Hide all; `panel <name>`',
-  'UR-CT-03': 'Control › theme: this design’s own six, Orbital, Glow, Mono, Steel, Amber, Night map; `theme <name>`',
+  'UR-CT-03': 'Control › theme: this design’s own four, Orbital, Glow, Mono, Steel; `theme <name>`',
   'UR-CT-04': 'Control › show: Full wordmark, Focus timer, Scanlines, Glow',
   'UR-CT-05': 'Control › zoom: −, +, percent, 100%; `zoom 110`',
   'UR-SW-01': 'Search › field; typing first searches everything',

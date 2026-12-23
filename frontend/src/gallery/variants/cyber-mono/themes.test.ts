@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { THEMES, TOKENS, contrast, type Token } from './themes'
 
 describe('cyber-mono themes', () => {
-  it('has eight, mono first, each with its own look', () => {
-    expect(THEMES.map((t) => t.id)).toEqual(['mono', 'blue', 'red', 'steel', 'daylight-steel', 'orbital', 'arasaka', 'night'])
-    expect(new Set(THEMES.map((t) => `${t.t.bg}${t.t.ink}`)).size).toBe(8)
+  it('has three, mono first, each with its own look', () => {
+    expect(THEMES.map((t) => t.id)).toEqual(['mono', 'orbital', 'arasaka'])
+    expect(new Set(THEMES.map((t) => `${t.t.bg}${t.t.ink}`)).size).toBe(3)
   })
   it.each(THEMES)('$id: text reaches 4.5:1 on every ground and bar', ({ t, hues }) => {
     for (const k of TOKENS) expect(t[k], k).toBeTruthy()

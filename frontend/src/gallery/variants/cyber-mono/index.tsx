@@ -1,7 +1,7 @@
 // Cyber mono: the first Cyber HUD as a monochrome broadcast console. The HUD gives the layout (transport, extruded
 // wordmark, thin rounded frames, vertical tags, day tape, bottom readouts); the live app's Mono gives the ink:
 // inverted bars with scan lines, dither, pixel numerals, numbered heads on hairlines. Frames are rounded like the
-// tube, everything printed on them is square. The eight themes (themes.ts) only change the colors.
+// tube, everything printed on them is square. The three themes (themes.ts) only change the colors.
 
 import '@fontsource/tektur/500.css'
 import '@fontsource/tektur/700.css'

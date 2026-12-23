@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULTS as CYBER_CODE } from '../gallery/variants/cyber-code/settings'
 import { DEFAULTS as CYBER } from '../gallery/variants/cyber-mono/settings'
-import { DEFAULTS as WIREFRAME } from '../gallery/variants/phosphor-terminal/settings'
+import { THEME_IDS as CODE_THEMES } from '../gallery/variants/code-editor/themes'
+import { THEME_IDS as CYBER_CODE_THEMES } from '../gallery/variants/cyber-code/themes'
+import { THEMES as CYBER_THEMES } from '../gallery/variants/cyber-mono/themes'
+import { DEFAULTS as WIREFRAME, THEMES as WIREFRAME_THEMES } from '../gallery/variants/phosphor-terminal/settings'
 import {
   lookKey,
   PICKS,
@@ -43,6 +46,28 @@ describe('styles', () => {
       for (const k of Object.keys(d)) expect(lookKey(id, k)).toMatch(PATTERN)
       expect(themeIds(id)[0]).toBe(d.theme)
     }
+  })
+
+  it('lists the same themes as each design', () => {
+    expect(themeIds('code_editor')).toEqual(CODE_THEMES)
+    expect(themeIds('wireframe')).toEqual(WIREFRAME_THEMES.map((t) => t.id))
+    expect(themeIds('cyber')).toEqual(CYBER_THEMES.map((t) => t.id))
+    expect(themeIds('cyber_code')).toEqual(CYBER_CODE_THEMES)
+  })
+
+  it('opens a design in its default when the saved theme was cut in 0.12', () => {
+    const cut = {
+      code_editor: ['orbital', ['ice', 'arasaka', 'scarlet', 'phosphor', 'amber']],
+      wireframe: ['orbital', ['steel', 'amber', 'phosphor', 'mono-red']],
+      cyber: ['mono', ['blue', 'red', 'steel', 'daylight-steel', 'night']],
+      cyber_code: ['orbital', ['amber', 'night']],
+    } as const
+    for (const id of ['code_editor', 'wireframe', 'cyber', 'cyber_code'] as const) {
+      const [first, gone] = cut[id]
+      for (const theme of gone) expect(styleFrom({ style: id, [themeKey(id)]: theme }), `${id} ${theme}`).toMatchObject({ style: id, themes: { [id]: first } })
+    }
+    // Mono keeps its own Ice and Arasaka.
+    for (const theme of ['ice', 'arasaka']) expect(styleFrom({ style: 'terminal', colorway: theme }).themes.terminal).toBe(theme)
   })
 
   it('offers the four designs, and keeps Mono and Contour out of the panel', () => {

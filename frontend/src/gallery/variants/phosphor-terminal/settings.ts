@@ -1,4 +1,4 @@
-// Phosphor terminal: what the Control panel saves (module constants, as useCustomize needs), its eight color
+// Phosphor terminal: what the Control panel saves (module constants, as useCustomize needs), its four color
 // schemes by name (colors in theme.css) and the Map's panels.
 
 import type { useCustomize } from '../../customize'
@@ -28,10 +28,6 @@ export type Custom = ReturnType<typeof useCustomize<Settings>>
 export const THEMES = [
   { id: 'orbital', label: 'Orbital' },
   { id: 'night', label: 'Night map' },
-  { id: 'steel', label: 'Steel' },
-  { id: 'amber', label: 'Amber' },
-  { id: 'phosphor', label: 'Phosphor' },
-  { id: 'mono-red', label: 'Mono red' },
   { id: 'mono-blue', label: 'Mono blue' },
   { id: 'ice', label: 'Ice' },
 ]
