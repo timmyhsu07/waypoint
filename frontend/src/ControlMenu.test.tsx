@@ -19,9 +19,9 @@ test('Control [+] opens with Style, and a click switches it', async () => {
   await act(async () => {
     host.querySelector<HTMLButtonElement>('.ctlbtn')!.click()
   })
-  const opt = host.querySelector<HTMLButtonElement>('[aria-label="Theme: Orbital HUD (Contour)"]')!
+  const opt = host.querySelector<HTMLButtonElement>('[aria-label="Theme: Steel (Wireframe terminal)"]')!
   await act(async () => opt.click())
-  expect(onStyle).toHaveBeenCalledWith('contour', 'orbital')
+  expect(onStyle).toHaveBeenCalledWith('wireframe', 'steel')
   expect(host.querySelector('.ctl')).toBeNull()
   await act(async () => root.unmount())
 })

@@ -4,6 +4,7 @@ import { DEFAULTS as CYBER } from '../gallery/variants/cyber-mono/settings'
 import { DEFAULTS as WIREFRAME } from '../gallery/variants/phosphor-terminal/settings'
 import {
   lookKey,
+  PICKS,
   STYLES,
   styleFrom,
   styleRootClass,
@@ -26,13 +27,15 @@ describe('styles', () => {
 
   it('styleFrom defaults and falls back', () => {
     const d = styleFrom({})
-    expect(d.style).toBe('terminal')
+    expect(d.style).toBe('code_editor')
     expect(styleFrom({style: 'topographic'}).style).toBe('terminal')
     const r = styleFrom({ style: 'contour', theme_contour: 'orbital', theme_code_editor: 'nope' })
     expect(r.style).toBe('contour')
     expect(r.themes.contour).toBe('orbital')
     expect(r.themes.code_editor).toBe('orbital')
-    expect(styleFrom({ style: 'zzz' }).style).toBe('terminal')
+    expect(styleFrom({ style: 'zzz' }).style).toBe('code_editor')
+    // A saved Mono or Contour stays until another one is picked.
+    expect(styleFrom({ style: 'terminal' }).style).toBe('terminal')
   })
 
   it('saves every option of the round 5 designs as a settings row', () => {
@@ -42,8 +45,9 @@ describe('styles', () => {
     }
   })
 
-  it('offers the six layouts', () => {
-    expect(STYLES.map(s => s.label)).toEqual(['Code', 'Terminal', 'Cyber', 'Cyber code', 'Mono', 'Contour'])
+  it('offers the four designs, and keeps Mono and Contour out of the panel', () => {
+    expect(PICKS.map((s) => s.label)).toEqual(['Code terminal', 'Wireframe terminal', 'Cyber + Mono', 'Cyber + code'])
+    expect(STYLES.map((s) => s.label).slice(4)).toEqual(['Mono', 'Contour'])
   })
 
   it('uses the original colorways in Mono and falls back from retired layouts', () => {

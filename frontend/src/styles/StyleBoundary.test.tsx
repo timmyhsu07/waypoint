@@ -20,8 +20,10 @@ test('a failed design leaves direct choices and a working retry', async () => {
     </StyleBoundary>,
   ))
   expect(host.querySelector('[role=alert]')?.textContent).toContain('Code')
-  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Style: Contour"]')!.click())
-  expect(pick).toHaveBeenCalledWith('contour')
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Style: Cyber + Mono"]')!.click())
+  expect(pick).toHaveBeenCalledWith('cyber')
+  await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Open Mono')!.click())
+  expect(pick).toHaveBeenLastCalledWith('terminal')
   await act(async () => host.querySelector<HTMLButtonElement>('.style-recovery > button')!.click())
   expect(host.textContent).toBe('Loaded')
   await act(async () => root.unmount())

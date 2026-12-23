@@ -1,10 +1,10 @@
 import { startTransition, useCallback, useEffect, useState } from 'react'
 import { getSettings, putSetting } from '../api'
-import { DEFAULT_STYLE, themeIds, STYLE_KEY, styleFrom, themeKey, defaultTheme, STYLES, type StyleId } from './styles'
+import { FRAME, themeIds, STYLE_KEY, styleFrom, themeKey, defaultTheme, STYLES, type StyleId } from './styles'
 
 /** The style and its theme, read from the settings once and saved as they change. */
 export function useStyle() {
-  const [style, setStyleState] = useState<StyleId>(DEFAULT_STYLE)
+  const [style, setStyleState] = useState<StyleId>(FRAME)
   const [customRows, setCustomRows] = useState<Record<string, unknown>>({})
   const [themes, setThemes] = useState<Record<StyleId, string>>(
     () => Object.fromEntries(STYLES.map((s) => [s.id, defaultTheme(s.id)])) as Record<StyleId, string>,

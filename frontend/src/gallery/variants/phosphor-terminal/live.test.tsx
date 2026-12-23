@@ -120,9 +120,9 @@ describe('live Terminal', () => {
     const pick = vi.fn()
     await mount('map', { pick })
     await click(host.querySelector('[aria-label="Control"]'))
-    const other = STYLES.find((s) => s.id === 'contour')!
+    const other = STYLES.find((s) => s.id === 'cyber_code')!
     await click(host.querySelector(`[aria-label="Theme: ${other.themes[0].label} (${other.label})"]`))
-    expect(pick).toHaveBeenCalledWith('contour', other.themes[0].id)
+    expect(pick).toHaveBeenCalledWith('cyber_code', other.themes[0].id)
     expect(buttons()).toContain('Page tools')
     expect(host.textContent).not.toMatch(/Next style/)
   })

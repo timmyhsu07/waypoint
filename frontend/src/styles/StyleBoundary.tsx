@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import type { VariantProps } from '../gallery/types'
 import { StylePicker } from './StylePicker'
+import { FRAME } from './styles'
 
 type Props = {
   style: NonNullable<VariantProps['style']>
@@ -28,6 +29,7 @@ export class StyleBoundary extends Component<Props, { failed: boolean }> {
           retry()
           this.setState({ failed: false })
         }}>Retry</button>
+        <button type="button" onClick={() => style.pick(FRAME)}>Open Mono</button>
         <StylePicker style={style} theme={theme} />
       </section>
     )

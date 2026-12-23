@@ -21,7 +21,7 @@ import { rootClass } from './control'
 import { THEMES, isThemeId } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
-import { STYLES, type StyleId, styleRootClass } from './styles/styles'
+import { PICKS, STYLES, type StyleId, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
 import { warmDesign } from './styles/loaders'
 import { StyleHost } from './styles/StyleHost'
@@ -46,7 +46,7 @@ export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
   const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle } = useStyle()
   useEffect(() => {
-    const id = window.setTimeout(() => STYLES.forEach(s => { if (s.id !== style) warmDesign(s.id) }), 120)
+    const id = window.setTimeout(() => PICKS.forEach(s => { if (s.id !== style) warmDesign(s.id) }), 120)
     return () => window.clearTimeout(id)
   }, [style])
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)

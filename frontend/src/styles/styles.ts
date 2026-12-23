@@ -1,7 +1,8 @@
+/** The app's looks. A hidden one is not offered in the control panel; Search still opens it. */
 export const STYLES = [
   {
     id: 'code_editor',
-    label: 'Code',
+    label: 'Code terminal',
     themes: [
       { id: 'orbital', label: 'Orbital' },
       { id: 'ice', label: 'Ice' },
@@ -18,7 +19,7 @@ export const STYLES = [
   },
   {
     id: 'wireframe',
-    label: 'Terminal',
+    label: 'Wireframe terminal',
     themes: [
       { id: 'orbital', label: 'Orbital' },
       { id: 'night', label: 'Night map' },
@@ -32,7 +33,7 @@ export const STYLES = [
   },
   {
     id: 'cyber',
-    label: 'Cyber',
+    label: 'Cyber + Mono',
     themes: [
       { id: 'mono', label: 'Mono' },
       { id: 'blue', label: 'Mono blue' },
@@ -46,7 +47,7 @@ export const STYLES = [
   },
   {
     id: 'cyber_code',
-    label: 'Cyber code',
+    label: 'Cyber + code',
     themes: [
       { id: 'orbital', label: 'Orbital' },
       { id: 'glow', label: 'Glow' },
@@ -59,6 +60,7 @@ export const STYLES = [
   {
     id: 'terminal',
     label: 'Mono',
+    hidden: true,
     themes: [
       { id: 'mono', label: 'White' },
       { id: 'arasaka', label: 'Red' },
@@ -69,6 +71,7 @@ export const STYLES = [
   {
     id: 'contour',
     label: 'Contour',
+    hidden: true,
     themes: [
       { id: 'abstract', label: 'Abstract' },
       { id: 'orbital', label: 'Orbital HUD' },
@@ -76,11 +79,19 @@ export const STYLES = [
   },
 ] as const
 
+/** The four designs the control panel offers. */
+export const PICKS = STYLES.filter((s) => !('hidden' in s))
+
 export type StyleId = (typeof STYLES)[number]['id']
 export type ThemeOf<S extends StyleId> = Extract<(typeof STYLES)[number], { id: S }>['themes'][number]['id']
 
 export const STYLE_KEY = 'style'
-export const DEFAULT_STYLE: StyleId = 'terminal'
+/** What a fresh install opens in. */
+export const DEFAULT_STYLE: StyleId = 'code_editor'
+/** The original frame: shown until the settings are read, or when they can't be, and the way out of a broken design. */
+export const FRAME: StyleId = 'terminal'
+/** Layouts that are gone. A setting that still names one opens the original frame, as it has since 0.10. */
+const RETIRED = ['topographic', 'abstract']
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,39}$/
 
@@ -113,7 +124,7 @@ export function isStyleId(v: unknown): v is StyleId {
 
 export function styleFrom(settings: Record<string, unknown>): { style: StyleId; themes: Record<StyleId, string> } {
   const raw = settings[STYLE_KEY]
-  const style = isStyleId(raw) ? raw : DEFAULT_STYLE
+  const style = isStyleId(raw) ? raw : RETIRED.includes(raw as string) ? FRAME : DEFAULT_STYLE
   const themes = {} as Record<StyleId, string>
   for (const s of STYLES) {
     const key = themeKey(s.id)

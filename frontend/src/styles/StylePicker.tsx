@@ -1,5 +1,5 @@
 import type { VariantProps } from '../gallery/types'
-import { STYLES } from './styles'
+import { PICKS, STYLES } from './styles'
 import './StylePicker.css'
 
 type PickerProps = { style: NonNullable<VariantProps['style']>; theme: string }
@@ -9,7 +9,7 @@ export function StylePicker({ style, theme }: PickerProps) {
   return (
     <div className="style-picker" role="group" aria-label="Style and theme">
       <div className="sp-heading">Style &amp; theme</div>
-      {STYLES.filter(s => !style.gallery || s.id !== 'terminal').map(({ id, label, themes }) => (
+      {(style.gallery ? STYLES.filter((s) => s.id !== 'terminal') : PICKS).map(({ id, label, themes }) => (
         <div className="sp-group" key={id} role="group" aria-label={label}>
           <button
             type="button"
