@@ -3,7 +3,7 @@
 // level at a time: field, actions, box, tab, closed.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { SCREENS } from '../../demo'
+import { SCREENS, eventKey } from '../../demo'
 import type { Demo } from '../../useDemo'
 import type { Hub, Win } from '../../kit/hub'
 import { DAY, STATUS_WORD } from '../../kit/rules'
@@ -86,25 +86,32 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
     out.push({ id: 'ws:new', tab: 'Workspaces', label: 'New box', meta: 'Name it', actions: [{ key: 'Enter', label: 'New box', run: () => enter({ kind: 'name', id: null, from: '' }), stay: true }] })
     workspaces.forEach((w) => out.push(...w.windows.map(winRow)))
     for (const w of workspaces)
-      w.tabs.forEach((t, i) =>
+      w.tabs.forEach((t, i) => {
+        const url = d.hub?.more ? t.url : undefined
         out.push({
           id: `tab:${w.id}:${t.title}`,
           tab: 'Chrome tabs',
           label: t.title,
           meta: `${t.site}, ${w.name}`,
-          // Live, a saved tab has no window to focus and only its site is known.
+          // Live, a saved tab has no window to focus.
           actions: d.live
             ? [
                 { key: 'Enter', label: 'Go to its box', run: () => (hub.select(w.id), d.go('workspaces')) },
                 { key: 'F', label: 'Forget', run: () => d.forgetTab(w.id, i), stay: true },
+                ...(url
+                  ? [
+                      { key: 'O', label: 'Open', run: () => d.hub?.more?.openLink(url) },
+                      { key: 'U', label: 'Copy link', run: () => (void navigator.clipboard?.writeText(url).catch(() => {}), d.doAct('Copied', '1 link')), stay: true },
+                    ]
+                  : []),
               ]
             : [
                 { key: 'Enter', label: 'Focus', run: () => d.doAct('Went to', `tab ${t.title}`) },
                 { key: 'C', label: 'Close', run: () => d.forgetTab(w.id, i), stay: true },
                 { key: 'U', label: 'Copy link', run: () => (void navigator.clipboard?.writeText(`https://${t.site}`).catch(() => {}), d.doAct('Copied', `link to ${t.title}`)), stay: true },
               ],
-        }),
-      )
+        })
+      })
     for (const t of hub.todos)
       out.push({
         id: `todo:${t.id}`,
@@ -125,16 +132,16 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         meta: `${m.from}, ${m.age}`,
         actions: [
           { key: 'Enter', label: 'Read', run: () => (d.setMailFilter('all'), d.selectMail(m.id), v.mail.original && d.toggleOriginal(), d.go('inbox')) },
-          ...(d.live ? [] : [{ key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) }]),
+          { key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) },
         ],
       })
     for (const e of hub.events)
       out.push({
-        id: `ev:${e.day}:${e.start}:${e.title}`,
+        id: `ev:${eventKey(e)}`,
         tab: 'Calendar',
         label: e.title,
         meta: `${DAY[e.day]} ${hour12(e.start)}`,
-        actions: [{ key: 'Enter', label: 'Show in Calendar', run: () => (d.setCalView('week'), d.thisWeek(d.state.weekOffset), d.pickEvent(`${e.day}:${e.start}:${e.title}`), d.go('calendar')) }],
+        actions: [{ key: 'Enter', label: 'Show in Calendar', run: () => (d.setCalView('week'), d.thisWeek(d.state.weekOffset), d.pickEvent(eventKey(e)), d.go('calendar')) }],
       })
     for (const n of hub.pages) out.push({ id: `note:${n.id}`, tab: 'Notes', label: n.title, meta: n.folder, actions: [{ key: 'Enter', label: 'Open in Notes', run: () => (hub.openPage(n.id), d.go('notes')) }] })
     for (const r of v.reviews.filter((x) => !x.reviewed))
@@ -144,8 +151,8 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         label: r.problem,
         meta: `${r.pattern}, due ${r.due}`,
         actions: [
-          ...(d.live ? [] : [{ key: 'Enter', label: 'Open', run: () => d.doAct('Opened', `${r.problem} on LeetCode`) }]),
-          { key: d.live ? 'Enter' : 'L', label: 'Log an attempt', run: () => (d.setPrepUrl(''), hub.logAttempt(r.problem), d.go('prep')) },
+          ...(d.live && !(d.hub?.more && r.slug) ? [] : [{ key: 'Enter', label: 'Open', run: () => (d.live ? d.hub?.more?.openProblem(r.slug!) : d.doAct('Opened', `${r.problem} on LeetCode`)) }]),
+          { key: d.live && !(d.hub?.more && r.slug) ? 'Enter' : 'L', label: 'Log an attempt', run: () => (d.setPrepUrl(''), hub.logAttempt(r.problem), d.go('prep')) },
         ],
       })
     const cmd = (label: string, meta: string, run: () => void) => out.push({ id: `cmd:${label}`, tab: 'Commands', label, meta, actions: [{ key: 'Enter', label: 'Run', run }] })
@@ -154,7 +161,9 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
     cmd('Sync mail and calendar', 'Google', d.syncMail)
     if (d.live) {
       cmd('Google Calendar', 'Opens the browser', () => visit('https://calendar.google.com'))
-      cmd('Sweep all Spaces', 'Refreshes the window list', () => (post({ type: 'sweep' }), d.doAct('Sweeping', 'every Space for windows')))
+      const more = d.hub?.more
+      if (more) cmd('Connect Google', 'Opens the sign-in', () => void more.connectGoogle())
+      cmd('Sweep all Spaces', 'Refreshes the window list', () => (more ? more.sweep() : (post({ type: 'sweep' }), d.doAct('Sweeping', 'every Space for windows'))))
     } else {
       cmd('Connect Google', 'Opens the sign-in', () => d.doAct('Opened', 'the Google sign-in in Chrome'))
       cmd('Google Calendar', 'Opens Chrome', () => d.doAct('Opened', 'Google Calendar in Chrome'))

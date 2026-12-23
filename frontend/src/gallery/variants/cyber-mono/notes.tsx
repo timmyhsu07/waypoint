@@ -5,13 +5,19 @@ import { flusher } from '../../../flush'
 import { weekPage } from '../../kit/agenda'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { fromMarkdown, size, type Page } from '../../kit/notes'
 import { DAY } from '../../kit/rules'
-import { orWait } from './helpers'
+import { hour12, orWait } from './helpers'
 import { NoteSide } from './notes-side'
 import { AddTodo, Check, Confirm, Due, Field, Frame, Head, Lead, Meter, Seg, Switch, Waiting, type PageProps } from './parts'
 import { NOTE_TABS, recall, remember, type TabId } from './settings'
 
+/** "5 PM" for today, else "yesterday" or "12 days ago". */
+const when = (ms: number, now: number) => {
+  const at = new Date(ms)
+  return daysAgo(ms, now) === 'today' ? hour12(at.getHours() + at.getMinutes() / 60) : daysAgo(ms, now)
+}
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 function Inline({ text, hub, onMissing }: { text: string; hub: Hub; onMissing: (title: string) => void }) {
@@ -192,6 +198,7 @@ export function NotesPage({ d, hub }: PageProps) {
   useKeys(d, { a: () => add.current?.focus(), ...Object.fromEntries(NOTE_TABS.map((t, i) => [String(i + 1), () => setTab(t.id)])) })
 
   const blocks = useMemo(() => fromMarkdown(page.md), [page.md])
+  const committed = useCommitTime(d, page.path, page.edited)
   const here = hub.linksHere(page)
   // Today and the days left up to Sunday.
   const weekDays = ['Today', ...DAY.slice(v.now.day + 1)]
@@ -224,7 +231,7 @@ export function NotesPage({ d, hub }: PageProps) {
             <h1 className="cm-h1">{page.title}</h1>
             <p className="cm-soft">{page.path}</p>
             <p className="cm-soft">
-              {here.length === 0 ? 'No page links' : here.length === 1 ? '1 page links' : `${here.length} pages link`} here.{!d.live && v.notePanels.history[0] && ` Committed ${v.notePanels.history[0].time}`}
+              {here.length === 0 ? 'No page links' : here.length === 1 ? '1 page links' : `${here.length} pages link`} here.{d.live ? committed !== null && ` Committed ${when(committed, d.state.data.now)}` : v.notePanels.history[0] && ` Committed ${v.notePanels.history[0].time}`}
             </p>
           </div>
           <div className="cm-page-acts">

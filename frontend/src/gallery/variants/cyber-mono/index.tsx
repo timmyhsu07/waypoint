@@ -29,6 +29,8 @@ import { SCREENS, isScreen, type Screen } from '../../demo'
 import { useHub, type Hub } from '../../kit/hub'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import { loadOf } from '../../kit/hubLive'
+import { staleOf } from '../../kit/liveMore'
+import type { Group } from '../../../live/actions'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './calendar'
@@ -57,6 +59,18 @@ function firstScreen(initial: Screen, embed: boolean): Screen {
   }
   const last = recall('page')
   return isScreen(last) ? last : initial
+}
+
+/** The groups of data each page shows. */
+const SHOWS: Record<Screen, Group[]> = {
+  map: ['workspaces', 'todos'],
+  today: ['week', 'todos', 'prep', 'workspaces'],
+  workspaces: ['workspaces', 'todos', 'notes'],
+  notes: ['notes', 'todos'],
+  inbox: ['mail'],
+  calendar: ['week', 'prep'],
+  prep: ['prep'],
+  models: ['models'],
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -121,6 +135,8 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
   const word = WORDS[v.wordmark === 'full' ? 'full' : 'w']
   const said = d.state.status ?? (last ? `${last.time} ${last.verb} ${last.what}` : '')
   const page = { d, hub }
+  // Old data: said once per page, and one Retry asks again for all of it.
+  const stale = SHOWS[screen].flatMap((g) => staleOf(d, g) ?? [])
   return (
     <div
       className="cm-root"
@@ -203,6 +219,14 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
           <Tear value={said}>{said}</Tear>
         </span>
         {backend && !backend.ok ? <span className="cm-bad">Backend down</span> : google && <span>{d.live ? 'Google' : 'Google synced'} {google.detail}</span>}
+        {stale.length > 0 && (
+          <span>
+            {stale[0].text}{' '}
+            <button type="button" className="cm-wiki" onClick={() => stale.forEach((s) => s.retry())}>
+              Retry
+            </button>
+          </span>
+        )}
         <span>Build {BUILD}{!d.live && ', signed in as —'}</span>
       </footer>
       {d.state.switcherOpen && <Finder key={box ?? 'all'} d={d} hub={hub} c={c} box={box} onClose={closeFinder} />}

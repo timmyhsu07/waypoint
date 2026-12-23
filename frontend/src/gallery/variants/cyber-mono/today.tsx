@@ -1,7 +1,8 @@
 // Cyber mono, Today: the day as a tape. What has played is dithered, the next event is solid, now is the marked head.
 
 import { useRef } from 'react'
-import { eventKey } from '../../demo'
+import { dayEvents, eventKey } from '../../demo'
+import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
 import { DAY } from '../../kit/rules'
 import { isLate } from '../../kit/todo'
@@ -66,6 +67,7 @@ export function TodayPage({ d, hub }: PageProps) {
   const now = v.now
   const field = useRef<HTMLInputElement>(null)
   useKeys(d, { a: () => field.current?.focus() })
+  const allDay = dayEvents(d.state, new Date(d.state.data.now)).allDay.map((e) => e.title)
   const open = hub.todos.filter((t) => !t.done)
   const done = hub.todos.filter((t) => t.done)
   const gone = along(now.hour, DAY_FROM, DAY_TO)
@@ -77,7 +79,11 @@ export function TodayPage({ d, hub }: PageProps) {
       <Frame label="The day" spine={`${Math.round(gone * 100)}% of the day gone`} share={gone} focal className="cm-day">
         <div className="cm-day-head">
           <h1 className="cm-h1">{now.dateLong}</h1>
-          {!d.live && <span className="cm-soft">No all-day events</span>}
+          {allDay.length > 0 ? (
+            <span className="cm-soft cm-clip">All day: {allDay.join(', ')}</span>
+          ) : (
+            loadOf(d, 'week') === 'ready' && <span className="cm-soft">No all-day events</span>
+          )}
           <span className="cm-px cm-day-free">{orWait(d, 'week', 'your day', guessed ? v.freeTime.text.replace(', ', ', ~') : v.freeTime.text)}</span>
         </div>
         <Tape d={d} hub={hub} />
@@ -137,8 +143,8 @@ export function TodayPage({ d, hub }: PageProps) {
               <Due when={review.due} urgent={false} />
             </p>
             <div className="cm-row">
-              {!d.live && (
-                <button type="button" className="cm-btn" onClick={() => d.doAct('Opened', `${review.problem} on LeetCode`)}>
+              {(!d.live || (d.hub?.more && review.slug)) && (
+                <button type="button" className="cm-btn" onClick={() => (d.live ? d.hub?.more?.openProblem(review.slug!) : d.doAct('Opened', `${review.problem} on LeetCode`))}>
                   Open ↗
                 </button>
               )}

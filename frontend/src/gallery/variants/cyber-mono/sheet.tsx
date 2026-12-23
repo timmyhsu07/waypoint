@@ -7,6 +7,7 @@ import { STATUS_WORD } from '../../kit/rules'
 import { liveMem, orWait, visit } from './helpers'
 import { PageTools } from '../../../styles/pageTools'
 import { loadOf } from '../../kit/hubLive'
+import { useSheet } from '../../kit/liveMore'
 import { AddTodo, Check, Confirm, Due, Field, Head, IconBtn, Lead, Meter, Seg, Waiting, type PageProps } from './parts'
 
 const MODES = [
@@ -18,6 +19,9 @@ const MODES = [
 function Story({ d, hub }: PageProps) {
   const { v } = hub
   const [sheet, setSheet] = useState(hub.sheet)
+  // Live: only whether a Sheet is linked; the link itself is never shown.
+  const state = useSheet(d)
+  const linked = d.live ? !!state?.linked : !!hub.sheet
   return (
     <section className="cm-sec">
       <Head n="06" title="Suggested">
@@ -55,7 +59,7 @@ function Story({ d, hub }: PageProps) {
         ))}
       </ul>
       {hub.canSheet ? (
-        <Field label={`Google Sheet link${hub.sheet ? ', linked' : ''}`} value={sheet} onChange={setSheet} go="Save" disabled={sheet.trim() === hub.sheet} onSubmit={() => hub.setSheet(sheet.trim())} />
+        <Field label={`Google Sheet link${linked ? ', linked' : ''}`} value={sheet} onChange={setSheet} go="Save" disabled={sheet.trim() === hub.sheet} onSubmit={() => (hub.setSheet(sheet.trim()), d.live && setSheet(''))} />
       ) : (
         <PageTools className="cm-btn" />
       )}
@@ -157,14 +161,17 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
           </section>
           <section className="cm-sec">
             <Head n="02" title="Left off">
-              {d.live ? undefined : hub.closed[ws.id] ? `written ${hub.closed[ws.id]}` : 'earlier'}
+              {hub.closed[ws.id] && (!d.live || ws.leftOff) ? `written ${hub.closed[ws.id]}` : d.live ? undefined : 'earlier'}
             </Head>
             <p className="cm-strong">{ws.leftOff || 'No note yet'}</p>
             <ul className="cm-list cm-pairs">
               {[
-                ...(d.live ? [] : [['Last opened', hub.opened[ws.id] ?? 'not today'], ['Last closed', hub.closed[ws.id] ?? 'not today']]),
+                ['Last opened', hub.opened[ws.id] ?? (d.live ? '' : 'not today')],
+                ['Last closed', hub.closed[ws.id] ?? (d.live ? '' : 'not today')],
                 ['Chrome window', chrome ? 'open' : 'not open'],
-              ].map(([k, x]) => (
+              ]
+                .filter(([, x]) => x)
+                .map(([k, x]) => (
                 <li key={k}>
                   <span className="cm-soft">{k}</span>
                   <Lead />
@@ -232,15 +239,17 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
             <Head n="05" title="Saved tabs">
               {ws.tabs.length ? 'on close' : undefined}
             </Head>
-            {ws.tabs.length === 0 && <p className="cm-soft">No saved tabs</p>}
+            <Waiting d={d} group="workspaces" what="saved tabs">
+              {ws.tabs.length === 0 && <p className="cm-soft">No saved tabs</p>}
+            </Waiting>
             <ul className="cm-list cm-ruled cm-tabs">
               {ws.tabs.map((t, i) => (
                 <li key={`${t.title}${i}`}>
                   <span className="cm-two">
-                    {d.live ? (
+                    {d.live && !(d.hub?.more && t.url) ? (
                       <span>{t.title}</span>
                     ) : (
-                      <button type="button" className="cm-wiki" onClick={() => d.doAct('Opened', `tab ${t.title}`)}>
+                      <button type="button" className="cm-wiki" onClick={() => (d.live ? d.hub?.more?.openLink(t.url) : d.doAct('Opened', `tab ${t.title}`))}>
                         {t.title}
                       </button>
                     )}

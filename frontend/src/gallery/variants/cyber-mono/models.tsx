@@ -8,6 +8,7 @@ import { loadOf } from '../../kit/hubLive'
 import { orWait } from './helpers'
 import { Confirm, Field, Frame, Head, IconBtn, Lead, Meter, Waiting, type PageProps } from './parts'
 
+const money = (usd: number) => (usd ? usd.toFixed(2) : '0')
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
 
 // The patch panel's fixed measures, in px: a job's head, one model line, its foot; the wires' width; a model's plate.
@@ -123,6 +124,9 @@ export function ModelsPage({ d, hub }: PageProps) {
   const api = v.runs.filter((r) => accountOf(r.via) === 'Anthropic API').length
   const resultOf = (name: string) => d.state.log.find((x) => x.verb === 'Tested' && x.what.startsWith(`${name}: `))?.what.slice(name.length + 2)
   const up = v.accounts.filter((a) => a.connected).length
+  // Live: what the API account did today, as the server counts it.
+  const spent = d.live ? d.state.data.apiUsdToday : undefined
+  const apiCalls = v.accounts.find((a) => a.name === 'Anthropic API')?.today?.calls ?? 0
   const runs = [
     ...tests.map((t) => ({ time: t.time, job: 'Test', via: t.name, result: resultOf(t.name) ?? 'done', bad: failed(resultOf(t.name) ?? '') })),
     ...v.runs.map((r) => ({ time: r.time, job: r.job, via: accountOf(r.via), result: r.tokens, bad: false })),
@@ -156,7 +160,17 @@ export function ModelsPage({ d, hub }: PageProps) {
               + 10K
             </button>
           </div>
-          {ready && (used > cap || !d.live) && <p className={used > cap ? 'cm-bad' : 'cm-soft'}>{used > cap ? 'Over the cap: calls stop until midnight' : api === 0 ? 'No API calls today, $0 spent' : `${api} API calls today`}</p>}
+          {ready && (used > cap || !d.live || spent !== undefined) && (
+            <p className={used > cap ? 'cm-bad' : 'cm-soft'}>
+              {used > cap
+                ? 'Over the cap: calls stop until midnight'
+                : spent !== undefined
+                  ? `${apiCalls ? count(apiCalls, 'API call') : 'No API calls'} today, $${money(spent)} spent`
+                  : api === 0
+                    ? 'No API calls today, $0 spent'
+                    : `${api} API calls today`}
+            </p>
+          )}
           <Head n="04" title="Cooldowns" />
           <ul className="cm-list cm-pairs">
             {v.cooldowns.map((x) => (
@@ -191,7 +205,7 @@ export function ModelsPage({ d, hub }: PageProps) {
                     </button>
                     <span className="cm-soft cm-acct-state">{!a.connected ? 'Not running' : cool ? 'Cooling down' : 'Connected'}</span>
                   </span>
-                  <span className="cm-px cm-r">{d.live ? '' : mine.length ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K` : 'no calls'}</span>
+                  <span className="cm-px cm-r">{d.live ? (a.today ? (a.today.calls ? `${count(a.today.calls, 'call')}, ${a.today.tokensK}K` : 'no calls') : '') : mine.length ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K` : 'no calls'}</span>
                   <button
                     type="button"
                     className="cm-btn cm-btn-low"
@@ -206,7 +220,7 @@ export function ModelsPage({ d, hub }: PageProps) {
                   {(res || open === a.name) && (
                     <p className="cm-acct-more">
                       {res && <span className={failed(res) ? 'cm-bad' : undefined}>Test {res}. </span>}
-                      {open === a.name && (d.live ? [`Through ${a.via}`, a.note].filter(Boolean).join('. ') : `Through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}`)}
+                      {open === a.name && (d.live ? [`Through ${a.via}`, a.note, a.today && (a.name === 'Anthropic API' ? `Billed per token, $${money(a.today.usd)} today` : 'No spend per call')].filter(Boolean).join('. ') : `Through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}`)}
                     </p>
                   )}
                 </li>

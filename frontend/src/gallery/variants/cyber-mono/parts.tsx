@@ -6,7 +6,7 @@ import type { Group } from '../../../live/actions'
 import { useAddLine } from '../../../styles/drafts'
 import type { Hub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
-import { CELLS, DAY, loadCells } from '../../kit/rules'
+import { CELLS, DAY, addDays, loadCells } from '../../kit/rules'
 import { dueText, isLate, readLine, toLine, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { hour12, orWait, span } from './helpers'
@@ -175,7 +175,9 @@ export function EventPanel({ d, hub }: PageProps) {
   const today = v.now.day
   const e = picked ?? hub.events.filter((x) => x.day === today && x.start > now).sort((a, b) => a.start - b.start)[0]
   if (!e) return <p className="cm-soft">{orWait(d, 'week', 'events', 'No more events today')}</p>
-  const wait = e.day !== today ? DAY[e.day] : e.start > now ? `in ${span((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
+  const wait = e.week ? `${DAY[e.day]} ${addDays(e.week, e.day).getDate()}` : e.day !== today ? DAY[e.day] : e.start > now ? `in ${span((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
+  // Live: the calendar and the place, when Google has them.
+  const where = [e.calendar && `${e.calendar} calendar`, e.place].filter(Boolean).join(', ')
   return (
     <div className="cm-event">
       <p className="cm-event-when">
@@ -184,7 +186,7 @@ export function EventPanel({ d, hub }: PageProps) {
       <p className="cm-event-title">{e.title}</p>
       <p className="cm-soft">
         Until {hour12(e.end)}, {span((e.end - e.start) * 60)}
-        {!d.live && `. ${v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given`}
+        {d.live ? where && `. ${where}` : `. ${v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given`}
       </p>
       {picked && (
         <div className="cm-row">

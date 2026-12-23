@@ -3,8 +3,9 @@
 
 import { Fragment, useEffect, useState } from 'react'
 import { useKeys } from '../../kit/keys'
-import { PageTools } from '../../../styles/pageTools'
 import { loadOf } from '../../kit/hubLive'
+import { threadCounts, useMore, useThread } from '../../kit/liveMore'
+import { MailThread } from '../../kit/MailThread'
 import { orWait, visit } from './helpers'
 import { Frame, Head, IconBtn, Lead, Seg, type PageProps } from './parts'
 
@@ -32,6 +33,11 @@ export function InboxPage({ d, hub }: PageProps) {
   const shown = list.some((x) => x.id === m.id)
   const [images, setImages] = useState<string | null>(null)
   const { markRead } = hub
+  // Live: the whole email, read only while this page shows.
+  const thread = useThread(d, shown)
+  const threads = useMore(d)?.threads
+  const more = d.hub?.more
+  const original = d.live ? d.state.original : m.original
   useEffect(() => {
     if (shown) markRead(m.id)
     // Opening a thread is what reads it.
@@ -65,7 +71,7 @@ export function InboxPage({ d, hub }: PageProps) {
           <div className="cm-led cm-led-head" aria-hidden>
             <span />
             <span>Thread</span>
-            <span>{d.live ? '' : 'Mail'}</span>
+            <span>Mail</span>
             <span>Age</span>
             <span />
           </div>
@@ -81,8 +87,8 @@ export function InboxPage({ d, hub }: PageProps) {
                     <span className="cm-strong">{x.subject}</span>
                     <span>{x.from}</span>
                   </span>
-                  <span className="cm-px" aria-label={d.live ? undefined : '1 message'}>
-                    {d.live ? '' : 1}
+                  <span className="cm-px" aria-label={d.live ? (threadCounts(threads?.[x.id] ?? null) ?? undefined) : '1 message'}>
+                    {d.live ? (threads?.[x.id]?.state === 'ready' ? threads[x.id].messages.length : '') : 1}
                   </span>
                   <span className="cm-px">{x.age}</span>
                 </button>
@@ -97,11 +103,7 @@ export function InboxPage({ d, hub }: PageProps) {
         {shown ? (
           <>
             <div className="cm-reader-bar">
-              {d.live ? (
-                <PageTools className="cm-btn" />
-              ) : (
-                <Seg label="View" options={[{ id: 'clean', label: 'Clean' }, { id: 'original', label: 'Original' }] as const} value={m.original ? 'original' : 'clean'} onPick={(id) => (id === 'original') !== m.original && d.toggleOriginal()} />
-              )}
+              <Seg label="View" options={[{ id: 'clean', label: 'Clean' }, { id: 'original', label: 'Original' }] as const} value={original ? 'original' : 'clean'} onPick={(id) => (id === 'original') !== original && d.toggleOriginal()} />
               <span className="cm-row">
                 <button type="button" className="cm-btn" aria-pressed={m.priority} onClick={() => d.togglePriority(m.id)}>
                   {m.priority ? 'Priority on' : 'Mark priority'}
@@ -112,14 +114,16 @@ export function InboxPage({ d, hub }: PageProps) {
               </span>
             </div>
             <h1 className="cm-h1">{m.subject}</h1>
-            {m.original ? (
+            {original ? (
               <dl className="cm-sent">
                 {[
                   ['From', m.from],
                   ['To', m.sent.to],
                   ['Date', m.sent.date],
                   ['Subject', m.subject],
-                ].map(([k, x]) => (
+                ]
+                  .filter(([, x]) => x)
+                  .map(([k, x]) => (
                   <Fragment key={k}>
                     <dt>{k}</dt>
                     <dd>{x}</dd>
@@ -133,13 +137,22 @@ export function InboxPage({ d, hub }: PageProps) {
                 <span className="cm-px">{m.sent.date}</span>
               </p>
             )}
-            <div className="cm-letter" data-original={m.original || undefined}>
-              {m.body.map((x) => (
-                <p key={x}>
-                  <Text text={x} live={d.live} />
-                </p>
-              ))}
+            <div className="cm-letter" data-original={original || undefined}>
+              {thread ? (
+                <MailThread id={m.id} thread={thread} original={original} onLink={(href) => more?.openLink(href)} onRetry={() => void more?.openThread(m.id)} buttonClass="cm-btn cm-btn-low" />
+              ) : (
+                m.body.map((x) => (
+                  <p key={x}>
+                    <Text text={x} live={d.live} />
+                  </p>
+                ))
+              )}
             </div>
+            {d.live && threadCounts(thread) && (
+              <div className="cm-reader-foot">
+                <span>{threadCounts(thread)}</span>
+              </div>
+            )}
             {!d.live && <div className="cm-reader-foot">
               <span>No attachments</span>
               {m.original &&

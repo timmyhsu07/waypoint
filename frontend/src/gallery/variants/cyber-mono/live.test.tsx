@@ -46,16 +46,16 @@ afterEach(async () => {
   host.remove()
 })
 
-type Opts = { data?: DemoData; loads?: Loads; live?: boolean; pages?: LivePage[]; style?: VariantProps['style'] }
-async function show(screen: Screen, { data = emptyData(WED), loads = READY, live = true, pages = [], style }: Opts = {}) {
+type Opts = { data?: DemoData; loads?: Loads; live?: boolean; pages?: LivePage[]; style?: VariantProps['style']; more?: object; over?: object }
+async function show(screen: Screen, { data = emptyData(WED), loads = READY, live = true, pages = [], style, more, over }: Opts = {}) {
   if (root) {
     await act(async () => root?.unmount())
     host.remove()
   }
-  const hub = hubOf(pages)
+  const hub = { ...hubOf(pages), ...(more ? { more: more as LiveHub['more'] } : {}) }
   const useData = () => {
     const d = useDemo(screen, data)
-    return live ? { ...d, live: true, hub, loads } : d
+    return live ? { ...d, live: true, hub, loads, ...over } : d
   }
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
@@ -109,10 +109,10 @@ describe('Cyber on real data', () => {
 
   it('hides the fakes live and keeps them in the gallery', async () => {
     const fakes: [Screen, string[]][] = [
-      ['today', ['signed in as', 'No all-day events']],
-      ['inbox', ['signed in as', 'Load images', '>Original<', 'No attachments']],
-      ['calendar', ['No all-day events', 'no place given']],
-      ['prep', ['Mark done', 'Open ↗', 'A sync would mark done']],
+      ['today', ['signed in as']],
+      ['inbox', ['signed in as', 'Load images', 'No attachments']],
+      ['calendar', ['no place given', 'Not shown here']],
+      ['prep', ['Mark done', 'Open ↗']],
       ['notes', ['Check the file', 'Committed']],
       ['models', ['$0']],
       ['workspaces', ['Last opened', 'Last closed', 'Google Sheet link']],
@@ -148,5 +148,130 @@ describe('Cyber on real data', () => {
     await show('notes', { pages: [page(1, 'conflict')] })
     expect(host.textContent).toContain('The file changed outside Waypoint')
     expect(buttons()).toEqual(expect.arrayContaining(['Reload', 'Keep mine']))
+  })
+})
+
+/** The on-demand half of the hub, with what was read already there. */
+function moreOf(part: object = {}) {
+  const snap = { threads: {}, problemNotes: {}, commits: {}, sheet: null, ...part }
+  return {
+    subscribe: () => () => {},
+    get: () => snap,
+    openThread: vi.fn(async () => {}),
+    openProblemNote: vi.fn(async () => {}),
+    readCommit: vi.fn(async () => {}),
+    readSheet: vi.fn(async () => {}),
+    linkSheet: vi.fn(async () => true),
+    openProblem: vi.fn(),
+    openLink: vi.fn(),
+    markDone: vi.fn(async () => {}),
+    connectGoogle: vi.fn(async () => {}),
+    sweep: vi.fn(),
+  }
+}
+
+describe('Cyber on real data, the shared parts', () => {
+  const timed = (day: number, title: string, week?: string) => ({ day, start: 14, end: 15, title, ws: '', kind: 'event' as const, ...(week ? { week, place: 'Room 9', calendar: 'Work' } : {}) })
+  const next = (state: 'loading' | 'ready' | 'failed'): DemoData => ({
+    ...emptyData(WED),
+    otherWeeks: {
+      '2026-12-28': { state, events: state === 'ready' ? [timed(2, 'Later thing', '2026-12-28')] : [], allDay: state === 'ready' ? [{ day: 0, title: 'Holiday' }] : [] },
+    },
+  })
+
+  it('shows another week and the month with their events', async () => {
+    await show('calendar', { data: next('ready') })
+    await click('Next week')
+    expect(host.querySelector('.cm-wk')!.textContent).toContain('Later thing')
+    expect(host.querySelector('.cm-wk-all')!.textContent).toContain('Holiday')
+    await act(async () => (host.querySelector('.cm-blk') as HTMLButtonElement).click())
+    expect(host.querySelector('.cm-event')!.textContent).toContain('Work calendar, Room 9')
+    await click('Month')
+    await click('Next month')
+    await click('Previous month')
+    expect(host.querySelector('.cm-mo')!.textContent).toContain('Later thing')
+    expect(host.querySelector('.cm-mo')!.textContent).toContain('Holiday')
+  })
+
+  it('says a week is loading or could not be loaded, with a Retry', async () => {
+    await show('calendar', { data: next('loading') })
+    await click('Next week')
+    expect(host.textContent).toContain('Loading events')
+    expect(host.textContent).not.toContain('No all-day events')
+    const reload = vi.fn(async () => {})
+    await show('calendar', { data: next('failed'), over: { reload } })
+    await click('Next week')
+    expect(host.textContent).toContain("Couldn't load this week")
+    expect(host.textContent).not.toContain('No all-day events')
+    await click('Retry')
+    expect(reload).toHaveBeenCalledWith(['week'])
+  })
+
+  it('shows the whole thread and the original', async () => {
+    const message = { id: 'x1', from_name: 'Ada', from_addr: 'ada@example.com', to: [], date_ms: WED, unread: false, text: 'The whole body', html: null, attachments: [{ filename: 'a.pdf', size: 10 }] }
+    const data: DemoData = { ...emptyData(WED), mail: [{ id: 't1', from: 'Ada', subject: 'Hello', age: '1h', needsReply: false, ws: '', body: ['Snippet only'], suggested: '' }], mailSent: { t1: { to: '', date: 'Wed' } } }
+    const more = moreOf({ threads: { t1: { state: 'ready', messages: [message] } } })
+    await show('inbox', { data, more })
+    expect(more.openThread).toHaveBeenCalledWith('t1')
+    expect(host.querySelector('.cm-letter')!.textContent).toContain('The whole body')
+    expect(host.textContent).not.toContain('Snippet only')
+    expect(host.textContent).toContain('1 message, 1 attachment')
+    await click('Original')
+    expect(host.querySelector('.cm-letter iframe')).not.toBeNull()
+  })
+
+  it('offers Hint, opens and marks a problem, and copes with a pattern of no problems', async () => {
+    const reviewResult = vi.fn()
+    const data: DemoData = {
+      ...emptyData(WED),
+      reviews: [{ problem: 'Two Sum', pattern: 'Arrays', due: 'Today', step: 1, slug: 'two-sum', hasNote: false }],
+      patterns: [{ name: 'Tries', solved: 0, total: 0, confidence: null, lastMs: null, weak: false }],
+    }
+    const more = moreOf()
+    await show('prep', { data, more, over: { reviewResult } })
+    expect(host.textContent).toContain('no problems yet')
+    expect(host.innerHTML).not.toContain('NaN')
+    expect(buttons()).not.toContain('Note')
+    await click('Open ↗')
+    expect(more.openProblem).toHaveBeenCalledWith('two-sum')
+    await click('Mark done')
+    expect(more.markDone).toHaveBeenCalledWith('two-sum')
+    await click('Review')
+    const form = host.querySelector('.cm-reviewform')!
+    for (const name of ['Hint', 'Save']) await act(async () => [...form.querySelectorAll('button')].find((b) => b.textContent === name)!.click())
+    expect(reviewResult).toHaveBeenCalledWith('Two Sum', 'Hint', 3)
+  })
+
+  it('dates old data and asks again', async () => {
+    const reload = vi.fn(async () => {})
+    await show('inbox', { over: { reload, fresh: { mail: { at: WED - 8 * 60_000, failed: true } } } })
+    expect(host.textContent).toContain('Updated 8 min ago')
+    await click('Retry')
+    expect(reload).toHaveBeenCalledWith(['mail'])
+  })
+
+  it('does not call a list empty when it failed to load', async () => {
+    for (const [screen, group, empty] of [['prep', 'prep', 'Nothing due'], ['today', 'todos', 'Nothing to do'], ['workspaces', 'workspaces', 'No saved tabs']] as const) {
+      const text = (await show(screen, { data: bigData(), loads: { ...READY, [group]: 'failed' }, ...(screen === 'today' ? { data: emptyData(WED) } : {}) })).textContent
+      expect(text, screen).toContain('Could not load')
+      expect(text, screen).not.toContain(empty)
+    }
+  })
+
+  it('never shows the Sheet link and clears the field once saved', async () => {
+    const more = moreOf({ sheet: { linked: true, gid: 1, connected: true, allowed: true } })
+    const data: DemoData = { ...emptyData(WED), workspaces: [{ nodeId: 1, id: 'internships', name: 'Internships', short: 'int', sub: '', memGb: 0, windows: [] }] }
+    await show('workspaces', { data, more })
+    expect(host.textContent).toContain('Google Sheet link, linked')
+    const label = [...host.querySelectorAll('label')].find((l) => l.textContent?.startsWith('Google Sheet link'))!
+    const input = (label.htmlFor ? document.getElementById(label.htmlFor) : label.parentElement!.querySelector('input')) as HTMLInputElement
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      set.call(input, 'https://docs.google.com/spreadsheets/d/abc')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => input.closest('form')!.requestSubmit())
+    expect(more.linkSheet).toHaveBeenCalledWith('https://docs.google.com/spreadsheets/d/abc')
+    expect(input.value).toBe('')
   })
 })

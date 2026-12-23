@@ -5,9 +5,10 @@ import { useRef, useState, type RefObject, type CSSProperties } from 'react'
 import { problemTitle } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { useKeys } from '../../kit/keys'
+import { loadOf } from '../../kit/hubLive'
+import { daysAgo, useProblemNote } from '../../kit/liveMore'
 import { share, weakestFirst } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
-import { PageTools } from '../../../styles/pageTools'
 import { orWait } from './helpers'
 import { Due, Frame, Head, Lead, Practice, Seg, Spine, Waiting, type PageProps } from './parts'
 
@@ -22,10 +23,10 @@ type Rating = { verdict: (typeof VERDICTS)[number]['id']; confidence: number }
 const LEVELS = [1, 2, 3, 4].map((id) => ({ id, label: String(id) }))
 const START: Rating = { verdict: 'Accepted', confidence: 3 }
 
-function Rate({ value, onChange, live }: { value: Rating; onChange: (r: Rating) => void; live: boolean }) {
+function Rate({ value, onChange }: { value: Rating; onChange: (r: Rating) => void }) {
   return (
     <div className="cm-rate">
-      <Seg label="Result" options={live ? VERDICTS.filter((x) => x.id !== 'Hint') : VERDICTS} value={value.verdict} onPick={(verdict) => onChange({ ...value, verdict })} />
+      <Seg label="Result" options={VERDICTS} value={value.verdict} onPick={(verdict) => onChange({ ...value, verdict })} />
       <span className="cm-row">
         <span className="cm-soft">Confidence</span>
         <Seg label="Confidence" options={LEVELS} value={value.confidence} onPick={(confidence) => onChange({ ...value, confidence })} />
@@ -34,11 +35,11 @@ function Rate({ value, onChange, live }: { value: Rating; onChange: (r: Rating) 
   )
 }
 
-function ReviewForm({ onSave, live }: { onSave: (r: Rating) => void; live: boolean }) {
+function ReviewForm({ onSave }: { onSave: (r: Rating) => void }) {
   const [r, setR] = useState(START)
   return (
     <div className="cm-reviewform">
-      <Rate value={r} onChange={setR} live={live} />
+      <Rate value={r} onChange={setR} />
       <button type="button" className="cm-btn cm-btn-solid cm-btn-low" onClick={() => onSave(r)}>
         Save
       </button>
@@ -59,7 +60,7 @@ function AddProblem({ d, hub, inputRef, onAdd }: PageProps & { inputRef: RefObje
       onSubmit={(e) => {
         e.preventDefault()
         if (!title || known) return
-        d.addProblem(text, r.verdict === 'Accepted' ? 'Accepted' : 'Wrong answer', r.confidence)
+        d.addProblem(text, r.verdict === 'Not accepted' ? 'Wrong answer' : r.verdict, r.confidence)
         onAdd(title, r)
       }}
     >
@@ -70,7 +71,7 @@ function AddProblem({ d, hub, inputRef, onAdd }: PageProps & { inputRef: RefObje
           Add
         </button>
       </div>
-      <Rate value={r} onChange={setR} live={d.live} />
+      <Rate value={r} onChange={setR} />
       {text.trim() && (
         <p className="cm-preview" aria-live="polite">
           {!title ? 'Not a LeetCode or NeetCode link' : known ? `${title} is already in the log` : `${title}, ${r.verdict.toLowerCase()}, confidence ${r.confidence}`}
@@ -103,9 +104,8 @@ function WriteBack({ d }: { d: Demo }) {
 
 export function PrepPage({ d, hub }: PageProps) {
   const { v } = hub
-  // Live, the server gives solved counts only: no pattern size, so no share of it.
-  const most = Math.max(1, ...v.patterns.map((x) => x.solved))
-  const list = d.live ? [...v.patterns].sort((a, b) => a.solved - b.solved) : weakestFirst(v.patterns)
+  const list = weakestFirst(v.patterns)
+  const more = d.hub?.more
   const [pick, setPick] = useState('')
   const [note, setNote] = useState<string | null>(null)
   const [edit, setEdit] = useState<string | null>(null)
@@ -123,23 +123,30 @@ export function PrepPage({ d, hub }: PageProps) {
   const total = v.patterns.reduce((n, x) => n + x.total, 0)
   const log = (problem: string, r: Rating) => {
     setRated({ ...rated, [problem]: r })
-    if (r.verdict === 'Hint') {
+    if (r.verdict === 'Hint' && d.live) d.reviewResult(problem, 'Hint', r.confidence)
+    else if (r.verdict === 'Hint') {
       d.review(problem)
       d.doAct('Reviewed', `${problem}, with a hint, confidence ${r.confidence}`)
     } else d.reviewResult(problem, r.verdict === 'Accepted' ? 'Accepted' : 'Wrong answer', r.confidence)
     hub.logAttempt(null)
   }
+  const noteSlug = d.live ? (v.reviews.find((r) => r.problem === note)?.slug ?? v.attempts.find((a) => a.problem === note)?.slug) : undefined
+  const file = useProblemNote(d, noteSlug)
 
   return (
     <div className="cm-prep">
-      <Frame label={d.live ? 'Pattern coverage, fewest solved first' : 'Pattern coverage, weakest first'} spine={orWait(d, 'prep', 'prep', d.live ? `${solved} solved` : `${solved} of ${total} solved`)} share={d.live ? 0 : solved / total} focal className="cm-cover">
+      <Frame label="Pattern coverage, weakest first" spine={orWait(d, 'prep', 'prep', total ? `${solved} of ${total} solved` : 'no problems yet')} share={total ? solved / total : 0} focal className="cm-cover">
         <div className="cm-cover-head">
           <h1 className="cm-h1">Prep</h1>
           {sel ? (
             <p aria-live="polite">
               <span className="cm-strong">{sel.name}</span>:{' '}
               {d.live
-                ? [`${sel.solved} solved`, conf && `confidence ${conf} of 4`, tried[0] && `last practiced ${tried[0].day}`].filter(Boolean).join(', ')
+                ? [
+                    sel.total ? `${Math.round(share(sel) * 100)}% solved` : 'no problems yet',
+                    sel.confidence ? `confidence ${Math.round(sel.confidence * 10) / 10} of 4` : 'confidence not rated yet',
+                    sel.lastMs ? `last practiced ${daysAgo(sel.lastMs, d.state.data.now)}` : 'not in the recent log',
+                  ].join(', ')
                 : `${Math.round(share(sel) * 100)}% solved, ${conf ? `confidence ${conf} of 4` : 'confidence not rated yet'}, ${tried[0] ? `last practiced ${tried[0].day}` : 'not in the recent log'}`}
             </p>
           ) : (
@@ -150,9 +157,9 @@ export function PrepPage({ d, hub }: PageProps) {
         <ul className="cm-spines">
           {list.map((x) => (
             <li key={x.name} style={{ '--n': x.name.length } as CSSProperties}>
-              <button type="button" aria-pressed={x.name === sel.name} aria-label={d.live ? `${x.name}, ${x.solved} solved` : `${x.name}, ${x.solved} of ${x.total} solved`} onClick={() => setPick(x.name)}>
-                <Spine text={x.name} share={d.live ? x.solved / most : share(x)} />
-                <span className="cm-px">{d.live ? x.solved : `${x.solved}/${x.total}`}</span>
+              <button type="button" aria-pressed={x.name === sel?.name} aria-label={x.total ? `${x.name}, ${x.solved} of ${x.total} solved` : `${x.name}, no problems yet`} onClick={() => setPick(x.name)}>
+                <Spine text={x.name} share={share(x)} />
+                <span className="cm-px">{x.total ? `${x.solved}/${x.total}` : x.solved}</span>
               </button>
             </li>
           ))}
@@ -176,26 +183,27 @@ export function PrepPage({ d, hub }: PageProps) {
                 <button type="button" className="cm-btn cm-btn-low" aria-expanded={hub.attempt === r.problem} onClick={() => hub.logAttempt(hub.attempt === r.problem ? null : r.problem)}>
                   Review
                 </button>
-                {!d.live && (
-                  <>
-                    <button type="button" className="cm-btn cm-btn-low" onClick={() => d.doAct('Opened', `${r.problem} on LeetCode`)}>
-                      Open ↗
-                    </button>
-                    <button type="button" className="cm-btn cm-btn-low" onClick={() => setNote(r.problem)}>
-                      Note
-                    </button>
-                    <button type="button" className="cm-btn cm-btn-low" onClick={() => d.review(r.problem)}>
-                      Mark done
-                    </button>
-                  </>
+                {(!d.live || (more && r.slug)) && (
+                  <button type="button" className="cm-btn cm-btn-low" onClick={() => (d.live ? more?.openProblem(r.slug!) : d.doAct('Opened', `${r.problem} on LeetCode`))}>
+                    Open ↗
+                  </button>
+                )}
+                {(!d.live || (more && r.slug && r.hasNote)) && (
+                  <button type="button" className="cm-btn cm-btn-low" onClick={() => setNote(r.problem)}>
+                    Note
+                  </button>
+                )}
+                {(!d.live || (more && r.slug)) && (
+                  <button type="button" className="cm-btn cm-btn-low" onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
+                    Mark done
+                  </button>
                 )}
               </div>
-              {hub.attempt === r.problem && <ReviewForm live={d.live} onSave={(x) => log(r.problem, x)} />}
+              {hub.attempt === r.problem && <ReviewForm onSave={(x) => log(r.problem, x)} />}
             </li>
           ))}
           {queue.length === 0 && <li className="cm-soft">{orWait(d, 'prep', 'reviews', 'Nothing due')}</li>}
         </ul>
-        {d.live && <PageTools className="cm-btn" />}
       </Frame>
 
       <Frame label="This week" spine={orWait(d, 'prep', 'practice', `${v.prep.hours} of ${v.prep.target} h`)} share={v.prep.share} className="cm-prepweek">
@@ -206,10 +214,10 @@ export function PrepPage({ d, hub }: PageProps) {
         <Head n="04" title="Obsidian">
           {d.live ? undefined : `${v.prepSync.vault}/${v.prepSync.folder}`}
         </Head>
-        {!d.live && (
+        {loadOf(d, 'prep') === 'ready' && (
           <p>
             {d.state.prepSynced ? 'Synced, marked done: ' : 'A sync would mark done: '}
-            {v.prepSync.wouldMarkDone.join(', ')} ({v.prepSync.wouldMarkDone.length})
+            {v.prepSync.wouldMarkDone.length ? `${v.prepSync.wouldMarkDone.join(', ')} (${v.prepSync.wouldMarkDone.length})` : '0'}
           </p>
         )}
         <div className="cm-row">
@@ -228,9 +236,7 @@ export function PrepPage({ d, hub }: PageProps) {
                 Close
               </button>
             </Head>
-            <p className="cm-soft">
-              {v.prepSync.folder}/{note}.md
-            </p>
+            <p className="cm-soft">{d.live ? (file?.note?.title ?? note) : `${v.prepSync.folder}/${note}.md`}</p>
             <ul className="cm-list cm-pairs">
               {[
                 ['Pattern', patternOf(note) ?? 'not set'],
@@ -244,6 +250,16 @@ export function PrepPage({ d, hub }: PageProps) {
                 </li>
               ))}
             </ul>
+            {file?.state === 'loading' && <p className="cm-soft" role="status">Loading the note</p>}
+            {file?.state === 'failed' && (
+              <p className="cm-soft" role="status">
+                Could not load the note{' '}
+                <button type="button" className="cm-btn cm-btn-low" onClick={() => noteSlug && void more?.openProblemNote(noteSlug)}>
+                  Retry
+                </button>
+              </p>
+            )}
+            {file?.note && <p style={{ whiteSpace: 'pre-wrap' }}>{file.note.body}</p>}
           </>
         ) : (
           <>
@@ -270,15 +286,15 @@ export function PrepPage({ d, hub }: PageProps) {
                       <button type="button" className="cm-btn cm-btn-low" aria-expanded={edit === a.problem} aria-label={d.live && !p ? `Set the pattern of ${a.problem}` : `Pattern of ${a.problem}: ${p ?? 'not set'}`} onClick={() => setEdit(edit === a.problem ? null : a.problem)}>
                         {p ?? 'Set pattern'}
                       </button>
-                      {!d.live && (
-                        <>
-                          <button type="button" className="cm-btn cm-btn-low" onClick={() => setNote(a.problem)}>
-                            Note
-                          </button>
-                          <button type="button" className="cm-btn cm-btn-low" disabled={isDone} onClick={() => d.review(a.problem)}>
-                            {isDone ? 'Done' : 'Mark done'}
-                          </button>
-                        </>
+                      {(!d.live || (more && a.slug && a.hasNote)) && (
+                        <button type="button" className="cm-btn cm-btn-low" onClick={() => setNote(a.problem)}>
+                          Note
+                        </button>
+                      )}
+                      {(!d.live || (more && a.slug)) && (
+                        <button type="button" className="cm-btn cm-btn-low" disabled={isDone} onClick={() => (d.live ? void more?.markDone(a.slug!) : d.review(a.problem))}>
+                          {isDone ? 'Done' : 'Mark done'}
+                        </button>
                       )}
                     </div>
                     {edit === a.problem && (
