@@ -25,6 +25,7 @@ import { PICKS, STYLES, type StyleId, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
 import { warmDesign } from './styles/loaders'
 import { StyleHost } from './styles/StyleHost'
+import SaveNotice from './styles/SaveNotice'
 import { createSelections, pageTarget, SelectionContext, ToolsContext } from './styles/selections'
 import { useTimer } from './useTimer'
 import { BUILD } from './build'
@@ -44,7 +45,7 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
-  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle } = useStyle()
+  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle, saves } = useStyle()
   useEffect(() => {
     const id = window.setTimeout(() => PICKS.forEach(s => { if (s.id !== style) warmDesign(s.id) }), 120)
     return () => window.clearTimeout(id)
@@ -270,6 +271,7 @@ export default function App() {
         <ToolsContext.Provider value={openTools}>
           <StyleHost
             customRows={customRows}
+            save={saves.save}
             style={style}
             theme={styleTheme}
             page={page}
@@ -334,6 +336,7 @@ export default function App() {
           <Palette open={fullPage && paletteOpen} onClose={closePalette} />
         </Frame>
       </div>
+      <SaveNotice saves={saves} />
     </SelectionContext.Provider>
   )
 }

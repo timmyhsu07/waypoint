@@ -2,10 +2,9 @@
 // One useLive() serves all of them, so switching style keeps the page, the selection and the loaded data;
 // each design loads only when it is first shown.
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react'
 import type { Screen } from '../gallery/demo'
 import type { VariantProps } from '../gallery/types'
-import { putSetting } from '../api'
 import { CustomStoreContext, useSettingsStore, type CustomValue } from '../gallery/customize'
 import { useDesignSelections } from './selections'
 import { StyleBoundary } from './StyleBoundary'
@@ -26,6 +25,8 @@ const EMPTY: Record<string, unknown> = {}
 
 export function StyleHost(props: {
   customRows?: Record<string, unknown>
+  /** Saves one look option; the app says when it failed. */
+  save: (key: string, value: CustomValue) => void
   style: DesignId
   theme: string
   page: Screen
@@ -33,7 +34,7 @@ export function StyleHost(props: {
   onStyle: (id: StyleId, theme?: string) => void
   onPage: (page: Screen) => void
 }) {
-  const { style, theme, page, onTheme, onStyle, onPage } = props
+  const { style, theme, page, save, onTheme, onStyle, onPage } = props
   const live = useLive(page)
   useDesignSelections(live)
   const screen = live.state.screen
@@ -50,8 +51,7 @@ export function StyleHost(props: {
   }, [page, screen, go, onPage])
   // Reuse the settings response that selected the style.
   const rows = props.customRows ?? EMPTY
-  const write = useCallback((key: string, value: CustomValue) => void putSetting(key, value).catch(() => {}), [])
-  const store = useSettingsStore(style, rows, write)
+  const store = useSettingsStore(style, rows, save)
   const [designs, setDesigns] = useState(DESIGNS)
   const Design = designs[style]
   const retry = () => setDesigns(prev => ({ ...prev, [style]: lazy(loaders[style]) }))

@@ -15,7 +15,7 @@ it('routes shell page changes into the mounted design and reports only in-design
   const root = createRoot(document.createElement('div'))
   const onPage = vi.fn()
   const render = (page: Screen) => act(async () => {
-    root.render(<StyleHost style="code_editor" theme="mono" page={page} onPage={onPage} onStyle={vi.fn()} onTheme={vi.fn()} />)
+    root.render(<StyleHost style="code_editor" theme="mono" page={page} onPage={onPage} onStyle={vi.fn()} onTheme={vi.fn()} save={vi.fn()} />)
   })
   await render('today')
   await render('inbox')
