@@ -1,4 +1,4 @@
-// Build 0.10 (DEC1, DEC5, DEC7): each style is a gallery design mounted on the real data.
+// Build 0.10 (DEC1, DEC5, DEC7): each style except Mono is a gallery design mounted on the real data.
 // One useLive() serves all of them, so switching style keeps the page, the selection and the loaded data;
 // each design loads only when it is first shown.
 
@@ -13,9 +13,9 @@ import { loaders } from './loaders'
 import { useLive } from '../live/useLive'
 import { STYLES, type StyleId } from './styles'
 
-const DESIGNS: Record<StyleId, LazyExoticComponent<ComponentType<VariantProps>>> = {
+type DesignId = Exclude<StyleId, 'terminal'>
+const DESIGNS: Record<DesignId, LazyExoticComponent<ComponentType<VariantProps>>> = {
   code_editor: lazy(loaders.code_editor),
-  abstract: lazy(loaders.abstract),
   contour: lazy(loaders.contour),
 }
 
@@ -23,7 +23,7 @@ const EMPTY: Record<string, unknown> = {}
 
 export function StyleHost(props: {
   customRows?: Record<string, unknown>
-  style: StyleId
+  style: DesignId
   theme: string
   page: Screen
   onTheme: (theme: string) => void

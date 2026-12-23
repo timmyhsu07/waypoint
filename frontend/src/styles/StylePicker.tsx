@@ -9,7 +9,7 @@ export function StylePicker({ style, theme }: PickerProps) {
   return (
     <div className="style-picker" role="group" aria-label="Style and theme">
       <div className="sp-heading">Style &amp; theme</div>
-      {STYLES.map(({ id, label, themes }) => (
+      {STYLES.filter(s => !style.gallery || s.id !== 'terminal').map(({ id, label, themes }) => (
         <div className="sp-group" key={id} role="group" aria-label={label}>
           <button
             type="button"

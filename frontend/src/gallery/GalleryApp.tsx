@@ -41,7 +41,7 @@ function Alone({ id, screen, embed, theme: asked }: { id: string; screen: Screen
         embed={embed}
         theme={theme}
         onTheme={onTheme}
-        style={{ label: entry.meta.name, id: entry.style, pick }}
+        style={{ gallery: true, label: entry.meta.name, id: entry.style, pick }}
       />
     </Suspense>
   )

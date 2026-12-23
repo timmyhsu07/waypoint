@@ -365,3 +365,9 @@ Newest at the bottom. Each entry: date, decision, reason.
 - Send email from the HUD (needs gmail.send) or keep sending in Gmail only?
 - Design: default layout (map or console), fixed vs moving districts, one map vs per-district maps, default colorway.
 - Design: should groups on a board be draggable too? Should box positions sync across devices or stay local?
+
+## 2026-12-21 — ST-D, direct appearance choices
+
+The live layouts are Code, Mono and Contour. Mono is the original Terminal frame with the existing colorway setting. Keep its internal ID so previous settings and page handoffs work. Red uses Arasaka and White uses the original Mono palette. Old Abstract and Topographic layout IDs fall back to the original frame. Contour's Abstract theme remains available.
+
+The Control panel lists each layout and its themes together. A layout button restores the last choice and a theme button opens that combination directly. Only Code and Contour have standalone synthetic gallery designs.

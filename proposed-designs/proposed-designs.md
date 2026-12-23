@@ -123,3 +123,5 @@ Tim kept three directions and asked for a fourth. Every screen now carries what 
 
 Retired: Block grid and Abstract black on white, kept in `retired/`. All five run live on the Design canvas, page "5 · Refined, live". Next: docs/build-0.10-prompt.md.
 
+## Kept for the app (2026-12-21)
+Tim kept Code, Mono (the original frame) and Contour. Topographic and Abstract, white on black, are retired; their code is in git at 53a57cf under `frontend/src/gallery/variants/`.

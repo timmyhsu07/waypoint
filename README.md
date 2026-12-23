@@ -4,9 +4,9 @@ Personal hub for workspaces (saved groups of windows and tabs), calendar, email,
 
 ## Build 0.10
 
-Choose **Style** in Control (Terminal or Topographic), Control Panel (Code editor), or Customize (Abstract or Contour). It cycles through all five designs. Each remembers its own **Theme**. The hotkey popup stays in Terminal.
+Waypoint has three layouts: **Code**, **Mono** (the original) and **Contour**. Open Control (Mono), Control Panel (Code) or Customize (Contour) to see every layout with its themes, and click a theme to switch straight to it. Each layout remembers its last theme. The hotkey popup keeps the Mono look.
 
-In the four new styles, **Page tools** opens the full controls for the current page, including search, the sandboxed email reader, workspace management and the calendar. **Edit notes** opens the editor directly. Use **Back to** in the header to return to the selected design. This leaves your style setting alone.
+In Code and Contour, **Page tools** opens the full controls for the current page, including search, the sandboxed email reader, workspace management and the calendar. **Edit notes** opens the editor directly. Use **Back to** in the header to return to the selected design. This leaves your style setting alone.
 
 See [the build brief](docs/build-0.10-prompt.md) and [verification notes](.agents/PROGRESS.md).
 

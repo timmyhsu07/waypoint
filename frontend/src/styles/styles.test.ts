@@ -23,21 +23,22 @@ describe('styles', () => {
 
   it('styleFrom defaults and falls back', () => {
     const d = styleFrom({})
-    expect(d.style).toBe('code_editor')
-    expect(styleFrom({style: 'topographic'}).style).toBe('code_editor')
+    expect(d.style).toBe('terminal')
+    expect(styleFrom({style: 'topographic'}).style).toBe('terminal')
     const r = styleFrom({ style: 'contour', theme_contour: 'orbital', theme_code_editor: 'nope' })
     expect(r.style).toBe('contour')
     expect(r.themes.contour).toBe('orbital')
     expect(r.themes.code_editor).toBe('orbital')
-    expect(styleFrom({ style: 'zzz' }).style).toBe('code_editor')
+    expect(styleFrom({ style: 'zzz' }).style).toBe('terminal')
   })
 
   it('offers only the three supported layouts', () => {
     expect(STYLES.map(s => s.label)).toEqual(['Code', 'Mono', 'Contour'])
   })
 
-  it('abstract has one theme', () => {
-    expect(themeIds('abstract')).toEqual(['white_on_black'])
-    expect(styleRootClass('abstract', 'white_on_black')).toBe('st-abstract th-white_on_black')
+  it('uses the original colorways in Mono and falls back from retired layouts', () => {
+    expect(themeIds('terminal')).toEqual(['mono', 'arasaka', 'orbital', 'ice'])
+    expect(styleFrom({style: 'abstract', colorway: 'arasaka'}).style).toBe('terminal')
+    expect(styleRootClass('contour', 'abstract')).toBe('st-contour th-abstract')
   })
 })

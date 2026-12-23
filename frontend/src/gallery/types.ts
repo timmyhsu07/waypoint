@@ -16,7 +16,7 @@ export type VariantProps = {
   theme?: string
   onTheme?: (theme: string) => void
   /** Pick a layout with its remembered theme, or choose a specific combination. */
-  style?: { label: string; id: StyleId; pick: (id: StyleId, theme?: string) => void }
+  style?: { gallery?: boolean; label: string; id: StyleId; pick: (id: StyleId, theme?: string) => void }
 }
 
 export type VariantMeta = {

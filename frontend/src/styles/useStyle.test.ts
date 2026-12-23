@@ -19,7 +19,7 @@ test('reload picks up a style changed since the load', async () => {
   }
   const root = createRoot(document.createElement('div'))
   await act(async () => root.render(createElement(Probe)))
-  expect(h!.style).toBe('code_editor')
+  expect(h!.style).toBe('terminal')
   settings.value = { style: 'contour', look_contour_labels: 'full' }
   await act(async () => h!.reload())
   expect(h!.style).toBe('contour')
@@ -27,7 +27,7 @@ test('reload picks up a style changed since the load', async () => {
   await act(async () => h!.setStyle('code_editor', 'daylight'))
   expect(h!.style).toBe('code_editor')
   expect(h!.theme).toBe('daylight')
-  await act(async () => h!.setStyle('abstract'))
+  await act(async () => h!.setStyle('terminal'))
   await act(async () => h!.setStyle('code_editor'))
   expect(h!.theme).toBe('daylight')
   await act(async () => root.unmount())

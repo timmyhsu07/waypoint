@@ -146,7 +146,9 @@
   position: absolute;
   top: 66px;
   right: 0;
-  width: 330px;
+  width: min(390px, 96vw);
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   z-index: 40;
   background: var(--panel);
   border: 1px solid var(--rule);

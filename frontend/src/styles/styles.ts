@@ -8,7 +8,16 @@ export const STYLES = [
       { id: 'daylight', label: 'Daylight' },
     ],
   },
-  { id: 'abstract', label: 'Mono', themes: [{ id: 'white_on_black', label: 'White on black' }] },
+  {
+    id: 'terminal',
+    label: 'Mono',
+    themes: [
+      { id: 'mono', label: 'White' },
+      { id: 'arasaka', label: 'Red' },
+      { id: 'orbital', label: 'Orbital' },
+      { id: 'ice', label: 'Ice' },
+    ],
+  },
   {
     id: 'contour',
     label: 'Contour',
@@ -23,7 +32,7 @@ export type StyleId = (typeof STYLES)[number]['id']
 export type ThemeOf<S extends StyleId> = Extract<(typeof STYLES)[number], { id: S }>['themes'][number]['id']
 
 export const STYLE_KEY = 'style'
-export const DEFAULT_STYLE: StyleId = 'code_editor'
+export const DEFAULT_STYLE: StyleId = 'terminal'
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,39}$/
 
@@ -40,7 +49,7 @@ export function defaultTheme(style: StyleId): string {
 }
 
 export function themeKey(style: StyleId): string {
-  return `theme_${style}`
+  return style === 'terminal' ? 'colorway' : `theme_${style}`
 }
 
 /** The settings key for one of a style's own look fields. */

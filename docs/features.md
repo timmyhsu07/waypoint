@@ -177,17 +177,16 @@ Implementation notes:
 
 ## ST. Styles (build 0.10, docs/build-0.10-prompt.md)
 The four designs share the full page actions through Page tools. Edit notes opens the shared editor directly. See .agents/PROGRESS.md for the checks and the features available through Page tools.
-- [x] ST-1 Terminal: the live app as before, themes Mono, Ice, Arasaka, Orbital
-- [x] ST-2 Code editor (gallery variants/code-editor), themes Orbital, Mono, Daylight
-- [x] ST-3 Topographic (variants/topographic), themes Alpine, Dusk, Overcast, Night
-- [x] ST-4 Abstract (variants/abstract-dark), one theme: White on black
+- [x] ST-1 Mono (id `terminal`): the original frame, themes White, Red, Orbital, Ice
+- [x] ST-2 Code (gallery variants/code-editor), themes Orbital, Mono, Daylight
 - [x] ST-5 Contour (variants/contour), themes Abstract, Orbital HUD
-- [x] CP-1 Style button: the first row of every style's control panel; switches to the next style, wrapping
-- [x] CP-2 Theme button: the second row; the style's next theme (disabled with one theme)
+- [x] CP-1 Layout names in every control panel; one brings back that layout with its last theme
+- [x] CP-2 Every theme of every layout in the same panel; one click switches to it directly
 - [x] CP-3 The switcher's Commands tab has a "Style: <name>" row per style
 
 ## Cut / parking lot
 Move features here instead of deleting them.
+- [ ] ST-3 Topographic and ST-4 Abstract, white on black (cut 2026-12-21, Tim keeps Code, Mono and Contour); the code is in git at 53a57cf, `frontend/src/gallery/variants/`
 - [ ] O13 (cut 2026-12-03 with design G) Command line: a terminal in the hub (help, ls, open, park, todo, done, start, pause, reset, theme, new, map, today, mail, clear); unknown text from Search runs here
 
 ## Decisions

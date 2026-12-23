@@ -18,7 +18,7 @@ import Workspaces from './pages/Workspaces'
 import Palette from './Palette'
 import { post, shellMode } from './shell'
 import { rootClass } from './control'
-import { THEMES } from './themes'
+import { THEMES, isThemeId } from './themes'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
 import { STYLES, type StyleId, styleRootClass } from './styles/styles'
@@ -51,7 +51,8 @@ export default function App() {
   }, [style])
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [selections] = useState(createSelections)
-  const [fullPage, setTools] = useState(false)
+  const [tools, setTools] = useState(false)
+  const fullPage = style === 'terminal' || tools
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -111,9 +112,13 @@ export default function App() {
   }, [])
 
   const changeStyle = useCallback((id: StyleId, theme?: string) => {
+    if (id === 'terminal') {
+      if (style !== 'terminal' && !tools) emit(pageTarget(pageNow.current, selections.values))
+      if (isThemeId(theme)) changeLook({ theme })
+    }
     backToDesign()
-    setStyle(id, theme)
-  }, [backToDesign, setStyle])
+    setStyle(id, id === 'terminal' ? undefined : theme)
+  }, [backToDesign, changeLook, selections, setStyle, style, tools])
 
   const refreshGoogle = useCallback(() => {
     getGoogleStatus()
@@ -150,8 +155,7 @@ export default function App() {
           changeLook({ theme: ev.id })
           flash(`Theme: ${THEMES.find((t) => t.id === ev.id)?.label ?? ev.id}`)
         } else if (ev.type === 'style') {
-          backToDesign()
-          setStyle(ev.id)
+          changeStyle(ev.id)
           flash(`Style: ${STYLES.find((s) => s.id === ev.id)?.label ?? ev.id}`)
         } else if (ev.type === 'page') {
           goPage(ev.page)
@@ -176,7 +180,7 @@ export default function App() {
             .finally(refreshGoogle)
         }
       }),
-    [backToDesign, changeLook, flash, goPage, refreshGoogle, setStyle, startTimer],
+    [changeStyle, changeLook, flash, goPage, refreshGoogle, startTimer],
   )
 
   // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
@@ -200,7 +204,7 @@ export default function App() {
         lastDay.current = today
         // A link's event also tells its page what to open (a thread, a Prep slug, a box).
         if (link) {
-          if (link.thread || link.box !== undefined || link.prefill) setTools(true)
+          if (link.thread || link.box !== undefined || link.prefill) setTools(style !== 'terminal')
           emit(link)
         }
         else if (page !== pageNow.current) goPage(page)
@@ -220,7 +224,7 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [goPage, openPalette, reloadLook, reloadStyle, syncIfStale])
+  }, [goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
@@ -249,8 +253,9 @@ export default function App() {
   }, [openPalette, paletteOpen, fullPage])
 
   useEffect(() => {
-    document.documentElement.className = styleRootClass(style, styleTheme)
-  }, [style, styleTheme])
+    document.documentElement.className =
+      style === 'terminal' ? rootClass(look) + ' st-terminal' : styleRootClass(style, styleTheme)
+  }, [look, style, styleTheme])
 
   useEffect(() => {
     document.documentElement.style.zoom = look.zoom === 100 ? '' : String(look.zoom / 100)
@@ -274,9 +279,9 @@ export default function App() {
           />
         </ToolsContext.Provider>
       )}
-      <div hidden={!fullPage} className={rootClass(look)}>
+      <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
         <Frame
-          onBack={() => void flusher.all().then(backToDesign)}
+          onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
           page={page}
           onPage={goPage}
           build={BUILD}
@@ -287,7 +292,7 @@ export default function App() {
           onLook={changeLook}
           onReset={resetLook}
           styleChoice={{ id: style, label: STYLES.find(s => s.id === style)?.label ?? style, pick: changeStyle }}
-          styleTheme={styleTheme}
+          styleTheme={style === 'terminal' ? look.theme : styleTheme}
           onSearch={openPalette}
           timer={
             look.timerShown ? (

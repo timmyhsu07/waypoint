@@ -60,3 +60,5 @@
 }
 .style-picker [data-swatch=orbital] { background: linear-gradient(120deg, #05040a 50%, #f0b32a 50%); }
 .style-picker [data-swatch=daylight] { background: linear-gradient(120deg, #fbf9f4 50%, #0b6a44 50%); }
+.style-picker [data-swatch=arasaka] { background: linear-gradient(120deg, #100708 50%, #ff4747 50%); }
+.style-picker [data-swatch=ice] { background: linear-gradient(120deg, #061023 50%, #81daff 50%); }

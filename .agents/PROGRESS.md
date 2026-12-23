@@ -150,3 +150,8 @@ The design views cover different subsets of the 112 mapped requirements. These a
 - Exercised Page tools or Edit notes and Back on 32 combinations of style and page. A synthetic note edit appeared after returning to the design. Restored the original text.
 - At 1280×800, sampled computed foreground and solid backing colors for visible body text across the 14 themes. Rechecked Notes after the contrast fixes. Decorative rules and intentionally hidden preview line numbers are excluded. This does not certify text over gradients or canvas pixels.
 - Limits of verification: no real Google writes, model calls, key or account changes, destructive window operations or live Sheet actions. No native O9 jump timing run. Gallery mappings and screenshots do not certify every account-dependent action.
+
+### After the build: three layouts, 2026-12-21 and 22
+- Installed 0.10 (branch installed-0.10). Tim then kept only Code, Mono and Contour, asked for direct style and theme picks in the control panel (d2e69f7) and for a list of usability improvements (docs/usability-review.md).
+- 2026-12-22: checked on the demo at 1280x800: 9 themes, 24 pages, 18 one-click switches, and the old topographic and abstract settings falling back to Mono. Fixed in Contour: made-up dates under the token chart, a drawing error before data loads, the footer covering the open panel, doubled account status words.
+- Open: items 1 to 6 of docs/usability-review.md wait for Tim's pick (1 is partly done). Gallery round 4 (origin/gallery-round4) isn't merged. Nothing after 4a4f7d9 is on GitHub's main.
