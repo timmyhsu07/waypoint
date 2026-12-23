@@ -988,7 +988,7 @@ export function prepView(s: DemoState) {
     target: s.data.prepHours.target,
     targetHigh: s.data.prepHours.targetHigh,
     /** Share of the low end of the goal, 0 to 1. */
-    share: Math.min(1, p.hours / s.data.prepHours.target),
+    share: s.data.prepHours.target > 0 ? Math.min(1, p.hours / s.data.prepHours.target) : 0,
     running: p.running,
     run: p.elapsed,
     loggedMin: s.practice.weekMin - seedMin,

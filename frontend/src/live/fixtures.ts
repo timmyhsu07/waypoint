@@ -125,7 +125,7 @@ export const PREP: Prep = {
     { id: 2, slug: 'coin-change', title: 'Coin Change', difficulty: null, at_ms: NOW - 3_600_000, verdict: 'Accepted', lang: null, source: 'manual', minutes: null, confidence: null, hint: false, note: null, patterns: [] },
   ],
   coverage: [{ pattern: 'Graphs', solved: 4, avg_confidence: 2, last_ms: null, weak: true }],
-  week: { week: '2026-W51', minutes: 390, target: [12, 15] },
+  week: { week: '2026-W51', minutes: 390, target: [720, 900] },
 }
 export const PRACTICE: Practice = {
   running: false, started_ms: null, cap_minutes: 240, week: PREP.week,

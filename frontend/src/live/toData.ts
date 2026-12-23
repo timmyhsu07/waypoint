@@ -298,7 +298,8 @@ function toPatterns(coverage: Coverage[]): SamplePattern[] {
 }
 
 export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoData, 'reviews' | 'attempts' | 'patterns' | 'prepHours' | 'practiceSeed' | 'practiceTarget'> {
-  const [lo, hi] = prep.week.target
+  // The server counts the goal in minutes; the designs show hours.
+  const [lo, hi] = prep.week.target.map((m) => round1(m / 60))
   const practiceSeed = practice.sessions.map((s) => {
     const d = new Date(s.start_ms)
     return { day: (d.getDay() + 6) % 7, start: hourOf(s.start_ms), minutes: s.minutes }
