@@ -1,0 +1,191 @@
+// Notes: the page in its window, numbered source or preview, with the tree of folders on one side and what
+// surrounds the page (links, outline, history) and this week's to dos on the other.
+
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import type { Hub } from '../../kit/hub'
+import { useKeys } from '../../kit/keys'
+import { fromMarkdown, type Page } from '../../kit/notes'
+import type { Demo } from '../../useDemo'
+import { NoteSide, NoteTree } from './NoteSides'
+import { Confirm, Icon } from './parts'
+import { SIDE_TABS, recall, remember, type SideTab } from './settings'
+
+function Inline({ text, hub, onMissing }: { text: string; hub: Hub; onMissing: (title: string) => void }) {
+  return (
+    <>
+      {text.split(/(\[\[[^\]]+\]\])/g).map((part, i) => {
+        const m = /^\[\[([^\]]+)\]\]$/.exec(part)
+        if (!m) return <Fragment key={i}>{part}</Fragment>
+        const to = hub.pages.find((r) => r.title === m[1])
+        return (
+          <button key={i} type="button" className={to ? 'pt-link' : 'pt-link pt-missing'} title={to ? undefined : `Create ${m[1]}`} onClick={() => (to ? hub.openPage(to.id) : onMissing(m[1]))}>
+            {m[1]}
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
+/** The markdown with its line numbers: a text field laid exactly over the numbered lines, which carry the color.
+ *  Typing stays in here; the hub gets it 1 s after the last key, or at once on Cmd S. */
+function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onState: (s: string) => void }) {
+  const [text, setText] = useState(page.md)
+  const latest = useRef({ text, dirty: false, save: hub.savePage })
+  const said = useRef(onState)
+  useEffect(() => {
+    latest.current.save = hub.savePage
+    said.current = onState
+  })
+  const { time } = hub.v.now
+  const save = useRef(() => {})
+  useEffect(() => {
+    save.current = () => {
+      if (!latest.current.dirty) return
+      latest.current.dirty = false
+      latest.current.save(page.id, latest.current.text)
+      said.current(`Saved ${time}`)
+    }
+  })
+  useEffect(() => {
+    if (!latest.current.dirty) return
+    const t = window.setTimeout(() => save.current(), 1000)
+    return () => window.clearTimeout(t)
+  }, [text])
+  // Leaving the page or the editor saves what was typed.
+  useEffect(() => {
+    const now = latest.current
+    return () => {
+      if (now.dirty) now.save(page.id, now.text)
+    }
+  }, [page.id])
+  return (
+    <div className="pt-editor">
+      <div className="pt-source">
+        <ol aria-hidden>
+          {text.split('\n').map((l, i) => (
+            <li key={i} data-kind={l.startsWith('#') ? 'h' : /^- \[x\]/i.test(l) ? 'done' : undefined}>
+              <code>{l || ' '}</code>
+            </li>
+          ))}
+        </ol>
+        <textarea
+          aria-label={`Edit ${page.title}`}
+          value={text}
+          spellCheck={false}
+          onChange={(e) => {
+            setText(e.target.value)
+            latest.current.text = e.target.value
+            latest.current.dirty = true
+            onState('Not saved yet')
+          }}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+              e.preventDefault()
+              save.current()
+              d.doAct('Saved', page.title)
+            }
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
+  const { page, pages, v } = hub
+  const mode = d.state.noteMode
+  const [tab, setTabState] = useState<SideTab>(() => SIDE_TABS.find((t) => t.id === recall('notes-tab'))?.id ?? 'links')
+  const [check, setCheck] = useState<{ id: string; same: boolean } | null>(null)
+  const [saved, setSaved] = useState<{ id: string; say: string } | null>(null)
+  const outside = check?.id === page.id ? check : null
+  const heads = useRef<Record<string, HTMLHeadingElement | null>>({})
+  const add = useRef<HTMLInputElement>(null)
+  const setTab = (t: SideTab) => {
+    setTabState(t)
+    remember('notes-tab', t)
+  }
+  useKeys(d, { a: () => add.current?.focus(), ...Object.fromEntries(SIDE_TABS.map((t, i) => [String(i + 1), () => setTab(t.id)])) })
+
+  const blocks = useMemo(() => fromMarkdown(page.md), [page.md])
+  const here = hub.linksHere(page)
+  const tabs = pages.filter((x) => x.folder === page.folder)
+  const create = (t: string) => hub.addPage(t, page.folder, `${page.path.replace(/[^/]+$/, '')}${t.toLowerCase().replace(/\s+/g, '-')}.md`)
+  const fileText = () => (v.notes.some((n) => n.id === page.id) ? hub.fileText(page.id) : page.md)
+  const toHeading = (h: string) => {
+    d.setNoteMode('preview')
+    window.requestAnimationFrame(() => heads.current[h]?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }))
+  }
+
+  return (
+    <div className="pt-notes">
+      <NoteTree hub={hub} />
+      <article className="pt-window">
+        <header className="pt-window-bar">
+          <div role="group" aria-label={`Pages in ${page.folder}`}>
+            {tabs.slice(0, 4).map((t) => (
+              <button key={t.id} type="button" aria-pressed={t.id === page.id} onClick={() => hub.openPage(t.id)}>
+                {t.title}
+              </button>
+            ))}
+          </div>
+          <span className="pt-dim">{page.path}</span>
+        </header>
+        {outside && (
+          <div className="pt-outside">
+            <span>{outside.same ? 'The file matches this page.' : 'The file was changed outside Waypoint.'}</span>
+            {!outside.same && (
+              <>
+                <button type="button" className="pt-btn" onClick={() => (hub.savePage(page.id, fileText()), setCheck(null), d.doAct('Reloaded', page.title))}>
+                  Reload
+                </button>
+                <button type="button" className="pt-btn" onClick={() => (hub.keepMine(page.id, page.md), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
+                  Keep mine
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {mode === 'edit' ? (
+          <Editor key={`${page.id}${outside ? 'c' : ''}`} d={d} hub={hub} page={page} onState={(say) => setSaved({ id: page.id, say })} />
+        ) : (
+          <div className="pt-page">
+            <h1>{page.title}</h1>
+            {blocks.length === 0 && <p>Nothing written yet.</p>}
+            {blocks.map((b, i) =>
+              b.kind === 'h' ? (
+                <h2 key={i} ref={(el) => void (heads.current[b.text] = el)}>
+                  {b.text}
+                </h2>
+              ) : b.kind === 'check' ? (
+                <p key={i} className="pt-page-check" data-done={b.done || undefined}>
+                  <span role="img" aria-label={b.done ? 'Done' : 'Open'}>
+                    {b.done && <Icon name="close" size={12} />}
+                  </span>
+                  <span>
+                    <Inline text={b.text} hub={hub} onMissing={create} />
+                  </span>
+                </p>
+              ) : (
+                <p key={i}>
+                  <Inline text={b.text} hub={hub} onMissing={create} />
+                </p>
+              ),
+            )}
+          </div>
+        )}
+        <footer className="pt-window-foot">
+          <span role="status">{saved?.id === page.id ? saved.say : `Last saved ${page.edited}`}</span>
+          <span>{here.length === 0 ? 'No page links here' : `${here.length} page${here.length === 1 ? ' links' : 's link'} here`}</span>
+          <span>Committed {v.notePanels.history[0].time}</span>
+          <span className="pt-gap" />
+          <button type="button" className="pt-tb" onClick={() => setCheck({ id: page.id, same: fileText() === page.md })}>
+            Check the file
+          </button>
+          <Confirm label="Delete page" sure="Delete it?" className="pt-tb" onYes={() => hub.deletePage(page)} disabled={pages.length < 2} />
+        </footer>
+      </article>
+      <NoteSide d={d} hub={hub} tab={tab} setTab={setTab} create={create} toHeading={toHeading} addRef={add} />
+    </div>
+  )
+}

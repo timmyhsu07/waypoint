@@ -1,0 +1,261 @@
+// The Map: the day over the city, every workspace a district with its box, the selected one listed beside it, and
+// the five panels as readings that open.
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { HOME, track, type View } from '../../kit/drag'
+import type { Hub, Win } from '../../kit/hub'
+import { STATUS_WORD, count } from '../../kit/rules'
+import type { Demo } from '../../useDemo'
+import { Board } from './Board'
+import { DayRuler } from './DayRuler'
+import { clock12, duration, liveGb, nextEvent, rising } from './levels'
+import { MapPanels } from './MapPanels'
+import { Bar, Icon } from './parts'
+import { readPlaces, type Custom } from './settings'
+import Terrain from './Terrain'
+
+type Held = { key: string; title: string; x: number; y: number }
+const dropAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('.pt-mark[data-ws], .pt-folder[data-ws], .pt-plot[data-ws]')?.dataset.ws ?? null
+
+function Row({ hub, w, hot, onHot, onHold }: { hub: Hub; w: Win; hot: boolean; onHot: (key: string | null) => void; onHold: (h: Held | null) => void }) {
+  const dragged = useRef(false)
+  const live = w.status === 'open'
+  return (
+    <li className="pt-win" data-live={live || undefined} data-shut={w.status === 'closed' || undefined} data-hot={hot || undefined} onPointerEnter={() => onHot(w.key)} onPointerLeave={() => onHot(null)}>
+      <button type="button" className="pt-win-icon" aria-pressed={live} aria-label={`${live ? 'Sleep' : w.status === 'closed' ? 'Reopen' : 'Wake'} ${w.title}`} title={live ? 'Sleep' : w.status === 'closed' ? 'Reopen' : 'Wake'} onClick={() => hub.flip(w)}>
+        <Icon name={w.status} />
+      </button>
+      <button
+        type="button"
+        className="pt-win-box"
+        title={`${w.title}, ${w.app}, ${w.memGb} GB`}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return
+          const x0 = e.clientX
+          const y0 = e.clientY
+          dragged.current = false
+          track(
+            (m) => {
+              if (!dragged.current && Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return
+              dragged.current = true
+              onHold({ key: w.key, title: w.title, x: m.clientX, y: m.clientY })
+            },
+            (m) => {
+              if (!dragged.current) return
+              onHold(null)
+              const to = dropAt(m.clientX, m.clientY)
+              if (to && to !== 'today') hub.fileWindow(w.key, to)
+            },
+          )
+        }}
+        onClick={() => !dragged.current && hub.openWindow(w)}
+      >
+        <span className="pt-win-name">{w.title}</span>
+        <span className="pt-win-app">{w.app}</span>
+        <i aria-hidden />
+        <span className="pt-win-gb">{live ? `${w.memGb.toFixed(2)} GB` : STATUS_WORD[w.status]}</span>
+      </button>
+    </li>
+  )
+}
+
+export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; onBox: (id: string) => void }) {
+  const { v, workspaces: list, ws: sel } = hub
+  const [turn, setTurn] = useState(0)
+  const [hot, setHot] = useState<string | null>(null)
+  const [view, setView] = useState<View>(HOME)
+  const [held, setHeld] = useState<Held | null>(null)
+  const over = held ? dropAt(held.x, held.y) : null
+  const sig = JSON.stringify(list.map((w) => [w.id, w.name, w.windows.map((x) => [x.key, x.status]), w.todos.map((t) => [t.id, t.done, t.urgent, t.length])]))
+  const live = liveGb(sel.windows)
+  const next = nextEvent(hub)
+  const todo = sel.todos.find((t) => !t.done)
+  const now = v.now.hour
+  const places = useMemo(() => readPlaces(c.values.places), [c.values.places])
+  // A box's place is kept for each side of the city it is seen from, so a turn never puts two on one spot.
+  const side = ((turn % 4) + 4) % 4
+  const here = useMemo(() => Object.fromEntries(Object.entries(places).flatMap(([k, p]) => (k.endsWith(`@${side}`) ? [[k.split('@')[0], p]] : []))), [places, side])
+  const facts = {
+    todos: hub.todos.filter((t) => !t.done).length,
+    events: hub.events.filter((e) => e.day === 0 && e.end > now).length,
+    unread: hub.mail.filter((m) => hub.unread(m.id)).length,
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== '[' && e.key !== ']')) return
+      const t = e.target
+      if (t instanceof HTMLInputElement && t.value !== '') return
+      e.preventDefault()
+      setTurn((n) => n + (e.key === ']' ? 1 : -1))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const pointed = useMemo(() => {
+    if (!hot || hot === 'today') return null
+    return list.flatMap((w) => w.windows).find((w) => w.key === hot) ?? null
+  }, [hot, list])
+  const step = (by: number) => hub.select(list[(list.findIndex((w) => w.id === sel.id) + by + list.length) % list.length].id)
+
+  return (
+    <div className="pt-map">
+      <div className="pt-map-main">
+        <DayRuler d={d} hub={hub} />
+        <Board
+          view={view}
+          onView={setView}
+          label="Map"
+          className="pt-hero"
+          tools={
+            <span className="pt-turn" role="group" aria-label="Rotate the map">
+              <svg className="pt-compass" viewBox="-30 -20 60 40" width="50" height="33" aria-hidden>
+                <g style={{ transform: `scaleY(.55) rotate(${37 + turn * 90}deg)` }}>
+                  <path d="M-26 0H26M0-26V26" />
+                  <path d="M-14-14L14 14M14-14L-14 14" className="pt-compass-thin" />
+                  <circle cx="0" cy="-26" r="3.500" />
+                </g>
+              </svg>
+              <button type="button" onClick={() => setTurn(turn - 1)} aria-label="Rotate left" title="Rotate left">
+                [
+              </button>
+              <button type="button" onClick={() => setTurn(turn + 1)} aria-label="Rotate right" title="Rotate right">
+                ]
+              </button>
+            </span>
+          }
+        >
+          <Terrain
+            workspaces={list}
+            sig={sig}
+            done={hub.todos.length - facts.todos}
+            total={hub.todos.length}
+            facts={facts}
+            next={next ? { ws: next.ws, label: `Next, ${clock12(next.start)}` } : null}
+            selected={sel.id}
+            turn={turn}
+            hot={hot}
+            showTodos={c.values.todosOnMap}
+            places={here}
+            over={over}
+            onHot={setHot}
+            onSelect={hub.select}
+            onFlip={(ws, key) => {
+              const w = list.find((x) => x.id === ws)?.windows.find((x) => x.key === key)
+              hub.select(ws)
+              if (w) hub.flip(w)
+            }}
+            onOpen={(id) => {
+              hub.select(id)
+              onBox(id)
+            }}
+            onPlace={(id, x, y) => c.set('places', JSON.stringify({ ...places, [`${id}@${side}`]: { x, y } }))}
+            onToday={() => d.go('today')}
+          />
+        </Board>
+        <p className="pt-point">
+          {pointed ? (
+            <>
+              <b>{pointed.title}</b>
+              <br />
+              {pointed.app}, {pointed.memGb} GB, {STATUS_WORD[pointed.status].toLowerCase()}
+            </>
+          ) : hot === 'today' ? (
+            <>
+              <b>Today</b>
+              <br />
+              {hub.todos.length - facts.todos} of {hub.todos.length} to dos done
+            </>
+          ) : (
+            <>
+              Height is memory.
+              <br />
+              Low blocks are open to dos.
+            </>
+          )}
+        </p>
+      </div>
+
+      <aside className="pt-map-side">
+        <section className="pt-district" data-ws={sel.id} aria-label={`${sel.name} district`}>
+          <div className="pt-district-tab">
+            <button type="button" onClick={() => step(-1)} aria-label="Previous workspace">
+              <Icon name="left" size={18} />
+            </button>
+            <button type="button" onClick={() => step(1)} aria-label="Next workspace">
+              <Icon name="right" size={18} />
+            </button>
+          </div>
+          <header className="pt-district-head">
+            <h1>
+              <button type="button" onClick={() => onBox(sel.id)}>
+                {sel.name}
+              </button>
+            </h1>
+            <span>{sel.sub}</span>
+          </header>
+          <ul className="pt-wins">
+            {sel.windows.slice(0, 5).map((w) => (
+              <Row key={w.key} hub={hub} w={w} hot={hot === w.key} onHot={setHot} onHold={setHeld} />
+            ))}
+            {sel.windows.length > 5 && (
+              <li>
+                <button type="button" className="pt-tb" onClick={() => onBox(sel.id)}>
+                  +{sel.windows.length - 5} more
+                </button>
+              </li>
+            )}
+            {sel.windows.length === 0 && <li className="pt-quiet">No windows filed here.</li>}
+          </ul>
+          <div className="pt-district-mem">
+            <span>Live memory</span>
+            <Bar share={live / v.memBudgetGb} level={rising(live / v.memBudgetGb, 0.6, 0.85)} label={`${live} of ${v.memBudgetGb} GB`} />
+            <span className="pt-mono">
+              {live} of {v.memBudgetGb} GB
+            </span>
+          </div>
+          <div className="pt-district-next">
+            {todo ? (
+              <>
+                <p>
+                  {todo.text}
+                  <small>
+                    {todo.when}, {todo.length}
+                  </small>
+                </p>
+                <button type="button" className="pt-btn" onClick={() => hub.focusOn(todo)}>
+                  Start
+                </button>
+                <button type="button" className="pt-btn" onClick={() => d.toggleTodo(todo.id)}>
+                  Done
+                </button>
+              </>
+            ) : (
+              <p>No open to dos here.</p>
+            )}
+          </div>
+        </section>
+
+        <MapPanels d={d} hub={hub} c={c} />
+
+        <p className="pt-clock">
+          <span className="pt-clock-next">{next ? `${next.title} in ${duration((next.start - now) * 60)}` : 'Nothing more today'}</span>
+          <strong>
+            {v.now.time.split(' ')[0]}
+            <em>{v.now.time.split(' ')[1]}</em>
+          </strong>
+        </p>
+      </aside>
+      {held && (
+        <div className="pt-held" style={{ left: held.x / (c.values.zoom / 100), top: held.y / (c.values.zoom / 100) }}>
+          {held.title}
+          {over && over !== 'today' && ` to ${list.find((w) => w.id === over)?.name}`}
+        </div>
+      )}
+      <span className="pt-sr" role="status">
+        {sel.name}, {count(sel.windows.length, 'window')}
+      </span>
+    </div>
+  )
+}

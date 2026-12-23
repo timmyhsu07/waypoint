@@ -1,0 +1,349 @@
+/* ---- workspaces */
+.pt-works {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  gap: 34px;
+}
+.pt-works-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.pt-close-up {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.pt-city .pt-art-name {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.pt-city .pt-art-sub {
+  fill: var(--dim);
+  font-size: 14px;
+}
+.pt-street .pt-bld[data-live] .pt-art-name {
+  fill: var(--hi);
+}
+.pt-shelf {
+  flex: none;
+  height: 468px;
+}
+.pt-shelf > .pt-tools {
+  right: 0;
+  bottom: 2px;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.pt-card {
+  position: absolute;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding: 0 11px 9px;
+  cursor: default;
+  --cut: polygon(0 0, 150px 0, 168px 27px, 100% 27px, 100% 100%, 0 100%);
+}
+.pt-card::before,
+.pt-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--ws, var(--line));
+  clip-path: var(--cut);
+}
+.pt-card::after {
+  inset: 1px;
+  background: var(--panel);
+}
+.pt-card[data-on]::before {
+  background: var(--sel);
+}
+.pt-card[data-on]::after {
+  inset: 2px;
+}
+.pt-card > header {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  height: 27px;
+  align-items: center;
+  margin: 0 -11px;
+  padding-left: 11px;
+  cursor: grab;
+  touch-action: none;
+}
+.pt-root .pt-card > header button {
+  color: var(--ws, var(--ink));
+  font-weight: 600;
+  font-size: 16px;
+  max-width: 134px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pt-card[data-on] > header {
+  background: linear-gradient(var(--sel), var(--sel)) 0 0 / 150px 100% no-repeat;
+}
+.pt-root .pt-card[data-on] > header button {
+  color: var(--selfg);
+}
+.pt-card > header span {
+  font-size: 14px;
+  color: var(--dim);
+}
+.pt-card-n {
+  flex: none;
+  font-size: 14px;
+  padding: 5px 0 3px !important;
+  color: var(--dim);
+}
+.pt-card-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pt-root .pt-card .pt-lines button,
+.pt-card-todos li {
+  min-height: 22px;
+}
+.pt-card [data-status='open'] button > span:last-child {
+  color: var(--hi) !important;
+}
+.pt-root .pt-card .pt-field input {
+  height: 25px;
+}
+.pt-card .pt-field {
+  margin-top: 5px;
+}
+.pt-root .pt-card .pt-field .pt-btn {
+  padding: 1px 9px;
+}
+.pt-card .pt-check {
+  width: 15px !important;
+  height: 15px !important;
+}
+.pt-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--ws, var(--line)) 50%);
+}
+.pt-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-right: 4px;
+}
+.pt-detail > * {
+  flex: none;
+}
+.pt-detail h1 {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  color: var(--ws, var(--head));
+}
+.pt-detail .pt-field {
+  margin-top: 9px;
+}
+.pt-tabs li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+}
+.pt-tabs li > :first-child {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-root .pt-tabs .pt-seg button {
+  padding: 1px 7px;
+}
+.pt-sugg li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  color: var(--text);
+}
+.pt-sugg .pt-btns {
+  flex-wrap: nowrap;
+}
+
+/* ---- inbox */
+.pt-inbox {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 430px minmax(0, 1fr);
+  gap: 30px;
+}
+.pt-mails {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.pt-mails > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pt-root :is(.pt-mails, .pt-cal-head, .pt-skyline, .pt-wires) h1 {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 600;
+}
+.pt-mails .pt-seg {
+  align-self: flex-start;
+}
+.pt-mails li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--faint);
+}
+.pt-root .pt-mail {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 2px 9px;
+  align-items: center;
+  padding: 11px 8px;
+  text-align: left;
+}
+.pt-mail b {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+.pt-mail > span {
+  font-size: 14px;
+  color: var(--dim);
+}
+.pt-mail .pt-mail-from {
+  grid-column: 2;
+  color: var(--ws, var(--ink));
+}
+.pt-mail-dot {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--line);
+}
+[data-unread] .pt-mail-dot {
+  background: var(--hi);
+  border-color: var(--hi);
+}
+[data-unread] .pt-mail b {
+  font-weight: 600;
+}
+.pt-root .pt-mail:hover {
+  background: var(--wash);
+}
+.pt-root [data-open] .pt-mail,
+.pt-root [data-open] .pt-mail * {
+  background: var(--sel);
+  color: var(--selfg);
+}
+[data-open] .pt-mail-dot {
+  border-color: var(--selfg) !important;
+}
+.pt-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.pt-reader .pt-window {
+  flex: 1;
+}
+.pt-letter-page {
+  flex: 1;
+  overflow: auto;
+  padding: 18px 28px;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 26px;
+}
+.pt-root .pt-letter-page h2 {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.pt-letter-page p + p {
+  margin-top: 10px;
+}
+.pt-letter-from {
+  border-bottom: 1px solid var(--faint);
+  padding-bottom: 8px !important;
+}
+.pt-letter-from b {
+  font-weight: 600;
+}
+.pt-sent {
+  border-bottom: 1px solid var(--faint);
+  padding-bottom: 8px !important;
+  margin-bottom: 10px !important;
+}
+.pt-sent div {
+  display: flex;
+  font: 15px/22px var(--mono);
+}
+.pt-sent dt {
+  width: 80px;
+  color: var(--dim);
+}
+.pt-letters {
+  position: static;
+  flex: none;
+  height: 330px;
+}
+.pt-city .pt-letter .pt-face {
+  stroke: var(--e);
+  fill: var(--panel);
+}
+.pt-city .pt-letter[data-unread] .pt-face {
+  stroke: var(--l);
+}
+.pt-city .pt-letter[data-on] .pt-face {
+  stroke: var(--sel);
+  fill: color-mix(in srgb, var(--sel) 16%, var(--bg));
+}
+.pt-city .pt-letter-text {
+  stroke: var(--dim);
+}
+.pt-city .pt-letter[data-on] .pt-letter-text {
+  stroke: var(--sel);
+  stroke-width: 1.6;
+}
+.pt-city .pt-letter-flag {
+  fill: var(--mark);
+  stroke: none;
+}
+.pt-city .pt-letter .pt-mark-line {
+  stroke: var(--line);
+}
+.pt-city .pt-letter .pt-art-name {
+  fill: var(--ws, var(--ink));
+}
+.pt-city .pt-letter[data-on] .pt-mark-line {
+  stroke: var(--sel);
+}
+.pt-letter:hover .pt-art-name {
+  text-decoration: underline;
+}

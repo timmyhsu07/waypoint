@@ -1,0 +1,425 @@
+/* ---- day ruler */
+.pt-day-strip {
+  position: relative;
+  height: 70px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.pt-day-floor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pt-day-floor path {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.pt-ev {
+  position: absolute;
+  inset: 0 auto 0 0;
+  text-align: left;
+}
+.pt-ev-name {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--ws, var(--mark));
+}
+.pt-ev-block {
+  position: absolute;
+  inset: 24px 0 0;
+  border: 1px solid var(--ws, var(--mark));
+  border-bottom: 0;
+  background: repeating-linear-gradient(90deg, var(--ws, var(--mark)) 0 1.5px, transparent 1.5px 5px), var(--bg);
+}
+.pt-ev[data-past] .pt-ev-name {
+  color: var(--dim);
+}
+.pt-ev[data-past] .pt-ev-block {
+  border-color: var(--line);
+  background: repeating-linear-gradient(90deg, var(--faint) 0 1px, transparent 1px 7px), var(--bg);
+}
+button.pt-ev:hover .pt-ev-block {
+  border-color: var(--hi);
+}
+.pt-ev[aria-pressed='true'] .pt-ev-name {
+  background: var(--sel);
+  color: var(--selfg);
+  padding: 0 5px;
+}
+.pt-ev[aria-pressed='true'] .pt-ev-block {
+  border-color: var(--sel);
+  border-width: 2px 2px 0;
+}
+.pt-ev[data-done] .pt-ev-name {
+  text-decoration: line-through;
+}
+.pt-ruler {
+  position: relative;
+  height: 45px;
+  margin-top: 5px;
+}
+.pt-ruler::before {
+  content: '';
+  position: absolute;
+  inset: 20px 0 auto;
+  height: 7px;
+  border-top: 1px solid var(--ink);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px calc((100% - 1px) / 56));
+}
+.pt-through {
+  position: absolute;
+  left: 0;
+  top: 28px;
+  height: 3px;
+  background: var(--mark);
+}
+.pt-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 13px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.pt-tick[data-edge='l'] {
+  transform: none;
+}
+.pt-tick[data-edge='r'] {
+  transform: translateX(-100%);
+}
+.pt-pointer {
+  position: absolute;
+  top: 31px;
+  transform: translateX(-50%);
+}
+.pt-pointer path {
+  fill: var(--mark);
+  stroke: var(--mark);
+}
+
+/* ---- map */
+.pt-map {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  gap: 34px;
+}
+.pt-map-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.pt-map-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.pt-district {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding: 36px 16px 12px;
+  --cut: polygon(0 30px, 214px 30px, 236px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+/* The frame carries the workspace's hue where the scheme has one. */
+.pt-district::before,
+.pt-district::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--ws, var(--line));
+  clip-path: var(--cut);
+}
+.pt-district::after {
+  inset: 1px;
+  background: var(--panel);
+}
+.pt-district-tab {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: flex;
+}
+.pt-district-tab button {
+  width: 62px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.pt-district-tab button:hover {
+  background: var(--wash);
+  color: var(--hi);
+}
+.pt-district-tab :focus-visible {
+  outline-offset: -3px;
+}
+.pt-district-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 9px;
+  color: var(--dim);
+}
+.pt-district-head h1 {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.pt-root .pt-district-head button {
+  background: var(--sel);
+  color: var(--selfg);
+  padding: 0 9px;
+}
+.pt-root .pt-district-head button:hover {
+  outline: 1px solid var(--hi);
+  outline-offset: 1px;
+}
+.pt-wins {
+  display: grid;
+  gap: 5px !important;
+}
+.pt-win {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 5px;
+  height: 33px;
+}
+.pt-root :is(.pt-win-icon, .pt-win-box) {
+  border: 1px solid var(--faint);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--dim);
+}
+.pt-root .pt-win[data-live] > * {
+  border-color: var(--line);
+}
+.pt-root .pt-win-icon {
+  justify-content: center;
+}
+.pt-root .pt-win-box {
+  gap: 8px;
+  padding: 0 10px;
+  touch-action: none;
+}
+.pt-win i {
+  flex: 1;
+  min-width: 8px;
+  border-bottom: 1px dotted var(--line);
+}
+.pt-win-gb {
+  font: 14px var(--mono);
+}
+.pt-win-name {
+  color: var(--text);
+  white-space: nowrap;
+}
+.pt-win-app {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pt-win[data-live] :is(.pt-win-name, .pt-icon) {
+  color: var(--hi);
+}
+.pt-win[data-shut] .pt-win-name {
+  color: var(--dim);
+}
+.pt-root .pt-win > :hover,
+.pt-root .pt-win[data-hot] > * {
+  background: var(--wash);
+  border-color: var(--hi);
+}
+.pt-district-mem {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin: 11px 0;
+  font-size: 14px;
+}
+.pt-district-next {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--faint);
+  padding-top: 10px;
+}
+.pt-district-next p {
+  flex: 1;
+  color: var(--text);
+  line-height: 19px;
+}
+
+
+.pt-reads {
+  font-family: var(--mono);
+}
+.pt-read {
+  display: flex;
+  align-items: baseline;
+  text-transform: uppercase;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 33px;
+}
+.pt-read dt {
+  flex: 1;
+  display: flex;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pt-read dt::after {
+  content: '........................................................................................................';
+  color: var(--dim);
+  margin: 0 10px;
+  letter-spacing: 3px;
+  overflow: hidden;
+}
+.pt-read dd {
+  display: flex;
+  gap: 14px;
+  color: var(--c, var(--head));
+  white-space: nowrap;
+}
+.pt-read-w {
+  width: 64px;
+  text-align: right;
+}
+.pt-reads-sm .pt-read {
+  font-size: 16px;
+  line-height: 25px;
+}
+.pt-reads-sm .pt-read-w {
+  display: none;
+}
+.pt-panels {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pt-panels section {
+  border-bottom: 1px solid var(--faint);
+}
+.pt-panels section > header {
+  display: flex;
+  align-items: center;
+}
+.pt-root .pt-panel-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  height: 27px;
+  text-align: left;
+}
+.pt-panel-head span:last-child {
+  font: 15px var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.pt-root .pt-panel-head:hover span {
+  color: var(--hi);
+}
+.pt-panels [data-open] .pt-panel-head {
+  font-weight: 600;
+}
+.pt-panel-body {
+  padding: 1px 0 7px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.pt-track .pt-bar {
+  flex: 1;
+}
+.pt-jobs2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px;
+  font-size: 14px;
+}
+.pt-log li {
+  font: 14px/21px var(--mono);
+  color: var(--text);
+}
+.pt-log span {
+  color: var(--dim);
+}
+.pt-tbars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 58px;
+  border-bottom: 1px solid var(--line);
+}
+.pt-root .pt-tbars button {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.pt-tbars span {
+  width: 100%;
+  border: 1px solid var(--dim);
+  border-bottom: 0;
+  background: repeating-linear-gradient(-62deg, var(--dim) 0 1.5px, transparent 1.5px 5px);
+}
+.pt-tbars button:hover span {
+  border-color: var(--hi);
+}
+.pt-tbars [aria-pressed='true'] span {
+  border-color: var(--sel);
+  background: var(--sel);
+}
+.pt-clock {
+  text-align: right;
+  flex: none;
+}
+.pt-clock strong {
+  display: block;
+  font: 800 56px/0.88 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--mark);
+}
+.pt-root[data-glow] .pt-clock strong {
+  text-shadow: 0 0 9px color-mix(in srgb, var(--mark) 45%, transparent);
+}
+.pt-clock em {
+  font-style: italic;
+  margin-left: 10px;
+}
+.pt-clock-next {
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* One thick tab on the panel's lower edge, as cut metal. */
+.pt-district-next::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 92px;
+  height: 5px;
+  background: var(--ws, var(--line));
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 100%, 0 100%);
+}

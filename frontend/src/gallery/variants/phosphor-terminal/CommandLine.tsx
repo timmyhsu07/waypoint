@@ -1,13 +1,20 @@
 // The command line: a block cursor, a short history on the arrow keys, and the app's own log as its output.
 // Typing stays in here, so nothing else on screen redraws while you type.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { Screen } from '../../demo'
+import type { Hub } from '../../kit/hub'
 import type { Demo } from '../../useDemo'
-import { command, type Effect } from './commands'
+import { command, type Ctx, type Effect } from './commands'
+import { mmss } from './levels'
 
 const inField = (t: EventTarget | null) => t instanceof HTMLElement && (t.matches('input, textarea, select') || t.isContentEditable)
 
-export default function CommandLine({ d, setTheme }: { d: Demo; setTheme: (id: string) => void }) {
+/** Letters a page keeps for itself; every other letter typed outside a field lands here, and / always does. */
+const KEPT: Record<Screen, string> = { map: '', today: 'a', workspaces: 'a', notes: 'a', inbox: 'op', calendar: 'wm', prep: 'a', models: '' }
+
+/** `slim` is one row, for the pages that need the height. */
+export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: Hub; setTheme: (id: string) => void; slim: boolean }) {
   const [text, setText] = useState('')
   const [at, setAt] = useState(0)
   const [said, setSaid] = useState<{ cmd: string; say: string; error: boolean; after: unknown } | null>(null)
@@ -16,47 +23,59 @@ export default function CommandLine({ d, setTheme }: { d: Demo; setTheme: (id: s
   const input = useRef<HTMLInputElement>(null)
 
   // As on a terminal, typing a letter anywhere lands here.
+  const kept = KEPT[d.state.screen]
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || inField(e.target) || !/^[a-z]$/i.test(e.key)) return
+      if (e.metaKey || e.ctrlKey || e.altKey || inField(e.target) || !/^[a-z/]$/i.test(e.key) || kept.includes(e.key.toLowerCase())) return
       if (document.querySelector('[role="dialog"]')) return
+      if (e.key === '/') e.preventDefault()
       input.current?.focus()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [kept])
 
-  const apply = useCallback(
-    (e: Effect) => {
-      switch (e.do) {
-        case 'go':
-          return d.go(e.screen)
-        case 'select':
-          return d.selectWorkspace(e.index)
-        case 'flip':
-          return d.flipWindow(e.ws, e.index)
-        case 'park':
-          return d.park()
-        case 'openAll':
-          return d.openAll()
-        case 'toggleTodo':
-          return d.toggleTodo(e.id)
-        case 'startTodo':
-          return d.startTodo(e.id)
-        case 'focus':
-          return d.toggleFocus()
-        case 'practice':
-          return e.on ? d.practiceStart() : d.practiceStop()
-        case 'note':
-          return d.selectNote(e.id)
-        case 'theme':
-          return setTheme(e.id)
-        case 'add':
-          return d.addTodo(e.text)
+  const ctx = (): Ctx => {
+    const t = hub.timer.get()
+    return { workspaces: hub.workspaces, ws: hub.ws, todos: hub.todos, pages: hub.pages, focus: { running: t.running, left: mmss(t.leftS) }, practice: d.view.practice.running }
+  }
+  const winOf = (key: string) => hub.workspaces.flatMap((w) => w.windows).find((w) => w.key === key)
+
+  const apply = (e: Effect) => {
+    switch (e.do) {
+      case 'go':
+        return d.go(e.screen)
+      case 'select':
+        return hub.select(e.id)
+      case 'open':
+      case 'flip': {
+        const w = winOf(e.key)
+        return w && (e.do === 'open' ? hub.openWindow(w) : hub.flip(w))
       }
-    },
-    [d, setTheme],
-  )
+      case 'park':
+        return d.park()
+      case 'openAll':
+        return d.openAll()
+      case 'toggleTodo':
+        return d.toggleTodo(e.id)
+      case 'startTodo': {
+        const t = hub.todos.find((x) => x.id === e.id)
+        return t && hub.focusOn(t)
+      }
+      case 'focus':
+        return e.to === 'start' ? hub.timer.start() : e.to === 'pause' ? hub.timer.pause() : hub.timer.reset()
+      case 'practice':
+        return e.on ? d.practiceStart() : d.practiceStop()
+      case 'note':
+        return hub.openPage(e.id)
+      case 'theme':
+        return setTheme(e.id)
+      case 'add':
+        return hub.addTodo(e.text)
+      case 'sync':
+        return d.syncMail()
+    }
+  }
 
   const put = (t: string) => {
     setText(t)
@@ -65,7 +84,7 @@ export default function CommandLine({ d, setTheme }: { d: Demo; setTheme: (id: s
   const submit = () => {
     const line = text.trim()
     if (!line) return
-    const r = command(line, d.view)
+    const r = command(line, ctx())
     r.effects.forEach(apply)
     past.current = [line, ...past.current.filter((x) => x !== line)].slice(0, 20)
     back.current = 0
@@ -81,13 +100,13 @@ export default function CommandLine({ d, setTheme }: { d: Demo; setTheme: (id: s
   // An answer stands until something else is logged; a refused action (a to do without a title) says why in status.
   const refused = d.state.status && d.state.status !== `${last?.verb} ${last?.what}` ? d.state.status : ''
   const answer = said && said.after === last ? said.say || refused : ''
-  const rows = answer ? [last] : [...older.slice(0, 2).reverse(), last]
+  const rows = slim ? [] : answer ? [last] : [...older.slice(0, 2).reverse(), last]
 
   return (
-    <section className="pt-term" aria-label="Command line" onClick={() => input.current?.focus()}>
+    <section className="pt-term" data-slim={slim || undefined} aria-label="Command line" onClick={() => input.current?.focus()}>
       <div className="pt-term-head">
         <span>Command line</span>
-        <button type="button" onClick={() => setSaid({ cmd: 'help', say: command('help', d.view).say, error: false, after: last })}>
+        <button type="button" onClick={() => setSaid({ cmd: 'help', say: command('help', ctx()).say, error: false, after: last })}>
           Help
         </button>
       </div>

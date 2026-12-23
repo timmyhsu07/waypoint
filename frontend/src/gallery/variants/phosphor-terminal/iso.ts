@@ -52,6 +52,9 @@ export function drawPrism(c: Camera, p: Prism, floor = 7): Drawn {
   return { faces, hatch }
 }
 
+/** An upright box. */
+export const box = (x: number, y: number, w: number, h: number, z0: number, z1: number): Prism => ({ base: rect(x, y, w, h), z0, z1 })
+
 export function rect(x: number, y: number, w: number, h: number): P2[] {
   return [
     [x, y],

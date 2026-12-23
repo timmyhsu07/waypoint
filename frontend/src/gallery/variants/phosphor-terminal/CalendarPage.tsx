@@ -1,0 +1,244 @@
+// Calendar: the week as blocks on the ground, over the same week as a flat grid of hours. Read only: Google
+// Calendar opens in Chrome.
+
+import { eventKey } from '../../demo'
+import type { Hub } from '../../kit/hub'
+import { useKeys } from '../../kit/keys'
+import { DAY, addDays, weekOf } from '../../kit/rules'
+import type { SampleEvent } from '../../sample'
+import type { Demo } from '../../useDemo'
+import { WeekBlocks } from './art'
+import { END, START, clock12, duration, frac } from './levels'
+import { EventPanel, IconBtn, PracticeTimer, Sec, Seg } from './parts'
+
+const HOURS = Array.from({ length: END - START }, (_, i) => START + i)
+const short = (h: number) => clock12(h).replace(':00', '')
+
+export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
+  const { v } = hub
+  const { calView, weekOffset, miniMonth } = d.state
+  const month = calView === 'month'
+  const step = (by: number) => (month ? d.moveMiniMonth(by) : by < 0 ? d.prevWeek() : d.nextWeek())
+  const home = () => (month ? d.moveMiniMonth(-miniMonth) : d.thisWeek(weekOffset))
+  useKeys(d, { w: () => d.setCalView('week'), m: () => d.setCalView('month'), ArrowLeft: () => step(-1), ArrowRight: () => step(1) })
+
+  const now = v.now.hour
+  const events = v.week.events
+  const here = weekOffset === 0
+  const goTo = (date: Date) => {
+    d.thisWeek(weekOffset - weekOf(v.now.iso, date))
+    d.setCalView('week')
+  }
+  const sessions = [...v.practice.sessions, ...(v.prep.running ? [{ day: 0, start: now, minutes: Math.max(4, (d.state.practice.startedS ?? 0) / 60) }] : [])]
+  const pickedDay = v.pickedEvent?.day ?? 0
+  const dayList = hub.events.filter((e) => e.day === pickedDay).sort((a, b) => a.start - b.start)
+  const over = (e: SampleEvent) => !!d.state.eventDone[eventKey(e)] || (here && e.day === 0 && e.end <= now)
+  const pick = (key: string) => d.pickEvent(d.state.pickedEvent === key ? null : key)
+
+  return (
+    <div className="pt-cal">
+      <div className="pt-cal-main">
+        <header className="pt-cal-head">
+          <h1>{month ? v.miniMonth.label : v.week.label}</h1>
+          {!month && <span>{v.week.range}</span>}
+          <span className="pt-gap" />
+          <Seg label="View" value={calView} options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} onPick={d.setCalView} />
+          <span className="pt-btns">
+            <IconBtn icon="left" label={month ? 'Previous month' : 'Previous week'} onClick={() => step(-1)} />
+            <button type="button" className="pt-btn" onClick={home}>
+              This {month ? 'month' : 'week'}
+            </button>
+            <IconBtn icon="right" label={month ? 'Next month' : 'Next week'} onClick={() => step(1)} />
+          </span>
+          <button type="button" className="pt-btn" onClick={() => d.doAct('Opened', 'Google Calendar in Chrome')}>
+            Google Calendar ↗
+          </button>
+        </header>
+
+        {month ? (
+          <Month d={d} hub={hub} goTo={goTo} />
+        ) : (
+          <>
+            <WeekBlocks events={events} sessions={here ? sessions : []} now={here ? now : null} picked={d.state.pickedEvent} done={d.state.eventDone} onPick={pick} />
+            <div className="pt-week">
+              <div className="pt-week-heads">
+                <span />
+                {DAY.map((name, i) => (
+                  <p key={name} data-today={(here && i === 0) || undefined}>
+                    <b>
+                      {name} {addDays(v.now.iso, weekOffset * 7 + i).getDate()}
+                    </b>
+                    {here && <span>{v.weekLoad[i].hours} h</span>}
+                  </p>
+                ))}
+              </div>
+              <div className="pt-allday">
+                <span>All day</span>
+                <span>No all-day events</span>
+              </div>
+              <div className="pt-week-body">
+                <div className="pt-hours" aria-hidden>
+                  {HOURS.map((h) => (
+                    <span key={h} style={{ top: `${frac(h) * 100}%` }}>
+                      {short(h)}
+                    </span>
+                  ))}
+                </div>
+                {DAY.map((name, i) => (
+                  <div key={name} className="pt-weekday" data-today={(here && i === 0) || undefined}>
+                    {events
+                      .filter((e) => e.day === i)
+                      .map((e) => (
+                        <button
+                          key={eventKey(e)}
+                          type="button"
+                          className="pt-block2"
+                          data-ws={e.ws}
+                          data-over={over(e) || undefined}
+                          data-kind={e.kind}
+                          aria-pressed={d.state.pickedEvent === eventKey(e)}
+                          title={`${e.title}, ${clock12(e.start)} to ${clock12(e.end)}`}
+                          style={{ top: `${frac(e.start) * 100}%`, height: `${(frac(e.end) - frac(e.start)) * 100}%` }}
+                          onClick={() => pick(eventKey(e))}
+                        >
+                          <span>
+                            {e.title} <em>{short(e.start)}</em>
+                          </span>
+                        </button>
+                      ))}
+                    {here &&
+                      sessions
+                        .filter((x) => x.day === i)
+                        .map((x, k) => (
+                          <span
+                            key={k}
+                            className="pt-lane"
+                            data-on={(v.prep.running && x.start === now) || undefined}
+                            role="img"
+                            aria-label={`Practice, ${clock12(x.start)}, ${duration(x.minutes)}`}
+                            title={`Practice, ${clock12(x.start)}, ${duration(x.minutes)}`}
+                            style={{ top: `${frac(x.start) * 100}%`, height: `${(frac(x.start + x.minutes / 60) - frac(x.start)) * 100}%` }}
+                          />
+                        ))}
+                    {here && i === 0 && <span className="pt-weeknow" style={{ top: `${frac(now) * 100}%` }} />}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      <aside className="pt-cal-side pt-scroll">
+        <Sec title={v.pickedEvent ? 'Event' : 'Next event'}>
+          <EventPanel d={d} hub={hub} />
+        </Sec>
+        <Sec title={pickedDay === 0 ? 'Today' : `${DAY[pickedDay]} ${addDays(v.now.iso, pickedDay).getDate()}`}>
+          <ul className="pt-lines">
+            {dayList.map((e) => (
+              <li key={eventKey(e)} data-done={d.state.eventDone[eventKey(e)] || undefined}>
+                <button type="button" onClick={() => d.pickEvent(eventKey(e))}>
+                  <span>{e.title}</span>
+                  <i aria-hidden />
+                  <span>{clock12(e.start)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sec>
+        <Sec
+          title={v.miniMonth.label}
+          aside={
+            <span className="pt-btns">
+              <IconBtn icon="left" label="Previous month" onClick={() => d.moveMiniMonth(-1)} />
+              <IconBtn icon="right" label="Next month" onClick={() => d.moveMiniMonth(1)} />
+            </span>
+          }
+        >
+          <div className="pt-mini">
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x, i) => (
+              <span key={i}>{x}</span>
+            ))}
+            {Array.from({ length: v.miniMonth.lead }, (_, i) => (
+              <span key={`l${i}`} />
+            ))}
+            {v.miniMonth.cells.map((x) => {
+              const base = addDays(v.now.iso, 0)
+              const date = new Date(base.getFullYear(), base.getMonth() + miniMonth, x.day, 12)
+              const off = weekOf(v.now.iso, date)
+              const i = (date.getDay() + 6) % 7
+              const busy = off === 0 && hub.events.some((e) => e.day === i)
+              const full = off === 0 && v.weekLoad[i].hours > 8
+              return (
+                <button key={x.day} type="button" data-today={x.today || undefined} aria-current={off === weekOffset && !month ? 'true' : undefined} onClick={() => goTo(date)}>
+                  {x.day}
+                  {(busy || full) && <i data-full={full || undefined} aria-label={full ? 'over 8 hours' : 'busy'} />}
+                </button>
+              )
+            })}
+          </div>
+        </Sec>
+        <Sec title="Practice">
+          <PracticeTimer d={d} />
+          <ul className="pt-lines">
+            {v.practice.sessions.map((x, i) => (
+              <li key={i} className="pt-line">
+                <span>
+                  {DAY[x.day]} {clock12(x.start)}
+                </span>
+                <i aria-hidden />
+                <span>{duration(x.minutes)}</span>
+              </li>
+            ))}
+          </ul>
+        </Sec>
+      </aside>
+    </div>
+  )
+}
+
+function Month({ d, hub, goTo }: { d: Demo; hub: Hub; goTo: (x: Date) => void }) {
+  const { v } = hub
+  const base = addDays(v.now.iso, 0)
+  const { cells, lead } = v.miniMonth
+  const rows = Math.ceil((lead + cells.length) / 7)
+  return (
+    <div className="pt-month">
+      <div className="pt-month-names">
+        {DAY.map((x) => (
+          <span key={x}>{x}</span>
+        ))}
+      </div>
+      <div className="pt-month-grid" style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`l${i}`} data-out />
+        ))}
+        {cells.map((x) => {
+          const date = new Date(base.getFullYear(), base.getMonth() + d.state.miniMonth, x.day, 12)
+          const i = weekOf(v.now.iso, date) === 0 ? (date.getDay() + 6) % 7 : -1
+          const list = hub.events.filter((e) => e.day === i).sort((a, b) => a.start - b.start)
+          return (
+            <div key={x.day} data-today={x.today || undefined}>
+              <button type="button" className="pt-month-day" aria-label={`Open the week of ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`} onClick={() => goTo(date)}>
+                {x.day}
+              </button>
+              {list.slice(0, 3).map((e) => (
+                <button key={eventKey(e)} type="button" className="pt-mchip" data-ws={e.ws} data-over={d.state.eventDone[eventKey(e)] || undefined} aria-pressed={d.state.pickedEvent === eventKey(e)} title={`${e.title}, ${clock12(e.start)}`} onClick={() => d.pickEvent(eventKey(e))}>
+                  {e.title}
+                </button>
+              ))}
+              {list.length > 3 && (
+                <button type="button" className="pt-tb" onClick={() => goTo(date)}>
+                  +{list.length - 3} more
+                </button>
+              )}
+            </div>
+          )
+        })}
+        {Array.from({ length: rows * 7 - lead - cells.length }, (_, i) => (
+          <span key={`t${i}`} data-out />
+        ))}
+      </div>
+    </div>
+  )
+}

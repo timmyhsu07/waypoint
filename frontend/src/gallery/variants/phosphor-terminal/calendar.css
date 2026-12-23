@@ -1,0 +1,289 @@
+/* ---- calendar */
+.pt-cal {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 32px;
+}
+.pt-cal-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.pt-cal-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pt-weekart {
+  position: static;
+  flex: none;
+  height: 206px;
+}
+.pt-city .pt-weekart .pt-art-sub,
+.pt-weekart .pt-art-sub {
+  font-size: 13px;
+}
+.pt-city .pt-nowline {
+  stroke: var(--mark);
+  stroke-width: 3;
+}
+.pt-city .pt-bld[data-kind='deadline'] .pt-hatch {
+  stroke: var(--bg);
+  stroke-width: 1.4;
+}
+.pt-city .pt-bld[data-kind='deadline'][data-live] .pt-face {
+  fill: color-mix(in srgb, var(--l) 72%, var(--bg));
+}
+.pt-city .pt-bld[data-pick] .pt-face {
+  stroke: var(--bg);
+  fill: var(--sel) !important;
+}
+.pt-city .pt-slab .pt-face {
+  stroke: var(--dim);
+}
+.pt-week {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pt-week-heads,
+.pt-week-body {
+  display: grid;
+  grid-template-columns: 50px repeat(7, minmax(0, 1fr));
+}
+.pt-week-heads p {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 7px !important;
+  font-size: 14px;
+  color: var(--dim);
+  border-left: 1px solid var(--faint);
+}
+.pt-week-heads b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pt-week-heads [data-today],
+.pt-week-heads [data-today] b {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-allday {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
+.pt-allday span + span {
+  padding-left: 7px;
+}
+.pt-week-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: repeating-linear-gradient(var(--faint) 0 1px, transparent 1px calc(100% / 14)) 50px 0 / 100% 100% no-repeat;
+  border-bottom: 1px solid var(--line);
+}
+.pt-hours {
+  position: relative;
+}
+.pt-hours span {
+  position: absolute;
+  font: 13px/13px var(--mono);
+  color: var(--dim);
+  padding-top: 3px;
+}
+.pt-weekday {
+  position: relative;
+  border-left: 1px solid var(--faint);
+}
+.pt-root .pt-block2 {
+  position: absolute;
+  left: 3px;
+  right: 14px;
+  min-height: 33px;
+  z-index: 1;
+  overflow: hidden;
+  display: block;
+  padding: 0 5px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 15px;
+  color: var(--ws, var(--text));
+  border: 1px solid var(--ws, var(--line));
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--ws, var(--ink)) 12%, var(--bg));
+}
+.pt-block2 > span {
+  position: absolute;
+  inset: 1px 5px auto;
+}
+.pt-block2 em {
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--text);
+}
+.pt-root .pt-block2[data-kind='deadline'] {
+  border-style: double;
+  border-width: 3px 3px 3px 4px;
+}
+.pt-root .pt-block2[data-over] {
+  color: var(--dim);
+  background: repeating-linear-gradient(-62deg, var(--faint) 0 1px, transparent 1px 6px), var(--bg);
+  border-color: var(--line);
+}
+.pt-block2[data-over] span {
+  background: var(--bg);
+}
+.pt-block2[data-over] em {
+  color: var(--dim);
+}
+.pt-root .pt-block2:hover {
+  border-color: var(--hi);
+}
+.pt-root .pt-block2[aria-pressed='true'],
+.pt-block2[aria-pressed='true'] :is(span, em) {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-lane {
+  position: absolute;
+  right: 3px;
+  width: 8px;
+  border: 1px solid var(--dim);
+  background: repeating-linear-gradient(0deg, var(--dim) 0 1.5px, transparent 1.5px 5px);
+}
+.pt-lane[data-on] {
+  border-color: var(--hi);
+  background: var(--hi);
+}
+.pt-weeknow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 2;
+  background: var(--mark);
+}
+.pt-cal-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.pt-cal-side > * {
+  flex: none;
+}
+.pt-mini {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font: 14px/26px var(--mono);
+}
+.pt-mini > span {
+  color: var(--dim);
+}
+.pt-root .pt-mini button {
+  position: relative;
+  color: var(--text);
+}
+.pt-root .pt-mini button:hover {
+  outline: 1px solid var(--hi);
+  outline-offset: -1px;
+}
+.pt-mini [aria-current] {
+  background: var(--wash) !important;
+}
+.pt-root .pt-mini [data-today] {
+  background: var(--sel) !important;
+  color: var(--selfg);
+}
+.pt-mini i {
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pt-mini i[data-full] {
+  border-radius: 0;
+  width: 7px;
+  left: calc(50% - 3px);
+}
+.pt-practice + .pt-lines {
+  margin-top: 7px;
+}
+.pt-month {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pt-month-names,
+.pt-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.pt-month-names span {
+  padding: 3px 7px;
+  color: var(--dim);
+}
+.pt-month-grid {
+  flex: 1;
+  min-height: 0;
+  border: solid var(--line);
+  border-width: 1px 0 0 1px;
+}
+.pt-month-grid > * {
+  border: solid var(--faint);
+  border-width: 0 1px 1px 0;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+}
+.pt-month-grid [data-out] {
+  background: repeating-linear-gradient(-62deg, var(--faint) 0 1px, transparent 1px 9px);
+}
+.pt-root .pt-month-day {
+  font: 17px/20px var(--mono);
+  padding: 0 5px;
+  color: var(--text);
+}
+.pt-root .pt-month-day:hover,
+.pt-root [data-today] > .pt-month-day {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-root .pt-mchip {
+  width: 100%;
+  font-size: 13px;
+  line-height: 16px;
+  padding: 1px 5px;
+  text-align: left;
+  color: var(--ws, var(--text));
+  border-left: 3px solid var(--ws, var(--line));
+}
+.pt-root .pt-mchip:hover {
+  background: var(--wash);
+}
+.pt-root .pt-mchip[aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--selfg);
+}
+.pt-mchip[data-over] {
+  text-decoration: line-through;
+}

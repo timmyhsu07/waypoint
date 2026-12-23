@@ -1,10 +1,10 @@
 // The city, from data: every workspace owns a plot, every window is a building as tall as its memory, every open
 // to do a low block as tall as its length. The app picks the building's shape, so all Chrome windows look alike.
 
-import type { DemoView } from '../../demo'
+import type { Ws } from '../../kit/hub'
+import { lengthMin } from '../../kit/todo'
 import { rect, ring, type P2, type Prism } from './iso'
 
-type Ws = DemoView['workspaces'][number]
 export type Building = {
   key: string
   kind: 'window' | 'todo'
@@ -12,9 +12,11 @@ export type Building = {
   at: P2
   solids: Prism[]
   live: boolean
+  /** Closed in Waypoint: only its footprint stays. */
+  closed: boolean
   urgent: boolean
 }
-export type District = { id: Ws['id']; index: number; plot: P2[]; edge: P2; buildings: Building[] }
+export type District = { id: string; index: number; plot: P2[]; edge: P2; buildings: Building[] }
 
 /** Ground is 20 cells a side, centered on 0; blocks of 6 with streets of 1. Today has the center block. */
 export const HALF = 10
@@ -28,6 +30,9 @@ const PLOTS: Plot[] = [
   { x: 0, y: 14, w: 13, h: 6, outer: 's' },
   { x: 14, y: 14, w: 6, h: 6, outer: 's' },
   { x: 0, y: 7, w: 6, h: 6, outer: 'w' },
+  // Workspaces made here settle outside the first blocks.
+  { x: 21, y: 0, w: 6, h: 13, outer: 'e' },
+  { x: 0, y: 21, w: 13, h: 6, outer: 's' },
 ]
 
 /** A box inside a plot, given along its street side and in from its outer edge. */
@@ -38,7 +43,7 @@ function place(p: Plot, along: number, inFrom: number, len: number, deep: number
   return { x: p.x + p.w - inFrom - deep, y: p.y + along, w: deep, h: len }
 }
 
-function shape(app: string, x: number, y: number, w: number, h: number, z: number): Prism[] {
+export function shape(app: string, x: number, y: number, w: number, h: number, z: number): Prism[] {
   const box = (i: number, z0: number, z1: number): Prism => ({ base: rect(x + i, y + i, w - 2 * i, h - 2 * i), z0, z1 })
   switch (app) {
     case 'Chrome':
@@ -58,17 +63,11 @@ function shape(app: string, x: number, y: number, w: number, h: number, z: numbe
   }
 }
 
-export function minutes(length: string): number {
-  const n = parseFloat(length)
-  if (!Number.isFinite(n)) return 0
-  return length.endsWith('h') ? n * 60 : n
-}
-
 export function buildCity(list: Ws[], withTodos = true): District[] {
   return list.slice(0, PLOTS.length).map((ws, index) => {
     const p = { ...PLOTS[index], x: PLOTS[index].x - HALF, y: PLOTS[index].y - HALF }
     const along = p.outer === 'n' || p.outer === 's' ? p.w : p.h
-    const cell = along / ws.windows.length
+    const cell = along / Math.max(1, ws.windows.length)
     const buildings: Building[] = ws.windows.map((win, i) => {
       const len = Math.min(cell - 0.6, 2.7)
       const r = place(p, cell * i + (cell - len) / 2, 0.5, len, 2.8)
@@ -77,8 +76,9 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
         kind: 'window',
         index: i,
         at: [r.x + r.w / 2, r.y + r.h / 2],
-        solids: shape(win.app, r.x, r.y, r.w, r.h, win.memGb * PX_PER_GB),
-        live: win.mode === 'live',
+        solids: shape(win.app, r.x, r.y, r.w, r.h, win.status === 'closed' ? 2 : win.memGb * PX_PER_GB),
+        live: win.status === 'open',
+        closed: win.status === 'closed',
         urgent: false,
       }
     })
@@ -86,7 +86,7 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
     const step = along / Math.max(1, open.length)
     open.forEach((t, i) => {
       const r = place(p, step * i + (step - 1.5) / 2, 4, 1.5, 1.4)
-      const z = Math.max(5, minutes(t.length) * PX_PER_MIN)
+      const z = Math.max(5, lengthMin(t.length) * PX_PER_MIN)
       buildings.push({
         key: `todo:${t.id}`,
         kind: 'todo',
@@ -94,6 +94,7 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
         at: [r.x + r.w / 2, r.y + r.h / 2],
         solids: [{ base: rect(r.x, r.y, r.w, r.h), z0: 0, z1: z }],
         live: false,
+        closed: false,
         urgent: t.urgent,
       })
     })

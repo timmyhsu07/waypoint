@@ -1,0 +1,189 @@
+// Models: which model each job goes to as a line diagram, today's tokens against the cap beside it, then the
+// accounts, the order of each job's models, the key, cooldowns and the run log.
+
+import { useState } from 'react'
+import type { Hub } from '../../kit/hub'
+import { count, tokenDates } from '../../kit/rules'
+import type { Demo } from '../../useDemo'
+import { Wiring } from './art'
+import { rising } from './levels'
+import { TokenBars } from './MapPanels'
+import { Bar, Confirm, Field, IconBtn, Sec } from './parts'
+
+/** A run's "via" as the account it used. */
+const VIA: Record<string, string> = { Pro: 'Claude Pro', API: 'Anthropic API' }
+const accountOf = (via: string) => VIA[via] ?? via
+const failed = (what: string) => /not running|failed|cooling down/i.test(what)
+
+export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
+  const { v } = hub
+  const cap = d.state.capK
+  const used = v.tokensTodayK
+  const dates = tokenDates(v.now.iso, v.tokens14d.length).map((x) => x.date)
+  const last = dates.length - 1
+  const [open, setOpen] = useState<string | null>(null)
+  const [job, setJob] = useState<string | null>(null)
+  const [day, setDay] = useState(last)
+  const [tests, setTests] = useState<{ time: string; name: string }[]>([])
+  const apiRuns = v.runs.filter((r) => accountOf(r.via) === 'Anthropic API').length
+  const resultOf = (name: string) => d.state.log.find((x) => x.verb === 'Tested' && x.what.startsWith(`${name}: `))?.what.slice(name.length + 2)
+  const toggleJob = (id: string) => setJob(job === id ? null : id)
+  const runs = [
+    ...tests.map((t) => ({ time: t.time, job: 'Test', via: t.name, result: resultOf(t.name) ?? 'done', bad: failed(resultOf(t.name) ?? '') })),
+    ...v.runs.map((r) => ({ time: r.time, job: r.job, via: accountOf(r.via), result: r.tokens, bad: false })),
+  ]
+
+  return (
+    <div className="pt-models">
+      <section className="pt-wires" aria-label="Jobs to models">
+        <header>
+          <h1>Models</h1>
+          <span>A solid line is a job’s first choice, a dashed one its backup</span>
+        </header>
+        <Wiring jobs={v.jobs} open={job} onOpen={toggleJob} />
+      </section>
+
+      <Sec title="Tokens" className="pt-captoday" aside={apiRuns ? `${count(apiRuns, 'API call')} today` : 'API spend today $0'}>
+        <p className="pt-cap-n">
+          {used}K <span>of {cap}K today</span>
+        </p>
+        <Bar share={used / cap} level={rising(used / cap, 0.6, 0.9)} label={`${used}K of ${cap}K tokens`} />
+        {used > cap && <p className="pt-hotb">Over the cap: calls stop until midnight.</p>}
+        <div className="pt-pair">
+          <span>Daily cap</span>
+          <span className="pt-btns">
+            <button type="button" className="pt-btn" onClick={d.capDown} disabled={cap <= 10}>
+              − 10K
+            </button>
+            <button type="button" className="pt-btn" onClick={d.capUp} disabled={cap >= 200}>
+              + 10K
+            </button>
+          </span>
+        </div>
+        <TokenBars values={v.tokens14d} dates={dates} picked={day} onPick={setDay} />
+        <div className="pt-pair">
+          <span>{dates[day]}</span>
+          <span className="pt-mono">{v.tokens14d[day]}K</span>
+        </div>
+      </Sec>
+
+      <div className="pt-models-grid">
+        <Sec title="Accounts" aside="Today">
+          <ul className="pt-accounts">
+            {v.accounts.map((a) => {
+              const mine = v.runs.filter((r) => accountOf(r.via) === a.name)
+              const tokens = mine.reduce((n, r) => n + parseFloat(r.tokens), 0)
+              const res = resultOf(a.name)
+              const cool = v.cooldowns.some((x) => x.via === a.name)
+              return (
+                <li key={a.name}>
+                  <button type="button" className="pt-fold" aria-expanded={open === a.name} onClick={() => setOpen(open === a.name ? null : a.name)}>
+                    {a.name}
+                  </button>
+                  <span className={!a.connected || cool ? 'pt-warn' : 'pt-ok'}>{a.connected ? (cool ? 'Cooling down' : 'Connected') : 'Not running'}</span>
+                  <span className="pt-dim">{mine.length ? `${count(mine.length, 'call')}, ${tokens.toFixed(1)}K` : 'No calls'}</span>
+                  <button
+                    type="button"
+                    className="pt-btn"
+                    onClick={() => {
+                      d.testAccount(a.name)
+                      setTests([{ time: v.now.time, name: a.name }, ...tests.filter((t) => t.name !== a.name)])
+                    }}
+                  >
+                    Test
+                  </button>
+                  {(res || open === a.name) && (
+                    <p>
+                      {res && <span className={failed(res) ? 'pt-warn' : 'pt-ok'}>Test: {res}. </span>}
+                      {open === a.name && `Reached through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today.' : 'No spend per call.'}`}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <Field label={`Anthropic API key, ${d.state.keySaved ? 'saved in the Keychain' : 'none saved'}`} button="Save" type="password" onRun={() => d.saveKey(true)} />
+          {d.state.keySaved && <Confirm label="Remove the key" sure="Remove it?" className="pt-tb" onYes={() => d.saveKey(false)} />}
+        </Sec>
+
+        <Sec title="Models per job" aside="Tried in order">
+          <ul className="pt-orders">
+            {v.jobs.map((j) => {
+              const mine = v.runs.filter((r) => r.job === j.job)
+              return (
+                <li key={j.job} data-on={job === j.job || undefined}>
+                  <div className="pt-pair">
+                    <button type="button" className="pt-fold" aria-expanded={job === j.job} onClick={() => toggleJob(j.job)}>
+                      {j.job}
+                    </button>
+                    <span className="pt-btns">
+                      <button type="button" className="pt-tb" onClick={() => d.jobBackup(j.job)}>
+                        + Backup
+                      </button>
+                      <button type="button" className="pt-tb" onClick={() => d.jobReset(j.job)}>
+                        Reset
+                      </button>
+                    </span>
+                  </div>
+                  <ol>
+                    {j.models.map((m, i) => (
+                      <li key={m} data-first={i === 0 || undefined}>
+                        {i === 0 ? (
+                          <button type="button" className="pt-chip" aria-label={`${j.job} starts with ${m}, change it`} title="Change" onClick={() => d.cycleModel(j.job)}>
+                            {m}
+                          </button>
+                        ) : (
+                          <>
+                            <span>{m}</span>
+                            <IconBtn icon="up" label={`Move ${m} up`} onClick={() => d.jobUp(j.job, i)} />
+                          </>
+                        )}
+                        {j.models.length > 1 && <IconBtn icon="close" label={`Remove ${m}`} onClick={() => d.jobRemove(j.job, i)} />}
+                      </li>
+                    ))}
+                  </ol>
+                  {job === j.job && (
+                    <p className="pt-dim">
+                      Fallback: {j.fallback}. {mine.length ? `Last run ${mine[0].time} on ${accountOf(mine[0].via)}, ${mine[0].tokens} tokens.` : 'Not run today.'}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Sec>
+
+        <div className="pt-stack">
+          <Sec title="Cooldowns">
+            <ul className="pt-lines">
+              {v.cooldowns.map((x) => (
+                <li key={x.via} className="pt-line">
+                  <span>
+                    {x.via}, {x.why[0].toLowerCase() + x.why.slice(1)}
+                  </span>
+                  <i aria-hidden />
+                  <span className="pt-warn">Until {x.until}</span>
+                </li>
+              ))}
+              {v.cooldowns.length === 0 && <li className="pt-quiet">None.</li>}
+            </ul>
+          </Sec>
+          <Sec title="Run log">
+            <ul className="pt-lines pt-runs">
+              {runs.map((r, i) => (
+                <li key={`${r.time}${r.job}${i}`} className="pt-line">
+                  <span className="pt-mono">{r.time}</span>
+                  <span>
+                    {r.job}, {r.via}
+                  </span>
+                  <i aria-hidden />
+                  <span className={r.bad ? 'pt-warn' : 'pt-mono'}>{r.result}</span>
+                </li>
+              ))}
+            </ul>
+          </Sec>
+        </div>
+      </div>
+    </div>
+  )
+}
