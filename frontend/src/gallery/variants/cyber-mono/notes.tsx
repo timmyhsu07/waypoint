@@ -1,158 +1,276 @@
-// Cyber mono, Notes: pages and this week's to dos on the left, the page in the middle, what it links to on the right.
+// Cyber mono, Notes: pages and this week's to dos on the left, the page in the middle, what belongs to it on the right.
 
-import type { Demo } from '../../useDemo'
-import { splitLinks, toMarkdown } from './helpers'
-import { Due, Frame, Head } from './parts'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import type { Hub } from '../../kit/hub'
+import { useKeys } from '../../kit/keys'
+import { fromMarkdown, size, type Page } from '../../kit/notes'
+import { NoteSide } from './notes-side'
+import { AddTodo, Check, Confirm, Due, Field, Frame, Head, Lead, Meter, Seg, Switch, type PageProps } from './parts'
+import { NOTE_TABS, recall, remember, type TabId } from './settings'
 
-export function NotesPage({ d }: { d: Demo }) {
-  const n = d.view.note
-  const p = d.view.notePanels
-  const notes = d.view.notes
-  const folders = [...new Set(notes.map((x) => x.folder))]
-  const todos = d.view.todos.filter((t) => !t.done)
-  const open = (title: string) => {
-    const t = notes.find((x) => x.title === title)
-    if (t) d.selectNote(t.id)
+const WEEK_DAYS = ['Today', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+function Inline({ text, hub, onMissing }: { text: string; hub: Hub; onMissing: (title: string) => void }) {
+  return (
+    <>
+      {text.split(/(\[\[[^\]]+\]\])/g).map((part, i) => {
+        const m = /^\[\[([^\]]+)\]\]$/.exec(part)
+        if (!m) return <Fragment key={i}>{part}</Fragment>
+        const target = hub.pages.find((r) => r.title === m[1])
+        return (
+          <button key={i} type="button" className="cm-wiki" data-missing={!target || undefined} title={target ? undefined : `Create ${m[1]}`} onClick={() => (target ? hub.openPage(target.id) : onMissing(m[1]))}>
+            {m[1]}
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
+/** The page's text. Typing stays in here; the hub gets it 1 s after the last key, or at once on Cmd S. */
+function Editor({ d, hub, page }: PageProps & { page: Page }) {
+  const [text, setText] = useState(page.md)
+  const [state, setState] = useState<'saved' | 'typing' | null>(null)
+  const latest = useRef({ text, dirty: false, save: hub.savePage })
+  const save = () => {
+    if (!latest.current.dirty) return
+    latest.current.dirty = false
+    latest.current.save(page.id, latest.current.text)
+    setState('saved')
   }
+  const saveRef = useRef(save)
+  useEffect(() => {
+    latest.current.save = hub.savePage
+    saveRef.current = save
+  })
+  useEffect(() => {
+    if (state !== 'typing') return
+    const t = window.setTimeout(() => saveRef.current(), 1000)
+    return () => window.clearTimeout(t)
+  }, [text, state])
+  // Leaving the page or the editor saves what was typed.
+  useEffect(() => {
+    const now = latest.current
+    return () => {
+      if (now.dirty) now.save(page.id, now.text)
+    }
+  }, [page.id])
+  return (
+    <>
+      <textarea
+        className="cm-src"
+        aria-label={`Edit ${page.title}`}
+        value={text}
+        spellCheck={false}
+        onChange={(e) => {
+          setText(e.target.value)
+          latest.current.text = e.target.value
+          latest.current.dirty = true
+          setState('typing')
+        }}
+        onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault()
+            save()
+            d.doAct('Saved', page.title)
+          }
+        }}
+      />
+      <p className="cm-soft" role="status">
+        {state === 'typing' ? 'Not saved yet' : state === 'saved' ? `Saved ${hub.v.now.time}` : `Last saved ${page.edited}`}
+      </p>
+    </>
+  )
+}
+
+function Tree({ hub }: { hub: Hub }) {
+  const { pages, page, v } = hub
+  const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
+  const [shut, setShut] = useState<Record<string, boolean>>({})
+  const [form, setForm] = useState<string | null>(null)
+  const [title, setTitle] = useState('')
+  const [auto, setAuto] = useState(true)
+  const toggle = (f: string) => {
+    setForm(form === f ? null : f)
+    setTitle('')
+  }
+  const add = (folder: string) => {
+    const t = title.trim()
+    const id = hub.workspaces.find((w) => w.name === folder)?.id
+    if (form === 'week') {
+      const n = pages.filter((p) => p.path.includes('/weeks/')).length + 1
+      const jan = new Date(2027, 0, 1 + 7 * (n - 1))
+      hub.addPage(`Week ${n}, ${t}`, folder, `workspaces/academic/weeks/2027-w${n}-${jan.toLocaleString('en-US', { month: 'short' }).toLowerCase()}${jan.getDate()}-${slug(t)}.md`)
+    } else {
+      const date = id && auto ? `${v.now.iso} ` : ''
+      hub.addPage(`${date}${t}`, folder, id ? `workspaces/${id}/${date}${slug(t)}.md` : `${slug(t)}.md`)
+    }
+    setForm(null)
+    setTitle('')
+  }
+  const newForm = (folder: string, dated: boolean) => (
+    <div className="cm-newpage">
+      <Field label={form === 'week' ? 'Week page title' : 'Page title'} autoFocus value={title} onChange={setTitle} go="Add" disabled={!title.trim()} onCancel={() => setForm(null)} onSubmit={() => add(folder)} />
+      {dated && <Switch label="Auto-date" on={auto} onClick={() => setAuto(!auto)} />}
+    </div>
+  )
+  const leaf = (x: Page) => (
+    <button key={x.id} type="button" className="cm-page-row" aria-current={x.id === page.id ? 'page' : undefined} onClick={() => hub.openPage(x.id)}>
+      <span className="cm-clip">{x.title}</span>
+      <Lead />
+      <span>{size(x.md)}</span>
+    </button>
+  )
+  return (
+    <>
+      <Head n="01" title="Pages">
+        <button type="button" className="cm-wiki" onClick={() => toggle('top')}>
+          + New page
+        </button>
+      </Head>
+      <nav className="cm-tree" aria-label="Pages">
+        {form === 'top' && newForm('Pages', false)}
+        {pages.filter((p) => !folders.includes(p.folder)).map(leaf)}
+        {folders.map((f) => (
+          <div key={f} className="cm-folder">
+            <div className="cm-folder-head">
+              <button type="button" className="cm-fold" aria-expanded={!shut[f]} onClick={() => setShut({ ...shut, [f]: !shut[f] })}>
+                {f}
+              </button>
+              {f === 'Academic' && (
+                <button type="button" className="cm-wiki" onClick={() => toggle('week')}>
+                  + Week
+                </button>
+              )}
+              {f !== 'This week' && (
+                <button type="button" className="cm-wiki" aria-label={`New page in ${f}`} onClick={() => toggle(f)}>
+                  + Page
+                </button>
+              )}
+            </div>
+            {(form === f || (form === 'week' && f === 'Academic')) && newForm(f, form !== 'week')}
+            {!shut[f] && pages.filter((p) => p.folder === f).map(leaf)}
+          </div>
+        ))}
+      </nav>
+    </>
+  )
+}
+
+export function NotesPage({ d, hub }: PageProps) {
+  const { page, pages, v } = hub
+  const mode = d.state.noteMode
+  const [tab, setTabState] = useState<TabId>(() => NOTE_TABS.find((t) => t.id === recall('notes-tab'))?.id ?? 'links')
+  const [check, setCheck] = useState<{ id: string; same: boolean } | null>(null)
+  const outside = check?.id === page.id ? check : null
+  const heads = useRef<Record<string, HTMLHeadingElement | null>>({})
+  const add = useRef<HTMLInputElement>(null)
+  const setTab = (t: TabId) => {
+    setTabState(t)
+    remember('notes-tab', t)
+  }
+  useKeys(d, { a: () => add.current?.focus(), ...Object.fromEntries(NOTE_TABS.map((t, i) => [String(i + 1), () => setTab(t.id)])) })
+
+  const blocks = useMemo(() => fromMarkdown(page.md), [page.md])
+  const here = hub.linksHere(page)
+  const week = hub.todos.filter((t) => WEEK_DAYS.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || WEEK_DAYS.indexOf(a.when) - WEEK_DAYS.indexOf(b.when))
+  const done = week.filter((t) => t.done).length
+  const inFile = v.notes.some((n) => n.id === page.id) ? hub.fileText(page.id) : page.md
+  const create = (t: string) => hub.addPage(t, page.folder, `${page.path.replace(/[^/]+$/, '')}${slug(t)}.md`)
+
   return (
     <div className="cm-notes">
-      <Frame label="Pages and to dos" spine={`${notes.length} pages`} share={0} className="cm-lib">
-        <Head n="01" title="Pages" />
-        <div>
-          {folders.map((f) => (
-            <div key={f} className="cm-folder">
-              <div className="cm-soft">{f}</div>
-              {notes
-                .filter((x) => x.folder === f)
-                .map((x) => (
-                  <button key={x.id} type="button" className="cm-page-row" aria-current={x.id === n.id ? 'page' : undefined} onClick={() => d.selectNote(x.id)}>
-                    <span>{x.title}</span>
-                    <i className="cm-lead" aria-hidden />
-                    <span>{x.edited}</span>
-                  </button>
-                ))}
-            </div>
-          ))}
-        </div>
-        <Head n="02" title="To dos">
-          {todos.length} open
+      <Frame label="Pages and to dos" spine={`${pages.length} pages`} share={0} className="cm-lib">
+        <Tree hub={hub} />
+        <Head n="02" title="This week">
+          {done} of {week.length} done
         </Head>
-        <ul className="cm-list cm-lib-todos">
-          {todos.map((t) => (
-            <li key={t.id}>
-              <button type="button" className="cm-check" role="checkbox" aria-checked={false} aria-label={`Done: ${t.text}`} onClick={() => d.toggleTodo(t.id)} />
-              <span>{t.text}</span>
-              <Due when={t.when} urgent={t.urgent} />
+        <Meter share={done / week.length} label="This week" />
+        <ul className="cm-list cm-ruled cm-lib-todos">
+          {week.map((t) => (
+            <li key={t.id} data-done={t.done || undefined}>
+              <Check done={t.done} label={t.text} onClick={() => d.toggleTodo(t.id)} />
+              <span className="cm-grow">{t.text}</span>
+              <Due when={t.when} urgent={t.urgent && !t.done} />
             </li>
           ))}
         </ul>
+        <AddTodo hub={hub} label="Add" day="sun" inputRef={add} />
       </Frame>
-      <Frame label={n.title} spine={n.folder} share={1} focal className="cm-page">
+      <Frame label={page.title} spine={page.folder} share={1} focal className="cm-page">
         <div className="cm-page-head">
           <div>
-            <h1 className="cm-h1">{n.title}</h1>
-            <div className="cm-soft">Edited {n.edited}</div>
+            <h1 className="cm-h1">{page.title}</h1>
+            <p className="cm-soft">{page.path}</p>
+            <p className="cm-soft">
+              {here.length === 0 ? 'No page links' : here.length === 1 ? '1 page links' : `${here.length} pages link`} here. Committed {v.notePanels.history[0].time}
+            </p>
           </div>
-          <div className="cm-seg" role="radiogroup" aria-label="Mode">
-            {(['edit', 'preview'] as const).map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={d.state.noteMode === m} onClick={() => d.setNoteMode(m)}>
-                {m === 'edit' ? 'Edit' : 'Preview'}
+          <div className="cm-page-acts">
+            <Seg label="Mode" options={[{ id: 'edit', label: 'Edit' }, { id: 'preview', label: 'Preview' }] as const} value={mode} onPick={d.setNoteMode} />
+            <div className="cm-row">
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => setCheck({ id: page.id, same: inFile === page.md })}>
+                Check the file
               </button>
-            ))}
+              <Confirm low label="Delete" sure="Delete it?" disabled={pages.length < 2} onYes={() => hub.deletePage(page)} />
+            </div>
           </div>
         </div>
-        {d.state.noteMode === 'edit' ? (
-          <pre className="cm-src" tabIndex={0} aria-label="Markdown source, read only in this draft">
-            {toMarkdown(n.title, n.blocks)}
-          </pre>
+        {outside &&
+          (outside.same ? (
+            <p className="cm-notice">The file matches this page</p>
+          ) : (
+            <div className="cm-notice">
+              <span className="cm-grow">The file changed outside Waypoint</span>
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.savePage(page.id, inFile), setCheck(null), d.doAct('Reloaded', page.title))}>
+                Reload
+              </button>
+              <button type="button" className="cm-btn cm-btn-low" onClick={() => (hub.keepMine(page.id, page.md), setCheck(null), d.doAct('Kept', `your ${page.title}`))}>
+                Keep mine
+              </button>
+            </div>
+          ))}
+        {mode === 'edit' ? (
+          <Editor key={`${page.id}${outside ? 1 : 0}`} d={d} hub={hub} page={page} />
         ) : (
           <div className="cm-prose" tabIndex={0} aria-label="Preview">
-            {n.blocks.map((b, i) =>
+            {blocks.length === 0 && <p className="cm-soft">Nothing written yet</p>}
+            {blocks.map((b, i) =>
               b.kind === 'h' ? (
-                <h2 key={i}>{b.text}</h2>
+                <h2 key={i} ref={(el) => void (heads.current[b.text] = el)}>
+                  {b.text}
+                </h2>
               ) : b.kind === 'check' ? (
                 <div key={i} className="cm-pcheck" data-done={b.done || undefined}>
                   <span className="cm-pbox" aria-hidden />
                   <span>
-                    {b.done && <span className="cm-sr">Done: </span>}
-                    {b.text}
+                    <span className="cm-sr">{b.done ? 'Done: ' : 'Open: '}</span>
+                    <Inline text={b.text} hub={hub} onMissing={create} />
                   </span>
                 </div>
               ) : (
                 <p key={i}>
-                  {splitLinks(b.text).map((part, j) =>
-                    part.link && notes.some((x) => x.title === part.text) ? (
-                      <button key={j} type="button" className="cm-wiki" onClick={() => open(part.text)}>
-                        {part.text}
-                      </button>
-                    ) : (
-                      <span key={j}>{part.text}</span>
-                    ),
-                  )}
+                  <Inline text={b.text} hub={hub} onMissing={create} />
                 </p>
               ),
             )}
           </div>
         )}
       </Frame>
-      <Frame label="This page" spine={`${p.stats.words} words`} share={0} className="cm-index">
-        <Head n="03" title="Outline">
-          {p.stats.open + p.stats.done > 0 ? `${p.stats.done} of ${p.stats.open + p.stats.done} checked` : undefined}
-        </Head>
-        <ul className="cm-list">
-          {p.outline.map((h) => (
-            <li key={h}>{h}</li>
-          ))}
-          {p.outline.length === 0 && <li className="cm-soft">No headings</li>}
-        </ul>
-        <Head n="04" title="Linked pages" />
-        <ul className="cm-list">
-          {p.linksOut.map((l) => (
-            <li key={l.name} className="cm-pair">
-              {l.missing ? (
-                <span>{l.name}</span>
-              ) : (
-                <button type="button" className="cm-wiki" onClick={() => open(l.name)}>
-                  {l.name}
-                </button>
-              )}
-              <i className="cm-lead" aria-hidden />
-              <span className="cm-soft">{l.missing ? 'No page yet' : 'Linked here'}</span>
-            </li>
-          ))}
-          {p.backlinks.map((b) => (
-            <li key={b} className="cm-pair">
-              <button type="button" className="cm-wiki" onClick={() => open(b)}>
-                {b}
-              </button>
-              <i className="cm-lead" aria-hidden />
-              <span className="cm-soft">Links to this</span>
-            </li>
-          ))}
-          {p.linksOut.length + p.backlinks.length === 0 && <li className="cm-soft">None</li>}
-        </ul>
-        <Head n="05" title="Websites" />
-        <ul className="cm-list">
-          {p.links.map((l) => (
-            <li key={l.url} className="cm-site">
-              <a className="cm-a" href={`https://${l.url}`} target="_blank" rel="noreferrer">
-                {l.label}
-              </a>
-              <span className="cm-soft">{l.site}</span>
-            </li>
-          ))}
-        </ul>
-        <Head n="06" title="Saved versions" />
-        <ul className="cm-list">
-          {p.history.map((h) => (
-            <li key={`${h.time}${h.note}`} className="cm-pair">
-              <span>{h.note}</span>
-              <i className="cm-lead" aria-hidden />
-              <span className="cm-px">{h.time}</span>
-            </li>
-          ))}
-        </ul>
-      </Frame>
+      <NoteSide
+        d={d}
+        hub={hub}
+        tab={tab}
+        setTab={setTab}
+        blocks={blocks}
+        here={here}
+        create={create}
+        goHeading={(h) => {
+          d.setNoteMode('preview')
+          window.requestAnimationFrame(() => heads.current[h]?.scrollIntoView({ block: 'start' }))
+        }}
+      />
     </div>
   )
 }

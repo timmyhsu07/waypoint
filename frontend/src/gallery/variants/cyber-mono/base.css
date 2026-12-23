@@ -1,0 +1,370 @@
+/* Cyber mono: the shell and the pieces every page shares. All colors come from themes.ts, as variables on the root;
+   here they only become bars, dither and glow. */
+
+.cm-root {
+  --glow: color-mix(in srgb, var(--glow-c) 52%, transparent);
+  --halo: color-mix(in srgb, var(--glow-c) 17%, transparent);
+  --dots: conic-gradient(var(--dot) 25%, transparent 0 50%, var(--dot) 0 75%, transparent 0) 0 0 / 4px 4px;
+  --dots-lo: conic-gradient(var(--dot-lo) 25%, transparent 0 50%, var(--dot-lo) 0 75%, transparent 0) 0 0 / 4px 4px;
+  --bar: repeating-linear-gradient(180deg, var(--ink) 0 3px, var(--ink-lo) 3px 4px);
+  --bar-grey: repeating-linear-gradient(180deg, var(--grey) 0 3px, var(--grey-lo) 3px 4px);
+  --bar-next: repeating-linear-gradient(180deg, var(--next) 0 3px, var(--next-lo) 3px 4px);
+  --cells: repeating-linear-gradient(90deg, var(--cell) 0 7px, var(--panel) 7px 9px);
+  --cells-on: repeating-linear-gradient(90deg, var(--ink) 0 7px, var(--panel) 7px 9px);
+
+  position: relative;
+  zoom: var(--cm-zoom, 1);
+  height: calc(100vh / var(--cm-zoom, 1));
+  min-height: 640px;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--text);
+  font: 400 13px/1.4 'IBM Plex Mono', monospace;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  scrollbar-color: var(--wire) transparent;
+  scrollbar-width: thin;
+}
+.cm-root ::selection {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.cm-root[data-glow='soft'] {
+  --glow: color-mix(in srgb, var(--glow-c) 20%, transparent);
+  --halo: color-mix(in srgb, var(--glow-c) 6%, transparent);
+}
+.cm-root[data-glow='off'] {
+  --glow: transparent;
+  --halo: transparent;
+}
+.cm-root[data-scan]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 3px, var(--scan) 3px 4px);
+}
+.cm-root *,
+.cm-root *::before,
+.cm-root *::after {
+  box-sizing: border-box;
+}
+:where(.cm-root) button,
+:where(.cm-root) :is(input, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+:where(.cm-root) button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+:where(.cm-root) button:disabled {
+  cursor: default;
+}
+:where(.cm-root) :is(ul, ol, p, h1, h2, h3, dl, dd) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cm-root :focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 2px;
+}
+
+/* ---- type */
+.cm-px {
+  font: 400 20px/1 'VT323', monospace;
+  letter-spacing: 0.02em;
+  color: var(--num);
+  white-space: nowrap;
+}
+.cm-px.cm-big {
+  color: var(--bright);
+  font-size: 40px;
+  text-shadow: 0 0 12px var(--glow);
+}
+.cm-h1 {
+  font: 700 34px/1.05 'Tektur', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--bright);
+  text-shadow: 1px 1px 0 var(--depth), 2px 2px 0 var(--depth), 3px 3px 0 var(--depth), 0 0 20px var(--glow);
+}
+.cm-soft {
+  color: var(--soft);
+}
+.cm-r {
+  text-align: right;
+}
+.cm-clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cm-a,
+.cm-wiki {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: var(--off);
+  text-underline-offset: 4px;
+}
+.cm-a:hover,
+.cm-wiki:hover {
+  background: var(--ink);
+  color: var(--on-ink);
+  text-decoration: none;
+}
+.cm-lead {
+  flex: 1;
+  align-self: center;
+  min-width: 12px;
+  height: 2px;
+  margin-top: 8px;
+  background: linear-gradient(90deg, var(--dash) 2px, transparent 0) 0 0 / 7px 2px;
+}
+.cm-tear {
+  display: inline-block;
+  animation: cm-tear 160ms steps(4) 1;
+}
+@keyframes cm-tear {
+  0% {
+    transform: translateX(-7px);
+    text-shadow: 6px 0 var(--soft), -4px 0 var(--line);
+  }
+  50% {
+    transform: translateX(4px);
+    text-shadow: -4px 0 var(--soft);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.cm-box-n {
+  margin-right: 8px;
+  font: 400 19px/1 'VT323', monospace;
+}
+
+/* ---- controls */
+.cm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--off);
+  background: var(--bg);
+  font: 500 13px 'Tektur', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+.cm-btn:hover:not(:disabled) {
+  background: var(--bar);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.cm-btn:disabled {
+  border: 1px dashed var(--line);
+  color: var(--off);
+}
+.cm-btn-solid {
+  background: var(--bar);
+  border-color: var(--ink);
+  color: var(--on-ink);
+  box-shadow: 0 0 16px var(--halo);
+}
+.cm-btn-solid:hover:not(:disabled) {
+  background: var(--bg);
+  color: var(--ink);
+}
+.cm-btn-solid:disabled {
+  background: none;
+  box-shadow: none;
+}
+.cm-btn-icon {
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  font: 400 12px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0;
+}
+.cm-root kbd {
+  font: 400 17px/1 'VT323', monospace;
+}
+.cm-seg {
+  display: inline-flex;
+  border: 1px solid var(--off);
+}
+.cm-seg button {
+  height: 28px;
+  padding: 0 12px;
+  font: 500 13px 'Tektur', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.cm-seg button:hover {
+  color: var(--title);
+}
+.cm-seg button[aria-checked='true'] {
+  background: var(--bar);
+  color: var(--on-ink);
+}
+.cm-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--off);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--title);
+}
+.cm-check {
+  flex: none;
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--cell);
+}
+.cm-check:hover {
+  background: var(--dots);
+}
+.cm-check[aria-checked='true']::after,
+.cm-pcheck[data-done] .cm-pbox::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: var(--cell);
+}
+
+/* ---- frames and spines */
+.cm-frame {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 28px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.cm-frame[data-focal] {
+  border-color: var(--ink);
+  box-shadow: 0 0 26px var(--halo);
+}
+.cm-spine {
+  position: relative;
+  border-right: 1px solid var(--line);
+  background: var(--dots-lo);
+  font: 400 20px/1 'VT323', monospace;
+  letter-spacing: 0.06em;
+  color: var(--title);
+}
+.cm-spine-t {
+  position: absolute;
+  inset: 14px 0 0;
+  display: flex;
+  align-items: center;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+.cm-spine > .cm-spine-t {
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg);
+}
+.cm-spine-on {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 calc(100% - var(--fill)) 0);
+  background: var(--grey);
+  color: var(--on-grey);
+  transition: clip-path 180ms steps(6);
+}
+.cm-frame[data-focal] > .cm-spine .cm-spine-on {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.cm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+}
+.cm-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cm-head h2 {
+  font: 700 15px/1.2 'Tektur', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+.cm-head-n {
+  font: 400 18px/1 'VT323', monospace;
+  color: var(--soft);
+}
+.cm-head > i {
+  flex: 1;
+  height: 3px;
+  border: solid var(--head);
+  border-width: 1px 0;
+}
+.cm-head-r {
+  color: var(--soft);
+}
+.cm-meter {
+  display: block;
+  flex: 1;
+  height: 12px;
+  background: var(--dots);
+}
+.cm-meter i {
+  display: block;
+  height: 100%;
+  background: var(--cells);
+  transition: width 180ms steps(6);
+}
+.cm-due {
+  font: 400 19px/1 'VT323', monospace;
+  color: var(--text);
+  white-space: nowrap;
+}
+.cm-due[data-urgent] {
+  padding: 1px 6px;
+  background: var(--urgent);
+  color: var(--on-urgent);
+}
+.cm-due[data-late] {
+  padding: 0 5px;
+  border: 1px solid var(--urgent);
+  color: var(--urgent);
+}
+.cm-bad {
+  color: var(--urgent);
+  font-weight: 600;
+}
+.cm-list {
+  min-height: 0;
+}

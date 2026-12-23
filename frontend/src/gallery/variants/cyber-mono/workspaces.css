@@ -1,0 +1,112 @@
+/* Cyber mono: Workspaces. */
+.cm-works {
+  height: 100%;
+  min-height: 420px;
+}
+.cm-tools .cm-input {
+  width: 150px;
+  height: 26px;
+}
+.cm-tools .cm-btn {
+  height: 26px;
+  padding: 0 10px;
+}
+.cm-card {
+  cursor: pointer;
+}
+.cm-card .cm-spine {
+  font-size: 18px;
+}
+.cm-card-in {
+  --rh: 26px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+}
+.cm-card-counts {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.cm-card-counts .cm-px:not(:first-child) {
+  margin-left: 8px;
+}
+.cm-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--wire) 0 58%, transparent 0 70%, var(--wire) 0 78%, transparent 0);
+}
+.cm-sheet {
+  max-height: inherit;
+}
+.cm-sheet > .cm-body {
+  gap: 16px;
+  padding: 18px 20px;
+}
+.cm-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 3px double var(--rule);
+}
+.cm-sheet-head .cm-field2 {
+  max-width: 280px;
+}
+.cm-sheet-cols {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+  min-height: 0;
+  overflow: auto;
+}
+.cm-sheet-cols > div {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.cm-sheet-name {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cm-sec {
+  --rh: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cm-sec .cm-line {
+  margin-top: -8px;
+  border-bottom: 1px solid var(--hair);
+}
+.cm-sheet-mem {
+  margin: 2px 0 4px;
+}
+.cm-ruled.cm-tabs > li {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 0;
+}
+.cm-tabs .cm-two {
+  flex: 1 0 100%;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.cm-tabs .cm-seg button {
+  height: 24px;
+  padding: 0 14px;
+  font-size: 12px;
+}

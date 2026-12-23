@@ -1,37 +1,65 @@
 // Cyber mono, Map: Today on the left is the source; one trunk line leaves it and a right-angle wire drops to each
-// workspace. A wire is as thick as the workspace has windows open, dashed when all sleep, lit for the selected one.
+// workspace. A wire is as thick as the workspace has windows open, dashed when none is, lit for the selected one.
+// Everything moves by its header, and a dropped box settles beside what is there, never over it.
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import type { Demo } from '../../useDemo'
-import { DAY_FROM, DAY_TO, along, clock12, dayBefore, layout, liveMem, moved, readPlaces, wire, type Rect } from './helpers'
-import { Due, Frame, Head, Meter, Spine } from './parts'
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { track, type View } from '../../kit/drag'
+import type { Win, Ws } from '../../kit/hub'
+import { STATUS_WORD } from '../../kit/rules'
+import { Board } from './board'
+import { useItemDrag, useSize } from './drag'
+import { DAY_FROM, DAY_TO, along, clock12, liveMem } from './helpers'
+import { fitView, layout, readPlaces, settle, settleAll, wire, type Rect } from './layout'
+import { Log, Playing, Stats, Status, Tokens } from './panels'
+import { Due, Frame, Meter, Spine, type PageProps } from './parts'
+import type { Custom } from './settings'
 import { Sun } from './sun'
 import { Tear } from './tear'
 
 const SNAP = 10
+const snap = (n: number) => Math.round(n / SNAP) * SNAP
 const MAX_TODOS = 2
-type Ws = Demo['view']['workspaces'][number]
+const MAX_WINS = 5
+type RowDrag = { key: string; title: string; x: number; y: number }
 
 const openTodos = (ws: Ws) => ws.todos.filter((t) => !t.done)
-/** Rows a box draws: subtitle, memory, windows, then its to dos (or one line saying there are none). */
+const isOpen = (w: Win) => w.status === 'open'
+/** Rows a box draws: its line, memory, windows, then its to dos (or one line saying there are none). */
 function lineCount(ws: Ws): number {
   const n = openTodos(ws).length
-  return 2 + ws.windows.length + Math.max(1, Math.min(n, MAX_TODOS)) + (n > MAX_TODOS ? 1 : 0)
+  const w = ws.windows.length
+  return 2 + Math.max(1, Math.min(w, MAX_WINS)) + (w > MAX_WINS ? 1 : 0) + Math.max(1, Math.min(n, MAX_TODOS)) + (n > MAX_TODOS ? 1 : 0)
 }
+/** The workspace box under a pointer. */
+const boxAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-box]')?.dataset.box
 
-function Hub({ d, ink }: { d: Demo; ink: string }) {
+function Today({ d, hub, ink, onDown, wasDrag, onKey }: PageProps & { ink: string; onDown: (e: PointerEvent) => void; wasDrag: () => boolean; onKey: (e: KeyboardEvent) => void }) {
   const now = d.view.now
-  const events = d.view.week.events.filter((e) => e.day === 0).sort((a, b) => a.start - b.start)
+  const events = hub.events.filter((e) => e.day === 0).sort((a, b) => a.start - b.start)
   const next = events.find((e) => e.start > now.hour)
-  const dc = d.view.doneCount
+  const done = hub.todos.filter((t) => t.done).length
+  const counts: [number, string][] = [
+    [hub.todos.length - done, 'to do'],
+    [events.filter((e) => e.end > now.hour).length, 'events to go'],
+    [hub.mail.filter((m) => hub.unread(m.id)).length, 'unread'],
+  ]
   return (
-    <Frame label="Today" spine={`${dc.done} of ${dc.total} to dos done`} share={dc.done / dc.total} focal className="cm-hub">
-      <Sun gone={along(now.hour, DAY_FROM, DAY_TO)} ink={ink} />
-      <div className="cm-hub-in">
-        <h1 className="cm-hub-date">
+    <Frame label="Today" spine={`${done} of ${hub.todos.length} to dos done`} share={done / hub.todos.length} focal className="cm-hub">
+      <button type="button" className="cm-hub-head" aria-label="Open Today. Arrow keys move it" onPointerDown={onDown} onClick={() => !wasDrag() && d.go('today')} onKeyDown={onKey}>
+        <Sun gone={along(now.hour, DAY_FROM, DAY_TO)} ink={ink} />
+        <span className="cm-hub-date">
           <span>{now.weekday}</span>
           <span>{now.dateLong.replace(`${now.weekday}, `, '')}</span>
-        </h1>
+        </span>
+      </button>
+      <div className="cm-hub-in">
+        <ul className="cm-hub-counts">
+          {counts.map(([n, what]) => (
+            <li key={what}>
+              <span className="cm-px">{n}</span> {what}
+            </li>
+          ))}
+        </ul>
         <ul className="cm-hub-events" aria-label="Today's events">
           {events.map((e) => (
             <li key={`${e.start}${e.title}`} data-past={e.end <= now.hour || undefined} data-next={e === next || undefined}>
@@ -49,105 +77,107 @@ function Hub({ d, ink }: { d: Demo; ink: string }) {
   )
 }
 
-function Tokens({ d, rect }: { d: Demo; rect: Rect }) {
-  const days = d.view.tokens14d
-  const max = Math.max(...days)
-  const [pick, setPick] = useState(days.indexOf(max))
-  const name = (i: number) => (i === days.length - 1 ? 'Today' : dayBefore(d.view.now.iso, days.length - 1 - i))
+function WinRow({ hub, w, onDrag }: { hub: PageProps['hub']; w: Win; onDrag: (d: RowDrag | null) => void }) {
+  const dragged = useRef(false)
   return (
-    <section className="cm-tokens" aria-label="Tokens per day" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
-      <Head n="06" title="Tokens">
-        14 days
-      </Head>
-      <p className="cm-tokens-pick">
-        <span className="cm-px cm-big">{days[pick]}K</span> {name(pick)}
-        {days[pick] === max && ', the highest'}
-      </p>
-      <div className="cm-cols">
-        {days.map((k, i) => (
-          <button key={i} type="button" aria-pressed={i === pick} aria-label={`${name(i)}: ${k}K tokens`} onClick={() => setPick(i)}>
-            <i style={{ height: `${(k / max) * 100}%` }} />
-          </button>
-        ))}
-      </div>
-      <div className="cm-cols-x">
-        <span>{name(0)}</span>
-        <span>Today</span>
-      </div>
-    </section>
+    <button
+      type="button"
+      className="cm-line cm-win"
+      data-mode={w.status}
+      aria-label={`${w.app}, ${w.title}: ${STATUS_WORD[w.status]}, ${w.status === 'closed' ? 'reopen it' : 'go to it'}`}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        const { clientX, clientY } = e
+        dragged.current = false
+        track(
+          (m) => {
+            if (!dragged.current && Math.hypot(m.clientX - clientX, m.clientY - clientY) < 6) return
+            dragged.current = true
+            onDrag({ key: w.key, title: w.title, x: m.clientX, y: m.clientY })
+          },
+          (m) => {
+            if (!dragged.current) return
+            onDrag(null)
+            const to = boxAt(m.clientX, m.clientY)
+            if (to) hub.fileWindow(w.key, to)
+          },
+        )
+      }}
+      onClick={() => !dragged.current && hub.openWindow(w)}
+    >
+      <i aria-hidden />
+      <span className="cm-clip">{w.title}</span>
+      <span className="cm-soft">{w.app}</span>
+      <span className="cm-win-mode">{STATUS_WORD[w.status]}</span>
+    </button>
   )
 }
 
-type Drag = { id: string; px: number; py: number; from: [number, number]; at: [number, number]; live: boolean }
-
-function Box({ d, ws, i, rect, dragging, onDown, onMove, onUp, onKey }: {
-  d: Demo
+function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onOpen, onKey, onDrag }: {
+  hub: PageProps['hub']
   ws: Ws
   i: number
   rect: Rect
+  on: boolean
   dragging: boolean
-  onDown: (e: PointerEvent<HTMLButtonElement>) => void
-  onMove: (e: PointerEvent<HTMLButtonElement>) => void
-  onUp: () => void
+  target: boolean
+  onDown: (e: PointerEvent) => void
+  wasDrag: () => boolean
+  onOpen: () => void
   onKey: (e: KeyboardEvent) => void
+  onDrag: (d: RowDrag | null) => void
 }) {
-  const on = d.state.wsIndex === i
   const mem = liveMem(ws.windows)
   const todos = openTodos(ws)
+  const open = ws.windows.filter(isOpen).length
+  const closed = ws.windows.filter((w) => w.status === 'closed').length
   return (
     <section
       className="cm-frame cm-box"
       aria-label={ws.name}
+      data-solid
+      data-box={ws.id}
+      data-ws={ws.id}
       data-focal={on || undefined}
-      data-state={ws.state}
+      data-state={ws.word}
       data-drag={dragging || undefined}
+      data-target={target || undefined}
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
     >
-      <Spine text={`${ws.live} of ${ws.windows.length} open`} share={ws.live / ws.windows.length} />
+      <Spine text={ws.windows.length ? `${open} of ${ws.windows.length} open` : 'No windows'} share={open / ws.windows.length} />
       <div className="cm-body">
-        <button
-          type="button"
-          className="cm-box-head"
-          aria-pressed={on}
-          aria-label={`${ws.name}, ${ws.state}. Arrow keys move the box`}
-          onClick={() => d.selectWorkspace(i)}
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          onKeyDown={onKey}
-        >
+        <button type="button" className="cm-box-head" aria-label={`${ws.name}, ${ws.word}. Open its windows. Arrow keys move the box`} onClick={() => !wasDrag() && onOpen()} onPointerDown={onDown} onKeyDown={onKey}>
           <span>
             <span className="cm-box-n" aria-hidden>
               0{i + 1}
             </span>
             {ws.name}
           </span>
-          <span className="cm-box-state">{ws.state}</span>
+          <span className="cm-box-state">{ws.word}</span>
         </button>
         <div className="cm-box-in">
-          <div className="cm-line cm-soft">{ws.sub}</div>
+          <div className="cm-line cm-soft">
+            <span className="cm-clip cm-grow">{ws.sub}</span>
+            <span className="cm-box-count">
+              {closed > 0 && `${closed} closed, `}
+              {todos.length} to do
+            </span>
+          </div>
           <div className="cm-line cm-box-mem">
-            <Meter share={mem / d.view.memBudgetGb} />
+            <Meter share={mem / hub.v.memBudgetGb} />
             <span>
               <Tear value={mem} className="cm-px">{mem.toFixed(1)}</Tear> GB
             </span>
           </div>
-          {ws.windows.map((w) => (
-            <button
-              key={w.index}
-              type="button"
-              className="cm-line cm-win"
-              data-mode={w.mode}
-              aria-label={`${w.app}, ${w.title}: ${w.mode === 'live' ? 'open, click to sleep' : 'asleep, click to wake'}`}
-              onClick={() => d.flipWindow(ws.id, w.index)}
-            >
-              <i aria-hidden />
-              <span className="cm-clip">{w.title}</span>
-              <span className="cm-soft">{w.app}</span>
-              <span className="cm-win-mode">{w.mode === 'live' ? 'Open' : 'Asleep'}</span>
-            </button>
+          {ws.windows.slice(0, MAX_WINS).map((w) => (
+            <WinRow key={w.key} hub={hub} w={w} onDrag={onDrag} />
           ))}
+          {ws.windows.length > MAX_WINS && (
+            <button type="button" className="cm-line cm-more" onClick={onOpen}>
+              +{ws.windows.length - MAX_WINS} more
+            </button>
+          )}
+          {ws.windows.length === 0 && <div className="cm-line cm-soft">No windows</div>}
           <div className="cm-box-todos">
             {todos.slice(0, MAX_TODOS).map((t) => (
               <div key={t.id} className="cm-line cm-box-todo">
@@ -164,107 +194,114 @@ function Box({ d, ws, i, rect, dragging, onDown, onMove, onUp, onKey }: {
   )
 }
 
-export function MapPage({ d, ink, places, setPlaces }: { d: Demo; ink: string; places: string; setPlaces: (text: string) => void }) {
+export function MapPage({ d, hub, c, ink, slot, onBox }: PageProps & { c: Custom; ink: string; slot: HTMLElement | null; onBox: (id: string) => void }) {
   const field = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 1020, h: 720 })
-  const [drag, setDrag] = useState<Drag | null>(null)
-  const skipClick = useRef(false)
+  const size = useSize(field, { w: 1340, h: 788 })
+  const [own, setView] = useState<View | null>(null)
+  const [row, setRow] = useState<RowDrag | null>(null)
+  const all = hub.workspaces
+  const on = c.values
+  const low = on.stats || on.playing
+  // In a small window (or a large app zoom) the board keeps its size and is shown whole, smaller.
+  const L = layout(Math.max(1330, size.w), Math.max(660, size.h), all.map(lineCount), low)
+  const fixed: Rect[] = [...(on.tokens || on.status || on.log ? [L.dock] : []), ...L.strips.filter((_, i) => (i === 0 ? on.stats : on.playing))]
+  const items = [{ id: 'today', home: L.hub }, ...all.map((w, i) => ({ id: w.id, home: L.rects[i] }))]
+  const saved = readPlaces(on.places)
+  const settled = settleAll(items, saved, fixed)
+  const view = own ?? fitView([...Object.values(settled), ...fixed, L.hub], size.w, size.h)
 
-  useEffect(() => {
-    const el = field.current
-    if (!el) return
-    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight })
-    read()
-    const ro = new ResizeObserver(read)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  const all = d.view.workspaces
-  const saved = readPlaces(places)
-  const { trunk, rowH, rects } = layout(size.w, size.h, [...all.map(lineCount), 8])
-  const boxes = all.map((ws, i) => {
-    const by = drag?.id === ws.id && drag.live ? drag.at : saved[ws.id]
-    const r = moved(rects[i], by, size.w, size.h)
-    return { ws, i, r, w: wire(r, trunk) }
-  })
-  // The selected wire is drawn last, over the shared trunk; sleeping ones first.
-  const order = [...boxes].sort((a, b) => Number(a.i === d.state.wsIndex) - Number(b.i === d.state.wsIndex) || a.ws.live - b.ws.live)
-
-  /** Saves the box where it is drawn, so an offset never runs past the board's edge. */
-  const place = (id: string, by: [number, number]) => {
-    const i = all.findIndex((w) => w.id === id)
-    const r = moved(rects[i], by, size.w, size.h)
-    const at: [number, number] = [r.x - rects[i].x, r.y - rects[i].y]
-    const next = { ...saved, [id]: at }
-    if (!at[0] && !at[1]) delete next[id]
-    setPlaces(Object.keys(next).length ? JSON.stringify(next) : '')
+  /** Where a thing lands when moved by (dx, dy) from where it is. */
+  const landing = (id: string, dx: number, dy: number): Rect => {
+    const r = settled[id]
+    const others = Object.entries(settled).filter(([k]) => k !== id).map(([, x]) => x)
+    return settle({ ...r, x: snap(r.x + dx), y: snap(r.y + dy) }, [...fixed, ...others])
   }
-  const snap = (n: number) => Math.round(n / SNAP) * SNAP
+  const place = (id: string, dx: number, dy: number) => {
+    const to = landing(id, dx, dy)
+    const home = items.find((x) => x.id === id)?.home
+    if (!home) return
+    const next = { ...saved, [id]: [to.x - home.x, to.y - home.y] as [number, number] }
+    if (to.x === home.x && to.y === home.y) delete next[id]
+    c.set('places', Object.keys(next).length ? JSON.stringify(next) : '')
+    // Pushed to a spot out of sight, it is brought back into view with everything else.
+    const x = to.x * view.z + view.x
+    const y = to.y * view.z + view.y
+    const pushed = Math.hypot(to.x - settled[id].x - dx, to.y - settled[id].y - dy) > SNAP * 2
+    if (pushed && (x < 0 || y < 0 || x + to.w * view.z > size.w || y + to.h * view.z > size.h)) setView(null)
+  }
+  const { drag, down, wasDrag } = useItemDrag(view.z, (x) => place(x.id, x.dx, x.dy))
+  const at = (id: string): Rect => (drag?.id === id ? { ...settled[id], x: settled[id].x + drag.dx, y: settled[id].y + drag.dy } : settled[id])
+  const onKey = (id: string) => (e: KeyboardEvent) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+    if (!step || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    place(id, step[0] * SNAP * 2, step[1] * SNAP * 2)
+  }
+
+  const today = at('today')
+  const port = { x: today.x + today.w, y: today.y + L.trunk }
+  const wires = all.map((ws) => ({ ws, live: ws.windows.filter(isOpen).length, w: wire(at(ws.id), port) }))
+  // The selected wire is drawn last, over the shared trunk; sleeping ones first.
+  wires.sort((a, b) => Number(a.ws === hub.ws) - Number(b.ws === hub.ws) || a.live - b.live)
+  const over = row ? boxAt(row.x, row.y) : undefined
+  const ghost = drag && landing(drag.id, drag.dx, drag.dy)
+  const k = on.zoom / 100
+  const num = (n: number) => String(all.length + n).padStart(2, '0')
 
   return (
-    <div className="cm-map">
-      <Hub d={d} ink={ink} />
-      <div
-        ref={field}
-        className="cm-field"
-        style={{ '--rh': `${rowH}px` } as CSSProperties}
-        onClickCapture={(e) => {
-          // The click that ends a drag only drops the box.
-          if (!skipClick.current) return
-          skipClick.current = false
-          e.stopPropagation()
-        }}
-      >
+    <div className="cm-map" style={{ '--rh': `${L.rowH}px` } as CSSProperties}>
+      <Board label="Map of workspaces" view={view} onView={setView} box={field} size={size} slot={slot}>
         <svg className="cm-wires" width={size.w} height={size.h} aria-hidden>
-          {order.map(({ ws, i, w }) => (
-            <g key={ws.id} data-on={i === d.state.wsIndex || undefined} data-asleep={ws.live === 0 || undefined}>
-              <path d={w.d} strokeWidth={ws.live === 0 ? 1.5 : 1 + ws.live * 1.5} />
+          {wires.map(({ ws, live, w }) => (
+            <g key={ws.id} data-on={ws === hub.ws || undefined} data-asleep={live === 0 || undefined}>
+              <path d={w.d} strokeWidth={live === 0 ? 1.5 : 1 + live * 1.5} />
               <rect x={w.x - 5} y={w.y - 5} width={10} height={10} />
             </g>
           ))}
-          <rect className="cm-port" x={0} y={trunk - 9} width={8} height={18} />
+          <rect className="cm-port" x={port.x} y={port.y - 9} width={8} height={18} />
+          {ghost && <rect className="cm-ghost" x={ghost.x} y={ghost.y} width={ghost.w} height={ghost.h} rx={12} />}
         </svg>
-        <Tokens d={d} rect={rects[all.length]} />
-        {boxes.map(({ ws, i, r }) => (
+        <div className="cm-dock" data-solid style={{ left: L.dock.x, top: L.dock.y, width: L.dock.w, height: fixed.includes(L.dock) ? L.dock.h : 0 }}>
+          {on.tokens && <Tokens d={d} hub={hub} c={c} n={num(1)} />}
+          {on.status && <Status d={d} hub={hub} c={c} n={num(4)} />}
+          {on.log && <Log d={d} hub={hub} c={c} n={num(5)} />}
+        </div>
+        {L.strips.map((r, i) =>
+          (i === 0 ? on.stats : on.playing) ? (
+            <div key={i} className="cm-strip" data-solid style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
+              {i === 0 ? <Stats d={d} hub={hub} c={c} n={num(2)} /> : <Playing d={d} hub={hub} c={c} n={num(3)} />}
+            </div>
+          ) : null,
+        )}
+        <div className="cm-hub-at" data-solid data-drag={drag?.id === 'today' || undefined} style={{ left: today.x, top: today.y, width: today.w, height: today.h }}>
+          <Today d={d} hub={hub} ink={ink} onDown={down('today')} wasDrag={wasDrag} onKey={onKey('today')} />
+        </div>
+        {all.map((ws, i) => (
           <Box
             key={ws.id}
-            d={d}
+            hub={hub}
             ws={ws}
             i={i}
-            rect={r}
-            dragging={drag?.id === ws.id && drag.live}
-            onDown={(e) => {
-              if (e.button !== 0) return
-              skipClick.current = false
-              e.currentTarget.setPointerCapture(e.pointerId)
-              const from = saved[ws.id] ?? [0, 0]
-              setDrag({ id: ws.id, px: e.clientX, py: e.clientY, from, at: from, live: false })
-            }}
-            onMove={(e) => {
-              if (!drag || drag.id !== ws.id) return
-              const dx = e.clientX - drag.px
-              const dy = e.clientY - drag.py
-              if (!drag.live && Math.hypot(dx, dy) < 5) return
-              setDrag({ ...drag, live: true, at: [snap(drag.from[0] + dx), snap(drag.from[1] + dy)] })
-            }}
-            onUp={() => {
-              if (drag?.live) {
-                skipClick.current = true
-                place(ws.id, drag.at)
-              }
-              setDrag(null)
-            }}
-            onKey={(e) => {
-              const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
-              if (!step || d.state.switcherOpen) return
-              e.preventDefault()
-              const at = saved[ws.id] ?? [0, 0]
-              place(ws.id, [at[0] + step[0] * SNAP * 2, at[1] + step[1] * SNAP * 2])
+            rect={at(ws.id)}
+            on={ws === hub.ws}
+            dragging={drag?.id === ws.id}
+            target={over === ws.id}
+            onDown={down(ws.id)}
+            wasDrag={wasDrag}
+            onKey={onKey(ws.id)}
+            onDrag={setRow}
+            onOpen={() => {
+              hub.select(ws.id)
+              onBox(ws.id)
             }}
           />
         ))}
-      </div>
+      </Board>
+      {row && (
+        <div className="cm-carry" style={{ left: row.x / k, top: row.y / k }}>
+          {row.title}
+        </div>
+      )}
     </div>
   )
 }
