@@ -10,7 +10,7 @@ import type { Screen } from '../../demo'
 import type { WorkspaceId } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { boxesOf } from './commands'
-import { lc, nowOf, winRows, type Ctx, type Extra } from './lib'
+import { lc, nowOf, winRows, winWord, type Ctx, type Extra } from './lib'
 import { COMMANDS, parseCommand } from './terminal'
 import { THEME_IDS } from './themes'
 
@@ -76,7 +76,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
       const closed = r.status === 'CLOSED'
       const here = ctx.view.workspaces.find((y) => y.id === r.ws)?.windows[r.i]
       const row: Row = {
-        id: `win:${k}`, tab: 'windows', glyph: GLYPH.windows, label: `${r.app} ${r.title}`, meta: `${lc(r.status)} · space ${r.space} · ${w.name}${r.locked ? ' · locked' : ''}`,
+        id: `win:${k}`, tab: 'windows', glyph: GLYPH.windows, label: `${r.app} ${r.title}`, meta: `${lc(r.status)} · space ${r.space ?? '—'} · ${w.name}${r.locked ? ' · locked' : ''}`,
         acts: closed
           ? [
               { key: '↵', label: 'Reopen', run: run(() => { px({ closedWin: { ...x.closedWin, [k]: false } }); d.doAct('Reopened', `${r.app} window`) }) },
@@ -90,7 +90,22 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
               { key: 'm', label: 'Move to box', run: () => undefined },
             ],
       }
-      if (d.live) {
+      const hub = ctx.hub
+      const hw = hub?.workspaces.find((y) => y.id === r.ws)?.windows.find((y) => y.key === String(r.i))
+      if (hub && hw) {
+        const off = r.locked ? 'locked' : undefined
+        const lock: Act = { key: 'l', label: r.locked ? 'Unlock' : 'Lock', run: run(() => hub.lockWindow(hw)) }
+        const move: Act = { key: 'm', label: 'Move to box', run: () => undefined }
+        row.meta = `${winWord(ctx, r)} · ${w.name}${r.locked ? ' · locked' : ''}`
+        row.acts = closed
+          ? [{ key: '↵', label: 'Reopen', run: run(() => hub.openWindow(hw)) }, { key: 'f', label: 'Forget', run: run(() => hub.forgetWindow(hw)), off }, lock, move]
+          : [
+              { key: '↵', label: r.status === 'OPEN' ? 'Go to' : 'Wake', run: run(() => hub.openWindow(hw)) },
+              { key: 'h', label: r.status === 'OPEN' ? 'Hide' : 'Wake', run: run(() => hub.flip(hw)), off: r.status === 'OPEN' ? off : undefined },
+              { key: 'c', label: 'Close', run: run(() => hub.closeWindow(hw)), off },
+              lock, move,
+            ]
+      } else if (d.live) {
         row.meta = `${lc(r.status)} · ${w.name}`
         row.acts = [{ key: '↵', label: here?.mode === 'live' ? 'Hide' : 'Wake', run: run(() => d.flipWindow(r.ws, r.i)) }]
       }
@@ -100,16 +115,21 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
     }
   }
   // chrome tabs
-  if (!d.live) for (const [id, tabs] of Object.entries(d.state.wsTabs)) {
+  if (!d.live || ctx.hub) for (const [id, tabs] of Object.entries(d.state.wsTabs)) {
     const name = v.workspaceList.find((y) => y.id === id)?.name ?? id
     tabs.forEach((t, i) => {
       out.push({
         id: `tab:${id}:${i}`, tab: 'tabs', glyph: GLYPH.tabs, label: t.title, meta: `${t.site} · ${name}`,
-        acts: [
-          { key: '↵', label: 'Focus', run: run(() => d.doAct('Focused', 'a Chrome tab')) },
-          { key: 'c', label: 'Close', run: run(() => d.doAct('Closed', 'a Chrome tab')) },
-          { key: 'u', label: 'Copy link', run: run(() => d.doAct('Copied', 'a tab link')) },
-        ],
+        acts: ctx.hub
+          ? [
+              { key: '↵', label: 'Open', run: run(() => d.hub?.more?.openLink(t.url)), off: t.url ? undefined : 'no link saved' },
+              { key: 'f', label: 'Forget', run: run(() => d.forgetTab(id, i)) },
+            ]
+          : [
+              { key: '↵', label: 'Focus', run: run(() => d.doAct('Focused', 'a Chrome tab')) },
+              { key: 'c', label: 'Close', run: run(() => d.doAct('Closed', 'a Chrome tab')) },
+              { key: 'u', label: 'Copy link', run: run(() => d.doAct('Copied', 'a tab link')) },
+            ],
       })
     })
   }
@@ -119,7 +139,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
       id: `todo:${t.id}`, tab: 'todos', glyph: GLYPH.todos, label: t.text, meta: `${lc(t.when)} · ${t.length || 'no length'} · #${t.ws}${t.done ? ' · done' : ''}`,
       acts: [
         { key: '↵', label: t.done ? 'Reopen' : 'Done', run: run(() => d.toggleTodo(t.id)) },
-        ...d.live ? [] : [{ key: 't', label: 'Today', run: run(() => d.doAct('Moved', 'a to do to today')), off: t.done ? 'already done' : t.when === 'Today' ? 'already today' : undefined }],
+        ...d.live && !ctx.hub ? [] : [{ key: 't', label: 'Today', run: run(() => (ctx.hub ? ctx.hub.todoToday(t) : d.doAct('Moved', 'a to do to today'))), off: t.done ? 'already done' : t.when === 'Today' ? 'already today' : undefined }],
         { key: 's', label: 'Start timer', run: run(() => d.startTodo(t.id)), off: t.done ? 'already done' : undefined },
       ],
     })
@@ -142,7 +162,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
     })
   }
   // notes
-  for (const n of [...data.notes, ...x.pages.map((p) => ({ id: p.id, title: p.title, folder: 'New', edited: 'now' }))]) {
+  for (const n of ctx.hub ? ctx.hub.pages : [...data.notes, ...x.pages.map((p) => ({ id: p.id, title: p.title, folder: 'New', edited: 'now' }))]) {
     if (x.goneNotes[n.id]) continue
     out.push({ id: `note:${n.id}`, tab: 'notes', glyph: GLYPH.notes, label: n.title, meta: `${n.folder} · ${n.edited}`, acts: [{ key: '↵', label: 'Open in Notes', run: run(() => env.openNote(n.id)) }, { key: 'o', label: 'Open in Notes', run: run(() => env.openNote(n.id)) }] })
   }
@@ -161,6 +181,12 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   for (const p of ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models'] as Screen[]) cmd(`Open ${p[0].toUpperCase()}${p.slice(1)}`, 'page', () => env.go(p))
   for (const t of THEME_IDS) cmd(`Theme ${t[0].toUpperCase()}${t.slice(1).replace('-', ' ')}`, 'theme', () => env.setTheme(t))
   cmd('Sync mail and calendar', 'now', () => d.syncMail())
+  const more = ctx.hub ? d.hub?.more : undefined
+  if (more) {
+    cmd('Connect Google', 'sign in, read only', () => void more.connectGoogle())
+    cmd('Google Calendar', 'opens Chrome', () => more.openLink('https://calendar.google.com/'))
+    cmd('Sweep all Spaces', 'refresh the window list', () => more.sweep())
+  }
   if (d.live) return out
   cmd('Connect Google', 'sign in, read only', () => d.doAct('Opened', 'Google sign-in in the browser'))
   cmd('Google Calendar', 'opens Chrome', () => d.doAct('Opened', 'Google Calendar in Chrome'))
@@ -187,7 +213,7 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
     return () => prev?.focus?.()
   }, [])
   const close = () => d.closeSwitcher()
-  const all = useMemo(() => buildRows(env, close, setLevel), [env.ctx.state, env.ctx.ui.x]) // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => buildRows(env, close, setLevel), [env.ctx.state, env.ctx.ui.x, env.ctx.hub?.pages]) // eslint-disable-line react-hooks/exhaustive-deps
   const cmdMode = q.startsWith('>')
   const cq = q.slice(1).trim().toLowerCase()
   const cmds = cmdMode ? COMMANDS.filter((c) => !cq || `${c.cmd} ${c.about}`.toLowerCase().includes(cq) || cq.startsWith(c.cmd.split(' ')[0])) : []
@@ -212,8 +238,11 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
         id: `mv:${w.id}`, tab: 'workspaces', glyph: '◧', label: w.name, meta: 'move the window here', acts: [{
           key: '↵', label: 'Move to box', run: () => {
             const k = `${level.win.ws}:${level.win.i}`
-            env.px({ movedWin: { ...env.ctx.ui.x.movedWin, [k]: w.id as WorkspaceId } })
-            d.doAct('Moved', `a window to ${w.name}`)
+            if (env.ctx.hub) env.ctx.hub.fileWindow(String(level.win.i), w.id)
+            else {
+              env.px({ movedWin: { ...env.ctx.ui.x.movedWin, [k]: w.id as WorkspaceId } })
+              d.doAct('Moved', `a window to ${w.name}`)
+            }
             close()
           },
         }],

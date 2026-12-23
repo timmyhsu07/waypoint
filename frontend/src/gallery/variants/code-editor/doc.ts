@@ -247,6 +247,13 @@ export function describe(a: string, ctx: Ctx): Described {
     case 'note': return { pressed: v.note.id === x }
     case 'tree': return { label: `Folder ${rest}`, expanded: !ctx.ui.tree[rest] }
     case 'chk': return { label: 'Checklist item', pressed: undefined }
+    case 'wflip': case 'wclose': case 'wlock': case 'wforget': case 'wpick': {
+      const w = ctx.hub?.workspaces.find((y) => y.id === x)?.windows.find((q) => q.key === y)
+      if (!w) return {}
+      const verb = { wflip: w.status === 'open' ? 'Sleep' : 'Wake', wclose: 'Close', wlock: w.locked ? 'Unlock' : 'Lock', wforget: 'Forget', wpick: 'File to a workspace:' }[k]
+      return { label: `${verb} ${w.title}` }
+    }
+    case 'tday': return { label: `Move ${v.todos.find((t) => t.id === x)?.text ?? 'this to do'} to today` }
     case 'mode': return { pressed: ctx.ui.noteMode === x }
     case 'cycle': return { label: `${rest}: ${v.jobs.find((j) => j.job === rest)?.model}, click to change` }
     case 'test': return { label: `Test ${rest}` }

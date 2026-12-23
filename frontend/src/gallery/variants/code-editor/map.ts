@@ -31,6 +31,7 @@ import {
   wsState,
   wsTodos,
   winRows,
+  winWord,
   type Place,
   type Ctx,
   type Line,
@@ -103,7 +104,7 @@ export function mapWide(ctx: Ctx): Line[] {
   const now = nowOf(data)
   const next = nextEvent(data)
   g.put(0, 0, '// map.wp: every workspace, what is open in it, and what is due', 'com')
-  g.put(0, 1, ctx.live ? '' : '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
+  g.put(0, 1, ctx.live && !ctx.hub ? '' : '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
   const { x: hx, y: hy, w: hw, h: hh } = hub
   const hcx = hx + hw / 2
   const joins: [number, number, string][] = []
@@ -184,10 +185,10 @@ export function mapWide(ctx: Ctx): Line[] {
     g.put(x + 2, y + 4, `${rows.length} win · ${closed} closed · ${open2} to do`, 'dim')
     if (open) {
       rows.slice(0, MAX_ROWS).forEach((r, k) => {
-        const a = ctx.live && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
+        const a = ctx.live && !ctx.hub && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
         const wy = y + 5 + k
         const live = r.status === 'OPEN'
-        const word = ctx.live ? lc(r.status) : `${lc(r.status)} s${r.space}`
+        const word = winWord(ctx, r)
         g.put(x + 2, wy, ' '.repeat(BW - 4), '', a)
         g.put(x + 2, wy, r.status === 'CLOSED' ? '✕' : live ? '●' : '○', live ? c : 'dim', a)
         g.put(x + 4, wy, trunc(lc(r.app), 8), live ? 'key' : 'dim', a)
@@ -265,9 +266,9 @@ export function mapNarrow(ctx: Ctx): Line[] {
     L.push(ln(s(`${rows.length} win · ${rows.filter((r) => r.status === 'CLOSED').length} closed · ${wsTodos(ctx, w.id).filter((t) => !t.done).length} to do`, 'dim')))
     if (open) {
       for (const r of rows.slice(0, MAX_ROWS)) {
-        const a = ctx.live && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
+        const a = ctx.live && !ctx.hub && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
         const live = r.status === 'OPEN'
-        L.push(ln(s(r.status === 'CLOSED' ? '✕ ' : live ? '● ' : '○ ', live ? c : 'dim', a), s(pad(lc(r.app), 9), live ? 'key' : 'dim', a), s(pad(trunc(lc(r.title), 14), 15), live ? 'txt' : 'dim', a), s(ctx.live ? lc(r.status) : `${lc(r.status)} s${r.space}`, r.status === 'CLOSED' ? 'hot' : live ? 'str' : 'dim', a)))
+        L.push(ln(s(r.status === 'CLOSED' ? '✕ ' : live ? '● ' : '○ ', live ? c : 'dim', a), s(pad(lc(r.app), 9), live ? 'key' : 'dim', a), s(pad(trunc(lc(r.title), 14), 15), live ? 'txt' : 'dim', a), s(winWord(ctx, r), r.status === 'CLOSED' ? 'hot' : live ? 'str' : 'dim', a)))
       }
       if (rows.length > MAX_ROWS) L.push(ln(s(`+${rows.length - MAX_ROWS} more`, 'lens', `box:${w.id}`)))
     }
@@ -372,7 +373,7 @@ export function stats(ctx: Ctx): Line[] {
         ...ln(s('    '), s(pad(`"${r.k}"`, 12), 'key', r.a), s(': ', 'punc'), s(r.ok ? '✓ ' : '✗ ', r.ok ? 'str' : 'hot', r.a), s(trunc(lc(r.detail), 24), r.ok ? 'txt' : 'hot', r.a)),
         id: r.id,
       })),
-      ...ctx.live ? [] : [ln(s('    '), s('▸ sweep all spaces', 'lens', 'sweep'))],
+      ...!ctx.live || (ctx.hub && ctx.more) ? [ln(s('    '), s('▸ sweep all spaces', 'lens', 'sweep'))] : [],
       ln(s('  }', 'punc'), comma(more)),
     ])
   }

@@ -13,12 +13,16 @@ import '@fontsource/jetbrains-mono/700.css'
 import './code-editor.css'
 
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { flusher } from '../../../flush'
 import { parseTask } from '../../../tasks/parse'
 import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
 import { asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
+import { weekPage } from '../../kit/agenda'
+import { useHub, type Hub, type Win } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
-import { staleOf, threadCounts, useProblemNote, useThread } from '../../kit/liveMore'
+import { daysAgo, staleOf, threadCounts, useCommitTime, useProblemNote, useSheet, useThread } from '../../kit/liveMore'
+import { toLine } from '../../kit/todo'
 import type { LogEntry, TabMode, WorkspaceId } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
@@ -195,7 +199,7 @@ function NoteSource({ lines, text, onChange, ctx, act, onPeek }: { lines: Line[]
   return (
     <div className="src">
       {lines.map((l, i) => <CodeLine key={i} line={l} n={i + 1} ctx={ctx} act={act} onPeek={onPeek} />)}
-      <textarea className="src-ta" value={text} spellCheck={false} aria-label={`Edit ${fileName('notes', ctx.state)}, markdown`}
+      <textarea className="src-ta" value={text} spellCheck={false} readOnly={!!ctx.hub && (!ctx.hub.page.loaded || ctx.hub.page.state === 'conflict')} aria-label={`Edit ${fileName('notes', ctx.state)}, markdown`}
         onChange={(e) => onChange(e.target.value)} />
     </div>
   )
@@ -309,11 +313,27 @@ function Group({ doc, flex, ctx, act, slots, onPeek, preview, onSource, canvas }
   )
 }
 
-export default function CodeEditor({ initialScreen, useData, theme: themeProp, onTheme, style }: VariantProps) {
+export default function CodeEditor(props: VariantProps) {
   const remembered = (() => {
     try { const r = window.localStorage.getItem('ce-last-page'); return (SCREEN_IDS as string[]).includes(r ?? '') ? (r as Screen) : undefined } catch { return undefined }
   })()
-  const d = (useData ?? useDemo)(initialScreen ?? remembered ?? 'map')
+  const d = (props.useData ?? useDemo)(props.initialScreen ?? remembered ?? 'map')
+  return d.live && d.hub ? <LiveEditor {...props} d={d} /> : <Editor {...props} d={d} />
+}
+
+/** The hub's actions are used on real data only; the gallery keeps its own session state and never calls it. */
+function LiveEditor(props: VariantProps & { d: Demo }) {
+  const { d } = props
+  const hub = useHub(d)
+  const { screen } = d.state
+  const committedAt = useCommitTime(d, screen === 'notes' ? hub.page.path : '', hub.page.edited)
+  const sheet = useSheet(d, screen === 'workspaces' && d.view.workspace.id === 'internships')
+  return <Editor {...props} hub={hub} committed={committedAt === null ? null : daysAgo(committedAt, d.state.data.now)} sheetLinked={sheet ? !!sheet.linked : null} />
+}
+
+type EditorProps = VariantProps & { d: Demo; hub?: Hub; committed?: string | null; sheetLinked?: boolean | null }
+
+function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, style }: EditorProps) {
   const data = d.state.data
   const wsLinksOf = (id: WorkspaceId) => data.wsLinks[id] ?? []
   const setTheme = (id: string) => (onTheme ? onTheme(id) : cz.set('theme', id as never))
@@ -362,10 +382,31 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
   const [closing, setClosing] = useState(false)
   const [peekAt, setPeekAt] = useState<PeekAt | null>(null)
   const [reveal, setReveal] = useState<string | null>(null)
+  const [editErr, setEditErr] = useState<string | null>(null)
+  // Live: what is typed in a page and not yet handed to the store, with the rev the edit started from.
+  const [draft, setDraft] = useState<{ id: string; text: string } | null>(null)
+  const draftRef = useRef<{ id: string; text: string; rev: number } | null>(null)
+  const draftTimer = useRef<number | undefined>(undefined)
+  const hubRef = useRef(hub)
+  useEffect(() => {
+    hubRef.current = hub
+  })
+  const [dropDraft] = useState(() => () => {
+    window.clearTimeout(draftTimer.current)
+    draftRef.current = null
+    setDraft(null)
+  })
+  const [flushDraft] = useState(() => () => {
+    const x = draftRef.current
+    if (!x) return
+    dropDraft()
+    hubRef.current?.savePage(x.id, x.text, x.rev)
+  })
 
-  setPages(ex.pages)
+  const onPage = hub?.page
+  setPages(hub ? hub.pages.map((p) => ({ id: p.id, title: p.title, path: p.path, size: p.loaded ? p.md.length : null })) : ex.pages)
   const pageNote = ex.openPage ? ex.pages.find((p) => p.id === ex.openPage) ?? null : null
-  const st = pageNote ? { ...d.state, noteId: pageNote.id } : d.state
+  const st = onPage?.id ? { ...d.state, noteId: onPage.id } : pageNote ? { ...d.state, noteId: pageNote.id } : d.state
   const screen = st.screen
   const v = useMemo(() => {
     const fix = <T extends { id: string; text: string }>(l: T[]) => l.filter((y) => !ex.todoGone[y.id]).map((y) => (ex.todoText[y.id] ? { ...y, text: ex.todoText[y.id] } : y))
@@ -375,24 +416,27 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       todos: fix(base.todos),
       workspaces: base.workspaces.map((w) => ({ ...w, todos: fix(w.todos) })),
       workspace: { ...base.workspace, todos: fix(base.workspace.todos) },
-      note: pageNote ? { id: pageNote.id, title: pageNote.title, folder: 'New', edited: 'now', blocks: [] } : base.note,
+      note: onPage?.id ? { id: onPage.id, title: onPage.title, folder: onPage.folder, edited: onPage.edited, blocks: data.notes.find((n) => n.id === onPage.id)?.blocks ?? [] } : pageNote ? { id: pageNote.id, title: pageNote.title, folder: 'New', edited: 'now', blocks: [] } : base.note,
     }
-  }, [d.view, ex.todoGone, ex.todoText, pageNote]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d.view, ex.todoGone, ex.todoText, pageNote, onPage?.id, onPage?.title, onPage?.folder, onPage?.edited]) // eslint-disable-line react-hooks/exhaustive-deps
   const note = v.note
   const seed = useMemo(() => seedText(note), [note.id, note.title]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Live: the file's own text, or what is being typed over it.
+  const liveText = onPage ? (draft && draft.id === onPage.id ? draft.text : onPage.md.replace(/\r\n/g, '\n')) : null
   const ui: Ui = {
     folds, panels, noteMode, tree, closing, x: ex,
-    noteText: noteTexts[note.id] ?? seed, noteSeed: seed, noteDirty: dirty, noteSavedAt: savedAt[note.id] ?? null,
+    noteText: liveText ?? noteTexts[note.id] ?? seed, noteSeed: liveText ?? seed, noteDirty: onPage ? draft?.id === onPage.id : dirty, noteSavedAt: onPage ? null : savedAt[note.id] ?? null,
   }
   const ctx: Ctx = {
     view: v, state: st, narrow, ui, live: d.live, more: !!d.hub?.more,
     load: (g) => loadOf(d, g), stale: (g) => staleOf(d, g)?.text ?? null,
+    hub, committed, sheetLinked,
   }
   const empty = emptyFor === screen
   const pg = page(screen, ctx)
   const tabs = TAB_ORDER.filter((id) => !closed.includes(id) || (id === screen && !empty))
   // Problems and the explorer's change marks read every file; recompute only when the state or the ui changes.
-  const uiKey = JSON.stringify([folds, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex])
+  const uiKey = JSON.stringify([folds, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex, draft, onPage?.id, onPage?.state, onPage?.rev])
   const probs = useMemo(() => findProblems(ctx), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const changed = useMemo(() => new Set(TAB_ORDER.filter((id) => {
     const p = page(id, { ...ctx, state: { ...d.state, screen: id } })
@@ -415,11 +459,16 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     d.openWorkspace(i)
   }
   const openExtra = (id: string) => {
+    const i = hub ? data.workspaces.findIndex((w) => w.id === id) : -1
+    if (i >= 0) return openWs(i)
     px({ extraSel: id, renaming: false, deleting: false })
     go('workspaces')
   }
   const openNote = (id: string) => {
-    if (data.notes.some((n) => n.id === id)) {
+    if (hub) {
+      hub.openPage(id)
+      px({ noteDelete: false })
+    } else if (data.notes.some((n) => n.id === id)) {
       d.selectNote(id)
       px({ openPage: null, noteDelete: false })
     } else px({ openPage: id, noteDelete: false })
@@ -430,6 +479,13 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     const t = title.trim()
     if (!t) return
     const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    if (hub) {
+      if (!slug) return
+      const date = dated ? `${nowOf(data).iso} ` : ''
+      const name = data.workspaces.find((w) => dir === `workspaces/${w.id}`)?.name ?? ''
+      hub.addPage(`${date}${t}`, name, `${dir ? `${dir}/` : ''}${date}${slug}.md`)
+      return go('notes')
+    }
     const id = `p${ex.pages.length + 1}`
     const path = `${dir ? `${dir}/` : ''}${dated ? `${nowOf(data).iso} ` : ''}${slug}.md`
     px({ pages: [...ex.pages, { id, title: t, path }], openPage: id })
@@ -455,6 +511,15 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     else setEmptyFor(id)
   }
   const editNote = (text: string) => {
+    if (d.live) {
+      if (!onPage?.id || !onPage.loaded || onPage.state === 'conflict') return
+      const rev = draftRef.current?.id === onPage.id ? draftRef.current.rev : onPage.rev
+      draftRef.current = { id: onPage.id, text, rev }
+      setDraft({ id: onPage.id, text })
+      window.clearTimeout(draftTimer.current)
+      draftTimer.current = window.setTimeout(flushDraft, 1000)
+      return
+    }
     setNoteTexts((m) => ({ ...m, [note.id]: text }))
     setDirty(true)
     window.clearTimeout(saveTimer.current)
@@ -465,6 +530,20 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     }, 1000)
   }
   useEffect(() => () => window.clearTimeout(saveTimer.current), [])
+  // Leaving the page, the editor or the design hands over what was typed.
+  useEffect(() => () => flushDraft(), [screen, onPage?.id, noteMode, flushDraft])
+  // Typed a moment before the window hides: saved at once.
+  useEffect(() => flusher.on(() => (flushDraft(), hubRef.current?.flushNotes())), [flushDraft])
+
+  const hubWin = (ws: string, key: string): Win | undefined => hub?.workspaces.find((w) => w.id === ws)?.windows.find((w) => w.key === key)
+  const onWin = (ws: string, key: string, f: (w: Win) => void) => {
+    const w = hubWin(ws, key)
+    if (w) f(w)
+  }
+  const hubWs = () => hub?.workspaces.find((w) => w.id === d.view.workspace.id)
+  /** The workspace rename and delete work on. */
+  const namedWs = () => ex.extraSel ?? (hub && !v.workspaceList.find((w) => w.id === v.workspace.id)?.fixed ? v.workspace.id : null)
+  const linkRows = (ws: string) => hub?.linksOf(ws) ?? []
 
   const act = (a: string) => {
     const i = a.indexOf(':')
@@ -484,7 +563,10 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         d.selectWorkspace(data.workspaces.findIndex((w) => w.id === 'prep'))
         return d.park()
       case 'fold': return setFolds((f) => (f.includes(x as WorkspaceId) ? f.filter((w) => w !== x) : [...f, x as WorkspaceId]))
-      case 'openAll': return d.openAll()
+      case 'openAll': {
+        const w = hubWs()
+        return hub && w ? hub.openAll(w) : d.openAll()
+      }
       case 'park': return d.park()
       case 'fileHere': return d.fileHere()
       case 'saveTabs': return d.saveTabs()
@@ -512,7 +594,11 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'prepSync': return d.prepSync()
       case 'note': return openNote(x)
       case 'mode': return setNoteMode(x as Ui['noteMode'])
-      case 'chk': return editNote(toggleCheck(ui.noteText, Number(x)))
+      case 'chk':
+        if (!d.live) return editNote(toggleCheck(ui.noteText, Number(x)))
+        if (!hub || !onPage?.loaded || onPage.state === 'conflict') return
+        flushDraft()
+        return hub.savePage(onPage.id, toggleCheck(ui.noteText, Number(x)), onPage.rev)
       case 'tree': return setTree((t) => ({ ...t, [rest]: !t[rest] }))
       case 'cycle': return d.cycleModel(rest)
       case 'test': return d.testAccount(rest)
@@ -523,6 +609,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         return d.openSwitcher()
       case 'hub': return go('today')
       case 'win': {
+        if (d.live) return onWin(x, y, (w) => hub?.openWindow(w))
         const w = winRows(ctx, x as WorkspaceId).find((r) => r.i === Number(y))
         if (!w) return
         if (w.status === 'CLOSED') {
@@ -533,8 +620,21 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         return d.doAct('Jumped to', `${w.app} window`)
       }
       case 'reopen':
+        if (d.live) return onWin(x, y, (w) => hub?.openWindow(w))
         px({ closedWin: { ...ex.closedWin, [`${x}:${y}`]: false } })
         return d.doAct('Reopened', 'a window')
+      case 'wflip': return onWin(x, y, (w) => hub?.flip(w))
+      case 'wclose': return onWin(x, y, (w) => !w.locked && hub?.closeWindow(w))
+      case 'wlock': return onWin(x, y, (w) => hub?.lockWindow(w))
+      case 'wforget': return onWin(x, y, (w) => !w.locked && hub?.forgetWindow(w))
+      case 'wpick': return px({ winFile: ex.winFile === y ? null : y })
+      case 'wfile':
+        hub?.fileWindow(x, y)
+        return px({ winFile: null })
+      case 'tday': {
+        const t = v.todos.find((q) => q.id === rest)
+        return t ? hub?.todoToday(t) : undefined
+      }
       case 'panel': return cz.set(PANEL_KEY[x] as never, false as never)
       case 'tokrange': return px({ tokRange: Number(x) as 7 | 14 | 30, tokDay: null })
       case 'tokday': return px({ tokDay: ex.tokDay === Number(x) ? null : Number(x) })
@@ -544,13 +644,22 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       case 'spotifyOn': return px({ spotify: 'on' })
       case 'spotifyIdle': return px({ spotify: 'idle' })
       case 'spotifyOff': return px({ spotify: 'off' })
-      case 'sweep': return d.doAct('Swept', 'every Space')
+      case 'sweep': return d.live ? d.hub?.more?.sweep() : d.doAct('Swept', 'every Space')
       case 'edit': {
-        setText('edit', v.todos.find((y2) => y2.id === rest)?.text ?? '')
-        px({ editTodo: rest })
+        const t = v.todos.find((y2) => y2.id === rest)
+        setText('edit', t ? (hub ? toLine(t) : t.text) : '')
+        setEditErr(null)
+        px({ editTodo: rest, delAsk: null })
         return window.requestAnimationFrame(() => slotRefs.current.editTodo?.focus())
       }
       case 'del':
+        if (d.live) {
+          const t = v.todos.find((q) => q.id === rest)
+          if (!hub || !t) return
+          if (ex.delAsk !== rest) return px({ delAsk: rest })
+          hub.deleteTodo(t)
+          return px({ delAsk: null })
+        }
         px({ todoGone: { ...ex.todoGone, [rest]: true } })
         return d.doAct('Deleted', 'a to do')
       case 'lcopen': {
@@ -570,18 +679,20 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       }
       case 'evdone': return d.toggleEventDone(rest)
       case 'wx': return openExtra(rest)
-      case 'tabopen': return d.doAct('Opened', 'a saved tab')
+      case 'tabopen': return d.live ? d.hub?.more?.openLink(d.state.wsTabs[x]?.[Number(y)]?.url) : d.doAct('Opened', 'a saved tab')
       case 'tabforget': return d.forgetTab(x, Number(y))
       case 'wsrename':
         px({ renaming: !ex.renaming, deleting: false })
         return window.requestAnimationFrame(() => slotRefs.current.renameWs?.focus())
-      case 'wsdelete':
+      case 'wsdelete': {
         if (z === undefined && y === undefined && rest === '') return px({ deleting: !ex.deleting, renaming: false })
-        if (x === 'yes' && ex.extraSel) {
-          d.deleteWorkspace(ex.extraSel)
+        const doomed = namedWs()
+        if (x === 'yes' && doomed) {
+          d.deleteWorkspace(doomed)
           return px({ extraSel: null, deleting: false })
         }
         return px({ deleting: false })
+      }
       case 'bw': {
         const i = data.workspaces.findIndex((w) => w.id === rest)
         if (i >= 0) {
@@ -630,6 +741,11 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       }
       case 'ndel':
         if (!ex.noteDelete) return px({ noteDelete: true })
+        if (hub) {
+          flushDraft()
+          px({ noteDelete: false })
+          return hub.page.id ? hub.deletePage(hub.page) : undefined
+        }
         {
           const keep = data.notes.find((n) => n.id !== note.id && !ex.goneNotes[n.id])
           px({ goneNotes: { ...ex.goneNotes, [note.id]: true }, noteDelete: false, openPage: null })
@@ -637,10 +753,24 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           return d.doAct('Deleted', 'a page')
         }
       case 'outside':
+        if (hub && onPage) {
+          if (x === 'reload') {
+            dropDraft()
+            return hub.reloadPage(onPage.id)
+          }
+          flushDraft()
+          return hub.keepMine(onPage.id)
+        }
         if (x === 'reload') setNoteTexts((m) => ({ ...m, [note.id]: seed }))
         return px({ outside: false })
       case 'autodate': return px({ newPageDate: !ex.newPageDate })
       case 'addweek': {
+        if (hub) {
+          const week = weekPage(hub.pages, nowOf(data).iso, texts.page.trim() || 'agenda')
+          hub.addPage(week.title, data.workspaces.find((w) => w.id === 'academic')?.name ?? 'Academic', week.path)
+          setText('page', '')
+          return go('notes')
+        }
         const n = ex.pages.filter((p) => p.path.includes('/weeks/')).length + 1
         const id = `p${ex.pages.length + 1}`
         px({ pages: [...ex.pages, { id, title: `Week ${n}`, path: `workspaces/academic/weeks/2027-w${n}-jan1-week-${n}.md` }], openPage: id })
@@ -648,15 +778,16 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         return go('notes')
       }
       case 'ntab': return d.setNotesTab(x as never)
-      case 'lopen': return d.doAct('Opened', 'a link in the browser')
+      case 'lopen': return d.live ? d.hub?.more?.openLink(linkRows(curWs())[Number(x)]?.url) : d.doAct('Opened', 'a link in the browser')
       case 'ledit': {
-        const l = (ex.links[curWs()] ?? wsLinksOf(curWs()))[Number(x)]
+        const l = (hub ? linkRows(curWs()) : ex.links[curWs()] ?? wsLinksOf(curWs()))[Number(x)]
         setText('linkT', l?.label ?? '')
         setText('linkU', l?.url ?? '')
         return px({ linkEdit: Number(x), linkAdd: false })
       }
       case 'ldel': {
         const ws = curWs()
+        if (hub) return hub.setLinks(ws, linkRows(ws).filter((_l, i) => i !== Number(x)), 'Deleted', 'a link')
         px({ links: { ...ex.links, [ws]: (ex.links[ws] ?? wsLinksOf(ws)).filter((_l, i) => i !== Number(x)) } })
         return d.doAct('Deleted', 'a link')
       }
@@ -665,7 +796,12 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         setText('linkU', '')
         return px({ linkAdd: true, linkEdit: null })
       case 'goto': return setReveal(`h:${y}`)
-      case 'mk': return makePage(rest, noteWs(note, data.notePaths) ? `workspaces/${noteWs(note, data.notePaths)}` : null, false)
+      case 'mk':
+        if (hub && onPage) {
+          const slug = rest.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+          return slug ? hub.addPage(rest, onPage.folder, `${onPage.path.replace(/[^/]+$/, '')}${slug}.md`) : undefined
+        }
+        return makePage(rest, noteWs(note, data.notePaths) ? `workspaces/${noteWs(note, data.notePaths)}` : null, false)
       case 'acct': return px({ acctOpen: ex.acctOpen === rest ? null : rest })
       case 'keyrm': return d.removeKey()
       case 'jobopen': return px({ jobOpen: ex.jobOpen === rest ? null : rest })
@@ -760,7 +896,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
         px({ zoom: e.key === '0' ? 100 : Math.max(25, Math.min(200, ex.zoom + (e.key === '-' ? -25 : 25))) })
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && screen === 'notes') {
         e.preventDefault()
-        if (d.live) return
+        if (d.live) return flushDraft()
         window.clearTimeout(saveTimer.current)
         setDirty(false)
         setSavedAt((m) => ({ ...m, [note.id]: nowOf(data).time }))
@@ -846,10 +982,31 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     const url = texts.linkU.trim()
     if (!title || !url) return
     const w = curWs()
+    if (hub) {
+      const rows = linkRows(w)
+      const row = { label: title, url }
+      hub.setLinks(w, ex.linkEdit !== null ? rows.map((l, i) => (i === ex.linkEdit ? row : l)) : [...rows, row], ex.linkEdit !== null ? 'Edited' : 'Added', 'a link')
+      return px({ linkAdd: false, linkEdit: null })
+    }
     const list = ex.links[w] ?? wsLinksOf(w)
     const item = { label: title, url, site: url.split('/')[0] }
     px({ links: { ...ex.links, [w]: ex.linkEdit !== null ? list.map((l, i) => (i === ex.linkEdit ? item : l)) : [...list, item] }, linkAdd: false, linkEdit: null })
     d.doAct(ex.linkEdit !== null ? 'Edited' : 'Added', 'a link')
+  }
+  const closeWith = (text: string) => {
+    const w = hubWs()
+    if (hub && w) hub.closeAll(w, text)
+    else d.closeWorkspace(text)
+  }
+  const saveSheet = () => {
+    const link = texts.sheet.trim()
+    if (!link) return
+    if (hub) {
+      hub.setSheet(link)
+      return setText('sheet', '')
+    }
+    px({ sheet: link })
+    d.doAct('Linked', 'the Sheet')
   }
   const hint = parseHint(todoText, data)
   const noteSlug = ex.noteView ? slugOf(data, ex.noteView) : undefined
@@ -901,13 +1058,13 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           placeholder="where you stopped, one line" spellCheck={false}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
-              d.closeWorkspace(closeText)
+              closeWith(closeText)
               setCloseText('')
               setClosing(false)
             } else if (e.key === 'Escape') setClosing(false)
           }} />
         <button type="button" className="seg is-lens slot-btn" onClick={() => {
-          d.closeWorkspace(closeText)
+          closeWith(closeText)
           setCloseText('')
           setClosing(false)
         }}><span className="tk c-lens">▸ close</span></button>
@@ -915,13 +1072,22 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       </>
     ),
     editTodo: (
-      <input ref={ref('editTodo')} className="slot-in" value={texts.edit} onChange={(e) => setText('edit', e.target.value)} aria-label="Edit the to do"
-        spellCheck={false} onKeyDown={(e) => {
-          if (e.key === 'Enter' && ex.editTodo && texts.edit.trim()) {
-            px({ todoText: { ...ex.todoText, [ex.editTodo]: texts.edit.trim() }, editTodo: null })
-            d.doAct('Edited', 'a to do')
-          } else if (e.key === 'Escape') px({ editTodo: null })
-        }} />
+      <>
+        <input ref={ref('editTodo')} className="slot-in" value={texts.edit} onChange={(e) => { setText('edit', e.target.value); setEditErr(null) }} aria-label="Edit the to do"
+          spellCheck={false} onKeyDown={(e) => {
+            if (e.key === 'Enter' && ex.editTodo && texts.edit.trim()) {
+              if (hub) {
+                const t = v.todos.find((q) => q.id === ex.editTodo)
+                const error = t ? hub.editTodo(t, texts.edit.trim()) : null
+                if (error) return setEditErr(error)
+                return px({ editTodo: null })
+              }
+              px({ todoText: { ...ex.todoText, [ex.editTodo]: texts.edit.trim() }, editTodo: null })
+              d.doAct('Edited', 'a to do')
+            } else if (e.key === 'Escape') px({ editTodo: null })
+          }} />
+        {editErr && <span className="inlay c-hot" role="alert">{editErr}</span>}
+      </>
     ),
     newWs: (
       <input ref={ref('newWs')} className="slot-in short" value={texts.newWs} onChange={(e) => setText('newWs', e.target.value)} aria-label="New workspace name"
@@ -935,8 +1101,9 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
     renameWs: (
       <input ref={ref('renameWs')} className="slot-in short" value={texts.rename} onChange={(e) => setText('rename', e.target.value)} aria-label="Rename the workspace"
         placeholder="new name, then Enter" spellCheck={false} onKeyDown={(e) => {
-          if (e.key === 'Enter' && texts.rename.trim() && ex.extraSel) {
-            d.renameWorkspace(ex.extraSel, texts.rename)
+          const named = namedWs()
+          if (e.key === 'Enter' && texts.rename.trim() && named) {
+            d.renameWorkspace(named, texts.rename)
             setText('rename', '')
             px({ renaming: false })
           } else if (e.key === 'Escape') px({ renaming: false })
@@ -946,12 +1113,9 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
       <>
         <input ref={ref('sheet')} className="slot-in short" value={texts.sheet} onChange={(e) => setText('sheet', e.target.value)} aria-label="Google Sheet link"
           placeholder="paste the sheet link" spellCheck={false} onKeyDown={(e) => {
-            if (e.key === 'Enter' && texts.sheet.trim()) {
-              px({ sheet: texts.sheet.trim() })
-              d.doAct('Linked', 'the Sheet')
-            }
+            if (e.key === 'Enter') saveSheet()
           }} />
-        <button type="button" className="seg is-lens slot-btn" onClick={() => { if (texts.sheet.trim()) { px({ sheet: texts.sheet.trim() }); d.doAct('Linked', 'the Sheet') } }}><span className="tk c-lens">▸ save link</span></button>
+        <button type="button" className="seg is-lens slot-btn" onClick={saveSheet}><span className="tk c-lens">▸ save link</span></button>
       </>
     ),
     apiKey: (
@@ -996,7 +1160,11 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
 
   const onCanvasDrag = (e: DragEnd) => {
     if ('key' in e) return px({ place: { ...ex.place, [e.key]: e.place } })
-    if (d.live) return
+    if (d.live) {
+      const [from, id] = e.win.split(':')
+      if (from !== e.box) hub?.fileWindow(id, e.box)
+      return
+    }
     const w = data.workspaces.flatMap((y) => winRows(ctx, y.id)).find((r) => `${r.ws}:${r.i}` === e.win)
     if (!w) return
     px({ movedWin: { ...ex.movedWin, [e.win]: e.box as WorkspaceId } })
@@ -1097,7 +1265,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
               </button>
             )
           })}
-          {open.workspaces && v.workspaceList.filter((w) => !w.fixed).map((w) => (
+          {open.workspaces && v.workspaceList.filter((w) => !w.fixed && !(hub && data.workspaces.some((y) => y.id === w.id))).map((w) => (
             <button type="button" key={w.id} className={`exrow${screen === 'workspaces' && ex.extraSel === w.id && !empty ? ' on' : ''}`} onClick={() => openExtra(w.id)}>
               <span className="ic dot">{w.word === 'EMPTY' ? '·' : '◐'}</span>
               <span className="nm">{lc(w.name)}/</span>
@@ -1156,7 +1324,7 @@ export default function CodeEditor({ initialScreen, useData, theme: themeProp, o
           {tabs.map((id) => {
             const on = id === screen && !empty
             const f = fileName(id, st, id === 'workspaces' ? ctx.view.workspaceList.find((w) => w.id === ex.extraSel) ?? null : null)
-            const isDirty = id === 'notes' && dirty
+            const isDirty = id === 'notes' && (onPage ? !!onPage.id && (draft !== null || onPage.state !== 'saved') : dirty)
             return (
               <div key={id} className={`tab${on ? ' on' : ''}${isDirty ? ' dirty' : ''}`}>
                 <button type="button" className="tab-go" aria-current={on ? 'page' : undefined} onClick={() => go(id)}>

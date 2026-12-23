@@ -6,6 +6,7 @@
 import type { Group } from '../../../live/actions'
 import { clockOf, initialState, type DemoState } from '../../demo'
 import { hourLabel12, type DemoData, type SampleEvent, type WorkspaceId } from '../../sample'
+import type { Hub } from '../../kit/hub'
 import type { Demo } from '../../useDemo'
 import { spaceOf } from './extras'
 
@@ -75,13 +76,17 @@ export type Extra = {
   newPageDate: boolean
   /** The Sheet link, once saved. */
   sheet: string
+  /** Live: the to do whose delete waits for a second click. */
+  delAsk: string | null
+  /** Live: the window (server id) whose "file to" row is open. */
+  winFile: string | null
 }
 
 export const defaultExtra = (): Extra => ({
   zoom: 100, bzoom: 100, place: {}, closedWin: {}, lockedWin: {}, movedWin: {}, spotify: 'on', tokRange: 14, tokDay: null,
   editTodo: null, todoGone: {}, todoText: {}, reviewOpen: null, verdict: 'Accepted', conf: 3, addVerdict: 'Accepted', addConf: 3,
   noteView: null, writeAsk: false, acctOpen: null, jobOpen: null, renaming: false, deleting: false, down: false, outside: false,
-  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, pickDay: null, newPageDate: true, sheet: '',
+  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, pickDay: null, newPageDate: true, sheet: '', delAsk: null, winFile: null,
 })
 
 /** Editor state that lives in the variant, not in the shared demo. */
@@ -105,7 +110,14 @@ export type Ui = {
 /** `live`: the live app's data: hide what it can't back (invented calendar names, places, usage numbers). `more`: the app
  * can read threads and problem notes and open things. `load` and `stale`: whether a group of data is there, and how old
  * it is when its last reload failed; both absent in the gallery. */
-export type Ctx = { view: View; state: DemoState; narrow: boolean; ui: Ui; live?: boolean; more?: boolean; load?: (g: Group) => LoadState; stale?: (g: Group) => string | null }
+export type Ctx = {
+  view: View; state: DemoState; narrow: boolean; ui: Ui; live?: boolean; more?: boolean; load?: (g: Group) => LoadState; stale?: (g: Group) => string | null
+  /** Live with the app's actions behind it (kit/hub.ts); absent in the gallery, which keeps its own session state. */
+  hub?: Hub
+  /** Live: when the open page was last committed, in words; whether the internships Sheet is linked (null: not read). */
+  committed?: string | null
+  sheetLinked?: boolean | null
+}
 
 export type LoadState = 'loading' | 'ready' | 'failed'
 export const loadState = (ctx: Ctx, g: Group): LoadState => ctx.load?.(g) ?? 'ready'
@@ -372,11 +384,23 @@ export type WinRow = {
   app: string
   title: string
   status: 'OPEN' | 'HIDDEN' | 'CLOSED'
-  space: number
+  space?: number
   locked: boolean
 }
 
+/** A window's state word, with its Space when known. Live without the app's actions only the word shows. */
+export const winWord = (ctx: Ctx, r: WinRow) => (r.space === undefined || (ctx.live && !ctx.hub) ? lc(r.status) : `${lc(r.status)} s${r.space}`)
+
+const LIVE_STATUS = { open: 'OPEN', asleep: 'HIDDEN', closed: 'CLOSED' } as const
+
+/** Live, `i` is the server's window id, so it stays the same window when the list changes. */
 export function winRows(ctx: Ctx, id: WorkspaceId): WinRow[] {
+  if (ctx.hub) {
+    const shown = ctx.state.data.hubWindows?.[id] ?? []
+    return (ctx.hub.workspaces.find((w) => w.id === id)?.windows ?? []).map((w) => ({
+      ws: id, i: Number(w.key), app: w.app, title: w.title, status: LIVE_STATUS[w.status], space: shown.find((x) => String(x.id) === w.key)?.space, locked: w.locked,
+    }))
+  }
   const out: WinRow[] = []
   ctx.view.workspaces.forEach((w, wi) => {
     w.windows.forEach((win) => {

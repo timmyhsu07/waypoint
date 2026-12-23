@@ -3,7 +3,7 @@
 // canvas zooms, pans and fits like the map. Pure.
 
 import type { WorkspaceId } from '../../sample'
-import { Grid, blank, lc, len, ln, s, trunc, winRows, wsCls, wsTodos, type Ctx, type Line, type Place } from './lib'
+import { Grid, blank, lc, len, ln, s, trunc, winRows, winWord, wsCls, wsTodos, type Ctx, type Line, type Place } from './lib'
 
 export const BOARD_W = 76
 const CARD_W = 36
@@ -51,11 +51,12 @@ export function board(ctx: Ctx): Line[] {
     let y = c.y + 2
     const room = c.h - 3
     for (const r of rows.slice(0, Math.min(3, room))) {
-      const a = ctx.live && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
+      const a = ctx.live && !ctx.hub && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
+      const word = winWord(ctx, r)
       g.put(c.x + 2, y, ' '.repeat(c.w - 4), '', a)
       g.put(c.x + 2, y, r.status === 'CLOSED' ? '✕' : r.status === 'OPEN' ? '●' : '○', r.status === 'OPEN' ? cls : 'dim', a)
-      g.put(c.x + 4, y, trunc(`${lc(r.app)} ${lc(r.title)}`, c.w - 16), r.status === 'OPEN' ? 'txt' : 'dim', a)
-      g.put(c.x + c.w - 2 - len(lc(r.status)), y, lc(r.status), r.status === 'CLOSED' ? 'hot' : 'dim', a)
+      g.put(c.x + 4, y, trunc(`${lc(r.app)} ${lc(r.title)}`, c.w - 8 - len(word)), r.status === 'OPEN' ? 'txt' : 'dim', a)
+      g.put(c.x + c.w - 2 - len(word), y, word, r.status === 'CLOSED' ? 'hot' : 'dim', a)
       y++
     }
     for (const t of todos.slice(0, Math.max(0, c.y + c.h - 1 - y))) {

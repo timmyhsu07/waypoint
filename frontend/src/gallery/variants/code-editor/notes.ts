@@ -77,7 +77,7 @@ export type TreeRow = { depth: number; name: string; path: string; folder: boole
 export function noteTree(notes: SampleNote[], paths: Record<string, string>, folded: Record<string, boolean> = {}, gone: Record<string, boolean> = {}): TreeRow[] {
   type Node = { name: string; path: string; kids: Map<string, Node>; id?: string; size?: string }
   const root: Node = { name: 'notes', path: '', kids: new Map() }
-  const entries = [...notes.filter((n) => !gone[n.id]).map((n) => ({ id: n.id, size: seedText(n).length })), ...EXTRA.filter((p) => !gone[p.id]).map((p) => ({ id: p.id, size: p.title.length + 3 }))]
+  const entries = [...notes.filter((n) => !gone[n.id] && !EXTRA.some((p) => p.id === n.id)).map((n) => ({ id: n.id, size: seedText(n).length })), ...EXTRA.filter((p) => !gone[p.id]).map((p) => ({ id: p.id, size: p.size === undefined ? p.title.length + 3 : p.size }))]
   for (const n of entries) {
     const parts = notePath(n.id, paths).split('/')
     let at = root
@@ -87,7 +87,7 @@ export function noteTree(notes: SampleNote[], paths: Record<string, string>, fol
       at = at.kids.get(p)!
       if (i === parts.length - 1) {
         at.id = n.id
-        at.size = `${Math.max(0.1, Math.round(n.size / 100) / 10).toFixed(1)}k`
+        at.size = n.size === null ? '' : `${Math.max(0.1, Math.round(n.size / 100) / 10).toFixed(1)}k`
       }
     })
   }
@@ -105,8 +105,9 @@ export function noteTree(notes: SampleNote[], paths: Record<string, string>, fol
 }
 
 /** Pages made in this session (index.tsx registers them each render; the files read the list here). */
-let EXTRA: { id: string; title: string; path: string }[] = []
-export function setPages(p: { id: string; title: string; path: string }[]) {
+type Extra = { id: string; title: string; path: string; size?: number | null }
+let EXTRA: Extra[] = []
+export function setPages(p: Extra[]) {
   EXTRA = p
 }
 export const notePath = (id: string, paths: Record<string, string>) => paths[id] ?? EXTRA.find((p) => p.id === id)?.path ?? `${id}.md`
