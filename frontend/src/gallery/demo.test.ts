@@ -146,6 +146,14 @@ describe('gallery requirement state', () => {
     expect(demo.workspaceList(s).map((w) => w.id)).toContain('prep')
     expect(demo.workspaceList(s).map((w) => w.id)).not.toContain('w1')
   })
+
+  it('a workspace with no windows is empty, or asleep when it has something saved', () => {
+    const s = start()
+    const [first, ...rest] = s.data.workspaces
+    const bare = { ...s, data: { ...s.data, workspaces: [{ ...first, windows: [] }, ...rest] }, wsTabs: { ...s.wsTabs, [first.id]: [] } }
+    expect(demo.wsWord(bare, first.id)).toBe('EMPTY')
+    expect(demo.wsWord({ ...bare, wsTabs: s.wsTabs }, first.id)).toBe('ASLEEP')
+  })
   it('handles prep actions', () => {
     let s = st(start(), { type: 'reviewResult', problem: 'Coin Change', result: 'Accepted', confidence: 4 })
     expect(demo.reviews(s)[1].result).toEqual({ result: 'Accepted', confidence: 4 })

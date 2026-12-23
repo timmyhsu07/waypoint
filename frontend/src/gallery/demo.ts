@@ -769,7 +769,7 @@ export function workspaceView(s: DemoState, index: number): WorkspaceView {
     memShare: Math.min(1, ws.memGb / s.data.memBudgetGb),
     windows,
     live,
-    state: live === windows.length ? 'Live' : live === 0 ? 'Asleep' : 'Mixed',
+    state: live === 0 ? 'Asleep' : live === windows.length ? 'Live' : 'Mixed',
     todos: open,
     next: firstOpen ? firstOpen.text : null,
     urgent: open.some((t) => t.urgent && !t.done),
@@ -960,7 +960,8 @@ export type WsWord = 'LIVE' | 'MIXED' | 'ASLEEP' | 'EMPTY'
 export function wsWord(s: DemoState, id: string): WsWord {
   const i = s.data.workspaces.findIndex((w) => w.id === id)
   if (i < 0) return (s.wsTabs[id] ?? []).length === 0 ? 'EMPTY' : 'MIXED'
-  return workspaceView(s, i).state.toUpperCase() as WsWord
+  const none = !s.data.workspaces[i].windows.length && !s.data.hubWindows?.[id]?.length && !(s.wsTabs[id] ?? []).length
+  return none ? 'EMPTY' : (workspaceView(s, i).state.toUpperCase() as WsWord)
 }
 
 /** Every workspace the user sees: the five fixed ones plus added, minus deleted, with renames applied. */

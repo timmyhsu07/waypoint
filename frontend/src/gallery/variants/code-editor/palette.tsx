@@ -258,8 +258,10 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
       const slug = slugOf(lcRow[1])
       pool = [{ id: 'lc:log', tab: 'prep', glyph: GLYPH.prep, label: `Log an attempt: ${slug}`, meta: 'lc', acts: [{ key: '↵', label: 'Log an attempt', run: () => { d.setPrepUrl(slug); env.go('prep'); close() } }] }, ...pool]
     }
-    if (typedAdd) pool = [{ id: 'add', tab: 'todos', glyph: '+', label: `Add to do: ${typedAdd}`, meta: 'from the typed line', acts: [{ key: '↵', label: 'Add to do', run: () => { d.addTodo(typedAdd); close() } }] }, ...pool]
-    return pool.slice(0, 40)
+    pool = pool.slice(0, 40)
+    // After every match, so Enter on a window's name goes to the window.
+    if (typedAdd) pool = [...pool, { id: 'add', tab: 'todos', glyph: '+', label: `Add to do: ${typedAdd}`, meta: 'from the typed line', acts: [{ key: '↵', label: 'Add to do', run: () => { d.addTodo(typedAdd); close() } }] }]
+    return pool
   }, [all, tab, needle, level, cmdMode, lcRow?.[1], typedAdd]) // eslint-disable-line react-hooks/exhaustive-deps
   const ms = Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : 0) - t0))
   const at = Math.min(sel, Math.max(0, rows.length - 1))

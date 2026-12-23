@@ -162,7 +162,7 @@ describe('live actions', () => {
     const doAct = vi.fn()
     const useData = () => {
       const demo = useDemo(screen)
-      const s = { ...initialState(demo.state.screen, data), wsIndex: 0 }
+      const s = { ...initialState(demo.state.screen, data), wsIndex: 0, switcherOpen: demo.state.switcherOpen }
       return { ...demo, live: true, state: s, view: viewOf(s), hub: { work, notes: notes.store, more }, doAct } as unknown as ReturnType<typeof useDemo>
     }
     const host = document.createElement('div')
@@ -179,6 +179,25 @@ describe('live actions', () => {
     const area = () => host.querySelector<HTMLTextAreaElement>('textarea.src-ta')!
     return { host, notes, work, more, doAct, find, click, type, area, done: () => act(async () => { root.unmount(); host.remove() }) }
   }
+
+  it('puts Add to do after the matches, so Enter goes to the window', async () => {
+    Element.prototype.scrollIntoView ??= () => {} // jsdom has none
+    const t = await open('workspaces')
+    await act(async () => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true })))
+    const input = t.host.querySelector<HTMLInputElement>('.pal-in input')!
+    const rows = () => [...t.host.querySelectorAll('.pal-row')].map((r) => r.textContent ?? '')
+    await t.type(input, 'alpha')
+    expect(rows().length).toBeGreaterThan(1)
+    expect(rows()[0]).not.toContain('Add to do')
+    expect(rows().at(-1)).toContain('Add to do')
+    await act(async () => void input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+    expect(t.work.openWindow).toHaveBeenCalledWith(11)
+    await act(async () => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true })))
+    await t.type(t.host.querySelector<HTMLInputElement>('.pal-in input')!, 'nothing is called this')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Add to do')
+    await t.done()
+  })
 
   it('calls the hub with the window that was clicked, closed ones too', async () => {
     const t = await open('workspaces')
