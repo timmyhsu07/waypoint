@@ -414,4 +414,4 @@ export function winRows(ctx: Ctx, id: WorkspaceId): WinRow[] {
 }
 
 /** Mail not yet read: the sample marks the ones that came in the last hours. */
-export const isUnread = (age: string) => age.endsWith('h')
+export const isUnread = (m: { age: string; unread?: boolean }) => m.unread ?? m.age.endsWith('h')

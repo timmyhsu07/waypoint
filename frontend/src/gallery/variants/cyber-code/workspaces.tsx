@@ -93,7 +93,7 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
   const next = nextFor(hub.events, ws.id, hub.v.now.hour, hub.v.now.day)
   const live = ctx.d.live
   const mem = liveMem(ws.windows)
-  const chrome = ws.windows.some((w) => w.app === 'Chrome' && w.status !== 'closed')
+  const chrome = ctx.d.state.data.wsTimes?.[ws.id]?.chrome ?? ws.windows.some((w) => w.app === 'Chrome' && w.status !== 'closed')
   return (
     <Frame tag="SESSION" label={`${ws.name} session`} focal className="cc-session">
       <h1 className="cc-h1">{ws.name}</h1>

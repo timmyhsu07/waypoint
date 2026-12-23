@@ -39,18 +39,19 @@ export type SampleMail = {
   subject: string
   age: string
   needsReply: boolean
-  /** Live only: what Gmail says. */
+  /** Live only: what Gmail says, and how many messages the thread has. */
   unread?: boolean
+  count?: number
   ws: WorkspaceId
   body: string[]
   suggested: string
 }
-/** `slug` and `hasNote` (its Obsidian note was read by a sync) are live data only. */
-export type SampleReview = { problem: string; pattern: string; due: string; step: number; slug?: string; hasNote?: boolean }
+/** `slug`, `hasNote` (its Obsidian note was read by a sync) and `done` (marked done) are live data only. */
+export type SampleReview = { problem: string; pattern: string; due: string; step: number; slug?: string; hasNote?: boolean; done?: boolean }
 /** Live data only: `confidence` (1 to 4, null when never rated), `lastMs` and `weak`; the list is then weakest first
  * already. `total` is 0 for a pattern with no notes and nothing solved. */
 export type SamplePattern = { name: string; solved: number; total: number; confidence?: number | null; lastMs?: number | null; weak?: boolean }
-export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string; slug?: string; hasNote?: boolean }
+export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string; slug?: string; hasNote?: boolean; done?: boolean }
 export type SampleNote = { id: string; title: string; folder: string; edited: string; blocks: NoteBlock[] }
 export type NoteBlock =
   | { kind: 'p'; text: string }
@@ -496,8 +497,9 @@ export type DemoData = {
   memBudgetGb: number
   /** Live data only: `workspaces[].windows` leaves the closed ones out. */
   hubWindows?: Record<WorkspaceId, HubWindow[]>
-  /** Live data only: when each workspace was last opened and closed (its left-off note is written on closing). */
-  wsTimes?: Record<WorkspaceId, { opened?: string; closed?: string }>
+  /** Live data only: when each workspace was last opened and closed (its left-off note is written on closing), and
+   * whether its own Chrome window is open. */
+  wsTimes?: Record<WorkspaceId, { opened?: string; closed?: string; chrome?: boolean }>
   mail: SampleMail[]
   mailSent: Record<string, { to: string; date: string }>
   events: SampleEvent[]

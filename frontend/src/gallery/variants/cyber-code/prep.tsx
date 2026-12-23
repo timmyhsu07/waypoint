@@ -109,7 +109,7 @@ function Queue({ ctx }: { ctx: Ctx }) {
               <Cmd ctx={ctx} cmd={`lc review ${s}`} text="review" label={`Review ${x.problem}`} on={attempt === x.problem} />
               <Cmd ctx={ctx} cmd={`lc open ${s}`} text="open ↗" label={`Open ${x.problem} on LeetCode`} />
               {(!live || hasNote(v, x.problem)) && <Cmd ctx={ctx} cmd={`lc note ${s}`} text="note" label={`Note on ${x.problem}`} />}
-              <Cmd ctx={ctx} cmd={`lc done ${s}`} text="mark done" label={`Mark ${x.problem} done`} />
+              <Cmd ctx={ctx} cmd={`lc done ${s}`} text={x.done ? 'done' : 'mark done'} disabled={x.done} label={`Mark ${x.problem} done`} />
             </span>
             {attempt === x.problem && (
               <div className="cc-rate">
@@ -193,7 +193,7 @@ function Log({ ctx }: { ctx: Ctx }) {
             const s = slug(a.problem)
             const rated = ui.rated[a.problem]
             const good = rated ? rated.verdict === 'ok' : a.result === 'Accepted'
-            const done = d.state.reviewed[a.problem]
+            const done = d.state.reviewed[a.problem] || a.done
             const pattern = patternOf(ctx, a.problem)
             return (
               <div key={`${a.problem}${i}`} className="cc-prob">

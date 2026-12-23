@@ -77,7 +77,7 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
   const mem = liveMem(ws.windows)
   const own = ws.index >= 0
   const pages = hub.pages.filter((n) => n.folder === ws.name)
-  const chrome = ws.windows.some((w) => w.app.includes('Chrome') && w.status !== 'closed')
+  const chrome = d.state.data.wsTimes?.[ws.id]?.chrome ?? ws.windows.some((w) => w.app.includes('Chrome') && w.status !== 'closed')
   const allOpen = ws.windows.every((w) => w.status === 'open')
   return (
     <>

@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { useKeys } from '../../kit/keys'
 import { loadOf } from '../../kit/hubLive'
-import { threadCounts, useMore, useThread } from '../../kit/liveMore'
+import { threadCounts, useThread } from '../../kit/liveMore'
 import { MailThread } from '../../kit/MailThread'
 import { orWait, visit } from './helpers'
 import { Frame, Head, IconBtn, Lead, Seg, type PageProps } from './parts'
@@ -35,7 +35,6 @@ export function InboxPage({ d, hub }: PageProps) {
   const { markRead } = hub
   // Live: the whole email, read only while this page shows.
   const thread = useThread(d, shown)
-  const threads = useMore(d)?.threads
   const more = d.hub?.more
   const original = d.live ? d.state.original : m.original
   useEffect(() => {
@@ -87,8 +86,8 @@ export function InboxPage({ d, hub }: PageProps) {
                     <span className="cm-strong">{x.subject}</span>
                     <span>{x.from}</span>
                   </span>
-                  <span className="cm-px" aria-label={d.live ? (threadCounts(threads?.[x.id] ?? null) ?? undefined) : '1 message'}>
-                    {d.live ? (threads?.[x.id]?.state === 'ready' ? threads[x.id].messages.length : '') : 1}
+                  <span className="cm-px" aria-label={x.count === 1 || !d.live ? '1 message' : x.count ? `${x.count} messages` : undefined}>
+                    {d.live ? (x.count ?? '') : 1}
                   </span>
                   <span className="cm-px">{x.age}</span>
                 </button>

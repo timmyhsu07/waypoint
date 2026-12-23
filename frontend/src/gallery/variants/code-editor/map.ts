@@ -211,7 +211,7 @@ export function mapWide(ctx: Ctx): Line[] {
   const { done, total } = v.doneCount
   const left = v.todos.filter((t) => !t.done).length
   const evLeft = data.events.filter((e) => e.end > now.hour).length
-  const unread = data.mail.filter((m) => isUnread(m.age)).length
+  const unread = data.mail.filter((m) => isUnread(m)).length
   let x = hx + 2
   for (const [t, c] of [
     [`${left} to do`, 'num'], [' · ', 'dim'], [`${evLeft} event${evLeft === 1 ? "" : "s"}`, 'key'], [' · ', 'dim'], [`${unread} unread`, unread ? 'hot' : 'dim'],
@@ -244,7 +244,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
     ln(s(lead, c), s(name, nc, na), s(fill.repeat(Math.max(2, W - len(lead) - len(name) - len(meta) - 2)), c), s(meta, 'dim'), s(fill.repeat(2), c))
   const urg = urgentOpen(ctx).length
   L.push(rule('══', ' today ', 'br b', 'go:today', ` ${lc(now.dateShort)} `, 'br', '═'))
-  L.push(ln(s(`${v.todos.filter((t) => !t.done).length} to do`, 'num', 'go:today'), s(' · ', 'dim'), s(`${evLeft} event${evLeft === 1 ? '' : 's'}`, 'key', 'go:today'), s(' · ', 'dim'), s(`${data.mail.filter((m) => isUnread(m.age)).length} unread`, 'hot', 'go:today')))
+  L.push(ln(s(`${v.todos.filter((t) => !t.done).length} to do`, 'num', 'go:today'), s(' · ', 'dim'), s(`${evLeft} event${evLeft === 1 ? '' : 's'}`, 'key', 'go:today'), s(' · ', 'dim'), s(`${data.mail.filter((m) => isUnread(m)).length} unread`, 'hot', 'go:today')))
   L.push(ln(s(`${data.stats.freeHours.toFixed(1)}h free`, 'str'), s('  · ', 'dim'), s(`${urg} urgent`, urg ? 'hot' : 'dim'), s(' · ', 'dim'), s(`${v.doneCount.done}/${v.doneCount.total} done`, 'num')))
   L.push(ln(s('next ', 'dim'), s(next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', 'no events'), 'key')))
   L.push(ln(s('focus ', v.focus.running ? 'br' : 'dim'), s(trunc(lc(focusTarget(ctx)), 26), 'txt'), s(v.focus.running ? ` ${v.focus.left}` : '', 'num')))

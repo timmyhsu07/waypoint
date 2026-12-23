@@ -82,8 +82,10 @@ describe('toNotes', () => {
 describe('toPrep, toModels and the rest', () => {
   it('maps prep', () => {
     const p = toPrep(f.PREP, f.PRACTICE, f.NOW)
-    expect(p.reviews.map(({ slug: _slug, hasNote: _note, ...r }) => r)).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 4 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 3 }])
+    expect(p.reviews.map(({ slug: _slug, hasNote: _note, done: _done, ...r }) => r)).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 4 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 3 }])
     expect(toPrep({ ...f.PREP, notes: ['coin-change'] }, f.PRACTICE, f.NOW).reviews.map((r) => [r.slug, r.hasNote])).toEqual([['merge-intervals', false], ['coin-change', true]])
+    const done = toPrep({ ...f.PREP, due: f.PREP.due.map((r, i) => ({ ...r, done: i === 0 })) }, f.PRACTICE, f.NOW)
+    expect(done.reviews.map((r) => r.done)).toEqual([true, false])
     expect(p.patterns).toEqual([{ name: 'Graphs', solved: 4, total: 4, confidence: 2, lastMs: null, weak: true }])
     expect(p.attempts.map((a) => [a.result, a.tries])).toEqual([['Accepted', 2], ['Wrong answer', 1]])
     expect(p.prepHours).toEqual({ done: 6.5, target: 12, targetHigh: 15, nextMock: '' })
@@ -165,7 +167,7 @@ describe('build 0.12 data', () => {
     const workspaces = [{ ...f.WORKSPACES[0], last_opened_ms: Date.now() - 20 * day, last_closed_ms: null }]
     const w = toWorkspaceData({ workspaces, nodes: f.NODES, windows: f.WINDOWS, items: f.ITEMS, links: {} })
     const id = w.workspaces[0].id
-    expect(w.wsTimes?.[id]).toEqual({ opened: expect.stringMatching(/^\d+\.\d+$/) })
+    expect(w.wsTimes?.[id]).toEqual({ chrome: false, opened: expect.stringMatching(/^\d+\.\d+$/) })
     expect(w.hubWindows?.[id].map((x) => [x.status, x.space])).toEqual([['open', 1], ['asleep', 1], ['closed', undefined]])
   })
 })

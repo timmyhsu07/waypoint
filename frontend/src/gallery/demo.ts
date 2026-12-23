@@ -270,8 +270,14 @@ export type DemoAction =
   /** Replaces part of the data (the live app pushes real data this way); keeps every other field. */
   | { type: 'data'; data: Partial<DemoData>; fresh?: boolean; eventDone?: Record<string, boolean>; server?: ServerState }
 
-/** The shown moment's dates and words, worked out from `data.now` (local time). Week 1 starts on Jan 1. */
-export function clockOf(now: number) {
+/** The ISO week of a date (its Thursday's year decides), as the Notes pages and the server count. */
+export function isoWeek(d: Date): number {
+  const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7))
+  return Math.floor(Math.round((thursday.getTime() - new Date(thursday.getFullYear(), 0, 1).getTime()) / 86400000) / 7) + 1
+}
+/** The shown moment's dates and words, worked out from `data.now` (local time). `isoWeeks`: the live app's week
+ * number; the gallery's sample counts its own from 1 January. */
+export function clockOf(now: number, isoWeeks = false) {
   const d = new Date(now)
   const pad = (n: number) => String(n).padStart(2, '0')
   const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -279,7 +285,7 @@ export function clockOf(now: number) {
   const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)
   const dayOfYear = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(d.getFullYear(), 0, 1).getTime()) / 86400000) + 1
-  const week = Math.floor((dayOfYear - 1) / 7) + 1
+  const week = isoWeeks ? isoWeek(d) : Math.floor((dayOfYear - 1) / 7) + 1
   return { iso, hour, time: hourLabel12(hour), week, weekLabel: `Week ${week}`, monday, sunday, year: d.getFullYear(), month: d.getMonth(), date: d.getDate() }
 }
 const monthName = (d: Date) => d.toLocaleString('en-US', { month: 'long' })
@@ -289,8 +295,8 @@ function rangeText(a: Date, b: Date): string {
 }
 const clockNow = (s: DemoState) => clockOf(s.data.now).time
 /** The shown moment as the clock plus its words: "Monday", "Mon 14 Dec", "Monday, 14 December", "14 to 20 December". */
-export function nowView(now: number) {
-  const c = clockOf(now)
+export function nowView(now: number, isoWeeks = false) {
+  const c = clockOf(now, isoWeeks)
   const d = new Date(now)
   const weekday = d.toLocaleString('en-US', { weekday: 'long' })
   const month = monthName(d)
@@ -801,14 +807,14 @@ export type WeekView = { label: string; range: string; events: SampleEvent[]; al
  * it is there). The gallery has no cache, so its other weeks are empty.
  */
 export function week(s: DemoState): WeekView {
-  const c = clockOf(s.data.now)
+  const c = clockOf(s.data.now, !!s.data.otherWeeks)
   if (s.weekOffset === 0) return { label: c.weekLabel, range: rangeText(c.monday, c.sunday), events: [...s.data.week, ...s.addedEvents], allDay: s.data.allDay ?? [], state: 'ready', sample: true }
   const start = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 7 * s.weekOffset)
   const end = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 6 + 7 * s.weekOffset)
   const fmt = (d: Date) => `${d.getDate()} ${monthName(d)}`
   const other = s.data.otherWeeks?.[clockOf(start.getTime()).iso]
   const state = other?.state ?? (s.data.otherWeeks ? 'loading' : 'ready')
-  return { label: `Week ${c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: other?.events ?? [], allDay: other?.allDay ?? [], state, sample: false }
+  return { label: `Week ${s.data.otherWeeks ? isoWeek(start) : c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: other?.events ?? [], allDay: other?.allDay ?? [], state, sample: false }
 }
 
 /** "Lunch with lab Friday 12:30" -> Friday 12:30 PM for 1 hour. A bare hour under 8 means PM. */
@@ -1116,7 +1122,7 @@ export function viewOf(s: DemoState) {
     prep: prepView(s),
     suggestions: suggestions(s),
     /** What the round 5 designs read straight from the view: the moment, and the lists drawn as they come. */
-    now: nowView(s.data.now),
+    now: nowView(s.data.now, !!s.data.otherWeeks),
     accounts: s.data.accounts,
     runs: s.data.runs,
     cooldowns: s.data.cooldowns,

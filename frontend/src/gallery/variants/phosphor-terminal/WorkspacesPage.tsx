@@ -99,7 +99,7 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
   const { v } = hub
   const [closing, setClosing] = useState(false)
   const [naming, setNaming] = useState(false)
-  const chrome = ws.windows.some((w) => w.app === 'Chrome' && w.status !== 'closed')
+  const chrome = d.state.data.wsTimes?.[ws.id]?.chrome ?? ws.windows.some((w) => w.app === 'Chrome' && w.status !== 'closed')
   const allOpen = ws.windows.length > 0 && ws.windows.every((w) => w.status === 'open')
   const kit = ws.index >= 0
   const live = liveGb(ws.windows)

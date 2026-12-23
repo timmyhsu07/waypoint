@@ -194,8 +194,8 @@ export function PrepPage({ d, hub }: PageProps) {
                   </button>
                 )}
                 {(!d.live || (more && r.slug)) && (
-                  <button type="button" className="cm-btn cm-btn-low" onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
-                    Mark done
+                  <button type="button" className="cm-btn cm-btn-low" disabled={r.done} onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
+                    {r.done ? 'Done' : 'Mark done'}
                   </button>
                 )}
               </div>
@@ -271,7 +271,7 @@ export function PrepPage({ d, hub }: PageProps) {
               {v.attempts.map((a, i) => {
                 const r = rated[a.problem]
                 const p = patternOf(a.problem)
-                const isDone = !!d.state.reviewed[a.problem]
+                const isDone = !!d.state.reviewed[a.problem] || !!a.done
                 return (
                   <li key={`${a.problem}${i}`}>
                     <div className="cm-pair">

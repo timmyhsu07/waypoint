@@ -85,7 +85,7 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
                 <span className="pt-mail-from">
                   {x.from}
                   {hub.unread(x.id) && <span className="pt-sr">, unread</span>}
-                  {!d.live && ', 1 message'}
+                  {d.live ? x.count && `, ${x.count} ${x.count === 1 ? 'message' : 'messages'}` : ', 1 message'}
                 </span>
               </button>
               <IconBtn icon="flag" label={`Priority, ${x.subject}`} pressed={x.priority} onClick={() => d.togglePriority(x.id)} />

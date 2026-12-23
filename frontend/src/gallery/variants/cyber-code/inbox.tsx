@@ -56,7 +56,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
   // Live, the whole thread; null in the gallery, which shows its sample text.
   const thread = useThread(d, true)
   const more = d.hub?.more
-  const [messages, files] = threadCounts(thread)?.split(', ') ?? []
+  const files = threadCounts(thread)?.split(', ')[1]
   return (
     <div className="cc-inbox">
       <Frame tag="SPOOL" label="Threads" className="cc-spool">
@@ -80,7 +80,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
                   <span>
                     <span className="k">{x.from}</span>
                     {!d.live && <span className="com">, 1 message</span>}
-                    {d.live && x.id === m.id && messages && <span className="com">, {messages}</span>}
+                    {d.live && !!x.count && <span className="com">, {x.count === 1 ? '1 message' : `${x.count} messages`}</span>}
                   </span>
                 </button>
                 <button type="button" className="flag" aria-pressed={x.priority} aria-label={`Priority, ${x.subject}`} title={`flag ${ref(x.id)}`} onClick={() => run(`flag ${ref(x.id)}`)}>

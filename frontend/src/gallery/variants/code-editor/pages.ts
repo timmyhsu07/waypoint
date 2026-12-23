@@ -269,6 +269,8 @@ export function wsDoc(ctx: Ctx): Line[] {
       const at = ctx.hub[k][w.id]
       L.push(ln(s(`last_${k}`, 'key'), s(': ', 'punc'), s(at ? `"${lc(at)}"` : 'null', at ? 'str' : 'dim')))
     }
+    const chrome = !!data.wsTimes?.[w.id]?.chrome
+    L.push(ln(s('chrome_window', 'key'), s(': ', 'punc'), s(chrome ? 'open' : 'closed', chrome ? 'str' : 'dim')))
   }
 
   L.push(blank(), ln(s('windows', 'key'), s(':', 'punc'), s(n ? '' : '   # ▸ sleep or ▸ wake one; close… sleeps them all', 'com')))
@@ -440,15 +442,15 @@ export function inboxDoc(ctx: Ctx): Line[] {
   for (const m of v.mails) {
     const a = `mail:${m.id}`
     const sel = m.id === v.mail.id
-    const unread = isUnread(m.age)
+    const unread = isUnread(m)
     const flag = s(m.priority ? ' ⚑ ' : ' ⚐ ', m.priority ? 'num tap' : 'dim tap', `prio:${m.id}`)
     const row = n
       ? ln(s(sel ? '▶' : ' ', 'br', a), s(unread ? '●' : '·', unread ? 'hot' : 'faint', a), flag, s(pad(trunc(lc(m.from), 16), 17), 'key', a), s(pad(trunc(lc(m.subject), 14), 15), 'txt', a), s(m.age.padStart(3), 'dim', a))
-      : ln(s(sel ? '▶ ' : '  ', 'br', a), s(unread ? '●' : '·', unread ? 'hot' : 'faint', a), flag, s(m.id, 'num', a), s(m.age.padStart(4), 'dim', a), s('  ', '', a), s(pad(trunc(lc(m.from), 20), 22), 'key', a), s(pad(trunc(lc(m.subject), 30), 31), 'txt', a), ...(ctx.live ? [] : [s('×1', 'dim', a)]))
+      : ln(s(sel ? '▶ ' : '  ', 'br', a), s(unread ? '●' : '·', unread ? 'hot' : 'faint', a), flag, s(m.id, 'num', a), s(m.age.padStart(4), 'dim', a), s('  ', '', a), s(pad(trunc(lc(m.from), 20), 22), 'key', a), s(pad(trunc(lc(m.subject), 30), 31), 'txt', a), ...(ctx.live && !m.count ? [] : [s(`×${m.count ?? 1}`, 'dim', a)]))
     L.push(anchor(marked(row, changes.priority(ctx.state, m.id)), a))
   }
   if (!v.mails.length) L.push(ln(...emptySegs(ctx, 'mail', s(f === 'priority' ? '// nothing flagged: flag a thread with ⚐' : '// no mail yet: sync now', 'com'))))
-  L.push(blank(), prose(`// ● unread   ${ctx.live ? '' : '×N messages   '}⚑ priority: a waypoint flag, never a gmail label`, 'com'))
+  L.push(blank(), prose(`// ● unread   ×N messages   ⚑ priority: a waypoint flag, never a gmail label`, 'com'))
   return L
 }
 
@@ -803,7 +805,7 @@ export function prepDoc(ctx: Ctx): Line[] {
     const open = x.reviewOpen === r.problem
     L.push(r.reviewed
       ? lensRow('', [s(`✓ reviewed ${lc(now.time)}${r.result ? `, ${lc(r.result.result)}, confidence ${r.result.confidence}` : ''}`, 'str'), s(`back in ${intervalFor(r.step + 1)} days`, 'dim'), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`)])
-      : lensRow('', [canOpen(ctx, r) && s('▸ open ↗', 'lens', `lcopen:${r.problem}`), s('▸ review', open ? 'lens on' : 'lens', `rvopen:${r.problem}`), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`), canOpen(ctx, r) && s('▸ mark done', 'lens', doneAct(ctx, r.problem)), s(`step ${r.step}, next in ${iv} ${iv === 1 ? 'day' : 'days'}`, 'dim', '', `step:${r.step}`)]))
+      : lensRow('', [canOpen(ctx, r) && s('▸ open ↗', 'lens', `lcopen:${r.problem}`), s('▸ review', open ? 'lens on' : 'lens', `rvopen:${r.problem}`), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`), canOpen(ctx, r) && (r.done ? s('✓ done', 'str') : s('▸ mark done', 'lens', doneAct(ctx, r.problem))), s(`step ${r.step}, next in ${iv} ${iv === 1 ? 'day' : 'days'}`, 'dim', '', `step:${r.step}`)]))
     L.push(anchor(marked(ln(s('@due', 'fn'), s('(', 'punc'), s(`"${lc(r.due)}"`, late ? 'hot' : 'str'), s(', ', 'punc'), s('step', 'key'), s('=', 'punc'), s(String(r.step), 'num', '', `step:${r.step}`), s(', ', 'punc'), s('pattern', 'key'), s('=', 'punc'), s(`"${lc(r.pattern)}"`, 'str'), s(', ', 'punc'), s('level', 'key'), s('=', 'punc'), s(`"${ctx.live ? '—' : lc(levelOf(r.problem))}"`, 'str'), s(')', 'punc')), added ? 'add' : undefined), a))
     L.push(marked(ln(s('def ', 'kw'), s(`test_${key(r.problem)}`, 'fn'), s('():', 'punc')), added ? 'add' : undefined))
     if (open && !r.reviewed) {
@@ -847,7 +849,7 @@ export function coverage(ctx: Ctx): Line[] {
     L.push(marked(ln(
       s(pad(lc(a.day), 5), 'dim'), s(pad(trunc(lc(a.problem), n ? 15 : 17), n ? 16 : 18), 'txt'), s(pad(ctx.live ? '—' : lc(levelOf(a.problem)).slice(0, 4), 7), 'dim'),
       s(pad(lc(a.result), 15), a.result === 'Accepted' ? 'str' : 'hot'), s(`${conf}  `, 'num'), s(lc(pat), 'key tap', `pat:${a.problem}`),
-      s('  '), ...canNote(ctx, a) ? [s('▸ note', 'lens', `pnote:${a.problem}`)] : [], ...(rv && !rv.reviewed && canOpen(ctx, rv) ? [s(' '), s('▸ done', 'lens', doneAct(ctx, a.problem))] : []),
+      s('  '), ...canNote(ctx, a) ? [s('▸ note', 'lens', `pnote:${a.problem}`)] : [], ...(rv && !rv.reviewed && !rv.done && canOpen(ctx, rv) ? [s(' '), s('▸ done', 'lens', doneAct(ctx, a.problem))] : []),
     ), added.has(a) ? 'add' : undefined))
   }
   if (!ctx.view.attempts.length && loadState(ctx, 'prep') !== 'ready') L.push(ln(...emptySegs(ctx, 'prep')))

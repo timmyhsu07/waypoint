@@ -124,8 +124,8 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
                     </button>
                   )}
                   {(!d.live || r.slug) && (
-                    <button type="button" className="pt-tb" onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
-                      Mark done
+                    <button type="button" className="pt-tb" disabled={r.done} onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
+                      {r.done ? 'Done' : 'Mark done'}
                     </button>
                   )}
                   <button type="button" className="pt-btn" aria-expanded={hub.attempt === r.problem} onClick={() => hub.logAttempt(hub.attempt === r.problem ? null : r.problem)}>
@@ -298,7 +298,7 @@ function WriteBack({ d }: { d: Demo }) {
 
 function LogRow({ d, a, rating, pattern, names, onNote }: { d: Demo; a: Hub['v']['attempts'][number]; rating?: Rating; pattern: string | null; names: string[]; onNote: () => void }) {
   const [edit, setEdit] = useState(false)
-  const done = d.state.reviewed[a.problem]
+  const done = d.state.reviewed[a.problem] || a.done
   const result = rating?.verdict ?? a.result
   return (
     <li>

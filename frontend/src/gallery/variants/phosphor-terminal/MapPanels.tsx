@@ -28,13 +28,16 @@ function Tokens({ d, hub }: { d: Demo; hub: Hub }) {
   const { v } = hub
   const [range, setRange] = useState(14)
   const [pick, setPick] = useState<string | null>(null)
-  const kept = v.tokens14d.length
+  // Live, 30 days with each day's jobs; the gallery has 14 days and the runs.
+  const month = d.live ? d.state.data.tokens30d : undefined
+  const all = month ? month.map((x) => x.k) : v.tokens14d
+  const kept = all.length
   const n = Math.min(range, kept)
-  const values = v.tokens14d.slice(-n)
+  const values = all.slice(-n)
   const dates = tokenDates(v.now.iso, n).map((x) => x.date)
   const found = pick ? dates.indexOf(pick) : -1
   const at = found < 0 ? n - 1 : found
-  const byJob = Object.entries(v.runs.filter((r) => !d.live || /\d/.test(r.time)).reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
+  const byJob: [string, number][] = month ? (month[month.length - n + at]?.jobs ?? []).map((j) => [j.job, j.k]) : Object.entries(v.runs.filter((r) => !d.live || /\d/.test(r.time)).reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
   const wait = waiting(d, 'models')
   if (wait || !kept) return <p className="pt-quiet">{wait ?? 'No tokens yet.'}</p>
   return (
@@ -47,7 +50,7 @@ function Tokens({ d, hub }: { d: Demo; hub: Hub }) {
       </div>
       <TokenBars values={values} dates={dates} picked={at} onPick={(i) => setPick(dates[i])} />
       {range > kept && <p className="pt-dim">{kept} days kept so far</p>}
-      {at === n - 1 && (
+      {(month || at === n - 1) && (
         <ul className="pt-jobs2">
           {byJob.map(([job, k]) => (
             <li key={job} className="pt-pair">

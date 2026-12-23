@@ -323,10 +323,10 @@ describe('the shared data, shown', () => {
 
   it('reads the whole thread, turns to Original and loads images', () => {
     const more = fakeMore({ threads: { m1: { state: 'ready', messages: [message] } } })
-    mount('inbox', { data: big(), more })
+    mount('inbox', { data: { ...big(), mail: big().mail.map((m) => ({ ...m, count: 3 })) }, more })
     expect(more.openThread).toHaveBeenCalledWith('m1')
     expect(box.querySelector('.kit-mail')!.textContent).toContain('Synthetic whole body')
-    expect(text()).toContain('1 message')
+    expect(text()).toContain('3 messages')
     expect(text()).not.toContain('a preview only')
     expect(button('Load images')).toBeDefined()
     type('images')

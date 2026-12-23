@@ -30,9 +30,12 @@ const RANGES = [7, 14, 30].map((id) => ({ id, label: `${id}D` }))
 export function Tokens({ d, hub, c, n }: Props) {
   const { v } = hub
   const [range, setRange] = useState(14)
-  const kept = v.tokens14d.length
+  // Live, 30 days with each day's jobs; the gallery has 14 days and the runs.
+  const month = d.live ? d.state.data.tokens30d : undefined
+  const all = month ? month.map((x) => x.k) : v.tokens14d
+  const kept = all.length
   const shown = Math.min(range, kept)
-  const values = v.tokens14d.slice(-shown)
+  const values = all.slice(-shown)
   const days = tokenDates(v.now.iso, shown)
   const max = Math.max(0, ...values)
   const [pick, setPick] = useState<string | null>(null)
@@ -41,7 +44,7 @@ export function Tokens({ d, hub, c, n }: Props) {
   const name = (i: number) => (i === shown - 1 ? 'Today' : days[i].date)
   // Live, the run list reaches back past today: an older run shows its weekday, today's its time.
   const runs = d.live ? v.runs.filter((r) => /[AP]M$/.test(r.time)) : v.runs
-  const jobs = Object.entries(runs.reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
+  const jobs: [string, number][] = month ? (month[month.length - shown + at]?.jobs ?? []).map((j) => [j.job, j.k]) : Object.entries(runs.reduce<Record<string, number>>((m, r) => ({ ...m, [r.job]: (m[r.job] ?? 0) + parseFloat(r.tokens) }), {})).sort((a, b) => b[1] - a[1])
   if (loadOf(d, 'models') !== 'ready' || !shown)
     return (
       <Panel id="tokens" n={n} title="Tokens" c={c}>
@@ -68,7 +71,7 @@ export function Tokens({ d, hub, c, n }: Props) {
         <span>{days[0].date.replace(/^\w+, /, '')}</span>
         <span>Today</span>
       </div>
-      <ul className="cm-byjob" aria-label="Today by job">
+      <ul className="cm-byjob" aria-label={month ? `${name(at)} by job` : 'Today by job'}>
         {jobs.map(([job, k]) => (
           <li key={job}>
             <span>{job}</span>

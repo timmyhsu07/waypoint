@@ -302,6 +302,14 @@ describe('empty data', () => {
 })
 
 describe('other weeks', () => {
+  it('numbers live weeks as the notes do, across the new year', () => {
+    const at = new Date(2026, 11, 23, 12).getTime()
+    const live = (weekOffset: number) => demo.week({ ...demo.initialState('calendar', emptyData(at)), weekOffset }).label
+    expect([-1, 0, 1, 2, 3].map(live)).toEqual(['Week 51', 'Week 52', 'Week 53', 'Week 1', 'Week 2'])
+    expect(demo.nowView(at, true).weekLabel).toBe('Week 52')
+    expect(demo.isoWeek(new Date(2028, 0, 1))).toBe(52)
+    expect(demo.isoWeek(new Date(2025, 11, 29))).toBe(1)
+  })
   const now = new Date(2026, 11, 14, 17, 20).getTime()
   const next = { ...demo.initialState('calendar', emptyData(now)), weekOffset: 1 }
   const weekly = { day: 2, start: 10, end: 11, title: 'Weekly', ws: '' as const, kind: 'event' as const }

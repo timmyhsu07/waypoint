@@ -133,6 +133,7 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
     savedTabs[id] = tabs.map((t): SampleTab => ({ title: t.title, site: hostOf(t.url), mode: t.park_mode, url: t.url }))
     wsLeftOff[id] = w.note ?? ''
     wsTimes[id] = {
+      chrome: w.window_open,
       ...(w.last_opened_ms ? { opened: dayText(w.last_opened_ms, now) } : {}),
       ...(w.last_closed_ms ? { closed: dayText(w.last_closed_ms, now) } : {}),
     }
@@ -176,6 +177,7 @@ export function toMail(threads: MailThread[], now: number): Pick<DemoData, 'mail
       age: ageText(t.date_ms, now),
       needsReply: !!t.priority,
       unread: t.unread,
+      count: t.count,
       ws: '',
       body: t.snippet ? [t.snippet] : [],
       suggested: '',
@@ -289,7 +291,7 @@ function dueText(date: string, now: number): string {
 
 function toReviews(due: DueReview[], now: number, noted: Set<string>): SampleReview[] {
   // The server counts steps from 0; the designs from 1 (step 1 is the 1 day review, 6 the 60 day check).
-  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step + 1, slug: r.slug, hasNote: noted.has(r.slug) }))
+  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step + 1, slug: r.slug, hasNote: noted.has(r.slug), done: !!r.done }))
 }
 
 function toAttempts(recent: PrepAttempt[], now: number, noted: Set<string>): SampleAttempt[] {
@@ -312,6 +314,7 @@ function toAttempts(recent: PrepAttempt[], now: number, noted: Set<string>): Sam
       ...(a.patterns?.[0] ? { pattern: a.patterns[0] } : {}),
       slug: a.slug,
       hasNote: noted.has(a.slug),
+      done: !!a.done,
     }))
 }
 
