@@ -199,3 +199,6 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Wave D browser part done, 2026-12-23: four reviews on demo data at 1440x900 and 1280x800, one fix round (ST-D, ST-D1, D3, D4). Not covered there: a real vault's notes and hints, a linked Sheet, saved tab modes, attachment downloads.
 - ST-D2 (window, tab, workspace and note actions on the real Mac) waits for Tim: it needs Tim present and a yes first.
 - Wave E, 2026-12-23: version 0.12 and docs updated. Tim asked for build-0.12 to go to main and be pushed once everything is done; installing it (Ship) still needs a yes.
+- ST-T, 2026-12-23: themes cut from 33 to 17 (Tim's pick). ST-D4: Search puts Add to do last; an empty workspace says so.
+- ST-D2, 2026-12-23, real Mac with test items only, all four designs: every step passes over two runs (workspaces, Chrome window and notes 80 of 88, then the window steps 44 of 44). It found ST-D5 (Search order) and ST-D6 (hidden and shown windows). Nothing of Tim's changed; all test items removed.
+- After Ship: hide a window with H, show it with H, and check it reads open within a few seconds (ST-D6's Hammerspoon line has only been tried by asking for the scan by hand).

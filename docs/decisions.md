@@ -389,4 +389,6 @@ The Control panel lists each layout and its themes together. A layout button res
 - Themes cut from 33 to 17, Tim's pick: Code terminal keeps Orbital, Tokyo, Mono, Mono red, Mono blue and Daylight; Wireframe terminal Orbital, Night map, Mono blue and Ice; Cyber + Mono keeps Mono, Orbital and Arasaka; Cyber + code Orbital, Glow, Mono and Steel. A saved theme that was cut opens the design in its default. The hidden Mono and Contour keep theirs.
 - Old data says so: "Updated 8 min ago" with Retry. "All caught up" and its like show only after a load that worked.
 - The live week number is now the ISO week, the one the Notes week page uses. This replaces 0.11's count from Jan 1 in the headings. The Academic agendas still count from Jan 1.
+- After a window action the page reads its data four times over about 8 s, and Hammerspoon scans again when a show ends: on the real Mac one early read left a hidden or shown window wrong for up to a minute.
+- Search lists rows whose own name matches before rows that match only on details, in all four designs.
 - Known gaps: Cyber + Mono's Notes History tab lists the first page's commits; Cyber + code's Search finds only this week's events and its Notes has no History tab; Code terminal's Map rows have no window buttons (they are in the workspace file and in Search).
