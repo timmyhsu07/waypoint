@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import type { Group } from '../../../live/actions'
+import { useAddLine } from '../../../styles/drafts'
 import type { Hub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { CELLS, DAY, loadCells } from '../../kit/rules'
@@ -90,14 +91,14 @@ export function Check({ done, label, onClick }: { done: boolean; label: string; 
 }
 
 /** The one-line to do field, with what it will save read back underneath. */
-export function AddTodo({ hub, label = 'New to do', box, day, inputRef }: { hub: Hub; label?: string; box?: string; day?: string; inputRef?: RefObject<HTMLInputElement | null> }) {
-  const [text, setText] = useState('')
+export function AddTodo({ d, hub, label = 'New to do', box, day, inputRef }: PageProps & { label?: string; box?: string; day?: string; inputRef?: RefObject<HTMLInputElement | null> }) {
+  const [text, setText] = useAddLine(d, box, !!day)
   const id = useId()
   const r = text.trim() ? readLine(text, hub.boxes, hub.v.now.iso) : null
   const saved =
     r &&
     (r.ok
-      ? [r.typed.title, r.typed.box ?? box ?? 'Prep', r.typed.when ? dueText(r.typed.when) : day ? dueText('Sun') : 'no date', r.typed.length, r.typed.urgent ? 'urgent' : r.typed.low ? 'low' : ''].filter(Boolean).join(', ')
+      ? [r.typed.title, r.typed.box ?? box ?? (d.live ? '' : 'Prep'), r.typed.when ? dueText(r.typed.when) : day ? dueText('Sun') : 'no date', r.typed.length, r.typed.urgent ? 'urgent' : r.typed.low ? 'low' : ''].filter(Boolean).join(', ')
       : r.error)
   return (
     <form

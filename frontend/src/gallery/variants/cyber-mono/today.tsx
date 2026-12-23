@@ -84,7 +84,7 @@ export function TodayPage({ d, hub }: PageProps) {
       </Frame>
       <Frame label="To dos" spine={`${done.length} of ${hub.todos.length} done`} share={done.length / hub.todos.length} className="cm-todos">
         <Head n="01" title="To dos" />
-        <AddTodo hub={hub} inputRef={field} />
+        <AddTodo d={d} hub={hub} inputRef={field} />
         <div className="cm-todo-scroll">
           <Waiting d={d} group="todos" what="to dos">
             {open.length === 0 && <p className="cm-soft">Nothing to do</p>}

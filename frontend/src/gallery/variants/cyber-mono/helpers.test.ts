@@ -28,6 +28,11 @@ describe('cyber-mono helpers', () => {
       all.forEach((o, k) => k !== i && expect(hits(r, o, 0), `${i} and ${k}`).toBe(false))
     })
   })
+  it('keeps full boxes off the strip under them when there is little height', () => {
+    const { rects, strips } = layout(1340, 660, [9, 13, 9, 13, 9], true)
+    for (const r of rects) for (const o of strips) expect(hits(r, o, 0)).toBe(false)
+    expect(Math.min(...rects.map((r) => r.h))).toBeGreaterThan(120)
+  })
   it('puts a dropped box on the nearest free spot, never on another', () => {
     const a = { x: 0, y: 0, w: 300, h: 200 }
     const b = { x: 320, y: 0, w: 300, h: 200 }

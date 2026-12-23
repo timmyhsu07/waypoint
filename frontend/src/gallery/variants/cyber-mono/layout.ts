@@ -23,13 +23,17 @@ export function layout(W: number, H: number, lines: number[], strip: boolean) {
   const free = H - (strip ? STRIP_H + GAP : 0)
   const rowH = Math.max(24, Math.min(34, Math.floor((free - 2 * (DROP + HEAD_H + PAD_H)) / (top + low))))
   const tall = (n: number) => HEAD_H + PAD_H + n * rowH
-  const spare = Math.max(0, free - tall(top) - tall(low) - 2 * DROP)
-  const trunk = Math.round(spare / 2 + tall(top) + DROP)
+  // Rows never shrink under 24 px: when the two rows of boxes need more than there is, each gets its share and scrolls.
+  const fit = Math.min(1, (free - 2 * DROP) / (tall(top) + tall(low)))
+  const topH = Math.floor(tall(top) * fit)
+  const lowH = Math.floor(tall(low) * fit)
+  const spare = Math.max(0, free - topH - lowH - 2 * DROP)
+  const trunk = Math.round(spare / 2 + topH + DROP)
   const x0 = HUB_W + GUTTER
   const w = Math.floor((W - x0 - 2 * GAP) / 3)
   const col = (i: number) => x0 + i * (w + GAP)
   const rects: Rect[] = lines.map((n, i) => {
-    const h = tall(n)
+    const h = i < 5 ? Math.min(tall(n), i < 3 ? topH : lowH) : tall(n)
     if (i < 3) return { x: col(i), y: trunk - DROP - h, w, h }
     if (i < 5) return { x: col(i - 3), y: trunk + DROP, w, h }
     // Workspaces made here go under the first screen; Fit brings them into view.

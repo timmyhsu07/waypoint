@@ -1,7 +1,7 @@
 // Cyber mono, Prep: pattern coverage as sixteen spines, weakest first, each filled by the share solved. Under them
 // the reviews due, this week's practice and Obsidian, and the log.
 
-import { useRef, useState, type RefObject } from 'react'
+import { useRef, useState, type RefObject, type CSSProperties } from 'react'
 import { problemTitle } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { useKeys } from '../../kit/keys'
@@ -47,7 +47,9 @@ function ReviewForm({ onSave, live }: { onSave: (r: Rating) => void; live: boole
 }
 
 function AddProblem({ d, hub, inputRef, onAdd }: PageProps & { inputRef: RefObject<HTMLInputElement | null>; onAdd: (problem: string, r: Rating) => void }) {
-  const [text, setText] = useState(d.state.prepUrl) // Search can send a link here ("lc two-sum")
+  // Shared by every layout; Search can send a link here ("lc two-sum"), and logging it empties it.
+  const text = d.state.prepUrl
+  const setText = d.setPrepUrl
   const [r, setR] = useState(START)
   const title = problemTitle(text)
   const known = !!title && hub.v.reviews.some((x) => x.problem === title)
@@ -59,7 +61,6 @@ function AddProblem({ d, hub, inputRef, onAdd }: PageProps & { inputRef: RefObje
         if (!title || known) return
         d.addProblem(text, r.verdict === 'Accepted' ? 'Accepted' : 'Wrong answer', r.confidence)
         onAdd(title, r)
-        setText('')
       }}
     >
       <label htmlFor="cm-problem">LeetCode or NeetCode link</label>
@@ -113,7 +114,7 @@ export function PrepPage({ d, hub }: PageProps) {
   const field = useRef<HTMLInputElement>(null)
   useKeys(d, { a: () => field.current?.focus(), Escape: () => setNote(null) })
 
-  const patternOf = (p: string) => d.state.patternEdit[p] ?? v.reviews.find((r) => r.problem === p)?.pattern ?? null
+  const patternOf = (p: string) => d.state.patternEdit[p] ?? v.reviews.find((r) => r.problem === p)?.pattern ?? v.attempts.find((a) => a.problem === p)?.pattern ?? null
   const sel = list.find((x) => x.name === pick) ?? list[0]
   const tried = v.attempts.filter((a) => patternOf(a.problem) === sel?.name)
   const conf = tried.map((a) => rated[a.problem]?.confidence).find((n) => n !== undefined)
@@ -148,7 +149,7 @@ export function PrepPage({ d, hub }: PageProps) {
         </div>
         <ul className="cm-spines">
           {list.map((x) => (
-            <li key={x.name}>
+            <li key={x.name} style={{ '--n': x.name.length } as CSSProperties}>
               <button type="button" aria-pressed={x.name === sel.name} aria-label={d.live ? `${x.name}, ${x.solved} solved` : `${x.name}, ${x.solved} of ${x.total} solved`} onClick={() => setPick(x.name)}>
                 <Spine text={x.name} share={d.live ? x.solved / most : share(x)} />
                 <span className="cm-px">{d.live ? x.solved : `${x.solved}/${x.total}`}</span>
@@ -201,7 +202,7 @@ export function PrepPage({ d, hub }: PageProps) {
         <Head n="02" title="This week" />
         <Practice d={d} />
         <Head n="03" title="Add a problem" />
-        <AddProblem key={d.state.prepUrl} d={d} hub={hub} inputRef={field} onAdd={(problem, r) => setRated({ ...rated, [problem]: r })} />
+        <AddProblem d={d} hub={hub} inputRef={field} onAdd={(problem, r) => setRated({ ...rated, [problem]: r })} />
         <Head n="04" title="Obsidian">
           {d.live ? undefined : `${v.prepSync.vault}/${v.prepSync.folder}`}
         </Head>

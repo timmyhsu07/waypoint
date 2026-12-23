@@ -2,14 +2,12 @@
 // solid wire, the backups by dashed ones. Beside it the accounts and the key, under it the cap, and the run log.
 
 import { useState } from 'react'
+import { accountOf } from '../../kit/accounts'
 import { count } from '../../kit/rules'
 import { loadOf } from '../../kit/hubLive'
 import { orWait } from './helpers'
 import { Confirm, Field, Frame, Head, IconBtn, Lead, Meter, Waiting, type PageProps } from './parts'
 
-/** A run's "via" as the account it used. */
-const VIA: Record<string, string> = { Pro: 'Claude Pro', API: 'Anthropic API' }
-const accountOf = (via: string) => VIA[via] ?? via
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
 
 // The patch panel's fixed measures, in px: a job's head, one model line, its foot; the wires' width; a model's plate.
@@ -154,7 +152,7 @@ export function ModelsPage({ d, hub }: PageProps) {
             <button type="button" className="cm-btn" disabled={!ready || cap <= 10} onClick={d.capDown}>
               − 10K
             </button>
-            <button type="button" className="cm-btn" disabled={!ready || cap >= 200} onClick={d.capUp}>
+            <button type="button" className="cm-btn" disabled={!ready || cap >= 1000} onClick={d.capUp}>
               + 10K
             </button>
           </div>
@@ -183,7 +181,7 @@ export function ModelsPage({ d, hub }: PageProps) {
             {v.accounts.map((a) => {
               const mine = v.runs.filter((r) => accountOf(r.via) === a.name)
               const res = resultOf(a.name)
-              const cool = d.live ? a.note.startsWith('Cooling') : v.cooldowns.some((x) => x.via === a.name)
+              const cool = d.live ? a.note.startsWith('Cooling') : v.cooldowns.some((x) => accountOf(x.via) === a.name)
               return (
                 <li key={a.name} className="cm-acct">
                   <i className="cm-sq" data-on={a.connected || undefined} aria-hidden />

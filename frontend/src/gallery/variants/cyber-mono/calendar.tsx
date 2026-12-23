@@ -4,7 +4,7 @@
 import { eventKey } from '../../demo'
 import type { SampleEvent } from '../../sample'
 import { useKeys } from '../../kit/keys'
-import { DAY, addDays, weekOf } from '../../kit/rules'
+import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
 import { along, hour12, span, visit } from './helpers'
 import { EventPanel, Frame, Head, Lead, Practice, Seg, Waiting, type PageProps } from './parts'
 
@@ -129,13 +129,16 @@ function Week({ d, hub }: PageProps) {
             </span>
           ))}
         </div>
-        {DAY.map((name, i) => (
+        {DAY.map((name, i) => {
+          const at = sideBySide(v.week.events.filter((e) => e.day === i))
+          return (
           <div key={name} className="cm-wk-day" data-today={(here && i === today) || undefined}>
             {here && i === today && <span className="cm-wk-played" aria-hidden style={{ height: `${y(now)}%` }} />}
             {v.week.events
               .filter((e) => e.day === i)
               .map((e) => {
                 const key = eventKey(e)
+                const { col, cols } = at.get(e)!
                 return (
                   <button
                     key={key}
@@ -145,7 +148,8 @@ function Week({ d, hub }: PageProps) {
                     data-next={e === next || undefined}
                     data-kind={e.kind}
                     aria-pressed={pickedEvent === key}
-                    style={{ top: `${y(e.start)}%`, height: `${y(e.end) - y(e.start)}%` }}
+                    style={{ top: `${y(e.start)}%`, height: `${y(e.end) - y(e.start)}%`, ...(cols > 1 && { left: `calc(3px + (100% - 16px) * ${col / cols})`, right: 'auto', width: `calc((100% - 16px) / ${cols} - 2px)` }) }}
+                    title={`${e.title}, ${hour12(e.start)}`}
                     onClick={() => d.pickEvent(pickedEvent === key ? null : key)}
                   >
                     <span className="cm-blk-when">{hour12(e.start)}</span>
@@ -166,7 +170,8 @@ function Week({ d, hub }: PageProps) {
               </span>
             )}
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

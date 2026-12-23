@@ -139,6 +139,12 @@
 .cm-box > .cm-body {
   padding: 0;
   gap: 0;
+  overflow-y: auto;
+}
+.cm-box-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 .cm-box-head {
   flex: none;

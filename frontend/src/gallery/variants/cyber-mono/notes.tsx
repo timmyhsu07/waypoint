@@ -216,7 +216,7 @@ export function NotesPage({ d, hub }: PageProps) {
             </li>
           ))}
         </ul>
-        <AddTodo hub={hub} label="Add" day="sun" inputRef={add} />
+        <AddTodo d={d} hub={hub} label="Add" day="sun" inputRef={add} />
       </Frame>
       <Frame label={page.title} spine={page.folder} share={1} focal className="cm-page">
         {!none && <div className="cm-page-head">

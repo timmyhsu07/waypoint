@@ -189,7 +189,7 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
             <Waiting d={d} group="todos" what="to dos">
               {ws.todos.length === 0 && <p className="cm-soft">Nothing to do</p>}
             </Waiting>
-            {own && <AddTodo hub={hub} box={ws.name} inputRef={add} />}
+            {own && <AddTodo d={d} hub={hub} box={ws.name} inputRef={add} />}
           </section>
           <section className="cm-sec">
             <Head n="04" title="Notes and links" />
