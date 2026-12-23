@@ -180,6 +180,7 @@ export function fakeApi(calls: Call[], src: Source = SOURCE, failing: string[] =
   const reply: Record<string, (...a: never[]) => unknown> = {
     getWorkspaces: () => src.workspaces,
     getNodes: () => src.nodes,
+    getTasks: () => src.tasks,
     getWindows: () => src.windows,
     getWorkspaceItems: (id: number) => src.items[id] ?? [],
     getPrep: () => src.prep,

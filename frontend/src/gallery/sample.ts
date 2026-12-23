@@ -468,6 +468,9 @@ export const NOTE_PATHS: Record<string, string> = {
 // ---- the data bundle (build 0.10, DEC1 and DEC2): everything a screen shows, in one object the state holds,
 // so the live app can replace it with real data. The constants above stay exported for the designs.
 
+/** A window filed in a workspace, closed ones too; `id` is the server's. */
+export type HubWindow = { id: number; app: string; title: string; memGb: number; status: 'open' | 'asleep' | 'closed'; locked: boolean }
+
 export type DemoData = {
   /** The moment shown, as epoch milliseconds (local time). */
   now: number
@@ -478,6 +481,8 @@ export type DemoData = {
   wsLinks: Record<WorkspaceId, { label: string; url: string; site: string }[]>
   fixedWs: WorkspaceId[]
   memBudgetGb: number
+  /** Live data only: `workspaces[].windows` leaves the closed ones out. */
+  hubWindows?: Record<WorkspaceId, HubWindow[]>
   mail: SampleMail[]
   mailSent: Record<string, { to: string; date: string }>
   events: SampleEvent[]

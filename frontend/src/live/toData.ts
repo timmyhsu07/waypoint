@@ -8,7 +8,7 @@ import type {
 } from '../api'
 import { hourLabel12 } from '../gallery/sample'
 import type {
-  DemoData, NoteBlock, SampleAccount, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
+  DemoData, HubWindow, NoteBlock, SampleAccount, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
   SampleReview, SampleRun, SampleTab, SampleTodo, SampleTrack, SampleWindow, SampleWorkspace,
 } from '../gallery/sample'
 
@@ -62,6 +62,11 @@ export function emptyData(now: number = Date.now()): DemoData {
 
 // ---- workspaces, windows, saved tabs, left-off, links
 
+/** What the Terminal calls a window: the mode bar is open; a window with no id any more counts as closed. */
+export function windowStatus(x: WindowRow): HubWindow['status'] {
+  return x.mode === 'closed' || x.wid === null ? 'closed' : x.mode === 'bar' ? 'open' : 'asleep'
+}
+
 export type WorkspaceInput = {
   workspaces: Workspace[]
   nodes: NodeRow[]
@@ -80,11 +85,12 @@ const hostOf = (url: string) => {
   }
 }
 
-export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' | 'savedTabs' | 'wsLeftOff' | 'wsLinks' | 'fixedWs' | 'memBudgetGb'> {
+export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' | 'savedTabs' | 'wsLeftOff' | 'wsLinks' | 'fixedWs' | 'memBudgetGb' | 'hubWindows'> {
   const workspaces: SampleWorkspace[] = []
   const savedTabs = {} as DemoData['savedTabs']
   const wsLeftOff = {} as DemoData['wsLeftOff']
   const wsLinks = {} as DemoData['wsLinks']
+  const hubWindows = {} as NonNullable<DemoData['hubWindows']>
   for (const w of i.workspaces) {
     const id = slugOf(w.name)
     const tabs = i.items[w.id] ?? []
@@ -92,13 +98,20 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
     const liveTabs = tabs.filter((t) => t.park_mode === 'live').length
     // No per-window memory: 0.25 GB per open window plus 0.05 GB per live saved tab, spread over the windows.
     const share = open.length ? (WINDOW_GB * open.length + LIVE_TAB_GB * liveTabs) / open.length : 0
+    const gb = (x: WindowRow) => (typeof x.mem_mb === 'number' ? x.mem_mb / 1024 : share)
     const windows: SampleWindow[] = open.map((x) => ({
       app: x.app,
       title: x.title,
       mode: x.mode === 'bar' ? 'live' : 'asleep',
       estimated: typeof x.mem_mb !== 'number',
-      memGb: typeof x.mem_mb === 'number' ? x.mem_mb / 1024 : share,
+      memGb: gb(x),
     }))
+    hubWindows[id] = i.windows
+      .filter((x) => x.node_id === w.id)
+      .map((x) => {
+        const status = windowStatus(x)
+        return { id: x.id, app: x.app, title: x.title, memGb: status === 'closed' ? 0 : gb(x), status, locked: x.locked }
+      })
     workspaces.push({
       nodeId: w.id,
       id,
@@ -113,7 +126,7 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
     wsLinks[id] = (i.links[w.id] ?? []).map((l) => ({ label: l.title, url: l.url, site: hostOf(l.url) }))
   }
   const fixedWs = i.nodes.filter((n) => n.fixed).map((n) => slugOf(n.name))
-  return { workspaces, savedTabs, wsLeftOff, wsLinks, fixedWs, memBudgetGb: MEM_BUDGET_GB }
+  return { workspaces, savedTabs, wsLeftOff, wsLinks, fixedWs, memBudgetGb: MEM_BUDGET_GB, hubWindows }
 }
 
 // ---- to dos

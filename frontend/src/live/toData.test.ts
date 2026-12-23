@@ -12,6 +12,12 @@ describe('toWorkspaceData', () => {
     const r = wsData().workspaces.find((w) => w.id === 'research')
     expect(r?.windows.map((w) => [w.title, w.mode])).toEqual([['pipeline', 'live'], ['Paper A', 'asleep']])
   })
+  it('lists every filed window for the hub, closed ones too', () => {
+    const rows = wsData().hubWindows?.research
+    expect(rows?.map((w) => [w.id, w.status, w.locked])).toEqual([[1, 'open', false], [2, 'asleep', false], [3, 'closed', false]])
+    expect([rows?.[0].memGb, rows?.[2].memGb]).toEqual([2, 0])
+    expect(wsData().hubWindows?.['side-quest']).toEqual([])
+  })
   it('uses mem_mb when present and the fallback otherwise', () => {
     const r = wsData().workspaces.find((w) => w.id === 'research')
     expect(r?.windows[0].memGb).toBe(2)

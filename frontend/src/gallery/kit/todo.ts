@@ -30,7 +30,9 @@ export function readLine(text: string, boxes: Boxes, today: string): { ok: true;
 /** A to do back as the line that makes it, for editing in place. */
 export function toLine(t: Todo): string {
   const day = t.when === 'Today' ? 'today' : DAY.includes(t.when) ? t.when.toLowerCase() : ''
-  return [t.text, `#${t.wsName}`, day, t.length, t.urgent ? '!' : ''].filter(Boolean).join(' ')
+  // The parser matches a box without its spaces ("#SideQuest"); a to do with no box has no token.
+  const box = t.wsName.replace(/\s+/g, '')
+  return [t.text, box ? `#${box}` : '', day, t.length, t.urgent ? '!' : ''].filter(Boolean).join(' ')
 }
 
 export const isLate = (t: { when: string }) => /late|stale/i.test(t.when)
