@@ -322,6 +322,11 @@
 .cc-accts .acct { display: grid; grid-template-columns: minmax(0, 1fr) 13ch 13ch auto; gap: 1ch; align-items: center; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 35%, transparent); white-space: nowrap; }
 .cc-accts .acct[data-live] { grid-template-columns: minmax(0, 1fr) 13ch 17ch auto; }
 .cc-accts .acct { flex: 0 1 50px; }
+/* Too narrow for four columns: the day's use goes under the name. */
+@media (max-width: 1400px) {
+  .cc-accts .acct[data-live] { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .cc-accts .acct[data-live] > :nth-child(3) { grid-area: 2 / 1 / auto / span 3; padding-left: 2ch; }
+}
 .cc-accts .more { grid-column: 1 / -1; padding-left: 2ch; white-space: normal; }
 .cc-accts .cc-field { margin-top: auto; padding-top: 12px; }
 .cc-tok .cc-days { flex: 1; min-height: 70px; max-height: 230px; margin: 8px 0; }

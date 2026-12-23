@@ -33,9 +33,13 @@
 /* A long pattern name takes two lines; the counts stay on one level. */
 .pt-skyline li button > span {
   max-width: 100%;
-  padding: 0 3px;
   text-align: center;
-  overflow-wrap: break-word;
+}
+@media (max-width: 1400px) {
+  .pt-root .pt-skyline li button {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
 }
 .pt-skyline li button > span:not(.pt-mono) {
   flex: 1;
