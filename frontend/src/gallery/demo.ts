@@ -21,6 +21,8 @@ import {
   type SampleWorkspace,
   type WindowMode,
   type WorkspaceId,
+  type OtherWeek,
+  type SampleAllDay,
 } from './sample'
 
 export type Screen = 'map' | 'today' | 'workspaces' | 'notes' | 'inbox' | 'calendar' | 'prep' | 'models'
@@ -48,7 +50,8 @@ export type PanelKey = 'stats' | 'tokens' | 'playing' | 'status' | 'log'
 export type Look = { theme: ThemeId; wordmark: 'full' | 'w'; timerShown: boolean; scanlines: boolean; glow: boolean; zoom: number }
 export type PracticeSession = { day: number; start: number; minutes: number }
 export type Practice = { running: boolean; startedS: number | null; weekMin: number; sessions: PracticeSession[] }
-export type ReviewResult = { result: 'Accepted' | 'Wrong answer'; confidence: number }
+/** `Hint` means solved with a hint. */
+export type ReviewResult = { result: 'Accepted' | 'Wrong answer' | 'Hint'; confidence: number }
 export type WsExtra = { id: string; name: string }
 export type ActAction = { type: 'act'; verb: string; what: string }
 
@@ -791,14 +794,21 @@ function dayName(d: number) {
   return DAY_NAMES[d].slice(0, 3)
 }
 
-/** The sample week, or an empty week with its label when the user steps away from it. */
-export function week(s: DemoState): { label: string; range: string; events: SampleEvent[]; sample: boolean } {
+export type WeekView = { label: string; range: string; events: SampleEvent[]; allDay: SampleAllDay[]; state: OtherWeek['state']; sample: boolean }
+
+/**
+ * This week, or the week the user stepped to: the live app's cached one (`data.otherWeeks`, by Monday; 'loading' until
+ * it is there). The gallery has no cache, so its other weeks are empty.
+ */
+export function week(s: DemoState): WeekView {
   const c = clockOf(s.data.now)
-  if (s.weekOffset === 0) return { label: c.weekLabel, range: rangeText(c.monday, c.sunday), events: [...s.data.week, ...s.addedEvents], sample: true }
+  if (s.weekOffset === 0) return { label: c.weekLabel, range: rangeText(c.monday, c.sunday), events: [...s.data.week, ...s.addedEvents], allDay: s.data.allDay ?? [], state: 'ready', sample: true }
   const start = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 7 * s.weekOffset)
   const end = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 6 + 7 * s.weekOffset)
   const fmt = (d: Date) => `${d.getDate()} ${monthName(d)}`
-  return { label: `Week ${c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: [], sample: false }
+  const other = s.data.otherWeeks?.[clockOf(start.getTime()).iso]
+  const state = other?.state ?? (s.data.otherWeeks ? 'loading' : 'ready')
+  return { label: `Week ${c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: other?.events ?? [], allDay: other?.allDay ?? [], state, sample: false }
 }
 
 /** "Lunch with lab Friday 12:30" -> Friday 12:30 PM for 1 hour. A bare hour under 8 means PM. */
@@ -838,26 +848,49 @@ export function jobs(s: DemoState) {
 
 // ---- calendar extras, notes tabs, practice, free time, workspace words
 
-export const eventKey = (e: SampleEvent) => `${e.day}:${e.start}:${e.title}`
+/** An event of another week carries `week`, so the same weekly event has its own key there. */
+export const eventKey = (e: SampleEvent) => `${e.week ? `${e.week}:` : ''}${e.day}:${e.start}:${e.title}`
 
-/** The mini month: day numbers of the shown month with a dot on days that have events (sample week only). */
+/** What is on one date, for a month grid. `state` is that date's week: live, 'loading' until it was read. */
+export function dayEvents(s: DemoState, date: Date): Pick<WeekView, 'events' | 'allDay' | 'state'> {
+  const { monday } = clockOf(s.data.now)
+  const days = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - monday.getTime()) / 864e5)
+  const w = week({ ...s, weekOffset: Math.floor(days / 7) })
+  const day = ((days % 7) + 7) % 7
+  return { events: w.events.filter((e) => e.day === day).sort((a, b) => a.start - b.start), allDay: w.allDay.filter((e) => e.day === day), state: w.state }
+}
+
+/** The dates (YYYY-MM-DD) with an event, all-day ones too, in any week the live app has loaded. */
+function eventDates(s: DemoState): Set<string> {
+  const { monday } = clockOf(s.data.now)
+  const dates = new Set<string>()
+  const add = (from: Date, list: { day: number }[]) =>
+    list.forEach((e) => dates.add(clockOf(new Date(from.getFullYear(), from.getMonth(), from.getDate() + e.day).getTime()).iso))
+  add(monday, [...s.data.week, ...(s.data.allDay ?? [])])
+  for (const [key, w] of Object.entries(s.data.otherWeeks ?? {})) add(new Date(`${key}T12:00:00`), [...w.events, ...w.allDay])
+  return dates
+}
+
+/** The mini month: day numbers of the shown month with a dot on days that have events: live, in any loaded week; in the gallery, the sample week. */
 export function miniMonthView(s: DemoState) {
   const c = clockOf(s.data.now)
   const first = new Date(c.year, c.month + s.miniMonth, 1)
   const days = new Date(c.year, c.month + s.miniMonth + 1, 0).getDate()
   const label = `${first.toLocaleString('en-US', { month: 'long' })} ${first.getFullYear()}`
   const lead = (first.getDay() + 6) % 7
+  const dates = s.data.otherWeeks ? eventDates(s) : null
   const cells = Array.from({ length: days }, (_, i) => {
     const d = i + 1
     const t = new Date(first.getFullYear(), first.getMonth(), d).getTime()
     const inWeek = s.miniMonth === 0 && t >= c.monday.getTime() && t <= c.sunday.getTime()
-    return { day: d, today: s.miniMonth === 0 && d === c.date, dot: inWeek }
+    return { day: d, today: s.miniMonth === 0 && d === c.date, dot: dates ? dates.has(clockOf(t).iso) : inWeek }
   })
   return { label, lead, cells }
 }
 
 export function pickedEvent(s: DemoState): (SampleEvent & { key: string; done: boolean }) | null {
-  const e = week({ ...s, weekOffset: 0 }).events.find((x) => eventKey(x) === s.pickedEvent)
+  if (s.pickedEvent === null) return null
+  const e = [...week({ ...s, weekOffset: 0 }).events, ...Object.values(s.data.otherWeeks ?? {}).flatMap((w) => w.events)].find((x) => eventKey(x) === s.pickedEvent)
   return e ? { ...e, key: eventKey(e), done: !!s.eventDone[eventKey(e)] } : null
 }
 

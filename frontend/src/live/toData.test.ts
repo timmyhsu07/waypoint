@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as f from './fixtures'
 import {
-  emptyData, noteBlocks, slugOf, toInternships, toMail, toModels, toNotes, toPrep, toStats, toStatus, toTodos, toTracks,
-  toWeekData, toWorkspaceData,
+  dayText, emptyData, noteBlocks, slugOf, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toStats, toStatus, toTodos, toTracks, toWeekData, toWorkspaceData, whenText,
 } from './toData'
 
 const wsData = () => toWorkspaceData({ workspaces: f.WORKSPACES, nodes: f.NODES, windows: f.WINDOWS, items: f.ITEMS, links: f.LINKS })
@@ -83,7 +82,9 @@ describe('toNotes', () => {
 describe('toPrep, toModels and the rest', () => {
   it('maps prep', () => {
     const p = toPrep(f.PREP, f.PRACTICE, f.NOW)
-    expect(p.reviews).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 4 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 3 }])
+    expect(p.reviews.map(({ slug: _slug, hasNote: _note, ...r }) => r)).toEqual([{ problem: 'Merge Intervals', pattern: 'Intervals', due: 'Today', step: 4 }, { problem: 'Coin Change', pattern: '', due: '1d late', step: 3 }])
+    expect(toPrep({ ...f.PREP, notes: ['coin-change'] }, f.PRACTICE, f.NOW).reviews.map((r) => [r.slug, r.hasNote])).toEqual([['merge-intervals', false], ['coin-change', true]])
+    expect(p.patterns).toEqual([{ name: 'Graphs', solved: 4, total: 4, confidence: 2, lastMs: null, weak: true }])
     expect(p.attempts.map((a) => [a.result, a.tries])).toEqual([['Accepted', 2], ['Wrong answer', 1]])
     expect(p.prepHours).toEqual({ done: 6.5, target: 12, targetHigh: 15, nextMock: '' })
     expect(p.practiceSeed).toEqual([{ day: 0, start: 16.5, minutes: 50 }])
@@ -114,5 +115,57 @@ describe('toPrep, toModels and the rest', () => {
     const s = toStats(d)
     expect(s).toMatchObject({ repliesWaiting: 1, tokensToday: '3.1K' })
     expect(s.freeHours).toBeCloseTo(4.7, 1)
+  })
+})
+
+describe('toWeekData: all-day, declined, place and calendar', () => {
+  const [lab] = f.WEEK.days[0].events
+  const day = {
+    date: '2026-12-14',
+    events: [
+      { ...lab, location: 'Room 1' },
+      { ...lab, id: 'a', summary: 'Trip', start: '2026-12-14', end: '2026-12-15', all_day: true, calendar: '' },
+      { ...lab, id: 'b', summary: 'No', all_day: true, declined: true },
+      { ...lab, id: 'c', summary: 'Skipped', declined: true },
+    ],
+  }
+  const w = toWeekData({ ...f.WEEK, days: [day] }, f.NOW)
+
+  it('keeps all-day events apart, drops declined ones, and leaves out empty words', () => {
+    expect(w.allDay).toEqual([{ day: 0, title: 'Trip' }])
+    expect(w.week).toEqual([{ day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: '', kind: 'event', place: 'Room 1', calendar: 'Main' }])
+  })
+
+  it('makes no free block from an all-day event', () => {
+    expect(w.free).toEqual([{ start: 8, end: 13 }, { start: 13.75, end: 22 }])
+  })
+})
+
+describe('build 0.12 data', () => {
+  const day = 86_400_000
+  it('gives a date once a weekday no longer says which day', () => {
+    expect(dayText(f.NOW, f.NOW)).toBe(whenText(f.NOW, f.NOW))
+    expect(dayText(f.NOW - 6 * day, f.NOW)).toBe('Tue')
+    expect(dayText(f.NOW - 7 * day, f.NOW)).toBe('12.7')
+  })
+  it('keeps 14 days for the charts and 30 with their jobs', () => {
+    const days = Array.from({ length: 30 }, (_, i) => ({ date: 'd', tokens: i * 1000, api_usd: 0, jobs: { Ask: 400, 'Draft reply': 600 } }))
+    const m = toModels(f.MODELS, { ...f.USAGE, days }, f.NOW)
+    expect(m.tokens14d).toHaveLength(14)
+    expect(m.tokens30d?.at(-1)).toEqual({ k: 29, jobs: [{ job: 'Draft reply', k: 0.6 }, { job: 'Ask', k: 0.4 }] })
+    expect(m.accounts[0].today).toEqual({ calls: 1, tokensK: 0.3, usd: 0 })
+  })
+  it('lists what write-back would mark only while it is on', () => {
+    const changes = [{ path: 'a/Two Sum.md', before: '', after: '' }]
+    expect(toPrepSync({ changes, write: true }).wouldMarkDone).toEqual(['Two Sum'])
+    expect(toPrepSync({ changes, write: false }).wouldMarkDone).toEqual([])
+    expect(toPrepSync(null).wouldMarkDone).toEqual([])
+  })
+  it('says when a workspace was opened and closed, and the Space of an open window', () => {
+    const workspaces = [{ ...f.WORKSPACES[0], last_opened_ms: Date.now() - 20 * day, last_closed_ms: null }]
+    const w = toWorkspaceData({ workspaces, nodes: f.NODES, windows: f.WINDOWS, items: f.ITEMS, links: {} })
+    const id = w.workspaces[0].id
+    expect(w.wsTimes?.[id]).toEqual({ opened: expect.stringMatching(/^\d+\.\d+$/) })
+    expect(w.hubWindows?.[id].map((x) => [x.status, x.space])).toEqual([['open', 1], ['asleep', 1], ['closed', undefined]])
   })
 })

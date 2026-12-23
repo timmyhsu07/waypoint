@@ -240,7 +240,10 @@ describe('gallery data bundle', () => {
     const v: Record<string, unknown> = { ...demo.viewOf(demo.initialState('map')) }
     // Build 0.11 added these straight from the data for the round 5 designs; the rest must not have moved.
     for (const k of ['now', 'accounts', 'runs', 'cooldowns', 'patterns', 'status', 'prepSync', 'storyCheck', 'notePaths', 'notes', 'tokensTodayK', 'tokens14d', 'memBudgetGb']) delete v[k]
-    const json = JSON.stringify(v)
+    // 0.12 added the week's all-day events and load state; without them the view is byte for byte the old one.
+    const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
+    expect([allDay, state]).toEqual([[], 'ready'])
+    const json = JSON.stringify({ ...v, week })
     expect([json.length, hash(json)]).toEqual([17251, 2878291954])
   })
 
@@ -295,5 +298,38 @@ describe('empty data', () => {
     s = demo.reduce(s, { type: 'data', data: { workspaces: [ws('a')], savedTabs: tabs } })
     expect(s.wsIndex).toBe(0)
     expect(s.wsTabs.a[0].mode).toBe(mode)
+  })
+})
+
+describe('other weeks', () => {
+  const now = new Date(2026, 11, 14, 17, 20).getTime()
+  const next = { ...demo.initialState('calendar', emptyData(now)), weekOffset: 1 }
+  const weekly = { day: 2, start: 10, end: 11, title: 'Weekly', ws: '' as const, kind: 'event' as const }
+
+  it('is loading live until cached, and empty but ready in the gallery', () => {
+    expect(demo.week(next)).toMatchObject({ state: 'loading', events: [], allDay: [], sample: false })
+    expect(demo.week({ ...demo.initialState('calendar'), weekOffset: 1 })).toMatchObject({ state: 'ready', events: [] })
+  })
+
+  it('gives one date its events from the week it is in', () => {
+    const s = {
+      ...next, weekOffset: 0,
+      data: { ...next.data, week: [weekly], otherWeeks: { '2026-12-07': { state: 'ready' as const, events: [{ ...weekly, week: '2026-12-07' }], allDay: [{ day: 6, title: 'Trip' }] } } },
+    }
+    expect(demo.dayEvents(s, new Date(2026, 11, 16)).events).toEqual([weekly])
+    expect(demo.dayEvents(s, new Date(2026, 11, 9)).events).toMatchObject([{ week: '2026-12-07' }])
+    expect(demo.dayEvents(s, new Date(2026, 11, 13))).toMatchObject({ events: [], allDay: [{ title: 'Trip' }], state: 'ready' })
+    expect(demo.dayEvents(s, new Date(2026, 10, 30))).toMatchObject({ events: [], state: 'loading' })
+  })
+
+  it('keys the same weekly event by its week', () => {
+    expect(demo.eventKey(weekly)).toBe('2:10:Weekly')
+    expect(demo.eventKey({ ...weekly, week: '2026-12-21' })).toBe('2026-12-21:2:10:Weekly')
+  })
+
+  it('dots the mini month on days with events in any loaded week, all-day ones too', () => {
+    const otherWeeks = { '2026-12-21': { state: 'ready' as const, events: [weekly], allDay: [{ day: 4, title: 'Trip' }] } }
+    const s = { ...next, data: { ...next.data, week: [{ ...weekly, day: 1 }], otherWeeks } }
+    expect(demo.miniMonthView(s).cells.filter((c) => c.dot).map((c) => c.day)).toEqual([15, 23, 25])
   })
 })

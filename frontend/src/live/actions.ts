@@ -6,7 +6,7 @@
 import type * as Api from '../api'
 import type { CalEvent, Week } from '../api'
 import { clockOf, eventKey } from '../gallery/demo'
-import type { DemoAction, DemoState } from '../gallery/demo'
+import type { DemoAction, DemoState, ReviewResult } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
 import type { ShellMessage } from '../shell'
 import { slugFrom } from '../prep/labels'
@@ -38,6 +38,9 @@ const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 /** The item an action meant is gone or changed since the last load. */
 class Stale extends Error {}
 export const STALE_LINE: [string, string] = ['That item changed;', 'reloaded']
+/** With a hint it still counts as solved, as in Mono's Prep. */
+const verdictOf = (result: ReviewResult['result']): Pick<Api.AttemptIn, 'verdict' | 'hint'> =>
+  result === 'Hint' ? { verdict: 'Accepted', hint: true } : { verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer' }
 const CAP_MIN_K = CAP_MIN / 1000
 export const CAP_MAX_K = CAP_MAX / 1000
 
@@ -48,9 +51,9 @@ export const mondayKey = (now: number) => {
 }
 
 /** The week's shown events in toWeekData's order, each with the gallery's key and the real event. */
-export function weekEvents(week: Week, now: number): { key: string; raw: CalEvent }[] {
+export function weekEvents(week: Week, now: number, monday?: string): { key: string; raw: CalEvent }[] {
   const raw = week.days.flatMap((d) => d.events as CalEvent[]).filter((e) => !e.all_day && !e.declined)
-  return toWeekData(week, now).week.flatMap((e, i) => (raw[i] ? [{ key: eventKey(e), raw: raw[i] }] : []))
+  return toWeekData(week, now, monday).week.flatMap((e, i) => (raw[i] ? [{ key: eventKey(e), raw: raw[i] }] : []))
 }
 
 export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, env: Env): Overrides {
@@ -266,7 +269,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         async () => {
           const now = env.get().data.now
           const id = env.ids().events[key]
-          const hit = id && weekEvents(await api.getWeek(mondayKey(now), 7), now).find((e) => e.raw.calendar_id === id.calendar_id && e.raw.id === id.id)
+          const hit = id && weekEvents(await api.getWeek(id.week ?? mondayKey(now), 7), now, id.week).find((e) => e.raw.calendar_id === id.calendar_id && e.raw.id === id.id)
           if (!hit) throw new Stale()
           await api.setEventDone(hit.raw, !hit.raw.done)
           return !hit.raw.done
@@ -283,7 +286,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         'review',
         ['prep'],
         async () =>
-          api.addAttempt({ problem: await slugOfProblem(problem), verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer', confidence: Math.max(1, Math.min(4, confidence)) }),
+          api.addAttempt({ problem: await slugOfProblem(problem), ...verdictOf(result), confidence: Math.max(1, Math.min(4, confidence)) }),
         () => ['Logged', '1 review'],
       ),
     addProblem: (text, result, confidence) => {
@@ -301,7 +304,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         'problem',
         ['prep'],
         async () => {
-          await api.addAttempt({ problem: slug, verdict: result === 'Accepted' ? 'Accepted' : 'Wrong Answer', ...(confidence === undefined ? {} : { confidence: Math.max(1, Math.min(4, confidence)) }) })
+          await api.addAttempt({ problem: slug, ...verdictOf(result), ...(confidence === undefined ? {} : { confidence: Math.max(1, Math.min(4, confidence)) }) })
           if (env.get().prepUrl === line) env.act({ type: 'prepUrl', text: '' })
         },
         () => ['Added', '1 problem'],

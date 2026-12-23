@@ -3,12 +3,12 @@
 
 import type {
   CalEvent, Coverage, DueReview, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep,
-  PrepAttempt, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, Task, Usage, Week,
+  PrepAttempt, PrepSyncPreview, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, Task, Usage, Week,
   Workspace, WorkspaceItem, WindowRow, MailThread, LinkRow,
 } from '../api'
 import { hourLabel12 } from '../gallery/sample'
 import type {
-  DemoData, HubWindow, NoteBlock, SampleAccount, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
+  DemoData, HubWindow, NoteBlock, SampleAccount, SampleAllDay, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
   SampleReview, SampleRun, SampleTab, SampleTodo, SampleTrack, SampleWindow, SampleWorkspace,
 } from '../gallery/sample'
 
@@ -35,6 +35,13 @@ export function whenText(ms: number, now: number): string {
   return same ? hourLabel12(hourOf(ms)) : DAY3[new Date(ms).getDay()]
 }
 
+/** Like whenText, with a date once a weekday no longer says which: "5:20 PM", "Tue", "12.3". */
+export function dayText(ms: number, now: number): string {
+  const d = new Date(ms)
+  const days = Math.round((new Date(`${dateKey(new Date(now))}T12:00:00`).getTime() - new Date(`${dateKey(d)}T12:00:00`).getTime()) / 864e5)
+  return days >= 7 ? `${d.getMonth() + 1}.${d.getDate()}` : whenText(ms, now)
+}
+
 /** "3h", "1d", "12m". */
 export function ageText(ms: number, now: number): string {
   const min = Math.max(0, Math.round((now - ms) / 60_000))
@@ -50,7 +57,7 @@ const kText = (tokens: number) => `${round1(tokens / 1000).toFixed(1)}K`
 export function emptyData(now: number = Date.now()): DemoData {
   return {
     now, todos: [], workspaces: [], savedTabs: {} as DemoData['savedTabs'], wsLeftOff: {} as DemoData['wsLeftOff'], wsLinks: {} as DemoData['wsLinks'], fixedWs: [], memBudgetGb: MEM_BUDGET_GB,
-    mail: [], mailSent: {}, events: [], free: [], weekDays: [], week: [], notes: [], notePaths: {}, noteWs: {},
+    mail: [], mailSent: {}, events: [], free: [], weekDays: [], week: [], allDay: [], otherWeeks: {}, notes: [], notePaths: {}, noteWs: {},
     backlinks: [], noteCommits: [], reviews: [], attempts: [], patterns: [],
     prepHours: { done: 0, target: 0, targetHigh: 0, nextMock: '' },
     prepSync: { vault: '', folder: '', wouldMarkDone: [] }, practiceSeed: [], practiceTarget: { min: 0, max: 0 },
@@ -85,12 +92,14 @@ const hostOf = (url: string) => {
   }
 }
 
-export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' | 'savedTabs' | 'wsLeftOff' | 'wsLinks' | 'fixedWs' | 'memBudgetGb' | 'hubWindows'> {
+export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' | 'savedTabs' | 'wsLeftOff' | 'wsLinks' | 'fixedWs' | 'memBudgetGb' | 'hubWindows' | 'wsTimes'> {
   const workspaces: SampleWorkspace[] = []
   const savedTabs = {} as DemoData['savedTabs']
   const wsLeftOff = {} as DemoData['wsLeftOff']
   const wsLinks = {} as DemoData['wsLinks']
   const hubWindows = {} as NonNullable<DemoData['hubWindows']>
+  const wsTimes = {} as NonNullable<DemoData['wsTimes']>
+  const now = Date.now()
   for (const w of i.workspaces) {
     const id = slugOf(w.name)
     const tabs = i.items[w.id] ?? []
@@ -110,7 +119,7 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
       .filter((x) => x.node_id === w.id)
       .map((x) => {
         const status = windowStatus(x)
-        return { id: x.id, app: x.app, title: x.title, memGb: status === 'closed' ? 0 : gb(x), status, locked: x.locked }
+        return { id: x.id, app: x.app, title: x.title, memGb: status === 'closed' ? 0 : gb(x), status, locked: x.locked, ...(status !== 'closed' && x.space_index !== null ? { space: x.space_index } : {}) }
       })
     workspaces.push({
       nodeId: w.id,
@@ -121,12 +130,16 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
       memGb: windows.reduce((n, x) => n + x.memGb, 0),
       windows,
     })
-    savedTabs[id] = tabs.map((t): SampleTab => ({ title: t.title, site: hostOf(t.url), mode: t.park_mode }))
+    savedTabs[id] = tabs.map((t): SampleTab => ({ title: t.title, site: hostOf(t.url), mode: t.park_mode, url: t.url }))
     wsLeftOff[id] = w.note ?? ''
+    wsTimes[id] = {
+      ...(w.last_opened_ms ? { opened: dayText(w.last_opened_ms, now) } : {}),
+      ...(w.last_closed_ms ? { closed: dayText(w.last_closed_ms, now) } : {}),
+    }
     wsLinks[id] = (i.links[w.id] ?? []).map((l) => ({ label: l.title, url: l.url, site: hostOf(l.url) }))
   }
   const fixedWs = i.nodes.filter((n) => n.fixed).map((n) => slugOf(n.name))
-  return { workspaces, savedTabs, wsLeftOff, wsLinks, fixedWs, memBudgetGb: MEM_BUDGET_GB, hubWindows }
+  return { workspaces, savedTabs, wsLeftOff, wsLinks, fixedWs, memBudgetGb: MEM_BUDGET_GB, hubWindows, wsTimes }
 }
 
 // ---- to dos
@@ -176,18 +189,24 @@ export function toMail(threads: MailThread[], now: number): Pick<DemoData, 'mail
 const DAY_FROM = 8
 const DAY_TO = 22
 
-export function toWeekData(week: Week, now: number): Pick<DemoData, 'events' | 'free' | 'weekDays' | 'week'> {
+/** `monday` is given for a week other than this one; its events carry it as `week`. */
+export function toWeekData(week: Week, now: number, monday?: string): Pick<DemoData, 'events' | 'free' | 'weekDays' | 'week' | 'allDay'> {
   const events: SampleEvent[] = []
+  const allDay: SampleAllDay[] = []
   const weekDays: string[] = []
   week.days.forEach((d, day) => {
     const date = new Date(`${d.date}T12:00:00`)
     weekDays.push(`${DAY3[date.getDay()]} ${date.getDate()}`)
     for (const e of d.events as CalEvent[]) {
+      if (e.all_day && !e.declined) allDay.push({ day, title: e.summary, ...(e.calendar ? { calendar: e.calendar } : {}) })
       if (e.all_day || e.declined) continue
       const s = new Date(e.start).getTime()
       const f = new Date(e.end).getTime()
       const sameDay = dateKey(new Date(f)) === dateKey(new Date(s))
-      events.push({ day, start: hourOf(s), end: sameDay ? hourOf(f) || 24 : 24, title: e.summary, ws: '', kind: 'event' })
+      events.push({
+        day, start: hourOf(s), end: sameDay ? hourOf(f) || 24 : 24, title: e.summary, ws: '', kind: 'event',
+        ...(e.location ? { place: e.location } : {}), ...(e.calendar ? { calendar: e.calendar } : {}), ...(monday ? { week: monday } : {}),
+      })
     }
   })
   const todayIdx = week.days.findIndex((d) => d.date === dateKey(new Date(now)))
@@ -201,7 +220,7 @@ export function toWeekData(week: Week, now: number): Pick<DemoData, 'events' | '
     }
     if (at < DAY_TO) free.push({ start: at, end: DAY_TO })
   }
-  return { events: today, free: free.filter((f) => f.end > f.start), weekDays, week: events }
+  return { events: today, free: free.filter((f) => f.end > f.start), weekDays, week: events, allDay }
 }
 
 // ---- notes
@@ -268,12 +287,12 @@ function dueText(date: string, now: number): string {
   return gap === 0 ? 'Today' : gap < 0 ? `${-gap}d late` : gap < 7 ? DAY3[new Date(`${date}T12:00:00`).getDay()] : `${gap}d`
 }
 
-function toReviews(due: DueReview[], now: number): SampleReview[] {
+function toReviews(due: DueReview[], now: number, noted: Set<string>): SampleReview[] {
   // The server counts steps from 0; the designs from 1 (step 1 is the 1 day review, 6 the 60 day check).
-  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step + 1 }))
+  return due.map((r) => ({ problem: r.title, pattern: r.patterns?.[0] ?? '', due: dueText(r.due_date, now), step: r.step + 1, slug: r.slug, hasNote: noted.has(r.slug) }))
 }
 
-function toAttempts(recent: PrepAttempt[], now: number): SampleAttempt[] {
+function toAttempts(recent: PrepAttempt[], now: number, noted: Set<string>): SampleAttempt[] {
   const seen = new Map<string, number>()
   // Oldest first, so the tries count up; shown newest first.
   const oldestFirst = [...recent].sort((a, b) => a.at_ms - b.at_ms)
@@ -291,29 +310,38 @@ function toAttempts(recent: PrepAttempt[], now: number): SampleAttempt[] {
       result: a.verdict === 'Accepted' ? ('Accepted' as const) : ('Wrong answer' as const),
       tries: tries.get(a.id) ?? 1,
       ...(a.patterns?.[0] ? { pattern: a.patterns[0] } : {}),
+      slug: a.slug,
+      hasNote: noted.has(a.slug),
     }))
 }
 
 function toPatterns(coverage: Coverage[]): SamplePattern[] {
-  // The route gives solved counts only; total is the solved count until the backend sends the pattern's size.
-  return coverage.map((c) => ({ name: c.pattern, solved: c.solved, total: c.solved }))
+  // Weakest first already: the server also weighs confidence and how long ago.
+  return coverage.map((c) => ({ name: c.pattern, solved: c.solved, total: c.total, confidence: c.avg_confidence, lastMs: c.last_ms, weak: c.weak }))
 }
 
 export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoData, 'reviews' | 'attempts' | 'patterns' | 'prepHours' | 'practiceSeed' | 'practiceTarget'> {
   // The server counts the goal in minutes; the designs show hours.
   const [lo, hi] = prep.week.target.map((m) => round1(m / 60))
+  const noted = new Set(prep.notes ?? [])
   const practiceSeed = practice.sessions.map((s) => {
     const d = new Date(s.start_ms)
     return { day: (d.getDay() + 6) % 7, start: hourOf(s.start_ms), minutes: s.minutes }
   })
   return {
-    reviews: toReviews(prep.due, now),
-    attempts: toAttempts(prep.recent, now),
+    reviews: toReviews(prep.due, now, noted),
+    attempts: toAttempts(prep.recent, now, noted),
     patterns: toPatterns(prep.coverage),
     prepHours: { done: round1(prep.week.minutes / 60), target: lo, targetHigh: hi, nextMock: '' },
     practiceSeed,
     practiceTarget: { min: lo, max: hi },
   }
+}
+
+/** The notes write-back would mark done in Obsidian, by file name; none while write-back is off. The vault's path stays in Page tools. */
+export function toPrepSync(p: PrepSyncPreview | null): DemoData['prepSync'] {
+  const name = (path: string) => (path.split('/').pop() ?? path).replace(/\.md$/, '')
+  return { vault: '', folder: '', wouldMarkDone: p?.write ? p.changes.map((c) => name(c.path)) : [] }
 }
 
 // ---- models
@@ -326,8 +354,8 @@ const accountNote = (p: ProviderStatus) => {
   return p.connected ? '' : 'Not connected'
 }
 
-export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoData, 'accounts' | 'jobs' | 'modelChoices' | 'runs' | 'cooldowns' | 'tokens14d' | 'tokensTodayK' | 'tokenCapK'> {
-  const accounts = m.providers.map((p): SampleAccount => ({ name: p.name, via: p.kind, connected: p.connected, note: accountNote(p) }))
+export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoData, 'accounts' | 'jobs' | 'modelChoices' | 'runs' | 'cooldowns' | 'tokens14d' | 'tokens30d' | 'apiUsdToday' | 'tokensTodayK' | 'tokenCapK'> {
+  const accounts = m.providers.map((p): SampleAccount => ({ name: p.name, via: p.kind, connected: p.connected, note: accountNote(p), today: { calls: p.today.calls, tokensK: round1(p.today.tokens / 1000), usd: p.today.est_cost_usd } }))
   const jobs = m.jobs.map((j: JobStatus): SampleJob => ({ job: j.job, models: j.order.map((o) => o.spec), fallback: '' }))
   const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: r.job, via: r.provider ?? '—', tokens: kText(r.tokens) }))
   const cooldowns = m.cooldowns.map((c) => {
@@ -340,7 +368,12 @@ export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoD
     modelChoices: m.choices,
     runs,
     cooldowns,
-    tokens14d: usage.days.map((d) => round1(d.tokens / 1000)),
+    tokens14d: usage.days.slice(-14).map((d) => round1(d.tokens / 1000)),
+    tokens30d: usage.days.map((d) => ({
+      k: round1(d.tokens / 1000),
+      jobs: Object.entries(d.jobs).map(([job, n]) => ({ job, k: round1(n / 1000) })).sort((a, b) => b.k - a.k),
+    })),
+    apiUsdToday: m.cap.api_usd_today,
     tokensTodayK: round1(m.cap.tokens_today / 1000),
     tokenCapK: Math.round(m.cap.daily_token_cap / 1000),
   }
@@ -393,8 +426,8 @@ export type Ids = {
   /** Saved tabs' item ids by workspace slug. */
   tabs: Record<string, number[]>
   suggestions: number[]
-  /** Shown events by the gallery's key. */
-  events: Record<string, { calendar_id: string; id: string }>
+  /** Shown events by the gallery's key; `week` is the Monday of one that is not in this week. */
+  events: Record<string, { calendar_id: string; id: string; week?: string }>
 }
 export const emptyIds = (): Ids => ({ windows: {}, tabs: {}, suggestions: [], events: {} })
 

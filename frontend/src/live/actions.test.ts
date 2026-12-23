@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { reduce } from '../gallery/demo'
 import { CAP_MAX_K } from './actions'
-import { SOURCE, harness } from './fixtures'
+import { NOW, SOURCE, WEEK, harness } from './fixtures'
+import { weekEvents } from './actions'
 
 const named = (h: ReturnType<typeof harness>, name: string) => h.calls.filter((c) => c[0] === name).map((c) => c[1])
 
@@ -82,11 +83,17 @@ describe('live actions call their routes and reload their group', () => {
       [{ problem: 'coin-change', verdict: 'Wrong Answer', confidence: 4 }],
       [{ problem: 'two-sum', verdict: 'Accepted', confidence: 3 }],
     ])
+    await h.actions.reviewResult?.('Coin Change', 'Hint', 2)
+    await h.actions.addProblem?.('two-sum', 'Hint')
+    expect(named(h, 'addAttempt').slice(2)).toEqual([
+      [{ problem: 'coin-change', verdict: 'Accepted', hint: true, confidence: 2 }],
+      [{ problem: 'two-sum', verdict: 'Accepted', hint: true }],
+    ])
     await h.actions.addProblem?.('not a link!', 'Accepted')
     expect(h.s().status).toBe('Not a LeetCode or NeetCode link ')
     await h.actions.addProblem?.('two-sum')
     expect(h.s().status).toBe('Pick a result before adding')
-    expect(named(h, 'addAttempt').length).toBe(2)
+    expect(named(h, 'addAttempt').length).toBe(4)
     await h.actions.prepSync?.()
     await h.actions.setWriteBack?.(true)
     await h.actions.editPatterns?.('Merge Intervals', 'Intervals')
@@ -213,4 +220,10 @@ describe('live actions call their routes and reload their group', () => {
     expect(h.s().status).toBe("Couldn't save priority")
     expect(h.reloaded.length).toBe(2)
   })
+})
+
+it('keeps event keys and ids in step around an all-day event between two timed ones', () => {
+  const [a, b, holiday] = WEEK.days[0].events
+  const events = weekEvents({ ...WEEK, days: [{ date: '2026-12-14', events: [a, holiday, b] }] }, NOW, '2026-12-14')
+  expect(events.map((e) => [e.key, e.raw.id])).toEqual([['2026-12-14:0:13:Lab sync', 'e1'], ['2026-12-14:0:15:Review', 'e2']])
 })
