@@ -46,6 +46,26 @@ TAGS = {
     "bit-manipulation": "bit manipulation",
 }
 
+# The vault's note categories (lowercased) to my patterns. Arrays & Hashing, Linked List and
+# Math & Geometry have no pattern; union find and prefix sums have no category.
+CATEGORIES = {
+    "two pointers": "two pointers",
+    "sliding window": "sliding window",
+    "binary search": "binary search",
+    "trees": "BFS/DFS",
+    "graphs": "graphs",
+    "advanced graphs": "graphs",
+    "tries": "trie",
+    "heap / priority queue": "heap",
+    "stack": "monotonic stack",
+    "intervals": "intervals",
+    "backtracking": "backtracking",
+    "greedy": "greedy",
+    "1-d dynamic programming": "DP 1D",
+    "2-d dynamic programming": "DP 2D",
+    "bit manipulation": "bit manipulation",
+}
+
 
 def patterns_for(tag_slugs: list[str], title: str) -> list[str]:
     """My patterns for a problem, in PATTERNS order, without repeats."""

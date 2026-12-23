@@ -124,7 +124,7 @@ export const PREP: Prep = {
     { id: 1, slug: 'coin-change', title: 'Coin Change', difficulty: null, at_ms: NOW - 86_400_000, verdict: 'Wrong Answer', lang: null, source: 'manual', minutes: null, confidence: null, hint: false, note: null, patterns: [] },
     { id: 2, slug: 'coin-change', title: 'Coin Change', difficulty: null, at_ms: NOW - 3_600_000, verdict: 'Accepted', lang: null, source: 'manual', minutes: null, confidence: null, hint: false, note: null, patterns: [] },
   ],
-  coverage: [{ pattern: 'Graphs', solved: 4, avg_confidence: 2, last_ms: null, weak: true }],
+  coverage: [{ pattern: 'Graphs', solved: 4, total: 4, avg_confidence: 2, last_ms: null, weak: true }],
   week: { week: '2026-W51', minutes: 390, target: [720, 900] },
 }
 export const PRACTICE: Practice = {

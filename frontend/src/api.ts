@@ -586,6 +586,8 @@ export type PrepAttempt = {
 export type Coverage = {
   pattern: string
   solved: number
+  // Problems of this pattern in the notes or solved; 0 when there are none.
+  total: number
   avg_confidence: number | null
   last_ms: number | null
   weak: boolean

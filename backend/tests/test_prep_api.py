@@ -59,6 +59,7 @@ def test_coverage_marks_weak_patterns(conn):
     assert rows["greedy"] == {
         "pattern": "greedy",
         "solved": 0,
+        "total": 0,
         "avg_confidence": None,
         "last_ms": None,
         "weak": True,

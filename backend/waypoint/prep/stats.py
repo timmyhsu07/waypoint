@@ -1,4 +1,4 @@
-"""H2 pattern coverage and H4 weekly hours, from the attempts table alone."""
+"""H2 pattern coverage, from the attempts and the vault's notes, and H4 weekly hours."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date, datetime, timedelta, tzinfo
 
 from waypoint.prep import store
-from waypoint.prep.patterns import PATTERNS
+from waypoint.prep.patterns import CATEGORIES, PATTERNS
 
 MIN_SOLVED = 3
 MIN_CONFIDENCE = 2.5
@@ -19,10 +19,18 @@ def _local_date(ms: int, tz: tzinfo | None) -> date:
 
 
 def coverage(conn: sqlite3.Connection, today: date, tz: tzinfo | None = None) -> list[dict]:
-    """Every pattern with problems solved, average confidence and last practice; weakest first.
+    """Every pattern with problems solved, its size, average confidence and last practice; weakest first.
+    Size: the problems in the notes of its categories, plus those solved that are in none of them.
     Weak: fewer than 3 solved, an average confidence under 2.5, or no practice in 21 days."""
     patterns_of = {p["slug"]: p["patterns"] for p in store.all_problems(conn)}
-    rows = {p: {"pattern": p, "solved": set(), "confidences": [], "last_ms": None} for p in PATTERNS}
+    rows = {
+        p: {"pattern": p, "solved": set(), "noted": set(), "confidences": [], "last_ms": None}
+        for p in PATTERNS
+    }
+    for n in conn.execute("SELECT slug, category FROM prep_notes"):
+        pattern = CATEGORIES.get((n["category"] or "").strip().lower())
+        if pattern:
+            rows[pattern]["noted"].add(n["slug"])
     for a in conn.execute("SELECT slug, verdict, confidence, at_ms FROM attempts"):
         for p in patterns_of.get(a["slug"], []):
             r = rows[p]
@@ -42,13 +50,21 @@ def coverage(conn: sqlite3.Connection, today: date, tz: tzinfo | None = None) ->
             {
                 "pattern": r["pattern"],
                 "solved": len(r["solved"]),
+                "total": len(r["noted"] | r["solved"]),
                 "avg_confidence": avg,
                 "last_ms": last,
                 "weak": weak,
             }
         )
     # sorted() is stable, so ties keep PATTERNS order.
-    return sorted(out, key=lambda r: (not r["weak"], r["solved"], r["last_ms"] or 0))
+    return sorted(out, key=_weakness)
+
+
+def _weakness(row: dict) -> tuple:
+    """Sort key: weak first, then share solved, confidence (none is lowest) and oldest practice."""
+    share = row["solved"] / row["total"] if row["total"] else 0
+    confidence = row["avg_confidence"] if row["avg_confidence"] is not None else 0
+    return (not row["weak"], share, confidence, row["last_ms"] or 0)
 
 
 def week_minutes(conn: sqlite3.Connection, today: date, tz: tzinfo | None = None) -> dict:
