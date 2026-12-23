@@ -1,10 +1,11 @@
 // Cyber code, commands: Inbox (read only: nothing here writes mail), Calendar, Prep, Models and the Google account.
 
+import { openUrl } from '../../../shell'
 import { eventKey, problemSlug, problemTitle } from '../../demo'
 import { weekOf } from '../../kit/rules'
 import { bad, num, say, type Command } from './line'
 import type { Ctx, Verdict } from './ctx'
-import { slug } from './helpers'
+import { mondayOf, slug } from './helpers'
 
 const VERDICT: Record<Verdict, string> = { ok: 'accepted', no: 'not accepted', hint: 'with a hint' }
 
@@ -32,23 +33,23 @@ export const PAGE_CMDS: Command[] = [
       if (!m) return bad(`there are ${hub.mail.length} threads`)
       if (!d.view.mails.some((k) => k.id === m.id)) d.setMailFilter('all')
       d.selectMail(m.id)
-      if (l.args[1] === 'original' && !d.state.original) d.toggleOriginal()
+      if (l.args[1] === 'original' && !d.live && !d.state.original) d.toggleOriginal()
       if (l.args[1] === 'clean' && d.state.original) d.toggleOriginal()
       d.go('inbox')
       return say(`Opened ${m.subject}`)
     },
   },
   { names: ['flag'], use: 'flag <n>', help: 'priority on or off, in Waypoint only', run: (l, { d, hub }) => { const m = l.args[0] ? hub.mail[(num(l.args[0]) ?? 0) - 1] : d.view.mail; return m ? d.togglePriority(m.id) : bad(`there are ${hub.mail.length} threads`) } },
-  { names: ['original', 'clean'], use: 'original, clean, images', help: 'the email as sent, or cleaned; load its images', run: (l, { d }) => { if (d.state.original !== (l.head === 'original')) d.toggleOriginal(); d.go('inbox'); return say(l.head === 'original' ? 'As it was sent' : 'Cleaned up') } },
-  { names: ['images'], use: '', help: '', run: (_, x) => { if (!x.d.state.original) return bad('images load in original'); x.setUi({ images: x.d.view.mail.id }); return say('This email has no images') } },
+  { names: ['original', 'clean'], live: null, use: 'original, clean, images', help: 'the email as sent, or cleaned; load its images', run: (l, { d }) => { if (d.state.original !== (l.head === 'original')) d.toggleOriginal(); d.go('inbox'); return say(l.head === 'original' ? 'As it was sent' : 'Cleaned up') } },
+  { names: ['images'], live: null, use: '', help: '', run: (_, x) => { if (!x.d.state.original) return bad('images load in original'); x.setUi({ images: x.d.view.mail.id }); return say('This email has no images') } },
   { names: ['gmail'], use: 'gmail', help: 'open the thread in Gmail', run: (_, { d }) => d.openInGmail() },
-  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar; sign in to Google', run: (_, { d }) => d.syncMail() },
-  { names: ['connect'], use: '', help: '', run: (_, { d }) => d.doAct('Opened', 'the Google sign-in in Chrome') },
-  { names: ['sweep'], use: 'sweep', help: 'refresh the window list on every Space', run: (_, { d }) => d.doAct('Swept', 'every Space for windows') },
-  { names: ['waypoint'], use: 'waypoint', help: 'open the full window', run: (_, { d }) => d.doAct('Opened', 'Waypoint') },
+  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar; sign in to Google', live: { use: 'sync', help: 'sync mail and calendar' }, run: (_, { d }) => d.syncMail() },
+  { names: ['connect'], live: null, use: '', help: '', run: (_, { d }) => d.doAct('Opened', 'the Google sign-in in Chrome') },
+  { names: ['sweep'], live: null, use: 'sweep', help: 'refresh the window list on every Space', run: (_, { d }) => d.doAct('Swept', 'every Space for windows') },
+  { names: ['waypoint'], live: null, use: 'waypoint', help: 'open the full window', run: (_, { d }) => d.doAct('Opened', 'Waypoint') },
 
   // ---- calendar
-  { names: ['gcal'], use: 'gcal', help: 'Google Calendar in Chrome', run: (_, { d }) => d.doAct('Opened', 'Google Calendar in Chrome') },
+  { names: ['gcal'], use: 'gcal', help: 'Google Calendar in Chrome', run: (_, { d }) => (d.live ? openUrl('https://calendar.google.com/') : d.doAct('Opened', 'Google Calendar in Chrome')) },
   {
     names: ['cal'], use: 'cal week|month|prev|next|now|<date>', help: 'turn the Calendar; a date like 2026-12-21 opens its week',
     run: (l, { d, hub }) => {
@@ -65,7 +66,7 @@ export const PAGE_CMDS: Command[] = [
         d.moveMiniMonth(-s.miniMonth)
         d.thisWeek(s.weekOffset)
       } else if (/^\d{4}-\d\d-\d\d$/.test(w ?? '') && !Number.isNaN(Date.parse(w))) {
-        d.thisWeek(s.weekOffset - weekOf(hub.v.now.iso, new Date(`${w}T12:00:00`)))
+        d.thisWeek(s.weekOffset - weekOf(mondayOf(hub.v.now), new Date(`${w}T12:00:00`)))
         d.setCalView('week')
       } else return bad('cal takes week, month, prev, next, now or a date like 2026-12-21')
       d.go('calendar')
@@ -92,9 +93,12 @@ export const PAGE_CMDS: Command[] = [
   // ---- prep
   {
     names: ['lc'], use: 'lc open|review|note|done|tag <problem>', help: 'a problem by name: lc review coin-change ok 3 (ok, no or hint; 1 to 4)',
+    live: { use: 'lc review|tag <problem>, lc add <link>', help: 'a problem by name: lc review coin-change ok 3 (ok or no; 1 to 4)' },
     run: (l, x) => {
       const { d, hub } = x
       const [how, ref, ...more] = l.args.map((a) => a.toLowerCase())
+      if (d.live && (how === 'open' || how === 'done' || (how === 'note' && ref !== 'off'))) return bad(`lc ${how} is not here: see Page tools`)
+      if (d.live && (how === 'review' || how === 'add') && more.includes('hint')) return bad('a hint cannot be logged here: use ok or no')
       if (how === 'sync') return d.prepSync()
       if (how === 'write') {
         if (ref !== 'on' && ref !== 'off') return bad('lc write on --yes, or lc write off')
@@ -111,8 +115,10 @@ export const PAGE_CMDS: Command[] = [
         const title = problemTitle(l.args[1] ?? '')
         if (!title) return bad('paste a LeetCode or NeetCode link, or a name like two-sum')
         if (problems(x).includes(title)) return bad(`${title} is already in the log`)
-        d.addProblem(l.args[1])
-        x.setUi({ rated: { ...x.ui.rated, [title]: rating(more) ?? { verdict: 'ok', confidence: 3 } } })
+        const rated = rating(more) ?? { verdict: 'ok', confidence: 3 }
+        // The live log needs a result with the problem; what it shows afterwards is the server's.
+        d.addProblem(l.args[1], rated.verdict === 'ok' ? 'Accepted' : 'Wrong answer', rated.confidence)
+        if (!d.live) x.setUi({ rated: { ...x.ui.rated, [title]: rated } })
         return
       }
       const p = problems(x).find((k) => slug(k) === (problemSlug(ref ?? '') ?? ref))
@@ -131,7 +137,7 @@ export const PAGE_CMDS: Command[] = [
         hub.logAttempt(hub.attempt === p ? null : p)
         return d.go('prep'), say(`Review ${p}`)
       }
-      x.setUi({ rated: { ...x.ui.rated, [p]: r } })
+      if (!d.live) x.setUi({ rated: { ...x.ui.rated, [p]: r } })
       hub.logAttempt(null)
       if (r.verdict === 'hint') {
         d.review(p)
@@ -163,7 +169,8 @@ export const PAGE_CMDS: Command[] = [
       const a = x.hub.v.accounts.find((k) => slug(k.name) === l.args.join('-').toLowerCase())
       if (!a) return bad(`accounts: ${x.hub.v.accounts.map((k) => slug(k.name)).join(', ')}`)
       x.d.testAccount(a.name)
-      x.setUi({ tests: [{ time: x.hub.v.now.time, name: a.name }, ...x.ui.tests.filter((t) => t.name !== a.name)] })
+      // Live, the status line says whether it passed.
+      if (!x.d.live) x.setUi({ tests: [{ time: x.hub.v.now.time, name: a.name }, ...x.ui.tests.filter((t) => t.name !== a.name)] })
     },
   },
   {
@@ -178,7 +185,7 @@ export const PAGE_CMDS: Command[] = [
   {
     names: ['key'], use: 'key, key rm --yes', help: 'the Anthropic API key: goes to its own field, never through this line',
     run: (l, { d }) => {
-      if (l.args[0] === 'rm') return !d.state.keySaved ? bad('no key is saved') : l.flags.includes('yes') ? d.saveKey(false) : bad('this removes the key. To do it: key rm --yes')
+      if (l.args[0] === 'rm') return !d.state.keySaved ? bad('no key is saved') : l.flags.includes('yes') ? d.removeKey() : bad('this removes the key. To do it: key rm --yes')
       if (l.args.length) return bad('type the key in its own field on Models, not here')
       d.go('models')
       window.requestAnimationFrame(() => document.getElementById('cc-key')?.focus())

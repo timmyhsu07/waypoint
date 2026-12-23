@@ -3,7 +3,8 @@
 
 import { useId, useState } from 'react'
 import { count } from '../../kit/rules'
-import { RANGES, byJob, slug } from './helpers'
+import { wait } from './ctx'
+import { RANGES, byJob, slug, todays } from './helpers'
 import { DayLine, TokenDays } from './panels'
 import { Bar, Cmd, Frame, Head, Seg, Sure, type Ctx } from './parts'
 
@@ -21,6 +22,7 @@ function Routes({ ctx }: { ctx: Ctx }) {
         <span className="com">// each job tries its models from left to right</span>
       </div>
       <ul>
+        {!v.jobs.length && <li className="com">{wait(ctx, 'models') ?? '// no jobs'}</li>}
         {v.jobs.map((j) => {
           const s = slug(j.job)
           const open = ctx.ui.fold === j.job
@@ -46,9 +48,11 @@ function Routes({ ctx }: { ctx: Ctx }) {
                     </span>
                   </li>
                 ))}
-                <li className="fall">
-                  <span className="com">falls back to {j.fallback}</span>
-                </li>
+                {j.fallback && (
+                  <li className="fall">
+                    <span className="com">falls back to {j.fallback}</span>
+                  </li>
+                )}
               </ol>
               <span className="cc-cmds">
                 <Cmd ctx={ctx} cmd={`model ${s} backup`} text="+ backup" label={`Add a backup to ${j.job}`} disabled={j.models.length > 4} />
@@ -56,7 +60,7 @@ function Routes({ ctx }: { ctx: Ctx }) {
               </span>
               {open && (
                 <div className="com more">
-                  // {last ? `last run ${last.time} on ${accountOf(last.via)}, ${last.tokens} tokens` : 'not run today'}
+                  // {last ? `last run ${last.time} on ${accountOf(last.via)}, ${last.tokens} tokens` : ctx.d.live ? 'no recent run' : 'not run today'}
                 </div>
               )}
             </li>
@@ -75,8 +79,9 @@ function Accounts({ ctx }: { ctx: Ctx }) {
   return (
     <Frame tag="ACCOUNTS" label="Accounts" className="cc-accts">
       <Head title="accounts">
-        <span className="com">// today</span>
+        {!d.live && <span className="com">// today</span>}
       </Head>
+      {!v.accounts.length && <div className="com">{wait(ctx, 'models') ?? '// no accounts'}</div>}
       {v.accounts.map((a) => {
         const mine = v.runs.filter((r) => accountOf(r.via) === a.name)
         const res = resultOf(ctx, a.name)
@@ -89,12 +94,13 @@ function Accounts({ ctx }: { ctx: Ctx }) {
               {open ? '▾' : '▸'} <span className="k">{a.name}</span>
             </button>
             <span className={a.connected && !cool ? 'osd flat' : 'com'}>{a.connected ? (cool ? 'cooling down' : 'connected') : 'not running'}</span>
-            <span>{mine.length ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K` : <span className="com">no calls</span>}</span>
+            {/* The live run list names accounts differently and is only the latest runs: no count per account. */}
+            <span>{d.live ? '' : mine.length ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K` : <span className="com">no calls</span>}</span>
             <Cmd ctx={ctx} cmd={`test ${s}`} text="test" label={`Test ${a.name}`} />
             {(res || open) && (
               <div className="more com">
                 {res && <span className={failed(res) ? 'hot' : 'osd flat'}>test {res}</span>}
-                {open && <div>// through {a.via}. {a.note}. {a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}</div>}
+                {open && <div>// {d.live ? [`through ${a.via}`, a.note].filter(Boolean).join('. ') : `through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}`}</div>}
               </div>
             )}
           </div>
@@ -107,7 +113,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
           if (!key.trim()) return
           // The key goes straight to the Keychain call, never through the command line and its history.
           setKey('')
-          d.saveKey(true)
+          d.saveKey(key.trim())
         }}
       >
         <label htmlFor="cc-key" className="k">
@@ -119,7 +125,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
         </button>
         <Sure ctx={ctx} cmd="key rm" text="remove" disabled={!d.state.keySaved} />
         <span id={id} className="read com">
-          // Anthropic, {d.state.keySaved ? 'saved in the Keychain' : 'none saved'}
+          {wait(ctx, 'models') ?? `// Anthropic, ${d.state.keySaved ? 'saved in the Keychain' : 'none saved'}`}
         </span>
       </form>
     </Frame>
@@ -153,18 +159,20 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
         <DayLine ctx={ctx} />
         <div className="com">
           //{' '}
-          {byJob(v.runs)
+          {d.live && 'recent runs today: '}
+          {byJob(d.live ? todays(v.runs) : v.runs)
             .map(([j, k]) => `${j.toLowerCase()} ${k.toFixed(1)}K`)
             .join(', ')}
         </div>
         <h2>daily cap</h2>
-        <div role="meter" aria-label="Tokens today against the cap" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={used} className="capline">
+        {wait(ctx, 'models') && <div className="com">{wait(ctx, 'models')}</div>}
+        <div hidden={!!wait(ctx, 'models')} role="meter" aria-label="Tokens today against the cap" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={used} className="capline">
           <Bar share={used / cap} cells={24} className={used > cap ? 'hot' : ''} />
           <span>
             {used}K of {cap}K
           </span>
         </div>
-        <div className={used > cap ? 'hot' : 'com'}>// {used > cap ? 'over the cap: calls stop until midnight' : api ? `${count(api, 'API call')} today` : 'no API calls today, $0 spent'}</div>
+        {(!d.live || used > cap) && <div className={used > cap ? 'hot' : 'com'}>// {used > cap ? 'over the cap: calls stop until midnight' : api ? `${count(api, 'API call')} today` : 'no API calls today, $0 spent'}</div>}
         <div className="cc-cmds">
           <Cmd ctx={ctx} cmd="cap -10" text="− 10K" disabled={cap <= 10} />
           <Cmd ctx={ctx} cmd="cap +10" text="+ 10K" disabled={cap >= 200} />
@@ -177,9 +185,10 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
             <span className="k">{x.via}</span> until {x.until} <div className="com">// {x.why.toLowerCase().replace(/ pm$/, ' PM')}</div>
           </div>
         ))}
-        {!v.cooldowns.length && <div className="com">// none</div>}
+        {!v.cooldowns.length && <div className="com">{wait(ctx, 'models') ?? '// none'}</div>}
         <h2>run log</h2>
         <div className="list">
+          {!runs.length && <div className="com">{wait(ctx, 'models') ?? '// no runs yet'}</div>}
           {runs.map((r, i) => (
             <div key={`${r.time}${r.job}${i}`} className="run">
               <span className="com">{r.time}</span>

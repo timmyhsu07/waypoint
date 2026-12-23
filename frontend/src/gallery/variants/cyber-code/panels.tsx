@@ -3,7 +3,8 @@
 
 import type { ReactNode } from 'react'
 import { tokenDates } from '../../kit/rules'
-import { RANGES, byJob, span } from './helpers'
+import { wait } from './ctx'
+import { RANGES, byJob, span, todays } from './helpers'
 import { Bar, Cmd, KV, Seg, type Ctx } from './parts'
 import { PANELS, type PanelId } from './settings'
 
@@ -49,6 +50,8 @@ export function DayLine({ ctx }: { ctx: Ctx }) {
   const { v } = ctx.hub
   const { ago, range } = ctx.ui
   const day = tokenDates(v.now.iso, ago + 1)[0]
+  const none = wait(ctx, 'models') ?? (v.tokens14d.length ? null : '// no tokens yet')
+  if (none) return <div className="com">{none}</div>
   return (
     <div className="cc-kv">
       <span className="k">{ago === 0 ? 'today' : day.date.toLowerCase()}</span>
@@ -64,12 +67,13 @@ function Status({ ctx }: { ctx: Ctx }) {
   const rows = [
     { name: 'gmail', s: google, cmd: 'inbox' },
     { name: 'calendar', s: google, cmd: 'calendar' },
-    { name: 'windows', s: by.Hammerspoon, cmd: 'sweep' },
+    { name: 'windows', s: by.Hammerspoon, cmd: ctx.d.live ? 'workspaces' : 'sweep' },
     { name: 'chrome', s: by['Chrome extension'], cmd: 'workspaces' },
-    { name: 'model', s: by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, cmd: 'models' },
+    { name: 'model', s: ctx.d.live ? by.Model : by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, cmd: 'models' },
   ].filter((r) => r.s)
   return (
     <>
+      {!rows.length && <div className="com">{wait(ctx, 'status') ?? '// no status'}</div>}
       {rows.map((r) => (
         <button key={r.name} type="button" className="cc-line" title={r.cmd} onClick={() => ctx.run(r.cmd)}>
           <span className={r.s.ok ? 'osd' : 'com'}>{r.s.ok ? '✓' : '✗'} </span>
@@ -90,7 +94,8 @@ export function MapPanels({ ctx }: { ctx: Ctx }) {
       <div className="cc-rail" data-solid>
         {on.stats && (
           <Panel ctx={ctx} id="stats">
-            <div className="two">
+            {wait(ctx, 'week', 'todos', 'prep') && <div className="com">{wait(ctx, 'week', 'todos', 'prep')}</div>}
+            <div className="two" hidden={!!wait(ctx, 'week', 'todos', 'prep')}>
               <KV k="free">{span(v.freeTime.freeMin)}</KV>
               <KV k="due today">{span(v.freeTime.dueMin)}</KV>
               <KV k="practice">{v.prep.hours} h</KV>
@@ -105,7 +110,7 @@ export function MapPanels({ ctx }: { ctx: Ctx }) {
             <TokenDays ctx={ctx} days={ctx.ui.range} />
             <DayLine ctx={ctx} />
             <div className="two">
-              {byJob(v.runs).map(([job, k]) => (
+              {byJob(ctx.d.live ? todays(v.runs) : v.runs).map(([job, k]) => (
                 <div key={job} className="cc-kv com">
                   {job.toLowerCase()} {k.toFixed(1)}K
                 </div>
@@ -115,12 +120,18 @@ export function MapPanels({ ctx }: { ctx: Ctx }) {
         )}
         {on.playing && (
           <Panel ctx={ctx} id="playing">
-            <div className="cc-kv">
-              <span className="str">"{np.title}"</span> <span className="com">{np.artist}</span>
-            </div>
-            <div className="cc-kv">
-              {np.pos} <Bar share={np.progress} cells={26} /> {np.length}
-            </div>
+            {ctx.d.live && !np.title ? (
+              <div className="com">// nothing playing</div>
+            ) : (
+              <>
+                <div className="cc-kv">
+                  <span className="str">"{np.title}"</span> <span className="com">{np.artist}</span>
+                </div>
+                <div className="cc-kv">
+                  {np.pos} <Bar share={np.progress} cells={26} /> {np.length}
+                </div>
+              </>
+            )}
             <div className="cc-cmds">
               <Cmd ctx={ctx} cmd="prev" label="Previous track" />
               <Cmd ctx={ctx} cmd={np.playing ? 'pause' : 'play'} />

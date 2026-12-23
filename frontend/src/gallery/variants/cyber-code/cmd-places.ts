@@ -1,10 +1,12 @@
 // Cyber code, commands: workspaces, their windows and saved tabs, and the notes.
 
+import { openUrl } from '../../../shell'
 import type { NotesTabId } from '../../demo'
+import { weekPage } from '../../kit/agenda'
 import type { Win, Ws } from '../../kit/hub'
 import { bad, num, say, type Command, type Line } from './line'
 import type { Ctx } from './ctx'
-import { slug } from './helpers'
+import { slug, webUrl } from './helpers'
 
 export function findWs(x: Ctx, w: string | undefined): Ws | undefined {
   const t = w?.toLowerCase()
@@ -38,7 +40,7 @@ function sleepAll(w: Ws, x: Ctx) {
   const free = open.filter((k) => !k.locked)
   if (!free.length) return say(open.length ? `${w.name}: every open window is locked` : `${w.name} is asleep`)
   free.forEach((k) => x.hub.flip(k))
-  x.d.doAct('Slept', `${w.name}, ${free.length} ${free.length === 1 ? 'window' : 'windows'}`)
+  if (!x.d.live) x.d.doAct('Slept', `${w.name}, ${free.length} ${free.length === 1 ? 'window' : 'windows'}`)
 }
 
 const SIDES: NotesTabId[] = ['links', 'outline', 'both', 'recent', 'history', 'stats']
@@ -52,7 +54,7 @@ export const PLACE_CMDS: Command[] = [
     return say(`Selected ${w.name}`)
   } },
   { names: ['box'], use: 'box <tag>', help: 'search inside a workspace', run: onWs((w, _, x) => (x.setUi({ box: w.id }), x.d.openSwitcher())) },
-  { names: ['wake'], use: 'wake <tag>, sleep <tag>', help: 'open all of its windows, or sleep them', run: (l, x) => (l.args.some((a) => num(a)) ? onWin((w) => (w.status === 'open' ? say(`${w.title} is open`) : x.hub.flip(w)))(l, x) : onWs((w) => (w.windows.length ? x.hub.openAll(w) : bad(`${w.name} has no windows`)))(l, x)) },
+  { names: ['wake'], use: 'wake <tag>, sleep <tag>', help: 'open all of its windows, or sleep them', run: (l, x) => (l.args.some((a) => num(a)) ? onWin((w) => (w.status === 'open' ? say(`${w.title} is open`) : x.hub.flip(w)))(l, x) : onWs((w) => (w.windows.length || x.d.live ? x.hub.openAll(w) : bad(`${w.name} has no windows`)))(l, x)) },
   { names: ['sleep'], use: '', help: '', run: (l, x) => (l.args.some((a) => num(a)) ? onWin((w) => (w.status === 'open' ? x.hub.flip(w) : say(`${w.title} is not open`)))(l, x) : onWs((w) => sleepAll(w, x))(l, x)) },
   { names: ['close'], use: 'close <tag> <where you left off>', help: 'close a workspace with a note, or window n: close res 2', run: (l, x) => (l.args.length < 3 && num(l.args[l.args.length - 1]) ? onWin((w) => (w.locked ? bad(`${w.title} is locked`) : x.hub.closeWindow(w)))(l, x) : onWs((w) => x.hub.closeAll(w, l.args.slice(1).join(' ')))(l, x)) },
   { names: ['win'], use: 'win <tag> <n>', help: 'go to window n; wakes or reopens it', run: onWin((w, x) => x.hub.openWindow(w)) },
@@ -66,15 +68,17 @@ export const PLACE_CMDS: Command[] = [
   } },
   { names: ['rename'], use: 'rename <tag> <name>', help: 'rename a workspace you made', run: onWs((w, l, x) => (w.fixed ? bad(`${w.name} is fixed`) : l.args.length < 2 ? bad('rename needs the new name') : x.d.renameWorkspace(w.id, l.args.slice(1).join(' ')))) },
   { names: ['delete'], use: 'delete <tag> --yes', help: 'delete a workspace you made', run: onWs((w, l, x) => (w.fixed ? bad(`${w.name} is fixed`) : !l.flags.includes('yes') ? bad(`this deletes ${w.name}. To do it: delete ${x.tag(w.id)} --yes`) : x.d.deleteWorkspace(w.id))) },
-  { names: ['save'], use: 'save <tag>, last <tag>', help: 'save its Chrome tabs; add the last window used', run: onWs((w, _, x) => { x.hub.select(w.id); if (w.index >= 0) x.d.saveTabs(); else x.d.doAct('Saved', `0 tabs to ${w.name}`) }) },
-  { names: ['last'], use: '', help: '', run: onWs((w, _, x) => { x.hub.select(w.id); if (w.index >= 0) x.d.addLastWindow(); else x.d.doAct('Added', `last window to ${w.name}`) }) },
+  { names: ['save'], use: 'save <tag>, last <tag>', help: 'save its Chrome tabs; add the last window used', run: onWs((w, _, x) => { if (x.d.live && w.id !== x.hub.ws.id) return x.hub.select(w.id), say(`Selected ${w.name}. Run save again`); x.hub.select(w.id); if (w.index >= 0) x.d.saveTabs(); else x.d.doAct('Saved', `0 tabs to ${w.name}`) }) },
+  { names: ['last'], use: '', help: '', run: onWs((w, _, x) => { if (x.d.live && w.id !== x.hub.ws.id) return x.hub.select(w.id), say(`Selected ${w.name}. Run last again`); x.hub.select(w.id); if (w.index >= 0) x.d.addLastWindow(); else x.d.doAct('Added', `last window to ${w.name}`) }) },
   {
     names: ['tab'], use: 'tab <tag> <n> [close|sleep|live|copy|forget]', help: 'open saved tab n, or set what Close does with it',
+    live: { use: 'tab <tag> <n> close|sleep|live|forget', help: 'what Close does with saved tab n, or forget it' },
     run: onWs((w, l, x) => {
       const i = (num(l.args[1]) ?? 0) - 1
       const t = w.tabs[i]
       const how = l.args[2]?.toLowerCase()
       if (!t) return bad(`${w.name} has ${w.tabs.length} saved tabs`)
+      if (x.d.live && (!how || how === 'copy')) return bad('a saved tab takes close, sleep, live or forget; open all opens them')
       if (!how) return x.d.doAct('Opened', `tab ${t.title}`)
       if (how === 'close' || how === 'sleep' || how === 'live') return x.d.setTabMode(w.id, i, how)
       if (how === 'forget') return x.d.forgetTab(w.id, i)
@@ -90,7 +94,7 @@ export const PLACE_CMDS: Command[] = [
     if (s.state) return bad(`${s.company} is already ${s.state}`)
     return l.args[1] === 'add' ? d.addSuggestion(s.index) : l.args[1] === 'skip' ? d.skipSuggestion(s.index) : bad('add or skip?')
   } },
-  { names: ['sheet'], use: 'sheet <link>', help: 'the internships Sheet; empty unlinks it', run: (l, { hub }) => hub.setSheet(l.rest) },
+  { names: ['sheet'], live: null, use: 'sheet <link>', help: 'the internships Sheet; empty unlinks it', run: (l, { hub }) => hub.setSheet(l.rest) },
   { names: ['canvas'], use: 'canvas +, canvas -, canvas fit', help: 'zoom the Map or Workspaces, or fit it', run: (l, x) => {
     const b = x.board.get()
     if (!b) return bad('the canvas is on Map and Workspaces')
@@ -113,6 +117,7 @@ export const PLACE_CMDS: Command[] = [
   { names: ['side'], use: 'side <tab>', help: `beside the note: ${SIDES.join(', ')}`, run: (l, x) => { const t = SIDES.find((s) => s === l.args[0]); return t ? (x.d.setNotesTab(t), x.d.go('notes'), say(`Showing ${t === 'both' ? 'both ways' : t}`)) : bad(`tabs: ${SIDES.join(', ')}`) } },
   {
     names: ['page'], use: 'page new|week|save|check|reload|keep|rm', help: 'page new res --date Title; page week Title; rm needs --yes',
+    live: { use: 'page new|week|save|reload|keep|rm', help: 'page new res --date Title; page week Title; rm needs --yes' },
     run: (l, x) => {
       const { hub, d } = x
       const p = hub.page
@@ -127,25 +132,27 @@ export const PLACE_CMDS: Command[] = [
         d.go('notes')
       } else if (how === 'week') {
         if (!title) return bad('name it, like: page week Limits')
-        const n = hub.pages.filter((k) => k.path.includes('/weeks/')).length + 1
-        const day = new Date(2027, 0, 1 + 7 * (n - 1)).toLocaleString('en-US', { month: 'short', day: 'numeric' })
-        hub.addPage(`Week ${n}, ${title}`, 'Academic', `workspaces/academic/weeks/2027-w${n}-${slug(day).replace('-', '')}-${slug(title)}.md`)
+        const w = weekPage(hub.pages, hub.v.now.iso, title)
+        hub.addPage(w.title, 'Academic', w.path)
         d.go('notes')
       } else if (how === 'save') {
         x.saver.get()?.()
-        d.doAct('Saved', p.title)
+        // Live, the page says whether it was saved; nothing here claims it.
+        if (d.live) void hub.flushNotes()
+        else d.doAct('Saved', p.title)
       } else if (how === 'check') {
+        if (d.live) return bad('the page says when its file changed outside Waypoint')
         const same = !hub.fileDiffers(p.id)
         x.setUi({ file: { id: p.id, is: same ? 'same' : 'differs' } })
         return say(same ? 'The file matches this page' : 'The file is different from this page')
       } else if (how === 'reload') {
         hub.reloadPage(p.id)
         x.setUi({ file: null })
-        d.doAct('Reloaded', p.title)
+        if (!d.live) d.doAct('Reloaded', p.title)
       } else if (how === 'keep') {
         hub.keepMine(p.id)
         x.setUi({ file: null })
-        d.doAct('Kept', `your ${p.title}`)
+        if (!d.live) d.doAct('Kept', `your ${p.title}`)
       } else if (how === 'rm') {
         if (hub.pages.length < 2) return bad('the last page stays')
         if (!l.flags.includes('yes')) return bad(`this deletes ${p.title}. To do it: page rm --yes`)
@@ -158,9 +165,10 @@ export const PLACE_CMDS: Command[] = [
     run: (l, x) => {
       const { hub, d } = x
       const w = noteWs(x)
+      if (!w) return bad('no workspaces yet')
       const rows = hub.linksOf(w.id)
       const how = l.args[0]
-      const clean = (u: string) => u.replace(/^https?:\/\//, '')
+      const clean = (u: string) => (d.live ? webUrl(u) : u.replace(/^https?:\/\//, ''))
       if (how === 'add') {
         if (l.args.length < 3) return bad('like: link add docs.example.org Seaborn docs')
         const row = { url: clean(l.args[1]), label: l.args.slice(2).join(' ') }
@@ -174,7 +182,9 @@ export const PLACE_CMDS: Command[] = [
         const row = { url: clean(l.args[2]), label: l.args.slice(3).join(' ') }
         return hub.setLinks(w.id, rows.map((r, k) => (k === i ? row : r)), 'Changed', `link ${row.label}`)
       }
-      d.doAct('Opened', rows[i].label)
+      if (!d.live) return d.doAct('Opened', rows[i].label)
+      openUrl(webUrl(rows[i].url))
+      return say(`Opening ${rows[i].label}`)
     },
   },
 ]

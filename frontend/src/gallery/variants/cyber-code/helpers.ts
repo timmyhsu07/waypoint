@@ -1,12 +1,32 @@
 // Cyber code: pure helpers (tested in code.test.ts).
 import type { CSSProperties } from 'react'
+import { addDays } from '../../kit/rules'
 import type { NotesTabId } from '../../demo'
 import { isLate, type Todo } from '../../kit/todo'
 
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const COLORED = ['research', 'academic', 'internships', 'realtorch', 'prep']
+
+/** The Monday of the week `now` is in, as yyyy-mm-dd; an event's `day` counts from it. */
+export function mondayOf(now: { iso: string; day: number }): string {
+  const x = addDays(now.iso, -now.day)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}
+
+/** A typed address as one a browser takes: https:// is added when it names no scheme. */
+export const webUrl = (u: string) => (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(u) ? u : `https://${u}`)
+export const hostOf = (u: string) => u.replace(/^https?:\/\//i, '').split('/')[0]
+
+/** The command that opens a page: by its title, or by its number when the title would not find it. */
+export function noteCmd(pages: { id: string; title: string }[], id: string): string {
+  const i = pages.findIndex((p) => p.id === id)
+  const t = pages[i]?.title ?? ''
+  const found = pages.findIndex((p) => p.title.toLowerCase() === t.toLowerCase())
+  return `note ${found === i && !/^\d+$/.test(t) && !/(^|\s)--\w/.test(t) ? t : i + 1}`
+}
 
 /** Sets --c, the workspace color its lines use. */
-export const wsColor = (id: string) => ({ '--c': `var(--${id}, var(--fg))` }) as CSSProperties
+export const wsColor = (id: string) => ({ '--c': COLORED.includes(id) ? `var(--${id})` : 'var(--fg)' }) as CSSProperties
 export const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 /** Memory of live windows, in GB, rounded to 0.1. */
@@ -39,11 +59,11 @@ export function spark(vals: number[]): string {
 }
 
 type Ev = { day: number; start: number; end: number; title: string; ws: string }
-/** A workspace's next event this week, after `hour` on day 0. */
-export function nextFor<T extends Ev>(events: T[], ws: string, hour: number): T | undefined {
-  return events.filter((e) => e.ws === ws && (e.day > 0 || e.start > hour)).sort((a, b) => a.day - b.day || a.start - b.start)[0]
+/** A workspace's next event this week, after `hour` on the day `today` (Monday 0). */
+export function nextFor<T extends Ev>(events: T[], ws: string, hour: number, today = 0): T | undefined {
+  return events.filter((e) => e.ws === ws && (e.day > today || (e.day === today && e.start > hour))).sort((a, b) => a.day - b.day || a.start - b.start)[0]
 }
-export const evWhen = (e: Ev) => `${e.day === 0 ? '' : `${DAY[e.day]} `}${clock12(e.start)}`
+export const evWhen = (e: Ev, today = 0) => `${e.day === today ? '' : `${DAY[e.day]} `}${clock12(e.start)}`
 
 /** The sun as rows of text cells: each hour's row width in cells, so the disc is `rows` tall. */
 export function sunRows(rows: number, cells: number): number[] {
@@ -79,6 +99,9 @@ export const isUrgent = (t: Todo) => !t.done && (t.urgent || isLate(t))
 
 export const SIDE_TABS: readonly (readonly [NotesTabId, string])[] = [['links', 'links'], ['outline', 'outline'], ['both', 'both ways'], ['recent', 'recent'], ['history', 'history'], ['stats', 'stats']]
 export const RANGES = [[7, '7d'], [14, '14d'], [30, '30d']] as const
+/** The live run list reaches back days: a run of today carries a time of day. */
+export const todays = <T extends { time: string }>(runs: T[]) => runs.filter((r) => /[AP]M$/.test(r.time))
+
 /** Tokens by job today, most first. */
 export function byJob(runs: { job: string; tokens: string }[]): [string, number][] {
   const m: Record<string, number> = {}

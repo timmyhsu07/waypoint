@@ -11,7 +11,7 @@ import { PANELS } from './settings'
 import { THEME_IDS } from './themes'
 import { bad, read, type Command, type Reply } from './line'
 
-const HELP: Command = { names: ['help', '?'], use: 'help', help: 'this list', run: () => ({ say: 'Every command', out: helpLines() }) }
+const HELP: Command = { names: ['help', '?'], use: 'help', help: 'this list', run: (_, x) => ({ say: 'Every command', out: helpLines(x.d.live) }) }
 
 export const COMMANDS: Command[] = [HELP, ...DAY_CMDS, ...PLACE_CMDS, ...PAGE_CMDS]
 const BY_NAME = new Map(COMMANDS.flatMap((c) => c.names.map((n) => [n, c] as const)))
@@ -20,10 +20,18 @@ export const known = (head: string) => BY_NAME.has(head)
 export function execute(input: string, x: Ctx): Reply {
   const l = read(input)
   const c = BY_NAME.get(l.head)
-  return c ? c.run(l, x) : bad(`no command "${l.head}". help lists them`)
+  if (!c) return bad(`no command "${l.head}". help lists them`)
+  return x.d.live && c.live === null ? bad(`${l.head} is not here: see Page tools`) : c.run(l, x)
 }
 
-export const helpLines = () => COMMANDS.filter((c) => c.help).map((c) => `${c.use.padEnd(46)}${c.help}`)
+export const helpLines = (live = false) =>
+  COMMANDS.flatMap((c) => {
+    const at = live && c.live !== undefined ? c.live : c
+    return at?.help ? [`${at.use.padEnd(46)}${at.help}`] : []
+  })
+
+/** Lines the live app can't back, left out of completion there. */
+const NOT_LIVE = /^(connect|sweep|waypoint|original|clean|images|page check|side history|lc (open|note|done) .*|tab \S+ \d+)$/
 
 /** Every whole line Tab can complete to, for what is on the pages now. */
 export function wordsFor(x: Ctx): string[] {
@@ -31,7 +39,7 @@ export function wordsFor(x: Ctx): string[] {
   const v = hub.v
   const tags = hub.workspaces.map((w) => x.tag(w.id))
   const problems = [...new Set([...v.reviews.map((r) => r.problem), ...v.attempts.map((a) => a.problem)])].map(slug)
-  return [
+  const all = [
     'map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models', 'help', 'todos', 'log', 'clear', 'search', 'focus', 'focus reset', 'practice', 'play', 'pause', 'next', 'prev', 'spotify', 'edit', 'preview', 'original', 'clean', 'images', 'flag', 'gmail',
     'sync', 'connect', 'gcal', 'sweep', 'waypoint', 'check', 'key', 'cap +10', 'cap -10', 'wordmark', 'scanlines', 'glow', 'zoom +', 'zoom -', 'zoom 100', 'canvas +', 'canvas -', 'canvas fit', 'reset look',
     ...THEME_IDS.map((t) => `theme ${t}`),
@@ -50,6 +58,7 @@ export function wordsFor(x: Ctx): string[] {
     ...v.accounts.map((a) => `test ${slug(a.name)}`), ...[...v.accounts.map((a) => a.name), ...v.jobs.map((j) => j.job)].map((n) => `show ${slug(n)}`),
     'tokens 7', 'tokens 14', 'tokens 30', ...d.view.suggestions.flatMap((s) => [`suggest ${s.index + 1} add`, `suggest ${s.index + 1} skip`]),
   ]
+  return d.live ? all.filter((w) => !NOT_LIVE.test(w)) : all
 }
 
 /** What the line could become: the first whole command that starts with it. */

@@ -1,7 +1,9 @@
 // Cyber code: what every page and every command gets. `run` is the one door to an action: a button, a row in Search
 // and a typed line all go through it.
 
+import type { Group } from '../../../live/actions'
 import type { Hub, Ws } from '../../kit/hub'
+import { loadOf } from '../../kit/hubLive'
 import { HOME, type View } from '../../kit/drag'
 import type { Todo as KitTodo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
@@ -60,13 +62,24 @@ export type Ctx = {
   board: Slot<Canvas>
 }
 
+/** The line to show while the data behind a list is not there yet, or null once every group answered. */
+export function wait(ctx: Ctx, ...groups: Group[]): string | null {
+  const all = groups.map((g) => loadOf(ctx.d, g))
+  return all.includes('failed') ? '// could not load' : all.includes('loading') ? '// loading…' : null
+}
+
 /** Workspace id to its tag: the kit's short names, then the first letters of a new one's name. */
 export function tagsOf(list: Pick<Ws, 'id' | 'name' | 'index'>[], shorts: string[]): Record<string, string> {
   const out: Record<string, string> = {}
   const used = new Set(shorts.map((s) => s.toLowerCase()))
+  const given = new Set<string>()
   for (const w of list) {
-    if (w.index >= 0) out[w.id] = shorts[w.index].toLowerCase()
-    else {
+    // Two live workspaces can start with the same three letters: only the first gets them.
+    const short = w.index >= 0 ? shorts[w.index].toLowerCase() : ''
+    if (short) {
+      out[w.id] = given.has(short) || /\s/.test(short) ? w.id : short
+      given.add(out[w.id])
+    } else {
       const t = w.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 3)
       out[w.id] = t && !/^\d+$/.test(t) && !used.has(t) ? t : w.id
       used.add(out[w.id])

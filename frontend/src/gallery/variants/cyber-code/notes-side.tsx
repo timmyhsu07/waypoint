@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { words } from '../../kit/notes'
 import { noteWs } from './cmd-places'
-import { SIDE_TABS, parseLine, slug } from './helpers'
+import { SIDE_TABS, noteCmd, parseLine, slug } from './helpers'
+import { wait } from './ctx'
 import { Cmd, Field, Frame, KV, type Ctx } from './parts'
 import { recall, remember } from './settings'
 
@@ -23,14 +24,15 @@ export function Wiki({ ctx, text }: { ctx: Ctx; text: string }) {
 
 function Links({ ctx }: { ctx: Ctx }) {
   const w = noteWs(ctx)
-  const rows = ctx.hub.linksOf(w.id)
+  const rows = w ? ctx.hub.linksOf(w.id) : []
   const [form, setForm] = useState<number | 'new' | null>(null)
   const address = (t: string) => (t.split(/\s+/).length < 2 ? { text: '// address, then title', bad: true } : null)
+  if (!w) return <div className="com">{wait(ctx, 'workspaces') ?? '// no workspaces yet'}</div>
   return (
     <>
       <div className="com">// {slug(w.name)} links</div>
       {rows.map((l, i) => (
-        <div key={l.url} className="cc-link">
+        <div key={`${i}${l.url}`} className="cc-link">
           {form === i ? (
             <Field label={`Edit ${l.label}`} name="address, title" start={`${l.url} ${l.label}`} autoFocus read={address} cmd={(t) => ctx.run(`link set ${i + 1} ${t}`)} onDone={() => setForm(null)} />
           ) : (
@@ -49,7 +51,7 @@ function Links({ ctx }: { ctx: Ctx }) {
           )}
         </div>
       ))}
-      {!rows.length && <div className="com">// none yet</div>}
+      {!rows.length && <div className="com">{wait(ctx, 'workspaces') ?? '// none yet'}</div>}
       {form === 'new' ? (
         <Field label="New link" name="address, title" autoFocus read={address} cmd={(t) => ctx.run(`link add ${t}`)} onDone={() => setForm(null)} />
       ) : (
@@ -64,7 +66,9 @@ function Links({ ctx }: { ctx: Ctx }) {
 export function NoteSide({ ctx, jump, out, open, done }: { ctx: Ctx; jump: (line: number) => void; out: string[]; open: number; done: number }) {
   const { d, hub } = ctx
   const { page, pages, v } = hub
-  const tab = d.state.notesTab
+  // The live history is one page's, not the open one's: it stays in Page tools.
+  const tabs = d.live ? SIDE_TABS.filter(([t]) => t !== 'history') : SIDE_TABS
+  const tab = d.live && d.state.notesTab === 'history' ? 'links' : d.state.notesTab
   const { setNotesTab } = d
   useEffect(() => {
     const last = SIDE_TABS.find(([t]) => t === recall('notes-tab'))?.[0]
@@ -79,12 +83,14 @@ export function NoteSide({ ctx, jump, out, open, done }: { ctx: Ctx; jump: (line
   })
   const here = hub.linksHere(page)
   const commits = v.notePanels.history
+  // Live pages come by path; the newest ones are those the loader read, in its order.
+  const recent = (d.live ? v.notes.flatMap((n) => pages.filter((p) => p.id === n.id)) : pages).slice(0, 8)
   return (
     <Frame tag="BESIDE" label="About this page" className="cc-links">
       <div className="cc-tabs" role="group" aria-label="About this page">
-        {SIDE_TABS.map(([id, text], i) => (
+        {tabs.map(([id, text]) => (
           <button key={id} type="button" aria-pressed={tab === id} title={`side ${id}`} onClick={() => ctx.run(`side ${id}`)}>
-            <span className="n">{i + 1}</span> {text}
+            <span className="n">{SIDE_TABS.findIndex(([t]) => t === id) + 1}</span> {text}
           </button>
         ))}
       </div>
@@ -97,7 +103,7 @@ export function NoteSide({ ctx, jump, out, open, done }: { ctx: Ctx; jump: (line
               <span style={{ paddingLeft: h.deep ? '2ch' : 0 }}>{h.text}</span>
             </button>
           ))}
-          {!heads.length && <div className="com">// no headings</div>}
+          {!heads.length && <div className="com">{page.id && !page.loaded ? '// loading…' : (wait(ctx, 'notes') ?? '// no headings')}</div>}
         </>
       )}
       {tab === 'both' && (
@@ -118,16 +124,17 @@ export function NoteSide({ ctx, jump, out, open, done }: { ctx: Ctx; jump: (line
           {!out.length && <div>none</div>}
         </>
       )}
+      {tab === 'recent' && !recent.length && <div className="com">{wait(ctx, 'notes') ?? '// no pages yet'}</div>}
       {tab === 'recent' &&
-        pages.slice(0, 8).map((n) => (
-          <button key={n.id} type="button" className="cc-line row" onClick={() => ctx.run(`note ${n.title}`)}>
+        recent.map((n) => (
+          <button key={n.id} type="button" className="cc-line row" onClick={() => ctx.run(noteCmd(pages, n.id))}>
             <span className="t">{n.title}</span>
             <span className="com">{n.edited}</span>
           </button>
         ))}
       {tab === 'history' && (
         <>
-          <KV k="last commit">{commits[0].time}</KV>
+          <KV k="last commit">{commits[0]?.time ?? 'none'}</KV>
           <KV k="commits">{commits.length}</KV>
           {commits.slice(0, 5).map((h) => (
             <div key={`${h.time}${h.note}`} className="cc-line row">
@@ -139,10 +146,10 @@ export function NoteSide({ ctx, jump, out, open, done }: { ctx: Ctx; jump: (line
       )}
       {tab === 'stats' && (
         <>
-          <KV k="words">{words(page.md)}</KV>
+          <KV k="words">{page.loaded ? words(page.md) : '…'}</KV>
           <KV k="open lines">{open}</KV>
           <KV k="done lines">{done}</KV>
-          <KV k="last saved">{page.edited}</KV>
+          <KV k="last saved">{page.state === 'saved' ? page.edited || '…' : 'not saved yet'}</KV>
           <div className="com gap">// {page.path}</div>
         </>
       )}

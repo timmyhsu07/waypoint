@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { readLine, toLine } from '../../kit/todo'
-import type { Ctx, Todo } from './ctx'
+import { wait, type Ctx, type Todo } from './ctx'
 import { bar, clock12, evWhen, hourTick, isUrgent, span, whenText } from './helpers'
 
 export type { Ctx, Todo } from './ctx'
@@ -194,7 +194,7 @@ export function AddTodo({ ctx, box, day, inputRef, label = 'Add a to do' }: { ct
         const r = readLine(full(t), boxes, v.now.iso)
         if (!r.ok) return { text: `// ${r.error}`, bad: true }
         const x = r.typed
-        return { text: `// ${[x.title, x.box ?? 'Prep', x.when ? `due ${x.when}` : 'no date', x.length, x.urgent ? 'high' : x.low ? 'low' : ''].filter(Boolean).join(', ')}` }
+        return { text: `// ${[x.title, x.box ?? (ctx.d.live ? '' : 'Prep'), x.when ? `due ${x.when}` : 'no date', x.length, x.urgent ? 'high' : x.low ? 'low' : ''].filter(Boolean).join(', ')}` }
       }}
     />
   )
@@ -234,22 +234,28 @@ export function EventLines({ ctx }: { ctx: Ctx }) {
   const { v, events } = ctx.hub
   const now = v.now.hour
   const picked = v.pickedEvent
-  const e = picked ?? events.filter((x) => x.day === 0 && x.kind === 'event' && x.start > now).sort((a, b) => a.start - b.start)[0]
-  if (!e) return <div className="com">// nothing else today</div>
-  const wait = e.day > 0 ? evWhen(e).split(' ')[0] : e.start > now ? `in ${span(Math.round((e.start - now) * 60))}` : e.end > now ? 'on now' : 'over'
+  const today = v.now.day
+  const e = picked ?? events.filter((x) => x.day === today && x.kind === 'event' && x.start > now).sort((a, b) => a.start - b.start)[0]
+  if (!e) return <div className="com">{wait(ctx, 'week') ?? '// nothing else today'}</div>
+  const until = e.day !== today ? evWhen(e, today).split(' ')[0] : e.start > now ? `in ${span(Math.round((e.start - now) * 60))}` : e.end > now ? 'on now' : 'over'
   return (
     <div className="cc-event">
       <div>
-        <span className="cc-osd">{clock12(e.start)}</span> <span className="com">// {wait}</span>
+        <span className="cc-osd">{clock12(e.start)}</span> <span className="com">// {until}</span>
       </div>
       <b className="hi">{e.title}</b>
       <KV k="until">
         {hourTick(e.end)}, {span(Math.round((e.end - e.start) * 60))}
       </KV>
-      <KV k="calendar">{v.workspaces.find((w) => w.id === e.ws)?.name}</KV>
-      <KV k="place">
-        <span className="com">none given</span>
-      </KV>
+      {/* The live week carries no calendar name or place. */}
+      {!ctx.d.live && (
+        <>
+          <KV k="calendar">{v.workspaces.find((w) => w.id === e.ws)?.name}</KV>
+          <KV k="place">
+            <span className="com">none given</span>
+          </KV>
+        </>
+      )}
       {picked && (
         <div className="cc-cmds">
           <Cmd ctx={ctx} cmd="event done" text={picked.done ? 'event not done' : 'event done'} on={picked.done} />
@@ -263,6 +269,8 @@ export function EventLines({ ctx }: { ctx: Ctx }) {
 /** The one practice timer, shown on Today, Calendar and Prep. */
 export function Practice({ ctx, cells = 24 }: { ctx: Ctx; cells?: number }) {
   const p = ctx.hub.v.prep
+  const loading = wait(ctx, 'prep')
+  if (loading) return <div className="com">{loading}</div>
   return (
     <div className="cc-practice">
       <div className="row">

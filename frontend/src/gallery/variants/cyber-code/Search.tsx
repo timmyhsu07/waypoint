@@ -7,8 +7,10 @@ import { SCREENS } from '../../demo'
 import type { Win } from '../../kit/hub'
 import { STATUS_WORD } from '../../kit/rules'
 import { dueText } from '../../kit/todo'
+import { DAY } from '../../kit/rules'
 import type { Ctx } from './ctx'
-import { evWhen, slug } from './helpers'
+import { clock12, noteCmd, slug } from './helpers'
+import { wait } from './ctx'
 import { THEMES, THEME_IDS } from './themes'
 
 const TABS = ['Workspaces', 'Windows', 'Chrome tabs', 'To dos', 'Inbox', 'Calendar', 'Notes', 'Prep', 'Commands'] as const
@@ -22,6 +24,7 @@ type Level = { kind: 'box'; id: string } | { kind: 'move'; cmd: string; title: s
 export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const { hub, tag } = ctx
   const { v, workspaces } = hub
+  const live = ctx.d.live
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const [q, setQ] = useState('')
@@ -89,15 +92,21 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
       w.tabs.forEach((t, i) => {
         const ref = `tab ${tag(w.id)} ${i + 1}`
         out.push({
-          id: `tab:${w.id}:${t.title}`,
+          id: `tab:${w.id}:${i}`,
           tab: 'Chrome tabs',
           label: t.title,
           meta: `${t.site}, ${w.name}`,
-          actions: [
-            { key: 'Enter', label: 'Focus', cmd: ref },
-            { key: 'C', label: 'Close', cmd: `${ref} forget`, stay: true },
-            { key: 'U', label: 'Copy link', cmd: `${ref} copy`, stay: true },
-          ],
+          // Live, a saved tab cannot be focused or its full address copied.
+          actions: live
+            ? [
+                { key: 'Enter', label: 'Show its workspace', cmd: `ws ${tag(w.id)}` },
+                { key: 'F', label: 'Forget', cmd: `${ref} forget`, stay: true },
+              ]
+            : [
+                { key: 'Enter', label: 'Focus', cmd: ref },
+                { key: 'C', label: 'Close', cmd: `${ref} forget`, stay: true },
+                { key: 'U', label: 'Copy link', cmd: `${ref} copy`, stay: true },
+              ],
         })
       })
     for (const t of ctx.todos)
@@ -120,12 +129,12 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
         meta: `${m.from}, ${m.age}`,
         actions: [
           { key: 'Enter', label: 'Read', cmd: `mail ${i + 1} clean` },
-          { key: 'O', label: 'Original', cmd: `mail ${i + 1} original` },
+          ...(live ? [] : [{ key: 'O', label: 'Original', cmd: `mail ${i + 1} original` }]),
         ],
       }),
     )
-    hub.events.forEach((e, i) => out.push({ id: `ev:${i}`, tab: 'Calendar', label: e.title, meta: e.day === 0 ? `Mon ${evWhen(e)}` : evWhen(e), actions: [{ key: 'Enter', label: 'Show in Calendar', cmd: `event ${i + 1}` }] }))
-    for (const n of hub.pages) out.push({ id: `note:${n.id}`, tab: 'Notes', label: n.title, meta: n.folder, actions: [{ key: 'Enter', label: 'Open in Notes', cmd: `note ${n.title}` }] })
+    hub.events.forEach((e, i) => out.push({ id: `ev:${i}`, tab: 'Calendar', label: e.title, meta: `${DAY[e.day]} ${clock12(e.start)}`, actions: [{ key: 'Enter', label: 'Show in Calendar', cmd: `event ${i + 1}` }] }))
+    for (const n of hub.pages) out.push({ id: `note:${n.id}`, tab: 'Notes', label: n.title, meta: n.folder, actions: [{ key: 'Enter', label: 'Open in Notes', cmd: noteCmd(hub.pages, n.id) }] })
     for (const r of v.reviews.filter((x) => !x.reviewed))
       out.push({
         id: `prep:${r.problem}`,
@@ -133,20 +142,22 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
         label: r.problem,
         meta: `${r.pattern}, ${dueText(r.due)}`,
         actions: [
-          { key: 'Enter', label: 'Open', cmd: `lc open ${slug(r.problem)}` },
-          { key: 'L', label: 'Log an attempt', cmd: `lc review ${slug(r.problem)}` },
+          ...(live ? [] : [{ key: 'Enter', label: 'Open', cmd: `lc open ${slug(r.problem)}` }]),
+          { key: live ? 'Enter' : 'L', label: 'Log an attempt', cmd: `lc review ${slug(r.problem)}` },
         ],
       })
     const cmd = (label: string, meta: string, c: string) => out.push({ id: `cmd:${c}`, tab: 'Commands', label, meta, actions: [{ key: 'Enter', label: 'Run', cmd: c }] })
     for (const s of SCREENS) cmd(`Go to ${s.label}`, 'page', s.id)
     for (const id of THEME_IDS) cmd(`${THEMES[id].label} theme`, 'theme', `theme ${id}`)
     cmd('Sync mail and calendar', 'Google', 'sync')
-    cmd('Connect Google', 'opens the sign-in', 'connect')
-    cmd('Google Calendar', 'opens Chrome', 'gcal')
-    cmd('Sweep all Spaces', 'refreshes the window list', 'sweep')
-    cmd('Open Waypoint', 'the full window', 'waypoint')
+    if (!live) cmd('Connect Google', 'opens the sign-in', 'connect')
+    cmd('Google Calendar', live ? 'opens in the browser' : 'opens Chrome', 'gcal')
+    if (!live) {
+      cmd('Sweep all Spaces', 'refreshes the window list', 'sweep')
+      cmd('Open Waypoint', 'the full window', 'waypoint')
+    }
     return out
-  }, [level, workspaces, ctx.todos, hub.mail, hub.events, hub.pages, v.reviews, tag])
+  }, [level, workspaces, ctx.todos, hub.mail, hub.events, hub.pages, v.reviews, tag, live])
 
   const picking = !level && !tab && !q.trim()
   const typed = q.trim()
@@ -275,7 +286,7 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
                     </button>
                   </li>
                 ))}
-            {!picking && !all.length && <li className="com">// {level?.kind === 'name' ? 'type a name' : 'nothing found'}</li>}
+            {!picking && !all.length && <li className="com">// {level?.kind === 'name' ? 'type a name' : (wait(ctx, 'workspaces', 'todos', 'mail', 'week', 'notes', 'prep')?.slice(3) ?? 'nothing found')}</li>}
           </ul>
           {row && (
             <div className="acts" data-on={acting || undefined} role="group" aria-label={`Actions for ${row.label}`}>

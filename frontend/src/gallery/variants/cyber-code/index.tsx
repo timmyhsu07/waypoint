@@ -14,6 +14,7 @@ import { BUILD } from '../../../build'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { useHub } from '../../kit/hub'
+import { loadOf } from '../../kit/hubLive'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
@@ -28,6 +29,7 @@ import { InboxPage } from './inbox'
 import { MapPage } from './map'
 import { ModelsPage } from './models'
 import { NotesPage } from './notes'
+import { wait } from './ctx'
 import { Tear } from './parts'
 import { PrepPage } from './prep'
 import { Search } from './Search'
@@ -71,7 +73,7 @@ function Transport({ ctx }: { ctx: Ctx }) {
   )
 }
 
-export default function CyberCode({ initialScreen, embed, useData, theme: styleTheme, onTheme }: VariantProps) {
+export default function CyberCode({ initialScreen, embed, useData, theme: styleTheme, onTheme, style: layout }: VariantProps) {
   // Live, the shell owns the page and the style settings own the theme.
   const hosted = !!useData
   const [start] = useState(() => (hosted ? initialScreen : firstScreen(initialScreen, embed)))
@@ -82,7 +84,10 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   const screen = d.state.screen
   const [ui, setUiState] = useState<Ui>(UI)
   const setUi = useCallback((p: Partial<Ui>) => setUiState((u) => ({ ...u, ...p })), [])
-  const [firstIds] = useState(() => v.todos.map((t) => t.id))
+  // The order the to dos were first seen in; live, they arrive after the first paint.
+  const [order, setOrder] = useState<string[]>([])
+  const fresh = hub.todos.filter((t) => !order.includes(t.id))
+  if (fresh.length) setOrder([...order, ...fresh.map((t) => t.id)])
   const [entries, setEntries] = useState<Entry[]>([])
   const [open, setOpen] = useState(false)
   /** The last line run, and its answer when the kit's status has none. */
@@ -93,11 +98,11 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
 
   const todos = useMemo(() => {
     const byId = new Map(hub.todos.map((t) => [t.id, t]))
-    return [...firstIds, ...d.state.added.map((t) => t.id)].flatMap((id, i) => {
+    return order.flatMap((id, i) => {
       const t = byId.get(id)
       return t ? [{ ...t, n: i + 1 }] : []
     })
-  }, [hub.todos, firstIds, d.state.added])
+  }, [hub.todos, order])
   const tags = useMemo(() => tagsOf(hub.workspaces, v.workspaces.map((w) => w.short)), [hub.workspaces, v.workspaces])
   const tag = useCallback((id: string) => tags[id] ?? id, [tags])
 
@@ -178,7 +183,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
           <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
             Search <kbd>⌘K</kbd>
           </button>
-          <Control ctx={ctx} theme={theme} />
+          <Control ctx={ctx} theme={theme} style={layout} />
           {screen === 'map' && <CanvasZoom ctx={ctx} view={ui.mapView} />}
           {screen === 'workspaces' && <CanvasZoom ctx={ctx} view={ui.wsView} />}
         </div>
@@ -208,17 +213,27 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
           bad={!!own && !!said?.bad}
         />
         <div className="cc-read">
-          <span>
-            MEM <Tear value={mem}>{mem.toFixed(1)}</Tear> GB live
-          </span>
-          <span>
-            WINDOWS <Tear value={live}>{live}</Tear> of {wins.length} open
-          </span>
-          <span>
-            TOKENS <Tear value={v.tokensTodayK}>{v.tokensTodayK}K</Tear> of <Tear value={d.state.capK}>{d.state.capK}K</Tear>
-          </span>
-          <span className="g">{backend && !backend.ok ? <b className="hot">BACKEND DOWN</b> : google ? `GOOGLE synced ${google.detail}` : ''}</span>
-          <small>build {BUILD}, signed in as —</small>
+          {loadOf(d, 'workspaces') === 'ready' ? (
+            <>
+              <span>
+                MEM <Tear value={mem}>{mem.toFixed(1)}</Tear> GB live
+              </span>
+              <span>
+                WINDOWS <Tear value={live}>{live}</Tear> of {wins.length} open
+              </span>
+            </>
+          ) : (
+            <span>WINDOWS {wait(ctx, 'workspaces')}</span>
+          )}
+          {loadOf(d, 'models') === 'ready' ? (
+            <span>
+              TOKENS <Tear value={v.tokensTodayK}>{v.tokensTodayK}K</Tear> of <Tear value={d.state.capK}>{d.state.capK}K</Tear>
+            </span>
+          ) : (
+            <span>TOKENS {wait(ctx, 'models')}</span>
+          )}
+          <span className="g">{backend && !backend.ok ? <b className="hot">BACKEND DOWN</b> : google ? `GOOGLE ${d.live ? google.detail.toLowerCase() : `synced ${google.detail}`}` : ''}</span>
+          <small>build {BUILD}{!d.live && ', signed in as —'}</small>
         </div>
       </footer>
       {d.state.switcherOpen && <Search key={ui.box ?? 'all'} ctx={ctx} onClose={closeSearch} />}

@@ -2,13 +2,14 @@
 // grid: a box per workspace, and a wire from each into Now that carries its next event. A window is a call; an asleep
 // one is commented out. The panels at the lower right and under the deck close from their own heads.
 
-import { useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { appZoom, track } from '../../kit/drag'
 import type { Win, Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
 import { Board } from './Board'
 import { bar, clock12, evWhen, hourTick, isUrgent, liveMem, nextFor, span, sunRows, whenText, wsColor } from './helpers'
 import { MapPanels } from './panels'
+import { wait } from './ctx'
 import { Cmd, Frame, KV, Tear, type Ctx } from './parts'
 import { readPlaces, type Box as Place } from './settings'
 
@@ -33,11 +34,13 @@ const LANE: Record<string, number> = { research: 0, academic: 1, internships: 2,
 const FROM = 8
 const TO = 22
 const SHOWN = 5
+/** Today's events listed in the Now panel; the rest are counted. */
+const LISTED = 8
 
 /** The day as a sun: a row per hour, solid once it has passed; an event's part of its row burns brighter. */
 function Sun({ ctx }: { ctx: Ctx }) {
   const { now } = ctx.hub.v
-  const events = ctx.hub.events.filter((e) => e.day === 0)
+  const events = ctx.hub.events.filter((e) => e.day === now.day)
   const rows = sunRows(TO - FROM, 24)
   const H = 14
   return (
@@ -68,9 +71,9 @@ function Sun({ ctx }: { ctx: Ctx }) {
             <rect x={x} y={i * H} width={pw} height={th} fill="url(#cc-sun)" />
             {events
               .filter((e) => e.start < h + 1 && e.end > h)
-              .map((e) => {
+              .map((e, k) => {
                 const a = Math.max(0, e.start - h)
-                return <rect key={e.title} x={x + a * w} y={i * H} width={(Math.min(1, e.end - h) - a) * w} height={th} fill="var(--sunOn)" />
+                return <rect key={k} x={x + a * w} y={i * H} width={(Math.min(1, e.end - h) - a) * w} height={th} fill="var(--sunOn)" />
               })}
             {on && <rect x={x + pw - 1.5} y={i * H - 1} width="3" height={th + 2} fill="var(--now)" />}
           </g>
@@ -82,7 +85,9 @@ function Sun({ ctx }: { ctx: Ctx }) {
 
 function Now({ ctx, grab, dragged }: { ctx: Ctx; grab: (e: RPointerEvent) => void; dragged: () => boolean }) {
   const { v, events, mail, unread } = ctx.hub
-  const today = events.filter((e) => e.day === 0).sort((a, b) => a.start - b.start)
+  const today = events.filter((e) => e.day === v.now.day).sort((a, b) => a.start - b.start)
+  // Over the limit, what has passed gives way first.
+  const from = Math.max(0, Math.min(today.length - LISTED, today.findIndex((e) => e.end > v.now.hour)))
   const next = today.find((e) => e.start > v.now.hour)
   return (
     <Frame tag="NOW" label="Now" focal className="cc-now">
@@ -92,7 +97,7 @@ function Now({ ctx, grab, dragged }: { ctx: Ctx; grab: (e: RPointerEvent) => voi
       <div className="cc-clock">{v.now.time}</div>
       <Sun ctx={ctx} />
       <ul className="cc-events" aria-label="Today's events">
-        {today.map((e) => {
+        {today.slice(from, from + LISTED).map((e) => {
           const past = e.end <= v.now.hour
           return (
             <li key={`${e.start}${e.title}`} className={past ? 'com' : ''}>
@@ -101,12 +106,14 @@ function Now({ ctx, grab, dragged }: { ctx: Ctx; grab: (e: RPointerEvent) => voi
             </li>
           )
         })}
+        {today.length > LISTED && <li className="com">+{today.length - LISTED} more</li>}
       </ul>
       <div className="cc-buf">
-        {next ? <KV k="next in">{span(Math.round((next.start - v.now.hour) * 60))}</KV> : <div className="com">// nothing else today</div>}
-        <KV k="to dos left">{ctx.todos.filter((t) => !t.done).length}</KV>
-        <KV k="events left">{today.filter((e) => e.end > v.now.hour).length}</KV>
-        <KV k="unread">{mail.filter((m) => unread(m.id)).length}</KV>
+        {next ? <KV k="next in">{span(Math.round((next.start - v.now.hour) * 60))}</KV> : <div className="com">{wait(ctx, 'week') ?? '// nothing else today'}</div>}
+        <KV k="to dos left">{wait(ctx, 'todos') ?? ctx.todos.filter((t) => !t.done).length}</KV>
+        <KV k="events left">{wait(ctx, 'week') ?? today.filter((e) => e.end > v.now.hour).length}</KV>
+        <KV k="unread">{wait(ctx, 'mail') ?? mail.filter((m) => unread(m.id)).length}</KV>
+        {!ctx.hub.workspaces.length && <div className="com">{wait(ctx, 'workspaces') ?? '// no workspaces'}</div>}
         <div className="cc-cmds">
           <Cmd ctx={ctx} cmd="today" />
           <Cmd ctx={ctx} cmd="inbox" />
@@ -151,7 +158,7 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
   const closed = ws.windows.filter((w) => w.status === 'closed').length
   const rows = ws.windows.length > SHOWN ? SHOWN - 1 : SHOWN
   return (
-    <section className="cc-ws" data-solid data-ws={ws.id} data-sel={ctx.hub.ws.id === ws.id || undefined} data-drop={drop || undefined} aria-label={ws.name} style={{ ...wsColor(ws.id), '--x': at.x, '--y': at.y, '--h': h } as CSSProperties}>
+    <section className="cc-ws" data-solid data-ws={ws.id} data-sel={ctx.hub.ws?.id === ws.id || undefined} data-drop={drop || undefined} aria-label={ws.name} style={{ ...wsColor(ws.id), '--x': at.x, '--y': at.y, '--h': h } as CSSProperties}>
       <header onPointerDown={grab}>
         <button type="button" onClick={() => !dragged() && ctx.run(`box ${t}`)} aria-label={`${ws.name}, search inside it`}>
           {ws.name.toLowerCase()}
@@ -202,8 +209,19 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
   const moved = useRef(false)
   const own = readPlaces(c.values.places)
   const extra = hub.workspaces.filter((w) => !HOME[w.id])
-  // A workspace made here starts in a row over the deck; `new` fits the canvas so it shows.
-  const placeOf = (id: string): Place => own[id] ?? HOME[id] ?? (id === 'now' ? { x: 0, y: 0 } : { x: 44 + 44 * (extra.findIndex((w) => w.id === id) % 3), y: -6 - 6 * Math.floor(extra.findIndex((w) => w.id === id) / 3) })
+  const tall = (ws: Ws) => Math.max(HOME[ws.id]?.y === 0 ? UPPER : HOME[ws.id] ? UPPER - 1 : 5, 3 + Math.min(SHOWN, ws.windows.length) + Math.min(2, ws.todos.length))
+  // A workspace made here starts in a row over the deck, rows of three stacked upward by their tallest; `new` fits the canvas so it shows.
+  const rowTop = (row: number) => -Array.from({ length: row + 1 }, (_, r) => Math.max(...extra.slice(r * 3, r * 3 + 3).map(tall)) + 1).reduce((a, b) => a + b, 0)
+  const placeOf = (id: string): Place => {
+    const i = extra.findIndex((w) => w.id === id)
+    return own[id] ?? HOME[id] ?? (id === 'now' || i < 0 ? { x: 0, y: 0 } : { x: 44 + 44 * (i % 3), y: rowTop(Math.floor(i / 3)) })
+  }
+  // Live, those rows are there from the start: the canvas fits them.
+  const { board } = ctx
+  const above = ctx.d.live ? extra.length : 0
+  useEffect(() => {
+    if (above) board.get()?.fit()
+  }, [above, board])
   const live = (id: string): Place => {
     const p = placeOf(id)
     return drag && 'id' in drag && drag.id === id ? { x: p.x + drag.dx, y: p.y + drag.dy } : p
@@ -260,10 +278,8 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
   const now = live('now')
   const boxes = hub.workspaces.map((ws, i) => {
     const at = live(ws.id)
-    const todos = Math.min(2, ws.todos.length)
-    const need = 3 + Math.min(SHOWN, ws.windows.length) + todos
-    const h = Math.max(HOME[ws.id]?.y === 0 ? UPPER : HOME[ws.id] ? UPPER - 1 : 5, need)
-    const e = nextFor(hub.events, ws.id, hub.v.now.hour)
+    const h = tall(ws)
+    const e = nextFor(hub.events, ws.id, hub.v.now.hour, hub.v.now.day)
     const lane = now.y + UPPER + (LANE[ws.id] ?? 5 + i)
     return { ws, at, h, e, lane }
   })
@@ -285,11 +301,11 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
     >
       <svg viewBox={`0 0 ${COLS} ${ROWS}`} preserveAspectRatio="none" aria-hidden>
         {boxes.map(({ ws, at, h, lane, e }) => {
-          if (!HOME[ws.id] && !e) return null
+          if (!e && (!HOME[ws.id] || ctx.d.live)) return null
           const px = at.x + PORT
           const y = lane + 0.5
           const end = at.y + h - 0.5 <= y ? at.y + h - 0.5 : at.y + 0.5
-          return <path key={ws.id} style={wsColor(ws.id)} data-sel={hub.ws.id === ws.id || undefined} d={`M${now.x + NOW_W} ${y}H${px}V${end}`} />
+          return <path key={ws.id} style={wsColor(ws.id)} data-sel={hub.ws?.id === ws.id || undefined} d={`M${now.x + NOW_W} ${y}H${px}V${end}`} />
         })}
       </svg>
       <MapPanels ctx={ctx} />
@@ -297,11 +313,11 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
         <Now ctx={ctx} grab={grab('now')} dragged={dragged} />
       </div>
       {boxes.map(({ ws, lane, e }) =>
-        HOME[ws.id] || e ? (
+        e || (HOME[ws.id] && !ctx.d.live) ? (
           <div key={ws.id} className="cc-wire" data-lane={ws.id} style={{ '--x': now.x + NOW_W + 1.5, '--y': lane } as CSSProperties}>
             {e ? (
               <>
-                <span className={e.day === 0 ? 'nx' : 'com'}>{evWhen(e)}</span> {e.title}
+                <span className={e.day === hub.v.now.day ? 'nx' : 'com'}>{evWhen(e, hub.v.now.day)}</span> {e.title}
               </>
             ) : (
               <span className="com">// no events this week</span>

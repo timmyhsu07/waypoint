@@ -3,13 +3,15 @@
 // left, its saved tabs and pages.
 
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { openUrl } from '../../../shell'
 import { appZoom, track, useMove } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { count } from '../../kit/rules'
 import { Board } from './Board'
-import { evWhen, liveMem, nextFor, slug, wsColor } from './helpers'
+import { evWhen, hostOf, liveMem, nextFor, noteCmd, slug, webUrl, wsColor } from './helpers'
 import { WinLine } from './map'
+import { wait } from './ctx'
 import { AddTodo, Bar, Cmd, Field, Frame, Head, KV, Seg, Sure, type Ctx } from './parts'
 import { readPlaces, type Box } from './settings'
 
@@ -23,7 +25,7 @@ const tall = (w: Ws) => (3 + w.windows.length + w.todos.length + (w.index >= 0 ?
 
 function Block({ ctx, ws, box, zoom, onPlace, addRef }: { ctx: Ctx; ws: Ws; box: Required<Box>; zoom: number; onPlace: (b: Box) => void; addRef: React.RefObject<HTMLInputElement | null> }) {
   const t = ctx.tag(ws.id)
-  const sel = ctx.hub.ws.id === ws.id
+  const sel = ctx.hub.ws?.id === ws.id
   const move = useMove(zoom, (dx, dy) => onPlace({ ...box, x: snap(box.x + dx), y: snap(box.y + dy) }))
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const todos = ctx.todos.filter((q) => q.ws === ws.id)
@@ -87,7 +89,8 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
   const t = ctx.tag(ws.id)
   const [form, setForm] = useState<'close' | 'name' | null>(null)
   const pages = hub.pages.filter((n) => n.folder === ws.name)
-  const next = nextFor(hub.events, ws.id, hub.v.now.hour)
+  const next = nextFor(hub.events, ws.id, hub.v.now.hour, hub.v.now.day)
+  const live = ctx.d.live
   const mem = liveMem(ws.windows)
   const chrome = ws.windows.some((w) => w.app === 'Chrome' && w.status !== 'closed')
   return (
@@ -97,7 +100,7 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
         // {ws.sub ? `${ws.sub}, ` : ''}Chrome window {chrome ? 'open' : 'not open'}
       </div>
       <div className="cc-cmds wrap">
-        <Cmd ctx={ctx} cmd={`wake ${t}`} text="open all" disabled={!ws.windows.length || ws.word === 'Live'} />
+        <Cmd ctx={ctx} cmd={`wake ${t}`} text="open all" disabled={!live && (!ws.windows.length || ws.word === 'Live')} />
         <button type="button" className="cc-cmd" aria-expanded={form === 'close'} title={`close ${t} <note>`} onClick={() => setForm(form === 'close' ? null : 'close')}>
           <i aria-hidden>▸ </i>close…
         </button>
@@ -115,26 +118,31 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
       <KV k="memory">
         <Bar share={mem / hub.v.memBudgetGb} cells={16} /> {mem.toFixed(1)} of {hub.v.memBudgetGb} GB
       </KV>
-      <KV k="next">
-        {next ? (
-          <>
-            <span className={next.day === 0 ? 'nx' : 'com'}>{evWhen(next)}</span> {next.title}
-          </>
-        ) : (
-          <span className="com">no events this week</span>
-        )}
-      </KV>
+      {/* Live events name no workspace. */}
+      {!live && (
+        <KV k="next">
+          {next ? (
+            <>
+              <span className={next.day === hub.v.now.day ? 'nx' : 'com'}>{evWhen(next, hub.v.now.day)}</span> {next.title}
+            </>
+          ) : (
+            <span className="com">no events this week</span>
+          )}
+        </KV>
+      )}
       {form === 'close' && <Field label="Where you left off" name="left off at" autoFocus ok={() => true} cmd={(x) => ctx.run(`close ${t} ${x}`)} onDone={() => setForm(null)} />}
       {form === 'name' && <Field label="New name" name="name" autoFocus start={ws.name} cmd={(x) => ctx.run(`rename ${t} ${x}`)} onDone={() => setForm(null)} />}
 
       <section>
         <Head title="left off">
-          <span className="com">{hub.closed[ws.id] ? `// written ${hub.closed[ws.id]}` : '// from an earlier close'}</span>
+          {!live && <span className="com">{hub.closed[ws.id] ? `// written ${hub.closed[ws.id]}` : '// from an earlier close'}</span>}
         </Head>
         <div className="str2">"{ws.leftOff || 'no note yet'}"</div>
-        <div className="com">
-          // {hub.opened[ws.id] ? `opened ${hub.opened[ws.id]}` : 'not opened today'}, {hub.closed[ws.id] ? `closed ${hub.closed[ws.id]}` : 'not closed today'}
-        </div>
+        {!live && (
+          <div className="com">
+            // {hub.opened[ws.id] ? `opened ${hub.opened[ws.id]}` : 'not opened today'}, {hub.closed[ws.id] ? `closed ${hub.closed[ws.id]}` : 'not closed today'}
+          </div>
+        )}
       </section>
 
       {ws.id === 'internships' && <Story ctx={ctx} />}
@@ -142,10 +150,16 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
       <section>
         <Head title="saved tabs">{ws.tabs.length > 0 && <span className="com">// what close does with each</span>}</Head>
         {ws.tabs.map((x, i) => (
-          <div key={x.title} className="cc-tabrow">
-            <button type="button" className="cc-line" title={x.site} onClick={() => ctx.run(`tab ${t} ${i + 1}`)}>
-              <span className="gut">{i + 1}</span> <span className="k">{x.title}</span>
-            </button>
+          <div key={i} className="cc-tabrow">
+            {live ? (
+              <span className="cc-line" title={x.site}>
+                <span className="gut">{i + 1}</span> <span className="k">{x.title}</span>
+              </span>
+            ) : (
+              <button type="button" className="cc-line" title={x.site} onClick={() => ctx.run(`tab ${t} ${i + 1}`)}>
+                <span className="gut">{i + 1}</span> <span className="k">{x.title}</span>
+              </button>
+            )}
             <Seg label={`${x.title} on close`} value={x.mode} of={MODES} onPick={(m) => ctx.run(`tab ${t} ${i + 1} ${m}`)} />
             <Cmd ctx={ctx} cmd={`tab ${t} ${i + 1} forget`} text="rm" label={`Forget ${x.title}`} />
           </div>
@@ -156,15 +170,15 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
       <section>
         <Head title="pages and links" />
         {pages.map((n) => (
-          <button key={n.id} type="button" className="cc-line row" onClick={() => ctx.run(`note ${n.title}`)}>
+          <button key={n.id} type="button" className="cc-line row" onClick={() => ctx.run(noteCmd(hub.pages, n.id))}>
             <span className="k">{n.title}</span>
             <span className="com">{n.edited}</span>
           </button>
         ))}
         {hub.linksOf(ws.id).map((l) => (
-          <button key={l.url} type="button" className="cc-line row" onClick={() => ctx.d.doAct('Opened', l.label)}>
+          <button key={`${l.url}${l.label}`} type="button" className="cc-line row" onClick={() => (live ? openUrl(webUrl(l.url)) : ctx.d.doAct('Opened', l.label))}>
             <span className="k">{l.label} ↗</span>
-            <span className="com">{l.url.split('/')[0]}</span>
+            <span className="com">{hostOf(l.url)}</span>
           </button>
         ))}
         <Field label="New note title" name="+ note" cmd={(x) => ctx.run(`page new ${t} ${x}`)} />
@@ -174,17 +188,18 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
 }
 
 function Story({ ctx }: { ctx: Ctx }) {
-  const { v, sheet } = ctx.hub
+  const { v, sheet, canSheet } = ctx.hub
+  const loading = wait(ctx, 'internships')
   return (
     <section>
       <Head title="suggested internships">
         <Cmd ctx={ctx} cmd="check" text="check zero2sudo" />
       </Head>
       <div className="com">
-        // {v.storyCheck.last}: {v.storyCheck.found} found in {v.storyCheck.frames} frames
+        {loading ?? (ctx.d.live && !v.storyCheck.last ? '// not checked yet' : `// ${v.storyCheck.last}: ${v.storyCheck.found} found in ${v.storyCheck.frames} frames`)}
       </div>
       {v.suggestions.map((s) => (
-        <div key={s.company} className="cc-sugg">
+        <div key={s.index} className="cc-sugg">
           <span>{s.company}</span>
           {s.state ? (
             <span className="com">{s.state === 'added' ? 'in the Sheet' : 'skipped'}</span>
@@ -195,11 +210,11 @@ function Story({ ctx }: { ctx: Ctx }) {
             </span>
           )}
           <span className="com">
-            {s.role}, {s.place}, {s.deadline === 'Rolling' ? 'rolling' : `by ${s.deadline}`}
+            {[s.role, s.place, s.deadline === 'Rolling' ? 'rolling' : s.deadline && `by ${s.deadline}`].filter(Boolean).join(', ')}
           </span>
         </div>
       ))}
-      <Field key={sheet} label="Google Sheet link" name={sheet ? 'sheet (linked)' : 'sheet link'} start={sheet} ok={(t) => t !== sheet} cmd={(t) => ctx.run(`sheet ${t}`)} />
+      {canSheet && <Field key={sheet} label="Google Sheet link" name={sheet ? 'sheet (linked)' : 'sheet link'} start={sheet} ok={(t) => t !== sheet} cmd={(t) => ctx.run(`sheet ${t}`)} />}
     </section>
   )
 }
@@ -242,7 +257,13 @@ export function WorkspacesPage({ ctx }: { ctx: Ctx }) {
           )}
         </div>
       </Board>
-      <Session key={hub.ws.id} ctx={ctx} ws={hub.ws} />
+      {hub.ws ? (
+        <Session key={hub.ws.id} ctx={ctx} ws={hub.ws} />
+      ) : (
+        <Frame tag="SESSION" label="Session" className="cc-session">
+          <div className="com">{wait(ctx, 'workspaces') ?? '// no workspaces yet'}</div>
+        </Frame>
+      )}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { useKeys } from '../../kit/keys'
 import { CELLS, DAY, loadCells } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
 import { along, hourTick, slug, span, whenText } from './helpers'
+import { wait } from './ctx'
 import { AddTodo, Bar, Cmd, EventLines, Frame, Head, Practice, Tear, TodoLine, type Ctx } from './parts'
 
 const FROM = 8
@@ -15,7 +16,7 @@ const TO = 22
 function Tape({ ctx }: { ctx: Ctx }) {
   const { v, events } = ctx.hub
   const now = v.now.hour
-  const today = events.filter((e) => e.day === 0)
+  const today = events.filter((e) => e.day === v.now.day)
   const next = today.filter((e) => e.start > now).sort((a, b) => a.start - b.start)[0]
   const pct = (h: number) => `${along(h, FROM, TO) * 100}%`
   return (
@@ -66,7 +67,9 @@ function Tape({ ctx }: { ctx: Ctx }) {
 function Due({ ctx }: { ctx: Ctx }) {
   const { v, events } = ctx.hub
   const late = ctx.todos.filter((t) => !t.done && isLate(t))
-  const day = (w: string) => (w === 'Today' ? 0 : DAY.indexOf(w))
+  const now = v.now.day
+  // A weekday already past names the one in the next week.
+  const day = (w: string) => (w === 'Today' ? now : DAY.indexOf(w) < 0 ? -1 : DAY.indexOf(w) + (DAY.indexOf(w) < now ? 7 : 0))
   const rows = [
     ...events.filter((e) => e.kind === 'deadline').map((e) => ({ key: eventKey(e), text: e.title, day: e.day, when: `${DAY[e.day]} ${hourTick(e.start)}` })),
     ...ctx.todos.filter((t) => !t.done && day(t.when) >= 0).map((t) => ({ key: t.id, text: t.text, day: day(t.when), when: t.when })),
@@ -88,7 +91,7 @@ function Due({ ctx }: { ctx: Ctx }) {
             <span className="com">{r.when}</span>
           </li>
         ))}
-        {!late.length && !rows.length && <li className="com">// nothing due</li>}
+        {!late.length && !rows.length && <li className="com">{wait(ctx, 'todos', 'week') ?? '// nothing due'}</li>}
       </ul>
       <div className="rev">
         <h2>review</h2>
@@ -98,12 +101,12 @@ function Due({ ctx }: { ctx: Ctx }) {
               {review.problem} <span className={isLate({ when: review.due }) ? 'hot' : 'com'}>{isLate({ when: review.due }) ? review.due : dueText(review.due)}</span>
             </div>
             <div className="cc-cmds">
-              <Cmd ctx={ctx} cmd={`lc open ${slug(review.problem)}`} text="open ↗" label={`Open ${review.problem} on LeetCode`} />
+              {!ctx.d.live && <Cmd ctx={ctx} cmd={`lc open ${slug(review.problem)}`} text="open ↗" label={`Open ${review.problem} on LeetCode`} />}
               <Cmd ctx={ctx} cmd="prep" />
             </div>
           </>
         ) : (
-          <div className="com">// nothing to review</div>
+          <div className="com">{wait(ctx, 'prep') ?? '// nothing to review'}</div>
         )}
       </div>
     </Frame>
@@ -127,13 +130,17 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
         <div className="cc-dayhead">
           <div>
             <h1 className="cc-h1">{v.now.dateLong}</h1>
-            <div className="com">// {v.now.weekRange}, no all-day events</div>
+            <div className="com">// {v.now.weekRange}{!d.live && ', no all-day events'}</div>
           </div>
           <div className="r">
             <span className="cc-clock">{v.now.time}</span>
             <span>
-              {span(v.freeTime.freeMin)} free, {due.some((t) => !t.length) && '~'}
-              {span(v.freeTime.dueMin)} of to dos due
+              {wait(ctx, 'week', 'todos') ?? (
+                <>
+                  {span(v.freeTime.freeMin)} free, {due.some((t) => !t.length) && '~'}
+                  {span(v.freeTime.dueMin)} of to dos due
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -143,7 +150,11 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
       <Frame tag="TO DO" label="To dos" className="cc-list">
         <Head title="to dos">
           <span className="com">
-            // <Tear value={done.length}>{done.length}</Tear> of {todos.length} done
+            {wait(ctx, 'todos') ?? (
+              <>
+                // <Tear value={done.length}>{done.length}</Tear> of {todos.length} done
+              </>
+            )}
           </span>
         </Head>
         <ol className="cc-todos">
@@ -164,12 +175,13 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
       <div className="cc-side">
         <Frame tag="WEEK" label="Week load">
           <Head title="week load" />
+          {wait(ctx, 'week', 'todos') && <div className="com">{wait(ctx, 'week', 'todos')}</div>}
           <ul className="cc-load">
-            {v.weekLoad.map((x, i) => (
-              <li key={x.label} data-today={i === 0 || undefined}>
+            {(wait(ctx, 'week', 'todos') ? [] : v.weekLoad).map((x, i) => (
+              <li key={x.label} data-today={i === v.now.day || undefined}>
                 <span className="k">{x.label.toLowerCase()}</span>
                 {/* Each of the 12 cells is two characters wide. */}
-                <Bar share={loadCells(x.hours) / CELLS} cells={CELLS * 2} className={x.hours > 16 ? 'hot' : i === 0 ? 'nx' : ''} />
+                <Bar share={loadCells(x.hours) / CELLS} cells={CELLS * 2} className={x.hours > 16 ? 'hot' : i === v.now.day ? 'nx' : ''} />
                 <span className={x.hours > 16 ? 'hot' : ''}>{x.text}</span>
               </li>
             ))}
@@ -177,6 +189,7 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
         </Frame>
         <Frame tag="BOXES" label="Workspaces">
           <ul className="rows">
+            {!hub.workspaces.length && <li className="com">{wait(ctx, 'workspaces') ?? '// no workspaces'}</li>}
             {hub.workspaces.map((w) => (
               <li key={w.id}>
                 <button type="button" className="cc-line" title={`ws ${ctx.tag(w.id)}`} onClick={() => ctx.run(`ws ${ctx.tag(w.id)}`)}>
@@ -194,16 +207,23 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
           <Practice ctx={ctx} cells={15} />
         </Frame>
         <Frame tag="AUDIO" label="Now playing">
-          <div className="cc-kv">
-            <span className="str">"{np.title}"</span> <span className="com">{np.artist}</span>
-          </div>
-          <div className="cc-kv">
-            {np.pos} <Bar share={np.progress} cells={22} /> {np.length}
-          </div>
+          {d.live && !np.title ? (
+            <div className="com">// nothing playing</div>
+          ) : (
+            <>
+              <div className="cc-kv">
+                <span className="str">"{np.title}"</span> <span className="com">{np.artist}</span>
+              </div>
+              <div className="cc-kv">
+                {np.pos} <Bar share={np.progress} cells={22} /> {np.length}
+              </div>
+            </>
+          )}
           <div className="cc-cmds">
             <Cmd ctx={ctx} cmd="prev" label="Previous track" />
             <Cmd ctx={ctx} cmd={np.playing ? 'pause' : 'play'} />
             <Cmd ctx={ctx} cmd="next" label="Next track" />
+            {d.live && !np.title && <Cmd ctx={ctx} cmd="spotify" label="Open Spotify" />}
           </div>
         </Frame>
       </div>

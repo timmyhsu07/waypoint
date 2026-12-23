@@ -4,8 +4,10 @@
 
 import { Fragment, useEffect } from 'react'
 import { useKeys } from '../../kit/keys'
-import { evWhen, isUrgent, nextFor, whenText } from './helpers'
+import { PageTools } from '../../../styles/pageTools'
+import { evWhen, isUrgent, nextFor, noteCmd, whenText } from './helpers'
 import { WinLine } from './map'
+import { wait } from './ctx'
 import { AddTodo, Cmd, Frame, Head, KV, Seg, type Ctx } from './parts'
 
 /** Web addresses in a line of mail become links that open in the browser. */
@@ -47,16 +49,18 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
   useKeys(d, { ArrowDown: () => step(1), ArrowUp: () => step(-1), o: () => run('gmail'), p: () => shown && run('flag') })
   const google = v.status.find((s) => s.name === 'Google sync')
   const ws = hub.workspaces.find((w) => w.id === m.ws)
-  const next = nextFor(hub.events, m.ws, v.now.hour)
+  const next = nextFor(hub.events, m.ws, v.now.hour, v.now.day)
+  const loading = wait(ctx, 'mail')
+  const original = m.original && !d.live
   return (
     <div className="cc-inbox">
       <Frame tag="SPOOL" label="Threads" className="cc-spool">
         <Head title="inbox">
           <Cmd ctx={ctx} cmd="sync" text="sync now" />
         </Head>
-        <Seg label="Show" value={d.state.mailFilter} of={[['all', `ALL ${v.mailCounts.all}`], ['priority', `NEEDS REPLY / PRIORITY ${v.mailCounts.priority}`]]} onPick={(f) => run(`mail ${f}`)} />
-        {google && !google.ok && <p className="hot">couldn't load mail: {google.detail}</p>}
-        {!list.length && <p className="com">// {d.state.mailFilter === 'priority' ? 'nothing flagged' : 'no mail'}</p>}
+        <Seg label="Show" value={d.state.mailFilter} of={[['all', `ALL ${loading ? '' : v.mailCounts.all}`], ['priority', `NEEDS REPLY / PRIORITY ${loading ? '' : v.mailCounts.priority}`]]} onPick={(f) => run(`mail ${f}`)} />
+        {google && !google.ok && <p className="hot">{d.live ? 'google sync: ' : "couldn't load mail: "}{google.detail}</p>}
+        {!list.length && <p className="com">{loading ?? `// ${d.state.mailFilter === 'priority' ? 'nothing flagged' : 'no mail'}`}</p>}
         <ul>
           {list.map((x) => {
             const unread = hub.unread(x.id)
@@ -70,7 +74,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
                   <b>{x.subject}</b>
                   <span>
                     <span className="k">{x.from}</span>
-                    <span className="com">, 1 message</span>
+                    {!d.live && <span className="com">, 1 message</span>}
                   </span>
                 </button>
                 <button type="button" className="flag" aria-pressed={x.priority} aria-label={`Priority, ${x.subject}`} title={`flag ${ref(x.id)}`} onClick={() => run(`flag ${ref(x.id)}`)}>
@@ -81,11 +85,17 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
           })}
         </ul>
       </Frame>
-      <Frame tag="MAIL" label="Reader" focal className="cc-mail">
+      <Frame tag="MAIL" label="Reader" focal className={`cc-mail${ws && shown ? '' : ' wide'}`}>
         {shown ? (
           <>
             <div className="cc-head">
-              <Seg label="View" value={d.state.original ? 'original' : 'clean'} of={[['clean', 'HUD'], ['original', 'ORIGINAL']]} onPick={(x) => run(x)} />
+              {d.live ? (
+                <span className="com">
+                  // the email as sent: <PageTools className="cc-cmd" />
+                </span>
+              ) : (
+                <Seg label="View" value={d.state.original ? 'original' : 'clean'} of={[['clean', 'HUD'], ['original', 'ORIGINAL']]} onPick={(x) => run(x)} />
+              )}
               <span className="cc-cmds">
                 <Cmd ctx={ctx} cmd="flag" text={m.priority ? 'priority on' : 'priority'} on={m.priority} />
                 <Cmd ctx={ctx} cmd="gmail" text="open in gmail ↗" />
@@ -94,24 +104,27 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
             <h1 className="cc-h1">{m.subject}</h1>
             <div className="heads">
               <KV k="from">{m.from}</KV>
-              {m.original && <KV k="to">{m.sent.to}</KV>}
-              <KV k="date">{m.sent.date}</KV>
-              {m.original && <KV k="subject">{m.subject}</KV>}
-              <KV k="attached">
-                <span className="com">none</span>
-              </KV>
+              {original && <KV k="to">{m.sent.to}</KV>}
+              <KV k="date">{m.sent?.date}</KV>
+              {original && <KV k="subject">{m.subject}</KV>}
+              {!d.live && (
+                <KV k="attached">
+                  <span className="com">none</span>
+                </KV>
+              )}
             </div>
-            <div className="text" data-plain={m.original || undefined}>
+            {d.live && <div className="com">// a preview only: the whole email is in Gmail</div>}
+            <div className="text" data-plain={original || undefined}>
               {m.body.map((x, i) => (
                 <p key={x} data-n={i + 1}>
                   <Text text={x} />
                 </p>
               ))}
             </div>
-            {m.original && <div className="cc-cmds">{ui.images === m.id ? <span className="com">// no images in this email</span> : <Cmd ctx={ctx} cmd="images" text="load images" />}</div>}
+            {original && <div className="cc-cmds">{ui.images === m.id ? <span className="com">// no images in this email</span> : <Cmd ctx={ctx} cmd="images" text="load images" />}</div>}
           </>
         ) : (
-          <div className="com">// no thread open</div>
+          <div className="com">{loading ?? '// no thread open'}</div>
         )}
       </Frame>
       {ws && shown && (
@@ -124,7 +137,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
           <div>
             {next ? (
               <>
-                <span className={next.day === 0 ? 'nx' : 'com'}>{evWhen(next)}</span> {next.title}
+                <span className={next.day === v.now.day ? 'nx' : 'com'}>{evWhen(next, v.now.day)}</span> {next.title}
               </>
             ) : (
               <span className="com">// no events this week</span>
@@ -149,7 +162,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
           {hub.pages
             .filter((p) => p.folder === ws.name)
             .map((p) => (
-              <button key={p.id} type="button" className="cc-line row" onClick={() => run(`note ${p.title}`)}>
+              <button key={p.id} type="button" className="cc-line row" onClick={() => run(noteCmd(hub.pages, p.id))}>
                 <span className="k">{p.title}</span>
                 <span className="com">{p.edited}</span>
               </button>

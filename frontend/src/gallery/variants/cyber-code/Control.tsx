@@ -1,7 +1,10 @@
 // Cyber code: the Control panel. Each row is a setting as a line of code; each choice runs its command.
 
+import { StylePicker } from '../../../styles/StylePicker'
+import { PageTools } from '../../../styles/pageTools'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
+import type { VariantProps } from '../../types'
 import { usePopover } from '../../usePopover'
 import type { Ctx } from './ctx'
 import { PANELS, ID } from './settings'
@@ -15,7 +18,7 @@ function Pick({ ctx, cmd, text, on, disabled, label }: { ctx: Ctx; cmd: string; 
   )
 }
 
-export function Control({ ctx, theme }: { ctx: Ctx; theme: ThemeId }) {
+export function Control({ ctx, theme, style }: { ctx: Ctx; theme: ThemeId; style?: VariantProps['style'] }) {
   const pop = usePopover()
   const { values: v, isDefault } = ctx.c
   const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
@@ -27,10 +30,15 @@ export function Control({ ctx, theme }: { ctx: Ctx; theme: ThemeId }) {
       </button>
       {pop.open && (
         <div {...pop.panelProps} aria-label="Control" className="cc-pop">
-          <div>
-            <span className="k">style</span>
-            <a href={href({ v: next.id })}>Next: {next.name}</a>
-          </div>
+          {style && <StylePicker style={style} theme={theme} />}
+          <PageTools className="cc-chip cc-tools" />
+          {!style && !ctx.d.live && (
+            <div>
+              <span className="k">style</span>
+              <a href={href({ v: next.id })}>Next: {next.name}</a>
+            </div>
+          )}
+          {!style && (
           <div>
             <span className="k">theme</span>
             <span className="picks">
@@ -42,6 +50,7 @@ export function Control({ ctx, theme }: { ctx: Ctx; theme: ThemeId }) {
               ))}
             </span>
           </div>
+          )}
           <div>
             <span className="k">map panels</span>
             <span className="picks">

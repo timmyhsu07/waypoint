@@ -55,12 +55,13 @@ export const DAY_CMDS: Command[] = [
     names: ['focus'], use: 'focus, focus reset, focus hide', help: 'start, pause or resume the 25 minutes; reset or hide it',
     run: (l, { hub, d, c }) => {
       const t = hub.timer.get()
-      if (l.args[0] === 'reset') return hub.timer.reset(), say('Timer back to 25:00')
+      if (l.args[0] === 'reset') return hub.timer.reset(), d.live ? undefined : say('Timer back to 25:00')
       if (l.args[0] === 'hide' || l.args[0] === 'show') return c.set('timer', l.args[0] === 'show'), say(`Timer ${l.args[0] === 'show' ? 'shown' : 'hidden'}`)
       if (l.args[0]) return bad('try: focus, focus reset, focus hide or focus show')
       if (t.running) hub.timer.pause()
       else hub.timer.start()
-      d.doAct(t.running ? 'Paused' : t.leftS < 25 * 60 ? 'Resumed' : 'Started', t.what ? `focus on ${t.what}` : 'focus')
+      // Live, the timer's own call says what happened.
+      if (!d.live) d.doAct(t.running ? 'Paused' : t.leftS < 25 * 60 ? 'Resumed' : 'Started', t.what ? `focus on ${t.what}` : 'focus')
     },
   },
   { names: ['practice'], use: 'practice', help: 'start or stop the practice timer', run: (_, { d }) => d.togglePrepTimer() },
@@ -69,10 +70,10 @@ export const DAY_CMDS: Command[] = [
     const p = d.view.nowPlaying
     if (p.playing === (l.head === 'play')) return say(p.playing ? 'Already playing' : 'Already paused')
     d.togglePlay()
-    return say(`${p.playing ? 'Paused' : 'Playing'} ${p.title}`)
+    return d.live ? undefined : say(`${p.playing ? 'Paused' : 'Playing'} ${p.title}`)
   } },
-  { names: ['next'], use: '', help: '', run: (_, { d }) => (d.nextTrack(), say('Next track')) },
-  { names: ['prev'], use: '', help: '', run: (_, { d }) => (d.prevTrack(), say('Previous track')) },
+  { names: ['next'], use: '', help: '', run: (_, { d }) => (d.nextTrack(), d.live ? undefined : say('Next track')) },
+  { names: ['prev'], use: '', help: '', run: (_, { d }) => (d.prevTrack(), d.live ? undefined : say('Previous track')) },
   { names: ['spotify'], use: 'spotify', help: 'open Spotify', run: (_, { d }) => d.openSpotify() },
 
   {

@@ -5,7 +5,9 @@ import { eventKey } from '../../demo'
 import { useKeys } from '../../kit/keys'
 import { DAY, addDays, weekOf } from '../../kit/rules'
 import type { SampleEvent } from '../../sample'
-import { along, clock12, hourTick, span } from './helpers'
+import { PageTools } from '../../../styles/pageTools'
+import { along, clock12, hourTick, mondayOf, span } from './helpers'
+import { wait } from './ctx'
 import { Cmd, EventLines, Frame, Head, Practice, Seg, type Ctx } from './parts'
 
 const FROM = 8
@@ -20,7 +22,9 @@ export function CalendarPage({ ctx }: { ctx: Ctx }) {
   const { calView, weekOffset } = d.state
   const month = calView === 'month'
   useKeys(d, { w: () => run('cal week'), m: () => run('cal month'), ArrowLeft: () => run('cal prev'), ArrowRight: () => run('cal next') })
-  const pickedDay = v.pickedEvent?.day ?? 0
+  const pickedDay = v.pickedEvent?.day ?? v.now.day
+  const monday = mondayOf(v.now)
+  const loading = wait(ctx, 'week')
   const list = hub.events.filter((e) => e.day === pickedDay).sort((a, b) => a.start - b.start)
   const cmdOf = (e: SampleEvent) => {
     const key = eventKey(e)
@@ -40,6 +44,12 @@ export function CalendarPage({ ctx }: { ctx: Ctx }) {
             <Cmd ctx={ctx} cmd="gcal" text="google calendar ↗" />
           </span>
         </div>
+        {loading && <div className="com">{loading}</div>}
+        {d.live && (month || weekOffset !== 0) && (
+          <div className="com">
+            // only this week's events are read here. Other weeks: <PageTools className="cc-cmd" />
+          </div>
+        )}
         {month ? <Month ctx={ctx} cmdOf={cmdOf} /> : <Week ctx={ctx} cmdOf={cmdOf} />}
       </Frame>
       <div className="cc-side">
@@ -47,7 +57,8 @@ export function CalendarPage({ ctx }: { ctx: Ctx }) {
           <EventLines ctx={ctx} />
         </Frame>
         <Frame tag="DAY" label="The picked day">
-          <Head title={pickedDay === 0 ? 'today' : `${DAY[pickedDay].toLowerCase()} ${addDays(v.now.iso, pickedDay).getDate()}`} />
+          <Head title={pickedDay === v.now.day ? 'today' : `${DAY[pickedDay].toLowerCase()} ${addDays(monday, pickedDay).getDate()}`} />
+          {!list.length && <div className="com">{loading ?? '// no events'}</div>}
           {list.map((e) => (
             <button key={eventKey(e)} type="button" className="cc-line row" aria-current={d.state.pickedEvent === eventKey(e) ? 'true' : undefined} onClick={() => run(cmdOf(e))}>
               <span className={`t${d.state.eventDone[eventKey(e)] ? ' dn' : ''}`}>{e.title}</span>
@@ -81,8 +92,9 @@ function Week({ ctx, cmdOf }: { ctx: Ctx; cmdOf: (e: SampleEvent) => string }) {
   const { weekOffset, practice } = d.state
   const here = weekOffset === 0
   const now = v.now.hour
-  const next = here ? v.week.events.filter((e) => e.day === 0 && e.start > now).sort((a, b) => a.start - b.start)[0] : undefined
-  const sessions = here ? [...v.practice.sessions, ...(practice.running ? [{ day: 0, start: now, minutes: Math.max(6, (practice.startedS ?? 0) / 60) }] : [])] : []
+  const day = v.now.day
+  const next = here ? v.week.events.filter((e) => e.day === day && e.start > now).sort((a, b) => a.start - b.start)[0] : undefined
+  const sessions = here ? [...v.practice.sessions, ...(practice.running ? [{ day, start: now, minutes: Math.max(6, (practice.startedS ?? 0) / 60) }] : [])] : []
   return (
     <div className="cc-weekrows">
       <div className="p">week = [</div>
@@ -98,22 +110,22 @@ function Week({ ctx, cmdOf }: { ctx: Ctx; cmdOf: (e: SampleEvent) => string }) {
       </div>
       <ol>
         {DAY.map((name, i) => {
-          const date = addDays(v.now.iso, weekOffset * 7 + i)
-          const today = here && i === 0
+          const date = addDays(mondayOf(v.now), weekOffset * 7 + i)
+          const today = here && i === day
           return (
             <li key={name} data-today={today || undefined} aria-label={date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}>
               <span className="day">
                 <b>
                   {name.toLowerCase()} {date.getDate()}
                 </b>
-                {here && <span className="com">{v.weekLoad[i].text}</span>}
+                {here && !wait(ctx, 'week', 'todos') && <span className="com">{v.weekLoad[i].text}</span>}
               </span>
               <span className="all com">[ ]</span>
               <div className="track">
                 {v.week.events
                   .filter((e) => e.day === i)
                   .map((e) => {
-                    const past = here && i === 0 && e.end <= now
+                    const past = here && (i < day || (i === day && e.end <= now))
                     const done = d.state.eventDone[eventKey(e)]
                     // A label that would run off the end of the row hangs to the left of its block.
                     const back = e.start + e.title.length * 0.14 > TO
@@ -165,7 +177,7 @@ function Month({ ctx, cmdOf }: { ctx: Ctx; cmdOf: (e: SampleEvent) => string }) 
         {blank(lead, 'l')}
         {cells.map((c) => {
           const date = new Date(base.getFullYear(), base.getMonth() + d.state.miniMonth, c.day, 12)
-          const i = weekOf(v.now.iso, date) === 0 ? (date.getDay() + 6) % 7 : -1
+          const i = weekOf(mondayOf(v.now), date) === 0 ? (date.getDay() + 6) % 7 : -1
           const list = hub.events.filter((e) => e.day === i).sort((a, b) => a.start - b.start)
           const open = `cal ${isoOf(date)}`
           return (
@@ -216,7 +228,7 @@ function Mini({ ctx }: { ctx: Ctx }) {
         ))}
         {cells.map((c) => {
           const date = new Date(base.getFullYear(), base.getMonth() + d.state.miniMonth, c.day, 12)
-          const off = weekOf(v.now.iso, date)
+          const off = weekOf(mondayOf(v.now), date)
           const i = (date.getDay() + 6) % 7
           const busy = off === 0 && hub.events.some((e) => e.day === i)
           const full = off === 0 && v.weekLoad[i].hours > 8

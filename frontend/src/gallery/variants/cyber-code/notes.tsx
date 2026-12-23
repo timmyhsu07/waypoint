@@ -5,8 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flusher } from '../../../flush'
 import { fromMarkdown, linksOut, size, type Page } from '../../kit/notes'
 import { useKeys } from '../../kit/keys'
-import { SIDE_TABS, flipCheck, isUrgent, parseLine, slug, whenText } from './helpers'
+import { DAY } from '../../kit/rules'
+import { SIDE_TABS, flipCheck, isUrgent, noteCmd, parseLine, slug, whenText } from './helpers'
 import { NoteSide, Wiki } from './notes-side'
+import { wait } from './ctx'
 import { AddTodo, Cmd, Field, Frame, Head, Seg, Sure, type Ctx } from './parts'
 
 /** One line of source with its syntax roles; the characters are exactly the file's. */
@@ -87,10 +89,19 @@ function Source({ ctx, page }: { ctx: Ctx; page: Page }) {
         </div>
       </div>
       <div className="com" role="status">
-        // {state === 'typing' ? 'not saved yet' : state === 'saved' ? `saved ${hub.v.now.time}` : `last saved ${page.edited}`}
+        // {savedWord(page, state, hub.v.now.time)}
       </div>
     </>
   )
+}
+
+/** What the line under the editor says. "Saved" only once the page's own state says so. */
+function savedWord(page: Page, typed: 'saved' | 'typing' | null, now: string): string {
+  if (typed === 'typing') return 'not saved yet'
+  if (page.state === 'conflict') return 'not saved: changed outside Waypoint'
+  if (page.state === 'saving') return 'saving…'
+  if (page.state !== 'saved') return 'not saved yet'
+  return typed === 'saved' ? `saved ${now}` : page.edited ? `last saved ${page.edited}` : 'no changes'
 }
 
 function Preview({ ctx, page }: { ctx: Ctx; page: Page }) {
@@ -123,9 +134,10 @@ function Library({ ctx }: { ctx: Ctx }) {
   const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
   const top = pages.filter((p) => !folders.includes(p.folder))
   const leaf = (p: Page) => (
-    <button key={p.id} type="button" className="cc-line row" title={p.path} aria-current={p.id === page.id ? 'page' : undefined} onClick={() => ctx.run(`note ${p.title}`)}>
+    <button key={p.id} type="button" className="cc-line row" title={p.path} aria-current={p.id === page.id ? 'page' : undefined} onClick={() => ctx.run(noteCmd(pages, p.id))}>
       <span className="t">{p.title}</span>
-      <span className="m">{size(p.md)}</span>
+      {/* A live page has its text, so its size, only once opened. */}
+      <span className="m">{p.loaded ? size(p.md) : p.edited}</span>
     </button>
   )
   return (
@@ -138,6 +150,7 @@ function Library({ ctx }: { ctx: Ctx }) {
           </button>
         </div>
         {form === 'top' && <Field label="New page title" name="title" autoFocus cmd={(t) => ctx.run(`page new ${t}`)} onDone={() => setForm(null)} />}
+        {!pages.length && <div className="com">{wait(ctx, 'notes') ?? '// no pages yet'}</div>}
         {top.map(leaf)}
         {folders.map((f) => {
           const inside = pages.filter((p) => p.folder === f)
@@ -175,8 +188,9 @@ function Library({ ctx }: { ctx: Ctx }) {
       </nav>
       <section aria-label="Recent changes" className="cc-hist">
         <h2>recent changes</h2>
-        {hub.v.notePanels.history.map((h) => (
-          <div key={`${h.time}${h.note}`} className="cc-kv">
+        {!hub.v.notePanels.history.length && <div className="com">{wait(ctx, 'notes') ?? '// none'}</div>}
+        {hub.v.notePanels.history.slice(0, 8).map((h, i) => (
+          <div key={`${h.time}${h.note}${i}`} className="cc-kv">
             <span className="com">{h.time}</span> {h.note}
           </div>
         ))}
@@ -185,16 +199,16 @@ function Library({ ctx }: { ctx: Ctx }) {
   )
 }
 
-const WEEK = ['Today', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
 function ThisWeek({ ctx, input }: { ctx: Ctx; input: React.RefObject<HTMLInputElement | null> }) {
-  const list = ctx.todos.filter((t) => WEEK.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || WEEK.indexOf(a.when) - WEEK.indexOf(b.when))
+  // Today, then the days of this week still to come.
+  const week = ['Today', ...DAY.slice(ctx.hub.v.now.day + 1)]
+  const list = ctx.todos.filter((t) => week.includes(t.when)).sort((a, b) => Number(a.done) - Number(b.done) || week.indexOf(a.when) - week.indexOf(b.when))
   const done = list.filter((t) => t.done).length
   return (
     <Frame tag="WEEK" label="This week" className="cc-week">
       <Head title="this week">
         <span className="com" role="progressbar" aria-label="This week" aria-valuemin={0} aria-valuemax={list.length} aria-valuenow={done}>
-          // {done} of {list.length} done
+          {wait(ctx, 'todos') ?? `// ${done} of ${list.length} done`}
         </span>
       </Head>
       <div className="list">
@@ -220,6 +234,8 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
   const file = ui.file?.id === page.id ? ui.file.is : null
   const here = hub.linksHere(page).length
   const checks = useMemo(() => fromMarkdown(page.md).filter((b) => b.kind === 'check'), [page.md])
+  const conflict = page.state === 'conflict'
+  const commit = v.notePanels.history[0]
 
   /** Goes to a heading, in the source or the preview. */
   const jump = (line: number) => {
@@ -238,21 +254,35 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
   return (
     <div className="cc-notes">
       <Library ctx={ctx} />
-      <Frame tag="PAGE" label={page.title} focal className="cc-page">
+      <Frame tag="PAGE" label={page.title || 'Page'} focal className="cc-page">
         <div className="cc-head">
-          <h1 className="cc-h1">{page.title}</h1>
+          <h1 className="cc-h1">{page.title || 'Notes'}</h1>
           <Seg label="Show the note as" value={mode} of={[['edit', 'edit'], ['preview', 'preview']]} onPick={(m) => run(m)} />
         </div>
-        <div className="com meta">
-          <span>
-            // {here === 1 ? '1 page links' : `${here || 'no'} pages link`} here, committed {v.notePanels.history[0].time}
-          </span>
-          <span className="cc-cmds">
-            <Cmd ctx={ctx} cmd="page check" text="check file" />
-            <Sure ctx={ctx} cmd="page rm" text="page rm" disabled={hub.pages.length < 2} />
-          </span>
-        </div>
-        {file && (
+        {!!page.id && (
+          <div className="com meta">
+            <span>
+              // {here === 1 ? '1 page links' : `${here || 'no'} pages link`} here
+              {/* Live, the history read is another page's as often as not. */}
+              {!d.live && commit && `, committed ${commit.time}`}
+            </span>
+            <span className="cc-cmds">
+              {!d.live && <Cmd ctx={ctx} cmd="page check" text="check file" />}
+              <Sure ctx={ctx} cmd="page rm" text="page rm" disabled={hub.pages.length < 2} />
+            </span>
+          </div>
+        )}
+        {page.state === 'failed' && <div className="hot">not saved yet: the last save failed</div>}
+        {conflict && (
+          <div className="cc-filebar">
+            <span>the file changed outside Waypoint</span>
+            <span className="cc-cmds">
+              <Cmd ctx={ctx} cmd="page reload" text="reload" />
+              <Cmd ctx={ctx} cmd="page keep" text="keep mine" />
+            </span>
+          </div>
+        )}
+        {file && !conflict && (
           <div className="cc-filebar">
             {file === 'same' ? (
               <span className="com">// the file matches this page</span>
@@ -267,7 +297,15 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
             )}
           </div>
         )}
-        {mode === 'edit' ? <Source key={`${page.id}:${page.rev}:${page.state === 'conflict'}${file ?? ''}`} ctx={ctx} page={page} /> : <Preview ctx={ctx} page={page} />}
+        {!page.id ? (
+          <div className="com">{wait(ctx, 'notes') ?? '// no pages yet'}</div>
+        ) : !page.loaded ? (
+          <div className="com">// loading page…</div>
+        ) : mode === 'edit' ? (
+          <Source key={`${page.id}:${page.rev}:${conflict}${file ?? ''}`} ctx={ctx} page={page} />
+        ) : (
+          <Preview ctx={ctx} page={page} />
+        )}
       </Frame>
       <div className="cc-side">
         <NoteSide ctx={ctx} jump={jump} out={linksOut(page.md)} open={checks.filter((b) => b.kind === 'check' && !b.done).length} done={checks.filter((b) => b.kind === 'check' && b.done).length} />
