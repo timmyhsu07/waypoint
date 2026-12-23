@@ -193,3 +193,5 @@ A2, what each design hides live against its gallery version (scout, then checked
 | Today | Edit, delete and move a to do to today | CT | fix, C (hubWork has it) |
 | Control | Next style, a style row | WT, CC | fine: the picker does this |
 | All pages | Signed-in address and build in the header | all | fine: private, and in Page tools |
+- Wave A done, 2026-12-23: the picker offers the four designs; Mono and Contour stay in Search; a fresh install opens in Code terminal.
+- Wave B done, 2026-12-23: B1 to B3 as planned, plus B4 (live/hubMore.ts, gallery/kit/liveMore.ts, MailThread.tsx) for the A2 rows the plan didn't cover; vitest 784 passed. For Wave C: `v.week.state` and `dayEvents(s, date)` for weeks and months, `staleOf(d, group)`, `useThread`, `useSheet`, `useCommitTime`, `useProblemNote`, `hub.opened` and `hub.closed`.
