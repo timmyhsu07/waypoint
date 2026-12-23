@@ -916,7 +916,7 @@ export function modelsDoc(ctx: Ctx): Line[] {
     const tested = lastTest(ctx, acc.name)
     const open = x.acctOpen === acc.name
     const use = ACCOUNT_USE[acc.name] ?? { calls: 0, tokens: '0', spend: '$0' }
-    L.push(lensRow('', [s('▸ test', 'lens', `test:${acc.name}`), s(open ? '▾ details' : '▸ details', open ? 'lens on' : 'lens', `acct:${acc.name}`), s(tested ?? lc(acc.note), acc.connected ? 'dim' : 'hot')]))
+    L.push(lensRow('', [s('▸ test', 'lens', `test:${acc.name}`), s(open ? '▾ details' : '▸ details', open ? 'lens on' : 'lens', `acct:${acc.name}`), s(tested ?? (lc(acc.note) || (acc.connected ? 'connected' : 'not connected')), acc.connected ? 'dim' : 'hot')]))
     const status = s(acc.connected ? '"connected"' : '"not connected"', acc.connected ? 'str' : 'hot')
     L.push(marked(n
       ? ln(s(pad(k, 14), 'key'), s('= ', 'punc'), status)

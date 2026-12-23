@@ -345,7 +345,7 @@ function TokensPanel({ d, close }: PanelProps) {
       <p className="ct-panel-big">
         <span className="ct-stat">{values[i] ?? 0}K</span> <span className="ct-t3">on {label}, cap {d.state.capK}K</span>
       </p>
-      <TokenProfile values={values} height={36} />
+      <TokenProfile values={values} now={d.state.data.now} height={36} />
       <label className="ct-day-pick">
         <span className="ct-sr">Pick a day</span>
         <input type="range" min={0} max={Math.max(0, values.length - 1)} value={i} onChange={(e) => setPick(Number(e.target.value))} aria-valuetext={label} />

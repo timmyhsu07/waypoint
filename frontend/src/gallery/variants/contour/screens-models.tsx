@@ -2,7 +2,7 @@
 // today's use, each job's models in order (change, Up, Remove, + Backup, Reset), cooldowns and the run log.
 
 import { useState } from 'react'
-import { last14Label } from './now'
+import { accountState, last14Label } from './now'
 import { Gauge, Label } from './parts'
 import { TokenProfile } from './profiles'
 import type { ScreenProps } from './screens'
@@ -47,7 +47,7 @@ export function ModelsScreen({ d }: ScreenProps) {
                   <span className="ct-meta">{a.via}</span>
                   <span className="ct-account-state">
                     <span className="ct-okmark" aria-hidden="true" />
-                    {a.connected ? 'Connected' : 'Not connected'}, {a.note.charAt(0).toLowerCase() + a.note.slice(1)}
+                    {accountState(a.connected, a.note)}
                   </span>
                   {!d.live && <span className="ct-meta ct-num">
                     {n.calls} calls, {n.tokens}K tokens, ${n.spend.toFixed(2)}
@@ -117,7 +117,7 @@ export function ModelsScreen({ d }: ScreenProps) {
         <Label as="h3" aside={last14Label(d.state.data.now)}>
           Tokens a day
         </Label>
-        <TokenProfile values={TOKENS_14D} height={64} />
+        <TokenProfile values={TOKENS_14D} now={d.state.data.now} height={64} />
 
         <Label as="h3" aside="first is tried first">
           Models per job

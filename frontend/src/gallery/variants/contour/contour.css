@@ -390,6 +390,11 @@
   z-index: 20;
 }
 
+/* An open panel hangs from the header, so it goes over the footer (30). */
+.v-contour .ct-top:has(.ct-pop) {
+  z-index: 40;
+}
+
 .v-contour .ct-bottom {
   align-items: end;
   position: relative;

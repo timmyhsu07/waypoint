@@ -8,6 +8,7 @@ import type { TabView, WindowView } from '../../demo'
 import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
 import { useMedia, useWidth } from './hooks'
 import { bands, labelRows, ringPath, ringPoint } from './layout'
+import { daySpan } from './now'
 import { dayBlocks, durationLabel, profilePath, seriesPath, strataPath, type Stratum } from './profile'
 
 const SPAN = DAY_END - DAY_START
@@ -225,16 +226,18 @@ export function WeekRidges({
 
 // ---- tokens: 14 days as one profile against nothing but its own scale
 
-export function TokenProfile({ values, height = 54, today = true }: { values: number[]; height?: number; today?: boolean }) {
+export function TokenProfile({ values, now, height = 54, today = true }: { values: number[]; now: number; height?: number; today?: boolean }) {
   const [ref, W] = useWidth<HTMLDivElement>()
   const uid = useId().replace(/:/g, '')
-  const top = Math.max(...values)
+  // Never 0: with no use yet every day sits on the axis.
+  const top = Math.max(...values, 1e-9)
+  const [first, last] = daySpan(now, values.length)
   const d = seriesPath(values, W, height - 4, top)
   const lastX = W
   const lastY = height - 4 - (values[values.length - 1] / top) * (height - 4)
   return (
     <div ref={ref} className="ct-profile ct-tokens">
-      {W > 0 ? (
+      {W > 0 && values.length > 0 ? (
         <svg width={W} height={height + 16} aria-hidden="true">
           <defs>
             <Hatch id={`t${uid}`} />
@@ -244,10 +247,10 @@ export function TokenProfile({ values, height = 54, today = true }: { values: nu
           <line x1="0" x2={W} y1={height} y2={height} className="ct-axis" />
           {today ? <circle cx={lastX - 2} cy={lastY} r="3" className="ct-today-dot" /> : null}
           <text x="0" y={height + 13} className="ct-svg-meta">
-            1 Dec
+            {first}
           </text>
           <text x={W} y={height + 13} textAnchor="end" className="ct-svg-meta">
-            14 Dec
+            {last}
           </text>
         </svg>
       ) : null}

@@ -13,6 +13,22 @@ export function last14Label(ms: number): string {
   return start.getMonth() === end.getMonth() ? `${start.getDate()} to ${end.getDate()} ${mon(end)}` : `${start.getDate()} ${mon(start)} to ${end.getDate()} ${mon(end)}`
 }
 
+/** The first and last day of `days` days ending at `ms`: ["9 Dec", "22 Dec"]. */
+export function daySpan(ms: number, days: number): [string, string] {
+  const end = new Date(ms)
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - Math.max(0, days - 1))
+  const word = (d: Date) => `${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })}`
+  return [word(start), word(end)]
+}
+
+/** "Connected, cooling down until 9:47 PM": the state once, then the account's note when it adds something. */
+export function accountState(connected: boolean, note: string): string {
+  const state = connected ? 'Connected' : 'Not connected'
+  const more = note.trim()
+  if (!more || more.toLowerCase() === state.toLowerCase()) return state
+  return `${state}, ${more.charAt(0).toLowerCase()}${more.slice(1)}`
+}
+
 /** "Mon 14 Dec", "Monday, 14 December", "5:20 PM", the ISO day and the hour as a number. */
 export function nowOf(ms: number) {
   const c = clockOf(ms)
