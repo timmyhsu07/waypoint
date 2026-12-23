@@ -19,6 +19,7 @@ export function read(d: Demo, r: Reading, ...groups: Group[]): Reading {
 
 export const withScheme = (url: string) => (/^(https?|mailto):/i.test(url) ? url : `https://${url}`)
 export const hostOf = (url: string) => url.replace(/^https?:\/\//i, '').split('/')[0]
-/** A review holds only its title here, so this is LeetCode's search for it. */
-export const leetcode = (title: string) => `https://leetcode.com/problemset/?search=${encodeURIComponent(title)}`
+export const openProblem = (d: Demo, r: { slug?: string }) => {
+  if (r.slug) d.hub?.more?.openProblem(r.slug)
+}
 export const GOOGLE_CALENDAR = 'https://calendar.google.com/'

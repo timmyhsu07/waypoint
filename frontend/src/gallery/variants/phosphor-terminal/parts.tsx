@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react'
 import { useAddLine } from '../../../styles/drafts'
+import type { Group } from '../../../live/actions'
 import type { Hub } from '../../kit/hub'
-import { DAY } from '../../kit/rules'
+import { staleOf } from '../../kit/liveMore'
+import { DAY, addDays } from '../../kit/rules'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import { dueText, isLate, readLine, toLine, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
@@ -254,7 +256,9 @@ export function EventPanel({ d, hub }: { d: Demo; hub: Hub }) {
   const picked = v.pickedEvent
   const e = picked ?? nextEvent(hub)
   if (!e) return <p className="pt-quiet">{waiting(d, 'week') ?? 'No more events today.'}</p>
-  const wait = e.day !== v.now.day ? DAY[e.day] : e.start > now ? `in ${duration((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
+  // An event of another week says its date: its weekday alone would read as this week's.
+  const wait = e.week ? `${DAY[e.day]} ${addDays(e.week, e.day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : e.day !== v.now.day ? DAY[e.day] : e.start > now ? `in ${duration((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
+  const about = [e.calendar && `${e.calendar} calendar`, e.place].filter(Boolean).join(', ')
   return (
     <div className="pt-event" data-ws={e.ws}>
       <p className="pt-event-time">
@@ -263,7 +267,7 @@ export function EventPanel({ d, hub }: { d: Demo; hub: Hub }) {
       <p className="pt-event-title">{e.title}</p>
       <p className="pt-dim">
         Until {clock12(e.end)}, {duration((e.end - e.start) * 60)}.
-        {!d.live && ` ${v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given.`}
+        {d.live ? about && ` ${about}.` : ` ${v.workspaces.find((w) => w.id === e.ws)?.name} calendar, no place given.`}
       </p>
       {picked && (
         <div className="pt-btns">
@@ -343,5 +347,19 @@ export function Confirm({ label, sure, onYes, className = 'pt-btn', disabled }: 
     >
       {armed ? sure : label}
     </button>
+  )
+}
+
+/** Said once on a page when a reload failed and what shows is older. */
+export function Stale({ d, groups }: { d: Demo; groups: Group[] }) {
+  const old = groups.filter((g) => staleOf(d, g))
+  if (!old.length) return null
+  return (
+    <span>
+      {staleOf(d, old[0])!.text}{' '}
+      <button type="button" className="pt-tb" onClick={() => void d.reload?.(old)}>
+        Retry
+      </button>
+    </span>
   )
 }

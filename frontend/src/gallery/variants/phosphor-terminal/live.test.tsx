@@ -57,14 +57,14 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-type Opts = { live?: boolean; data?: DemoData; loads?: Loads; pages?: LivePage[]; state?: Partial<DemoState>; pick?: () => void }
-async function mount(screen: Screen, { live = true, data = emptyData(WEDNESDAY), loads = READY, pages = [], state, pick }: Opts = {}) {
+type Opts = { more?: object; over?: object; live?: boolean; data?: DemoData; loads?: Loads; pages?: LivePage[]; state?: Partial<DemoState>; pick?: () => void }
+async function mount(screen: Screen, { live = true, data = emptyData(WEDNESDAY), loads = READY, pages = [], state, pick, more, over }: Opts = {}) {
   const snap = { pages, ready: true }
   const notes = { subscribe: () => () => {}, get: () => snap, open: async () => {}, flush: async () => {} }
   const useData = () => {
     const demo = useDemo(screen)
     const s = { ...initialState(screen, data), ...state }
-    return { ...demo, state: s, view: viewOf(s), live, loads: live ? loads : undefined, hub: live ? ({ work: {}, notes } as unknown as typeof demo.hub) : undefined }
+    return { ...demo, state: s, view: viewOf(s), live, loads: live ? loads : undefined, hub: live ? ({ work: {}, notes, more } as unknown as typeof demo.hub) : undefined, ...over }
   }
   await act(async () => root.unmount())
   root = createRoot(host)
@@ -99,8 +99,7 @@ describe('live Terminal', () => {
   it('has no control that only pretends, and the gallery keeps them', async () => {
     const data = big()
     const gone: [Screen, RegExp][] = [
-      ['inbox', /^(Clean|Original)$/],
-      ['prep', /^(Mark done|Note|Open ↗|Hint)$/],
+      ['prep', /^(Mark done|Note|Open ↗)$/],
       ['notes', /^Check the file$/],
     ]
     for (const [screen, label] of gone) {
@@ -109,7 +108,7 @@ describe('live Terminal', () => {
       await mount(screen, { live: false })
       expect(buttons().filter((b) => label.test(b)).length, screen).toBeGreaterThan(0)
     }
-    expect((await mount('workspaces', { data })).textContent).not.toMatch(/Not opened here today|Google Sheet link/)
+    expect((await mount('workspaces', { data })).textContent).not.toMatch(/Not opened here today/)
     expect((await mount('map', { data })).textContent).not.toMatch(/signed in as/)
     await mount('map', { data, state: { switcherOpen: true } })
     await click([...host.querySelectorAll('[role="option"]')].find((b) => b.textContent?.startsWith('Commands')))
@@ -144,5 +143,149 @@ describe('live Terminal', () => {
     }
     await mount('notes', { pages: [page(1, { state: 'conflict' })] })
     expect(buttons()).toEqual(expect.arrayContaining(['Reload', 'Keep mine']))
+  })
+})
+
+/** A stand-in for live/hubMore.ts: a fixed snapshot and spies. */
+function fakeMore(over: object = {}) {
+  const snap = { threads: {}, problemNotes: {}, commits: {}, sheet: null, ...over }
+  return {
+    subscribe: () => () => {}, get: () => snap,
+    openThread: vi.fn(async () => {}), openProblemNote: vi.fn(async () => {}), readCommit: vi.fn(async () => {}), readSheet: vi.fn(async () => {}),
+    linkSheet: vi.fn(async () => true), connectGoogle: vi.fn(async () => {}), sweep: vi.fn(), openLink: vi.fn(), openProblem: vi.fn(), markDone: vi.fn(async () => {}),
+  }
+}
+const named = (name: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === name)
+const event = (title: string, over: object = {}) => ({ day: 1, start: 10, end: 11, title, ws: '' as never, kind: 'event' as const, ...over })
+
+describe('live Terminal, build 0.12', () => {
+  const NEXT = '2026-12-21'
+  const weeks = (state: 'loading' | 'ready' | 'failed') => ({
+    ...emptyData(WEDNESDAY),
+    otherWeeks: { [NEXT]: { state, events: state === 'ready' ? [event('Far talk', { week: NEXT, place: 'Hall 3', calendar: 'Work' })] : [], allDay: state === 'ready' ? [{ day: 3, title: 'Far holiday' }] : [] } },
+  })
+
+  it('shows another week, its all-day events and the picked event’s calendar and place', async () => {
+    const data = weeks('ready')
+    const el = await mount('calendar', { data, state: { weekOffset: 1, pickedEvent: `${NEXT}:1:10:Far talk` } })
+    expect(el.querySelector('.pt-week')?.textContent).toContain('Far talk')
+    expect(el.querySelector('.pt-allday')?.textContent).toContain('Far holiday')
+    expect(el.querySelector('.pt-event')?.textContent).toContain('Work calendar, Hall 3.')
+    expect(el.textContent).not.toMatch(/Only this week|Not shown here|No all-day events|no place given/)
+  })
+
+  it('shows other weeks in the month', async () => {
+    const el = await mount('calendar', { data: weeks('ready'), state: { calView: 'month' } })
+    const grid = el.querySelector('.pt-month-grid')?.textContent
+    expect(grid).toContain('Far talk')
+    expect(grid).toContain('Far holiday')
+  })
+
+  it('says a week is loading or failed, and retries', async () => {
+    let el = await mount('calendar', { data: weeks('loading'), state: { weekOffset: 1 } })
+    expect(el.textContent).toContain('Loading…')
+    expect(el.textContent).not.toContain('No all-day events')
+    const reload = vi.fn()
+    el = await mount('calendar', { data: weeks('failed'), state: { weekOffset: 1 }, over: { reload } })
+    expect(el.textContent).toContain('Couldn’t load this week')
+    expect(el.textContent).not.toContain('No all-day events')
+    await click(named('Retry'))
+    expect(reload).toHaveBeenCalledWith(['week'])
+  })
+
+  const mailData = () => ({ ...emptyData(WEDNESDAY), mail: [{ ...SAMPLE_DATA.mail[0], id: 'm1', body: ['preview only'] }], mailSent: { m1: { to: 'me', date: 'today' } } })
+  const message = { id: 'x', from_name: 'A', from_addr: 'a@example.com', to: [], date_ms: 1, unread: false, text: 'whole thread text', html: null, attachments: [{ filename: 'a.pdf', size: 10 }] }
+
+  it('shows the whole thread, its counts and Original', async () => {
+    const more = fakeMore({ threads: { m1: { state: 'ready', messages: [message] } } })
+    const toggleOriginal = vi.fn()
+    const el = await mount('inbox', { data: mailData(), more, over: { toggleOriginal } })
+    expect(more.openThread).toHaveBeenCalledWith('m1')
+    expect(el.querySelector('.kit-mail')?.textContent).toContain('whole thread text')
+    expect(el.textContent).not.toContain('preview only')
+    expect(el.querySelector('.pt-window-foot')?.textContent).toBe('1 message, 1 attachment')
+    await click(named('Original'))
+    expect(toggleOriginal).toHaveBeenCalled()
+    await mount('inbox', { data: mailData(), more, state: { switcherOpen: true } })
+    await click([...host.querySelectorAll('[role="option"]')].find((b) => b.textContent?.startsWith('Inbox')))
+    expect(host.querySelector('.pt-acts')?.textContent).toContain('Original')
+  })
+
+  const prepData = () => ({
+    ...emptyData(WEDNESDAY),
+    reviews: [{ problem: 'Two Sum', pattern: 'Arrays', due: 'Today', step: 1, slug: 'two-sum', hasNote: true }],
+    patterns: [{ name: 'Tries', solved: 0, total: 0, confidence: null, lastMs: null, weak: true }, { name: 'Graphs', solved: 3, total: 19, confidence: 2.5, lastMs: WEDNESDAY, weak: false }],
+  })
+
+  it('has totals, Open, Mark done, the note and Hint in Prep', async () => {
+    const more = fakeMore({ problemNotes: { 'two-sum': { state: 'ready', note: { title: 'Two Sum', number: 1, category: null, done: false, body: 'note body' } } } })
+    const reviewResult = vi.fn()
+    const el = await mount('prep', { data: prepData(), more, over: { reviewResult } })
+    expect(el.textContent).toContain('3 of 19 solved, weakest pattern first')
+    expect(el.textContent).toContain('no problems yet, confidence not rated yet, not practiced yet')
+    expect(el.innerHTML).not.toMatch(/NaN|Infinity/)
+    await click(named('Open ↗'))
+    expect(more.openProblem).toHaveBeenCalledWith('two-sum')
+    await click(named('Mark done'))
+    expect(more.markDone).toHaveBeenCalledWith('two-sum')
+    await click(named('Note'))
+    expect(el.querySelector('.pt-notecard')?.textContent).toContain('note body')
+    await click(named('Review'))
+    await click(named('Hint'))
+    await click(named('Save'))
+    expect(reviewResult).toHaveBeenCalledWith('Two Sum', 'Hint', 3)
+    await mount('prep', { data: { ...prepData(), reviews: [{ ...prepData().reviews[0], hasNote: false }] }, more })
+    expect(buttons()).not.toContain('Note')
+  })
+
+  it('counts what write-back would mark', async () => {
+    const data = { ...emptyData(WEDNESDAY), prepSync: { vault: '', folder: '', wouldMarkDone: ['A', 'B'] } }
+    expect((await mount('prep', { data })).textContent).toContain('A sync would mark 2 done')
+  })
+
+  it('shows left-off times and only saves a Sheet link', async () => {
+    const data = { ...big(), wsTimes: { internships: { opened: 'Mon', closed: 'Tue' } } as never }
+    const more = fakeMore({ sheet: { linked: true, gid: 1, connected: true, allowed: true } })
+    const el = await mount('workspaces', { data, more, state: { wsIndex: data.workspaces.findIndex((w) => w.id === 'internships') } })
+    expect(el.textContent).toContain('Written Tue')
+    expect(el.textContent).toContain('Opened Mon, closed Tue.')
+    expect(el.textContent).toContain('Google Sheet link, linked')
+    const label = [...el.querySelectorAll('label')].find((l) => l.textContent?.startsWith('Google Sheet'))!
+    expect((el.querySelector(`[id="${label.htmlFor}"]`) as HTMLInputElement).value).toBe('')
+  })
+
+  it('has calls and spend per account, and the last commit', async () => {
+    const data = { ...emptyData(WEDNESDAY), accounts: [{ name: 'Anthropic API', via: 'api', connected: true, note: '', today: { calls: 2, tokensK: 1.5, usd: 0.25 } }], apiUsdToday: 0.25 }
+    const el = await mount('models', { data })
+    expect(el.textContent).toContain('2 calls, 1.5K, $0.25')
+    expect(el.textContent).toContain('API spend today $0.25')
+    const p = page(1)
+    expect((await mount('notes', { pages: [p], more: fakeMore({ commits: { [p.path]: WEDNESDAY - 3 * 864e5 } }) })).textContent).toContain('Committed 3 days ago')
+  })
+
+  it('offers Connect Google and the sweep in Search', async () => {
+    const more = fakeMore()
+    await mount('map', { more, state: { switcherOpen: true } })
+    await click([...host.querySelectorAll('[role="option"]')].find((b) => b.textContent?.startsWith('Commands')))
+    const option = (name: string) => [...host.querySelectorAll('[role="option"]')].find((b) => b.textContent?.startsWith(name))
+    await click(option('Connect Google'))
+    expect(more.connectGoogle).toHaveBeenCalled()
+  })
+
+  it('says old data once, with a Retry', async () => {
+    const reload = vi.fn()
+    const old = { at: WEDNESDAY - 8 * 60_000, failed: true }
+    const el = await mount('today', { over: { fresh: { todos: old, week: old }, reload } })
+    expect(el.textContent?.match(/Updated 8 min ago/g)).toHaveLength(1)
+    await click(named('Retry'))
+    expect(reload).toHaveBeenCalledWith(['todos', 'week'])
+  })
+
+  it('never calls a list that failed to load empty', async () => {
+    const failed = Object.fromEntries(GROUPS.map((g) => [g, 'failed'])) as Loads
+    for (const s of SCREENS) {
+      const el = await mount(s.id, { loads: failed })
+      expect(el.textContent, s.id).not.toMatch(/Nothing urgent|Nothing open here|No mail\.|No more events|Nothing due|No all-day events|No windows filed/)
+    }
   })
 })

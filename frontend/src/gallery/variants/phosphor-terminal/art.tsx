@@ -225,7 +225,8 @@ function WeekPlan({ w: W, h: H, events, sessions, now, today, picked, done, onPi
 /** One pattern as a building: a floor for each problem, lit for each solved. */
 export function Tower({ p, on }: { p: Pattern; on: boolean }) {
   const cam: Camera = { theta: 0.6, scale: 17, tilt: 0.5, cx: 43, cy: 218 }
-  const h = 12.4
+  // Up to 16 floors at full height; a taller one is squeezed into the same room.
+  const h = p.total > 16 ? (12.4 * 16) / p.total : 12.4
   return (
     <svg className="pt-city pt-art pt-tower16" viewBox="0 0 86 246" data-on={on || undefined} aria-hidden>
       <path d={path(([[-2, -2], [2, -2], [2, 2], [-2, 2]] as P2[]).map(([x, y]) => project(cam, x, y)))} className="pt-plot-area" />

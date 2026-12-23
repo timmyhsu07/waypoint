@@ -9,8 +9,7 @@ import { isLate, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { DayRuler } from './DayRuler'
 import { clock12, readings } from './levels'
-import { leetcode, read as whenReady, waiting } from './live'
-import { openUrl } from '../../../shell'
+import { openProblem, read as whenReady, waiting } from './live'
 import { AddTodo, EditTodo, EventPanel, Icon, IconBtn, Leader, Sec, TodoRow } from './parts'
 
 export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | null }) {
@@ -149,9 +148,11 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
                 {review.problem} <b className={isLate({ when: review.due }) ? 'pt-hotb' : 'pt-num'}>{review.due}</b>
               </span>
               <span className="pt-btns">
-                <button type="button" className="pt-btn" onClick={() => (d.live ? openUrl(leetcode(review.problem)) : d.doAct('Opened', `${review.problem} on LeetCode`))}>
-                  {d.live ? 'Search LeetCode ↗' : 'Open ↗'}
-                </button>
+                {(!d.live || review.slug) && (
+                  <button type="button" className="pt-btn" onClick={() => (d.live ? openProblem(d, review) : d.doAct('Opened', `${review.problem} on LeetCode`))}>
+                    Open ↗
+                  </button>
+                )}
                 <button type="button" className="pt-btn" onClick={() => d.go('prep')}>
                   All reviews
                 </button>

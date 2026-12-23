@@ -13,6 +13,7 @@ import { TokenBars } from './MapPanels'
 import { Bar, Confirm, Field, IconBtn, Sec } from './parts'
 
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
+const money = (usd: number) => (usd <= 0 ? '$0' : usd < 0.01 ? 'under $0.01' : `$${usd.toFixed(2)}`)
 
 export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
   const { v } = hub
@@ -25,6 +26,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
   const [day, setDay] = useState(last)
   const [tests, setTests] = useState<{ time: string; name: string }[]>([])
   const wait = waiting(d, 'models')
+  const apiUsd = d.live && !wait ? d.state.data.apiUsdToday : undefined
   // Live the log goes further back than today; today's runs read as a time, older ones as a weekday.
   const todays = d.live ? v.runs.filter((r) => /\d/.test(r.time)) : v.runs
   const share = cap > 0 ? used / cap : 0
@@ -48,7 +50,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
         <Wiring jobs={v.jobs} open={job} onOpen={toggleJob} />
       </section>
 
-      <Sec title="Tokens" className="pt-captoday" aside={apiRuns ? `${count(apiRuns, 'API call')} today` : d.live ? undefined : 'API spend today $0'}>
+      <Sec title="Tokens" className="pt-captoday" aside={apiUsd !== undefined ? `API spend today ${money(apiUsd)}` : apiRuns ? `${count(apiRuns, 'API call')} today` : d.live ? undefined : 'API spend today $0'}>
         {wait && <p className="pt-quiet">{wait}</p>}
         <p className="pt-cap-n" hidden={!!wait}>
           {used}K <span>of {cap}K today</span>
@@ -83,6 +85,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
               const mine = todays.filter((r) => accountOf(r.via) === a.name)
               const tokens = mine.reduce((n, r) => n + parseFloat(r.tokens), 0)
               const res = resultOf(a.name)
+              const today = d.live ? a.today : undefined
               const cool = v.cooldowns.some((x) => accountOf(x.via) === a.name)
               return (
                 <li key={a.name}>
@@ -90,7 +93,9 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                     {a.name}
                   </button>
                   <span className={!a.connected || cool ? 'pt-warn' : 'pt-ok'}>{a.connected ? (cool ? 'Cooling down' : 'Connected') : 'Not running'}</span>
-                  <span className="pt-dim">{mine.length ? `${count(mine.length, 'call')}, ${tokens.toFixed(1)}K` : 'No calls'}</span>
+                  <span className="pt-dim">
+                    {today?.calls ? `${count(today.calls, 'call')}, ${today.tokensK}K, ${money(today.usd)}` : !today && mine.length ? `${count(mine.length, 'call')}, ${tokens.toFixed(1)}K` : 'No calls'}
+                  </span>
                   <button
                     type="button"
                     className="pt-btn"

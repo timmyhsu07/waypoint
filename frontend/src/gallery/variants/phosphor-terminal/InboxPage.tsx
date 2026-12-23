@@ -4,7 +4,8 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
-import { openUrl } from '../../../shell'
+import { threadCounts, useThread } from '../../kit/liveMore'
+import { MailThread } from '../../kit/MailThread'
 import { PageTools } from '../../../styles/pageTools'
 import type { Demo } from '../../useDemo'
 import { Letters } from './art'
@@ -12,12 +13,12 @@ import { waiting } from './live'
 import { IconBtn, Seg } from './parts'
 
 /** Web addresses in a line of mail become links that open in the browser. */
-function Text({ text, live }: { text: string; live: boolean }) {
+function Text({ text }: { text: string }) {
   return (
     <>
       {text.split(/(https?:\/\/[^\s)]+)/g).map((part, i) =>
         /^https?:/.test(part) ? (
-          <a key={i} className="pt-link" href={part} target="_blank" rel="noreferrer" onClick={live ? (e) => (e.preventDefault(), openUrl(part)) : undefined}>
+          <a key={i} className="pt-link" href={part} target="_blank" rel="noreferrer">
             {part}
           </a>
         ) : (
@@ -48,8 +49,11 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
   useKeys(d, { ArrowDown: () => step(1), ArrowUp: () => step(-1), o: () => shown && d.openInGmail(), p: () => shown && d.togglePriority(m.id) })
   const google = v.status.find((s) => s.name === 'Google sync')
   const wait = waiting(d, 'mail')
-  // Live, the email as sent is in Page tools.
-  const original = !d.live && m.original
+  // Live the whole thread is read while this page shows; the gallery has only its sample text.
+  const thread = useThread(d, true)
+  const counts = threadCounts(thread)
+  const more = d.hub?.more
+  const original = m.original
 
   return (
     <div className="pt-inbox">
@@ -94,19 +98,16 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
         {shown ? (
           <article className="pt-window">
             <header className="pt-window-bar">
-              {d.live ? (
-                <PageTools className="pt-btn" />
-              ) : (
-                <div role="group" aria-label="View">
-                  <button type="button" aria-pressed={!m.original} onClick={() => m.original && d.toggleOriginal()}>
-                    Clean
-                  </button>
-                  <button type="button" aria-pressed={m.original} onClick={() => !m.original && d.toggleOriginal()}>
-                    Original
-                  </button>
-                </div>
-              )}
+              <div role="group" aria-label="View">
+                <button type="button" aria-pressed={!m.original} onClick={() => m.original && d.toggleOriginal()}>
+                  Clean
+                </button>
+                <button type="button" aria-pressed={m.original} onClick={() => !m.original && d.toggleOriginal()}>
+                  Original
+                </button>
+              </div>
               <span className="pt-btns">
+                {d.live && <PageTools className="pt-btn" />}
                 <button type="button" className="pt-btn" onClick={() => d.togglePriority(m.id)}>
                   {m.priority ? 'Remove priority' : 'Mark priority'}
                 </button>
@@ -137,15 +138,20 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
                   <span className="pt-dim">{m.sent.date}</span>
                 </p>
               )}
-              {m.body.map((x) => (
-                <p key={x}>
-                  <Text text={x} live={d.live} />
-                </p>
-              ))}
+              {thread ? (
+                <MailThread id={m.id} thread={thread} original={original} onLink={(href) => more?.openLink(href)} onRetry={() => void more?.openThread(m.id)} buttonClass="pt-btn" />
+              ) : (
+                m.body.map((x) => (
+                  <p key={x}>
+                    <Text text={x} />
+                  </p>
+                ))
+              )}
             </div>
             <footer className="pt-window-foot">
-              {!d.live && <span>No attachments</span>}
-              {original &&
+              {d.live ? counts && <span>{counts}</span> : <span>No attachments</span>}
+              {!d.live &&
+                original &&
                 (images === m.id ? (
                   <span>No images in this email</span>
                 ) : (

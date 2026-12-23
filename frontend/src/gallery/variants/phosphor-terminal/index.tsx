@@ -21,6 +21,7 @@ import './prep.css'
 import './small.css'
 
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import type { Group } from '../../../live/actions'
 import { BUILD } from '../../../build'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
@@ -35,7 +36,7 @@ import { InboxPage } from './InboxPage'
 import { MapPage } from './MapPage'
 import { ModelsPage } from './ModelsPage'
 import { NotesPage } from './NotesPage'
-import { FocusTimer, Icon } from './parts'
+import { FocusTimer, Icon, Stale } from './parts'
 import { PrepPage } from './PrepPage'
 import { DEFAULTS, ID, THEMES, recall, remember } from './settings'
 import { TodayPage } from './TodayPage'
@@ -51,6 +52,18 @@ function firstScreen(initial: Screen, embed: boolean): Screen {
   }
   const last = recall('page')
   return isScreen(last) ? last : initial
+}
+
+/** The groups each page shows, for the line that says what is old. */
+const PAGE_GROUPS: Record<Screen, Group[]> = {
+  map: ['workspaces', 'todos', 'mail', 'week', 'models'],
+  today: ['todos', 'week', 'prep', 'models', 'workspaces'],
+  workspaces: ['workspaces', 'todos', 'notes'],
+  notes: ['notes', 'todos'],
+  inbox: ['mail'],
+  calendar: ['week', 'prep'],
+  prep: ['prep'],
+  models: ['models'],
 }
 
 export default function PhosphorTerminal({ initialScreen, embed, useData, theme: styleTheme, onTheme, style }: VariantProps) {
@@ -153,6 +166,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       <footer className="pt-foot">
         <span role="status">{d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')}</span>
         {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>{d.live ? 'Google:' : 'Google synced'} {google.detail}</span>}
+        <Stale d={d} groups={PAGE_GROUPS[screen]} />
         <span className="pt-gap" />
         {c.values.timer && <FocusTimer hub={hub} />}
         <span>

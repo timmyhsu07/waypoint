@@ -6,6 +6,7 @@ import type { TabView } from '../../demo'
 import { HOME, appZoom, track, useMove, type View } from '../../kit/drag'
 import type { Hub, Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { useSheet } from '../../kit/liveMore'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { isLate } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
@@ -166,10 +167,11 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
         )}
       </header>
 
-      <Sec title="Left off" aside={!d.live && hub.closed[ws.id] ? `Written ${hub.closed[ws.id]}` : undefined}>
+      <Sec title="Left off" aside={hub.closed[ws.id] ? `Written ${hub.closed[ws.id]}` : undefined}>
         <p>{ws.leftOff || (loading(d, 'workspaces') ?? 'No note yet.')}</p>
         <p className="pt-dim">
-          {!d.live && `${hub.opened[ws.id] ? `Opened ${hub.opened[ws.id]}` : 'Not opened here today'}, ${hub.closed[ws.id] ? `closed ${hub.closed[ws.id]}` : 'not closed today'}. `}
+          {!(d.live && loading(d, 'workspaces')) &&
+            `${hub.opened[ws.id] ? `Opened ${hub.opened[ws.id]}` : d.live ? 'Not opened yet' : 'Not opened here today'}, ${hub.closed[ws.id] ? `closed ${hub.closed[ws.id]}` : d.live ? 'not closed yet' : 'not closed today'}. `}
           Chrome window {chrome ? 'open' : 'not open'}.
         </p>
       </Sec>
@@ -228,6 +230,8 @@ function Story({ d, hub }: { d: Demo; hub: Hub }) {
   const { v } = hub
   const undecided = v.suggestions.filter((s) => s.state === null).length
   const wait = loading(d, 'internships')
+  const sheet = useSheet(d)
+  const linked = d.live ? !!sheet?.linked : !!hub.sheet
   return (
     <Sec title="Suggested internships" aside={wait ? undefined : `${undecided} waiting`}>
       <div className="pt-pair">
@@ -262,7 +266,7 @@ function Story({ d, hub }: { d: Demo; hub: Hub }) {
           </li>
         ))}
       </ul>
-      {hub.canSheet ? <Field label={hub.sheet ? 'Google Sheet link, linked' : 'Google Sheet link'} button="Save" start={hub.sheet} keep onRun={hub.setSheet} /> : <PageTools className="pt-btn" />}
+      {hub.canSheet ? <Field label={linked ? 'Google Sheet link, linked' : 'Google Sheet link'} button="Save" start={hub.sheet} keep={!d.live} onRun={hub.setSheet} /> : <PageTools className="pt-btn" />}
     </Sec>
   )
 }

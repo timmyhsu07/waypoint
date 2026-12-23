@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { flusher } from '../../../flush'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { fromMarkdown, type Page } from '../../kit/notes'
 import type { Demo } from '../../useDemo'
 import { waiting } from './live'
@@ -133,6 +134,8 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
           ? 'The note is not saved yet'
           : typed || (page.state === 'saved' ? `Saved ${page.edited}` : page.state === 'saving' ? 'Saving' : 'Not saved yet')
   const commit = v.notePanels.history[0]
+  const committed = useCommitTime(d, d.live ? page.path : '', page.edited)
+  const ago = committed === null ? '' : daysAgo(committed, d.state.data.now)
   const reload = () => {
     hub.reloadPage(page.id)
     setCheck(null)
@@ -215,6 +218,7 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
           <span role="status">{state}</span>
           <span>{here.length === 0 ? 'No page links here' : `${here.length} page${here.length === 1 ? ' links' : 's link'} here`}</span>
           {!d.live && commit && <span>Committed {commit.time}</span>}
+          {committed !== null && <span>Committed {ago === 'today' ? new Date(committed).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ago}</span>}
           <span className="pt-gap" />
           {!d.live && (
             <button type="button" className="pt-tb" onClick={() => setCheck({ id: page.id, same: !hub.fileDiffers(page.id) })}>

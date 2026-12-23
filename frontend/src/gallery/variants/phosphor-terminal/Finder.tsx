@@ -3,10 +3,10 @@
 // level at a time: field, actions, box, tab, closed.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { SCREENS } from '../../demo'
+import { SCREENS, eventKey } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { openUrl, post } from '../../../shell'
-import { GOOGLE_CALENDAR, leetcode, waiting } from './live'
+import { GOOGLE_CALENDAR, openProblem, waiting } from './live'
 import type { Hub, Win } from '../../kit/hub'
 import { DAY, STATUS_WORD } from '../../kit/rules'
 import { clock12 } from './levels'
@@ -124,16 +124,16 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         meta: `${m.from}, ${m.age}`,
         actions: [
           { key: 'Enter', label: 'Read', run: () => (d.setMailFilter('all'), d.selectMail(m.id), v.mail.original && d.toggleOriginal(), d.go('inbox')) },
-          ...(d.live ? [] : [{ key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) }]),
+          { key: 'O', label: 'Original', run: () => (d.setMailFilter('all'), d.selectMail(m.id), !v.mail.original && d.toggleOriginal(), d.go('inbox')) },
         ],
       })
     for (const e of hub.events)
       out.push({
-        id: `ev:${e.day}:${e.start}:${e.title}`,
+        id: `ev:${eventKey(e)}`,
         tab: 'Calendar',
         label: e.title,
         meta: `${DAY[e.day]} ${clock12(e.start)}`,
-        actions: [{ key: 'Enter', label: 'Show in Calendar', run: () => (d.setCalView('week'), d.thisWeek(d.state.weekOffset), d.pickEvent(`${e.day}:${e.start}:${e.title}`), d.go('calendar')) }],
+        actions: [{ key: 'Enter', label: 'Show in Calendar', run: () => (d.setCalView('week'), d.thisWeek(d.state.weekOffset), d.pickEvent(eventKey(e)), d.go('calendar')) }],
       })
     for (const n of hub.pages) out.push({ id: `note:${n.id}`, tab: 'Notes', label: n.title, meta: n.folder, actions: [{ key: 'Enter', label: 'Open in Notes', run: () => (hub.openPage(n.id), d.go('notes')) }] })
     for (const r of v.reviews.filter((x) => !x.reviewed))
@@ -143,7 +143,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
         label: r.problem,
         meta: `${r.pattern}, due ${r.due}`,
         actions: [
-          { key: 'Enter', label: d.live ? 'Search LeetCode' : 'Open', run: () => (d.live ? openUrl(leetcode(r.problem)) : d.doAct('Opened', `${r.problem} on LeetCode`)) },
+          { key: 'Enter', label: 'Open', off: d.live && !r.slug ? 'No link for it' : undefined, run: () => (d.live ? openProblem(d, r) : d.doAct('Opened', `${r.problem} on LeetCode`)) },
           { key: 'L', label: 'Log an attempt', run: () => (d.setPrepUrl(''), hub.logAttempt(r.problem), d.go('prep')) },
         ],
       })
@@ -151,9 +151,10 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
     for (const s of SCREENS) cmd(`Go to ${s.label}`, 'Page', go(s.id))
     for (const t of THEMES) cmd(`Theme ${t.label}`, 'Theme', () => c.set('theme', t.id))
     cmd('Sync mail and calendar', 'Google', d.syncMail)
-    if (!d.live) cmd('Connect Google', 'Opens the sign-in', () => d.doAct('Opened', 'the Google sign-in in Chrome'))
+    const more = d.hub?.more
+    if (!d.live || more) cmd('Connect Google', 'Opens the sign-in', () => (more ? void more.connectGoogle() : d.doAct('Opened', 'the Google sign-in in Chrome')))
     cmd('Google Calendar', 'Opens Chrome', () => (d.live ? openUrl(GOOGLE_CALENDAR) : d.doAct('Opened', 'Google Calendar in Chrome')))
-    cmd('Sweep all Spaces', 'Refreshes the window list', () => (d.live ? post({ type: 'sweep' }) : d.doAct('Swept', 'every Space for windows')))
+    cmd('Sweep all Spaces', 'Refreshes the window list', () => (more ? more.sweep() : d.live ? post({ type: 'sweep' }) : d.doAct('Swept', 'every Space for windows')))
     if (!d.live) cmd('Open Waypoint', 'The full window', () => d.doAct('Opened', 'Waypoint'))
     return out
     // `d`'s actions are stable; its view and state are what the rows read.

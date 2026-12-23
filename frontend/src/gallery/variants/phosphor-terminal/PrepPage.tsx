@@ -5,12 +5,12 @@ import { useRef, useState } from 'react'
 import { problemTitle } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { daysAgo, useProblemNote } from '../../kit/liveMore'
 import { share, weakestFirst } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
-import { openUrl } from '../../../shell'
 import { PageTools } from '../../../styles/pageTools'
-import { leetcode, waiting } from './live'
+import { openProblem, waiting } from './live'
 import { Tower } from './art'
 import { Leader, PracticeTimer, Sec, Seg } from './parts'
 
@@ -20,13 +20,14 @@ const VERDICTS = ['Accepted', 'Not accepted', 'Hint'] as const
 type Verdict = (typeof VERDICTS)[number]
 type Rating = { verdict: Verdict; confidence: number }
 const FRESH: Rating = { verdict: 'Accepted', confidence: 3 }
+const resultOf = (v: Verdict) => (v === 'Not accepted' ? 'Wrong answer' : v)
+/** Floors a live tower can show; the largest pattern has 19 problems. */
+const FLOORS = 19
 
-function Rate({ value, onChange, live }: { value: Rating; onChange: (r: Rating) => void; live: boolean }) {
-  // The app logs Accepted or not; it has no Hint result.
-  const verdicts = VERDICTS.filter((x) => !live || x !== 'Hint')
+function Rate({ value, onChange }: { value: Rating; onChange: (r: Rating) => void }) {
   return (
     <div className="pt-rate">
-      <Seg label="Result" value={value.verdict} options={verdicts.map((x) => ({ id: x, label: x }))} onPick={(verdict) => onChange({ ...value, verdict })} />
+      <Seg label="Result" value={value.verdict} options={VERDICTS.map((x) => ({ id: x, label: x }))} onPick={(verdict) => onChange({ ...value, verdict })} />
       <span className="pt-btns">
         <span className="pt-dim">Confidence</span>
         <Seg label="Confidence" value={value.confidence} options={[1, 2, 3, 4].map((n) => ({ id: n, label: n }))} onPick={(confidence) => onChange({ ...value, confidence })} />
@@ -37,12 +38,15 @@ function Rate({ value, onChange, live }: { value: Rating; onChange: (r: Rating) 
 
 export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
   const { v } = hub
-  // Live a pattern's size is not known, only what is solved: fewest first.
-  const list = d.live ? [...v.patterns].sort((a, b) => a.solved - b.solved) : weakestFirst(v.patterns)
+  const list = weakestFirst(v.patterns)
   const wait = waiting(d, 'prep')
   const solved = v.patterns.reduce((n, x) => n + x.solved, 0)
+  const total = v.patterns.reduce((n, x) => n + x.total, 0)
   const [pick, setPick] = useState('')
-  const [note, setNote] = useState<string | null>(null)
+  const [note, setNote] = useState<{ problem: string; slug?: string } | null>(null)
+  const problemNote = useProblemNote(d, d.live ? note?.slug : null)
+  const more = d.hub?.more
+  const marks = v.prepSync.wouldMarkDone
   // What was logged here: the kit keeps two results, this keeps the Hint and the confidence too.
   const [rated, setRated] = useState<Record<string, Rating>>({})
   const field = useRef<HTMLInputElement>(null)
@@ -58,10 +62,10 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
   const log = (problem: string, r: Rating) => {
     // Live the log is the server's; nothing is kept beside it.
     if (!d.live) setRated({ ...rated, [problem]: r })
-    if (r.verdict === 'Hint') {
+    if (!d.live && r.verdict === 'Hint') {
       d.review(problem)
       d.doAct('Reviewed', `${problem}, with a hint, confidence ${r.confidence}`)
-    } else d.reviewResult(problem, r.verdict === 'Accepted' ? 'Accepted' : 'Wrong answer', r.confidence)
+    } else d.reviewResult(problem, resultOf(r.verdict), r.confidence)
     hub.logAttempt(null)
   }
 
@@ -70,12 +74,14 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
       <section className="pt-skyline" aria-label="Pattern coverage, weakest first">
         <header>
           <h1>Prep</h1>
-          <span>{wait ?? (d.live ? `${solved} solved, fewest first` : `${solved} of ${v.patterns.reduce((n, x) => n + x.total, 0)} solved, weakest pattern first`)}</span>
+          <span>{wait ?? (total ? `${solved} of ${total} solved, weakest pattern first` : 'no problems yet')}</span>
           <span className="pt-gap" />
           {sel && (
             <span aria-live="polite">
-              <b>{sel.name}</b>: {d.live ? `${sel.solved} solved` : `${Math.round(share(sel) * 100)}% solved, ${conf ? `confidence ${conf} of 4` : 'confidence not rated yet'}`},{' '}
-              {tried[0] ? `last practiced ${tried[0].day}` : 'not in the recent log'}
+              <b>{sel.name}</b>: {sel.total ? `${Math.round(share(sel) * 100)}% solved` : 'no problems yet'},{' '}
+              {d.live
+                ? `${sel.confidence != null ? `confidence ${Math.round(sel.confidence * 10) / 10} of 4` : 'confidence not rated yet'}, ${sel.lastMs ? `last practiced ${daysAgo(sel.lastMs, d.state.data.now)}` : 'not practiced yet'}`
+                : `${conf ? `confidence ${conf} of 4` : 'confidence not rated yet'}, ${tried[0] ? `last practiced ${tried[0].day}` : 'not in the recent log'}`}
             </span>
           )}
         </header>
@@ -83,10 +89,10 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
           {list.map((x) => (
             <li key={x.name}>
               <button type="button" aria-pressed={x.name === sel?.name} onClick={() => setPick(x.name)}>
-                <Tower p={d.live ? { ...x, solved: Math.min(16, x.solved), total: Math.min(16, x.total) } : x} on={x.name === sel?.name} />
+                <Tower p={d.live ? { ...x, solved: Math.min(FLOORS, x.solved), total: Math.min(FLOORS, x.total) } : x} on={x.name === sel?.name} />
                 <span>{x.name}</span>
                 <span className="pt-mono">
-                  {d.live ? x.solved : `${x.solved}/${x.total}`}
+                  {x.total ? `${x.solved}/${x.total}` : 'no problems yet'}
                 </span>
               </button>
             </li>
@@ -107,24 +113,26 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
                   <span className="pt-dim">
                     {r.pattern}, {STEPS[Math.min(r.step, STEPS.length) - 1]}-day step
                   </span>
-                  <button type="button" className="pt-tb" onClick={() => (d.live ? openUrl(leetcode(r.problem)) : d.doAct('Opened', `${r.problem} on LeetCode`))}>
-                    {d.live ? 'Search LeetCode ↗' : 'Open ↗'}
-                  </button>
-                  {!d.live && (
-                    <>
-                      <button type="button" className="pt-tb" onClick={() => setNote(r.problem)}>
-                        Note
-                      </button>
-                      <button type="button" className="pt-tb" onClick={() => d.review(r.problem)}>
-                        Mark done
-                      </button>
-                    </>
+                  {(!d.live || r.slug) && (
+                    <button type="button" className="pt-tb" onClick={() => (d.live ? openProblem(d, r) : d.doAct('Opened', `${r.problem} on LeetCode`))}>
+                      Open ↗
+                    </button>
+                  )}
+                  {(!d.live || r.hasNote) && (
+                    <button type="button" className="pt-tb" onClick={() => setNote(r)}>
+                      Note
+                    </button>
+                  )}
+                  {(!d.live || r.slug) && (
+                    <button type="button" className="pt-tb" onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
+                      Mark done
+                    </button>
                   )}
                   <button type="button" className="pt-btn" aria-expanded={hub.attempt === r.problem} onClick={() => hub.logAttempt(hub.attempt === r.problem ? null : r.problem)}>
                     Review
                   </button>
                 </div>
-                {hub.attempt === r.problem && <ReviewForm live={d.live} onSave={(x) => log(r.problem, x)} />}
+                {hub.attempt === r.problem && <ReviewForm onSave={(x) => log(r.problem, x)} />}
               </li>
             ))}
             {queue.length === 0 && <li className="pt-quiet">{wait ?? 'Nothing due.'}</li>}
@@ -137,7 +145,13 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
           </Sec>
           <AddProblem d={d} hub={hub} inputRef={field} onAdd={(problem, r) => setRated({ ...rated, [problem]: r })} />
           <Sec title="Obsidian" aside={v.prepSync.vault ? `${v.prepSync.vault}/${v.prepSync.folder}` : undefined}>
-            <p>{d.live ? (wait ?? 'Sync reads the NeetCode notes in Obsidian.') : d.state.prepSynced ? `Synced. ${v.prepSync.wouldMarkDone.join(' and ')} marked done.` : `A sync would mark ${v.prepSync.wouldMarkDone.length} done: ${v.prepSync.wouldMarkDone.join(', ')}.`}</p>
+            <p>
+              {d.live
+                ? (wait ?? (marks.length || d.state.writeBack ? `A sync would mark ${marks.length} done${marks.length ? `: ${marks.join(', ')}` : ''}.` : 'Sync reads the NeetCode notes in Obsidian.'))
+                : d.state.prepSynced
+                  ? `Synced. ${marks.join(' and ')} marked done.`
+                  : `A sync would mark ${marks.length} done: ${marks.join(', ')}.`}
+            </p>
             <div className="pt-btns pt-below">
               <button type="button" className="pt-btn" onClick={d.prepSync}>
                 Sync
@@ -150,7 +164,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
         <div className="pt-stack">
           {note && (
             <Sec
-              title={note}
+              title={note.problem}
               className="pt-notecard"
               aside={
                 <button type="button" className="pt-btn" onClick={() => setNote(null)}>
@@ -158,25 +172,47 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
                 </button>
               }
             >
-              <p className="pt-dim">
-                {v.prepSync.folder}/{note}.md, read only
-              </p>
-              <dl className="pt-reads pt-reads-sm">
-                {[
-                  { label: 'Pattern', value: patternOf(note) ?? 'Not set' },
-                  { label: 'Last result', value: v.attempts.find((a) => a.problem === note)?.result ?? 'None logged' },
-                  { label: 'Next review', value: v.reviews.find((r) => r.problem === note && !r.reviewed)?.due ?? 'None waiting' },
-                ].map((r) => (
-                  <Leader key={r.label} r={r} />
-                ))}
-              </dl>
+              {d.live ? (
+                <>
+                  <p className="pt-dim">Obsidian note, read only</p>
+                  {problemNote?.state === 'ready' ? (
+                    <p className="pt-scroll" style={{ whiteSpace: 'pre-wrap', maxHeight: 240 }}>
+                      {problemNote.note?.body}
+                    </p>
+                  ) : problemNote?.state === 'failed' ? (
+                    <p className="pt-warn">
+                      Couldn’t load the note{' '}
+                      <button type="button" className="pt-tb" onClick={() => note.slug && void more?.openProblemNote(note.slug)}>
+                        Retry
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="pt-quiet">Loading…</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="pt-dim">
+                    {v.prepSync.folder}/{note.problem}.md, read only
+                  </p>
+                  <dl className="pt-reads pt-reads-sm">
+                    {[
+                      { label: 'Pattern', value: patternOf(note.problem) ?? 'Not set' },
+                      { label: 'Last result', value: v.attempts.find((a) => a.problem === note.problem)?.result ?? 'None logged' },
+                      { label: 'Next review', value: v.reviews.find((r) => r.problem === note.problem && !r.reviewed)?.due ?? 'None waiting' },
+                    ].map((r) => (
+                      <Leader key={r.label} r={r} />
+                    ))}
+                  </dl>
+                </>
+              )}
             </Sec>
           )}
           <Sec title="LeetCode log" aside={d.live ? <PageTools className="pt-tb" /> : undefined}>
             <ul className="pt-reviews">
               {d.live && v.attempts.length === 0 && <li className="pt-quiet">{wait ?? 'Nothing logged yet.'}</li>}
               {v.attempts.map((a, i) => (
-                <LogRow key={`${a.problem}${i}`} d={d} a={a} rating={rated[a.problem]} pattern={patternOf(a.problem)} onNote={() => setNote(a.problem)} names={v.patterns.map((x) => x.name)} />
+                <LogRow key={`${a.problem}${i}`} d={d} a={a} rating={rated[a.problem]} pattern={patternOf(a.problem)} onNote={() => setNote(a)} names={v.patterns.map((x) => x.name)} />
               ))}
             </ul>
           </Sec>
@@ -186,11 +222,11 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
   )
 }
 
-function ReviewForm({ onSave, live }: { onSave: (r: Rating) => void; live: boolean }) {
+function ReviewForm({ onSave }: { onSave: (r: Rating) => void }) {
   const [r, setR] = useState<Rating>(FRESH)
   return (
     <div className="pt-reviewform">
-      <Rate live={live} value={r} onChange={setR} />
+      <Rate value={r} onChange={setR} />
       <button type="button" className="pt-btn" onClick={() => onSave(r)}>
         Save
       </button>
@@ -212,7 +248,7 @@ function AddProblem({ d, hub, inputRef, onAdd }: { d: Demo; hub: Hub; inputRef: 
         onSubmit={(e) => {
           e.preventDefault()
           if (!title || known) return
-          if (d.live) d.addProblem(text, r.verdict === 'Accepted' ? 'Accepted' : 'Wrong answer', r.confidence)
+          if (d.live) d.addProblem(text, resultOf(r.verdict), r.confidence)
           else {
             d.addProblem(text)
             onAdd(title, r)
@@ -231,7 +267,7 @@ function AddProblem({ d, hub, inputRef, onAdd }: { d: Demo; hub: Hub; inputRef: 
             <p className="pt-preview" aria-live="polite">
               {!title ? 'Not a LeetCode or NeetCode link' : known ? `${title} is already in the log` : `${title}, ${r.verdict.toLowerCase()}, confidence ${r.confidence}`}
             </p>
-            <Rate live={d.live} value={r} onChange={setR} />
+            <Rate value={r} onChange={setR} />
           </>
         )}
       </form>
@@ -263,7 +299,6 @@ function WriteBack({ d }: { d: Demo }) {
 function LogRow({ d, a, rating, pattern, names, onNote }: { d: Demo; a: Hub['v']['attempts'][number]; rating?: Rating; pattern: string | null; names: string[]; onNote: () => void }) {
   const [edit, setEdit] = useState(false)
   const done = d.state.reviewed[a.problem]
-  // Page tools holds the note; marking an old attempt done has no route.
   const result = rating?.verdict ?? a.result
   return (
     <li>
@@ -278,15 +313,15 @@ function LogRow({ d, a, rating, pattern, names, onNote }: { d: Demo; a: Hub['v']
           {a.day}, <span className={result === 'Accepted' ? 'pt-ok' : 'pt-warn'}>{result.toLowerCase()}</span>, {a.tries} {a.tries === 1 ? 'try' : 'tries'}
           {rating && `, confidence ${rating.confidence}`}
         </span>
-        {!d.live && (
-          <>
-            <button type="button" className="pt-tb" onClick={onNote}>
-              Note
-            </button>
-            <button type="button" className="pt-tb" disabled={done} onClick={() => d.review(a.problem)}>
-              {done ? 'Done' : 'Mark done'}
-            </button>
-          </>
+        {(!d.live || a.hasNote) && (
+          <button type="button" className="pt-tb" onClick={onNote}>
+            Note
+          </button>
+        )}
+        {(!d.live || a.slug) && (
+          <button type="button" className="pt-tb" disabled={done} onClick={() => (d.live ? void d.hub?.more?.markDone(a.slug!) : d.review(a.problem))}>
+            {done ? 'Done' : 'Mark done'}
+          </button>
         )}
       </div>
       {edit && (
