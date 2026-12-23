@@ -164,3 +164,32 @@ The design views cover different subsets of the 112 mapped requirements. These a
 - Wave D done, 2026-12-23: one review per new design, fixes in cce7d00, 7be1a9d, a837b66 and 7371464, rechecked at 1280x800. All six layouts open from the control panel on all eight pages with the page and half-typed text kept, no console errors. Code's eleven themes pass 4.5:1 text contrast on Map and Today. The demo has no Hammerspoon or Chrome: real window actions in the new designs are covered by tests only.
 - Wave E done, 2026-12-23: make test (577 backend, 736 UI, 100 app), make lint and make build pass; docs updated. Waiting for Tim's yes before Ship; the installed app is still 0.10 (installed-0.10).
 - Long checks on battery: run them under `caffeinate -i`. The Mac slept mid-run and tests failed on time-outs that had nothing to do with the code.
+
+## Build 0.12: the four designs, finished (plan: docs/build-0.12-prompt.md, branch build-0.12 in ~/Programming/waypoint-012)
+A2, what each design hides live against its gallery version (scout, then checked in the code). CT Code terminal, WT Wireframe terminal, CM Cyber + Mono, CC Cyber + code.
+
+| Page | Missing live | In | Mark |
+|---|---|---|---|
+| Calendar | Other weeks and the month's events | all | fix, B1 |
+| Calendar, Today | All-day events | all | fix, B1 |
+| Calendar, Today | An event's place and calendar name (the route has both, unlike the plan says) | all | fix, B1 |
+| Calendar | Google Calendar link | CT | fix, C |
+| Prep | Solved of how many, confidence, last practiced, weakest first | all | fix, B2 |
+| Prep | Open on LeetCode, read the note, mark done, the Hint result | all | fix, B4 |
+| Prep | Problem difficulty (in the data; no design has a place for it), next mock | all | fine; no route |
+| Prep | Vault path and what a sync would mark | CM, WT, CC | fix, C |
+| Inbox | Whole email, message count, attachments, Original with Load images | all | fix, B4 |
+| Search | Connect Google, Original | WT, CM, CC | fix, B4 |
+| Workspaces | When the note was written, last opened and closed | all | fix, B4 |
+| Workspaces | Internship Sheet link | all | fix, B4 |
+| Workspaces | Open one saved tab | CT, CC | fix, B4 |
+| Workspaces | Rename, delete, + link; Open on a window row | CT | fix, C (routes in use elsewhere) |
+| Map | Sweep all Spaces; a window's Space number (the route has it) | CT, CC | fix, B4 |
+| Map | 30 days of tokens, today's tokens by job | CT, CC | fix, B4 |
+| Map | Park prep; Spotify stop and quit; empty HOME boxes | CT, CC | fine: sample only, no route |
+| Models | Calls, tokens and spend per account today | all | fix, B4 |
+| Notes | The open page's last commit time | WT, CM, CC | fix, B4 |
+| Notes | + New note, + New page | CT | fix, C (hubNotes has it) |
+| Today | Edit, delete and move a to do to today | CT | fix, C (hubWork has it) |
+| Control | Next style, a style row | WT, CC | fine: the picker does this |
+| All pages | Signed-in address and build in the header | all | fine: private, and in Page tools |

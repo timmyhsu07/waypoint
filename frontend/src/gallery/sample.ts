@@ -26,7 +26,13 @@ export type SampleTodo = {
   done: boolean
 }
 /** Hours as decimals (17.5 = 5:30 PM). `day` 0 is Monday 14 Dec. */
-export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline' }
+/** Live data only: `place` and `calendar` as Google has them (left out when empty), and `week`, the Monday (YYYY-MM-DD)
+ * of an event outside the current week, so its key never matches this week's. */
+export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline'; place?: string; calendar?: string; week?: string }
+/** An event without a time, by weekday (0 is Monday); one row per day it covers. */
+export type SampleAllDay = { day: number; title: string; calendar?: string }
+/** Live data only: another week the user opened. `failed` means it never loaded. */
+export type OtherWeek = { state: 'loading' | 'ready' | 'failed'; events: SampleEvent[]; allDay: SampleAllDay[] }
 export type SampleMail = {
   id: string
   from: string
@@ -40,7 +46,9 @@ export type SampleMail = {
   suggested: string
 }
 export type SampleReview = { problem: string; pattern: string; due: string; step: number }
-export type SamplePattern = { name: string; solved: number; total: number }
+/** Live data only: `confidence` (1 to 4, null when never rated), `lastMs` and `weak`; the list is then weakest first
+ * already. `total` is 0 for a pattern with no notes and nothing solved. */
+export type SamplePattern = { name: string; solved: number; total: number; confidence?: number | null; lastMs?: number | null; weak?: boolean }
 export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string }
 export type SampleNote = { id: string; title: string; folder: string; edited: string; blocks: NoteBlock[] }
 export type NoteBlock =
@@ -491,6 +499,9 @@ export type DemoData = {
   free: { start: number; end: number }[]
   weekDays: string[]
   week: SampleEvent[]
+  /** Live data only: this week's all-day events, and the other weeks opened so far, by Monday (YYYY-MM-DD). */
+  allDay?: SampleAllDay[]
+  otherWeeks?: Record<string, OtherWeek>
   notes: SampleNote[]
   notePaths: Record<string, string>
   noteWs: Record<string, WorkspaceId>
