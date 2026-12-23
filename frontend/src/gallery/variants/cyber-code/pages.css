@@ -280,14 +280,15 @@
 .cc-prep { display: grid; grid-template-columns: minmax(0, 524fr) minmax(0, 404fr) minmax(0, 400fr); gap: 12px; height: 100%; min-height: 600px; }
 .cc-cover .cc-h1 + .com { margin: 8px 0; }
 .cc-cover .row { display: grid; grid-template-columns: 15ch minmax(0, 1fr) 6ch 5ch 4ch; gap: 1ch; align-items: center; width: 100%; white-space: nowrap; }
-.cc-cover .row[data-live] { grid-template-columns: 15ch minmax(0, 1fr) 6ch 5ch 11ch; }
+.cc-cover .row[data-live] { grid-template-columns: 16ch minmax(0, 1fr) 6ch 5ch 11ch; }
+.cc-cover .row .none { grid-column: span 2; overflow: hidden; text-overflow: ellipsis; }
 .cc-cover .list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; justify-content: space-between; }
 .cc-cover .list .row { flex: none; }
 .cc-cover .list .row { min-height: 26px; padding: 0 4px; margin: 0 -4px; width: calc(100% + 8px); }
 .cc-cover .list .row:hover { background: var(--hover); }
 .cc-cover .list .row[aria-pressed='true'] { background: var(--hover); color: var(--osd); box-shadow: inset 3px 0 0 var(--osd); }
-.cc-cover .cells { display: flex; gap: 3px; }
-.cc-cover .cells i { width: 9px; height: 13px; border: 1px solid var(--line); }
+.cc-cover .cells { display: flex; gap: 3px; min-width: 0; }
+.cc-cover .cells i { flex: 0 1 9px; min-width: 2px; height: 13px; border: 1px solid var(--line); }
 .cc-cover .cells i[data-on] { background: var(--focal); border-color: var(--focal); }
 .cc-cover .row[aria-pressed='true'] .cells i[data-on] { background: var(--osd); border-color: var(--osd); }
 .cc-queue { flex: 1; }
@@ -319,13 +320,16 @@
 .cc-routes .node[data-first]:hover { background: var(--hover); }
 .cc-routes .more { grid-column: 1 / -1; padding: 0 0 8px 2ch; }
 .cc-accts .acct { display: grid; grid-template-columns: minmax(0, 1fr) 13ch 13ch auto; gap: 1ch; align-items: center; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 35%, transparent); white-space: nowrap; }
+.cc-accts .acct[data-live] { grid-template-columns: minmax(0, 1fr) 13ch 17ch auto; }
 .cc-accts .acct { flex: 0 1 50px; }
 .cc-accts .more { grid-column: 1 / -1; padding-left: 2ch; white-space: normal; }
 .cc-accts .cc-field { margin-top: auto; padding-top: 12px; }
 .cc-tok .cc-days { flex: 1; min-height: 70px; max-height: 230px; margin: 8px 0; }
 .cc-tok h2:not(:first-child), .cc-runs h2:not(:first-child) { margin-top: 12px; }
 .cc-tok .cc-head h2, .cc-runs .cc-head h2 { margin-top: 0; }
-.cc-tok .capline { display: flex; justify-content: space-between; white-space: nowrap; overflow: hidden; }
+.cc-tok .capline { display: flex; justify-content: space-between; gap: 1ch; white-space: nowrap; }
+.cc-tok .capline > :first-child { min-width: 0; overflow: hidden; }
+.cc-tok .capline > :last-child { flex: none; }
 .cc-runs .list { overflow: auto; }
 .cc-runs .run { display: flex; flex-wrap: wrap; gap: 0 1.2ch; line-height: 26px; }
 .cc-runs .run > :nth-child(1) { width: 8ch; text-align: right; }

@@ -54,7 +54,8 @@
 /* syntax roles */
 .cc-root .com { color: var(--com); }
 .cc-root .gut { color: var(--gut); }
-.cc-root .k { color: var(--key); }
+/* The app's frame.css has a .k of its own (9px capitals): this one keeps the text around it. */
+.cc-root .k { color: var(--key); font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .cc-root .p { color: var(--com); }
 .cc-root .str { color: var(--str); }
 .cc-root .num { color: var(--num); }

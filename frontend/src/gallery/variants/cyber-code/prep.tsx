@@ -69,13 +69,14 @@ function Coverage({ ctx }: { ctx: Ctx }) {
                   ))}
                 </span>
               ) : (
-                <span className="com">no problems yet</span>
+                <span className="com none">no problems yet</span>
               )}
-              <span className={share(p) === 1 ? 'osd flat' : ''}>
-                {p.solved}
-                {p.total > 0 && `/${p.total}`}
-              </span>
-              <span className={conf ? '' : 'com'}>{conf ? `${conf}/4` : '—'}</span>
+              {p.total > 0 && (
+                <span className={share(p) === 1 ? 'osd flat' : ''}>
+                  {p.solved}/{p.total}
+                </span>
+              )}
+              <span className={conf ? '' : 'com'}>{conf ? `${Math.round(conf * 10) / 10}/4` : '—'}</span>
               <span className="com">{last ?? '—'}</span>
             </button>
           )

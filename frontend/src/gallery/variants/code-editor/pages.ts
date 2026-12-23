@@ -863,7 +863,7 @@ export function coverage(ctx: Ctx): Line[] {
     }
     const f = share(p)
     const m = ctx.live ? null : patternMeta(p.name)
-    const conf = m ? m.conf : p.confidence ?? '—'
+    const conf = m ? m.conf : p.confidence != null ? Math.round(p.confidence * 10) / 10 : '—'
     const days = m ? `${m.days}d` : p.lastMs != null ? `${Math.max(0, Math.round((noon(ctx.state.data.now) - noon(p.lastMs)) / 864e5))}d` : '—'
     L.push(ln(s(pad(lc(p.name), 15), 'txt'), s(bar(f, n ? 8 : 12), f < 0.34 ? 'hot' : f < 0.67 ? 'num' : 'str'), s(` ${String(p.solved).padStart(2)}/${p.total}`, 'num'), s(`  ${conf}/4`, 'dim'), s(`  ${days}`, 'dim')))
   }

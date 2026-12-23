@@ -115,6 +115,7 @@ export function Status({ d, hub, c, n }: Props) {
 export function Log({ d, c, n }: Props) {
   return (
     <Panel id="log" n={n} title="Log" c={c}>
+      {!d.state.log.length && <p className="cm-soft">Nothing yet</p>}
       <ul className="cm-statlist">
         {d.state.log.slice(0, 6).map((x, i) => (
           <li key={`${x.time}${x.what}${i}`}>

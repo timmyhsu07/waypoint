@@ -87,7 +87,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
         const s = slug(a.name)
         const open = ctx.ui.fold === a.name
         return (
-          <div key={a.name} className="acct">
+          <div key={a.name} className="acct" data-live={d.live || undefined}>
             <button type="button" className="cc-line" aria-expanded={open} title={`show ${s}`} onClick={() => ctx.run(`show ${s}`)}>
               {open ? '▾' : '▸'} <span className="k">{a.name}</span>
             </button>
@@ -95,7 +95,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
             {/* Live, the server's own count: the run list is only the latest runs. */}
             <span>
               {d.live ? (
-                a.today && (a.today.calls ? `${count(a.today.calls, 'call')}, ${a.today.tokensK.toFixed(1)}K, $${a.today.usd.toFixed(2)}` : <span className="com">no calls</span>)
+                a.today && (a.today.calls ? `${count(a.today.calls, 'call')}, ${a.today.tokensK.toFixed(1)}K` : <span className="com">no calls</span>)
               ) : mine.length ? (
                 `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K`
               ) : (
@@ -106,7 +106,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
             {(res || open) && (
               <div className="more com">
                 {res && <span className={failed(res) ? 'hot' : 'osd flat'}>test {res}</span>}
-                {open && <div>// {d.live ? [`through ${a.via}`, a.note].filter(Boolean).join('. ') : `through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}`}</div>}
+                {open && <div>// {d.live ? [`through ${a.via}`, a.note, a.today && (a.name === 'Anthropic API' ? `Billed per token, $${a.today.usd.toFixed(2)} today` : 'No spend per call')].filter(Boolean).join('. ') : `through ${a.via}. ${a.note}. ${a.name === 'Anthropic API' ? 'Billed per token, $0 today' : 'No spend per call'}`}</div>}
               </div>
             )}
           </div>

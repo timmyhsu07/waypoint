@@ -151,6 +151,7 @@ export function MapPanels({ ctx }: { ctx: Ctx }) {
         )}
         {on.log && (
           <Panel ctx={ctx} id="log">
+            {!ctx.d.state.log.length && <div className="com">// nothing yet</div>}
             {ctx.d.state.log.slice(0, 6).map((l, i) => (
               <div key={`${i}${l.what}`} className="cc-kv" title={`${l.verb} ${l.what}`}>
                 <span className="com">{l.time.padStart(8)}</span> <span className="k">{l.verb.toLowerCase()}</span> {l.what}

@@ -386,7 +386,9 @@ describe('the shared data, shown', () => {
     data.tokens14d = [1, 2]
     data.tokens30d = [{ k: 1, jobs: [{ job: 'Triage', k: 1 }] }, { k: 2, jobs: [{ job: 'Story', k: 2 }] }]
     mount('models', { data })
-    expect(text()).toContain('2 calls, 1.5K, $0.02')
+    expect(text()).toContain('2 calls, 1.5K')
+    click(box.querySelector('.cc-accts .acct button')!)
+    expect(text()).toContain('Billed per token, $0.02 today')
     expect(text()).toContain('2 API calls today, $0.02 spent')
     expect(text()).toContain('story 2.0K')
     type('tokens ago 1')
