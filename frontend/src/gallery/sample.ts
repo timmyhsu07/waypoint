@@ -45,17 +45,19 @@ export type SampleMail = {
   body: string[]
   suggested: string
 }
-export type SampleReview = { problem: string; pattern: string; due: string; step: number }
+/** `slug` and `hasNote` (its Obsidian note was read by a sync) are live data only. */
+export type SampleReview = { problem: string; pattern: string; due: string; step: number; slug?: string; hasNote?: boolean }
 /** Live data only: `confidence` (1 to 4, null when never rated), `lastMs` and `weak`; the list is then weakest first
  * already. `total` is 0 for a pattern with no notes and nothing solved. */
 export type SamplePattern = { name: string; solved: number; total: number; confidence?: number | null; lastMs?: number | null; weak?: boolean }
-export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string }
+export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string; slug?: string; hasNote?: boolean }
 export type SampleNote = { id: string; title: string; folder: string; edited: string; blocks: NoteBlock[] }
 export type NoteBlock =
   | { kind: 'p'; text: string }
   | { kind: 'h'; text: string }
   | { kind: 'check'; text: string; done: boolean }
-export type SampleAccount = { name: string; via: string; connected: boolean; note: string }
+/** `today` is live data only: what the account did today, as the server counts it. */
+export type SampleAccount = { name: string; via: string; connected: boolean; note: string; today?: { calls: number; tokensK: number; usd: number } }
 export type SampleJob = { job: string; models: string[]; fallback: string }
 export type SampleRun = { time: string; job: string; via: string; tokens: string }
 export type SampleTrack = { title: string; artist: string; album: string; lengthS: number }
@@ -302,7 +304,8 @@ export const NOTE_COMMITS = [
 
 /** What each workspace's last Close note said, and the saved tabs with their park mode. */
 export type TabMode = 'close' | 'sleep' | 'live'
-export type SampleTab = { title: string; site: string; mode: TabMode }
+/** `url` is live data only. */
+export type SampleTab = { title: string; site: string; mode: TabMode; url?: string }
 export const WS_LEFT_OFF: Record<WorkspaceId, string> = {
   research: 'Seed 2 drifts after epoch 40; try a lower rate.',
   academic: 'DP review, up to edit distance.',
@@ -479,7 +482,7 @@ export const NOTE_PATHS: Record<string, string> = {
 // so the live app can replace it with real data. The constants above stay exported for the designs.
 
 /** A window filed in a workspace, closed ones too; `id` is the server's. */
-export type HubWindow = { id: number; app: string; title: string; memGb: number; status: 'open' | 'asleep' | 'closed'; locked: boolean }
+export type HubWindow = { id: number; app: string; title: string; memGb: number; status: 'open' | 'asleep' | 'closed'; locked: boolean; /** Its Space's number; left out when not known. */ space?: number }
 
 export type DemoData = {
   /** The moment shown, as epoch milliseconds (local time). */
@@ -493,6 +496,8 @@ export type DemoData = {
   memBudgetGb: number
   /** Live data only: `workspaces[].windows` leaves the closed ones out. */
   hubWindows?: Record<WorkspaceId, HubWindow[]>
+  /** Live data only: when each workspace was last opened and closed (its left-off note is written on closing). */
+  wsTimes?: Record<WorkspaceId, { opened?: string; closed?: string }>
   mail: SampleMail[]
   mailSent: Record<string, { to: string; date: string }>
   events: SampleEvent[]
@@ -521,6 +526,10 @@ export type DemoData = {
   cooldowns: { via: string; until: string; why: string }[]
   tokens14d: number[]
   tokensTodayK: number
+  /** Live data only: the last 30 days, oldest first, with each day's tokens by job, most first. */
+  tokens30d?: { k: number; jobs: { job: string; k: number }[] }[]
+  /** Live data only: what the API account cost today. */
+  apiUsdToday?: number
   tokenCapK: number
   stats: { freeHours: number; repliesWaiting: number; tokensToday: string; memoryGb: number }
   status: { name: string; ok: boolean; detail: string }[]

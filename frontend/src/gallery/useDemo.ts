@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import * as demo from './demo'
 import type { DemoAction, DemoState, Screen } from './demo'
+import type { Group } from '../live/actions'
+import type { Fresh } from '../live/freshness'
 import type { LiveHub, Loads } from './kit/hubLive'
 import type { DemoData } from './sample'
 
@@ -139,8 +141,8 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
     [act],
   )
 
-  /** `live` is false here; useLive() says true, so a design can hide controls that have no real route (add event, drafts). `hub` is the live app's (kit/hubLive.ts). */
-  return { state: s as DemoState, act, ...actions, view: demo.viewOf(s), live: false as boolean, hub: undefined as LiveHub | undefined, loads: undefined as Loads | undefined }
+  /** `live` is false here; useLive() says true, so a design can hide controls that have no real route (add event, drafts). `hub` is the live app's (kit/hubLive.ts); so are `loads`, `fresh` (how old each group is) and `reload`. */
+  return { state: s as DemoState, act, ...actions, view: demo.viewOf(s), live: false as boolean, hub: undefined as LiveHub | undefined, loads: undefined as Loads | undefined, fresh: undefined as Fresh | undefined, reload: undefined as ((groups: Group[]) => Promise<void>) | undefined }
 }
 
 /** Everything a screen draws, computed from the state. */

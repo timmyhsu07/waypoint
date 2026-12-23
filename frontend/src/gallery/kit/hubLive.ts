@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { Group } from '../../live/actions'
+import type { HubMore } from '../../live/hubMore'
 import type { HubWork } from '../../live/hubWork'
 import type { NotesSnapshot, NotesStore } from '../../live/hubNotes'
 import type { Demo } from '../useDemo'
@@ -13,7 +14,8 @@ import type { Page } from './notes'
 import { FOCUS_S, type FocusState, type Timer } from './timer'
 import type { Todo } from './todo'
 
-export type LiveHub = { work: HubWork; notes: NotesStore }
+/** `more` (build 0.12) is what is read or done on demand; the hooks in liveMore.ts read it. */
+export type LiveHub = { work: HubWork; notes: NotesStore; more?: HubMore }
 /** The live data's groups that have answered at least once; a group not there yet is still loading. */
 export type Loads = Partial<Record<Group, 'ready' | 'failed'>>
 /** Whether a group of data is there, so an empty list is only called empty once it loaded. Always ready in the gallery. */
@@ -84,7 +86,9 @@ export function useLiveParts(d: Demo, at: { selected: string | null; noteId: str
   const workspaces = useMemo(() => (live ? liveWorkspaces(d) : []), [live, d])
   if (!live) return null
 
-  const { work, notes } = live
+  const { work, notes, more } = live
+  const times = Object.entries(data.wsTimes ?? {})
+  const timesOf = (k: 'opened' | 'closed'): Record<string, string> => Object.fromEntries(times.flatMap(([ws, t]) => (t[k] ? [[ws, t[k]]] : [])))
   const id = (w: Win) => Number(w.key)
   const linksOf = (ws: string): LinkRow[] => (data.wsLinks[ws] ?? []).map((l) => ({ label: l.label, url: l.url }))
   const mail = new Map(data.mail.map((m) => [m.id, m.unread]))
@@ -98,9 +102,14 @@ export function useLiveParts(d: Demo, at: { selected: string | null; noteId: str
     /** What Gmail says; opening a thread here does not mark it read there. */
     unread: (m: string) => mail.get(m) ?? false,
     markRead: () => {},
-    canSheet: false,
+    /** The link is only ever written: what Sheet it points at is never shown (useSheet in liveMore.ts says if one is). */
+    canSheet: !!more,
     sheet: '',
-    setSheet: () => {},
+    setSheet: (link: string) => {
+      if (link.trim()) void more?.linkSheet(link)
+    },
+    opened: timesOf('opened'),
+    closed: timesOf('closed'),
     linksOf,
 
     openWindow: (w: Win) => void work.openWindow(id(w)),

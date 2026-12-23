@@ -1,0 +1,14 @@
+/* The whole email in a design: font and colors come from the design; only the shape is set here. */
+.kit-mail { display: grid; gap: 1em; justify-items: start; min-width: 0; }
+.kit-mail-msg { width: 100%; min-width: 0; }
+.kit-mail-msg + .kit-mail-msg { border-top: 1px solid currentColor; padding-top: 1em; }
+.kit-mail-note { margin: 0 0 0.6em; opacity: 0.8; overflow-wrap: anywhere; }
+.kit-mail-body { overflow-wrap: anywhere; }
+.kit-mail-body p { margin: 0 0 0.8em; }
+.kit-mail-body a { color: inherit; text-decoration: underline; }
+.kit-mail-body img { max-width: 100%; height: auto; }
+.kit-mail-body table { max-width: 100%; border-collapse: collapse; }
+.kit-mail-body pre { white-space: pre-wrap; font: inherit; }
+.kit-mail-body h1, .kit-mail-body h2, .kit-mail-body h3 { font-size: 1.1em; margin: 0 0 0.5em; }
+.kit-mail-body summary { cursor: pointer; opacity: 0.8; }
+.kit-mail .mail-original { display: block; width: 100%; border: 0; background: #fff; }

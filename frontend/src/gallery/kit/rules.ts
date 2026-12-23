@@ -26,9 +26,12 @@ export function tokenDates(iso: string, n: number): { label: string; date: strin
   })
 }
 
-export type Pattern = { name: string; solved: number; total: number }
-export const share = (p: Pattern) => p.solved / p.total
-export const weakestFirst = (list: Pattern[]) => [...list].sort((a, b) => share(a) - share(b) || b.total - a.total)
+export type Pattern = { name: string; solved: number; total: number; weak?: boolean }
+/** The share solved; 0 for a pattern with no problems yet. */
+export const share = (p: Pattern) => (p.total ? p.solved / p.total : 0)
+/** Live rows come weakest first from the server, which also knows confidence and how long ago; that order is kept. */
+export const weakestFirst = <T extends Pattern>(list: T[]): T[] =>
+  list.some((p) => p.weak !== undefined) ? [...list] : [...list].sort((a, b) => share(a) - share(b) || b.total - a.total)
 
 /** Events of one day that run at the same time, as columns: its column and how many there are. `least` is the shortest
  *  time a block is drawn as, in hours, so two short ones near each other do not overlap either. */

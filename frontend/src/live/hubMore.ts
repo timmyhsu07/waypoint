@@ -1,0 +1,138 @@
+// Build 0.12 (DEC3): what the four designs read or do on demand on real data: the whole email thread, a page's last
+// commit, a problem's note, the internship Sheet link, Google sign-in, the sweep of all Spaces. A plain store (no
+// React) like hubNotes.ts. Status lines are verbs only: no subject, sender, URL, problem or note text is said or
+// logged. Nothing here writes to Gmail.
+
+import type { MailMessage, PrepNoteData, SheetState } from '../api'
+import type { ApiLike, Reload, ShellLike } from './actions'
+
+export type ThreadView = { state: 'loading' | 'ready' | 'failed'; messages: MailMessage[] }
+export type ProblemNote = { state: 'loading' | 'ready' | 'failed'; note: PrepNoteData | null }
+export type MoreSnapshot = {
+  threads: Record<string, ThreadView>
+  problemNotes: Record<string, ProblemNote>
+  /** A page's last commit as epoch ms, by path; null when it was never committed or can't be read. */
+  commits: Record<string, number | null>
+  /** Null until it was read. */
+  sheet: SheetState | null
+}
+export type MoreApi = Pick<ApiLike, 'getThread' | 'getPrepNote' | 'getNoteHistory' | 'getSheet' | 'linkSheet' | 'connectGoogle' | 'markPrepDone'>
+type Env = { api: MoreApi; shell: ShellLike; openUrl: (url: string) => void; say: (verb: string, what: string) => void; reload: Reload }
+
+/** Threads kept in memory; the oldest read ones go first. */
+const KEEP = 20
+
+export type HubMore = ReturnType<typeof createHubMore>
+
+export function createHubMore({ api, shell, openUrl, say, reload }: Env) {
+  let snap: MoreSnapshot = { threads: {}, problemNotes: {}, commits: {}, sheet: null }
+  const subscribers = new Set<() => void>()
+  /** The latest read per key: a slow earlier answer is dropped. */
+  const seq = new Map<string, number>()
+  const next = (key: string) => {
+    const n = (seq.get(key) ?? 0) + 1
+    seq.set(key, n)
+    return () => seq.get(key) === n
+  }
+  const set = (part: Partial<MoreSnapshot>) => {
+    snap = { ...snap, ...part }
+    subscribers.forEach((f) => f())
+  }
+  const setThread = (id: string, t: ThreadView) => {
+    const rest = Object.entries(snap.threads).filter(([k]) => k !== id)
+    set({ threads: Object.fromEntries([...rest.slice(-(KEEP - 1)), [id, t]]) })
+  }
+
+  return {
+    subscribe(f: () => void): () => void {
+      subscribers.add(f)
+      return () => void subscribers.delete(f)
+    },
+    get: () => snap,
+
+    /** Reads a thread; one already read stays on screen while it is read again, and when that fails. */
+    async openThread(id: string): Promise<void> {
+      if (!id) return
+      const latest = next(`thread:${id}`)
+      const had = snap.threads[id]
+      if (had?.state !== 'ready') setThread(id, { state: 'loading', messages: [] })
+      try {
+        const t = await api.getThread(id)
+        if (latest()) setThread(id, { state: 'ready', messages: t.messages })
+      } catch {
+        if (latest() && snap.threads[id]?.state !== 'ready') setThread(id, { state: 'failed', messages: [] })
+      }
+    },
+
+    async openProblemNote(slug: string): Promise<void> {
+      const latest = next(`problem:${slug}`)
+      const put = (n: ProblemNote) => latest() && set({ problemNotes: { ...snap.problemNotes, [slug]: n } })
+      if (snap.problemNotes[slug]?.state !== 'ready') put({ state: 'loading', note: null })
+      try {
+        put({ state: 'ready', note: await api.getPrepNote(slug) })
+      } catch {
+        if (snap.problemNotes[slug]?.state !== 'ready') put({ state: 'failed', note: null })
+      }
+    },
+
+    async readCommit(path: string): Promise<void> {
+      const latest = next(`commit:${path}`)
+      const at = await api.getNoteHistory(path).then((h) => h.last_ms, () => snap.commits[path] ?? null)
+      if (latest()) set({ commits: { ...snap.commits, [path]: at } })
+    },
+
+    async readSheet(): Promise<void> {
+      const latest = next('sheet')
+      const sheet = await api.getSheet().catch(() => null)
+      if (latest() && sheet) set({ sheet })
+    },
+    /** Points Add at another Sheet. True when it was saved. The link itself is never shown again. */
+    async linkSheet(url: string): Promise<boolean> {
+      const latest = next('sheet')
+      try {
+        const sheet = await api.linkSheet(url.trim())
+        if (latest()) set({ sheet })
+        say('Linked', 'the internship Sheet')
+        return true
+      } catch {
+        say("Couldn't save", 'the Sheet link')
+        return false
+      }
+    },
+
+    async connectGoogle(): Promise<void> {
+      try {
+        await api.connectGoogle()
+        say('Opened', 'the Google sign-in')
+      } catch {
+        say("Couldn't open", 'the Google sign-in')
+      }
+      await reload(['status'])
+    },
+
+    /** Flips through every Space once to refresh the window list. Only on a click. */
+    sweep(): void {
+      shell.post({ type: 'sweep' })
+      say('Started', 'a sweep of all Spaces')
+    },
+    /** Opens a web page in the browser; anything that is not http(s) is refused. */
+    openLink(url: string | undefined): void {
+      if (!url || !/^https?:\/\//i.test(url)) return say("Couldn't open", 'link')
+      openUrl(url)
+      say('Opened', '1 page')
+    },
+    openProblem(slug: string): void {
+      openUrl(`https://leetcode.com/problems/${encodeURIComponent(slug)}/`)
+      say('Opened', '1 problem')
+    },
+    async markDone(slug: string): Promise<void> {
+      try {
+        await api.markPrepDone(slug)
+        say('Marked done', '1 problem')
+      } catch {
+        say("Couldn't save", 'problem')
+      }
+      await reload(['prep'])
+    },
+  }
+}
