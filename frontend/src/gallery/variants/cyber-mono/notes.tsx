@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { flusher } from '../../../flush'
+import { weekPage } from '../../kit/agenda'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { fromMarkdown, size, type Page } from '../../kit/notes'
@@ -112,9 +113,8 @@ function Tree({ d, hub }: PageProps) {
     const t = title.trim()
     const id = hub.workspaces.find((w) => w.name === folder)?.id
     if (form === 'week') {
-      const n = pages.filter((p) => p.path.includes('/weeks/')).length + 1
-      const jan = new Date(2027, 0, 1 + 7 * (n - 1))
-      hub.addPage(`Week ${n}, ${t}`, folder, `workspaces/academic/weeks/2027-w${n}-${jan.toLocaleString('en-US', { month: 'short' }).toLowerCase()}${jan.getDate()}-${slug(t)}.md`)
+      const w = weekPage(pages, v.now.iso, t)
+      hub.addPage(w.title, folder, w.path)
     } else {
       const date = id && auto ? `${v.now.iso} ` : ''
       hub.addPage(`${date}${t}`, folder, id ? `workspaces/${id}/${date}${slug(t)}.md` : `${slug(t)}.md`)

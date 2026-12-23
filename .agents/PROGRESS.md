@@ -160,4 +160,5 @@ The design views cover different subsets of the 112 mapped requirements. These a
 - Wave A done, 2026-12-23: the three round 5 designs are copied in and registered as Terminal (`wireframe`), Cyber and Cyber code; all six layouts open on all eight pages of the demo. Their changes still last only for the session until Wave B.
 - For Wave C: the new designs treat day 0 (Monday) as today; live they must use `v.now.day`. Cyber code numbers to dos from the list at first paint, which is empty live.
 - Wave B done, 2026-12-23: the three designs' windows, workspaces, to dos, notes and links work on real data through one hub (gallery/kit/hubLive.ts, live/hubWork.ts, live/hubNotes.ts); Code has eleven themes; vitest 687 passed.
-- Wave C next: briefs T-068 (Terminal), T-069 (Cyber), T-070 (Cyber code), one implementer each, then Wave D review.
+- Wave C done, 2026-12-23: Terminal, Cyber and Cyber code run on real data; controls with no route behind them are hidden live or open Page tools; new weekly agendas follow the app's own rule in all three (gallery/kit/agenda.ts); vitest 731 passed. Not looked at in a browser yet.
+- Wave D next: rebuild, restart the demo on 8797, one reviewer per new design (T-068 to T-070), and look at Code's new themes.

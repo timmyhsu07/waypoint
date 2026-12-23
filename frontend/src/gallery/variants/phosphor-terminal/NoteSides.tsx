@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { Hub } from '../../kit/hub'
 import { fromMarkdown, linksOut, size, words, type Page } from '../../kit/notes'
+import { weekPage } from '../../kit/agenda'
 import { isLate } from '../../kit/todo'
 import { DAY } from '../../kit/rules'
 import { openUrl } from '../../../shell'
@@ -13,7 +14,7 @@ import { SIDE_TABS, type SideTab } from './settings'
 
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-export function NoteTree({ hub, live }: { hub: Hub; live?: boolean }) {
+export function NoteTree({ hub }: { hub: Hub }) {
   const { pages, page, v } = hub
   const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
   const [shut, setShut] = useState<Record<string, boolean>>({})
@@ -22,10 +23,8 @@ export function NoteTree({ hub, live }: { hub: Hub; live?: boolean }) {
   const add = (folder: string, t: string) => {
     const id = hub.workspaces.find((w) => w.name === folder)?.id
     if (form === 'week') {
-      const n = live ? v.now.week : pages.filter((p) => p.path.includes('/weeks/')).length + 1
-      const year = live ? v.now.year : 2027
-      const jan = new Date(year, 0, 1 + 7 * (n - 1))
-      hub.addPage(`Week ${n}, ${t}`, folder, `workspaces/academic/weeks/${year}-w${n}-${jan.toLocaleString('en-US', { month: 'short' }).toLowerCase()}${jan.getDate()}-${slug(t)}.md`)
+      const w = weekPage(pages, v.now.iso, t)
+      hub.addPage(w.title, folder, w.path)
     } else {
       const dated = id && auto ? `${v.now.iso} ` : ''
       hub.addPage(`${dated}${t}`, folder, id ? `workspaces/${id}/${dated}${slug(t)}.md` : `${slug(t)}.md`)

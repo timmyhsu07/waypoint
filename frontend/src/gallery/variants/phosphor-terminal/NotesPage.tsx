@@ -152,7 +152,7 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
 
   return (
     <div className="pt-notes">
-      <NoteTree hub={hub} live={d.live} />
+      <NoteTree hub={hub} />
       <article className="pt-window">
         <header className="pt-window-bar">
           <div role="group" aria-label={`Pages in ${page.folder}`}>
