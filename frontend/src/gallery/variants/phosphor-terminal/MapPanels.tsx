@@ -117,7 +117,7 @@ function statusRows(d: Demo, hub: Hub) {
 
 export function MapPanels({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) {
   const [open, setOpen] = useState<PanelId | null>('stats')
-  const read = readings(hub, d.state.capK)
+  const read = readings(hub, d.state.capK, d.live)
   const rows = statusRows(d, hub)
   const log = d.state.log.slice(0, 6)
   const t = hub.v.nowPlaying

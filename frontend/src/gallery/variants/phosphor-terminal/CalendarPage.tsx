@@ -5,7 +5,7 @@ import { eventKey } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { openUrl } from '../../../shell'
-import { DAY, addDays, weekOf } from '../../kit/rules'
+import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
 import type { SampleEvent } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { WeekBlocks } from './art'
@@ -95,7 +95,13 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                     </span>
                   ))}
                 </div>
-                {DAY.map((name, i) => (
+                {DAY.map((name, i) => {
+                  const at = sideBySide(events.filter((e) => e.day === i))
+                  const beside = (e: SampleEvent) => {
+                    const { col, cols } = at.get(e)!
+                    return cols > 1 ? { left: `calc(3px + (100% - 17px) * ${col / cols})`, right: 'auto', width: `calc((100% - 17px) / ${cols} - 2px)` } : {}
+                  }
+                  return (
                   <div key={name} className="pt-weekday" data-today={(here && i === today) || undefined}>
                     {events
                       .filter((e) => e.day === i)
@@ -109,7 +115,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                           data-kind={e.kind}
                           aria-pressed={d.state.pickedEvent === eventKey(e)}
                           title={`${e.title}, ${clock12(e.start)} to ${clock12(e.end)}`}
-                          style={{ top: `${frac(e.start) * 100}%`, height: `${(frac(e.end) - frac(e.start)) * 100}%` }}
+                          style={{ top: `${frac(e.start) * 100}%`, height: `${(frac(e.end) - frac(e.start)) * 100}%`, ...beside(e) }}
                           onClick={() => pick(eventKey(e))}
                         >
                           <span>
@@ -133,7 +139,8 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                         ))}
                     {here && i === today && <span className="pt-weeknow" style={{ top: `${frac(now) * 100}%` }} />}
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           </>

@@ -2,6 +2,7 @@
 // accounts, the order of each job's models, the key, cooldowns and the run log.
 
 import { useState } from 'react'
+import { accountOf } from '../../kit/accounts'
 import type { Hub } from '../../kit/hub'
 import { count, tokenDates } from '../../kit/rules'
 import type { Demo } from '../../useDemo'
@@ -11,9 +12,6 @@ import { waiting } from './live'
 import { TokenBars } from './MapPanels'
 import { Bar, Confirm, Field, IconBtn, Sec } from './parts'
 
-/** A run's "via" as the account it used. */
-const VIA: Record<string, string> = { Pro: 'Claude Pro', API: 'Anthropic API' }
-const accountOf = (via: string) => VIA[via] ?? via
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
 
 export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
@@ -63,7 +61,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
             <button type="button" className="pt-btn" onClick={d.capDown} disabled={!!wait || cap <= 10}>
               − 10K
             </button>
-            <button type="button" className="pt-btn" onClick={d.capUp} disabled={!!wait || cap >= 200}>
+            <button type="button" className="pt-btn" onClick={d.capUp} disabled={!!wait || cap >= 1000}>
               + 10K
             </button>
           </span>
@@ -85,7 +83,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
               const mine = todays.filter((r) => accountOf(r.via) === a.name)
               const tokens = mine.reduce((n, r) => n + parseFloat(r.tokens), 0)
               const res = resultOf(a.name)
-              const cool = v.cooldowns.some((x) => x.via === a.name)
+              const cool = v.cooldowns.some((x) => accountOf(x.via) === a.name)
               return (
                 <li key={a.name}>
                   <button type="button" className="pt-fold" aria-expanded={open === a.name} onClick={() => setOpen(open === a.name ? null : a.name)}>

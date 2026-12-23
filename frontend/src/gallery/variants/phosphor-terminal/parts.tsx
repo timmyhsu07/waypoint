@@ -1,6 +1,7 @@
 // Pieces every page shares: line icons, section heads, readings on dotted leaders, bars, to dos, timers.
 
 import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react'
+import { useAddLine } from '../../../styles/drafts'
 import type { Hub } from '../../kit/hub'
 import { DAY } from '../../kit/rules'
 import { FOCUS_S, useTimer } from '../../kit/timer'
@@ -150,14 +151,14 @@ export function Field({ label, button, onRun, onCancel, start = '', type = 'text
 }
 
 /** The one-line to do field, with what it will save read back under it. Typing stays inside it. */
-export function AddTodo({ hub, label = 'Add a to do', box, day, inputRef, showLabel, live }: { hub: Hub; live?: boolean; label?: string; box?: string; day?: string; inputRef?: RefObject<HTMLInputElement | null>; showLabel?: boolean }) {
-  const [text, setText] = useState('')
+export function AddTodo({ d, hub, label = 'Add a to do', box, day, inputRef, showLabel }: { d: Demo; hub: Hub; label?: string; box?: string; day?: string; inputRef?: RefObject<HTMLInputElement | null>; showLabel?: boolean }) {
+  const [text, setText] = useAddLine(d, box, !!day)
   const id = useId()
   const r = text.trim() ? readLine(text, hub.boxes, hub.v.now.iso) : null
   const saved =
     r &&
     (r.ok
-      ? [r.typed.title, r.typed.box ?? box ?? (live ? '' : 'Prep'), r.typed.when ? dueText(r.typed.when) : day ? dueText('Sun') : 'no date', r.typed.length, r.typed.urgent ? 'urgent' : r.typed.low ? 'low' : ''].filter(Boolean).join(', ')
+      ? [r.typed.title, r.typed.box ?? box ?? (d.live ? '' : 'Prep'), r.typed.when ? dueText(r.typed.when) : day ? dueText('Sun') : 'no date', r.typed.length, r.typed.urgent ? 'urgent' : r.typed.low ? 'low' : ''].filter(Boolean).join(', ')
       : r.error)
   return (
     <form

@@ -290,7 +290,7 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
             </li>
           ))}
         </ul>
-        <AddTodo hub={hub} live={d.live} label="Add for this week" day="sun" inputRef={addRef} showLabel />
+        <AddTodo d={d} hub={hub} label="Add for this week" day="sun" inputRef={addRef} showLabel />
       </section>
     </aside>
   )

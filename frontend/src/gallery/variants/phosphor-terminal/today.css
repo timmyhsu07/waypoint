@@ -111,7 +111,8 @@
   grid-template-columns: 17px minmax(0, 1fr) 78px 34px 58px 74px;
   gap: 9px;
   align-items: center;
-  height: 41px;
+  min-height: 41px;
+  padding: 3px 0;
   border-bottom: 1px solid var(--faint);
 }
 .pt-todo-text {

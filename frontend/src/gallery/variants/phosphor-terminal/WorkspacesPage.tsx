@@ -65,7 +65,7 @@ function Card({ d, hub, ws, box, zoom, on, onPlace, addRef }: { d: Demo; hub: Hu
           ))}
         </ul>
       </div>
-      {ws.index >= 0 && <AddTodo hub={hub} live={d.live} box={ws.name} label={`Add a to do to ${ws.name}`} inputRef={on ? addRef : undefined} />}
+      {ws.index >= 0 && <AddTodo d={d} hub={hub} box={ws.name} label={`Add a to do to ${ws.name}`} inputRef={on ? addRef : undefined} />}
       <span
         className="pt-corner"
         aria-hidden

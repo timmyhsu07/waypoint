@@ -15,7 +15,7 @@ import { AddTodo, EditTodo, EventPanel, Icon, IconBtn, Leader, Sec, TodoRow } fr
 
 export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | null }) {
   const { v } = hub
-  const read = readings(hub, d.state.capK)
+  const read = readings(hub, d.state.capK, d.live)
   const field = useRef<HTMLInputElement>(null)
   useKeys(d, { a: () => field.current?.focus() })
   const open = hub.todos.filter((t) => !t.done)
@@ -70,7 +70,7 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
       <section className="pt-todos" aria-label="To dos">
         <header>
           <h2>{name ? `${name} to dos` : 'To dos'}</h2>
-          <AddTodo hub={hub} live={d.live} inputRef={field} />
+          <AddTodo d={d} hub={hub} inputRef={field} />
         </header>
         <div className="pt-scroll">
           <ul>

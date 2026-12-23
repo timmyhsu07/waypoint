@@ -48,7 +48,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
   const field = useRef<HTMLInputElement>(null)
   useKeys(d, { a: () => field.current?.focus(), Escape: () => setNote(null) })
 
-  const patternOf = (problem: string) => d.state.patternEdit[problem] ?? v.reviews.find((r) => r.problem === problem)?.pattern ?? null
+  const patternOf = (problem: string) => d.state.patternEdit[problem] ?? v.reviews.find((r) => r.problem === problem)?.pattern ?? v.attempts.find((a) => a.problem === problem)?.pattern ?? null
   const sel = list.find((x) => x.name === pick) ?? list[0]
   const tried = v.attempts.filter((a) => patternOf(a.problem) === sel?.name)
   const conf = tried.map((a) => rated[a.problem]?.confidence).find((n) => n !== undefined)
@@ -135,7 +135,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
           <Sec title="This week" aside={v.prep.nextMock ? `Next mock ${v.prep.nextMock}` : undefined}>
             <PracticeTimer d={d} />
           </Sec>
-          <AddProblem key={d.state.prepUrl} d={d} hub={hub} inputRef={field} onAdd={(problem, r) => setRated({ ...rated, [problem]: r })} />
+          <AddProblem d={d} hub={hub} inputRef={field} onAdd={(problem, r) => setRated({ ...rated, [problem]: r })} />
           <Sec title="Obsidian" aside={v.prepSync.vault ? `${v.prepSync.vault}/${v.prepSync.folder}` : undefined}>
             <p>{d.live ? (wait ?? 'Sync reads the NeetCode notes in Obsidian.') : d.state.prepSynced ? `Synced. ${v.prepSync.wouldMarkDone.join(' and ')} marked done.` : `A sync would mark ${v.prepSync.wouldMarkDone.length} done: ${v.prepSync.wouldMarkDone.join(', ')}.`}</p>
             <div className="pt-btns pt-below">
@@ -199,7 +199,9 @@ function ReviewForm({ onSave, live }: { onSave: (r: Rating) => void; live: boole
 }
 
 function AddProblem({ d, hub, inputRef, onAdd }: { d: Demo; hub: Hub; inputRef: React.RefObject<HTMLInputElement | null>; onAdd: (problem: string, r: Rating) => void }) {
-  const [text, setText] = useState(d.state.prepUrl) // Search can send a link here ("lc two-sum")
+  // Shared by every layout; Search can send a link here ("lc two-sum"), and logging it empties it.
+  const text = d.state.prepUrl
+  const setText = d.setPrepUrl
   const [r, setR] = useState<Rating>(FRESH)
   const title = problemTitle(text)
   const known = title && hub.v.reviews.some((x) => x.problem === title)
@@ -215,7 +217,6 @@ function AddProblem({ d, hub, inputRef, onAdd }: { d: Demo; hub: Hub; inputRef: 
             d.addProblem(text)
             onAdd(title, r)
           }
-          setText('')
         }}
       >
         <label htmlFor="pt-problem">LeetCode or NeetCode link</label>

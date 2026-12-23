@@ -45,7 +45,7 @@
     line-height: 29px;
   }
   .pt-todo-row {
-    height: 38px;
+    min-height: 38px;
   }
   .pt-tokens {
     display: none;

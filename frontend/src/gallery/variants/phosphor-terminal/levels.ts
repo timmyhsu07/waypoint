@@ -45,10 +45,11 @@ export function dueToday(todos: Facts['todos']): { min: number; guessed: boolean
   return { min: due.reduce((n, t) => n + (lengthMin(t.length) || 30), 0), guessed: due.some((t) => !t.length) }
 }
 
-export function readings(h: Facts, capK: number): Record<'memory' | 'load' | 'free' | 'due' | 'done' | 'practice' | 'tokens' | 'replies', Reading> {
+/** `live`: there the budget is the Mac's whole memory; in the samples each workspace has its own. */
+export function readings(h: Facts, capK: number, live = false): Record<'memory' | 'load' | 'free' | 'due' | 'done' | 'practice' | 'tokens' | 'replies', Reading> {
   const { v } = h
   const mem = round1(liveGb(h.workspaces.flatMap((w) => w.windows)))
-  const budget = v.memBudgetGb * h.workspaces.length
+  const budget = live ? v.memBudgetGb : v.memBudgetGb * h.workspaces.length
   const load = v.weekLoad[v.now.day].hours
   const done = h.todos.filter((t) => t.done).length
   const total = h.todos.length
