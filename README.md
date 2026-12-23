@@ -2,13 +2,13 @@
 
 Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
 
-## Build 0.10
+## Build 0.11
 
-Waypoint has three layouts: **Code**, **Mono** (the original) and **Contour**. Open Control (Mono), Control Panel (Code) or Customize (Contour) to see every layout with its themes, and click a theme to switch straight to it. Each layout remembers its last theme. The hotkey popup keeps the Mono look.
+Waypoint has six layouts: **Code**, **Terminal**, **Cyber**, **Cyber code**, **Mono** (the original) and **Contour**. Open Control (Control Panel in Code, Customize in Contour) to see every layout with its themes, and click a theme to switch straight to it. Each layout remembers its last theme. The hotkey popup keeps the Mono look.
 
-In Code and Contour, **Page tools** opens the full controls for the current page, including search, the sandboxed email reader, workspace management and the calendar. **Edit notes** opens the editor directly. Use **Back to** in the header to return to the selected design. This leaves your style setting alone.
+In every layout but Mono, **Page tools** opens the full controls for the current page, including search, the sandboxed email reader, workspace management and the calendar. **Edit notes** opens the editor directly. Use **Back to** in the header to return to the selected design. This leaves your style setting alone.
 
-See [the build brief](docs/build-0.10-prompt.md) and [verification notes](.agents/PROGRESS.md).
+See [the build brief](docs/build-0.11-prompt.md) and [verification notes](.agents/PROGRESS.md).
 
 ## Docs
 - `docs/features.md`: full feature list with IDs. Add, cut or move features there.

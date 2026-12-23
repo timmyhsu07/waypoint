@@ -371,3 +371,12 @@ Newest at the bottom. Each entry: date, decision, reason.
 The live layouts are Code, Mono and Contour. Mono is the original Terminal frame with the existing colorway setting. Keep its internal ID so previous settings and page handoffs work. Red uses Arasaka and White uses the original Mono palette. Old Abstract and Topographic layout IDs fall back to the original frame. Contour's Abstract theme remains available.
 
 The Control panel lists each layout and its themes together. A layout button restores the last choice and a theme button opens that combination directly. Only Code and Contour have standalone synthetic gallery designs.
+
+## 2026-12-23: build 0.11, four new looks (docs/build-0.11-prompt.md)
+
+- Code's eleven themes and three round 5 designs join the live app: Terminal (`wireframe`), Cyber (`cyber`) and Cyber code (`cyber_code`). Mono, Contour and the hotkey popup keep their look.
+- The three new designs share one live hub (`gallery/kit/hubLive.ts`), so a fix to windows, notes or links reaches all three.
+- What has no route behind it is hidden in the live app or opens Page tools: no dead button, no made-up "Saved".
+- A note save names the file text it started from. If the file changed outside Waypoint the save is refused, and the page offers Reload or Keep mine.
+- To dos finished today stay on the list in the designs (from `/api/today`), so a wrong tick can be undone.
+- The week number in the designs' headings counts from Jan 1, as the Academic agendas do; the Notes week page keeps its ISO name, so the two can differ by one.
