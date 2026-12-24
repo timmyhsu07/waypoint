@@ -392,3 +392,7 @@ The Control panel lists each layout and its themes together. A layout button res
 - After a window action the page reads its data four times over about 8 s, and Hammerspoon scans again when a show ends: on the real Mac one early read left a hidden or shown window wrong for up to a minute.
 - Search lists rows whose own name matches before rows that match only on details, in all four designs.
 - Known gaps: Cyber + Mono's Notes History tab lists the first page's commits; Cyber + code's Search finds only this week's events and its Notes has no History tab; Code terminal's Map rows have no window buttons (they are in the workspace file and in Search).
+
+## 2026-12-24: to dos live in Waypoint
+
+- Tim's call: Waypoint's own to dos are the one list. Rejected: checkboxes in the Obsidian vault with Waypoint reading them.
