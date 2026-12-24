@@ -201,4 +201,5 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Wave E, 2026-12-23: version 0.12 and docs updated. Tim asked for build-0.12 to go to main and be pushed once everything is done; installing it (Ship) still needs a yes.
 - ST-T, 2026-12-23: themes cut from 33 to 17 (Tim's pick). ST-D4: Search puts Add to do last; an empty workspace says so.
 - ST-D2, 2026-12-23, real Mac with test items only, all four designs: every step passes over two runs (workspaces, Chrome window and notes 80 of 88, then the window steps 44 of 44). It found ST-D5 (Search order) and ST-D6 (hidden and shown windows). Nothing of Tim's changed; all test items removed.
-- After Ship: hide a window with H, show it with H, and check it reads open within a few seconds (ST-D6's Hammerspoon line has only been tried by asking for the scan by hand).
+- Ship done, 2026-12-23, on Tim's yes: ~/Programming/waypoint is on branch installed-0.12, /health says 0.12.0, database copy waypoint.pre-0.12.db. Undo: installed-0.11, then build, restart-agent, Hammerspoon reload, install-app.
+- Checked after Ship: a hidden test window read open 0.8 to 0.9 s after it was shown, twice, with no scan asked for by hand (ST-D6's Hammerspoon line works live).
