@@ -1,10 +1,13 @@
 // The Control panel: the four schemes as small buildings, the Map's panels, the screen's own effects, the
 // wordmark, the timer and the zoom of the whole app. Laid out to fit a 900 px window without scrolling.
 
+import { useEffect } from 'react'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
 import type { VariantProps } from '../../types'
 import { StylePicker } from '../../../styles/StylePicker'
+import { ControlOptions, TryRow } from '../../control/ControlOptions'
+import { flip as item, useControlOption } from '../../control/model'
 import { usePopover } from '../../usePopover'
 import { Icon } from './parts'
 import { ID, PANELS, THEMES, type Custom } from './settings'
@@ -42,13 +45,33 @@ export function Control({ c, theme, style, live }: { c: Custom; theme: string; s
       {label}
     </button>
   )
+  const [option, setOption, openNow] = useControlOption(!!live)
+  const { setOpen } = pop
+  useEffect(() => {
+    if (openNow) setOpen(true)
+  }, [openNow, setOpen])
+  const model = style && {
+    style: style.id, theme, pick: style.pick,
+    panels: PANELS.map((p) => item(p.id, p.label, v[p.id], (on) => c.set(p.id, on))),
+    allPanels: (on: boolean) => PANELS.forEach((p) => c.set(p.id, on)),
+    screen: [
+      item('wordmark', 'Full wordmark', v.wordmark === 'full', (on) => c.set('wordmark', on ? 'full' : 'w')),
+      item('timer', 'Focus timer', v.timer, (on) => c.set('timer', on)),
+      item('todos_on_map', 'To dos on map', v.todos_on_map, (on) => c.set('todos_on_map', on)),
+      item('glow', 'Glow', v.glow, (on) => c.set('glow', on)),
+      item('scanlines', 'Scanlines', v.scanlines, (on) => c.set('scanlines', on)),
+      item('texture', 'Dot texture', v.texture, (on) => c.set('texture', on)),
+    ],
+    choices: [], zoom: v.zoom, setZoom: zoom, isDefault: c.isDefault, reset: c.reset,
+  }
   return (
     <div className="pt-control">
       <button {...pop.triggerProps} className="pt-nav-btn" aria-label="Control" title="Control">
         <Icon name="tune" />
         <span>Control</span>
       </button>
-      {pop.open && (
+      {pop.open && option !== 0 && model && <ControlOptions m={model} skin="wire" option={option} setOption={setOption} panelProps={pop.panelProps} close={pop.close} />}
+      {pop.open && (option === 0 || !model) && (
         <div {...pop.panelProps} aria-label="Control" className="pt-pop">
           {style ? (
             <StylePicker style={style} theme={theme} />
@@ -112,6 +135,7 @@ export function Control({ c, theme, style, live }: { c: Custom; theme: string; s
               Reset everything
             </button>
           </div>
+          {!live && model && <TryRow option={option} setOption={setOption} />}
         </div>
       )}
     </div>

@@ -1,9 +1,12 @@
 // Cyber mono: Control, one popover: theme, scan lines and glow, the Map's panels, the header, the whole app's zoom.
 
+import { useEffect } from 'react'
 import { StylePicker } from '../../../styles/StylePicker'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
 import type { VariantProps } from '../../types'
+import { ControlOptions, TryRow } from '../../control/ControlOptions'
+import { flip as item, useControlOption } from '../../control/model'
 import { usePopover } from '../../usePopover'
 import { Seg, Switch } from './parts'
 import { ID, PANELS, type Custom } from './settings'
@@ -22,12 +25,30 @@ export function Control({ c, style, live }: { c: Custom; style?: VariantProps['s
   const all = PANELS.every((p) => v[p.id])
   const zoom = (z: number) => c.set('zoom', Math.max(70, Math.min(130, z)))
   const still = v.places === '' && v.cards === ''
+  const [option, setOption, openNow] = useControlOption(live)
+  const { setOpen } = pop
+  useEffect(() => {
+    if (openNow) setOpen(true)
+  }, [openNow, setOpen])
+  const model = style && {
+    style: style.id, theme: themeOf(v.theme).id, pick: style.pick,
+    panels: PANELS.map((p) => item(p.id, p.label, v[p.id], (on) => c.set(p.id, on))),
+    allPanels: (on: boolean) => PANELS.forEach((p) => c.set(p.id, on)),
+    screen: [
+      item('wordmark', 'Full wordmark', v.wordmark === 'full', (on) => c.set('wordmark', on ? 'full' : 'w')),
+      item('timer', 'Focus timer', v.timer, (on) => c.set('timer', on)),
+      item('scanlines', 'Scan lines', v.scanlines, (on) => c.set('scanlines', on)),
+    ],
+    choices: [{ id: 'glow', label: 'Glow', hint: 'Light on bright text', value: v.glow, of: GLOW, pick: (g: string) => c.set('glow', g) }],
+    zoom: v.zoom, setZoom: zoom, isDefault: c.isDefault, reset: c.reset,
+  }
   return (
     <div className="cm-control">
       <button {...pop.triggerProps} className="cm-btn">
         Control
       </button>
-      {pop.open && (
+      {pop.open && option !== 0 && model && <ControlOptions m={model} skin="mono" option={option} setOption={setOption} panelProps={pop.panelProps} close={pop.close} />}
+      {pop.open && (option === 0 || !model) && (
         <div {...pop.panelProps} aria-label="Control" className="cm-pop">
           {style ? (
             <StylePicker style={style} theme={themeOf(v.theme).id} />
@@ -104,6 +125,7 @@ export function Control({ c, style, live }: { c: Custom; style?: VariantProps['s
               Reset everything
             </button>
           </div>
+          {!live && model && <TryRow option={option} setOption={setOption} />}
         </div>
       )}
     </div>

@@ -57,6 +57,8 @@ import { noteWs, seedText, toggleCheck } from './notes'
 import { treeOf } from './pages'
 import { parseCommand } from './terminal'
 import { StylePicker } from '../../../styles/StylePicker'
+import { ControlOptions, TryRow } from '../../control/ControlOptions'
+import { flip as item, useControlOption } from '../../control/model'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
@@ -971,6 +973,27 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   }
   const pk = peekAt ? peek(peekAt.h, ctx) : null
 
+  const [option, setOption, openNow] = useControlOption(!!d.live)
+  const openPop = pop.setOpen
+  useEffect(() => {
+    if (openNow) openPop(true)
+  }, [openNow, openPop])
+  const model = style && {
+    style: style.id, theme: theme.id, pick: style.pick,
+    panels: PANEL_ROWS.map(([k, label]) => item(Object.keys(PANEL_KEY).find((x) => PANEL_KEY[x] === k) ?? k, label, !!cz.values[k], (on) => cz.set(k, on))),
+    allPanels: (on: boolean) => PANEL_ROWS.forEach(([k]) => cz.set(k, on)),
+    screen: [
+      item('wordmark', 'full wordmark', cz.values.wordmark === 'full', (on) => cz.set('wordmark', on ? 'full' : 'w')),
+      item('timer', 'focus timer', cz.values.timer, (on) => cz.set('timer', on)),
+      item('split', 'split editor', split, (on) => cz.set('split', on)),
+      item('terminal', 'terminal', terminal, (on) => cz.set('terminal', on)),
+      item('glow', 'glow', glow, (on) => cz.set('glow', on)),
+      item('scanlines', 'scanlines', scanlines, (on) => cz.set('scanlines', on)),
+    ],
+    choices: [{ id: 'size', label: 'text size', hint: 'letters only, in px', value: String(size), of: SIZES.map((n) => ({ id: String(n), label: String(n) })), pick: (n: string) => cz.set('size', Number(n)) }],
+    zoom: cz.values.zoom, setZoom: (z: number) => cz.set('zoom', z), isDefault: cz.isDefault, reset: cz.reset,
+  }
+
   // ---- inline inputs inside the files
 
   const ws = v.workspace
@@ -1467,7 +1490,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         <span className="sb wide c-fg">{lc(nowOf(data).dateShort)}  {lc(nowOf(data).time)}</span>
       </footer>
 
-      {pop.open && (
+      {pop.open && option !== 0 && model && <ControlOptions m={model} skin="code" option={option} setOption={setOption} panelProps={pop.panelProps} close={pop.close} />}
+      {pop.open && (option === 0 || !model) && (
         <div className="cp chrome" {...pop.panelProps}>
           {style ? <StylePicker style={style} theme={theme.id} /> : (
             <>
@@ -1531,6 +1555,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             </>
           )}
           <button type="button" className="cp-reset" onClick={cz.reset} disabled={cz.isDefault}>▸ reset to defaults</button>
+          {!d.live && model && <TryRow option={option} setOption={setOption} />}
         </div>
       )}
 

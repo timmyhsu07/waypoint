@@ -1,9 +1,12 @@
 // Cyber code: the Control panel. Each row is a setting as a line of code; each choice runs its command.
 
 import { StylePicker } from '../../../styles/StylePicker'
+import { useEffect } from 'react'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
 import type { VariantProps } from '../../types'
+import { ControlOptions, TryRow } from '../../control/ControlOptions'
+import { flip as item, useControlOption } from '../../control/model'
 import { usePopover } from '../../usePopover'
 import type { Ctx } from './ctx'
 import { PANELS, ID } from './settings'
@@ -22,12 +25,31 @@ export function Control({ ctx, theme, style }: { ctx: Ctx; theme: ThemeId; style
   const { values: v, isDefault } = ctx.c
   const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
   const all = PANELS.every((p) => v[p.id])
+  const live = !!ctx.d.live
+  const [option, setOption, openNow] = useControlOption(live)
+  const { setOpen } = pop
+  useEffect(() => {
+    if (openNow) setOpen(true)
+  }, [openNow, setOpen])
+  const model = style && {
+    style: style.id, theme, pick: style.pick,
+    panels: PANELS.map((p) => item(p.id, p.label, v[p.id], () => ctx.run(`panel ${p.id}`))),
+    allPanels: (on: boolean) => ctx.run(on ? 'panel all' : 'panel none'),
+    screen: [
+      item('wordmark', 'Full wordmark', v.wordmark === 'full', () => ctx.run('wordmark')),
+      item('timer', 'Focus timer', v.timer, (on) => ctx.run(on ? 'focus show' : 'focus hide')),
+      item('scanlines', 'Scanlines', v.scanlines, () => ctx.run('scanlines')),
+      item('glow', 'Glow', v.bloom === 'full', () => ctx.run('glow')),
+    ],
+    choices: [], zoom: v.zoom, setZoom: (z: number) => ctx.run(`zoom ${z}`), isDefault, reset: () => ctx.run('reset look'),
+  }
   return (
     <div className="cc-control">
       <button {...pop.triggerProps} className="cc-pill">
         Control [+]
       </button>
-      {pop.open && (
+      {pop.open && option !== 0 && model && <ControlOptions m={model} skin="cyco" option={option} setOption={setOption} panelProps={pop.panelProps} close={pop.close} />}
+      {pop.open && (option === 0 || !model) && (
         <div {...pop.panelProps} aria-label="Control" className="cc-pop">
           {style && <StylePicker style={style} theme={theme} />}
           {!style && !ctx.d.live && (
@@ -80,6 +102,7 @@ export function Control({ ctx, theme, style }: { ctx: Ctx; theme: ThemeId; style
             <span />
             <Pick ctx={ctx} cmd="reset look" text="Reset everything" disabled={isDefault} />
           </div>
+          {!live && model && <TryRow option={option} setOption={setOption} />}
         </div>
       )}
     </div>
