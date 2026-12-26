@@ -180,17 +180,7 @@
   }
   .cm-track,
   .cm-scale {
-    min-width: 900px;
-  }
-  .cm-todo {
-    grid-template-columns: 18px 1fr auto 34px;
-    min-height: 40px;
-  }
-  .cm-todo > :is(.cm-lead, .cm-soft, .cm-px) {
-    display: none;
-  }
-  .cm-todo-list {
-    grid-auto-rows: auto;
+    min-width: 640px;
   }
   .cm-foot {
     gap: 14px;

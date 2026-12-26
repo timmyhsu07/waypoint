@@ -225,15 +225,6 @@
   .pt-todos > header {
     flex-wrap: wrap;
   }
-  .pt-todo-row {
-    grid-template-columns: 17px minmax(0, 1fr) 58px 74px;
-    height: auto;
-    min-height: 44px;
-  }
-  .pt-todo-ws,
-  .pt-todo-len {
-    display: none;
-  }
   .pt-window-bar > span,
   .pt-week-heads span,
   .pt-allday {
