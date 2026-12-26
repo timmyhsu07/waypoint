@@ -20,31 +20,18 @@ async function open(props: Record<string, unknown>, live = true) {
   await act(async () => host.querySelector<HTMLButtonElement>('.hd-cp')!.click())
   return { host, done: () => act(async () => root.unmount()) }
 }
-const btn = (host: HTMLElement, label: string) => host.querySelector<HTMLButtonElement>(`.cp [aria-label="${label}"]`)
+const btn = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('.cx-dock button')].find((b) => b.textContent?.trim() === text)
 
-it('chooses a layout or any of its themes directly in the Control panel', async () => {
+it('chooses a design, or a color of this one, in the dock', async () => {
   const pick = vi.fn()
   const { host, done } = await open({ theme: 'orbital', style: { id: 'code_editor', label: 'Code', pick } })
-  expect(btn(host, 'Style: Code terminal')!.getAttribute('aria-pressed')).toBe('true')
-  expect(btn(host, 'Theme: Orbital (Code terminal)')!.getAttribute('aria-pressed')).toBe('true')
-  expect(host.querySelectorAll('.style-picker button[aria-pressed=true]')).toHaveLength(2)
-  await act(async () => btn(host, 'Style: Cyber + code')!.click())
+  expect(btn(host, 'Code terminal')!.getAttribute('aria-pressed')).toBe('true')
+  expect(btn(host, 'Orbital')!.getAttribute('aria-pressed')).toBe('true')
+  await act(async () => btn(host, 'Cyber + code')!.click())
   expect(pick).toHaveBeenCalledWith('cyber_code')
-  await act(async () => btn(host, 'Theme: Glow (Cyber + code)')!.click())
-  expect(pick).toHaveBeenCalledWith('cyber_code', 'glow')
-  expect(btn(host, 'Style: Mono')).toBeNull()
-  expect(btn(host, 'Style: Contour')).toBeNull()
-  await act(async () => btn(host, 'Theme: Daylight (Code terminal)')!.click())
+  await act(async () => btn(host, 'Daylight')!.click())
   expect(pick).toHaveBeenCalledWith('code_editor', 'daylight')
-  expect(host.querySelector('.cp')?.textContent).not.toContain('demo switches')
-  await done()
-})
-
-it('without a style the Style row is hidden and the design themes list stays', async () => {
-  const { host, done } = await open({}, false)
-  expect(host.querySelector('.cp [aria-label^="Style:"]')).toBeNull()
-  expect(host.querySelector('.cp')?.textContent).toContain('daylight.json')
-  expect(host.querySelector('.cp')?.textContent).toContain('demo switches')
+  expect(btn(host, 'Contour')).toBeUndefined()
   await done()
 })
 

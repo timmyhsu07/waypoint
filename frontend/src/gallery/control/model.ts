@@ -1,9 +1,6 @@
-// Three candidate control panels, drawn in each of the four designs (gallery only, until Tim picks one):
-// 1 tabs, 2 a picture of the page to click, 3 a dock along the bottom. A design hands over one model; the panels never
-// touch its settings. What was wrong with the first panel: every design's colors showed at once, a switch looked like a
-// button, nothing said what it did, and it lay over the page it was changing.
+// What the quick control panel (Dock.tsx) and the Settings page read and set. Each design hands over one model of its own
+// look; neither one touches a design's settings itself.
 
-import { useState } from 'react'
 import type { StyleId } from '../../styles/styles'
 
 export type Flip = { id: string; label: string; hint: string; on: boolean; flip: () => void }
@@ -18,11 +15,13 @@ export type ControlModel = {
   choices: Choice[]
   zoom: number
   setZoom: (z: number) => void
+  /** Whether a box on the Map or a board was moved, and putting them all back. */
+  moved: boolean
+  putBack: () => void
   isDefault: boolean
   reset: () => void
 }
 export type Skin = 'code' | 'wire' | 'mono' | 'cyco'
-export type Option = 0 | 1 | 2 | 3
 
 export const HINT: Record<string, string> = {
   stats: 'Free time, load, to dos',
@@ -58,32 +57,4 @@ export const PLACES: Partial<Record<StyleId, Record<string, [number, number, num
   wireframe: { wordmark: [2.8, 2.6, 13, 4.4], stats: [103, 41, 38, 11], tokens: [103, 53, 38, 4], playing: [103, 58, 38, 4], status: [103, 63, 38, 4], log: [103, 68, 38, 4], timer: [112, 94, 14, 3] },
   cyber: { timer: [2.8, 1.6, 17, 6.4], wordmark: [55, 1, 32, 8], tokens: [105, 52, 32, 26], stats: [37, 80, 31, 11], playing: [70, 80, 33, 11], status: [105, 79.5, 15.5, 11.5], log: [121.5, 79.5, 15.5, 11.5] },
   cyber_code: { timer: [2.4, 1.2, 17, 4], wordmark: [57, 1.2, 26, 4.4], stats: [106, 44, 31, 6.5], tokens: [106, 52, 31, 24], playing: [106, 78, 31, 9], status: [37, 74, 32, 15], log: [71, 74, 32, 15] },
-}
-
-const KEY = 'waypoint.gallery.control'
-const isOption = (x: string | null): x is '0' | '1' | '2' | '3' => x !== null && /^[0-3]$/.test(x)
-
-/** Which panel the gallery shows: ?control=1 to 3, else the last one tried. The app keeps the panel it has (0). */
-export function useControlOption(live: boolean): [Option, (o: Option) => void, boolean] {
-  const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
-  const [o, set] = useState<Option>(() => {
-    if (live || typeof window === 'undefined') return 0
-    const asked = params.get('control')
-    if (isOption(asked)) return Number(asked) as Option
-    try {
-      const last = window.localStorage.getItem(KEY)
-      return isOption(last) ? (Number(last) as Option) : 1
-    } catch {
-      return 1
-    }
-  })
-  const pick = (next: Option) => {
-    set(next)
-    try {
-      window.localStorage.setItem(KEY, String(next))
-    } catch {
-      // Storage can be off; the choice then lasts until a reload.
-    }
-  }
-  return [o, pick, !live && params.get('open') === 'control']
 }

@@ -1,13 +1,6 @@
 /* Cyber mono: narrow windows, one column, boxes in a list without wires; and reduced motion. */
 /* Between: a small window, or a large app zoom (the widths here already count the zoom). */
 @container (max-width: 1320px) {
-  .cm-nav {
-    justify-content: flex-start;
-    gap: 0;
-  }
-  .cm-nav button {
-    padding: 0 12px;
-  }
   .cm-foot > :nth-child(2),
   .cm-foot > :nth-child(3) {
     display: none;
@@ -67,16 +60,12 @@
   .cm-top::after {
     margin-right: 0;
   }
-  .cm-word,
-  .cm-nav {
+  .cm-word {
     grid-column: 1 / -1;
     justify-self: center;
   }
   .cm-word {
     order: -1;
-  }
-  .cm-nav {
-    flex-wrap: wrap;
   }
   .cm-sidetag,
   .cm-wires,
@@ -162,9 +151,6 @@
   .cm-reader-bar,
   .cm-cap-row {
     flex-wrap: wrap;
-  }
-  .cm-pop {
-    width: min(440px, calc(100vw - 28px));
   }
   .cm-day-head {
     flex-wrap: wrap;

@@ -41,10 +41,10 @@
 .v-code-editor .c-kw { color: var(--kw); }
 .v-code-editor .c-hot, .v-code-editor .c-heat { color: var(--hot); }
 /* urgent text is a filled block where red is the scheme's own color or there is one ink */
-.v-code-editor span.c-hot:not(.glw), .v-code-editor .exrow .badge {
+.v-code-editor span.c-hot:not(.glw) {
   background: var(--hotBg); color: var(--hotInk); box-shadow: 2px 0 0 var(--hotBg), -2px 0 0 var(--hotBg);
 }
-.v-code-editor.hotfill span.c-hot:not(.glw), .v-code-editor.hotfill .exrow .badge { font-weight: 700; }
+.v-code-editor.hotfill span.c-hot:not(.glw) { font-weight: 700; }
 .v-code-editor .c-punc, .v-code-editor .c-dim { color: var(--dim); }
 .v-code-editor .c-fn, .v-code-editor .c-txt, .v-code-editor .c-fg { color: var(--fg); }
 .v-code-editor .c-faint { color: var(--faint); }
@@ -103,7 +103,7 @@
 .v-code-editor .exrow .ic { width: 14px; flex: none; }
 .v-code-editor .exrow .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .v-code-editor .exrow .cnt { color: var(--dim); }
-.v-code-editor .exrow.on .badge, .v-code-editor .exrow.on .cnt, .v-code-editor .exrow.on .dot { color: var(--selFg) !important; background: none; box-shadow: none; }
+.v-code-editor .exrow.on .cnt, .v-code-editor .exrow.on .dot { color: var(--selFg) !important; background: none; box-shadow: none; }
 .v-code-editor .ex-np {
   padding: 10px 14px; border-top: 1px solid var(--bd); display: flex; flex-direction: column; gap: 4px; flex: none;
 }
@@ -122,12 +122,8 @@
 .v-code-editor .tab {
   display: flex; align-items: center; flex: none; border-right: 1px solid var(--bd); color: var(--dim); white-space: nowrap;
 }
-.v-code-editor .tab-go { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 6px 0 14px; }
-.v-code-editor .tab-x { height: 100%; padding: 0 12px 0 4px; color: var(--com); }
 .v-code-editor .tab:hover { background: var(--hover); color: var(--fg); }
-.v-code-editor .tab-x:hover { color: var(--hot); }
 .v-code-editor .tab.on { color: var(--fg); background: var(--bg); box-shadow: inset 0 2px 0 var(--br); }
-.v-code-editor .tab-ic { color: var(--dim); }
 .v-code-editor .groups { flex: 1; display: flex; min-height: 0; }
 .v-code-editor .grp {
   min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--bd); container-type: inline-size;
@@ -204,22 +200,6 @@
 .v-code-editor > .sb-status:empty { border-top: 0; }
 
 /* control panel */
-.v-code-editor .cp {
-  position: absolute; top: 28px; right: 70px; z-index: 60; width: 326px; padding: 10px 14px 12px;
-  background: var(--side); border: 1px solid var(--bd); color: var(--fg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  max-height: calc(100% - 44px); overflow-y: auto;
-}
-.v-code-editor .cp-row:disabled { color: var(--dim); cursor: not-allowed; }
-.v-code-editor .cp-h { color: var(--dim); margin-top: 8px; }
-.v-code-editor .cp-h:first-child { margin-top: 0; }
-.v-code-editor .cp-row { display: flex; gap: 10px; width: 100%; padding: 2px 0; }
-.v-code-editor .cp-row:hover { color: var(--br); }
-.v-code-editor .cp-row.on { color: var(--br); }
-.v-code-editor .cp-inline { display: flex; gap: 6px; align-items: center; }
-.v-code-editor .cp-inline .cp-row { width: auto; white-space: pre; }
-.v-code-editor .cp-reset { margin-top: 10px; color: var(--dim); }
-.v-code-editor .cp-reset:not(:disabled):hover { color: var(--br); text-decoration: underline; }
-.v-code-editor .cp-reset:disabled { color: var(--com); }
 
 /* switcher */
 .v-code-editor .pal-dim { position: absolute; inset: 28px 0 22px 0; z-index: 70; background: color-mix(in srgb, var(--bg) 55%, transparent); }
@@ -277,9 +257,6 @@
 .v-code-editor.narrow .prompt .run { display: none; }
 .v-code-editor.narrow .sbar { height: 40px; flex: none; }
 .v-code-editor.narrow .sb.wide { display: none; }
-.v-code-editor.narrow .cp { left: 8px; right: 8px; width: auto; top: 44px; }
-.v-code-editor.narrow .cp-row { min-height: 40px; min-width: 40px; align-items: center; }
-.v-code-editor.narrow .cp-reset { min-height: 40px; }
 .v-code-editor.narrow .pal { top: 52px; }
 .v-code-editor.narrow .pal-row { min-height: 40px; align-items: center; }
 .v-code-editor.narrow .pal-ft { display: none; }
@@ -289,7 +266,6 @@
 }
 
 /* Phones: tab close buttons and the terminal prompt get full tap sizes. */
-.v-code-editor.narrow .tab-x { min-width: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; }
 .v-code-editor.narrow .prompt input { height: 40px; }
 
 /* ---- round 2: CodeLens rows, the git gutter, peeks, the note editor, problems */
@@ -343,11 +319,6 @@
 .v-code-editor .body.preview .ln:not(.lensln) .gn { color: transparent; }
 
 /* tabs: an unsaved file shows a dot where the close button is, until hovered */
-.v-code-editor .tab-x .dot { display: none; }
-.v-code-editor .tab.dirty .tab-x .x { display: none; }
-.v-code-editor .tab.dirty .tab-x .dot { display: inline; color: var(--num); }
-.v-code-editor .tab.dirty .tab-x:hover .x, .v-code-editor .tab.dirty .tab-x:focus-visible .x { display: inline; }
-.v-code-editor .tab.dirty .tab-x:hover .dot, .v-code-editor .tab.dirty .tab-x:focus-visible .dot { display: none; }
 
 /* hover peek */
 .v-code-editor .peek {
@@ -369,7 +340,6 @@
 .v-code-editor .pal-row:hover .pk, .v-code-editor .pal-row.on .pk { color: var(--selFg); }
 
 /* control panel: the map's panels in two columns */
-.v-code-editor .cp-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
 
 /* phones */
 .v-code-editor.narrow .src-ta { left: 3em; }

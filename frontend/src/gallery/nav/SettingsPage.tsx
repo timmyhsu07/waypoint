@@ -1,13 +1,27 @@
-// One Settings page: everything that can be set, in one list with a filter (gallery only). Today these are spread over
-// the Control panel, the Models page, Prep, Notes and Search's commands; docs/build-0.15-ui.md says where each one is.
-// Look and Models rows work on the sample here. Google, the Sheet and the vault are drawn, and need wiring in the app.
+// Settings (build 0.15): everything that can be set, in one list with a filter. A row that belongs to a page (a job's
+// models) opens that page; the rest works here, through the same calls and the same saved keys as before.
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { Colors, Designs, Pick, Row, Zoom } from '../control/ControlOptions'
+import { PageTools } from '../../styles/pageTools'
+import { Colors, Designs, Pick, Row, Zoom } from '../control/Dock'
 import type { ControlModel, Flip, Skin } from '../control/model'
+import { SCREENS } from '../demo'
+import { useSheet } from '../kit/liveMore'
+import { readTreeView, saveTreeView } from '../kit/noteTree'
 import type { Demo } from '../useDemo'
-import type { Nav } from './model'
+import { keepOpen, type Nav } from './model'
 import './nav.css'
+
+/** What a job is, and a model ("anthropic:claude-haiku-5-5"), in plain words. A name not known here is shown as it is. */
+const JOBS: Record<string, string> = { triage: 'Email labels', parse_event: 'Read an event line', shutdown: 'Shutdown note', draft_reply: 'Draft a reply', chat: 'Chat', story_internships: 'zero2sudo check', test: 'Account test' }
+const FROM: Record<string, string> = { claude: 'Claude Pro', anthropic: 'API', chatgpt: 'ChatGPT', gemini: 'Gemini', ollama: 'Ollama' }
+export function plainModel(id: string): string {
+  const [from, name] = id.split(':')
+  if (!name || !FROM[from]) return id
+  if (name === 'default') return FROM[from]
+  const words = name.replace(/^claude-/, '').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/-/g, ' ')
+  return `${words[0].toUpperCase()}${words.slice(1)} (${FROM[from]})`
+}
 
 type Entry = { name: string; hint: string; node: ReactNode; wide?: boolean }
 type Section = { id: string; label: string; about: string; rows: Entry[] }
@@ -18,12 +32,56 @@ const Btn = ({ children, onClick, disabled }: { children: ReactNode; onClick: ()
   </button>
 )
 
+/** A button that opens one text field. A secret is typed hidden, and the field empties once it is handed over. */
+function Ask({ verb, label, secret, onSave }: { verb: string; label: string; secret?: boolean; onSave: (text: string) => unknown }) {
+  const [open, setOpen] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
+  if (!open) return <Btn onClick={() => setOpen(true)}>{verb}</Btn>
+  return (
+    <form
+      className="nv-ask"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const text = field.current?.value.trim()
+        if (!text) return
+        if (field.current) field.current.value = ''
+        setOpen(false)
+        onSave(text)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false)
+      }}
+    >
+      <input ref={field} type={secret ? 'password' : 'text'} aria-label={label} placeholder={label} autoComplete="off" spellCheck={false} autoFocus />
+      <button type="submit" className="cx-btn">Save</button>
+      <Btn onClick={() => setOpen(false)}>Cancel</Btn>
+    </form>
+  )
+}
+
+/** A button that asks once more before it does anything. */
+function Sure({ verb, ask, yes, onYes }: { verb: string; ask: string; yes: string; onYes: () => void }) {
+  const [open, setOpen] = useState(false)
+  if (!open) return <Btn onClick={() => setOpen(true)}>{verb}</Btn>
+  return (
+    <span className="nv-ask">
+      <span>{ask}</span>
+      <Btn onClick={() => (setOpen(false), onYes())}>{yes}</Btn>
+      <Btn onClick={() => setOpen(false)}>Cancel</Btn>
+    </span>
+  )
+}
+
 export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin; d: Demo; nav: Nav }) {
   const [find, setFind] = useState('')
-  const [local, setLocal] = useState({ google: true, dated: true, byDate: true })
+  const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const page = useRef<HTMLDivElement>(null)
   const v = d.view
   const key = v.accounts.some((a) => /api/i.test(a.name) && a.connected)
+  const more = d.hub?.more
+  const google = v.status.find((x) => x.name === 'Google sync')
+  const sheet = useSheet(d)
+  const linked = !d.live || !!sheet?.linked
 
   const flips = (fs: Flip[]): Entry[] => fs.map((f) => ({ name: f.label, hint: f.hint, node: <Row f={f} skin={skin} /> }))
   const line = (name: string, hint: string, node: ReactNode): Entry => ({
@@ -35,32 +93,33 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
       </div>
     ),
   })
-  const own = (id: keyof typeof local, name: string, hint: string): Entry => flips([{ id, label: name, hint, on: local[id], flip: () => setLocal((l) => ({ ...l, [id]: !l[id] })) }])[0]
 
   const sections: Section[] = [
     {
       id: 'look', label: 'Look', about: 'Design, color and size',
       rows: [
-        { name: 'Design', hint: 'Code terminal Wireframe Cyber Mono code', node: <Designs m={m} small />, wide: true },
+        { name: 'Design', hint: 'Code terminal Wireframe Cyber Mono code', node: <Designs m={m} small onPick={() => keepOpen('settings')} />, wide: true },
         { name: 'Color', hint: 'theme Orbital Mono', node: <Colors m={m} />, wide: true },
         { name: 'Size of everything', hint: 'zoom percent', node: <Zoom m={m} />, wide: true },
         ...m.choices.map((c) => ({ name: c.label, hint: c.hint, node: <Pick c={c} /> })),
         ...flips(m.screen.filter((f) => f.id !== 'todos_on_map')),
       ],
     },
-    { id: 'map', label: 'Map', about: 'Panels beside the map', rows: [...flips([...m.panels, ...m.screen.filter((f) => f.id === 'todos_on_map')]), line('Moved boxes', 'Put every box back in its place', <Btn onClick={() => d.doAct('Reset', 'the Map’s boxes')}>Put back</Btn>)] },
+    { id: 'map', label: 'Map', about: 'Panels beside the map', rows: [...flips([...m.panels, ...m.screen.filter((f) => f.id === 'todos_on_map')]), line('Moved boxes', 'On the Map and the Workspaces board', <Btn disabled={!m.moved} onClick={m.putBack}>{m.moved ? 'Put back' : 'In place'}</Btn>)] },
     {
       id: 'accounts', label: 'Accounts', about: 'What Waypoint is signed in to',
       rows: [
-        line('Google', local.google ? 'Read only, synced 2 min ago' : 'Not signed in', (
+        line('Google', google ? `Read only. ${google.detail}` : 'Mail and calendar, read only', (
           <>
-            {local.google && <Btn onClick={d.syncMail}>Sync now</Btn>}
-            <Btn onClick={() => setLocal((l) => ({ ...l, google: !l.google }))}>{local.google ? 'Disconnect' : 'Connect'}</Btn>
+            {google?.ok !== false && <Btn onClick={d.syncMail}>Sync now</Btn>}
+            {(!d.live || more) && <Btn onClick={() => void (more ? more.connectGoogle() : d.doAct('Opened', 'the Google sign-in'))}>{google?.ok === false ? 'Connect' : 'Sign in again'}</Btn>}
           </>
         )),
-        line('Internships sheet', 'Where Add writes a new internship', <Btn onClick={() => d.doAct('Opened', 'the Sheet link')}>Change link</Btn>),
+        ...(!d.live || more ? [line('Internships sheet', linked ? 'Linked. Add writes a new internship here' : 'Not linked. Add needs it', (
+          <Ask verb={linked ? 'Change link' : 'Link'} label="Google Sheet link" onSave={(url) => (more ? more.linkSheet(url) : d.doAct('Linked', 'the internship Sheet'))} />
+        ))] : []),
         ...v.accounts.map((a) => line(a.name, a.connected ? a.note || 'Connected' : a.note || 'Not connected', <Btn onClick={() => d.testAccount(a.name)}>Test</Btn>)),
-        line('Anthropic API key', key ? 'Saved in the Keychain, never shown' : 'Not saved. Kept in the Keychain', key ? <Btn onClick={d.removeKey}>Remove</Btn> : <Btn onClick={() => d.saveKey(true)}>Paste key</Btn>),
+        line('Anthropic API key', key ? 'Saved in the Keychain, never shown' : 'Not saved. Kept in the Keychain', key ? <Sure verb="Remove" ask="Remove the key?" yes="Remove it" onYes={d.removeKey} /> : <Ask verb="Paste key" label="Anthropic API key" secret onSave={(k) => d.saveKey(d.live ? k : true)} />),
       ],
     },
     {
@@ -73,19 +132,18 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
             <button type="button" aria-label="10K more" onClick={d.capUp}>+</button>
           </span>
         )),
-        ...v.jobs.map((j) => line(j.job, `${j.models.join(', then ')}${j.fallback ? `, then ${j.fallback}` : ''}`, <Btn onClick={() => d.cycleModel(j.job)}>Change</Btn>)),
+        ...v.jobs.map((j) => line(JOBS[j.job] ?? j.job, [...j.models, ...(j.fallback ? [j.fallback] : [])].map(plainModel).join(', then '), <Btn onClick={() => nav.go('models')}>Open</Btn>)),
         line('Runs and cooldowns', 'What each model did today', <Btn onClick={() => nav.go('models')}>Open Models</Btn>),
       ],
     },
     {
       id: 'notes', label: 'Notes and Prep', about: 'Folders and Obsidian',
       rows: [
-        own('byDate', 'Folders by date', 'Year, month and week. Off: by workspace'),
-        own('dated', 'Date new pages', 'Puts the day before the title'),
-        line('Obsidian vault', '~/Documents/Obsidian Vault', <Btn onClick={() => d.doAct('Opened', 'the folder picker')}>Change</Btn>),
-        line('Prep folder', '30 Prep/NeetCode 150', <Btn onClick={() => d.doAct('Opened', 'the folder picker')}>Change</Btn>),
-        ...flips([{ id: 'write', label: 'Mark done in Obsidian', hint: 'Writes status: done in a solved note', on: d.state.writeBack, flip: () => d.setWriteBack(!d.state.writeBack) }]),
-        line('Prep notes', 'Reads done problems from the vault', <Btn onClick={d.prepSync}>Sync now</Btn>),
+        ...flips([{ id: 'byDate', label: 'Folders by date', hint: 'Year, month and week. Off: by workspace', on: byDate, flip: () => (setByDate(!byDate), saveTreeView(byDate ? 'workspaces' : 'dates')) }]),
+        line('Mark done in Obsidian', d.state.writeBack ? 'On. A sync writes status: done in solved notes' : 'Off. Waypoint only reads the notes', d.state.writeBack
+          ? <Btn onClick={() => d.setWriteBack(false)}>Turn off</Btn>
+          : <Sure verb="Turn on" ask="Let a sync change your notes?" yes="Turn it on" onYes={() => d.setWriteBack(true)} />),
+        line('Prep notes', 'Reads which problems are done in Obsidian', <Btn onClick={d.prepSync}>Sync now</Btn>),
       ],
     },
     {
@@ -118,6 +176,7 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
         <div className="nv-side-do">
           <Btn onClick={nav.openLook}>Change the look on a page</Btn>
           <Btn onClick={m.reset} disabled={m.isDefault}>Reset the look</Btn>
+          <PageTools className="cx-btn" page={SCREENS.find((x) => x.id === nav.screen)?.label} />
         </div>
       </aside>
       <div className="nv-list" ref={page}>

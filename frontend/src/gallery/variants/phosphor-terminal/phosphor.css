@@ -151,20 +151,8 @@ body:has(.pt-root) {
   container-type: inline-size;
 }
 /* Zoomed in, the keys give up their icons first, then the tools their names. */
-@container (max-width: 1280px) and (min-width: 900px) {
-  .pt-nav .pt-icon {
-    display: none;
-  }
-  .pt-root .pt-nav .pt-nav-btn {
-    padding: 0 9px;
-  }
-  .pt-nav {
-    margin-right: 0;
-  }
-}
 @container (max-width: 1080px) and (min-width: 900px) {
-  .pt-top > .pt-nav-btn > span,
-  .pt-control > .pt-nav-btn > span {
+  .pt-top > .pt-nav-btn > span {
     display: none;
   }
 }
@@ -193,11 +181,6 @@ body:has(.pt-root) {
 .pt-title b {
   color: var(--text);
   font-weight: 600;
-}
-.pt-nav {
-  display: flex;
-  gap: 5px;
-  margin-right: 8px;
 }
 .pt-root .pt-nav-btn {
   display: flex;
@@ -228,125 +211,6 @@ body:has(.pt-root) {
 }
 
 /* ---- Control */
-.pt-control {
-  position: relative;
-}
-.pt-pop {
-  position: absolute;
-  right: 0;
-  top: 43px;
-  z-index: 50;
-  width: 452px;
-  padding: 12px 16px 16px;
-  background: var(--panel);
-  border: 1px solid var(--ink);
-  display: grid;
-  gap: 7px;
-}
-.pt-pop {
-  max-height: calc((100vh - 70px) / var(--zoom, 1));
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.pt-pop > * {
-  min-width: 0;
-}
-.pt-root .pt-pop .style-picker {
-  font: 15px/1.3 var(--mono);
-  color: var(--ink);
-  border-bottom-color: var(--faint);
-}
-.pt-root .pt-pop .style-picker .sp-heading {
-  color: var(--dim);
-  font-size: 14px;
-}
-.pt-root .pt-pop .style-picker button.sp-theme {
-  border-color: var(--faint);
-  font-size: 14px;
-}
-.pt-root .pt-pop .style-picker button.sp-theme[aria-pressed='true'] {
-  border-color: var(--ink);
-}
-.pt-pop h3 {
-  color: var(--dim);
-  font-size: 14px;
-  padding-top: 5px !important;
-}
-.pt-pop-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.pt-pop-end {
-  padding-top: 8px;
-  border-top: 1px solid var(--faint);
-}
-.pt-schemes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.pt-root .pt-scheme {
-  display: grid;
-  gap: 3px;
-  justify-items: center;
-  font-size: 14px;
-  line-height: 18px;
-}
-.pt-swatch {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--line);
-  background: var(--bg);
-}
-.pt-swatch svg {
-  display: block;
-  width: 100%;
-}
-.pt-swatch path {
-  fill: none;
-  stroke-width: 1.2;
-}
-.pt-sw-off {
-  stroke: var(--e);
-}
-.pt-swatch .pt-sw-live {
-  stroke: var(--l);
-  fill: var(--lf);
-}
-.pt-swatch .pt-sw-on {
-  stroke: var(--ol);
-  fill: var(--olf);
-}
-.pt-sw-lit {
-  stroke: var(--lit);
-}
-.pt-sw-c .pt-sw-lit {
-  stroke: var(--lit-on);
-}
-.pt-swatch .pt-sw-now {
-  fill: var(--mark);
-}
-.pt-swatch[data-theme='orbital'] .pt-sw-a {
-  --e: #39d6c8;
-}
-.pt-swatch[data-theme='orbital'] .pt-sw-b {
-  --l: #ff5fd2;
-}
-.pt-swatch[data-theme='orbital'] .pt-sw-c {
-  --ol: #7d93ff;
-  --lit-on: #47ffa9;
-}
-.pt-root .pt-scheme:hover {
-  color: var(--hi);
-}
-.pt-root .pt-scheme[aria-pressed='true'] {
-  font-weight: 600;
-}
-.pt-scheme[aria-pressed='true'] .pt-swatch {
-  outline: 2px solid var(--sel-ring, #fff);
-  outline-offset: 1px;
-}
 
 /* ---- Search */
 .pt-scrim {

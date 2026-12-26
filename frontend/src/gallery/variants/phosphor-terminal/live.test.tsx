@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LivePage } from '../../../live/hubNotes'
 import { emptyData } from '../../../live/toData'
 import { ToolsContext } from '../../../styles/selections'
-import { STYLES } from '../../../styles/styles'
 import { SCREENS, initialState, viewOf, type DemoState, type Screen } from '../../demo'
 import type { Loads } from '../../kit/hubLive'
 import { SAMPLE_DATA, type DemoData } from '../../sample'
@@ -115,15 +114,12 @@ describe('live Terminal', () => {
     expect(host.querySelector('[role="listbox"]')?.textContent).not.toMatch(/Connect Google|Open Waypoint/)
   })
 
-  it('picks another layout’s theme from the Control panel', async () => {
+  it('picks another design from the dock', async () => {
     const pick = vi.fn()
     await mount('map', { pick })
-    await click(host.querySelector('[aria-label="Control"]'))
-    const other = STYLES.find((s) => s.id === 'cyber_code')!
-    await click(host.querySelector(`[aria-label="Theme: ${other.themes[0].label} (${other.label})"]`))
-    expect(pick).toHaveBeenCalledWith('cyber_code', other.themes[0].id)
-    expect(buttons()).toContain('Page tools')
-    expect(host.textContent).not.toMatch(/Next style/)
+    await click([...host.querySelectorAll('button')].find((b) => b.textContent === 'Control'))
+    await click([...host.querySelectorAll('button')].find((b) => b.textContent === 'Cyber + code'))
+    expect(pick).toHaveBeenCalledWith('cyber_code')
   })
 
   it('counts a Wednesday event as today on a Wednesday', async () => {

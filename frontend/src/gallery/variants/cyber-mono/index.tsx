@@ -26,20 +26,20 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { BUILD } from '../../../build'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
-import { Groups, OneMenu, Rail } from '../../nav/Nav'
+import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub, type Hub } from '../../kit/hub'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
-import { PageTools } from '../../../styles/pageTools'
 import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { Group } from '../../../live/actions'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './calendar'
-import { Control, controlModel } from './control'
+import { Control } from '../../control/Dock'
+import { controlModel } from './control'
 import { Finder } from './finder'
 import { liveMem, wordPaths } from './helpers'
 import { InboxPage } from './inbox'
@@ -111,7 +111,8 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
   const c = useThemed(useCustomize(ID, DEFAULTS), styleTheme, onTheme)
   const v = c.values
   const theme = themeOf(v.theme)
-  const nav = useNav(d, hub.unread)
+  const nav = useNav(d, hub.mail.filter((m) => hub.unread(m.id)).length)
+  const model = controlModel(c, style)
   const screen = d.state.screen
   const [box, setBox] = useState<string | null>(null)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -153,10 +154,8 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       data-scan={v.scanlines || undefined}
       data-glow={v.glow}
       data-embed={embed || undefined}
-      data-nav={nav.option || undefined}
       style={{ ...cssVars(theme), '--cm-zoom': v.zoom / 100, colorScheme: theme.dark ? 'dark' : 'light' } as CSSProperties}
     >
-      {nav.option === 2 && <Rail nav={nav} skin="mono" />}
       <header className="cm-top">
         {v.timer ? <Transport hub={hub} /> : <span />}
         <button type="button" className="cm-word" onClick={() => c.set('wordmark', v.wordmark === 'full' ? 'w' : 'full')} aria-label="Waypoint, switch the wordmark">
@@ -166,23 +165,14 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
           </svg>
         </button>
         <div className="cm-top-right">
-          {nav.option !== 2 && (
-            <button type="button" className="cm-btn" onClick={openSwitcher}>
-              Search <kbd>⌘K</kbd>
-            </button>
-          )}
-          <PageTools className="cm-btn" page={SCREENS.find((s) => s.id === screen)?.label} />
-          <Control c={c} style={style} live={d.live} look={nav.option ? nav.look : undefined} />
+          <button type="button" className="cm-btn" onClick={openSwitcher}>
+            Search <kbd>⌘K</kbd>
+          </button>
+          <Control m={model} skin="mono" nav={nav} page={SCREENS.find((s) => s.id === screen)?.label} className="cm-btn">
+            Control
+          </Control>
         </div>
-        {nav.option === 1 && <Groups nav={nav} skin="mono" />}
-        {nav.option === 3 && <OneMenu nav={nav} skin="mono" />}
-        {nav.option === 0 && <nav className="cm-nav" aria-label="Pages">
-          {SCREENS.map((s) => (
-            <button key={s.id} type="button" aria-current={screen === s.id ? 'page' : undefined} onClick={() => d.go(s.id)}>
-              {s.label}
-            </button>
-          ))}
-        </nav>}
+        <Groups nav={nav} skin="mono" />
         <div className="cm-tools" ref={setSlot} />
       </header>
 
@@ -192,7 +182,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       </aside>
 
       <main className="cm-main" key={nav.settings ? 'settings' : screen}>
-        {nav.settings && style ? <SettingsPage m={controlModel(c, style)} skin="mono" d={d} nav={nav} /> : <>
+        {nav.settings ? <SettingsPage m={model} skin="mono" d={d} nav={nav} /> : <>
         {screen === 'map' && (
           <MapPage
             {...page}

@@ -14,14 +14,13 @@ import { BUILD } from '../../../build'
 import type { Group } from '../../../live/actions'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
-import { Groups, OneMenu, Rail } from '../../nav/Nav'
+import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
 import { FOCUS_S, useTimer } from '../../kit/timer'
-import { PageTools } from '../../../styles/pageTools'
 import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
@@ -29,7 +28,8 @@ import { CanvasZoom } from './Board'
 import { CalendarPage } from './calendar'
 import { CommandLine, type Entry } from './CommandLine'
 import { execute, wordsFor } from './commands'
-import { Control, controlModel } from './Control'
+import { Control } from '../../control/Dock'
+import { controlModel } from './Control'
 import { UI, slot, tagsOf, type Canvas, type Ctx, type Ui } from './ctx'
 import { liveMem } from './helpers'
 import { InboxPage } from './inbox'
@@ -135,6 +135,8 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
       setSaid({ cmd: '', text: '', bad: false, log: d.state.log })
       return
     }
+    // A page's name goes to that page, also when it is the one under Settings.
+    if (isScreen(cmd.toLowerCase())) nav.leave()
     const r = execute(cmd, ctx) ?? undefined
     const out = r?.out ?? []
     // A key typed here by mistake is refused, and not kept in the history either.
@@ -174,7 +176,8 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   }
 
   const theme = themeOf(c.values.theme)
-  const nav = useNav(d, hub.unread)
+  const nav = useNav(d, hub.mail.filter((m) => hub.unread(m.id)).length)
+  const model = controlModel(ctx, theme, layout)
   const wins = hub.workspaces.flatMap((w) => w.windows)
   const mem = liveMem(wins)
   const live = wins.filter((w) => w.status === 'open').length
@@ -187,32 +190,22 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   const Page = PAGES[screen]
   const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
   return (
-    <div className="cc-root" data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} data-nav={nav.option || undefined} style={style}>
-      {nav.option === 2 && <Rail nav={nav} skin="cyco" />}
+    <div className="cc-root" data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} style={style}>
       <header className="cc-top">
         <div>{c.values.timer && <Transport ctx={ctx} />}</div>
         <div className="mid">
           <button type="button" className="cc-word" onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
             {c.values.wordmark === 'full' ? 'WAYPOINT' : 'W'}
           </button>
-          {nav.option === 1 && <Groups nav={nav} skin="cyco" />}
-          {nav.option === 3 && <OneMenu nav={nav} skin="cyco" />}
-          {nav.option === 0 && <nav aria-label="Pages">
-            {SCREENS.map((s) => (
-              <button key={s.id} type="button" aria-current={screen === s.id ? 'page' : undefined} onClick={() => ctx.run(s.id)}>
-                {s.label}
-              </button>
-            ))}
-          </nav>}
+          <Groups nav={nav} skin="cyco" />
         </div>
         <div className="end">
-          {nav.option !== 2 && (
-            <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
-              Search <kbd>⌘K</kbd>
-            </button>
-          )}
-          <PageTools className="cc-pill" page={label} />
-          <Control ctx={ctx} theme={theme} style={layout} look={nav.option ? nav.look : undefined} />
+          <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
+            Search <kbd>⌘K</kbd>
+          </button>
+          <Control m={model} skin="cyco" nav={nav} page={SCREENS.find((s) => s.id === screen)?.label} className="cc-pill">
+            Control
+          </Control>
           {screen === 'map' && !nav.settings && <CanvasZoom ctx={ctx} view={ui.mapView} />}
           {screen === 'workspaces' && !nav.settings && <CanvasZoom ctx={ctx} view={ui.wsView} />}
         </div>
@@ -226,7 +219,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
       </aside>
 
       <main className="cc-main" data-page={nav.settings ? 'settings' : screen}>
-        {nav.settings && layout ? <SettingsPage m={controlModel(ctx, theme, layout)} skin="cyco" d={d} nav={nav} /> : <Page ctx={ctx} />}
+        {nav.settings ? <SettingsPage m={model} skin="cyco" d={d} nav={nav} /> : <Page ctx={ctx} />}
       </main>
 
       <footer className="cc-foot">

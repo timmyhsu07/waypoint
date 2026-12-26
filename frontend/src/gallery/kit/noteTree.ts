@@ -10,7 +10,8 @@ export const TREE_VIEWS: { id: TreeView; label: string }[] = [
   { id: 'workspaces', label: 'By workspace' },
 ]
 const KEY = 'waypoint.notes.tree'
-const saved = (): TreeView => {
+/** Which way the Notes tree is sorted, and saving it; Settings changes the same one. */
+export const readTreeView = (): TreeView => {
   try {
     return window.localStorage.getItem(KEY) === 'workspaces' ? 'workspaces' : 'dates'
   } catch {
@@ -18,8 +19,16 @@ const saved = (): TreeView => {
   }
 }
 
+export function saveTreeView(next: TreeView) {
+  try {
+    window.localStorage.setItem(KEY, next)
+  } catch {
+    // Storage can be off; the view is then forgotten on reload.
+  }
+}
+
 export function useNoteTree(hub: Hub) {
-  const [view, setState] = useState<TreeView>(saved)
+  const [view, setState] = useState<TreeView>(readTreeView)
   const [shut, setShut] = useState<Record<string, boolean>>({})
   const { pages, page, workspaces, v } = hub
   const iso = v.now.iso
@@ -37,11 +46,7 @@ export function useNoteTree(hub: Hub) {
     rows,
     setView: (next: TreeView) => {
       setState(next)
-      try {
-        window.localStorage.setItem(KEY, next)
-      } catch {
-        // Storage can be off; the view is then forgotten on reload.
-      }
+      saveTreeView(next)
     },
     toggle: (r: NoteRow) => setShut((s) => ({ ...s, [r.key]: r.open })),
     /** The form that is open: a folder's key, 'top', or null. */

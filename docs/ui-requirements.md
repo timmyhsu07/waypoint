@@ -16,7 +16,7 @@ Rules for all IDs:
 |---|---|---|
 | UR-SH-01 | Wordmark that switches between Full and W | click the wordmark |
 | UR-SH-02 | Build number and signed-in user (or —) | labels |
-| UR-SH-03 | Navigation to all eight pages: Map, Today, Workspaces, Notes, Inbox, Calendar, Prep, Models; the current page marked; the last page remembered | one control per page |
+| UR-SH-03 | Navigation to all eight pages, the current page marked, the last page remembered. The four designs: seven pages in four groups (Home, Work, Plan, Prep) and Settings, which leads to Models; Cmd 1 to 4 and Cmd , | one control per page; keys |
 | UR-SH-04 | Clock and date | labels |
 | UR-SH-05 | Search opens the guided palette | a Search control; Cmd-K |
 | UR-SH-06 | Status line: the last action's result, the Google sync state, and backend down in the warning color | text |
@@ -27,7 +27,7 @@ Rules for all IDs:
 
 | ID | Requirement | Controls and keys |
 |---|---|---|
-| UR-CT-01 | Open and close the Control panel | Control [+]; Esc or a click outside closes |
+| UR-CT-01 | Open and close the Control panel (in the four designs, a dock along the bottom) | Control; Esc, Close or a click outside closes |
 | UR-CT-02 | Show or hide each right panel: Stats, Tokens, Now playing, Status, Log; show all / hide all | toggles |
 | UR-CT-03 | Theme: Mono, Ice, Arasaka, Orbital | four choices |
 | UR-CT-04 | Wordmark Full or W; footer timer shown or hidden; scanlines on or off; glow on or off | toggles |

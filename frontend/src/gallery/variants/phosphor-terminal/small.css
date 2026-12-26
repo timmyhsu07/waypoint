@@ -96,10 +96,6 @@
   .pt-title {
     height: 36px;
   }
-  .pt-nav {
-    flex-wrap: wrap;
-    margin: 0;
-  }
   :is(.pt-map, .pt-today, .pt-notes, .pt-works, .pt-inbox, .pt-cal, .pt-models, .pt-prep) {
     height: auto;
   }
@@ -152,24 +148,12 @@
   .pt-root {
     padding: 14px 14px 10px;
   }
-  .pt-nav .pt-icon {
-    display: none;
-  }
   .pt-root .pt-nav-btn {
     padding: 0 10px;
-  }
-  .pt-control {
-    position: static;
   }
   .pt-top {
     position: relative;
     z-index: 50;
-  }
-  .pt-pop {
-    inset: calc(100% + 6px) 0 auto;
-    width: auto;
-    max-height: calc(100vh - 80px);
-    overflow: auto;
   }
   .pt-ev-name,
   .pt-tick:nth-of-type(even),

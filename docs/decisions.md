@@ -403,3 +403,12 @@ The Control panel lists each layout and its themes together. A layout button res
 - Messages stay in view: Code terminal gives the last message its own line below 1,700 px, since the full bar left it no room; Wireframe terminal and Cyber + Mono keep the footer at the window's bottom edge. The host of a design scrolls now: Wireframe needs 880 px of height and was cut off below that.
 - Memory: "≈" on any number with a guess in it, from one helper (`gallery/kit/memory.ts`), "about" in tooltips and labels. An open-only total is marked only for guesses in open windows.
 - Page tools sits in the header beside Control on all eight pages, in all four designs. Removed: the copies in the control panels, Wireframe's Inbox and Prep, and Code terminal's Edit notes. The one at the internships Sheet link stays, because linking happens there.
+
+## 2026-12-26: build 0.15, page groups and the dock
+
+- Tim's picks: page groups in the top bar, and a dock as the quick control panel. Rejected and deleted: a rail on the left (it squeezed Today at 1280 px), one menu (two clicks to every page), and the tabs and picture panels.
+- Settings is one page over the current one, not a ninth page of the app: any page change, or opening Search, leaves it. Models stays a page and is opened from Settings.
+- Page tools moved from the header into the dock and Settings, one click further away, to keep the bar at ten items. This replaces 0.13's place for it.
+- Picking another design in the dock or in Settings keeps that panel open in the new design, so designs can be compared.
+- Code terminal has no file tabs or pages section any more: the bar is the one list of pages, and a page can't be closed.
+- Settings uses the calls and saved keys that were there. It has no Google disconnect and no vault path yet.

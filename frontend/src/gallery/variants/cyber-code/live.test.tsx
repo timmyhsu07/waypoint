@@ -219,16 +219,12 @@ describe('no fakes live', () => {
 })
 
 describe('live behaviour', () => {
-  it('picks another layout theme from the panel', () => {
+  it('picks another design from the dock', () => {
     const pick = vi.fn()
     mount('today', { data: emptyData(NOW) }, { style: { id: 'cyber_code', label: 'Cyber code', pick } })
-    click(button('Control [+]'))
-    const other = buttons().find((b) => /^Theme: .*\((?!Cyber code)/.test(b.getAttribute('aria-label') ?? ''))
-    click(other)
-    expect(pick).toHaveBeenCalledTimes(1)
-    expect(pick.mock.calls[0][0]).not.toBe('cyber_code')
-    expect(button('Page tools')).toBeDefined()
-    expect(box.querySelector('.cc-pop')!.textContent).not.toContain('Next:')
+    click(button('Control'))
+    click(button('Wireframe terminal'))
+    expect(pick).toHaveBeenCalledExactlyOnceWith('wireframe')
   })
 
   it('counts an event on Wednesday as today on a Wednesday', () => {

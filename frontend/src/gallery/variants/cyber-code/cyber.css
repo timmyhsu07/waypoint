@@ -137,19 +137,7 @@ span.cc-key { visibility: hidden; }
 .cc-top nav button:hover { border-color: var(--line); }
 .cc-top nav button[aria-current='page'] { border-color: var(--osd); color: var(--osd); box-shadow: 0 0 14px color-mix(in srgb, var(--osd) 26%, transparent); }
 .cc-top .end { display: flex; justify-content: flex-end; align-items: flex-start; gap: 10px; }
-.cc-control { position: relative; }
-.cc-pop { position: absolute; right: 0; top: 38px; width: 440px; padding: 14px 16px; display: grid; gap: 12px; border: 1px solid var(--focal); border-radius: 14px; background: var(--panel); box-shadow: 0 0 30px var(--lit), 0 20px 60px var(--bg); }
-.cc-pop > div { display: grid; grid-template-columns: 11ch 1fr; align-items: baseline; }
-.cc-pop .picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cc-pop .z { min-width: 5ch; text-align: center; }
-.cc-pop > div > .cc-chip { justify-self: start; }
-.cc-pop { max-height: calc(100vh / var(--zoom, 1) - 70px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 /* The shared style list, in this design's type and pills. */
-.cc-pop > .style-picker { grid-template-columns: minmax(0, 1fr); gap: 4px; font: inherit; border-color: var(--line); }
-.cc-pop .style-picker .sp-heading { color: var(--com); }
-.cc-pop .style-picker button.sp-layout { color: var(--key); min-height: 22px; }
-.cc-pop .style-picker button.sp-theme { min-height: 24px; padding: 1px 9px; border: 1px solid var(--line); border-radius: var(--r); color: var(--com); }
-.cc-pop .style-picker button.sp-theme[aria-pressed='true'] { border-color: var(--osd); color: var(--osd); background: none; box-shadow: none; }
 .cc-chip i { width: 22px; height: 10px; border: 1px solid var(--com); }
 
 .cc-sidetag { position: absolute; z-index: 2; top: 16px; right: 16px; display: flex; gap: 6px; writing-mode: vertical-rl; font: 400 19px/1 var(--vhs); letter-spacing: 0.1em; color: var(--com); white-space: pre; }

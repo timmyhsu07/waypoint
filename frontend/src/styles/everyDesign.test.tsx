@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 0.13: what the four designs must all do the same way, on live-shaped data.
+// What the four designs must all do the same way, on live-shaped data.
 import { act, type ComponentType } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -65,17 +65,47 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     }
   })
 
-  it('has Page tools in the header, once, beside Control, on every page', async () => {
+  const heads = (h: HTMLElement) => [...h.querySelector('nav[aria-label="Pages"]')!.querySelectorAll('button')]
+  const named = (h: HTMLElement, name: string) => [...h.querySelectorAll('button')].find((b) => b.textContent?.trim().toLowerCase().startsWith(name))
+  const press = (key: string) => act(async () => void window.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey: true, bubbles: true })))
+  const lit = (h: HTMLElement) => heads(h).filter((b) => b.getAttribute('aria-current')).map((b) => b.textContent)
+
+  it('has seven pages and Settings in the bar, one of them lit', async () => {
     for (const { id, label } of SCREENS) {
-      const open = vi.fn()
-      const head = (await show(Design, id, data(false), open)).querySelector('header')!
-      const tools = [...head.querySelectorAll('button')].filter((b) => b.textContent === 'Page tools')
-      expect(tools, id).toHaveLength(1)
-      expect(tools[0].getAttribute('aria-label'), id).toBe(`Page tools, ${label}`)
-      const next = (tools[0].nextElementSibling ?? tools[0]) as HTMLElement
-      expect(/control/i.test(next.getAttribute('aria-label') ?? '') || /control/i.test(next.textContent ?? '') || !!next.querySelector('[aria-label*="Control"]'), `${id}: Control is next`).toBe(true)
-      await act(async () => tools[0].click())
-      expect(open, id).toHaveBeenCalledOnce()
+      const h = await show(Design, id, data(false))
+      expect(heads(h).map((b) => b.textContent)).toEqual(['Today', 'Map', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Settings'])
+      expect(lit(h), id).toEqual([id === 'models' ? 'Settings' : label])
     }
+  })
+
+  it('goes by key: a group, its other page, Settings; any page leaves Settings, the one under it too', async () => {
+    const h = await show(Design, 'today', data(false))
+    await press('2')
+    expect(lit(h)).toEqual(['Workspaces'])
+    await press('2')
+    expect(lit(h)).toEqual(['Notes'])
+    await press(',')
+    expect(lit(h)).toEqual(['Settings'])
+    expect(h.querySelector('[aria-label="Find a setting"]')).not.toBeNull()
+    await act(async () => heads(h)[3].click())
+    expect(lit(h)).toEqual(['Notes'])
+    expect(h.querySelector('[aria-label="Find a setting"]')).toBeNull()
+  })
+
+  it('opens the dock from Control, and the page’s tools and all settings from the dock', async () => {
+    const open = vi.fn()
+    const h = await show(Design, 'inbox', data(false), open)
+    expect(named(h, 'page tools')).toBeUndefined()
+    await act(async () => named(h, 'control')!.click())
+    expect(h.querySelector('.cx-dock')).not.toBeNull()
+    expect(named(h, 'page tools')!.getAttribute('aria-label')).toBe('Page tools, Inbox')
+    await act(async () => named(h, 'all settings')!.click())
+    expect(h.querySelector('.cx-dock')).toBeNull()
+    expect(lit(h)).toEqual(['Settings'])
+    await act(async () => named(h, 'change the look')!.click())
+    expect(lit(h)).toEqual(['Inbox'])
+    await act(async () => named(h, 'page tools')!.click())
+    expect(open).toHaveBeenCalledOnce()
+    expect(h.querySelector('.cx-dock')).toBeNull()
   })
 })

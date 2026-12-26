@@ -6,7 +6,6 @@
 
 import { useBoxLine } from '../../../styles/drafts'
 import { GUESS_NOTE, about } from '../../kit/memory'
-import { PageTools } from '../../../styles/pageTools'
 import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
 import '@fontsource/jetbrains-mono/400.css'
@@ -20,7 +19,7 @@ import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
 import { SCREENS, asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
 import { weekPage } from '../../kit/agenda'
-import { Groups, OneMenu, Rail } from '../../nav/Nav'
+import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub, type Hub, type Win } from '../../kit/hub'
@@ -30,16 +29,13 @@ import { toLine } from '../../kit/todo'
 import type { LogEntry, TabMode, WorkspaceId } from '../../sample'
 import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
-import { usePopover } from '../../usePopover'
 import { boardLayout } from './board'
 import { boxesOf, execute, parseHint, type Out } from './commands'
 import { Palette } from './palette'
 import {
-  TAB_ORDER,
   describe,
   fileName,
   lineWidth,
-  overdueReviews,
   page,
   peek,
   problems as findProblems,
@@ -59,9 +55,8 @@ import { setPages } from './notes'
 import { noteWs, seedText, toggleCheck } from './notes'
 import { treeOf } from './pages'
 import { parseCommand } from './terminal'
-import { StylePicker } from '../../../styles/StylePicker'
-import { ControlOptions, TryRow } from '../../control/ControlOptions'
-import { flip as item, useControlOption } from '../../control/model'
+import { Dock } from '../../control/Dock'
+import { flip as item, type ControlModel } from '../../control/model'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
@@ -73,7 +68,6 @@ const DEFAULTS = {
 const SIZES = [12, 13, 14]
 const PANEL_KEY: Record<string, keyof typeof DEFAULTS> = { stats: 'pStats', tokens: 'pTokens', playing: 'pPlaying', status: 'pStatus', log: 'pLog' }
 const PANEL_ROWS: [keyof typeof DEFAULTS, string][] = [['pStats', 'stats'], ['pTokens', 'tokens'], ['pPlaying', 'now playing'], ['pStatus', 'status'], ['pLog', 'log']]
-const PAGE_ROWS = TAB_ORDER.filter((id) => id !== 'workspaces')
 const lc = (x: string) => x.toLowerCase()
 const SCREEN_IDS: Screen[] = ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models']
 const mm = (x: string) => x.padStart(5, '0')
@@ -351,7 +345,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const setText = (k: keyof typeof texts, v: string) => setTexts((o) => ({ ...o, [k]: v }))
   const keyedRef = useRef<(k: string) => boolean>(() => false)
   const cz = useCustomize('code-editor', DEFAULTS)
-  const pop = usePopover()
   const rootRef = useRef<HTMLDivElement>(null)
   const logRef = useRef<HTMLDivElement>(null)
   const termInput = useRef<HTMLInputElement>(null)
@@ -367,9 +360,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const { split, terminal, glow, scanlines } = cz.values
   const panels: Panels = { stats: cz.values.pStats, tokens: cz.values.pTokens, playing: cz.values.pPlaying, status: cz.values.pStatus, log: cz.values.pLog }
 
-  const [closed, setClosed] = useState<Screen[]>([])
-  const [emptyFor, setEmptyFor] = useState<Screen | null>(null)
-  const [open, setOpen] = useState({ pages: true, workspaces: true, notes: false })
+  const nav = useNav(d, hub ? hub.mail.filter((m) => hub.unread(m.id)).length : data.mail.filter((m) => m.unread !== false).length)
+  const [open, setOpen] = useState({ workspaces: true, notes: false })
   const [drawer, setDrawer] = useState(false)
   const [termTab, setTermTab] = useState<TermTab>('terminal')
   const [cmd, setCmd] = useState('')
@@ -441,27 +433,18 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     load: (g) => loadOf(d, g), stale: (g) => staleOf(d, g)?.text ?? null,
     hub, committed, sheetLinked,
   }
-  const empty = emptyFor === screen
   const pg = page(screen, ctx)
-  const tabs = TAB_ORDER.filter((id) => !closed.includes(id) || (id === screen && !empty))
-  // Problems and the explorer's change marks read every file; recompute only when the state or the ui changes.
+  // Problems read every file; recompute only when the state or the ui changes.
   const uiKey = JSON.stringify([folds, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex, draft, onPage?.id, onPage?.state, onPage?.rev])
   const probs = useMemo(() => findProblems(ctx), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  const changed = useMemo(() => new Set(TAB_ORDER.filter((id) => {
-    const p = page(id, { ...ctx, state: { ...d.state, screen: id } })
-    return [...p.g1.lines, ...(p.g2?.lines ?? [])].some((l) => l.mark)
-  })), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
-
   const go = (s: Screen) => {
-    setClosed((c) => c.filter((x) => x !== s))
-    setEmptyFor(null)
+    nav.leave()
     setDrawer(false)
     setPeekAt(null)
     d.go(s)
   }
   const openWs = (i: number) => {
-    setClosed((c) => c.filter((x) => x !== 'workspaces'))
-    setEmptyFor(null)
+    nav.leave()
     setDrawer(false)
     if (i !== d.state.wsIndex) setClosing(false)
     px({ extraSel: null, renaming: false, deleting: false })
@@ -520,14 +503,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     for (let i = 0; i < Math.abs(by); i++) (by > 0 ? d.nextWeek : d.prevWeek)()
     d.setCalView('week')
     px({ pickDay: (target.getDay() + 6) % 7 })
-  }
-  const closeTab = (id: Screen) => {
-    const i = tabs.indexOf(id)
-    const rest = tabs.filter((x) => x !== id)
-    setClosed((c) => [...c.filter((x) => x !== id), id])
-    if (id !== screen) return
-    if (rest.length) d.go(tabs[i + 1] ?? tabs[i - 1])
-    else setEmptyFor(id)
   }
   const editNote = (text: string) => {
     if (d.live) {
@@ -914,7 +889,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         setPeekAt(null)
         if (drawer) setDrawer(false)
         if (typing) (t as HTMLElement).blur()
-        else if (!d.state.switcherOpen && !pop.open) px({ noteView: null, reviewOpen: null, editTodo: null, writeAsk: false, noteDelete: false, linkAdd: false, linkEdit: null })
+        else if (!d.state.switcherOpen && !nav.dock.open) px({ noteView: null, reviewOpen: null, editTodo: null, writeAsk: false, noteDelete: false, linkAdd: false, linkEdit: null })
       } else if ((e.metaKey || e.ctrlKey) && screen === 'map' && ['+', '=', '-', '0'].includes(e.key)) {
         e.preventDefault()
         px({ zoom: e.key === '0' ? 100 : Math.max(25, Math.min(200, ex.zoom + (e.key === '-' ? -25 : 25))) })
@@ -924,9 +899,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         window.clearTimeout(saveTimer.current)
         setDirty(false)
         setSavedAt((m) => ({ ...m, [note.id]: nowOf(data).time }))
-      } else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && !d.state.switcherOpen && !pop.open && !empty && keyedRef.current(e.key)) {
+      } else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && !d.state.switcherOpen && !nav.dock.open && keyedRef.current(e.key)) {
         e.preventDefault()
-      } else if ((e.key === 'a' || e.key === 'A') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !d.state.switcherOpen && !pop.open && aSlot && !empty) {
+      } else if ((e.key === 'a' || e.key === 'A') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !d.state.switcherOpen && !nav.dock.open && aSlot) {
         const el = slotRefs.current[aSlot]
         if (el) {
           e.preventDefault()
@@ -936,7 +911,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [terminal, drawer, cz, aSlot, d.state.switcherOpen, pop.open, empty, screen, ex, note.id])
+  }, [terminal, drawer, cz, aSlot, d.state.switcherOpen, nav.dock.open, screen, ex, note.id])
 
   keyedRef.current = keyed
   useEffect(() => {
@@ -976,18 +951,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   }
   const pk = peekAt ? peek(peekAt.h, ctx) : null
 
-  const nav = useNav(d, (id) => hub?.unread(id) ?? data.mail.some((m) => m.id === id && m.unread !== false))
-  const [option, setOption, openNow] = useControlOption(!!d.live)
-  const openPop = pop.setOpen
-  useEffect(() => {
-    if (openNow) openPop(true)
-  }, [openNow, openPop])
-  const { look } = nav
-  useEffect(() => {
-    if (look) openPop(true)
-  }, [look, openPop])
-  const model = style && {
-    style: style.id, theme: theme.id, pick: style.pick,
+  const model: ControlModel = {
+    style: 'code_editor', theme: theme.id, pick: style?.pick ?? ((_, t) => t && setTheme(t as ThemeId)),
     panels: PANEL_ROWS.map(([k, label]) => item(Object.keys(PANEL_KEY).find((x) => PANEL_KEY[x] === k) ?? k, label, !!cz.values[k], (on) => cz.set(k, on))),
     allPanels: (on: boolean) => PANEL_ROWS.forEach(([k]) => cz.set(k, on)),
     screen: [
@@ -1000,6 +965,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     ],
     choices: [{ id: 'size', label: 'text size', hint: 'letters only, in px', value: String(size), of: SIZES.map((n) => ({ id: String(n), label: String(n) })), pick: (n: string) => cz.set('size', Number(n)) }],
     zoom: cz.values.zoom, setZoom: (z: number) => cz.set('zoom', z), isDefault: cz.isDefault, reset: cz.reset,
+    moved: Object.keys(ex.place).length > 0, putBack: () => px({ place: {} }),
   }
 
   // ---- inline inputs inside the files
@@ -1248,7 +1214,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const waiting = repliesWaiting(ctx)
   const errors = probs.filter((p) => p.sev === 'error').length
   const warnings = probs.filter((p) => p.sev === 'warning').length
-  const badge = (id: Screen) => (id === 'inbox' ? waiting : id === 'prep' ? overdueReviews(ctx) : 0)
   const rootCls = [
     'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', tight && 'tight', drawer && 'drawer-open',
   ].filter(Boolean).join(' ')
@@ -1261,7 +1226,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const focusName = v.focus.running && v.focus.what ? lc(v.focus.what) : null
 
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }))
-  const check = (on: boolean) => (on ? '[x]' : '[ ]')
   const showTerm = () => {
     if (!terminal) cz.set('terminal', true)
   }
@@ -1283,8 +1247,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           <span className="kbd">⌘K</span>
         </button>
         <span className="sp" />
-        <PageTools className="hd-cp hd-tools" page={SCREENS.find((s) => s.id === screen)?.label} />
-        {nav.option === 0 && <button className="hd-cp" title="Control panel · Style and theme" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>}
+        <button className="hd-cp" title="Control · design, color and size" {...nav.dock.triggerProps}>{narrow ? '[+]' : 'Control [+]'}</button>
         <span className="hd-mem" title={`Tracked windows / memory budget. ${GUESS_NOTE}.`}>
           {about(data.workspaces.flatMap((w) => w.windows))}{data.stats.memoryGb.toFixed(1)}G / {data.memBudgetGb}G
         </span>
@@ -1293,25 +1256,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       <aside className="ex chrome" aria-label="Explorer">
         <div className="ex-tree">
           <div className="ex-root">~/waypoint</div>
-{nav.option === 0 && <>
-          <button type="button" className="ex-sec" aria-expanded={open.pages} onClick={() => toggle('pages')}>{open.pages ? '▾' : '▸'} pages</button>
-          {open.pages && PAGE_ROWS.map((id) => {
-            const on = screen === id && !empty
-            const n = badge(id)
-            return (
-              <button type="button" key={id} className={`exrow${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => go(id)}>
-                <span className="ic">{on ? '▸' : ''}</span>
-                <span className={`nm${changed.has(id) ? ' mod' : ''}`}>{fileName(id, st)}</span>
-                {changed.has(id) && <span className="gm" aria-label="changed this session">M</span>}
-                {n > 0 && <span className="badge" aria-label={id === 'inbox' ? `${n} need a reply` : `${n} review late`}>{n}</span>}
-              </button>
-            )
-          })}
-          </>}
-          {nav.option === 2 && <Rail nav={nav} skin="code" />}
           <button type="button" className="ex-sec gap" aria-expanded={open.workspaces} onClick={() => toggle('workspaces')}>{open.workspaces ? '▾' : '▸'} workspaces</button>
           {open.workspaces && v.workspaces.map((w, i) => {
-            const on = screen === 'workspaces' && d.state.wsIndex === i && !ex.extraSel && !empty
+            const on = screen === 'workspaces' && d.state.wsIndex === i && !ex.extraSel
             return (
               <button type="button" key={w.id} className={`exrow${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => openWs(i)}
                 aria-label={`${w.name}, ${lc(w.state)}, ${w.windows.length} windows`}>
@@ -1322,7 +1269,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             )
           })}
           {open.workspaces && v.workspaceList.filter((w) => !w.fixed && !(hub && data.workspaces.some((y) => y.id === w.id))).map((w) => (
-            <button type="button" key={w.id} className={`exrow${screen === 'workspaces' && ex.extraSel === w.id && !empty ? ' on' : ''}`} onClick={() => openExtra(w.id)}>
+            <button type="button" key={w.id} className={`exrow${screen === 'workspaces' && ex.extraSel === w.id ? ' on' : ''}`} onClick={() => openExtra(w.id)}>
               <span className="ic dot">{w.word === 'EMPTY' ? '·' : '◐'}</span>
               <span className="nm">{lc(w.name)}/</span>
               <span className="cnt">{w.tabs.length}</span>
@@ -1339,7 +1286,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
                 </button>
               )
             }
-            const on = screen === 'notes' && st.noteId === r.id && !empty
+            const on = screen === 'notes' && st.noteId === r.id
             return (
               <button type="button" key={r.path} className={`exrow${on ? ' on' : ''}`} style={pad} aria-current={on ? 'page' : undefined} onClick={() => openNote(r.id!)}>
                 <span className="ic">{on ? '▸' : ''}</span>
@@ -1370,43 +1317,15 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           }}>contact</button>
           <button type="button" onClick={() => {
             setDrawer(false)
-            if (nav.option) nav.openSettings()
-            else pop.setOpen(true)
+            nav.openSettings()
           }}>settings</button>
         </div>
       </aside>
 
       <main className="main">
-        {nav.option === 1 && <div className="tabs chrome"><Groups nav={nav} skin="code" /></div>}
-        {nav.option === 3 && <div className="tabs chrome nv-over"><OneMenu nav={nav} skin="code" /></div>}
-        {nav.option === 0 && <nav className="tabs chrome" aria-label="Open files">
-          {tabs.map((id) => {
-            const on = id === screen && !empty
-            const f = fileName(id, st, id === 'workspaces' ? ctx.view.workspaceList.find((w) => w.id === ex.extraSel) ?? null : null)
-            const isDirty = id === 'notes' && (onPage ? !!onPage.id && (draft !== null || onPage.state !== 'saved') : dirty)
-            return (
-              <div key={id} className={`tab${on ? ' on' : ''}${isDirty ? ' dirty' : ''}`}>
-                <button type="button" className="tab-go" aria-current={on ? 'page' : undefined} onClick={() => go(id)}>
-                  <span className="tab-ic" style={id === 'workspaces' ? { color: `var(--w-${ws.id}, var(--dim))` } : undefined} aria-hidden="true">{id === 'workspaces' ? '◧' : '◇'}</span>
-                  {f}
-                </button>
-                <button type="button" className="tab-x" aria-label={`Close ${f}${isDirty ? ', unsaved' : ''}`} onClick={() => closeTab(id)}>
-                  <span className="x">×</span>{isDirty && <span className="dot" aria-hidden="true">●</span>}
-                </button>
-              </div>
-            )
-          })}
-        </nav>}
+        <div className="tabs chrome"><Groups nav={nav} skin="code" /></div>
         <div className="groups">
-          {nav.settings && model ? <SettingsPage m={model} skin="code" d={d} nav={nav} /> : empty ? (
-            <section className="grp" style={{ flex: '1 1 0' }} aria-label="No file open">
-              <div className="crumbs chrome">waypoint</div>
-              <div className="body">
-                <CodeLine n={1} ctx={ctx} act={act} onPeek={onPeek} line={{ s: [{ t: '// no file open. pick a page in the explorer, or press ⌘K', c: 'com' }] }} />
-                <CodeLine n={2} ctx={ctx} act={act} onPeek={onPeek} line={{ s: [{ t: '▸ open map.wp', c: 'lens', a: 'go:map' }, { t: '   ' }, { t: '▸ open today.md', c: 'lens', a: 'go:today' }] }} />
-              </div>
-            </section>
-          ) : (
+          {nav.settings ? <SettingsPage m={model} skin="code" d={d} nav={nav} /> : (
             <>
               <Group doc={pg.g1} flex={showG2 ? `${pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
                 preview={screen === 'notes' && noteMode === 'preview'} onSource={editNote} />
@@ -1500,78 +1419,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         <span className="sp" />
         <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
         <span className="sb wide">UTF-8</span>
-        <button type="button" className="sb wide" onClick={() => pop.setOpen(true)}>{theme.label}</button>
+        <button type="button" className="sb wide" onClick={() => nav.dock.setOpen(true)}>{theme.label}</button>
         <span className="sb wide c-fg">{lc(nowOf(data).dateShort)}  {lc(nowOf(data).time)}</span>
       </footer>
 
-      {pop.open && option !== 0 && model && <ControlOptions m={model} skin="code" option={option} setOption={setOption} panelProps={pop.panelProps} close={pop.close} />}
-      {pop.open && (option === 0 || !model) && (
-        <div className="cp chrome" {...pop.panelProps}>
-          {style ? <StylePicker style={style} theme={theme.id} /> : (
-            <>
-              <div className="cp-h">// theme</div>
-              {(Object.keys(THEMES) as ThemeId[]).map((id) => (
-                <button type="button" key={id} className={`cp-row${theme.id === id ? ' on' : ''}`} aria-pressed={theme.id === id} onClick={() => setTheme(id)}>
-                  <span>{theme.id === id ? '●' : '○'}</span>{id}.json
-                </button>
-              ))}
-            </>
-          )}
-          <div className="cp-h">// text size</div>
-          <div className="cp-inline">
-            {SIZES.map((n) => (
-              <button type="button" key={n} className={`cp-row${size === n ? ' on' : ''}`} aria-pressed={size === n} onClick={() => cz.set('size', n)}>
-                {size === n ? `[${n}]` : ` ${n} `}
-              </button>
-            ))}
-            <span className="c-dim">px</span>
-          </div>
-          <div className="cp-h">// wordmark and timer</div>
-          <div className="cp-inline">
-            {(['full', 'w'] as const).map((w) => (
-              <button type="button" key={w} className={`cp-row${cz.values.wordmark === w ? ' on' : ''}`} aria-pressed={cz.values.wordmark === w} onClick={() => cz.set('wordmark', w)}>
-                {cz.values.wordmark === w ? `[${w === 'w' ? 'W' : 'full'}]` : ` ${w === 'w' ? 'W' : 'full'} `}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="cp-row" aria-pressed={cz.values.timer} onClick={() => cz.set('timer', !cz.values.timer)}><span>{check(cz.values.timer)}</span>footer timer</button>
-          <div className="cp-h">// zoom</div>
-          <div className="cp-inline">
-            <button type="button" className="cp-row" aria-label="Zoom out" disabled={cz.values.zoom <= 70} onClick={() => cz.set('zoom', Math.max(70, cz.values.zoom - 10))}>[−]</button>
-            <span>{cz.values.zoom}%</span>
-            <button type="button" className="cp-row" aria-label="Zoom in" disabled={cz.values.zoom >= 130} onClick={() => cz.set('zoom', Math.min(130, cz.values.zoom + 10))}>[+]</button>
-            <button type="button" className="cp-row" onClick={() => cz.set('zoom', 100)}>reset</button>
-          </div>
-          <div className="cp-h">// effects</div>
-          <button type="button" className="cp-row" aria-pressed={glow} onClick={() => cz.set('glow', !glow)}><span>{check(glow)}</span>glow</button>
-          <button type="button" className="cp-row" aria-pressed={scanlines} onClick={() => cz.set('scanlines', !scanlines)}><span>{check(scanlines)}</span>crt scanlines</button>
-          <div className="cp-h">// panels</div>
-          <button type="button" className="cp-row" aria-pressed={split} onClick={() => cz.set('split', !split)}><span>{check(split)}</span>split editor</button>
-          <button type="button" className="cp-row" aria-pressed={terminal} onClick={() => cz.set('terminal', !terminal)}><span>{check(terminal)}</span>terminal <span className="c-dim">ctrl `</span></button>
-          <div className="cp-h">// map: stats.json</div>
-          <div className="cp-grid">
-            {PANEL_ROWS.map(([k, label]) => {
-              const on = !!cz.values[k]
-              return (
-                <button type="button" key={k} className="cp-row" aria-pressed={on} onClick={() => cz.set(k, !on)}><span>{check(on)}</span>{label}</button>
-              )
-            })}
-          </div>
-          <div className="cp-inline">
-            <button type="button" className="cp-row" onClick={() => PANEL_ROWS.forEach(([k]) => cz.set(k, true))}>show all</button>
-            <button type="button" className="cp-row" onClick={() => PANEL_ROWS.forEach(([k]) => cz.set(k, false))}>hide all</button>
-          </div>
-          {!d.live && (
-            <>
-              <div className="cp-h">// demo switches</div>
-              <button type="button" className="cp-row" aria-pressed={ex.down} onClick={() => px({ down: !ex.down })}><span>{check(ex.down)}</span>backend down</button>
-              <button type="button" className="cp-row" aria-pressed={ex.outside} onClick={() => px({ outside: !ex.outside })}><span>{check(ex.outside)}</span>note changed outside</button>
-            </>
-          )}
-          <button type="button" className="cp-reset" onClick={cz.reset} disabled={cz.isDefault}>▸ reset to defaults</button>
-          {!d.live && model && <TryRow option={option} setOption={setOption} />}
-        </div>
-      )}
+      {nav.dock.open && <Dock m={model} skin="code" nav={nav} page={SCREENS.find((s) => s.id === screen)?.label} />}
 
       {pk && peekAt && (
         <div className={`peek chrome${peekAt.up ? ' up' : ''}`} role="tooltip" style={{ left: peekAt.x, top: peekAt.y }}>

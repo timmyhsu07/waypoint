@@ -125,15 +125,12 @@ describe('Cyber on real data', () => {
       expect((await show(screen, { live: false, data: SAMPLE_DATA })).innerHTML, `gallery ${screen}`).toContain(word)
   })
 
-  it('offers every style in the panel', async () => {
+  it('picks another design from the dock', async () => {
     const pick = vi.fn()
     await show('today', { style: { id: 'cyber' as never, label: 'Cyber', pick } })
     await click('Control')
-    expect(host.querySelector('.style-picker')).not.toBeNull()
-    expect(buttons()).toContain('Page tools, Today')
-    expect(host.textContent).not.toContain('Next style')
-    await click('Theme: Mono (Code terminal)')
-    expect(pick).toHaveBeenCalledWith('code_editor', 'mono')
+    await click('Code terminal')
+    expect(pick).toHaveBeenCalledWith('code_editor')
   })
 
   it("counts a Wednesday's event as today on a Wednesday", async () => {
