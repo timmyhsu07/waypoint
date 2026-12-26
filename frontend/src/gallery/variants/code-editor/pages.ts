@@ -81,8 +81,8 @@ function timerSeg(ctx: Ctx, t: Ctx['view']['todos'][number]): Seg {
 }
 
 const fmtMin = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`)
-/** Day progress between 8 AM and 10 PM at the sample's now. */
-const dayFrac = (data: DemoData) => (nowOf(data).hour - DAY_START) / (DAY_END - DAY_START)
+/** Day progress between 8 AM and 10 PM, 0 to 1: before and after those hours it stays at the ends. */
+const dayFrac = (data: DemoData) => Math.max(0, Math.min(1, (nowOf(data).hour - DAY_START) / (DAY_END - DAY_START)))
 
 export function today(ctx: Ctx): Line[] {
   const v = ctx.view
@@ -1099,7 +1099,7 @@ export function modelsDoc(ctx: Ctx): Line[] {
   }
   L.push(blank(), ln(s('[api_key]', 'punc'), s(n ? '' : '   # kept in the keychain, never shown', 'com')))
   L.push(ln(s('anthropic', 'key'), s(' = ', 'punc'), s(st.keySaved ? '"••••••••••••"' : 'null', st.keySaved ? 'str' : 'dim'), s(st.keySaved ? '  saved' : '  none saved', 'com')))
-  L.push({ s: [s('paste ', 'dim')], slot: 'apiKey' })
+  L.push({ s: [s('key ', 'dim')], slot: 'apiKey' })
   L.push(lensRow('', [s('▸ remove key', st.keySaved ? 'lens' : 'dim', st.keySaved ? 'keyrm' : '')]))
   L.push(blank(), ln(s('[jobs]', 'punc'), s(n ? '' : '   # models in the order tried; click the first to change it', 'com')))
   for (const j of ctx.view.jobs) {

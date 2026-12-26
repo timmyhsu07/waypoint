@@ -1424,7 +1424,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       <footer className="sbar chrome">
         <span className="sb sb-root">◆ Waypoint</span>
         {ex.down && <button type="button" className="sb c-hot" onClick={() => go('map')}>✗ backend down</button>}
-        <span className="sb wide">⎇ prototype</span>
         <button type="button" className="sb wide" onClick={() => { showTerm(); setTermTab('problems') }} aria-label={`${errors} errors, ${warnings} warnings: open Problems`}>
           <span className={errors ? 'c-hot' : ''}>⊗ {errors}</span> <span className={warnings ? 'c-num' : ''}>⚠ {warnings}</span>
         </button>
@@ -1445,7 +1444,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         {!ex.down && <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
         <span className="sp" />
         <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
-        <span className="sb wide">UTF-8</span>
         <button type="button" className="sb wide" onClick={() => pop.setOpen(true)}>{theme.label}</button>
         <span className="sb wide c-fg">{lc(nowOf(data).dateShort)}  {lc(nowOf(data).time)}</span>
       </footer>

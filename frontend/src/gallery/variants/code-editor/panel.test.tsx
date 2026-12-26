@@ -87,3 +87,9 @@ it('gives the last message its own line when the window is too narrow for the ba
     ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = saved
   }
 })
+
+it('has no made-up words in the status bar', async () => {
+  const { host, done } = await open({})
+  expect(host.querySelector('.sbar')!.textContent).not.toMatch(/prototype|utf-8/i)
+  await done()
+})

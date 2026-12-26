@@ -382,3 +382,23 @@ group('real data (0.12)', () => {
     expect(t).not.toContain('job_29')
   })
 })
+
+group('words that are true', () => {
+  const at = (h: number) => {
+    const d = new Date(SAMPLE_DATA.now)
+    d.setHours(h, 40, 0, 0)
+    return demo.initialState('today', { ...SAMPLE_DATA, now: d.getTime() })
+  }
+
+  it("keeps today's day bar between 0 and 100%", () => {
+    for (const [h, pct] of [[6, '0%'], [23, '100%']] as const) {
+      const row = page('today', ctxOf(at(h))).g1.lines.map(text).find((l) => l.startsWith('day'))!
+      expect(row.match(/\d+%/)![0], `${h}:40`).toBe(pct)
+    }
+  })
+
+  it('asks for the key once: the field itself says paste', () => {
+    const row = page('models', ctxOf(demo.initialState('models'))).g1.lines.find((l) => l.slot === 'apiKey')!
+    expect(text(row)).not.toContain('paste')
+  })
+})
