@@ -6,6 +6,7 @@ import { command, type Ctx } from './commands'
 import { drawPrism, rect, type Camera } from './iso'
 import { dueToday, duration, readings, rising, type Facts } from './levels'
 import { THEMES } from './settings'
+import { modelName, wiringHeight } from './wiring'
 import css from './theme.css?raw'
 
 const s0 = initialState('map')
@@ -116,5 +117,20 @@ describe('schemes', () => {
     expect(vars('orbital')).toMatchObject({ bg: '#05040a', panel: '#0a0713', ink: '#f0b32a', dim: '#a3852f', key: '#39d6c8', hi: '#47ffa9', bad: '#ff4747', sel: '#f0b32a', selfg: '#05040a', scan: '0.22' })
     const hue = Object.fromEntries([...css.matchAll(/\[data-ws='(\w+)'\] \{\s*--ws: (#\w+)/g)].map((m) => [m[1], m[2]]))
     expect(hue).toEqual({ research: '#39d6c8', academic: '#7d93ff', internships: '#ff5fd2', realtorch: '#ff6a1f', prep: '#47ffa9' })
+  })
+})
+
+describe('the jobs to models diagram', () => {
+  const jobs = [
+    { job: 'triage', models: ['claude:haiku', 'anthropic:claude-haiku-5-5'] },
+    { job: 'story', models: ['chatgpt:default', 'gemini:default'] },
+  ] as Parameters<typeof wiringHeight>[0]
+  it('names the account only when two models would read the same', () => {
+    const all = jobs.flatMap((j) => j.models)
+    expect(all.map((m) => modelName(m, all))).toEqual(['haiku', 'claude-haiku-5-5', 'ChatGPT default', 'Gemini default'])
+  })
+  it('grows with its models, so their two lines of text never meet', () => {
+    const more = [...jobs, { job: 'chat', models: ['claude:sonnet', 'ollama:x'] }] as typeof jobs
+    expect(wiringHeight(more) - wiringHeight(jobs)).toBe(2 * 42)
   })
 })

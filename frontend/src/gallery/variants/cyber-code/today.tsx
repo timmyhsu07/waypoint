@@ -186,8 +186,8 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
             {(wait(ctx, 'week', 'todos') ? [] : v.weekLoad).map((x, i) => (
               <li key={x.label} data-today={i === v.now.day || undefined}>
                 <span className="k">{x.label.toLowerCase()}</span>
-                {/* Each of the 12 cells is two characters wide. */}
-                <Bar share={loadCells(x.hours) / CELLS} cells={CELLS * 2} className={x.hours > 16 ? 'hot' : i === v.now.day ? 'nx' : ''} />
+                {/* Each of the 12 cells is a character and a half wide. */}
+                <Bar share={loadCells(x.hours) / CELLS} cells={CELLS * 1.5} className={x.hours > 16 ? 'hot' : i === v.now.day ? 'nx' : ''} />
                 <span className={x.hours > 16 ? 'hot' : ''}>{x.text}</span>
               </li>
             ))}
@@ -210,7 +210,7 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
           </ul>
         </Frame>
         <Frame tag="LC" label="Practice">
-          <Practice ctx={ctx} cells={15} />
+          <Practice ctx={ctx} cells={10} />
         </Frame>
         <Frame tag="AUDIO" label="Now playing">
           {d.live && !np.title ? (

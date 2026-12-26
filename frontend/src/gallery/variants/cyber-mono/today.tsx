@@ -27,7 +27,8 @@ function Tape({ d, hub }: PageProps) {
         <li className="cm-played" aria-hidden style={{ width: `${pct(now.hour)}%` }} />
         {next && (
           <li className="cm-gap" aria-hidden style={{ left: `${pct(now.hour)}%`, width: `${pct(next.start) - pct(now.hour)}%` }}>
-            <span>Free</span>
+            {/* A short gap has no room for the word. */}
+            {pct(next.start) - pct(now.hour) > 7 && <span>Free</span>}
           </li>
         )}
         {events.map((e) => {

@@ -66,7 +66,7 @@
     height: 196px;
   }
   .pt-wiring {
-    height: 250px;
+    height: max(250px, var(--need, 0px));
   }
   .pt-reviews > li {
     padding: 6px 0;
@@ -96,6 +96,7 @@
     height: 36px;
   }
   .pt-folder-row {
+    gap: 4px;
     margin-top: 4px;
   }
   .pt-folder-tag {
@@ -155,8 +156,7 @@
     height: 520px;
   }
   .pt-weekart,
-  .pt-letters,
-  .pt-wiring {
+  .pt-letters {
     height: auto;
   }
   .pt-skyline > ul {

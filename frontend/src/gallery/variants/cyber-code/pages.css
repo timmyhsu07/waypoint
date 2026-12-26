@@ -113,7 +113,7 @@
 .cc-due { flex: 1; }
 .cc-due .rows { flex: 1; min-height: 0; overflow: auto; }
 .cc-due .rev { padding-top: 6px; }
-.cc-load li { display: grid; grid-template-columns: 5ch 1fr auto; line-height: 20px; }
+.cc-load li { display: grid; grid-template-columns: 4ch 1fr auto; gap: 1ch; line-height: 20px; }
 .cc-today .cc-side > :last-child { flex: 1; }
 .cc-today .cc-side:last-child .cc-frame { min-height: fit-content; }
 .cc-today .cc-side:last-child > :last-child .cc-body { justify-content: space-evenly; }

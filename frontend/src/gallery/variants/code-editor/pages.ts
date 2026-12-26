@@ -19,7 +19,7 @@ import {
   problemNote,
   runResult,
 } from './extras'
-import {
+import { lens,
   bar,
   blank,
   changes,
@@ -805,7 +805,7 @@ export function prepDoc(ctx: Ctx): Line[] {
   if (x.writeAsk) L.push(lensRow('', [s('turn it on? it edits files in your vault', 'hot'), s('▸ yes, write', 'lens', 'wb:yes'), s('▸ keep off', 'lens', 'wb:no')]))
   L.push(
     { s: [s('prep', 'txt'), s('.', 'punc'), s('add', 'fn'), s('(', 'punc')], slot: 'addProblem' },
-    lensRow('', [s('verdict', 'dim'), ...chips(VERDICTS, x.addVerdict, (v) => `addv:${v}`, (v) => v.toLowerCase()), s('   confidence', 'dim'), ...chips([1, 2, 3, 4] as const, x.addConf, (c) => `addc:${c}`)]),
+    lens(s('verdict ', 'dim'), ...chips(VERDICTS, x.addVerdict, (v) => `addv:${v}`, (v) => v.toLowerCase()), s('   confidence ', 'dim'), ...chips([1, 2, 3, 4] as const, x.addConf, (c) => `addc:${c}`)),
     prose('# a leetcode or neetcode link, or a slug like two-sum. press A to type here', 'com'),
     blank(),
   )
@@ -848,9 +848,15 @@ export function problemNoteDoc(ctx: Ctx): Line[] {
   ]
 }
 
+/** The log and the coverage table. In a pane too narrow for one, an attempt takes two rows: the second has its
+ * patterns and actions. Every column is wider than its longest word, so none touches the next. */
 export function coverage(ctx: Ctx): Line[] {
   const n = ctx.narrow
-  const L: Line[] = [ln(s('$ waypoint prep log --last 6', 'fn')), ln(s(pad('when', 5), 'com'), s(pad('problem', n ? 16 : 18), 'com'), s(pad('level', 7), 'com'), s(pad('result', 15), 'com'), s('c  patterns', 'com'))]
+  const W = ctx.cols?.side ?? 99
+  const two = !n && W < 78
+  const when = 10
+  const room = n ? 16 : two ? Math.max(14, Math.min(24, W - when - 21)) : 19
+  const L: Line[] = [ln(s('$ waypoint prep log --last 6', 'fn')), ln(s(pad('when', when), 'com'), s(pad('problem', room), 'com'), s(pad('level', 6), 'com'), s(pad('result', 14), 'com'), s(two ? 'c' : 'c  patterns', 'com'))]
   const added = new Set(ctx.state.addedProblems.map((y) => y.attempt))
   for (const a of ctx.view.attempts.slice(0, 6)) {
     const meta = ctx.live ? undefined : ATTEMPT_META[a.problem]
@@ -858,25 +864,34 @@ export function coverage(ctx: Ctx): Line[] {
     const pat = rv?.pattern ?? meta?.patterns ?? 'Not set'
     const result = ctx.state.reviewResult[a.problem]
     const conf = result?.confidence ?? meta?.conf ?? (ctx.live ? '—' : 3)
-    L.push(marked(ln(
-      s(pad(lc(a.day), 5), 'dim'), s(pad(trunc(lc(a.problem), n ? 15 : 17), n ? 16 : 18), 'txt'), s(pad((ctx.live ? lc(a.difficulty ?? '—') : lc(levelOf(a.problem))).slice(0, 4), 7), 'dim'),
-      s(pad(lc(a.result), 15), a.result === 'Accepted' ? 'str' : 'hot'), s(`${conf}  `, 'num'), s(lc(pat), 'key tap', `pat:${a.problem}`),
-      s('  '), ...canNote(ctx, a) ? [s('▸ note', 'lens', `pnote:${a.problem}`)] : [], ...(rv && !rv.reviewed && !rv.done && canOpen(ctx, rv) ? [s(' '), s('▸ done', 'lens', doneAct(ctx, a.problem))] : []),
-    ), added.has(a) ? 'add' : undefined))
+    const mark = added.has(a) ? 'add' : undefined
+    const does = [
+      s(lc(pat), 'key tap', `pat:${a.problem}`), s('  '), ...canNote(ctx, a) ? [s('▸ note', 'lens', `pnote:${a.problem}`)] : [],
+      ...(rv && !rv.reviewed && !rv.done && canOpen(ctx, rv) ? [s(' '), s('▸ done', 'lens', doneAct(ctx, a.problem))] : []),
+    ]
+    const facts = [
+      s(pad(lc(a.day), when), 'dim'), s(pad(trunc(lc(a.problem), room - 1), room), 'txt'), s(pad((ctx.live ? lc(a.difficulty ?? '—') : lc(levelOf(a.problem))).slice(0, 4), 6), 'dim'),
+      s(pad(lc(a.result), 14), a.result === 'Accepted' ? 'str' : 'hot'), s(String(conf), 'num'),
+    ]
+    if (two) L.push(marked(ln(...facts), mark), marked(ln(s(' '.repeat(when)), ...does), mark))
+    else L.push(marked(ln(...facts, s('  '), ...does), mark))
   }
   if (!ctx.view.attempts.length && loadState(ctx, 'prep') !== 'ready') L.push(ln(...emptySegs(ctx, 'prep')))
-  L.push(blank(), ln(s('$ waypoint prep coverage --weakest-first', 'fn')), ln(s(pad('pattern', 15), 'com'), s(pad('solved', n ? 12 : 16), 'com'), s('conf', 'com'), s('  last', 'com')))
+  const patterns = weakestFirst(ctx.state.data.patterns)
+  const name = Math.max(15, ...patterns.map((p) => len(p.name) + 1))
+  const cells = n ? 8 : 12
+  L.push(blank(), ln(s('$ waypoint prep coverage --weakest-first', 'fn')), ln(s(pad('pattern', name), 'com'), s(pad('solved', cells + 8), 'com'), s(pad('conf', 7), 'com'), s('last', 'com')))
   const noon = (ms: number) => new Date(ms).setHours(12, 0, 0, 0)
-  for (const p of weakestFirst(ctx.state.data.patterns)) {
+  for (const p of patterns) {
     if (!p.total) {
-      L.push(ln(s(pad(lc(p.name), 15), 'txt'), s('no problems yet', 'dim')))
+      L.push(ln(s(pad(lc(p.name), name), 'txt'), s('no problems yet', 'dim')))
       continue
     }
     const f = share(p)
     const m = ctx.live ? null : patternMeta(p.name)
     const conf = m ? m.conf : p.confidence != null ? Math.round(p.confidence * 10) / 10 : '—'
     const days = m ? `${m.days}d` : p.lastMs != null ? `${Math.max(0, Math.round((noon(ctx.state.data.now) - noon(p.lastMs)) / 864e5))}d` : '—'
-    L.push(ln(s(pad(lc(p.name), 15), 'txt'), s(bar(f, n ? 8 : 12), f < 0.34 ? 'hot' : f < 0.67 ? 'num' : 'str'), s(` ${String(p.solved).padStart(2)}/${p.total}`, 'num'), s(`  ${conf}/4`, 'dim'), s(`  ${days}`, 'dim')))
+    L.push(ln(s(pad(lc(p.name), name), 'txt'), s(bar(f, cells), f < 0.34 ? 'hot' : f < 0.67 ? 'num' : 'str'), s(pad(` ${String(p.solved).padStart(2)}/${p.total}`, 8), 'num'), s(pad(`${conf}/4`, 7), 'dim'), s(days, 'dim')))
   }
   if (!ctx.state.data.patterns.length && loadState(ctx, 'prep') !== 'ready') L.push(ln(...emptySegs(ctx, 'prep')))
   return L

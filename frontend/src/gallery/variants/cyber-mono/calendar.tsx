@@ -6,6 +6,7 @@ import type { SampleEvent } from '../../sample'
 import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
 import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
+import { flagSide } from '../../kit/strip'
 import { along, hour12, span, visit } from './helpers'
 import { EventPanel, Frame, Head, Lead, Practice, Seg, type PageProps } from './parts'
 
@@ -127,6 +128,7 @@ function Week({ d, hub }: PageProps) {
   const { v } = hub
   const { weekOffset, pickedEvent, eventDone } = d.state
   const now = v.now.hour
+  const flag = flagSide(hub.events.filter((e) => e.day === v.now.day), now)
   const here = weekOffset === 0
   const today = v.now.day
   const monday = mondayOf(v.now.iso, today)
@@ -206,7 +208,7 @@ function Week({ d, hub }: PageProps) {
                 })}
             {here && i === today && (
               <span className="cm-wk-now" style={{ top: `${y(now)}%` }}>
-                <b>Now</b>
+                {flag ? <b data-side={flag}>Now</b> : <i />}
               </span>
             )}
           </div>
