@@ -136,6 +136,8 @@ def put_vault(body: VaultIn, conn: Conn, request: Request) -> dict:
         raise HTTPException(409, "Not an Obsidian vault at the set path")
     if not folder_in_vault(path, body.folder):
         raise HTTPException(422, "The folder must be inside the vault")
+    if not (path / body.folder).is_dir():
+        raise HTTPException(422, "No such folder in the vault")
     for key, value in (("obsidian_vault", body.vault), ("obsidian_folder", body.folder)):
         conn.execute(
             "INSERT INTO settings (key, value) VALUES (?, ?)"

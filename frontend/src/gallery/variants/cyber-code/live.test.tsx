@@ -68,7 +68,7 @@ function liveData({ data, loads = READY, pages = [], more, fresh, reload }: Setu
 
 /** The on-demand half of the hub, already holding what it read. */
 function fakeMore(part: Partial<MoreSnapshot> = {}) {
-  const snap: MoreSnapshot = { threads: {}, problemNotes: {}, commits: {}, sheet: null, ...part }
+  const snap: MoreSnapshot = { threads: {}, problemNotes: {}, commits: {}, sheet: null, vault: null, ...part }
   return {
     subscribe: () => () => {},
     get: () => snap,

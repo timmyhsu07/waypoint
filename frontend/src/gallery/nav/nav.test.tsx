@@ -64,7 +64,7 @@ it('finds a setting by its name, hint or section, and says when there is none', 
   const { host } = await settings()
   const field = host.querySelector<HTMLInputElement>('[aria-label="Find a setting"]')!
   await type(field, 'obsidian')
-  expect([...host.querySelectorAll('.nv-list .cx-name')].map((x) => x.textContent)).toEqual(['Mark done in Obsidian', 'Prep notes'])
+  expect([...host.querySelectorAll('.nv-list .cx-name')].map((x) => x.textContent)).toEqual(['Obsidian notes', 'Mark done in Obsidian', 'Prep notes'])
   await type(field, 'nothing like it')
   expect(host.querySelector('.nv-list')!.textContent).toContain('No setting matches')
 })
@@ -94,8 +94,8 @@ it('asks before it removes the key or lets a sync write to notes', async () => {
   expect(setWriteBack).not.toHaveBeenCalled()
 })
 
-const SNAP = { sheet: null }
-const more = (over: object = {}) => ({ more: { subscribe: () => () => {}, get: () => SNAP, readSheet: vi.fn(), connectGoogle: vi.fn(), disconnectGoogle: vi.fn(), ...over } }) as unknown as Demo['hub']
+const SNAP = { sheet: null, vault: { vault: '~/Notes', folder: 'Prep' } }
+const more = (over: object = {}) => ({ more: { subscribe: () => () => {}, get: () => SNAP, readSheet: vi.fn(), readVault: vi.fn(), connectGoogle: vi.fn(), disconnectGoogle: vi.fn(), ...over } }) as unknown as Demo['hub']
 const googleIs = (d: Demo, ok: boolean, detail: string) => ({ ...d.view, status: [{ name: 'Google sync', ok, detail }] })
 
 it('disconnects Google only after a second click, and only when it is connected', async () => {
@@ -124,6 +124,25 @@ it('keeps Disconnect when Google is connected but the last sync failed', async (
   expect(row('Google').textContent).toContain('The last sync failed')
   expect(named('Disconnect', row('Google'))).toBeDefined()
   expect(named('Sync now', row('Google'))).toBeDefined()
+})
+
+it('shows where the Obsidian notes are, and keeps the field open with the server’s words when it refuses', async () => {
+  const setVault = vi.fn(async (): Promise<string | null> => 'Not an Obsidian vault at the set path')
+  const { host, named, click, row } = await settings({ live: true, hub: more({ setVault }) })
+  const line = () => row('Obsidian notes')
+  expect(line().textContent).toContain('~/Notes › Prep')
+  await click(named('Change', line()))
+  const field = (label: string) => host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+  expect([field('Obsidian vault').value, field('Folder with the problem notes').value]).toEqual(['~/Notes', 'Prep'])
+  field('Obsidian vault').value = '/nope'
+  await click(named('Save', line()))
+  expect(setVault).toHaveBeenCalledExactlyOnceWith('/nope', 'Prep')
+  expect(line().querySelector('[role=alert]')!.textContent).toBe('Not an Obsidian vault at the set path')
+  expect(field('Obsidian vault').value).toBe('/nope')
+  setVault.mockResolvedValue(null)
+  await click(named('Save', line()))
+  expect(field('Obsidian vault')).toBeNull()
+  expect(line().querySelector('[role=alert]')).toBeNull()
 })
 
 it('resets the look alone, and puts moved boxes back only when one moved', async () => {

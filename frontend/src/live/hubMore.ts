@@ -3,7 +3,7 @@
 // React) like hubNotes.ts. Status lines are verbs only: no subject, sender, URL, problem or note text is said or
 // logged. Nothing here writes to Gmail.
 
-import type { MailMessage, PrepNoteData, SheetState } from '../api'
+import type { MailMessage, PrepNoteData, PrepVault, SheetState } from '../api'
 import type { ApiLike, Reload, ShellLike } from './actions'
 
 export type ThreadView = { state: 'loading' | 'ready' | 'failed'; messages: MailMessage[] }
@@ -15,9 +15,14 @@ export type MoreSnapshot = {
   commits: Record<string, number | null>
   /** Null until it was read. */
   sheet: SheetState | null
+  /** Where the Obsidian notes are; null until it was read. */
+  vault: PrepVault | null
 }
-export type MoreApi = Pick<ApiLike, 'getThread' | 'getPrepNote' | 'getNoteHistory' | 'getSheet' | 'linkSheet' | 'connectGoogle' | 'disconnectGoogle' | 'markPrepDone'>
+export type MoreApi = Pick<ApiLike, 'getThread' | 'getPrepNote' | 'getNoteHistory' | 'getSheet' | 'linkSheet' | 'connectGoogle' | 'disconnectGoogle' | 'markPrepDone' | 'getSettings' | 'putPrepVault'>
 type Env = { api: MoreApi; shell: ShellLike; openUrl: (url: string) => void; say: (verb: string, what: string) => void; reload: Reload }
+
+/** Used until one is set (backend/waypoint/prep/vault_settings.py). */
+export const DEFAULT_VAULT: PrepVault = { vault: '~/Documents/Obsidian Vault', folder: '30 Prep/NeetCode 150' }
 
 /** Threads kept in memory; the oldest read ones go first. */
 const KEEP = 20
@@ -25,7 +30,7 @@ const KEEP = 20
 export type HubMore = ReturnType<typeof createHubMore>
 
 export function createHubMore({ api, shell, openUrl, say, reload }: Env) {
-  let snap: MoreSnapshot = { threads: {}, problemNotes: {}, commits: {}, sheet: null }
+  let snap: MoreSnapshot = { threads: {}, problemNotes: {}, commits: {}, sheet: null, vault: null }
   const subscribers = new Set<() => void>()
   /** The latest read per key: a slow earlier answer is dropped. */
   const seq = new Map<string, number>()
@@ -98,6 +103,27 @@ export function createHubMore({ api, shell, openUrl, say, reload }: Env) {
         say("Couldn't save", 'the Sheet link')
         return false
       }
+    },
+
+    async readVault(): Promise<void> {
+      const latest = next('vault')
+      const s = await api.getSettings().catch(() => null)
+      const text = (v: unknown, or: string) => (typeof v === 'string' && v.trim() ? v : or)
+      if (latest() && s) set({ vault: { vault: text(s.obsidian_vault, DEFAULT_VAULT.vault), folder: text(s.obsidian_folder, DEFAULT_VAULT.folder) } })
+    },
+    /** Moves both. Null when it was saved, else why not, in the server's words, for the line beside the field. */
+    async setVault(vault: string, folder: string): Promise<string | null> {
+      const latest = next('vault')
+      try {
+        const saved = await api.putPrepVault(vault, folder)
+        if (latest()) set({ vault: saved })
+      } catch (e) {
+        say("Couldn't save", 'the Obsidian folder')
+        return e instanceof Error && !(e instanceof TypeError) ? e.message : 'Waypoint’s backend did not answer'
+      }
+      say('Saved', 'the Obsidian folder')
+      await reload(['prep'])
+      return null
     },
 
     async connectGoogle(): Promise<void> {

@@ -18,7 +18,8 @@ function harness(over: Partial<MoreApi> = {}) {
   const api: MoreApi = {
     getThread: async (id) => thread(id), getPrepNote: async () => ({ title: MARK, number: 1, category: null, done: false, body: MARK }),
     getNoteHistory: async () => ({ ok: true, count: 1, last_ms: 5, recent: [5] }), getSheet: async () => SHEET, linkSheet: async () => SHEET,
-    connectGoogle: async () => {}, disconnectGoogle: async () => {}, markPrepDone: async () => ({}), ...over,
+    connectGoogle: async () => {}, disconnectGoogle: async () => {}, markPrepDone: async () => ({}),
+    getSettings: async () => ({}), putPrepVault: async (vault, folder) => ({ vault, folder }), ...over,
   }
   const more = createHubMore({ api, shell: { post: (m) => sent.push(m) }, openUrl: (u) => opened.push(u), say: (v, w) => said.push(`${v} ${w}`), reload })
   return { more, said, sent, opened, reload }
@@ -90,8 +91,30 @@ describe('hubMore', () => {
     expect(bad.said).toEqual(["Couldn't disconnect Google"])
     for (const x of [h, bad]) expect(x.reload).toHaveBeenCalledExactlyOnceWith(['status'])
   })
+  it('reads where the Obsidian notes are, with the defaults until one is set', async () => {
+    const h = harness()
+    await h.more.readVault()
+    expect(h.more.get().vault).toEqual({ vault: '~/Documents/Obsidian Vault', folder: '30 Prep/NeetCode 150' })
+    const set = harness({ getSettings: async () => ({ obsidian_vault: '~/Notes', obsidian_folder: 'Prep' }) })
+    await set.more.readVault()
+    expect(set.more.get().vault).toEqual({ vault: '~/Notes', folder: 'Prep' })
+  })
+  it('moves the Obsidian notes, or changes nothing and hands back the server’s words', async () => {
+    const putPrepVault = vi.fn(async (vault: string, folder: string) => ({ vault, folder }))
+    const h = harness({ putPrepVault })
+    expect(await h.more.setVault('~/Notes', 'Prep')).toBeNull()
+    expect(putPrepVault).toHaveBeenCalledExactlyOnceWith('~/Notes', 'Prep')
+    expect(h.more.get().vault).toEqual({ vault: '~/Notes', folder: 'Prep' })
+    expect(h.reload).toHaveBeenCalledExactlyOnceWith(['prep'])
+    const bad = harness({ putPrepVault: async () => Promise.reject(new Error('Not an Obsidian vault at the set path')) })
+    await bad.more.readVault()
+    const before = bad.more.get().vault
+    expect(await bad.more.setVault('/nope', 'Prep')).toBe('Not an Obsidian vault at the set path')
+    expect(bad.more.get().vault).toEqual(before)
+    expect(bad.reload).not.toHaveBeenCalled()
+  })
   it('says verbs only', async () => {
-    for (const over of [{}, { getThread: boom, getPrepNote: boom, getNoteHistory: boom, getSheet: boom, linkSheet: boom, connectGoogle: boom, disconnectGoogle: boom, markPrepDone: boom }]) {
+    for (const over of [{}, { getThread: boom, getPrepNote: boom, getNoteHistory: boom, getSheet: boom, linkSheet: boom, connectGoogle: boom, disconnectGoogle: boom, markPrepDone: boom, getSettings: boom, putPrepVault: boom }]) {
       const h = harness(over)
       await h.more.openThread(MARK)
       await h.more.openProblemNote(MARK)
@@ -101,6 +124,8 @@ describe('hubMore', () => {
       await h.more.connectGoogle()
       await h.more.disconnectGoogle()
       await h.more.markDone(MARK)
+      await h.more.readVault()
+      await h.more.setVault(MARK, MARK)
       h.more.openLink(`https://${MARK}`)
       h.more.openProblem(MARK)
       expect(h.said.join('\n')).not.toContain(MARK)

@@ -110,6 +110,10 @@ def test_vault_route_validates(client, tmp_path):
     vault = tmp_path / "v"
     shutil.copytree(VAULT, vault)
     assert client.put("/api/prep/vault", json={"vault": str(vault), "folder": ".."}).status_code == 422
+    before = client.get("/api/settings").json()
+    missing = client.put("/api/prep/vault", json={"vault": str(vault), "folder": "No such folder"})
+    assert missing.status_code == 422 and missing.json()["detail"] == "No such folder in the vault"
+    assert client.get("/api/settings").json() == before
     ok = client.put("/api/prep/vault", json={"vault": str(vault), "folder": "NeetCode 150"})
     assert ok.status_code == 200
     assert client.post("/api/prep/sync").status_code == 200

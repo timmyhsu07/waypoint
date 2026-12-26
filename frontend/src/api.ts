@@ -695,6 +695,13 @@ export async function setPrepWrite(on: boolean): Promise<unknown> {
   return (await send('PUT', '/api/prep/sync/write', { on })).json()
 }
 
+export type PrepVault = { vault: string; folder: string }
+
+/** Moves both at once, after the server checked them; a refusal is thrown with its reason. */
+export async function putPrepVault(vault: string, folder: string): Promise<PrepVault> {
+  return (await send('PUT', '/api/prep/vault', { vault, folder })).json()
+}
+
 export async function getPrepNote(slug: string): Promise<PrepNoteData> {
   return (await ok(await fetch(`/api/prep/notes/${encodeURIComponent(slug)}`))).json()
 }

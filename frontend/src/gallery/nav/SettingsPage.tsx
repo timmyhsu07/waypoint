@@ -6,7 +6,8 @@ import { PageTools } from '../../styles/pageTools'
 import { Colors, Designs, Pick, Row, Zoom } from '../control/Dock'
 import type { ControlModel, Flip, Skin } from '../control/model'
 import { SCREENS } from '../demo'
-import { useSheet } from '../kit/liveMore'
+import { DEFAULT_VAULT } from '../../live/hubMore'
+import { useSheet, useVault } from '../kit/liveMore'
 import { readTreeView, saveTreeView } from '../kit/noteTree'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
@@ -62,6 +63,37 @@ function Ask({ verb, label, secret, onSave }: { verb: string; label: string; sec
   )
 }
 
+/** A button that opens fields holding what is set now. A refusal keeps them open, with the reason under them. */
+function Change({ fields, onSave }: { fields: { label: string; value: string; max: number }[]; onSave: (texts: string[]) => Promise<string | null> }) {
+  const [open, setOpen] = useState(false)
+  const [why, setWhy] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+  const shut = () => (setOpen(false), setWhy(null))
+  if (!open) return <Btn onClick={() => setOpen(true)}>Change</Btn>
+  return (
+    <form
+      ref={form}
+      className="nv-ask"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const texts = [...(form.current?.querySelectorAll('input') ?? [])].map((i) => i.value.trim())
+        if (busy || texts.some((t) => !t)) return
+        setBusy(true)
+        void onSave(texts).then((no) => (setBusy(false), no ? setWhy(no) : shut()))
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') shut()
+      }}
+    >
+      {fields.map((f, i) => <input key={f.label} type="text" aria-label={f.label} title={f.label} defaultValue={f.value} maxLength={f.max} autoComplete="off" spellCheck={false} autoFocus={i === 0} />)}
+      <button type="submit" className="cx-btn" disabled={busy}>Save</button>
+      <Btn onClick={shut}>Cancel</Btn>
+      {why && <p className="nv-why" role="alert">{why}</p>}
+    </form>
+  )
+}
+
 /** A button that asks once more before it does anything. */
 function Sure({ verb, ask, yes, onYes }: { verb: string; ask: string; yes: string; onYes: () => void }) {
   const [open, setOpen] = useState(false)
@@ -87,6 +119,7 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
   const signedIn = google ? google.detail !== 'Not connected' : null
   const googleHint = !google ? 'Mail and calendar, read only' : `Read only. ${signedIn && !google.ok ? 'Connected. The last sync failed' : google.detail}`
   const sheet = useSheet(d)
+  const vault = useVault(d) ?? (d.live ? null : DEFAULT_VAULT)
   const linked = !d.live || !!sheet?.linked
 
   const flips = (fs: Flip[]): Entry[] => fs.map((f) => ({ name: f.label, hint: f.hint, node: <Row f={f} skin={skin} /> }))
@@ -147,6 +180,12 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
       id: 'notes', label: 'Notes and Prep', about: 'Folders and Obsidian',
       rows: [
         ...flips([{ id: 'byDate', label: 'Folders by date', hint: 'Year, month and week. Off: by workspace', on: byDate, flip: () => (setByDate(!byDate), saveTreeView(byDate ? 'workspaces' : 'dates')) }]),
+        line('Obsidian notes', vault ? `${vault.vault} › ${vault.folder}` : 'The vault and the folder with your problem notes', vault && (
+          <Change
+            fields={[{ label: 'Obsidian vault', value: vault.vault, max: 500 }, { label: 'Folder with the problem notes', value: vault.folder, max: 200 }]}
+            onSave={async ([v2, folder]) => (more ? more.setVault(v2, folder) : (d.doAct('Saved', 'the Obsidian folder'), null))}
+          />
+        )),
         line('Mark done in Obsidian', d.state.writeBack ? 'On. A sync writes status: done in solved notes' : 'Off. Waypoint only reads the notes', d.state.writeBack
           ? <Btn onClick={() => d.setWriteBack(false)}>Turn off</Btn>
           : <Sure verb="Turn on" ask="Let a sync change your notes?" yes="Turn it on" onYes={() => d.setWriteBack(true)} />),

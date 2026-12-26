@@ -97,3 +97,4 @@
 .nv-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .cx.nv-page .nv-ask input { width: 260px; height: 28px; }
 .nv-ask span { color: var(--x-dim); }
+.nv-ask .nv-why { flex-basis: 100%; margin: 0; text-align: right; color: var(--x-fg); }

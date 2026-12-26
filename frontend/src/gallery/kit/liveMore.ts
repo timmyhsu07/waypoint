@@ -58,6 +58,15 @@ export function useSheet(d: Demo, on = true): MoreSnapshot['sheet'] {
   return useMore(d)?.sheet ?? null
 }
 
+/** Where the Obsidian notes are; null in the gallery and until it was read. */
+export function useVault(d: Demo): MoreSnapshot['vault'] {
+  const more = d.hub?.more
+  useEffect(() => {
+    if (more) void more.readVault()
+  }, [more])
+  return useMore(d)?.vault ?? null
+}
+
 /** "2 messages, 1 attachment", from the thread itself; null until it was read. */
 export function threadCounts(t: ThreadView | null): string | null {
   if (t?.state !== 'ready') return null
