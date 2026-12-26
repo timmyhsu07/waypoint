@@ -6,7 +6,7 @@ import { VARIANTS } from '../../registry'
 import { href } from '../../route'
 import type { VariantProps } from '../../types'
 import { ControlOptions, TryRow } from '../../control/ControlOptions'
-import { flip as item, useControlOption } from '../../control/model'
+import { flip as item, useControlOption, type ControlModel } from '../../control/model'
 import { usePopover } from '../../usePopover'
 import { Seg, Switch } from './parts'
 import { ID, PANELS, type Custom } from './settings'
@@ -18,19 +18,11 @@ const GLOW = [
   { id: 'off', label: 'Off' },
 ]
 
-export function Control({ c, style, live }: { c: Custom; style?: VariantProps['style']; live: boolean }) {
-  const pop = usePopover()
+/** What this design's settings are, for the panels and the Settings page. */
+export function controlModel(c: Custom, style: NonNullable<VariantProps['style']>): ControlModel {
   const v = c.values
-  const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
-  const all = PANELS.every((p) => v[p.id])
   const zoom = (z: number) => c.set('zoom', Math.max(70, Math.min(130, z)))
-  const still = v.places === '' && v.cards === ''
-  const [option, setOption, openNow] = useControlOption(live)
-  const { setOpen } = pop
-  useEffect(() => {
-    if (openNow) setOpen(true)
-  }, [openNow, setOpen])
-  const model = style && {
+  return {
     style: style.id, theme: themeOf(v.theme).id, pick: style.pick,
     panels: PANELS.map((p) => item(p.id, p.label, v[p.id], (on) => c.set(p.id, on))),
     allPanels: (on: boolean) => PANELS.forEach((p) => c.set(p.id, on)),
@@ -42,11 +34,31 @@ export function Control({ c, style, live }: { c: Custom; style?: VariantProps['s
     choices: [{ id: 'glow', label: 'Glow', hint: 'Light on bright text', value: v.glow, of: GLOW, pick: (g: string) => c.set('glow', g) }],
     zoom: v.zoom, setZoom: zoom, isDefault: c.isDefault, reset: c.reset,
   }
+}
+
+export function Control({ c, style, live, look }: { c: Custom; style?: VariantProps['style']; live: boolean; look?: number }) {
+  const pop = usePopover()
+  const v = c.values
+  const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
+  const all = PANELS.every((p) => v[p.id])
+  const zoom = (z: number) => c.set('zoom', Math.max(70, Math.min(130, z)))
+  const still = v.places === '' && v.cards === ''
+  const [option, setOption, openNow] = useControlOption(live)
+  const { setOpen } = pop
+  useEffect(() => {
+    if (openNow) setOpen(true)
+  }, [openNow, setOpen])
+  useEffect(() => {
+    if (look) setOpen(true)
+  }, [look, setOpen])
+  const model = style && controlModel(c, style)
   return (
     <div className="cm-control">
-      <button {...pop.triggerProps} className="cm-btn">
-        Control
-      </button>
+      {look === undefined && (
+        <button {...pop.triggerProps} className="cm-btn">
+          Control
+        </button>
+      )}
       {pop.open && option !== 0 && model && <ControlOptions m={model} skin="mono" option={option} setOption={setOption} panelProps={pop.panelProps} close={pop.close} />}
       {pop.open && (option === 0 || !model) && (
         <div {...pop.panelProps} aria-label="Control" className="cm-pop">

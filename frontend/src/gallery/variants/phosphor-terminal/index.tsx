@@ -25,11 +25,14 @@ import type { Group } from '../../../live/actions'
 import { BUILD } from '../../../build'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
+import { Groups, OneMenu, Rail } from '../../nav/Nav'
+import { SettingsPage } from '../../nav/SettingsPage'
+import { useNav } from '../../nav/model'
 import { useHub } from '../../kit/hub'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './CalendarPage'
-import { Control } from './Control'
+import { Control, controlModel } from './Control'
 import { Deck } from './Deck'
 import { Finder } from './Finder'
 import { InboxPage } from './InboxPage'
@@ -78,6 +81,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
   const [box, setBox] = useState<string | null>(null)
   const { closeSwitcher, openSwitcher } = d
   const screen = d.state.screen
+  const nav = useNav(d, hub.unread)
   const { set } = c
   // A saved name that is no longer a scheme falls back to the default.
   const theme = THEMES.some((t) => t.id === c.values.theme) ? c.values.theme : DEFAULTS.theme
@@ -115,9 +119,11 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       data-glow={c.values.glow || undefined}
       data-scan={c.values.scanlines || undefined}
       data-embed={embed || undefined}
-      data-screen={screen}
+      data-screen={nav.settings ? 'settings' : screen}
+      data-nav={nav.option || undefined}
       style={{ '--zoom': c.values.zoom / 100 } as CSSProperties}
     >
+      {nav.option === 2 && <Rail nav={nav} skin="wire" />}
       <header className="pt-top">
         <div className="pt-title">
           <button type="button" aria-label="Waypoint, switch the wordmark" onClick={() => c.set('wordmark', c.values.wordmark === 'full' ? 'w' : 'full')}>
@@ -127,23 +133,29 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
             {now.dateShort}, <b>{now.time}</b>
           </span>
         </div>
-        <nav className="pt-nav" aria-label="Pages">
+        {nav.option === 1 && <Groups nav={nav} skin="wire" />}
+        {nav.option === 3 && <OneMenu nav={nav} skin="wire" />}
+        {nav.option === 2 && <span className="pt-gap" />}
+        {nav.option === 0 && <nav className="pt-nav" aria-label="Pages">
           {SCREENS.map((p) => (
             <button key={p.id} type="button" className="pt-nav-btn" aria-current={screen === p.id ? 'page' : undefined} onClick={() => d.go(p.id)}>
               <Icon name={p.id} size={18} />
               <span>{p.label}</span>
             </button>
           ))}
-        </nav>
-        <button type="button" className="pt-nav-btn" aria-label="Search, Command K" title="Ctrl or Cmd K" onClick={openSwitcher}>
-          <Icon name="search" size={18} />
-          <span>Search</span>
-        </button>
+        </nav>}
+        {nav.option !== 2 && (
+          <button type="button" className="pt-nav-btn" aria-label="Search, Command K" title="Ctrl or Cmd K" onClick={openSwitcher}>
+            <Icon name="search" size={18} />
+            <span>Search</span>
+          </button>
+        )}
         <PageTools className="pt-nav-btn" page={SCREENS.find((s) => s.id === screen)?.label} icon={<Icon name="tools" size={18} />} />
-        <Control c={c} theme={theme} style={style} live={d.live} />
+        <Control c={c} theme={theme} style={style} live={d.live} look={nav.option ? nav.look : undefined} />
       </header>
 
       <main className="pt-main">
+        {nav.settings && style ? <SettingsPage m={controlModel(c, theme, style)} skin="wire" d={d} nav={nav} /> : <>
         {screen === 'map' && (
           <MapPage
             {...page}
@@ -161,6 +173,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         {screen === 'calendar' && <CalendarPage {...page} />}
         {screen === 'prep' && <PrepPage {...page} />}
         {screen === 'models' && <ModelsPage {...page} />}
+        </>}
       </main>
 
       <div className="pt-rule" aria-hidden />

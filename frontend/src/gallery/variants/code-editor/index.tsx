@@ -20,6 +20,9 @@ import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
 import { SCREENS, asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
 import { weekPage } from '../../kit/agenda'
+import { Groups, OneMenu, Rail } from '../../nav/Nav'
+import { SettingsPage } from '../../nav/SettingsPage'
+import { useNav } from '../../nav/model'
 import { useHub, type Hub, type Win } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { daysAgo, staleOf, threadCounts, useCommitTime, useProblemNote, useSheet, useThread } from '../../kit/liveMore'
@@ -973,11 +976,16 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   }
   const pk = peekAt ? peek(peekAt.h, ctx) : null
 
+  const nav = useNav(d, (id) => hub?.unread(id) ?? data.mail.some((m) => m.id === id && m.unread !== false))
   const [option, setOption, openNow] = useControlOption(!!d.live)
   const openPop = pop.setOpen
   useEffect(() => {
     if (openNow) openPop(true)
   }, [openNow, openPop])
+  const { look } = nav
+  useEffect(() => {
+    if (look) openPop(true)
+  }, [look, openPop])
   const model = style && {
     style: style.id, theme: theme.id, pick: style.pick,
     panels: PANEL_ROWS.map(([k, label]) => item(Object.keys(PANEL_KEY).find((x) => PANEL_KEY[x] === k) ?? k, label, !!cz.values[k], (on) => cz.set(k, on))),
@@ -1276,7 +1284,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         </button>
         <span className="sp" />
         <PageTools className="hd-cp hd-tools" page={SCREENS.find((s) => s.id === screen)?.label} />
-        <button className="hd-cp" title="Control panel · Style and theme" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
+        {nav.option === 0 && <button className="hd-cp" title="Control panel · Style and theme" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>}
         <span className="hd-mem" title={`Tracked windows / memory budget. ${GUESS_NOTE}.`}>
           {about(data.workspaces.flatMap((w) => w.windows))}{data.stats.memoryGb.toFixed(1)}G / {data.memBudgetGb}G
         </span>
@@ -1285,6 +1293,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       <aside className="ex chrome" aria-label="Explorer">
         <div className="ex-tree">
           <div className="ex-root">~/waypoint</div>
+{nav.option === 0 && <>
           <button type="button" className="ex-sec" aria-expanded={open.pages} onClick={() => toggle('pages')}>{open.pages ? '▾' : '▸'} pages</button>
           {open.pages && PAGE_ROWS.map((id) => {
             const on = screen === id && !empty
@@ -1298,6 +1307,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
               </button>
             )
           })}
+          </>}
+          {nav.option === 2 && <Rail nav={nav} skin="code" />}
           <button type="button" className="ex-sec gap" aria-expanded={open.workspaces} onClick={() => toggle('workspaces')}>{open.workspaces ? '▾' : '▸'} workspaces</button>
           {open.workspaces && v.workspaces.map((w, i) => {
             const on = screen === 'workspaces' && d.state.wsIndex === i && !ex.extraSel && !empty
@@ -1359,13 +1370,16 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           }}>contact</button>
           <button type="button" onClick={() => {
             setDrawer(false)
-            pop.setOpen(true)
+            if (nav.option) nav.openSettings()
+            else pop.setOpen(true)
           }}>settings</button>
         </div>
       </aside>
 
       <main className="main">
-        <nav className="tabs chrome" aria-label="Open files">
+        {nav.option === 1 && <div className="tabs chrome"><Groups nav={nav} skin="code" /></div>}
+        {nav.option === 3 && <div className="tabs chrome nv-over"><OneMenu nav={nav} skin="code" /></div>}
+        {nav.option === 0 && <nav className="tabs chrome" aria-label="Open files">
           {tabs.map((id) => {
             const on = id === screen && !empty
             const f = fileName(id, st, id === 'workspaces' ? ctx.view.workspaceList.find((w) => w.id === ex.extraSel) ?? null : null)
@@ -1382,9 +1396,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
               </div>
             )
           })}
-        </nav>
+        </nav>}
         <div className="groups">
-          {empty ? (
+          {nav.settings && model ? <SettingsPage m={model} skin="code" d={d} nav={nav} /> : empty ? (
             <section className="grp" style={{ flex: '1 1 0' }} aria-label="No file open">
               <div className="crumbs chrome">waypoint</div>
               <div className="body">

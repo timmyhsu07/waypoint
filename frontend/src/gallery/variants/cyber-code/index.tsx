@@ -14,6 +14,9 @@ import { BUILD } from '../../../build'
 import type { Group } from '../../../live/actions'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
+import { Groups, OneMenu, Rail } from '../../nav/Nav'
+import { SettingsPage } from '../../nav/SettingsPage'
+import { useNav } from '../../nav/model'
 import { useHub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
@@ -26,7 +29,7 @@ import { CanvasZoom } from './Board'
 import { CalendarPage } from './calendar'
 import { CommandLine, type Entry } from './CommandLine'
 import { execute, wordsFor } from './commands'
-import { Control } from './Control'
+import { Control, controlModel } from './Control'
 import { UI, slot, tagsOf, type Canvas, type Ctx, type Ui } from './ctx'
 import { liveMem } from './helpers'
 import { InboxPage } from './inbox'
@@ -171,41 +174,47 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   }
 
   const theme = themeOf(c.values.theme)
+  const nav = useNav(d, hub.unread)
   const wins = hub.workspaces.flatMap((w) => w.windows)
   const mem = liveMem(wins)
   const live = wins.filter((w) => w.status === 'open').length
   const backend = v.status.find((s) => s.name === 'Backend')
   const google = v.status.find((s) => s.name === 'Google sync')
-  const label = SCREENS.find((s) => s.id === screen)?.label ?? ''
+  const label = nav.settings ? 'Settings' : (SCREENS.find((s) => s.id === screen)?.label ?? '')
   // A page whose data failed to reload says how old it is, once.
   const stale = STALE[screen].flatMap((g) => staleOf(d, g) ?? [])
   const own = said && (said.log === d.state.log || said.bad) && said.text
   const Page = PAGES[screen]
   const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
   return (
-    <div className="cc-root" data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} style={style}>
+    <div className="cc-root" data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} data-nav={nav.option || undefined} style={style}>
+      {nav.option === 2 && <Rail nav={nav} skin="cyco" />}
       <header className="cc-top">
         <div>{c.values.timer && <Transport ctx={ctx} />}</div>
         <div className="mid">
           <button type="button" className="cc-word" onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
             {c.values.wordmark === 'full' ? 'WAYPOINT' : 'W'}
           </button>
-          <nav aria-label="Pages">
+          {nav.option === 1 && <Groups nav={nav} skin="cyco" />}
+          {nav.option === 3 && <OneMenu nav={nav} skin="cyco" />}
+          {nav.option === 0 && <nav aria-label="Pages">
             {SCREENS.map((s) => (
               <button key={s.id} type="button" aria-current={screen === s.id ? 'page' : undefined} onClick={() => ctx.run(s.id)}>
                 {s.label}
               </button>
             ))}
-          </nav>
+          </nav>}
         </div>
         <div className="end">
-          <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
-            Search <kbd>⌘K</kbd>
-          </button>
+          {nav.option !== 2 && (
+            <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
+              Search <kbd>⌘K</kbd>
+            </button>
+          )}
           <PageTools className="cc-pill" page={label} />
-          <Control ctx={ctx} theme={theme} style={layout} />
-          {screen === 'map' && <CanvasZoom ctx={ctx} view={ui.mapView} />}
-          {screen === 'workspaces' && <CanvasZoom ctx={ctx} view={ui.wsView} />}
+          <Control ctx={ctx} theme={theme} style={layout} look={nav.option ? nav.look : undefined} />
+          {screen === 'map' && !nav.settings && <CanvasZoom ctx={ctx} view={ui.mapView} />}
+          {screen === 'workspaces' && !nav.settings && <CanvasZoom ctx={ctx} view={ui.wsView} />}
         </div>
       </header>
 
@@ -216,8 +225,8 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
         <span>{screen === 'map' || screen === 'today' ? v.now.weekRange : `${v.now.dateShort}  ${v.now.time}`}</span>
       </aside>
 
-      <main className="cc-main" data-page={screen}>
-        <Page ctx={ctx} />
+      <main className="cc-main" data-page={nav.settings ? 'settings' : screen}>
+        {nav.settings && layout ? <SettingsPage m={controlModel(ctx, theme, layout)} skin="cyco" d={d} nav={nav} /> : <Page ctx={ctx} />}
       </main>
 
       <footer className="cc-foot">

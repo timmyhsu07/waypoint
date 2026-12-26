@@ -6,7 +6,7 @@ import { VARIANTS } from '../../registry'
 import { href } from '../../route'
 import type { VariantProps } from '../../types'
 import { ControlOptions, TryRow } from '../../control/ControlOptions'
-import { flip as item, useControlOption } from '../../control/model'
+import { flip as item, useControlOption, type ControlModel } from '../../control/model'
 import { usePopover } from '../../usePopover'
 import type { Ctx } from './ctx'
 import { PANELS, ID } from './settings'
@@ -20,18 +20,10 @@ function Pick({ ctx, cmd, text, on, disabled, label }: { ctx: Ctx; cmd: string; 
   )
 }
 
-export function Control({ ctx, theme, style }: { ctx: Ctx; theme: ThemeId; style?: VariantProps['style'] }) {
-  const pop = usePopover()
+/** What this design's settings are, for the panels and the Settings page. */
+export function controlModel(ctx: Ctx, theme: ThemeId, style: NonNullable<VariantProps['style']>): ControlModel {
   const { values: v, isDefault } = ctx.c
-  const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
-  const all = PANELS.every((p) => v[p.id])
-  const live = !!ctx.d.live
-  const [option, setOption, openNow] = useControlOption(live)
-  const { setOpen } = pop
-  useEffect(() => {
-    if (openNow) setOpen(true)
-  }, [openNow, setOpen])
-  const model = style && {
+  return {
     style: style.id, theme, pick: style.pick,
     panels: PANELS.map((p) => item(p.id, p.label, v[p.id], () => ctx.run(`panel ${p.id}`))),
     allPanels: (on: boolean) => ctx.run(on ? 'panel all' : 'panel none'),
@@ -43,11 +35,30 @@ export function Control({ ctx, theme, style }: { ctx: Ctx; theme: ThemeId; style
     ],
     choices: [], zoom: v.zoom, setZoom: (z: number) => ctx.run(`zoom ${z}`), isDefault, reset: () => ctx.run('reset look'),
   }
+}
+
+export function Control({ ctx, theme, style, look }: { ctx: Ctx; theme: ThemeId; style?: VariantProps['style']; look?: number }) {
+  const pop = usePopover()
+  const { values: v, isDefault } = ctx.c
+  const next = VARIANTS[(VARIANTS.findIndex((x) => x.meta.id === ID) + 1) % VARIANTS.length].meta
+  const all = PANELS.every((p) => v[p.id])
+  const live = !!ctx.d.live
+  const [option, setOption, openNow] = useControlOption(live)
+  const { setOpen } = pop
+  useEffect(() => {
+    if (openNow) setOpen(true)
+  }, [openNow, setOpen])
+  useEffect(() => {
+    if (look) setOpen(true)
+  }, [look, setOpen])
+  const model = style && controlModel(ctx, theme, style)
   return (
     <div className="cc-control">
-      <button {...pop.triggerProps} className="cc-pill">
-        Control [+]
-      </button>
+      {look === undefined && (
+        <button {...pop.triggerProps} className="cc-pill">
+          Control [+]
+        </button>
+      )}
       {pop.open && option !== 0 && model && <ControlOptions m={model} skin="cyco" option={option} setOption={setOption} panelProps={pop.panelProps} close={pop.close} />}
       {pop.open && (option === 0 || !model) && (
         <div {...pop.panelProps} aria-label="Control" className="cc-pop">

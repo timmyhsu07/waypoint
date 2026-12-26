@@ -24,7 +24,7 @@ function Mark({ skin, on }: { skin: Skin; on: boolean }) {
   )
 }
 
-function Row({ f, skin, brief }: { f: Flip; skin: Skin; brief?: boolean }) {
+export function Row({ f, skin, brief }: { f: Flip; skin: Skin; brief?: boolean }) {
   return (
     <button type="button" className="cx-row" role="switch" aria-checked={f.on} title={brief ? f.hint : undefined} onClick={f.flip}>
       {skin === 'code' && <Mark skin={skin} on={f.on} />}
@@ -35,7 +35,7 @@ function Row({ f, skin, brief }: { f: Flip; skin: Skin; brief?: boolean }) {
   )
 }
 
-function Designs({ m, small }: { m: ControlModel; small?: boolean }) {
+export function Designs({ m, small }: { m: ControlModel; small?: boolean }) {
   return (
     <div className="cx-designs" data-small={small || undefined} role="group" aria-label="Design">
       {PICKS.map((s) => (
@@ -51,7 +51,7 @@ function Designs({ m, small }: { m: ControlModel; small?: boolean }) {
 }
 
 /** Only the colors of the design in use. */
-function Colors({ m }: { m: ControlModel }) {
+export function Colors({ m }: { m: ControlModel }) {
   const themes = PICKS.find((s) => s.id === m.style)?.themes ?? []
   return (
     <div className="cx-colors" role="group" aria-label="Color">
@@ -73,7 +73,7 @@ function Colors({ m }: { m: ControlModel }) {
 }
 
 /** The whole app's size as seven steps; the lit one is now. */
-function Zoom({ m }: { m: ControlModel }) {
+export function Zoom({ m }: { m: ControlModel }) {
   const steps = [70, 80, 90, 100, 110, 120, 130]
   return (
     <div className="cx-zoom" role="group" aria-label="Size of everything">
@@ -89,7 +89,7 @@ function Zoom({ m }: { m: ControlModel }) {
   )
 }
 
-const Pick = ({ c }: { c: Choice }) => (
+export const Pick = ({ c }: { c: Choice }) => (
   <div className="cx-row cx-choice" role="group" aria-label={c.label}>
     <span className="cx-name">{c.label}</span>
     <span className="cx-hint">{c.hint}</span>
