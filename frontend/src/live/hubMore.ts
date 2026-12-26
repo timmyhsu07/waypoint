@@ -16,7 +16,7 @@ export type MoreSnapshot = {
   /** Null until it was read. */
   sheet: SheetState | null
 }
-export type MoreApi = Pick<ApiLike, 'getThread' | 'getPrepNote' | 'getNoteHistory' | 'getSheet' | 'linkSheet' | 'connectGoogle' | 'markPrepDone'>
+export type MoreApi = Pick<ApiLike, 'getThread' | 'getPrepNote' | 'getNoteHistory' | 'getSheet' | 'linkSheet' | 'connectGoogle' | 'disconnectGoogle' | 'markPrepDone'>
 type Env = { api: MoreApi; shell: ShellLike; openUrl: (url: string) => void; say: (verb: string, what: string) => void; reload: Reload }
 
 /** Threads kept in memory; the oldest read ones go first. */
@@ -106,6 +106,17 @@ export function createHubMore({ api, shell, openUrl, say, reload }: Env) {
         say('Opened', 'the Google sign-in')
       } catch {
         say("Couldn't open", 'the Google sign-in')
+      }
+      await reload(['status'])
+    },
+
+    /** Ends the sign-in. Settings asks first. */
+    async disconnectGoogle(): Promise<void> {
+      try {
+        await api.disconnectGoogle()
+        say('Disconnected', 'Google')
+      } catch {
+        say("Couldn't disconnect", 'Google')
       }
       await reload(['status'])
     },

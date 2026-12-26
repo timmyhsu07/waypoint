@@ -205,6 +205,11 @@ export async function connectGoogle(): Promise<void> {
   await send('POST', '/api/google/connect')
 }
 
+/** Ends Waypoint's access: the sign-in is forgotten here and at Google. */
+export async function disconnectGoogle(): Promise<void> {
+  await send('POST', '/api/google/disconnect')
+}
+
 /** A row of GET /api/mail: one inbox thread, newest message first. */
 export type MailThread = {
   thread_id: string

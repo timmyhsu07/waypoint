@@ -94,6 +94,38 @@ it('asks before it removes the key or lets a sync write to notes', async () => {
   expect(setWriteBack).not.toHaveBeenCalled()
 })
 
+const SNAP = { sheet: null }
+const more = (over: object = {}) => ({ more: { subscribe: () => () => {}, get: () => SNAP, readSheet: vi.fn(), connectGoogle: vi.fn(), disconnectGoogle: vi.fn(), ...over } }) as unknown as Demo['hub']
+const googleIs = (d: Demo, ok: boolean, detail: string) => ({ ...d.view, status: [{ name: 'Google sync', ok, detail }] })
+
+it('disconnects Google only after a second click, and only when it is connected', async () => {
+  const disconnectGoogle = vi.fn()
+  const connected = await settings((d) => ({ live: true, hub: more({ disconnectGoogle }), view: googleIs(d, true, 'Connected') }))
+  const google = () => connected.row('Google')
+  expect(connected.named('Sign in again', google())).toBeUndefined()
+  expect(connected.named('Connect', google())).toBeUndefined()
+  await connected.click(connected.named('Disconnect', google()))
+  expect(google().textContent).toContain('Mail and calendar stop syncing. Disconnect?')
+  await connected.click(connected.named('Cancel', google()))
+  expect(disconnectGoogle).not.toHaveBeenCalled()
+  await connected.click(connected.named('Disconnect', google()))
+  await connected.click(connected.named('Disconnect it', google()))
+  expect(disconnectGoogle).toHaveBeenCalledOnce()
+
+  const out = await settings((d) => ({ live: true, hub: more(), view: googleIs(d, false, 'Not connected') }))
+  expect(out.row('Google').textContent).toContain('Not connected')
+  expect(out.named('Disconnect', out.row('Google'))).toBeUndefined()
+  expect(out.named('Sync now', out.row('Google'))).toBeUndefined()
+  expect(out.named('Connect', out.row('Google'))).toBeDefined()
+})
+
+it('keeps Disconnect when Google is connected but the last sync failed', async () => {
+  const { named, row } = await settings((d) => ({ live: true, hub: more(), view: googleIs(d, false, 'Connected') }))
+  expect(row('Google').textContent).toContain('The last sync failed')
+  expect(named('Disconnect', row('Google'))).toBeDefined()
+  expect(named('Sync now', row('Google'))).toBeDefined()
+})
+
 it('resets the look alone, and puts moved boxes back only when one moved', async () => {
   const removeKey = vi.fn()
   const m = model({ isDefault: false, moved: true })

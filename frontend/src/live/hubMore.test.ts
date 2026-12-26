@@ -18,7 +18,7 @@ function harness(over: Partial<MoreApi> = {}) {
   const api: MoreApi = {
     getThread: async (id) => thread(id), getPrepNote: async () => ({ title: MARK, number: 1, category: null, done: false, body: MARK }),
     getNoteHistory: async () => ({ ok: true, count: 1, last_ms: 5, recent: [5] }), getSheet: async () => SHEET, linkSheet: async () => SHEET,
-    connectGoogle: async () => {}, markPrepDone: async () => ({}), ...over,
+    connectGoogle: async () => {}, disconnectGoogle: async () => {}, markPrepDone: async () => ({}), ...over,
   }
   const more = createHubMore({ api, shell: { post: (m) => sent.push(m) }, openUrl: (u) => opened.push(u), say: (v, w) => said.push(`${v} ${w}`), reload })
   return { more, said, sent, opened, reload }
@@ -79,8 +79,19 @@ describe('hubMore', () => {
     await h.more.markDone('two-sum')
     expect(h.reload.mock.calls).toEqual([[['status']], [['prep']]])
   })
+  it('disconnects Google once and reads the status again, also when it could not', async () => {
+    const disconnectGoogle = vi.fn(async () => {})
+    const h = harness({ disconnectGoogle })
+    await h.more.disconnectGoogle()
+    expect(disconnectGoogle).toHaveBeenCalledOnce()
+    expect(h.said).toEqual(['Disconnected Google'])
+    const bad = harness({ disconnectGoogle: boom })
+    await bad.more.disconnectGoogle()
+    expect(bad.said).toEqual(["Couldn't disconnect Google"])
+    for (const x of [h, bad]) expect(x.reload).toHaveBeenCalledExactlyOnceWith(['status'])
+  })
   it('says verbs only', async () => {
-    for (const over of [{}, { getThread: boom, getPrepNote: boom, getNoteHistory: boom, getSheet: boom, linkSheet: boom, connectGoogle: boom, markPrepDone: boom }]) {
+    for (const over of [{}, { getThread: boom, getPrepNote: boom, getNoteHistory: boom, getSheet: boom, linkSheet: boom, connectGoogle: boom, disconnectGoogle: boom, markPrepDone: boom }]) {
       const h = harness(over)
       await h.more.openThread(MARK)
       await h.more.openProblemNote(MARK)
@@ -88,6 +99,7 @@ describe('hubMore', () => {
       await h.more.readSheet()
       await h.more.linkSheet(MARK)
       await h.more.connectGoogle()
+      await h.more.disconnectGoogle()
       await h.more.markDone(MARK)
       h.more.openLink(`https://${MARK}`)
       h.more.openProblem(MARK)

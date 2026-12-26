@@ -83,6 +83,9 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
   const key = v.accounts.some((a) => /api/i.test(a.name) && a.connected)
   const more = d.hub?.more
   const google = v.status.find((x) => x.name === 'Google sync')
+  // Connected with a failed sync is still connected; null until the status was read.
+  const signedIn = google ? google.detail !== 'Not connected' : null
+  const googleHint = !google ? 'Mail and calendar, read only' : `Read only. ${signedIn && !google.ok ? 'Connected. The last sync failed' : google.detail}`
   const sheet = useSheet(d)
   const linked = !d.live || !!sheet?.linked
 
@@ -112,10 +115,11 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
     {
       id: 'accounts', label: 'Accounts', about: 'What Waypoint is signed in to',
       rows: [
-        line('Google', google ? `Read only. ${google.detail}` : 'Mail and calendar, read only', (
+        line('Google', googleHint, (
           <>
-            {google?.ok !== false && <Btn onClick={d.syncMail}>Sync now</Btn>}
-            {(!d.live || more) && <Btn onClick={() => void (more ? more.connectGoogle() : d.doAct('Opened', 'the Google sign-in'))}>{google?.ok === false ? 'Connect' : 'Sign in again'}</Btn>}
+            {signedIn && <Btn onClick={d.syncMail}>Sync now</Btn>}
+            {signedIn && (!d.live || more) && <Sure verb="Disconnect" ask="Mail and calendar stop syncing. Disconnect?" yes="Disconnect it" onYes={() => void (more ? more.disconnectGoogle() : d.doAct('Disconnected', 'Google'))} />}
+            {signedIn === false && (!d.live || more) && <Btn onClick={() => void (more ? more.connectGoogle() : d.doAct('Opened', 'the Google sign-in'))}>Connect</Btn>}
           </>
         )),
         ...(!d.live || more ? [line('Internships sheet', linked ? 'Linked. Add writes a new internship here' : 'Not linked. Add needs it', (
