@@ -1,6 +1,6 @@
 # Build 0.14: small UI fixes
 
-Status: F1 to F6 built 2026-12-26 on Tim's go, on branch build-0.14 in `~/Programming/waypoint-014`, from 0.13. Not installed, merged or pushed: that waits for Tim's yes. Checks and what is left: .agents/PROGRESS.md.
+Status: F1 to F6 built 2026-12-26 on Tim's go, on branch build-0.14 in `~/Programming/waypoint-014`, from 0.13. Installed and pushed to main 2026-12-26 on Tim's yes. Checks and what is left: .agents/PROGRESS.md.
 
 Goal: the four designs read cleanly in the window Tim uses (1280 x 858, about 1280 x 830 of page). No new features, routes or model calls.
 Found by opening all 8 pages of all 4 designs on demo data at 1280 x 830. Not checked against real data yet.
