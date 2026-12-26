@@ -28,9 +28,17 @@
 .cc-date { cursor: grab; color: var(--fg); }
 .cc-date:hover { color: var(--osd); }
 .cc-clock { font: 400 58px/0.9 var(--vhs); color: var(--hi); text-shadow: var(--halo); }
-.cc-sun { display: block; width: 100%; max-width: 300px; }
-.cc-sun text { font: 400 12px var(--mono); fill: var(--gut); }
-.cc-sun text[data-now] { fill: var(--now); font-weight: 700; }
+.cc-sun { display: block; flex: 0 1 auto; min-height: 150px; width: 100%; max-width: 300px; }
+.cc-sun text { font: 400 13px/1 'JetBrains Mono', var(--mono); white-space: pre; fill: var(--sunTop); }
+.cc-sun .hr { font-size: 12px; fill: var(--gut); }
+.cc-sun .hr[data-now] { fill: var(--now); font-weight: 700; }
+.cc-sun [data-layer='past'] text { fill: url(#cc-sun); }
+.cc-sun [data-layer='event'] text { fill: var(--sunOn); }
+.cc-sun [data-layer='corona'] text { fill: var(--sunLow); }
+.cc-sun [data-layer='water'] text { fill: var(--sunLow); }
+.cc-sun .cur { fill: var(--now); }
+.cc-sun[data-moves] .cur { animation: cc-cur 1.1s steps(2, jump-none) infinite; }
+@keyframes cc-cur { to { opacity: 0.15; } }
 .cc-events { line-height: 20px; white-space: nowrap; }
 .cc-events .nx { text-shadow: var(--halo); }
 .cc-buf { line-height: 21px; }

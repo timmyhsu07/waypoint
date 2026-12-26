@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { complete } from './commands'
 import { tagsOf } from './ctx'
+import { sunFrame, WIDE } from './sun'
 import { clock12, crowded, evWhen, flipCheck, liveMem, nextFor, slug, span, sunRows } from './helpers'
 import { num, read } from './line'
 import { TEXT_ROLES, THEMES, contrast } from './themes'
@@ -39,6 +40,23 @@ describe('cyber-code helpers', () => {
     const n = nextFor(ev, 'x', 12)!
     expect([n.title, evWhen(n)]).toEqual(['b', 'Tue 2:00 PM'])
     expect(nextFor(ev, 'y', 12)).toBeUndefined()
+  })
+  it('gives every cell of the sun one color, whatever the moment, and keeps the hours as they are', () => {
+    const events = [{ start: 9.5, end: 11 }]
+    const count = (f: string[]) => f.join('').replaceAll(' ', '').length
+    const still = sunFrame(0, 14.5, events)
+    for (const t of [0, 0.7, 3.3, 60]) {
+      const f = sunFrame(t, 14.5, events)
+      f.past.forEach((line, i) => {
+        const rows = [line, f.ahead[i], f.event[i], f.corona[i]]
+        expect(rows.every((r) => r.length === WIDE)).toBe(true)
+        for (let x = 0; x < WIDE; x++) expect(rows.filter((r) => r[x] !== ' ').length).toBeLessThanOrEqual(1)
+      })
+      expect([count(f.past), count(f.event), count(f.ahead), f.now]).toEqual([count(still.past), count(still.event), count(still.ahead), still.now])
+    }
+    expect(count(sunFrame(0, 6, []).past)).toBe(0)
+    expect(count(sunFrame(0, 23, []).ahead)).toBe(0)
+    expect(sunFrame(0, 23, []).now).toBeNull()
   })
   it('draws a symmetric sun and flips a check line', () => {
     const r = sunRows(14, 24)

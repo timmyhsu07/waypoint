@@ -8,11 +8,12 @@ import type { Win, Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
 import { aboutOpen } from '../../kit/memory'
 import { Board } from './Board'
-import { bar, clock12, evWhen, hourTick, isUrgent, liveMem, nextFor, span, sunRows, whenText, wsColor } from './helpers'
+import { bar, evWhen, hourTick, isUrgent, liveMem, nextFor, span, whenText, wsColor } from './helpers'
 import { MapPanels } from './panels'
 import { wait } from './ctx'
 import { Cmd, Frame, KV, Tear, type Ctx } from './parts'
 import { readPlaces, type Box as Place } from './settings'
+import { Sun } from './Sun'
 
 const CW = 7.8
 const COLS = 173
@@ -32,57 +33,9 @@ const HOME: Record<string, Place> = {
 }
 /** One lane each, ordered so no wire crosses another. */
 const LANE: Record<string, number> = { research: 0, academic: 1, internships: 2, realtorch: 4, prep: 3 }
-const FROM = 8
-const TO = 22
 const SHOWN = 5
 /** Today's events listed in the Now panel; the rest are counted. */
 const LISTED = 8
-
-/** The day as a sun: a row per hour, solid once it has passed; an event's part of its row burns brighter. */
-function Sun({ ctx }: { ctx: Ctx }) {
-  const { now } = ctx.hub.v
-  const events = ctx.hub.events.filter((e) => e.day === now.day)
-  const rows = sunRows(TO - FROM, 24)
-  const H = 14
-  return (
-    <svg className="cc-sun" viewBox={`0 0 236 ${rows.length * H}`} role="img" aria-label={`The day, 8 AM to 10 PM: ${events.map((e) => `${e.title} ${clock12(e.start)} to ${clock12(e.end)}`).join(', ')}`}>
-      <defs>
-        <linearGradient id="cc-sun" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={rows.length * H}>
-          <stop offset="0" stopColor="var(--sunTop)" />
-          <stop offset="0.8" stopColor="var(--sunLow)" />
-        </linearGradient>
-        <pattern id="cc-ahead" width="3.9" height="4" patternUnits="userSpaceOnUse">
-          <rect width="1.5" height="1.5" fill="var(--sunTop)" />
-        </pattern>
-      </defs>
-      {rows.map((cells, i) => {
-        const h = FROM + i
-        const w = cells * CW
-        const x = 142 - w / 2
-        // Below the middle the slats thin out, like the old HUD's sun.
-        const th = i < 7 ? H - 1 : H - 2 - (i - 6) * 0.9
-        const pw = Math.round(Math.max(0, Math.min(1, now.hour - h)) * cells) * CW
-        const on = Math.floor(now.hour) === h
-        return (
-          <g key={h}>
-            <text x="36" y={i * H + 11} textAnchor="end" data-now={on || undefined}>
-              {hourTick(h).replace(' ', '').toLowerCase()}
-            </text>
-            <rect x={x} y={i * H} width={w} height={th} fill="url(#cc-ahead)" />
-            <rect x={x} y={i * H} width={pw} height={th} fill="url(#cc-sun)" />
-            {events
-              .filter((e) => e.start < h + 1 && e.end > h)
-              .map((e, k) => {
-                const a = Math.max(0, e.start - h)
-                return <rect key={k} x={x + a * w} y={i * H} width={(Math.min(1, e.end - h) - a) * w} height={th} fill="var(--sunOn)" />
-              })}
-            {on && <rect x={x + pw - 1.5} y={i * H - 1} width="3" height={th + 2} fill="var(--now)" />}
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
 
 function Now({ ctx, grab, dragged }: { ctx: Ctx; grab: (e: RPointerEvent) => void; dragged: () => boolean }) {
   const { v, events, mail, unread } = ctx.hub

@@ -17,6 +17,7 @@ export function controlModel(ctx: Ctx, theme: ThemeId, style?: VariantProps['sty
       item('timer', 'Focus timer', v.timer, (on) => ctx.run(on ? 'focus show' : 'focus hide')),
       item('scanlines', 'Scanlines', v.scanlines, () => ctx.run('scanlines')),
       item('glow', 'Glow', v.bloom === 'full', () => ctx.run('glow')),
+      item('motion', 'Moving sun', v.motion, (on) => ctx.c.set('motion', on)),
     ],
     choices: [], zoom: v.zoom, setZoom: (z: number) => ctx.run(`zoom ${z}`), isDefault,
     moved: [v.places, v.board].some((x) => Object.keys(readPlaces(x)).length > 0), putBack: () => (ctx.c.set('places', '{}'), ctx.c.set('board', '{}')),

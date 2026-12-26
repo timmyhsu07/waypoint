@@ -421,3 +421,6 @@ The Control panel lists each layout and its themes together. A layout button res
 - Picking another design in the dock or in Settings keeps that panel open in the new design, so designs can be compared.
 - Code terminal has no file tabs or pages section any more: the bar is the one list of pages, and a page can't be closed.
 - Settings uses the calls and saved keys that were there. It has no Google disconnect and no vault path yet.
+- Wireframe's Map has a finer city: streets, roofs by kind of app, lit panes, street lamps, a train and a skyline. What carries data: cars are saved tabs, lit lamps mean a window is open there, the train goes once around Today from 8 AM to 10 PM. "City detail" turns it off. The finest lines hide while the city turns, to keep the turn smooth.
+- An app's real name now picks its building ("Google Chrome", "Code"); before, only the sample's names did, so on real data every building was a plain box.
+- Cyber + code's sun is drawn in characters and moves: light runs down it, the lower slats sink, water ripples under it. The hours it shows are the same in every frame. "Moving sun" turns it off; it also stops in a hidden window and with reduced motion. Its water never uses "≈", which marks a guessed number.
