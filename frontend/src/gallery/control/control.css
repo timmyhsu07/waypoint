@@ -62,7 +62,7 @@
 .cx-zoom button[aria-pressed='true'] i { background: var(--x-on); border-color: var(--x-on); }
 
 /* the page in small */
-.cx-page { position: relative; width: 88%; margin-inline: auto; }
+.cx-page { position: relative; width: min(88%, max(380px, calc((100vh / var(--zoom, 1) - 530px) * 1.47))); margin-inline: auto; }
 .cx-page svg { display: block; width: 100%; opacity: 0.62; border: 1px solid var(--x-line); }
 .cx .cx-part { position: absolute; display: grid; place-items: center; padding: 0 3px; border: 1px dashed color-mix(in srgb, var(--p-ink) 65%, transparent); background: var(--p-bg); color: var(--p-ink); line-height: 1; }
 .cx .cx-part span { max-width: 100%; overflow: hidden; white-space: nowrap; font-size: 12px; }
@@ -79,12 +79,13 @@
 .cx-two .cx-seg { justify-self: start; }
 
 /* the dock */
-.cx[data-kind='dock'] { position: fixed; inset: auto 0 0 0; width: auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 0.95fr) minmax(0, 1.4fr) minmax(0, 0.85fr); border-width: 1px 0 0; border-radius: 0; max-height: none; }
+.cx[data-kind='dock'] { position: fixed; inset: auto 0 0 0; width: auto; display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.7fr) minmax(0, 0.9fr); border-width: 1px 0 0; border-radius: 0; max-height: none; }
 .cx[data-kind='dock'] .cx-group { padding-block: 12px 10px; }
 .cx[data-kind='dock'] .cx-group + .cx-group { border-top: 0; border-left: 1px solid var(--x-line); }
-.cx[data-kind='dock'] .cx-designs { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
-.cx[data-kind='dock'] .cx-design svg { height: 52px; width: auto; }
-.cx[data-kind='dock'] .cx-design span { padding-top: 2px; }
+.cx[data-kind='dock'] .cx-designs { grid-template-columns: 1fr; gap: 5px; }
+.cx[data-kind='dock'] .cx-design { display: flex; align-items: center; gap: 10px; }
+.cx[data-kind='dock'] .cx-design svg { flex: none; height: 32px; width: 47px; }
+.cx[data-kind='dock'] .cx-design span { padding: 0; }
 .cx[data-kind='dock'] .cx-colors { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 .cx-name, .cx-group > h3 { white-space: nowrap; }
 .cx-flips { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
@@ -100,6 +101,10 @@
 .cx .cx-try .cx-seg button { padding: 0 8px; }
 .cx[data-kind='dock'] .cx-try { grid-column: 1 / -1; padding-block: 6px; }
 .cx-try-now { margin-top: 10px; }
+
+@media (max-width: 1360px) {
+  .cx[data-kind='dock'] .cx-group { padding-inline: 11px; }
+}
 
 /* Code terminal: a settings file. Lower case, square, checkboxes typed as text, comments for the explanations. */
 .cx[data-skin='code'] { --x-bg: var(--side); --x-fg: var(--fg); --x-dim: var(--dim); --x-head: var(--dim); --x-line: var(--faint); --x-edge: var(--faint); --x-on: var(--sel); --x-onfg: var(--selFg); --x-pad: 14px; top: 30px; right: 14px; font-size: 13px; text-transform: lowercase; box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); }

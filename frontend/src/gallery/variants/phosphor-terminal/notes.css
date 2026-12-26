@@ -389,3 +389,31 @@
 .pt-thisweek .pt-field {
   margin-top: 5px;
 }
+
+@media (max-width: 1360px) {
+  .pt-notes {
+    grid-template-columns: 232px minmax(0, 1fr) 300px;
+    gap: 16px;
+  }
+}
+/* The open folder's pages: as many tabs as fit, each on one line, then where the page sits. */
+.pt-notes .pt-window-bar > div {
+  min-width: 0;
+  overflow: hidden;
+}
+.pt-notes .pt-window-bar button {
+  flex: 0 1 auto;
+  max-width: 15em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pt-notes .pt-window-bar > .pt-dim {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 1360px) {
+  .pt-notes .pt-window-bar button:not([aria-pressed='true']):nth-child(n + 3) {
+    display: none;
+  }
+}

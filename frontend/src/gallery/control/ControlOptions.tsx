@@ -226,7 +226,7 @@ function Dock({ m, skin, close }: Props & { close: () => void }) {
       <Group title="Color" className="cx-c2">
         <Colors m={m} />
       </Group>
-      <Group title="Beside the map" aside={<AllPanels m={m} />} className="cx-c3">
+      <Group title="Map panels" aside={<AllPanels m={m} />} className="cx-c3">
         {m.panels.map((p) => <Row key={p.id} f={p} skin={skin} brief />)}
       </Group>
       <Group title="On every page" className="cx-c4">
