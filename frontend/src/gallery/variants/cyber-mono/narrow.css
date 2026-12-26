@@ -43,13 +43,6 @@
   .cm-cal-side {
     grid-column: 1 / -1;
   }
-  .cm-tape {
-    overflow-x: auto;
-  }
-  .cm-track,
-  .cm-scale {
-    min-width: 1180px;
-  }
   .cm-models {
     grid-template-columns: minmax(0, 1fr) 380px;
   }
@@ -135,7 +128,7 @@
   }
   .cm-wk,
   .cm-spines {
-    min-width: 900px;
+    min-width: 700px;
   }
   .cm-wk {
     height: 640px;
@@ -182,6 +175,7 @@
     display: none;
   }
   .cm-tape {
+    padding: 0 22px;
     overflow-x: auto;
   }
   .cm-track,

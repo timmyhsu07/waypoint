@@ -6,8 +6,9 @@ import { eventKey } from '../../demo'
 import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
 import { CELLS, DAY, loadCells } from '../../kit/rules'
+import { nameRoom, nameStyle } from '../../kit/strip'
 import { dueText, isLate } from '../../kit/todo'
-import { crowded, along, hourTick, slug, span, whenText } from './helpers'
+import { along, hourTick, slug, span, whenText } from './helpers'
 import { wait } from './ctx'
 import { AddTodo, Bar, Cmd, EventLines, Frame, Head, Practice, Tear, TodoLine, type Ctx } from './parts'
 
@@ -20,7 +21,9 @@ function Tape({ ctx }: { ctx: Ctx }) {
   const today = events.filter((e) => e.day === v.now.day)
   const next = today.filter((e) => e.start > now).sort((a, b) => a.start - b.start)[0]
   const pct = (h: number) => `${along(h, FROM, TO) * 100}%`
-  const line = crowded(today, 9)
+  const times = (e: (typeof today)[number]) => `${e.end <= now ? '// ' : ''}${hourTick(e.start)} to ${hourTick(e.end)}`
+  // A letter is 7.8 px, the next event's 9.6, on a strip at least 730 px wide.
+  const names = nameRoom(today, (h) => along(h, FROM, TO), (e) => (Math.max(times(e).length * 7.8, e.title.length * (e === next ? 9.6 : 7.8)) + 14) / 730)
   return (
     <div className="cc-tape">
       <div className="track">
@@ -34,17 +37,13 @@ function Tape({ ctx }: { ctx: Ctx }) {
               key={key}
               type="button"
               className="ev"
-              data-line={line.get(e)}
               data-past={past || done || undefined}
               data-next={e === next || undefined}
               aria-pressed={ctx.d.state.pickedEvent === key}
-              style={{ left: pct(e.start) }}
+              style={nameStyle(names.get(e)!)}
               onClick={() => ctx.run(ctx.d.state.pickedEvent === key ? 'event off' : `event ${events.indexOf(e) + 1}`)}
             >
-              <span className="t">
-                {past && '// '}
-                {hourTick(e.start)} to {hourTick(e.end)}
-              </span>
+              <span className="t">{times(e)}</span>
               <span className={`n${done ? ' dn' : ''}`}>{e.title}</span>
             </button>
           )
@@ -52,7 +51,7 @@ function Tape({ ctx }: { ctx: Ctx }) {
         {today.map((e) => (
           <i key={eventKey(e)} className="blk" data-past={e.end <= now || undefined} data-next={e === next || undefined} style={{ left: pct(e.start), width: `calc(${pct(e.end)} - ${pct(e.start)})` }} />
         ))}
-        <span className="head" style={{ left: pct(now) }}>
+        <span className="head" data-late={along(now, FROM, TO) > 0.9 || undefined} style={{ left: pct(now) }}>
           <b>now</b>
         </span>
       </div>

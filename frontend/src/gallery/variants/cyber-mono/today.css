@@ -23,7 +23,7 @@
 }
 .cm-track {
   position: relative;
-  height: 112px;
+  height: 126px;
   border: solid var(--off);
   border-width: 1px 0;
 }
@@ -50,7 +50,7 @@
 }
 .cm-ev-label {
   position: absolute;
-  left: -1px;
+  z-index: 1;
   bottom: 36px;
   display: flex;
   flex-direction: column;
@@ -58,6 +58,11 @@
   padding: 2px 6px 2px 0;
   background: var(--panel);
   white-space: nowrap;
+}
+.cm-ev-label > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cm-ev[data-past] :is(.cm-ev-label, .cm-px) {
   color: var(--soft);
@@ -106,6 +111,11 @@
   font: 400 19px/1 'VT323', monospace;
   text-transform: uppercase;
   color: var(--on-now);
+}
+/* Late in the day the flag flies to the left, inside the strip. */
+.cm-now[data-late] span {
+  left: auto;
+  right: 0;
 }
 .cm-scale {
   position: relative;

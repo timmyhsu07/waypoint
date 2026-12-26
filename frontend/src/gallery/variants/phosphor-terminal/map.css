@@ -25,10 +25,12 @@
 .pt-ev-name {
   position: absolute;
   top: 3px;
-  left: 0;
+  z-index: 1;
   font-size: 13px;
   line-height: 18px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ws, var(--mark));
 }
 .pt-ev-block {

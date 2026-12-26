@@ -5,16 +5,21 @@ import { dayEvents, eventKey } from '../../demo'
 import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
 import { DAY } from '../../kit/rules'
+import { blockOf, nameRoom, nameStyle } from '../../kit/strip'
 import { isLate } from '../../kit/todo'
 import { DAY_FROM, DAY_TO, along, clock12, hour12, orWait } from './helpers'
 import { AddTodo, Due, EventPanel, Frame, Head, Lead, Load, Practice, TodoRow, Waiting, type PageProps } from './parts'
 
-const pct = (h: number) => along(h, DAY_FROM, DAY_TO) * 100
+const at = (h: number) => along(h, DAY_FROM, DAY_TO)
+const pct = (h: number) => at(h) * 100
+const times = (e: { start: number; end: number }) => `${clock12(e.start)} to ${clock12(e.end)}`
 
 function Tape({ d, hub }: PageProps) {
   const now = d.view.now
   const events = hub.events.filter((e) => e.day === now.day).sort((a, b) => a.start - b.start)
   const next = events.find((e) => e.start > now.hour)
+  // The time is 8.5 px a letter and the title 8, the next event's 12, on a strip at least 740 px wide.
+  const names = nameRoom(events, at, (e) => (Math.max(times(e).length * 8.5, e.title.length * (e === next ? 12 : 8)) + 14) / 740)
   const hours = Array.from({ length: DAY_TO - DAY_FROM + 1 }, (_, i) => DAY_FROM + i)
   return (
     <div className="cm-tape">
@@ -27,6 +32,7 @@ function Tape({ d, hub }: PageProps) {
         )}
         {events.map((e) => {
           const key = eventKey(e)
+          const box = blockOf(e, at)
           return (
             <li
               key={key}
@@ -34,20 +40,18 @@ function Tape({ d, hub }: PageProps) {
               data-past={e.end <= now.hour || undefined}
               data-next={e === next || undefined}
               data-done={d.state.eventDone[key] || undefined}
-              style={{ left: `${pct(e.start)}%`, width: `${pct(e.end) - pct(e.start)}%` }}
+              style={{ left: `${box.left * 100}%`, width: `${box.width * 100}%` }}
             >
               <button type="button" aria-pressed={d.state.pickedEvent === key} onClick={() => d.pickEvent(d.state.pickedEvent === key ? null : key)}>
-                <span className="cm-ev-label">
-                  <span className="cm-px">
-                    {clock12(e.start)} to {clock12(e.end)}
-                  </span>
+                <span className="cm-ev-label" style={nameStyle(names.get(e)!, box)}>
+                  <span className="cm-px">{times(e)}</span>
                   <span className="cm-ev-title">{e.title}</span>
                 </span>
               </button>
             </li>
           )
         })}
-        <li className="cm-now" aria-hidden style={{ left: `${pct(now.hour)}%` }}>
+        <li className="cm-now" data-late={at(now.hour) > 0.9 || undefined} aria-hidden style={{ left: `${pct(now.hour)}%` }}>
           <span>Now</span>
         </li>
       </ul>

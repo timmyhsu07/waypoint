@@ -3,6 +3,7 @@
 
 import { eventKey } from '../../demo'
 import type { Hub } from '../../kit/hub'
+import { blockOf, nameRoom, nameStyle } from '../../kit/strip'
 import type { Demo } from '../../useDemo'
 import { END, START, clock12, frac } from './levels'
 
@@ -12,6 +13,8 @@ const HOURS = Array.from({ length: END - START + 1 }, (_, i) => START + i)
 export function DayRuler({ d, hub, pick }: { d: Demo; hub: Hub; pick?: boolean }) {
   const { now } = hub.v
   const events = hub.events.filter((e) => e.day === hub.v.now.day).sort((a, b) => a.start - b.start)
+  // A letter is about 7 px of a strip that is at least 850 px wide.
+  const names = nameRoom(events, frac, (e) => (e.title.length * 7 + 14) / 850)
   const through = Math.round(frac(now.hour) * 100)
   return (
     <section className="pt-day" aria-label={`Today from 8 AM to 10 PM, now ${now.time}`}>
@@ -26,6 +29,7 @@ export function DayRuler({ d, hub, pick }: { d: Demo; hub: Hub; pick?: boolean }
         </svg>
         {events.map((e) => {
           const key = eventKey(e)
+          const box = blockOf(e, frac)
           const Tag = pick ? 'button' : 'div'
           return (
             <Tag
@@ -36,9 +40,11 @@ export function DayRuler({ d, hub, pick }: { d: Demo; hub: Hub; pick?: boolean }
               data-done={d.state.eventDone[key] || undefined}
               data-ws={e.ws}
               title={`${e.title}, ${clock12(e.start)} to ${clock12(e.end)}`}
-              style={{ left: pct(e.start), width: `calc(${pct(e.end)} - ${pct(e.start)})` }}
+              style={{ left: `${box.left * 100}%`, width: `${box.width * 100}%` }}
             >
-              <span className="pt-ev-name">{e.title}</span>
+              <span className="pt-ev-name" style={nameStyle(names.get(e)!, box)}>
+                {e.title}
+              </span>
               <span className="pt-ev-block" />
             </Tag>
           )

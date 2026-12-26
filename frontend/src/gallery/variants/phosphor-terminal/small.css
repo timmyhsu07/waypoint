@@ -83,6 +83,39 @@
   }
 }
 
+/* ---- an 800 px tall one: the lower deck is half as tall, so the page above it keeps its room */
+@media (max-height: 879px) and (min-width: 1181px) {
+  .pt-root {
+    min-height: 780px;
+  }
+  .pt-deck:not([data-slim]) {
+    grid-template-columns: minmax(0, 1fr) 400px 168px;
+    height: 114px;
+  }
+  .pt-folder svg {
+    height: 36px;
+  }
+  .pt-folder-row {
+    margin-top: 4px;
+  }
+  .pt-folder-tag {
+    height: 27px;
+  }
+  .pt-folder-tag::before {
+    height: 14px;
+  }
+  .pt-term:not([data-slim]) .pt-term-out p:nth-last-child(n + 3) {
+    display: none;
+  }
+  .pt-squares {
+    flex-direction: row;
+    align-items: center;
+  }
+  .pt-diag .pt-read {
+    line-height: 26px;
+  }
+}
+
 /* ---- narrow */
 @media (max-width: 1180px) {
   .pt-root {
