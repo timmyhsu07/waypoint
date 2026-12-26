@@ -21,7 +21,7 @@
   background: var(--bg);
   color: var(--text);
   font: 400 13px/1.4 'IBM Plex Mono', monospace;
-  overflow: hidden;
+  overflow: clip; /* not hidden: that would make this the scroller, and the footer could not stick */
   isolation: isolate;
   container-type: inline-size;
   scrollbar-color: var(--wire) transparent;

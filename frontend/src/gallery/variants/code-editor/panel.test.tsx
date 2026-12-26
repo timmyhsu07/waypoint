@@ -65,3 +65,25 @@ it('saves the password from the input, clears it and removes through the separat
   expect(saveKey).toHaveBeenCalledOnce()
   await done()
 })
+
+it('gives the last message its own line when the window is too narrow for the bar', async () => {
+  for (const [width, own] of [[600, true], [900, true], [1280, true], [1470, true], [1800, false]] as const) {
+    const saved = (globalThis as { ResizeObserver?: unknown }).ResizeObserver
+    ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      cb: (e: unknown[]) => void
+      constructor(cb: (e: unknown[]) => void) { this.cb = cb }
+      observe() { this.cb([{ contentRect: { width, height: 800 } }]) }
+      unobserve() {}
+      disconnect() {}
+    }
+    const useData = () => { const s = { ...initialState('map', SAMPLE_DATA), status: 'Could not save the to do' }; return { ...useDemo('map'), live: true, state: s, view: viewOf(s) } as unknown as ReturnType<typeof useDemo> }
+    const { host, done } = await open({ useData })
+    const line = host.querySelector('.sb-status')!
+    expect(host.querySelectorAll('.sb-status'), `${width}`).toHaveLength(1)
+    expect(line.textContent, `${width}`).toBe('› could not save the to do')
+    expect(line.classList.contains('wide'), `${width}`).toBe(false)
+    expect(line.closest('.sbar') === null, `${width}`).toBe(own)
+    await done()
+    ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = saved
+  }
+})

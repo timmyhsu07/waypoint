@@ -132,8 +132,12 @@
   padding: 14px 72px 14px 28px;
   overflow: auto;
 }
+/* Stuck to the window's bottom edge: a page taller than the window still shows what the last action did. */
 .cm-foot {
-  position: relative;
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  background: var(--bg);
   display: flex;
   align-items: center;
   gap: 28px;

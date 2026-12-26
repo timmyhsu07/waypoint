@@ -36,10 +36,12 @@ input::placeholder {
   color: var(--dim);
 }
 
-/* Designs size their scrolling panes against the host's content height. */
+/* Designs size their scrolling panes against the host's content height. The body never scrolls, so a design
+   taller than the window scrolls here; its message line sticks to this box's bottom edge. */
 .style-host {
   height: 100%;
   min-height: 0;
+  overflow: hidden auto;
 }
 
 .style-recovery {

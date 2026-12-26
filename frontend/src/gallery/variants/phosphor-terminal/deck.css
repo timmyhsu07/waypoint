@@ -295,7 +295,12 @@
   background: var(--sel);
   color: var(--selfg);
 }
+/* Stuck to the window's bottom edge: a page taller than the window still shows what the last action did. */
 .pt-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  background: var(--bg);
   flex: none;
   display: flex;
   align-items: center;

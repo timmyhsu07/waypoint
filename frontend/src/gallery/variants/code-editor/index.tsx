@@ -352,6 +352,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const width = useWidth(rootRef)
   const narrow = width > 0 && width < 720
   const compact = !narrow && width > 0 && width < 1360
+  // The status bar is full up to here, so the last message gets a line of its own.
+  const tight = width > 0 && width < 1700
 
   const theme = THEMES[(themeProp ?? cz.values.theme) as ThemeId] ?? THEMES.orbital
   const size = SIZES.includes(cz.values.size) ? cz.values.size : 13
@@ -1199,11 +1201,13 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const warnings = probs.filter((p) => p.sev === 'warning').length
   const badge = (id: Screen) => (id === 'inbox' ? waiting : id === 'prep' ? overdueReviews(ctx) : 0)
   const rootCls = [
-    'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', drawer && 'drawer-open',
+    'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', tight && 'tight', drawer && 'drawer-open',
   ].filter(Boolean).join(' ')
   const rootStyle = { ...themeVars(theme), '--fs': `${(size * cz.values.zoom) / 100}px` } as CSSProperties
   const showG2 = !!pg.g2 && split
   const status = d.state.status
+  // Always there, empty or not, so a screen reader hears each new message.
+  const message = <span className={`sb sb-status${tight ? ' chrome' : ''}`} role="status" title={status ?? undefined}>{status && `› ${lc(status)}`}</span>
   const prep = v.prep
   const focusName = v.focus.running && v.focus.what ? lc(v.focus.what) : null
 
@@ -1415,8 +1419,10 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         )}
       </main>
 
+      {tight && message}
       <footer className="sbar chrome">
         <span className="sb sb-root">◆ Waypoint</span>
+        {ex.down && <button type="button" className="sb c-hot" onClick={() => go('map')}>✗ backend down</button>}
         <span className="sb wide">⎇ prototype</span>
         <button type="button" className="sb wide" onClick={() => { showTerm(); setTermTab('problems') }} aria-label={`${errors} errors, ${warnings} warnings: open Problems`}>
           <span className={errors ? 'c-hot' : ''}>⊗ {errors}</span> <span className={warnings ? 'c-num' : ''}>⚠ {warnings}</span>
@@ -1434,10 +1440,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           <button type="button" className="sb" onClick={d.togglePrepTimer} aria-label={`Practice ${prep.run}, stop and log`}><span className="c-str">▶ {prep.run}</span>{narrow ? '' : ' practice · stop'}</button>
         )}
         <button type="button" className="sb wide" onClick={d.togglePlay} aria-label={`${np.playing ? 'Pause' : 'Play'} ${np.title}`}>♪ {lc(np.title)} {mm(np.pos)}</button>
-        {status && <span className="sb sb-status wide" role="status">› {lc(status)}</span>}
-        {ex.down
-          ? <button type="button" className="sb c-hot" onClick={() => go('map')}>✗ backend down</button>
-          : <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
+        {!tight && message}
+        {!ex.down && <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
         <span className="sp" />
         <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
         <span className="sb wide">UTF-8</span>
