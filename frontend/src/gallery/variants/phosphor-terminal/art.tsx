@@ -1,7 +1,7 @@
 // The drawn centerpieces of the five added pages, each from that page's own data: a workspace's street, a stack of
 // letters, a week of blocks, a skyline of patterns, a line diagram of jobs to models. Same camera family as the city.
 
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { eventKey } from '../../demo'
 import type { Hub, Win, Ws } from '../../kit/hub'
 import { DAY, STATUS_WORD, type Pattern } from '../../kit/rules'
@@ -10,6 +10,7 @@ import { about, memWords } from '../../kit/memory'
 import { shape } from './city'
 import { box, depth, drawPrism, path, project, type Camera, type P2, type Prism } from './iso'
 import { END, START, clock12, duration } from './levels'
+import { modelName, modelsOf, wiringHeight, type Job } from './wiring'
 
 const press = (run: () => void) => (e: KeyboardEvent) => {
   if (e.key !== 'Enter' && e.key !== ' ') return
@@ -37,7 +38,7 @@ function Solids({ cam, solids, lit, floor }: { cam: Camera; solids: Prism[]; lit
 }
 
 /** Drawn at the size it is shown, so its text never shrinks with it. */
-function Frame({ w0, h0, label, className, children }: { w0: number; h0: number; label: string; className: string; children: (w: number, h: number) => ReactNode }) {
+function Frame({ w0, h0, label, className, style, children }: { w0: number; h0: number; label: string; className: string; style?: CSSProperties; children: (w: number, h: number) => ReactNode }) {
   const [el, setEl] = useState<SVGSVGElement | null>(null)
   const [size, setSize] = useState({ w: w0, h: h0 })
   useEffect(() => {
@@ -51,7 +52,7 @@ function Frame({ w0, h0, label, className, children }: { w0: number; h0: number;
     return () => ro.disconnect()
   }, [el])
   return (
-    <svg ref={setEl} className={`pt-city pt-art ${className}`} viewBox={`0 0 ${size.w} ${size.h}`} role="group" aria-label={label}>
+    <svg ref={setEl} style={style} className={`pt-city pt-art ${className}`} viewBox={`0 0 ${size.w} ${size.h}`} role="group" aria-label={label}>
       {children(size.w, size.h)}
     </svg>
   )
@@ -240,21 +241,20 @@ export function Tower({ p, on }: { p: Pattern; on: boolean }) {
   )
 }
 
-type Job = Hub['v']['jobs'][number]
 /** Which model each job goes to: the first choice as a lit line, its backups dashed, in the order they are tried. */
 export function Wiring(p: { jobs: Job[]; open: string | null; onOpen: (job: string) => void }) {
   return (
-    <Frame w0={960} h0={310} label="Jobs and the models they use, in order" className="pt-wiring">
+    <Frame w0={960} h0={310} label="Jobs and the models they use, in order" className="pt-wiring" style={{ '--need': `${wiringHeight(p.jobs)}px` } as CSSProperties}>
       {(w, h) => <WiringPlan w={w} h={h} {...p} />}
     </Frame>
   )
 }
 
 function WiringPlan({ w: W, h: H, jobs, open, onOpen }: { w: number; h: number } & Parameters<typeof Wiring>[0]) {
-  const models = [...new Set(jobs.flatMap((j) => j.models))]
+  const models = modelsOf(jobs)
   const x2 = W - 190
   const jy = (i: number) => 34 + i * ((H - 62) / Math.max(1, jobs.length - 1))
-  const my = (m: string) => 46 + models.indexOf(m) * ((H - 90) / Math.max(1, models.length - 1))
+  const my = (m: string) => 42 + models.indexOf(m) * ((H - 64) / Math.max(1, models.length - 1))
   const node = (x: number, y: number, z: number): Camera => ({ theta: 0.7, scale: 11, tilt: 0.5, cx: x, cy: y + z / 2 })
   const wires = jobs.flatMap((j, i) => j.models.map((m, k) => ({ job: j.job, i, m, k })))
   return (
@@ -263,33 +263,33 @@ function WiringPlan({ w: W, h: H, jobs, open, onOpen }: { w: number; h: number }
         // Each wire leaves its job at its own height and turns in its own lane, so none runs along another.
         const a = jy(w.i) + (w.k - 0.5) * 9
         const b = my(w.m) + (w.i - (jobs.length - 1) / 2) * 6
-        const lane = 180 + (w.i * 3 + w.k) * ((x2 - 330) / (jobs.length * 3))
+        const lane = 194 + (w.i * 3 + w.k) * ((x2 - 344) / (jobs.length * 3))
         return (
           <g key={`${w.job}${w.m}`} className="pt-wire" data-first={w.k === 0 || undefined} data-on={w.job === open || undefined}>
-            <path d={path([[164, a], [lane, a], [lane + Math.abs(b - a) * 0.5, b], [x2 - 26, b]], false)} />
+            <path d={path([[178, a], [lane, a], [lane + Math.abs(b - a) * 0.5, b], [x2 - 26, b]], false)} />
             <circle cx={x2 - 26} cy={b} r="2.5" />
           </g>
         )
       })}
       {jobs.map((j, i) => (
         <g key={j.job} className="pt-node" data-on={j.job === open || undefined} role="button" tabIndex={0} aria-pressed={j.job === open} aria-label={`${j.job}: ${j.models.join(', then ')}`} onClick={() => onOpen(j.job)} onKeyDown={press(() => onOpen(j.job))}>
-          <rect x="0" y={jy(i) - 22} width="166" height="44" className="pt-mark-hit" />
+          <rect x="0" y={jy(i) - 13} width="180" height="26" className="pt-mark-hit" />
           <text x="2" y={jy(i) + 5} className="pt-art-name">
             {j.job}
           </text>
-          <Solids cam={node(142, jy(i), 14)} solids={[box(-1.2, -1.2, 2.4, 2.4, 0, 14)]} />
+          <Solids cam={node(156, jy(i), 14)} solids={[box(-1.2, -1.2, 2.4, 2.4, 0, 14)]} />
         </g>
       ))}
       {models.map((m) => {
         const first = jobs.filter((j) => j.models[0] === m).length
-        const z = 12 + first * 10
+        const z = Math.min(30, 10 + first * 5)
         return (
           <g key={m} className="pt-node" data-lit={first > 0 || undefined}>
             <Solids cam={node(x2, my(m), 14)} solids={[box(-1.4, -1.4, 2.8, 2.8, 0, z)]} lit={first > 0} floor={5} />
             <text x={x2 + 32} y={my(m) - 1} className="pt-art-name">
               {/* Live ids name the account first: "anthropic:claude-haiku-5-5". The whole id is the tooltip. */}
               <title>{m}</title>
-              {m.replace(/^[a-z]+:/, '')}
+              {modelName(m, models)}
             </text>
             <text x={x2 + 32} y={my(m) + 15} className="pt-art-sub">
               {first === 0 ? 'Backup only' : first === 1 ? 'First for 1 job' : `First for ${first} jobs`}

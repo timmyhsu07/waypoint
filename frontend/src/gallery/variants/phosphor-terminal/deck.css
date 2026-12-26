@@ -91,14 +91,17 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 6px;
 }
 .pt-dots {
   display: flex;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
 }
 .pt-dots i {
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;

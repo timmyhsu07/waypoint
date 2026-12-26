@@ -124,6 +124,8 @@
 }
 .pt-block2 > span {
   position: absolute;
+  overflow: hidden;
+  text-overflow: ellipsis;
   inset: 1px 5px auto;
 }
 .pt-block2 em {

@@ -404,6 +404,15 @@ The Control panel lists each layout and its themes together. A layout button res
 - Memory: "≈" on any number with a guess in it, from one helper (`gallery/kit/memory.ts`), "about" in tooltips and labels. An open-only total is marked only for guesses in open windows.
 - Page tools sits in the header beside Control on all eight pages, in all four designs. Removed: the copies in the control panels, Wireframe's Inbox and Prep, and Code terminal's Edit notes. The one at the internships Sheet link stays, because linking happens there.
 
+## 2026-12-26: build 0.14, small UI fixes
+
+- Names over a day strip share one rule, `gallery/kit/strip.ts`: a name sits at its event, moves left when the strip's end or the next name is too close, and is cut with an ellipsis only when the day is full.
+- A narrow to do column puts the title on its own line (container queries on the column, not the window), in Wireframe terminal and Cyber + Mono.
+- Code terminal stacks its two panes when both can't hold their text at the chosen size. No text there is under 11 px.
+- Cyber + code is one column under 1180 px; before, it kept 1190 px and ran off the side.
+- The Now flag on Cyber + Mono's week goes above or below its line, whichever is free, and is only a mark when an event is on both sides.
+- Workspaces boards stay canvases: at 100% a third card can lie past the edge, reached by dragging or Fit.
+
 ## 2026-12-26: build 0.15, page groups and the dock
 
 - Tim's picks: page groups in the top bar, and a dock as the quick control panel. Rejected and deleted: a rail on the left (it squeezed Today at 1280 px), one menu (two clicks to every page), and the tabs and picture panels.

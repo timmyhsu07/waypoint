@@ -79,6 +79,7 @@
   color: var(--ok);
 }
 .pt-todos {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -148,6 +149,27 @@
 .pt-todo-row[data-done] .pt-todo-text {
   text-decoration: line-through;
   color: var(--dim);
+}
+/* A narrow column gives the title a line of its own. */
+@container (max-width: 560px) {
+  .pt-todo-row {
+    grid-template-columns: 17px auto auto minmax(0, 1fr) 74px;
+    gap: 1px 12px;
+  }
+  .pt-todo-row > .pt-check {
+    grid-row: 1 / 3;
+  }
+  .pt-todo-text {
+    grid-column: 2 / 5;
+  }
+  .pt-todo-acts {
+    grid-area: 1 / 5 / 3;
+  }
+  .pt-todo-row > :is(.pt-todo-ws, .pt-todo-len, .pt-todo-when) {
+    grid-row: 2;
+    font-size: 13px;
+    line-height: 17px;
+  }
 }
 .pt-todo-edit {
   flex: 1;

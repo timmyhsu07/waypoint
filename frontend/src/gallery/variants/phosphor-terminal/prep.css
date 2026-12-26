@@ -157,7 +157,7 @@
 }
 .pt-wiring {
   position: static;
-  height: 310px;
+  height: max(310px, var(--need, 0px));
 }
 .pt-city .pt-wire path {
   stroke: var(--dim);

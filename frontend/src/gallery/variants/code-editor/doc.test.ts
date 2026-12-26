@@ -357,7 +357,7 @@ group('real data (0.12)', () => {
     const s = at(base, { patterns: [{ name: 'Tries', solved: 0, total: 0, weak: false, confidence: null, lastMs: null }, { name: 'Heap', solved: 1, total: 4, weak: true, confidence: 2, lastMs: base.data.now - 3 * 864e5 }] })
     const t = shown('prep', live(s))
     expect(t).toContain('no problems yet')
-    expect(t).toContain('2/4  3d')
+    expect(t).toMatch(/2\/4 +3d/)
     expect(t).toContain('write-back is off')
     expect(shown('prep', live({ ...s, writeBack: true }))).toContain('write-back would mark 2')
     expect(t).toContain('hint')
@@ -380,5 +380,52 @@ group('real data (0.12)', () => {
     expect(t).toContain('30 days')
     expect(t).toContain('job_0')
     expect(t).not.toContain('job_29')
+  })
+})
+
+group('words that are true', () => {
+  const at = (h: number) => {
+    const d = new Date(SAMPLE_DATA.now)
+    d.setHours(h, 40, 0, 0)
+    return demo.initialState('today', { ...SAMPLE_DATA, now: d.getTime() })
+  }
+
+  it("keeps today's day bar between 0 and 100%", () => {
+    for (const [h, pct] of [[6, '0%'], [23, '100%']] as const) {
+      const row = page('today', ctxOf(at(h))).g1.lines.map(text).find((l) => l.startsWith('day'))!
+      expect(row.match(/\d+%/)![0], `${h}:40`).toBe(pct)
+    }
+  })
+
+  it('asks for the key once: the field itself says paste', () => {
+    const row = page('models', ctxOf(demo.initialState('models'))).g1.lines.find((l) => l.slot === 'apiKey')!
+    expect(text(row)).not.toContain('paste')
+  })
+})
+
+group('prep columns', () => {
+  const s0 = demo.initialState('prep')
+  const data = {
+    ...SAMPLE_DATA,
+    attempts: SAMPLE_DATA.attempts.map((a, i) => (i ? a : { ...a, day: '12:10 PM', result: 'Wrong answer' as const })),
+    patterns: [...SAMPLE_DATA.patterns, { ...SAMPLE_DATA.patterns[0], name: 'Bit manipulation and tricks' }],
+  }
+  const s = { ...s0, data }
+
+  it('keeps a space between every two columns, wide or in two rows', () => {
+    for (const side of [99, 48]) {
+      const rows = page('prep', { ...ctxOf(s), cols: { main: 70, side } }).g2!.lines
+      for (const l of rows) {
+        l.s.slice(0, -1).forEach((g, i) => {
+          if (g.t.trim() && l.s[i + 1].t.trim()) expect(/\s$/.test(g.t) || /^\s/.test(l.s[i + 1].t) || /[█░]$/.test(g.t), `${side}: "${g.t}" then "${l.s[i + 1].t}"`).toBe(true)
+        })
+      }
+      expect(all(rows)).toContain('bit manipulation and tricks ')
+    }
+  })
+
+  it('keeps every action of an attempt in the narrow pane', () => {
+    const acts = (side: number) => segs(page('prep', { ...ctxOf(s0), cols: { main: 70, side } }).g2!.lines).map((g) => g.a).filter(Boolean).sort()
+    expect(acts(48)).toEqual(acts(99))
   })
 })

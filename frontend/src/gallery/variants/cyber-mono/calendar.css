@@ -88,6 +88,7 @@
 }
 .cm-blk {
   position: absolute;
+  z-index: 1;
   left: 3px;
   right: 13px;
   min-height: 49px;
@@ -99,6 +100,11 @@
   font-size: 12px;
   line-height: 1.12;
   color: var(--on-grey);
+}
+.cm-blk > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cm-blk-when {
   flex: none;
@@ -146,7 +152,6 @@
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 3;
   height: 2px;
   background: var(--now);
 }
@@ -159,6 +164,19 @@
   font: 400 17px/1 'VT323', monospace;
   text-transform: uppercase;
   color: var(--on-now);
+}
+/* Under the line, or with an event on both sides only a mark in the practice lane, so it never lies on a name. */
+.cm-wk-now b[data-side='below'] {
+  bottom: auto;
+  top: 0;
+}
+.cm-wk-now i {
+  position: absolute;
+  right: 0;
+  top: -4px;
+  width: 11px;
+  height: 10px;
+  background: var(--now);
 }
 .cm-mo {
   flex: 1;

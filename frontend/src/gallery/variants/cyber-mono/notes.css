@@ -16,6 +16,8 @@
   color: var(--title);
 }
 .cm-page-row > span:last-child {
+  flex: none;
+  white-space: nowrap;
   color: var(--soft);
 }
 .cm-page-row:hover {

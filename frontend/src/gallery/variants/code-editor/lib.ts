@@ -9,6 +9,7 @@ import { hourLabel12, type DemoData, type SampleEvent, type WorkspaceId } from '
 import type { Hub } from '../../kit/hub'
 import type { Demo } from '../../useDemo'
 import { spaceOf } from './extras'
+import type { Cols } from './layout'
 
 export type View = Demo['view']
 export type Mark = 'add' | 'mod'
@@ -16,8 +17,8 @@ export type Seg = { t: string; c?: string; a?: string; h?: string }
 export type Slot =
   | 'addTodo' | 'editTodo' | 'addWsTodo' | 'addProblem' | 'closeNote' | 'weekTodo' | 'newWs' | 'renameWs' | 'sheet' | 'apiKey'
   | 'newNote' | 'newPage' | 'linkAdd' | 'mailBody' | 'problemNote'
-/** `id` anchors a line (the Problems panel jumps to it). */
-export type Line = { s: Seg[]; wrap?: boolean; slot?: Slot; lens?: boolean; mark?: Mark; id?: string }
+/** `id` anchors a line (the Problems panel jumps to it). `hang`: a row that wraps only because the pane is narrow. */
+export type Line = { s: Seg[]; wrap?: boolean; hang?: boolean; slot?: Slot; lens?: boolean; mark?: Mark; id?: string }
 export type Crumb = { t: string; a?: string }
 export type Doc = { file: string; crumbs: Crumb[]; lines: Line[]; fit?: boolean; source?: boolean; canvas?: 'map' | 'board' }
 
@@ -119,6 +120,8 @@ export type Ctx = {
   /** Live: when the open page was last committed, in words; whether the internships Sheet is linked (null: not read). */
   committed?: string | null
   sheetLinked?: boolean | null
+  /** The characters each file has at the chosen text size (layout.ts); absent on phones and in tests: no limit. */
+  cols?: Cols
 }
 
 export type LoadState = 'loading' | 'ready' | 'failed'
@@ -181,7 +184,7 @@ export function trunc(t: string, n: number): string {
   let cut = Array.from(t).slice(0, n - 1).join('')
   const sp = cut.lastIndexOf(' ')
   if (sp > n / 2) cut = cut.slice(0, sp)
-  return cut.replace(/[,\s]+$/, '') + '…'
+  return cut.replace(/[,·\s]+$/, '') + '…'
 }
 
 export function bar(frac: number, cells: number, on = '█', off = '░'): string {
@@ -198,6 +201,11 @@ export function spark(vals: number[]): string {
 /** Columns a line takes (code points). */
 export function lineWidth(l: Line): number {
   return l.s.reduce((n, g) => n + len(g.t), 0)
+}
+
+/** Rows longer than the pane go on to a second line instead of off its edge. */
+export function wrapTo(lines: Line[], cols: number): Line[] {
+  return lines.map((l) => (l.wrap || l.lens || l.slot || len(l.s.map((g) => g.t).join('').trimEnd()) <= cols ? l : { ...l, wrap: true, hang: true }))
 }
 
 // ---- a character grid that becomes colored, clickable segments (the map)

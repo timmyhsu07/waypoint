@@ -4,7 +4,7 @@
 
 import type { Group } from '../../../live/actions'
 import { viewOf, type DemoState, type Screen } from '../../demo'
-import { defaultUi, lc, s, t12, wsCls, type Crumb, type Ctx, type Doc, type Line, type Ui } from './lib'
+import { defaultUi, lc, s, t12, wrapTo, wsCls, type Crumb, type Ctx, type Doc, type Line, type Ui } from './lib'
 import { mapNarrow, mapWide, stats } from './map'
 import { noteFile, notePath, seedText } from './notes'
 import { board, boardHead } from './board'
@@ -47,7 +47,10 @@ const T: Crumb = { t: 'terminal' }
 const MAIN_GROUP: Record<Screen, Group> = { map: 'workspaces', today: 'todos', workspaces: 'workspaces', inbox: 'mail', calendar: 'week', prep: 'prep', notes: 'notes', models: 'models' }
 
 export function page(screen: Screen, ctx: Ctx): Page {
-  const made = filesOf(screen, ctx)
+  const files = filesOf(screen, ctx)
+  // A drawn canvas pans instead: its rows keep their place.
+  const fitted = (d: Doc, cols: number): Doc => (d.canvas ? d : { ...d, lines: wrapTo(d.lines, cols) })
+  const made = ctx.cols ? { ...files, g1: fitted(files.g1, ctx.cols.main), g2: files.g2 && fitted(files.g2, ctx.cols.side) } : files
   const group = MAIN_GROUP[screen]
   const old = ctx.stale?.(group)
   if (!old) return made

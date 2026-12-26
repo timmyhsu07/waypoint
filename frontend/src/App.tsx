@@ -24,6 +24,7 @@ import { useLook } from './useLook'
 import { PICKS, STYLES, type StyleId, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
 import { warmDesign } from './styles/loaders'
+import { StyleBoundary } from './styles/StyleBoundary'
 import { StyleHost } from './styles/StyleHost'
 import SaveNotice from './styles/SaveNotice'
 import { createSelections, pageTarget, SelectionContext, ToolsContext } from './styles/selections'
@@ -263,6 +264,8 @@ export default function App() {
   }, [look.zoom])
 
   const line = syncLine(google)
+  const styleChoice = { id: style, label: STYLES.find((s) => s.id === style)?.label ?? style, pick: changeStyle }
+  const frameTheme = style === 'terminal' ? look.theme : styleTheme
   const user = google?.connected && google.email ? google.email.split('@')[0] : null
 
   return (
@@ -282,59 +285,62 @@ export default function App() {
         </ToolsContext.Provider>
       )}
       <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
-        <Frame
-          onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
-          page={page}
-          onPage={goPage}
-          build={BUILD}
-          user={user}
-          status={message ?? line.text}
-          statusDown={message === null && line.down}
-          look={look}
-          onLook={changeLook}
-          onReset={resetLook}
-          styleChoice={{ id: style, label: STYLES.find(s => s.id === style)?.label ?? style, pick: changeStyle }}
-          styleTheme={style === 'terminal' ? look.theme : styleTheme}
-          onSearch={openPalette}
-          timer={
-            look.timerShown ? (
-              <TimerCell timer={timer.timer} now={timer.now} onToggle={timer.toggle} onReset={timer.reset} />
-            ) : null
-          }
-        >
-          {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
-          <div className="pg" hidden={page !== 'map'}>
-            <MapPage
-              active={fullPage && page === 'map' && !paletteOpen}
-              shown={shown}
-              onOpenBox={openBox}
-              panels={look.panels}
-              onHidePanel={(id) => changeLook({ panels: { ...look.panels, [id]: false } })}
-            />
-          </div>
-          <div className="pg" hidden={page !== 'today'}>
-            <Today active={fullPage && page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
-          </div>
-          <div className="pg" hidden={page !== 'workspaces'}>
-            <Workspaces active={fullPage && page === 'workspaces' && !paletteOpen} shown={shown} />
-          </div>
-          <div className="pg" hidden={page !== 'inbox'}>
-            <Inbox active={fullPage && page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
-          </div>
-          <div className="pg" hidden={page !== 'calendar'}>
-            <Calendar active={fullPage && page === 'calendar' && !paletteOpen} lastSync={google?.last_sync ?? null} />
-          </div>
-          <div className="pg" hidden={page !== 'prep'}>
-            <Prep active={fullPage && page === 'prep' && !paletteOpen} shown={shown} />
-          </div>
-          <div className="pg" hidden={page !== 'notes'}>
-            <Notes active={fullPage && page === 'notes' && !paletteOpen} shown={shown} />
-          </div>
-          <div className="pg" hidden={page !== 'models'}>
-            <Models key={String(fullPage)} active={fullPage && page === 'models' && !paletteOpen} shown={shown} />
-          </div>
-          <Palette open={fullPage && paletteOpen} onClose={closePalette} />
-        </Frame>
+        {/* The frame stays mounted under every design, so its failure must not take the design down with it. */}
+        <StyleBoundary style={styleChoice} theme={frameTheme} back={style === 'terminal' ? undefined : backToDesign}>
+          <Frame
+            onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
+            page={page}
+            onPage={goPage}
+            build={BUILD}
+            user={user}
+            status={message ?? line.text}
+            statusDown={message === null && line.down}
+            look={look}
+            onLook={changeLook}
+            onReset={resetLook}
+            styleChoice={styleChoice}
+            styleTheme={frameTheme}
+            onSearch={openPalette}
+            timer={
+              look.timerShown ? (
+                <TimerCell timer={timer.timer} now={timer.now} onToggle={timer.toggle} onReset={timer.reset} />
+              ) : null
+            }
+          >
+            {/* The pages stay mounted (their lists warm, a page switch instant); the others are hidden. */}
+            <div className="pg" hidden={page !== 'map'}>
+              <MapPage
+                active={fullPage && page === 'map' && !paletteOpen}
+                shown={shown}
+                onOpenBox={openBox}
+                panels={look.panels}
+                onHidePanel={(id) => changeLook({ panels: { ...look.panels, [id]: false } })}
+              />
+            </div>
+            <div className="pg" hidden={page !== 'today'}>
+              <Today active={fullPage && page === 'today' && !paletteOpen} lastSync={google?.last_sync ?? null} shown={shown} />
+            </div>
+            <div className="pg" hidden={page !== 'workspaces'}>
+              <Workspaces active={fullPage && page === 'workspaces' && !paletteOpen} shown={shown} />
+            </div>
+            <div className="pg" hidden={page !== 'inbox'}>
+              <Inbox active={fullPage && page === 'inbox' && !paletteOpen} lastSync={google?.last_sync ?? null} />
+            </div>
+            <div className="pg" hidden={page !== 'calendar'}>
+              <Calendar active={fullPage && page === 'calendar' && !paletteOpen} lastSync={google?.last_sync ?? null} />
+            </div>
+            <div className="pg" hidden={page !== 'prep'}>
+              <Prep active={fullPage && page === 'prep' && !paletteOpen} shown={shown} />
+            </div>
+            <div className="pg" hidden={page !== 'notes'}>
+              <Notes active={fullPage && page === 'notes' && !paletteOpen} shown={shown} />
+            </div>
+            <div className="pg" hidden={page !== 'models'}>
+              <Models key={String(fullPage)} active={fullPage && page === 'models' && !paletteOpen} shown={shown} />
+            </div>
+            <Palette open={fullPage && paletteOpen} onClose={closePalette} />
+          </Frame>
+        </StyleBoundary>
       </div>
       <SaveNotice saves={saves} />
     </SelectionContext.Provider>

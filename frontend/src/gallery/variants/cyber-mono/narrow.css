@@ -36,13 +36,6 @@
   .cm-cal-side {
     grid-column: 1 / -1;
   }
-  .cm-tape {
-    overflow-x: auto;
-  }
-  .cm-track,
-  .cm-scale {
-    min-width: 1180px;
-  }
   .cm-models {
     grid-template-columns: minmax(0, 1fr) 380px;
   }
@@ -124,7 +117,7 @@
   }
   .cm-wk,
   .cm-spines {
-    min-width: 900px;
+    min-width: 700px;
   }
   .cm-wk {
     height: 640px;
@@ -168,21 +161,12 @@
     display: none;
   }
   .cm-tape {
+    padding: 0 22px;
     overflow-x: auto;
   }
   .cm-track,
   .cm-scale {
-    min-width: 900px;
-  }
-  .cm-todo {
-    grid-template-columns: 18px 1fr auto 34px;
-    min-height: 40px;
-  }
-  .cm-todo > :is(.cm-lead, .cm-soft, .cm-px) {
-    display: none;
-  }
-  .cm-todo-list {
-    grid-auto-rows: auto;
+    min-width: 640px;
   }
   .cm-foot {
     gap: 14px;
