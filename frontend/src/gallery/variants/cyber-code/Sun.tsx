@@ -1,87 +1,108 @@
-// The Now panel's sun (sun.ts draws the frames). The text is changed in place about eight times a second, without React,
-// and only while it can be seen: not in a hidden window, with Control's switch off, or with reduced motion.
+// The Now panel's sun (sunrise.ts draws the frames) on one canvas: WebKit lays out eighty SVG texts far too slowly to
+// change them several times a second. It moves only while it can be seen: not in a hidden window, with Control's switch
+// off, or with reduced motion.
 
 import { useEffect, useMemo, useRef } from 'react'
 import { clock12, hourTick } from './helpers'
 import type { Ctx } from './parts'
 import { FROM, sunFrame, TO, WATER, WIDE, type Frame } from './sunrise'
+import { themeOf, THEMES } from './themes'
 
 const CW = 7.8
 const H = 14
 const LEFT = 42
-const LAYERS = ['corona', 'ahead', 'past', 'event'] as const
-const STEP_MS = 120
+const STEP_MS = 200
+const ROWS = TO - FROM
+/** The picture's size before it is scaled to its place on the Map. */
+const W = LEFT + WIDE * CW + 2
+const TALL = (ROWS + WATER) * H + 5
+const FONT = "'JetBrains Mono', monospace"
+type Colors = Pick<(typeof THEMES)[keyof typeof THEMES], 'sunTop' | 'sunLow' | 'sunOn' | 'gut' | 'now'>
+
+function paint(canvas: HTMLCanvasElement, f: Frame, c: Colors, cursor: boolean) {
+  const g = canvas.getContext('2d')
+  if (!g) return
+  const box = canvas.getBoundingClientRect()
+  const k = Math.min(box.width / W, box.height / TALL) * (window.devicePixelRatio || 1)
+  if (!(k > 0)) return
+  const [w, h] = [Math.round(W * k), Math.round(TALL * k)]
+  if (canvas.width !== w) canvas.width = w
+  if (canvas.height !== h) canvas.height = h
+  g.setTransform(k, 0, 0, k, 0, 0)
+  g.clearRect(0, 0, W, TALL)
+  g.textAlign = 'right'
+  for (let i = 0; i < ROWS; i++) {
+    const on = f.now?.row === i
+    g.font = `${on ? 700 : 400} 13.5px ${FONT}`
+    g.fillStyle = on ? c.now : c.gut
+    g.fillText(hourTick(FROM + i).replace(' ', '').toLowerCase(), LEFT - 6, i * H + 11)
+  }
+  const down = g.createLinearGradient(0, 0, 0, ROWS * H)
+  down.addColorStop(0, c.sunTop)
+  down.addColorStop(0.8, c.sunLow)
+  g.textAlign = 'left'
+  g.font = `400 13px ${FONT}`
+  const rows = (lines: string[], color: string | CanvasGradient, y: number) => {
+    g.fillStyle = color
+    lines.forEach((line, i) => line.trim() && g.fillText(line, LEFT, i * H + y))
+  }
+  rows(f.corona, c.sunLow, 11)
+  rows(f.ahead, c.sunTop, 11)
+  rows(f.past, down, 11)
+  rows(f.event, c.sunOn, 11)
+  rows(f.water, c.sunLow, ROWS * H + 15)
+  if (f.now && cursor) {
+    g.fillStyle = c.now
+    g.fillRect(LEFT + f.now.cell * CW, f.now.row * H, 3, H)
+  }
+}
 
 export function Sun({ ctx }: { ctx: Ctx }) {
   const { now } = ctx.hub.v
   const moves = ctx.c.values.motion
+  const colors = THEMES[themeOf(ctx.c.values.theme)]
   const events = ctx.hub.events.filter((e) => e.day === now.day)
   const spans = JSON.stringify(events.map((e) => ({ start: e.start, end: e.end })))
   const still = useMemo(() => sunFrame(0, now.hour, JSON.parse(spans)), [now.hour, spans])
-  const root = useRef<SVGSVGElement>(null)
-  const rows = TO - FROM
+  const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    const svg = root.current
-    if (!svg || !moves) return
+    const canvas = ref.current
+    if (!canvas) return
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    const lines = (name: string) => [...svg.querySelectorAll<SVGTextElement>(`[data-layer="${name}"] text`)]
-    const texts = [...LAYERS, 'water' as const].map((name) => ({ name, at: lines(name) }))
     const seen = JSON.parse(spans)
     const t0 = performance.now()
     let timer = 0
-    const draw = (f: Frame) => texts.forEach(({ name, at }) => at.forEach((el, i) => {
-      if (el.textContent !== f[name][i]) el.textContent = f[name][i]
-    }))
+    const step = () => {
+      const t = (performance.now() - t0) / 1000
+      paint(canvas, sunFrame(t, now.hour, seen), colors, t % 1.1 < 0.55)
+    }
+    const rest = () => paint(canvas, still, colors, true)
     const set = () => {
       window.clearInterval(timer)
       timer = 0
-      if (!document.hidden && !calm?.matches) timer = window.setInterval(() => draw(sunFrame((performance.now() - t0) / 1000, now.hour, seen)), STEP_MS)
-      else draw(still)
+      if (moves && !document.hidden && !calm?.matches) timer = window.setInterval(step, STEP_MS)
+      rest()
     }
     set()
+    // Drawn again once its font is there, and when the Map's zoom or the window changes its size.
+    let gone = false
+    void document.fonts?.load(`400 13px ${FONT}`).then(() => !gone && rest(), () => {})
+    const size = new ResizeObserver(rest)
+    size.observe(canvas)
     document.addEventListener('visibilitychange', set)
     calm?.addEventListener('change', set)
     return () => {
+      gone = true
       window.clearInterval(timer)
+      size.disconnect()
       document.removeEventListener('visibilitychange', set)
       calm?.removeEventListener('change', set)
-      draw(still)
     }
-  }, [moves, now.hour, spans, still])
+  }, [moves, now.hour, spans, still, colors])
 
-  const wide = LEFT + WIDE * CW + 2
   return (
-    <svg ref={root} className="cc-sun" viewBox={`0 0 ${wide} ${(rows + WATER) * H + 5}`} role="img" data-moves={moves || undefined}
-      aria-label={`The day, 8 AM to 10 PM: ${events.map((e) => `${e.title} ${clock12(e.start)} to ${clock12(e.end)}`).join(', ')}`}>
-      <defs>
-        <linearGradient id="cc-sun" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={rows * H}>
-          <stop offset="0" stopColor="var(--sunTop)" />
-          <stop offset="0.8" stopColor="var(--sunLow)" />
-        </linearGradient>
-      </defs>
-      {Array.from({ length: rows }, (_, i) => (
-        <text key={i} className="hr" x={LEFT - 6} y={i * H + 11} textAnchor="end" data-now={still.now?.row === i || undefined}>
-          {hourTick(FROM + i).replace(' ', '').toLowerCase()}
-        </text>
-      ))}
-      {LAYERS.map((name) => (
-        <g key={name} data-layer={name}>
-          {still[name].map((line, i) => (
-            <text key={i} x={LEFT} y={i * H + 11}>
-              {line}
-            </text>
-          ))}
-        </g>
-      ))}
-      <g data-layer="water">
-        {still.water.map((line, i) => (
-          <text key={i} x={LEFT} y={(rows + i) * H + 15}>
-            {line}
-          </text>
-        ))}
-      </g>
-      {still.now && <rect className="cur" x={LEFT + still.now.cell * CW} y={still.now.row * H} width="3" height={H} />}
-    </svg>
+    <canvas ref={ref} className="cc-sun" style={{ aspectRatio: W / TALL }} role="img"
+      aria-label={`The day, 8 AM to 10 PM: ${events.map((e) => `${e.title} ${clock12(e.start)} to ${clock12(e.end)}`).join(', ')}`} />
   )
 }
