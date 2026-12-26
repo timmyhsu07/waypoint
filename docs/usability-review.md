@@ -1,5 +1,7 @@
 # Waypoint usability review · 21 December 2026
 
+Status after build 0.13 (2026-12-25): items 2 to 5 are done in the four designs. Left: the original Mono frame has no recovery screen (1), and Code terminal's text shrinks to 10.5 px before side columns fold (6).
+
 Source review of build 0.10 at `53a57cf`. The checks below are proposed tests using synthetic data. No personal data or live sessions were inspected. Paths start in `frontend/src/`. The installed picker now pairs each theme with its style. Code · Mono and Mono · White are distinct. Mono uses the original Terminal layout.
 
 ## First priority — keep people oriented when something goes wrong

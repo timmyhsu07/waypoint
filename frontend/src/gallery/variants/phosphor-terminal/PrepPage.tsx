@@ -9,7 +9,6 @@ import { daysAgo, useProblemNote } from '../../kit/liveMore'
 import { share, weakestFirst } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
-import { PageTools } from '../../../styles/pageTools'
 import { openProblem, waiting } from './live'
 import { Tower } from './art'
 import { Leader, PracticeTimer, Sec, Seg } from './parts'
@@ -208,7 +207,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
               )}
             </Sec>
           )}
-          <Sec title="LeetCode log" aside={d.live ? <PageTools className="pt-tb" /> : undefined}>
+          <Sec title="LeetCode log">
             <ul className="pt-reviews">
               {d.live && v.attempts.length === 0 && <li className="pt-quiet">{wait ?? 'Nothing logged yet.'}</li>}
               {v.attempts.map((a, i) => (

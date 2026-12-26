@@ -41,6 +41,7 @@ import { PrepPage } from './PrepPage'
 import { DEFAULTS, ID, THEMES, recall, remember } from './settings'
 import { TodayPage } from './TodayPage'
 import { WorkspacesPage } from './WorkspacesPage'
+import { PageTools } from '../../../styles/pageTools'
 
 
 function firstScreen(initial: Screen, embed: boolean): Screen {
@@ -138,6 +139,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
           <Icon name="search" size={18} />
           <span>Search</span>
         </button>
+        <PageTools className="pt-nav-btn" page={SCREENS.find((s) => s.id === screen)?.label} icon={<Icon name="tools" size={18} />} />
         <Control c={c} theme={theme} style={style} live={d.live} />
       </header>
 

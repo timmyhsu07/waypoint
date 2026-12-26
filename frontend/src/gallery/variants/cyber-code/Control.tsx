@@ -1,7 +1,6 @@
 // Cyber code: the Control panel. Each row is a setting as a line of code; each choice runs its command.
 
 import { StylePicker } from '../../../styles/StylePicker'
-import { PageTools } from '../../../styles/pageTools'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
 import type { VariantProps } from '../../types'
@@ -31,7 +30,6 @@ export function Control({ ctx, theme, style }: { ctx: Ctx; theme: ThemeId; style
       {pop.open && (
         <div {...pop.panelProps} aria-label="Control" className="cc-pop">
           {style && <StylePicker style={style} theme={theme} />}
-          <PageTools className="cc-chip cc-tools" />
           {!style && !ctx.d.live && (
             <div>
               <span className="k">style</span>

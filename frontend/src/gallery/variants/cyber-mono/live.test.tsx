@@ -130,7 +130,7 @@ describe('Cyber on real data', () => {
     await show('today', { style: { id: 'cyber' as never, label: 'Cyber', pick } })
     await click('Control')
     expect(host.querySelector('.style-picker')).not.toBeNull()
-    expect(buttons()).toContain('Page tools')
+    expect(buttons()).toContain('Page tools, Today')
     expect(host.textContent).not.toContain('Next style')
     await click('Theme: Mono (Code terminal)')
     expect(pick).toHaveBeenCalledWith('code_editor', 'mono')

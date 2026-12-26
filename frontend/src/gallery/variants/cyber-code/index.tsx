@@ -18,6 +18,7 @@ import { useHub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
 import { FOCUS_S, useTimer } from '../../kit/timer'
+import { PageTools } from '../../../styles/pageTools'
 import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
@@ -201,6 +202,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
           <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
             Search <kbd>⌘K</kbd>
           </button>
+          <PageTools className="cc-pill" page={label} />
           <Control ctx={ctx} theme={theme} style={layout} />
           {screen === 'map' && <CanvasZoom ctx={ctx} view={ui.mapView} />}
           {screen === 'workspaces' && <CanvasZoom ctx={ctx} view={ui.wsView} />}

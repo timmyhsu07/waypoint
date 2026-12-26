@@ -6,7 +6,6 @@ import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { threadCounts, useThread } from '../../kit/liveMore'
 import { MailThread } from '../../kit/MailThread'
-import { PageTools } from '../../../styles/pageTools'
 import type { Demo } from '../../useDemo'
 import { Letters } from './art'
 import { waiting } from './live'
@@ -107,7 +106,6 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
                 </button>
               </div>
               <span className="pt-btns">
-                {d.live && <PageTools className="pt-btn" />}
                 <button type="button" className="pt-btn" onClick={() => d.togglePriority(m.id)}>
                   {m.priority ? 'Remove priority' : 'Mark priority'}
                 </button>

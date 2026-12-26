@@ -177,7 +177,7 @@ Implementation notes:
 
 ## ST. Styles (builds 0.10 to 0.12, docs/build-0.10-prompt.md, docs/build-0.11-prompt.md, docs/build-0.12-prompt.md)
 Since 0.12 the control panel offers four designs: Code terminal, Wireframe terminal, Cyber + Mono and Cyber + code. Mono and Contour stay reachable from Search.
-The designs share the full page actions through Page tools. Edit notes opens the shared editor directly. See .agents/PROGRESS.md for the checks and the features available through Page tools.
+The designs share the full page actions through Page tools, in the header beside Control on every page (0.13). See .agents/PROGRESS.md for the checks and the features available through Page tools.
 - [x] ST-1 Mono (id `terminal`): the original frame, themes White, Red, Orbital, Ice
 - [x] ST-2 Code terminal (Code until 0.12; gallery variants/code-editor), themes Orbital, Tokyo, Mono, Mono red, Mono blue, Daylight
 - [x] ST-6 Wireframe terminal (Terminal until 0.12; id `wireframe`, variants/phosphor-terminal), themes Orbital, Night map, Mono blue, Ice

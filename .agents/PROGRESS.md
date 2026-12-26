@@ -203,3 +203,8 @@ A2, what each design hides live against its gallery version (scout, then checked
 - ST-D2, 2026-12-23, real Mac with test items only, all four designs: every step passes over two runs (workspaces, Chrome window and notes 80 of 88, then the window steps 44 of 44). It found ST-D5 (Search order) and ST-D6 (hidden and shown windows). Nothing of Tim's changed; all test items removed.
 - Ship done, 2026-12-23, on Tim's yes: ~/Programming/waypoint is on branch installed-0.12, /health says 0.12.0, database copy waypoint.pre-0.12.db. Undo: installed-0.11, then build, restart-agent, Hammerspoon reload, install-app.
 - Checked after Ship: a hidden test window read open 0.8 to 0.9 s after it was shown, twice, with no scan asked for by hand (ST-D6's Hammerspoon line works live).
+
+## Build 0.13: three usability fixes (branch build-0.13 in ~/Programming/waypoint-013)
+
+- 2026-12-25: ST-U3, ST-U4 and ST-U5 done (docs/decisions.md). Backend tests, 834 UI, 100 app, lint and build pass; all four designs measured in a browser on demo data at 900x600 to 1470x900. Not tried in Waypoint.app itself.
+- Waits for Tim's yes: install, merge to main, push. Left from the review: items 1 and 6.

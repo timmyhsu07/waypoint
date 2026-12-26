@@ -3,7 +3,7 @@
 import { act, type ComponentType } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Screen } from '../gallery/demo'
+import { SCREENS, type Screen } from '../gallery/demo'
 import type { DemoData } from '../gallery/sample'
 import type { VariantProps } from '../gallery/types'
 import { useDemo } from '../gallery/useDemo'
@@ -62,6 +62,20 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     for (const screen of ['map', 'workspaces'] as const) {
       expect((await show(Design, screen, data(true))).textContent, screen).toContain('≈')
       expect((await show(Design, screen, data(false))).textContent, screen).not.toContain('≈')
+    }
+  })
+
+  it('has Page tools in the header, once, beside Control, on every page', async () => {
+    for (const { id, label } of SCREENS) {
+      const open = vi.fn()
+      const head = (await show(Design, id, data(false), open)).querySelector('header')!
+      const tools = [...head.querySelectorAll('button')].filter((b) => b.textContent === 'Page tools')
+      expect(tools, id).toHaveLength(1)
+      expect(tools[0].getAttribute('aria-label'), id).toBe(`Page tools, ${label}`)
+      const next = (tools[0].nextElementSibling ?? tools[0]) as HTMLElement
+      expect(/control/i.test(next.getAttribute('aria-label') ?? '') || /control/i.test(next.textContent ?? '') || !!next.querySelector('[aria-label*="Control"]'), `${id}: Control is next`).toBe(true)
+      await act(async () => tools[0].click())
+      expect(open, id).toHaveBeenCalledOnce()
     }
   })
 })

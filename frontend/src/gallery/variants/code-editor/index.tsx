@@ -18,7 +18,7 @@ import { flusher } from '../../../flush'
 import { parseTask } from '../../../tasks/parse'
 import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
-import { asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
+import { SCREENS, asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
 import { weekPage } from '../../kit/agenda'
 import { useHub, type Hub, type Win } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
@@ -1235,7 +1235,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           <span className="kbd">⌘K</span>
         </button>
         <span className="sp" />
-        {screen === 'notes' && <PageTools edit className="hd-cp" />}
+        <PageTools className="hd-cp hd-tools" page={SCREENS.find((s) => s.id === screen)?.label} />
         <button className="hd-cp" title="Control panel · Style and theme" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
         <span className="hd-mem" title={`Tracked windows / memory budget. ${GUESS_NOTE}.`}>
           {about(data.workspaces.flatMap((w) => w.windows))}{data.stats.memoryGb.toFixed(1)}G / {data.memBudgetGb}G
@@ -1462,7 +1462,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
               ))}
             </>
           )}
-          <PageTools className="cp-row" />
           <div className="cp-h">// text size</div>
           <div className="cp-inline">
             {SIZES.map((n) => (

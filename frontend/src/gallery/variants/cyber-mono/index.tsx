@@ -30,6 +30,7 @@ import { useHub, type Hub } from '../../kit/hub'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
+import { PageTools } from '../../../styles/pageTools'
 import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { Group } from '../../../live/actions'
 import type { VariantProps } from '../../types'
@@ -162,6 +163,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
           <button type="button" className="cm-btn" onClick={openSwitcher}>
             Search <kbd>⌘K</kbd>
           </button>
+          <PageTools className="cm-btn" page={SCREENS.find((s) => s.id === screen)?.label} />
           <Control c={c} style={style} live={d.live} />
         </div>
         <nav className="cm-nav" aria-label="Pages">

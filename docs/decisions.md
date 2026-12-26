@@ -396,3 +396,10 @@ The Control panel lists each layout and its themes together. A layout button res
 ## 2026-12-24: to dos live in Waypoint
 
 - Tim's call: Waypoint's own to dos are the one list. Rejected: checkboxes in the Obsidian vault with Waypoint reading them.
+
+## 2026-12-25: build 0.13, three usability fixes
+
+- Tim picked items 3, 4 and 5 of docs/usability-review.md. Items 1 (Mono's recovery screen) and 6 (text size) wait.
+- Messages stay in view: Code terminal gives the last message its own line below 1,700 px, since the full bar left it no room; Wireframe terminal and Cyber + Mono keep the footer at the window's bottom edge. The host of a design scrolls now: Wireframe needs 880 px of height and was cut off below that.
+- Memory: "≈" on any number with a guess in it, from one helper (`gallery/kit/memory.ts`), "about" in tooltips and labels. An open-only total is marked only for guesses in open windows.
+- Page tools sits in the header beside Control on all eight pages, in all four designs. Removed: the copies in the control panels, Wireframe's Inbox and Prep, and Code terminal's Edit notes. The one at the internships Sheet link stays, because linking happens there.

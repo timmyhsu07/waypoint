@@ -1,6 +1,5 @@
 // Cyber mono: Control, one popover: theme, scan lines and glow, the Map's panels, the header, the whole app's zoom.
 
-import { PageTools } from '../../../styles/pageTools'
 import { StylePicker } from '../../../styles/StylePicker'
 import { VARIANTS } from '../../registry'
 import { href } from '../../route'
@@ -47,7 +46,6 @@ export function Control({ c, style, live }: { c: Custom; style?: VariantProps['s
               ))}
             </div>
           )}
-          <PageTools className="cm-btn" />
           <div className="cm-pop-row">
             <span className="cm-k">Glow</span>
             <Seg label="Glow" options={GLOW} value={v.glow} onPick={(g) => c.set('glow', g)} />

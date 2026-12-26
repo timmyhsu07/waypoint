@@ -23,6 +23,7 @@ const ICONS = {
   models: 'M3 4h4v4H3zM13 3h4v4h-4zM13 12h4v4h-4zM7 6l6-1M7 7l6 7',
   search: 'M9 3a6 6 0 100 12A6 6 0 009 3zM13.5 13.5L18 18',
   tune: 'M3 6h8M15 6h2M13 4v4M3 14h2M9 14h8M7 12v4',
+  tools: 'M3 5h2M8 5h9M3 10h2M8 10h9M3 15h2M8 15h9',
   close: 'M4 4l12 12M16 4L4 16',
   arrow: 'M4 4l12 12M16 7v9H7',
   play: 'M6 4l10 6-10 6z',

@@ -119,7 +119,6 @@
 .cc-pop .z { min-width: 5ch; text-align: center; }
 .cc-pop > div > .cc-chip { justify-self: start; }
 .cc-pop { max-height: calc(100vh / var(--zoom, 1) - 70px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.cc-pop > .cc-tools { justify-self: start; color: var(--fg); }
 /* The shared style list, in this design's type and pills. */
 .cc-pop > .style-picker { grid-template-columns: minmax(0, 1fr); gap: 4px; font: inherit; border-color: var(--line); }
 .cc-pop .style-picker .sp-heading { color: var(--com); }

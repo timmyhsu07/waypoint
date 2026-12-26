@@ -2,11 +2,11 @@
 
 Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
 
-## Build 0.12
+## Build 0.13
 
 Waypoint has four designs over the same data: **Code terminal**, **Wireframe terminal**, **Cyber + Mono** and **Cyber + code**. Open Control (Control Panel in Code terminal) to see all four with their themes, and click a theme to switch straight to it. Each design remembers its last theme. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style". The hotkey popup keeps the Mono look.
 
-In the four designs, **Page tools** opens the full controls for the current page and **Edit notes** opens the editor directly. Use **Back to** in the header to return to the design. This leaves your style setting alone.
+In the four designs, **Page tools**, in the header beside Control on every page, opens the full controls for that page. A memory number that starts with ≈ has an estimate in it. Use **Back to** in the header to return to the design. This leaves your style setting alone.
 
 See [the build brief](docs/build-0.12-prompt.md) and [verification notes](.agents/PROGRESS.md).
 

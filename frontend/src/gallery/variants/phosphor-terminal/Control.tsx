@@ -5,7 +5,6 @@ import { VARIANTS } from '../../registry'
 import { href } from '../../route'
 import type { VariantProps } from '../../types'
 import { StylePicker } from '../../../styles/StylePicker'
-import { PageTools } from '../../../styles/pageTools'
 import { usePopover } from '../../usePopover'
 import { Icon } from './parts'
 import { ID, PANELS, THEMES, type Custom } from './settings'
@@ -66,7 +65,6 @@ export function Control({ c, theme, style, live }: { c: Custom; theme: string; s
               </div>
             </>
           )}
-          <PageTools className="pt-btn" />
           <h3>Map panels</h3>
           <div className="pt-chips">
             {PANELS.map((p) => (
