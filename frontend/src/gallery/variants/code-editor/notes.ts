@@ -2,6 +2,8 @@
 // markdown (seed), is edited in the variant's own state, and is drawn back from that text in Preview (parse).
 // The tree comes from the notes' real paths (data.notePaths). Pure, tested in notes.test.ts.
 
+import { noteRows, type Add, type TreeView } from '../../kit/dates'
+import { lc } from './lib'
 import type { NoteBlock, SampleNote, SampleTodo, WorkspaceId } from '../../sample'
 
 export function seedText(note: SampleNote): string {
@@ -71,37 +73,30 @@ export function changedLines(seed: string, text: string): ('add' | 'mod' | undef
 
 // ---- the tree
 
-export type TreeRow = { depth: number; name: string; path: string; folder: boolean; id?: string; last: boolean[]; size: string }
+export type TreeRow = { depth: number; name: string; path: string; folder: boolean; id?: string; last: boolean[]; size: string; open: boolean; now: boolean; add?: Add }
 
-/** The notes as nested folders, folders first then files, by name. Folded folders hide their children. */
-export function noteTree(notes: SampleNote[], paths: Record<string, string>, folded: Record<string, boolean> = {}, gone: Record<string, boolean> = {}): TreeRow[] {
-  type Node = { name: string; path: string; kids: Map<string, Node>; id?: string; size?: string }
-  const root: Node = { name: 'notes', path: '', kids: new Map() }
-  const entries = [...notes.filter((n) => !gone[n.id] && !EXTRA.some((p) => p.id === n.id)).map((n) => ({ id: n.id, size: seedText(n).length })), ...EXTRA.filter((p) => !gone[p.id]).map((p) => ({ id: p.id, size: p.size === undefined ? p.title.length + 3 : p.size }))]
-  for (const n of entries) {
-    const parts = notePath(n.id, paths).split('/')
-    let at = root
-    parts.forEach((p, i) => {
-      const path = parts.slice(0, i + 1).join('/')
-      if (!at.kids.has(p)) at.kids.set(p, { name: p, path, kids: new Map() })
-      at = at.kids.get(p)!
-      if (i === parts.length - 1) {
-        at.id = n.id
-        at.size = n.size === null ? '' : `${Math.max(0.1, Math.round(n.size / 100) / 10).toFixed(1)}k`
-      }
-    })
-  }
-  const rows: TreeRow[] = []
-  const walk = (node: Node, depth: number, last: boolean[]) => {
-    const kids = [...node.kids.values()].sort((a, b) => Number(!!a.id) - Number(!!b.id) || a.name.localeCompare(b.name))
-    kids.forEach((k, i) => {
-      const isLast = i === kids.length - 1
-      rows.push({ depth, name: k.name, path: k.path, folder: !k.id, id: k.id, last: [...last, isLast], size: k.size ?? '' })
-      if (!k.id && !folded[k.path]) walk(k, depth + 1, [...last, isLast])
-    })
-  }
-  walk(root, 0, [])
-  return rows
+/** The notes as folders: by year, month and week, or by workspace (kit/dates.ts). `shut` holds the folders set by hand. */
+export function noteTree(notes: SampleNote[], paths: Record<string, string>, o: { view: TreeView; iso: string; workspaces: { id: string; name: string }[]; current?: string; shut?: Record<string, boolean>; gone?: Record<string, boolean> }): TreeRow[] {
+  const here = [
+    ...notes.filter((n) => !EXTRA.some((p) => p.id === n.id)).map((n) => ({ id: n.id, title: n.title, path: notePath(n.id, paths), folder: n.folder, size: seedText(n).length as number | null })),
+    ...EXTRA.map((p) => {
+      const ws = /^workspaces\/([^/]+)\//.exec(p.path)?.[1]
+      return { id: p.id, title: p.title, path: p.path, folder: o.workspaces.find((w) => w.id === ws)?.name ?? '', size: p.size === undefined ? p.title.length + 3 : p.size }
+    }),
+  ].filter((n) => !o.gone?.[n.id])
+  const rows = noteRows(here, o)
+  const last: boolean[] = []
+  return rows.map((r, i) => {
+    // The last of its folder: nothing at this depth follows before the folder ends.
+    const next = rows.slice(i + 1).find((x) => x.depth <= r.depth)
+    last.length = r.depth
+    last[r.depth] = !next || next.depth < r.depth
+    const n = r.page?.size
+    return {
+      depth: r.depth, name: r.page && o.view === 'workspaces' ? notePath(r.page.id, paths).split('/').pop()! : lc(r.label), path: r.key, folder: !r.page, id: r.page?.id, last: [...last], open: r.open, now: r.now, add: r.add,
+      size: r.page ? lc(r.meta) || (n === null || n === undefined ? '' : `${Math.max(0.1, Math.round(n / 100) / 10).toFixed(1)}k`) : String(r.count),
+    }
+  })
 }
 
 /** Pages made in this session (index.tsx registers them each render; the files read the list here). */

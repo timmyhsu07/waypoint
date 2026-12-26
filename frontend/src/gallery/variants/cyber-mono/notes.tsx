@@ -1,10 +1,11 @@
 // Cyber mono, Notes: pages and this week's to dos on the left, the page in the middle, what belongs to it on the right.
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flusher } from '../../../flush'
-import { weekPage } from '../../kit/agenda'
+import { crumbs, type NoteRow } from '../../kit/dates'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
+import { TREE_VIEWS, useNoteTree } from '../../kit/noteTree'
 import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { fromMarkdown, size, type Page } from '../../kit/notes'
 import { DAY } from '../../kit/rules'
@@ -105,74 +106,55 @@ function Editor({ d, hub, page }: PageProps & { page: Page }) {
 }
 
 function Tree({ d, hub }: PageProps) {
-  const { pages, page, v } = hub
-  const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
-  const [shut, setShut] = useState<Record<string, boolean>>({})
-  const [form, setForm] = useState<string | null>(null)
+  const { pages, page } = hub
+  const tree = useNoteTree(hub)
   const [title, setTitle] = useState('')
   const [auto, setAuto] = useState(true)
-  const toggle = (f: string) => {
-    setForm(form === f ? null : f)
-    setTitle('')
-  }
-  const add = (folder: string) => {
-    const t = title.trim()
-    const id = hub.workspaces.find((w) => w.name === folder)?.id
-    if (form === 'week') {
-      const w = weekPage(pages, v.now.iso, t)
-      hub.addPage(w.title, folder, w.path)
-    } else {
-      const date = id && auto ? `${v.now.iso} ` : ''
-      hub.addPage(`${date}${t}`, folder, id ? `workspaces/${id}/${date}${slug(t)}.md` : `${slug(t)}.md`)
-    }
-    setForm(null)
-    setTitle('')
-  }
-  const newForm = (folder: string, dated: boolean) => (
+  const press = (r: NoteRow | 'top') => (setTitle(''), tree.press(r))
+  const form = (r: NoteRow | 'top') => (
     <div className="cm-newpage">
-      <Field label={form === 'week' ? 'Week page title' : 'Page title'} autoFocus value={title} onChange={setTitle} go="Add" disabled={!title.trim()} onCancel={() => setForm(null)} onSubmit={() => add(folder)} />
-      {dated && <Switch label="Auto-date" on={auto} onClick={() => setAuto(!auto)} />}
+      <Field label={r !== 'top' && r.kind === 'sub' ? 'Week page title' : 'Page title'} autoFocus value={title} onChange={setTitle} go="Add" disabled={!title.trim()} onCancel={() => tree.setForm(null)} onSubmit={() => tree.create(r, title, auto)} />
+      {r !== 'top' && r.kind === 'ws' && <Switch label="Auto-date" on={auto} onClick={() => setAuto(!auto)} />}
     </div>
-  )
-  const leaf = (x: Page) => (
-    <button key={x.id} type="button" className="cm-page-row" aria-current={x.id === page.id ? 'page' : undefined} onClick={() => hub.openPage(x.id)}>
-      <span className="cm-clip">{x.title}</span>
-      <Lead />
-      <span>{x.loaded ? size(x.md) : x.edited}</span>
-    </button>
   )
   return (
     <>
       <Head n="01" title="Pages">
-        <button type="button" className="cm-wiki" onClick={() => toggle('top')}>
+        <button type="button" className="cm-wiki" onClick={() => press('top')}>
           + New page
         </button>
       </Head>
       <Waiting d={d} group="notes" what="pages">
         {pages.length === 0 && <p className="cm-soft">No pages yet</p>}
       </Waiting>
+      <div className="cm-treeviews">
+        <Seg label="Folders" options={TREE_VIEWS} value={tree.view} onPick={tree.setView} />
+      </div>
       <nav className="cm-tree" aria-label="Pages">
-        {form === 'top' && newForm('Pages', false)}
-        {pages.filter((p) => !folders.includes(p.folder)).map(leaf)}
-        {folders.map((f) => (
-          <div key={f} className="cm-folder">
-            <div className="cm-folder-head">
-              <button type="button" className="cm-fold" aria-expanded={!shut[f]} onClick={() => setShut({ ...shut, [f]: !shut[f] })}>
-                {f}
+        {tree.form === 'top' && form('top')}
+        {tree.rows.map((r) => (
+          <div key={r.key} className="cm-tree-row" data-kind={r.kind} data-now={r.now || undefined} style={{ '--d': r.depth } as CSSProperties}>
+            {r.page ? (
+              <button type="button" className="cm-page-row" title={r.page.path} aria-current={r.page.id === page.id ? 'page' : undefined} onClick={() => hub.openPage(r.page!.id)}>
+                <span className="cm-clip">{r.label}</span>
+                <Lead />
+                <span>{r.meta || (tree.view === 'workspaces' ? (r.page.loaded ? size(r.page.md) : r.page.edited) : '')}</span>
               </button>
-              {f === 'Academic' && (
-                <button type="button" className="cm-wiki" onClick={() => toggle('week')}>
-                  + Week
+            ) : (
+              <div className="cm-folder-head">
+                <button type="button" className="cm-fold" aria-expanded={r.open} onClick={() => tree.toggle(r)}>
+                  {r.label}
+                  {r.now && r.kind === 'week' && <em>Now</em>}
                 </button>
-              )}
-              {f !== 'This week' && (
-                <button type="button" className="cm-wiki" aria-label={`New page in ${f}`} onClick={() => toggle(f)}>
-                  + Page
-                </button>
-              )}
-            </div>
-            {(form === f || (form === 'week' && f === 'Academic')) && newForm(f, form !== 'week')}
-            {!shut[f] && pages.filter((p) => p.folder === f).map(leaf)}
+                {r.add && (
+                  <button type="button" className="cm-plus" aria-label={`${r.add.say} in ${r.label}`} title={r.add.say} onClick={() => press(r)}>
+                    +
+                  </button>
+                )}
+                <span className="cm-count">{r.count}</span>
+              </div>
+            )}
+            {tree.form === r.key && form(r)}
           </div>
         ))}
       </nav>
@@ -229,7 +211,7 @@ export function NotesPage({ d, hub }: PageProps) {
         {!none && <div className="cm-page-head">
           <div>
             <h1 className="cm-h1">{page.title}</h1>
-            <p className="cm-soft">{page.path}</p>
+            <p className="cm-soft" title={page.path}>{crumbs(page.path).join(' / ') || page.path}</p>
             <p className="cm-soft">
               {here.length === 0 ? 'No page links' : here.length === 1 ? '1 page links' : `${here.length} pages link`} here.{d.live ? committed !== null && ` Committed ${when(committed, d.state.data.now)}` : v.notePanels.history[0] && ` Committed ${v.notePanels.history[0].time}`}
             </p>

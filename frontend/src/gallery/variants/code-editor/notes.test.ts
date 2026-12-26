@@ -6,9 +6,9 @@ describe('notes', () => {
   const seed = seedText(NOTES[0])
 
   it('writes a note as markdown and reads it back', () => {
-    expect(seed.split('\n').slice(0, 6)).toEqual(['# Week 50', '', 'Finals week. Algorithms on Tuesday, then the OA before Sunday night.', '', '## Goals', '- [ ] Algorithms final, DP review'])
+    expect(seed.split('\n').slice(0, 6)).toEqual(['# Week 51', '', 'Finals week. Algorithms on Tuesday, then the OA before Sunday night.', '', '## Goals', '- [ ] Algorithms final, DP review'])
     const md = parseMd(seed)
-    expect(md[0]).toEqual({ kind: 'h1', text: 'Week 50' })
+    expect(md[0]).toEqual({ kind: 'h1', text: 'Week 51' })
     expect(md.filter((l) => l.kind === 'check').length).toBe(4)
     expect(md.find((l) => l.kind === 'check' && l.done)).toMatchObject({ text: 'Course Schedule redo' })
   })
@@ -26,11 +26,14 @@ describe('notes', () => {
     ])
   })
 
-  it('builds the tree from the real paths, and folds', () => {
-    const rows = noteTree(NOTES, NOTE_PATHS)
-    expect(rows.map((r) => r.name)).toEqual(['week', '2026-w50.md', 'workspaces', 'academic', 'algorithms-dp.md', 'internships', '2026-12-13 oa-prep.md', 'realtorch', '2026-12-09 onboarding.md', 'research', 'glimpse-log.md', 'time-series.md'])
-    expect(noteTree(NOTES, NOTE_PATHS, { workspaces: true }).map((r) => r.name)).toEqual(['week', '2026-w50.md', 'workspaces'])
-    expect(noteFile('week-50', NOTE_PATHS)).toBe('2026-w50.md')
+  it('builds the tree by year, month and week, and folds', () => {
+    const o = { view: 'dates' as const, iso: '2026-12-14', workspaces: [{ id: 'research', name: 'Research' }], current: 'week-51' }
+    const rows = noteTree(NOTES, NOTE_PATHS, o)
+    expect(rows.map((r) => r.name)).toEqual(['2026', 'year page', 'december', 'month page', 'dec 14 – 20', 'week page', 'ablation run', 'dec 7 – 13', 'nov 30 – dec 6', 'november', '2025', 'no date'])
+    expect(rows.map((r) => r.last)).toContainEqual([false, false, false, true])
+    expect(noteTree(NOTES, NOTE_PATHS, { ...o, shut: { 2026: true } }).map((r) => r.name)).toEqual(['2026', '2025', 'no date'])
+    expect(noteTree(NOTES, NOTE_PATHS, { ...o, view: 'workspaces' }).map((r) => r.name)).toContain('glimpse-log.md')
+    expect(noteFile('week-51', NOTE_PATHS)).toBe('2026-w51.md')
     expect(noteWs(NOTES[1], NOTE_PATHS)).toBe('research')
     expect(noteWs(NOTES[0], NOTE_PATHS)).toBeNull()
   })

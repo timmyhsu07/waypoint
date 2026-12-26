@@ -185,7 +185,7 @@ group('every page', () => {
   it('notes: the path, backlinks, this week, links for a workspace page', () => {
     let s = demo.initialState('notes')
     let p = page('notes', ctxOf(s))
-    expect(p.g1.crumbs.map((c) => c.t)).toEqual(['waypoint', 'notes', 'week', '2026-w50.md'])
+    expect(p.g1.crumbs.map((c) => c.t)).toEqual(['waypoint', 'notes', 'week', '2026-w51.md'])
     expect(p.g1.source).toBe(true)
     const side = all(p.g2!.lines)
     expect(all(p.g1.lines)).toContain('3 pages link here')
@@ -227,7 +227,7 @@ group('problems, peeks and names', () => {
     expect(peek('step:3', c)?.lines[0].s.map((g) => g.t).join('')).toBe('1 · 3 · [7] · 14 · 30 · 60')
   })
 
-  it('links week 50 to the to dos its checklist names', () => {
+  it('links week 51 to the to dos its checklist names', () => {
     const ids = linkedTodos(NOTES[0], TODOS, NOTE_PATHS).map((t) => t.id)
     expect(ids.sort()).toEqual(['t1', 't2', 't3', 't9'])
   })

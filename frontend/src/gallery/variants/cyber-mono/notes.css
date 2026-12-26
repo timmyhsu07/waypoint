@@ -6,9 +6,6 @@
   height: 100%;
   min-height: 620px;
 }
-.cm-folder {
-  margin-bottom: 4px;
-}
 .cm-page-row {
   display: flex;
   align-items: center;
@@ -35,17 +32,71 @@
 .cm-page-row[aria-current] .cm-lead {
   visibility: hidden;
 }
+.cm-treeviews .cm-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.cm-treeviews .cm-seg button {
+  text-align: center;
+}
 .cm-tree {
   flex: none;
+}
+/* One flat list, stepped in by --d; each folder it is in draws a dotted guide. */
+.cm-tree-row {
+  padding-left: calc(var(--d) * 14px);
+  background: repeating-linear-gradient(180deg, var(--off) 0 2px, transparent 2px 5px) 0 0 / 0 0 no-repeat;
+  position: relative;
+}
+.cm-tree-row:not([style*='--d: 0'])::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc((var(--d) - 1) * 14px + 3px);
+  width: 1px;
+  background: repeating-linear-gradient(180deg, var(--soft) 0 2px, transparent 2px 5px);
 }
 .cm-folder-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 24px;
+  gap: 10px;
+  height: 27px;
 }
 .cm-folder-head .cm-fold {
   flex: 1;
+}
+.cm-tree-row[data-kind='year'] .cm-fold {
+  font: 700 16px/1 'Tektur', sans-serif;
+  letter-spacing: 0.04em;
+}
+.cm-tree-row[data-kind='month'] .cm-fold,
+.cm-tree-row[data-kind='ws'] .cm-fold {
+  font-weight: 600;
+}
+.cm-fold em {
+  margin-left: 8px;
+  padding: 1px 6px;
+  font-style: normal;
+  font-size: 11px;
+  background: var(--bar);
+  color: var(--on-ink);
+}
+.cm-plus {
+  width: 20px;
+  height: 18px;
+  text-align: center;
+  line-height: 16px;
+  border: 1px solid var(--off);
+  color: var(--title);
+}
+.cm-plus:hover {
+  background: var(--bar);
+  color: var(--on-ink);
+}
+.cm-count {
+  min-width: 2ch;
+  padding-right: 8px;
+  text-align: right;
+  color: var(--soft);
 }
 .cm-newpage {
   display: flex;

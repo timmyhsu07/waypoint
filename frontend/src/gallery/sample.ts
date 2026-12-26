@@ -74,7 +74,7 @@ export const NOW = {
   dateShort: 'Mon 14 Dec',
   time: '5:20 PM',
   week: 50,
-  weekLabel: 'Week 50',
+  weekLabel: 'Week 51',
   weekRange: '14 to 20 December',
   place: 'New Brunswick, NJ',
   coords: '40.5008° N, 74.4474° W',
@@ -226,7 +226,7 @@ export const PREP_HOURS = { done: 6.5, target: 12, targetHigh: 15, nextMock: 'Sa
 
 export const NOTES: SampleNote[] = [
   {
-    id: 'week-50', title: 'Week 50', folder: 'This week', edited: '4:40 PM',
+    id: 'week-51', title: 'Week 51', folder: 'This week', edited: '4:40 PM',
     blocks: [
       { kind: 'p', text: 'Finals week. Algorithms on Tuesday, then the OA before Sunday night.' },
       { kind: 'h', text: 'Goals' },
@@ -274,6 +274,17 @@ export const NOTES: SampleNote[] = [
     id: 'onboarding', title: 'Onboarding', folder: 'RealTorch', edited: 'Wed',
     blocks: [{ kind: 'p', text: 'Repo access, design system, first ticket on the web team.' }],
   },
+  // Older pages, so the year, month and week folders have something in them.
+  { id: 'ablation', title: '2026-12-14 Ablation run', folder: 'Research', edited: '2:10 PM', blocks: [{ kind: 'p', text: 'Seeds 1 to 3 queued at 1:30 PM. Learning rate 3e-4, 60 epochs.' }, { kind: 'check', text: 'Check seed 2 at epoch 40', done: false }] },
+  { id: 'week-50', title: 'Week 50', folder: 'This week', edited: 'Sun', blocks: [{ kind: 'h', text: 'Done' }, { kind: 'check', text: 'Linear algebra pset 8', done: true }, { kind: 'check', text: 'RealTorch call', done: true }, { kind: 'h', text: 'Carried over' }, { kind: 'check', text: 'UMAP ablation', done: false }] },
+  { id: 'finals-plan', title: '2026-w50-dec10-finals-plan', folder: 'Academic', edited: 'Thu', blocks: [{ kind: 'p', text: 'Algorithms Tuesday, linear algebra Thursday. Two past papers each.' }] },
+  { id: 'week-49', title: 'Week 49', folder: 'This week', edited: 'Dec 6', blocks: [{ kind: 'p', text: 'Break Through Tech demo went well. GLIMPSE is behind by two runs.' }] },
+  { id: 'month-12', title: 'December 2026', folder: 'month', edited: 'Dec 1', blocks: [{ kind: 'h', text: 'This month' }, { kind: 'check', text: 'Finish finals', done: false }, { kind: 'check', text: 'Start the winter build', done: false }, { kind: 'check', text: 'Ten applications', done: true }] },
+  { id: 'week-48', title: 'Week 48', folder: 'This week', edited: 'Nov 29', blocks: [{ kind: 'p', text: 'Short week. Two applications and the Thanksgiving break.' }] },
+  { id: 'lab-sync', title: '2026-11-17 Lab sync', folder: 'Research', edited: 'Nov 17', blocks: [{ kind: 'p', text: 'Trustworthiness first, then the figure for the poster.' }] },
+  { id: 'month-11', title: 'November 2026', folder: 'month', edited: 'Nov 2', blocks: [{ kind: 'p', text: 'Poster, midterms, and the first round of applications.' }] },
+  { id: 'year-2026', title: '2026', folder: 'year', edited: 'Jan 4', blocks: [{ kind: 'h', text: 'This year' }, { kind: 'check', text: 'One research poster', done: true }, { kind: 'check', text: 'A summer 2027 internship', done: false }] },
+  { id: 'first-day', title: '2025-09-02 First day', folder: 'Academic', edited: 'Sep 2', blocks: [{ kind: 'p', text: 'Schedule, office hours, and who to ask about the lab.' }] },
 ]
 
 export const BACKLINKS = ['GLIMPSE log', 'OA prep', 'Algorithms DP']
@@ -297,7 +308,7 @@ export const NOTE_WS: Record<string, WorkspaceId> = {
 
 /** The notes repo's recent commits (Notes' History tab). */
 export const NOTE_COMMITS = [
-  { time: '5:00 PM', note: 'Week 50', files: 1 },
+  { time: '5:00 PM', note: 'Week 51', files: 1 },
   { time: '4:30 PM', note: 'GLIMPSE log', files: 2 },
   { time: '1:00 PM', note: 'OA prep', files: 1 },
   { time: 'Sun 9:00 PM', note: 'Algorithms DP', files: 1 },
@@ -471,12 +482,22 @@ export const PREP_SYNC = { vault: '~/Technicals', folder: 'NeetCode 150', wouldM
 
 /** Notes kept as files: the page's path, shown as the note's location. */
 export const NOTE_PATHS: Record<string, string> = {
-  'week-50': 'week/2026-w50.md',
+  'week-51': 'week/2026-w51.md',
   'glimpse-log': 'workspaces/research/glimpse-log.md',
   'time-series': 'workspaces/research/time-series.md',
   'oa-prep': 'workspaces/internships/2026-12-13 oa-prep.md',
   'algo-dp': 'workspaces/academic/algorithms-dp.md',
   onboarding: 'workspaces/realtorch/2026-12-09 onboarding.md',
+  ablation: 'workspaces/research/2026-12-14 ablation-run.md',
+  'week-50': 'week/2026-w50.md',
+  'finals-plan': 'workspaces/academic/weeks/2026-w50-dec10-finals-plan.md',
+  'week-49': 'week/2026-w49.md',
+  'month-12': 'month/2026-12.md',
+  'week-48': 'week/2026-w48.md',
+  'lab-sync': 'workspaces/research/2026-11-17 lab-sync.md',
+  'month-11': 'month/2026-11.md',
+  'year-2026': 'year/2026.md',
+  'first-day': 'workspaces/academic/2025-09-02 first-day.md',
 }
 
 // ---- the data bundle (build 0.10, DEC1 and DEC2): everything a screen shows, in one object the state holds,

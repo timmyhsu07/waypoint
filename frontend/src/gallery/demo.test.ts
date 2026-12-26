@@ -252,7 +252,7 @@ describe('gallery data bundle', () => {
     const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
     expect([allDay, state]).toEqual([[], 'ready'])
     const json = JSON.stringify({ ...v, week })
-    expect([json.length, hash(json)]).toEqual([17251, 2878291954])
+    expect([json.length, hash(json)]).toEqual([17852, 2279327141])
   })
 
   it('names the shown moment in words, across a month end too', () => {
@@ -325,7 +325,7 @@ describe('other weeks', () => {
     const at = new Date(2026, 11, 23, 12).getTime()
     const live = (weekOffset: number) => demo.week({ ...demo.initialState('calendar', emptyData(at)), weekOffset }).label
     expect([-1, 0, 1, 2, 3].map(live)).toEqual(['Week 51', 'Week 52', 'Week 53', 'Week 1', 'Week 2'])
-    expect(demo.nowView(at, true).weekLabel).toBe('Week 52')
+    expect(demo.nowView(at).weekLabel).toBe('Week 52')
     expect(demo.isoWeek(new Date(2028, 0, 1))).toBe(52)
     expect(demo.isoWeek(new Date(2025, 11, 29))).toBe(1)
   })

@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { flusher } from '../../../flush'
 import type { Hub } from '../../kit/hub'
+import { crumbs } from '../../kit/dates'
 import { useKeys } from '../../kit/keys'
 import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { fromMarkdown, type Page } from '../../kit/notes'
@@ -165,7 +166,7 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
               </button>
             ))}
           </div>
-          <span className="pt-dim">{page.path}</span>
+          <span className="pt-dim" title={page.path}>{crumbs(page.path).join(' / ') || page.path}</span>
         </header>
         {(outside || conflict) && (
           <div className="pt-outside">

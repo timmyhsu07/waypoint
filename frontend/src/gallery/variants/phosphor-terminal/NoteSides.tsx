@@ -1,107 +1,74 @@
 // Notes, both sides: the tree of folders and pages, and the six tabs about the open page over this week's to dos.
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Hub } from '../../kit/hub'
-import { fromMarkdown, linksOut, size, words, type Page } from '../../kit/notes'
-import { weekPage } from '../../kit/agenda'
+import { fromMarkdown, linksOut, size, words } from '../../kit/notes'
+import type { NoteRow } from '../../kit/dates'
+import { TREE_VIEWS, useNoteTree } from '../../kit/noteTree'
 import { isLate } from '../../kit/todo'
 import { DAY } from '../../kit/rules'
 import { openUrl } from '../../../shell'
 import { hostOf, waiting, withScheme } from './live'
 import type { Demo } from '../../useDemo'
-import { AddTodo, Bar, Check, Field, IconBtn, Leader } from './parts'
+import { AddTodo, Bar, Check, Field, IconBtn, Leader, Seg } from './parts'
 import { SIDE_TABS, type SideTab } from './settings'
 
-const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+/** A folder drawn in one line; the folder that holds today is filled. */
+const Folder = () => (
+  <svg className="pt-fold-ic" viewBox="0 0 18 14" aria-hidden>
+    <path d="M1 13V2.5L2.5 1H7l2 2.5h8V13Z" />
+  </svg>
+)
 
 export function NoteTree({ hub }: { hub: Hub }) {
-  const { pages, page, v } = hub
-  const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
-  const [shut, setShut] = useState<Record<string, boolean>>({})
-  const [form, setForm] = useState<string | null>(null)
+  const tree = useNoteTree(hub)
   const [auto, setAuto] = useState(true)
-  const add = (folder: string, t: string) => {
-    const id = hub.workspaces.find((w) => w.name === folder)?.id
-    if (form === 'week') {
-      const w = weekPage(pages, v.now.iso, t)
-      hub.addPage(w.title, folder, w.path)
-    } else {
-      const dated = id && auto ? `${v.now.iso} ` : ''
-      hub.addPage(`${dated}${t}`, folder, id ? `workspaces/${id}/${dated}${slug(t)}.md` : `${slug(t)}.md`)
-    }
-    setForm(null)
-  }
-  const Form = (folder: string) => (
+  const form = (r: NoteRow | 'top') => (
     <div className="pt-tree-form">
-      <Field label={form === 'week' ? 'Week page title' : 'Page title'} button="Add" focus onCancel={() => setForm(null)} onRun={(t) => add(folder, t)} />
-      {form !== 'week' && form !== 'top' && (
+      <Field label={r !== 'top' && r.kind === 'sub' ? 'Week page title' : 'Page title'} button="Add" focus onCancel={() => tree.setForm(null)} onRun={(t) => tree.create(r, t, auto)} />
+      {r !== 'top' && r.kind === 'ws' && (
         <button type="button" className="pt-chip" aria-pressed={auto} onClick={() => setAuto(!auto)}>
           Auto-date
         </button>
       )}
     </div>
   )
-  const Leaf = (p: Page) => (
-    <li key={p.id}>
-      <button type="button" className="pt-leaf" aria-current={p.id === page.id ? 'page' : undefined} onClick={() => hub.openPage(p.id)}>
-        <span>{p.title}</span>
-        {p.loaded && <span>{size(p.md)}</span>}
-      </button>
-    </li>
-  )
-  /** Pages one folder further down (Academic's weeks) nest under their own name. */
-  const inner = (p: Page) => (/\/weeks\//.test(p.path) ? 'weeks' : '')
   return (
     <nav className="pt-tree" aria-label="Pages">
       <header>
         <h2>Pages</h2>
-        <button type="button" className="pt-tb" onClick={() => setForm(form === 'top' ? null : 'top')}>
+        <button type="button" className="pt-tb" onClick={() => tree.press('top')}>
           + New page
         </button>
       </header>
-      {form === 'top' && Form('Pages')}
+      <Seg label="Folders" value={tree.view} options={TREE_VIEWS} onPick={tree.setView} />
+      {tree.form === 'top' && form('top')}
       <ul>
-        {pages.filter((p) => !folders.includes(p.folder)).map(Leaf)}
-        {folders.map((f) => {
-          const inside = pages.filter((p) => p.folder === f)
-          const weeks = inside.filter((p) => inner(p))
-          const ws = hub.workspaces.find((w) => w.name === f)
-          return (
-            <li key={f} data-ws={ws?.id}>
-              <div className="pt-branch">
-                <button type="button" aria-expanded={!shut[f]} onClick={() => setShut({ ...shut, [f]: !shut[f] })}>
-                  {f}
+        {tree.rows.map((r) => (
+          <li key={r.key} data-ws={r.ws} style={{ '--d': r.depth } as CSSProperties}>
+            {r.page ? (
+              <button type="button" className="pt-leaf" title={r.page.path} aria-current={r.page.id === hub.page.id ? 'page' : undefined} onClick={() => hub.openPage(r.page!.id)}>
+                <span>{r.label}</span>
+                <span>{r.meta || (r.page.loaded && tree.view === 'workspaces' ? size(r.page.md) : '')}</span>
+              </button>
+            ) : (
+              <div className="pt-branch" data-kind={r.kind} data-now={r.now || undefined}>
+                <button type="button" aria-expanded={r.open} onClick={() => tree.toggle(r)}>
+                  <Folder />
+                  <span>{r.label}</span>
+                  {r.now && r.kind === 'week' && <em>now</em>}
                 </button>
-                {f === 'Academic' && (
-                  <button type="button" className="pt-tb" onClick={() => setForm(form === 'week' ? null : 'week')}>
-                    + Week
-                  </button>
-                )}
-                {ws && (
-                  <button type="button" className="pt-tb" aria-label={`New page in ${f}`} title={`New page in ${f}`} onClick={() => setForm(form === f ? null : f)}>
+                {r.add && (
+                  <button type="button" className="pt-tb" aria-label={`${r.add.say} in ${r.label}`} title={r.add.say} onClick={() => tree.press(r)}>
                     +
                   </button>
                 )}
+                <span className="pt-count">{r.count}</span>
               </div>
-              {(form === f || (form === 'week' && f === 'Academic')) && Form(f)}
-              {!shut[f] && inside.length > 0 && (
-                <ul>
-                  {inside.filter((p) => !inner(p)).map(Leaf)}
-                  {weeks.length > 0 && (
-                    <li>
-                      <div className="pt-branch">
-                        <button type="button" aria-expanded={!shut.weeks} onClick={() => setShut({ ...shut, weeks: !shut.weeks })}>
-                          weeks
-                        </button>
-                      </div>
-                      {!shut.weeks && <ul>{weeks.map(Leaf)}</ul>}
-                    </li>
-                  )}
-                </ul>
-              )}
-            </li>
-          )
-        })}
+            )}
+            {tree.form === r.key && form(r)}
+          </li>
+        ))}
       </ul>
     </nav>
   )

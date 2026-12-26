@@ -2,7 +2,7 @@
 .pt-notes {
   height: 100%;
   display: grid;
-  grid-template-columns: 226px minmax(0, 1fr) 330px;
+  grid-template-columns: 256px minmax(0, 1fr) 332px;
   gap: 24px;
 }
 .pt-notes {
@@ -33,35 +33,94 @@
 .pt-thisweek .pt-bar {
   flex: 1;
 }
+.pt-notes .pt-tree > .pt-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 9px 0 8px;
+}
+.pt-tree .pt-seg button {
+  text-align: center;
+  padding-inline: 4px;
+}
+/* One flat list: --d is the depth, and each step in has a guide line down its left. */
+.pt-tree li {
+  padding-left: calc(var(--d) * 15px);
+  background: repeating-linear-gradient(90deg, transparent 0 7px, var(--faint) 7px 8px, transparent 8px 15px) 0 0 / calc(var(--d) * 15px) 100% no-repeat;
+}
 .pt-branch {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 27px;
+  gap: 8px;
+  height: 28px;
 }
 .pt-root .pt-branch > button:first-child {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
   color: var(--ws, var(--ink));
+}
+.pt-root .pt-branch > button:first-child::before {
+  display: none;
+}
+.pt-root .pt-branch[data-kind='year'] > button:first-child {
+  font-size: 17px;
+  color: var(--head);
+}
+.pt-root .pt-branch > button:first-child[aria-expanded='false']:not(:hover) {
+  color: var(--ws, var(--dim));
+}
+.pt-branch em {
+  padding: 0 6px;
+  font-style: normal;
+  font-size: 12px;
+  background: var(--hi);
+  color: var(--bg);
+}
+.pt-fold-ic {
+  flex: none;
+  width: 18px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+[aria-expanded='true'] > .pt-fold-ic {
+  fill: color-mix(in srgb, currentColor 30%, transparent);
+}
+[data-now] > [aria-expanded] > .pt-fold-ic {
+  stroke: var(--hi);
+  fill: color-mix(in srgb, var(--hi) 34%, transparent);
+}
+.pt-count {
+  min-width: 2ch;
+  padding-right: 7px;
+  text-align: right;
+  font: 13px var(--mono);
+  color: var(--dim);
 }
 .pt-root .pt-leaf {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   width: 100%;
-  min-height: 25px;
+  min-height: 26px;
   padding: 0 7px;
   color: var(--text);
   text-align: left;
+  white-space: nowrap;
+}
+.pt-leaf span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pt-leaf span:last-child {
   font: 13px var(--mono);
-  color: var(--dim);
+  color: var(--ws, var(--dim));
   white-space: nowrap;
-}
-.pt-tree ul ul {
-  margin-left: 3px;
-  padding-left: 9px;
-  border-left: 1px solid var(--faint);
 }
 .pt-root .pt-leaf:hover {
   background: var(--wash);

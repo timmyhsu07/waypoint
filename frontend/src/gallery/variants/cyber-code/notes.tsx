@@ -1,13 +1,15 @@
 // Cyber code: Notes. The library as a tree of numbered lines, the page as live markdown source with its syntax colored
 // (or drawn, in preview), and what belongs to it beside it. The text saves 1 s after the last key.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flusher } from '../../../flush'
 import { fromMarkdown, linksOut, size, type Page } from '../../kit/notes'
 import { useKeys } from '../../kit/keys'
+import { crumbs, type NoteRow } from '../../kit/dates'
+import { useNoteTree } from '../../kit/noteTree'
 import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { DAY } from '../../kit/rules'
-import { SIDE_TABS, flipCheck, isUrgent, noteCmd, parseLine, slug, whenText } from './helpers'
+import { SIDE_TABS, flipCheck, isUrgent, noteCmd, parseLine, whenText } from './helpers'
 import { NoteSide, Wiki } from './notes-side'
 import { wait } from './ctx'
 import { AddTodo, Cmd, Field, Frame, Head, Seg, Sure, type Ctx } from './parts'
@@ -132,63 +134,53 @@ function Preview({ ctx, page }: { ctx: Ctx; page: Page }) {
 function Library({ ctx }: { ctx: Ctx }) {
   const { hub } = ctx
   const { pages, page } = hub
-  const [shut, setShut] = useState<Record<string, boolean>>({})
-  const [form, setForm] = useState<string | null>(null)
+  const tree = useNoteTree(hub)
   const [date, setDate] = useState(true)
-  const folders = ['This week', ...hub.workspaces.map((w) => w.name)]
-  const top = pages.filter((p) => !folders.includes(p.folder))
-  const leaf = (p: Page) => (
-    <button key={p.id} type="button" className="cc-line row" title={p.path} aria-current={p.id === page.id ? 'page' : undefined} onClick={() => ctx.run(noteCmd(pages, p.id))}>
-      <span className="t">{p.title}</span>
-      {/* A live page has its text, so its size, only once opened. */}
-      <span className="m">{p.loaded ? size(p.md) : p.edited}</span>
-    </button>
+  const form = (r: NoteRow | 'top') => (
+    <Field label={r === 'top' ? 'New page title' : `${r.add?.say} in ${r.label}`} name="title" autoFocus cmd={(t) => tree.create(r, t, date)} onDone={() => tree.setForm(null)}>
+      {r !== 'top' && r.kind === 'ws' && (
+        <button type="button" className="cc-chip" aria-pressed={date} onClick={() => setDate(!date)}>
+          Auto-date
+        </button>
+      )}
+    </Field>
   )
   return (
     <Frame tag="LIBRARY" label="Pages" className="cc-lib">
       <nav aria-label="Pages">
-        <div className="cc-folder">
-          <h2>pages</h2>
-          <button type="button" className="cc-cmd" title="page new <title>" onClick={() => setForm(form === 'top' ? null : 'top')}>
-            + new page
+        <Head title="pages">
+          <button type="button" className="cc-cmd" onClick={() => tree.press('top')}>
+            <i aria-hidden>+ </i>new page
           </button>
-        </div>
-        {form === 'top' && <Field label="New page title" name="title" autoFocus cmd={(t) => ctx.run(`page new ${t}`)} onDone={() => setForm(null)} />}
+        </Head>
+        <Seg label="Folders" value={tree.view} of={[['dates', 'by date'], ['workspaces', 'by workspace']]} onPick={tree.setView} />
         {!pages.length && <div className="com">{wait(ctx, 'notes') ?? '// no pages yet'}</div>}
-        {top.map(leaf)}
-        {folders.map((f) => {
-          const inside = pages.filter((p) => p.folder === f)
-          const ws = hub.workspaces.find((w) => w.name === f)
-          const t = ws && ctx.tag(ws.id)
-          return (
-            <div key={f}>
+        {tree.form === 'top' && form('top')}
+        {tree.rows.map((r) => (
+          <div key={r.key} className="cc-node" data-kind={r.kind} data-now={r.now || undefined} style={{ '--d': r.depth, ...(r.ws ? { '--c': `var(--${r.ws}, var(--key))` } : {}) } as CSSProperties}>
+            {r.page ? (
+              <button type="button" className="cc-line row" title={r.page.path} aria-current={r.page.id === page.id ? 'page' : undefined} onClick={() => ctx.run(noteCmd(pages, r.page!.id))}>
+                <span className="t">{r.label.toLowerCase()}</span>
+                <span className="m">{r.meta.toLowerCase() || (tree.view === 'workspaces' ? (r.page.loaded ? size(r.page.md) : r.page.edited) : '')}</span>
+              </button>
+            ) : (
               <div className="cc-folder">
-                <button type="button" aria-expanded={!shut[f]} onClick={() => setShut({ ...shut, [f]: !shut[f] })}>
-                  {shut[f] ? '▸' : '▾'} {slug(f)}/
+                <button type="button" aria-expanded={r.open} onClick={() => tree.toggle(r)}>
+                  <i aria-hidden>{r.open ? '▾' : '▸'}</i> {r.label.toLowerCase()}/{r.now && r.kind === 'week' && <b> now</b>}
                 </button>
-                {f === 'Academic' && (
-                  <button type="button" className="cc-cmd" title="page week <title>" onClick={() => setForm(form === 'week' ? null : 'week')}>
-                    + week
+                <span className="com">{r.count}</span>
+                {r.add ? (
+                  <button type="button" className="cc-key" aria-label={`${r.add.say} in ${r.label}`} title={r.add.say} onClick={() => tree.press(r)}>
+                    +
                   </button>
-                )}
-                {t && (
-                  <button type="button" className="cc-cmd" title={`page new ${t} <title>`} aria-label={`New page in ${f}`} onClick={() => setForm(form === f ? null : f)}>
-                    + page
-                  </button>
+                ) : (
+                  <span className="cc-key" aria-hidden />
                 )}
               </div>
-              {form === 'week' && f === 'Academic' && <Field label="Week page title" name="title" autoFocus cmd={(x) => ctx.run(`page week ${x}`)} onDone={() => setForm(null)} />}
-              {form === f && (
-                <Field label={`New page in ${f}`} name="title" autoFocus cmd={(x) => ctx.run(`page new ${t} ${date ? '--date ' : ''}${x}`)} onDone={() => setForm(null)}>
-                  <button type="button" className="cc-chip" aria-pressed={date} onClick={() => setDate(!date)}>
-                    Auto-date
-                  </button>
-                </Field>
-              )}
-              {!shut[f] && inside.map(leaf)}
-            </div>
-          )
-        })}
+            )}
+            {tree.form === r.key && form(r)}
+          </div>
+        ))}
       </nav>
       <section aria-label="Recent changes" className="cc-hist">
         <h2>recent changes</h2>
@@ -269,7 +261,9 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
         {!!page.id && (
           <div className="com meta">
             <span>
-              // {here === 1 ? '1 page links' : `${here || 'no'} pages link`} here
+              // {crumbs(page.path).join(' / ').toLowerCase()}
+              {crumbs(page.path).length > 0 && ', '}
+              {here === 1 ? '1 page links' : `${here || 'no'} pages link`} here
               {committed ? `, committed ${committed}` : ''}
             </span>
             <span className="cc-cmds">

@@ -245,7 +245,8 @@ export function describe(a: string, ctx: Ctx): Described {
     }
     case 'original': return { label: 'Show the email as sent', pressed: v.mail.original }
     case 'note': return { pressed: v.note.id === x }
-    case 'tree': return { label: `Folder ${rest}`, expanded: !ctx.ui.tree[rest] }
+    case 'tree': return { label: `Folder ${x}`, expanded: y === '1' }
+    case 'treeview': return { pressed: ctx.ui.x.treeView === x }
     case 'chk': return { label: 'Checklist item', pressed: undefined }
     case 'wflip': case 'wclose': case 'wlock': case 'wforget': case 'wpick': {
       const w = ctx.hub?.workspaces.find((y) => y.id === x)?.windows.find((q) => q.key === y)

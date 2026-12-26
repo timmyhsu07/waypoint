@@ -2,6 +2,7 @@
 // the height, the command line alone in one row.
 
 import type { Hub } from '../../kit/hub'
+import { inWeekOf } from '../../kit/dates'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import type { Demo } from '../../useDemo'
 import CommandLine from './CommandLine'
@@ -58,7 +59,7 @@ function items({ d, hub, only, setOnly }: Props): FolderItem[] {
   if (screen === 'notes') {
     const names = ['This week', ...hub.workspaces.map((w) => w.name)]
     return names.map((name) => {
-      const pages = hub.pages.filter((n) => n.folder === name)
+      const pages = name === 'This week' ? hub.pages.filter((n) => inWeekOf(n.path, hub.v.now.iso)) : hub.pages.filter((n) => n.folder === name)
       const n = `${pages.length || 'No'} ${pages.length === 1 ? 'page' : 'pages'}`
       return {
         id: hub.workspaces.find((w) => w.name === name)?.id ?? 'week',
@@ -66,9 +67,9 @@ function items({ d, hub, only, setOnly }: Props): FolderItem[] {
         dots: pages.slice(0, 12).map((p) => p.id === hub.page.id),
         fill: Math.min(1, pages.length / 6),
         tag: n,
-        on: hub.page.folder === name,
+        on: pages.some((p) => p.id === hub.page.id),
         aria: `Open folder ${name}, ${n}`,
-        pick: () => hub.page.folder !== name && pages[0] && hub.openPage(pages[0].id),
+        pick: () => !pages.some((p) => p.id === hub.page.id) && pages[0] && hub.openPage(pages[0].id),
       }
     })
   }

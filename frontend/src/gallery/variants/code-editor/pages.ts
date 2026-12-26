@@ -974,28 +974,40 @@ export function wsLinks(ctx: Ctx, ws: WorkspaceId): Link[] {
   return ctx.ui.x.links[ws] ?? ctx.state.data.wsLinks[ws] ?? []
 }
 
+/** The tree both the page and the explorer draw. */
+export const treeOf = (ctx: Pick<Ctx, 'state' | 'ui'>, current = ctx.state.noteId) =>
+  noteTree(ctx.state.data.notes, ctx.state.data.notePaths, { view: ctx.ui.x.treeView, iso: nowOf(ctx.state.data).iso, workspaces: ctx.state.data.workspaces, shut: ctx.ui.tree, gone: ctx.ui.x.goneNotes, current })
+
 export function notesSide(ctx: Ctx): Line[] {
   const v = ctx.view
   const n = v.note
   const x = ctx.ui.x
-  const L: Line[] = [ln(s('$ tree notes', 'fn')), ln(s('notes/', 'dim'))]
-  for (const r of noteTree(ctx.state.data.notes, ctx.state.data.notePaths, ctx.ui.tree, x.goneNotes)) {
-    const lead = r.last.slice(0, -1).map((l) => (l ? '    ' : '│   ')).join('') + (r.last[r.last.length - 1] ? '└── ' : '├── ')
+  const dates = x.treeView === 'dates'
+  const L: Line[] = [
+    ln(s(dates ? '$ tree notes --by date' : '$ tree notes --by workspace', 'fn')),
+    lensRow('', [s(dates ? '● by date' : '○ by date', dates ? 'lens on' : 'lens', 'treeview:dates'), s(dates ? '○ by workspace' : '● by workspace', dates ? 'lens' : 'lens on', 'treeview:workspaces')]),
+    ln(s('notes/', 'dim')),
+  ]
+  const canAdd = !ctx.live || !!ctx.hub
+  for (const r of treeOf(ctx)) {
+    const lead = r.last.slice(0, -1).map((l) => (l ? '   ' : '│  ')).join('') + (r.last[r.last.length - 1] ? '└─ ' : '├─ ')
+    const gap = (t: string) => pad(t, Math.max(len(t) + 2, 32 - len(lead)))
     if (r.folder) {
-      const shut = !!ctx.ui.tree[r.path]
-      L.push(ln(s(lead, 'faint'), s(`${shut ? '▸' : '▾'} ${r.name}/`, 'dim', `tree:${r.path}`)))
+      const a = `tree:${r.path}:${r.open ? 1 : 0}`
+      const name = `${r.open ? '▾' : '▸'} ${r.name}/`
+      const week = r.now && r.depth === 2
+      L.push(ln(s(lead, 'faint'), s(name, r.now ? 'fn' : 'key', a), ...(week ? [s(' now', 'str')] : []), s(gap(name).slice(len(name) + (week ? 4 : 0)), ''), s(pad(r.size, 4), 'dim'), ...(canAdd && r.add && !r.add.ask ? [s(`▸ + ${lc(r.add.say)}`, 'lens', `treeadd:${r.path}`)] : [])))
     } else {
       const sel = r.id === n.id
-      L.push(ln(s(lead, 'faint'), s(pad(r.name, Math.max(len(r.name) + 2, 26 - len(lead))), sel ? 'br' : 'txt', `note:${r.id}`, `note:${r.id}`), s(r.size, 'dim'), s(sel ? '  ◂ open' : '', 'br')))
+      L.push(ln(s(lead, 'faint'), s(gap(r.name), sel ? 'br' : 'txt', `note:${r.id}`, `note:${r.id}`), s(r.size, 'dim'), s(sel ? '  ◂ open' : '', 'br')))
     }
   }
   const nws = noteWs(n, ctx.state.data.notePaths)
-  const canAdd = !ctx.live || !!ctx.hub
   if (canAdd) L.push({ s: [s('+ ', 'dim')], slot: 'newPage' })
   if (canAdd) L.push(lensRow('', [
-    ...(nws ? [s(x.newPageDate ? '[x] auto-date' : '[ ] auto-date', 'lens', 'autodate')] : []),
-    ...(nws === 'academic' ? [s('▸ + add week', 'lens', 'addweek')] : []),
-    s(nws ? `in workspaces/${nws}/` : 'top level', 'dim'),
+    ...(!dates && nws ? [s(x.newPageDate ? '[x] auto-date' : '[ ] auto-date', 'lens', 'autodate')] : []),
+    ...(!dates && nws === 'academic' ? [s('▸ + add week', 'lens', 'addweek')] : []),
+    s(dates ? 'in this week' : nws ? `in workspaces/${nws}/` : 'top level', 'dim'),
   ]))
   if (ctx.hub ? n.id.startsWith('week/') : n.id === ctx.state.data.notes[0]?.id) {
     const wk = weekTodos(v.todos)

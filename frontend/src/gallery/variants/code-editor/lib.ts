@@ -74,6 +74,8 @@ export type Extra = {
   pickDay: number | null
   /** Auto-date for a new page in a workspace folder. */
   newPageDate: boolean
+  /** The notes tree: folders by date (year, month, week) or by workspace. */
+  treeView: 'dates' | 'workspaces'
   /** The Sheet link, once saved. */
   sheet: string
   /** Live: the to do whose delete waits for a second click. */
@@ -86,7 +88,7 @@ export const defaultExtra = (): Extra => ({
   zoom: 100, bzoom: 100, place: {}, closedWin: {}, lockedWin: {}, movedWin: {}, spotify: 'on', tokRange: 14, tokDay: null,
   editTodo: null, todoGone: {}, todoText: {}, reviewOpen: null, verdict: 'Accepted', conf: 3, addVerdict: 'Accepted', addConf: 3,
   noteView: null, writeAsk: false, acctOpen: null, jobOpen: null, renaming: false, deleting: false, down: false, outside: false,
-  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, pickDay: null, newPageDate: true, sheet: '', delAsk: null, winFile: null,
+  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, pickDay: null, newPageDate: true, treeView: 'dates', sheet: '', delAsk: null, winFile: null,
 })
 
 /** Editor state that lives in the variant, not in the shared demo. */

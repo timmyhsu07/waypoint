@@ -53,7 +53,8 @@ import { ATTEMPT_META, patternChoices } from './extras'
 import { DEFAULT_PANELS, defaultExtra, nowOf, slugOf, winRows, type Extra, type Panels, type Place } from './lib'
 import { mapLayout, winCounts } from './map'
 import { setPages } from './notes'
-import { noteTree, noteWs, seedText, toggleCheck } from './notes'
+import { noteWs, seedText, toggleCheck } from './notes'
+import { treeOf } from './pages'
 import { parseCommand } from './terminal'
 import { StylePicker } from '../../../styles/StylePicker'
 import { THEMES, themeVars, type ThemeId } from './themes'
@@ -495,6 +496,16 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     d.doAct('Made', 'a page')
     go('notes')
   }
+  /** A year or month page, whose name is its folder's. */
+  const addPage = (title: string, path: string) => {
+    if (hub) hub.addPage(title, '', path)
+    else {
+      const id = `p${ex.pages.length + 1}`
+      px({ pages: [...ex.pages, { id, title, path }], openPage: id })
+      d.doAct('Made', 'a page')
+    }
+    go('notes')
+  }
   const curWs = (): WorkspaceId => noteWs(note, data.notePaths) ?? (data.noteWs[note.folder] as WorkspaceId | undefined) ?? 'research'
   const goDate = (day: number, month: number) => {
     const clock = nowOf(data)
@@ -602,7 +613,12 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         if (!hub || !onPage?.loaded || onPage.state === 'conflict') return
         flushDraft()
         return hub.savePage(onPage.id, toggleCheck(ui.noteText, Number(x)), onPage.rev)
-      case 'tree': return setTree((t) => ({ ...t, [rest]: !t[rest] }))
+      case 'tree': return setTree((t) => ({ ...t, [x]: rest.endsWith(':1') }))
+      case 'treeview': return px({ treeView: x as Extra['treeView'] })
+      case 'treeadd': {
+        const made = treeOf(ctx).find((r) => r.path === rest)?.add?.make('')
+        return made && addPage(made.title, made.path)
+      }
       case 'cycle': return d.cycleModel(rest)
       case 'test': return d.testAccount(rest)
       case 'capDown': return d.capDown()
@@ -1144,7 +1160,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         placeholder="new page title" spellCheck={false} onKeyDown={(e) => {
           if (e.key === 'Enter') {
             const w = noteWs(note, data.notePaths)
-            makePage(texts.page, w ? `workspaces/${w}` : null, !!w && ex.newPageDate)
+            if (ex.treeView === 'dates') makePage(texts.page, 'week', true)
+            else makePage(texts.page, w ? `workspaces/${w}` : null, !!w && ex.newPageDate)
             setText('page', '')
           }
         }} />
@@ -1278,12 +1295,12 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             </button>
           ))}
           <button type="button" className="ex-sec gap" aria-expanded={open.notes} onClick={() => toggle('notes')}>{open.notes ? '▾' : '▸'} notes</button>
-          {open.notes && noteTree(data.notes, data.notePaths, tree, ex.goneNotes).map((r) => {
+          {open.notes && treeOf({ state: st, ui }).map((r) => {
             const pad = { paddingLeft: `${14 + r.depth * 14}px` }
             if (r.folder) {
               return (
-                <button type="button" key={r.path} className="exrow" style={pad} aria-expanded={!tree[r.path]} onClick={() => setTree((t) => ({ ...t, [r.path]: !t[r.path] }))}>
-                  <span className="ic">{tree[r.path] ? '▸' : '▾'}</span>
+                <button type="button" key={r.path} className="exrow" style={pad} aria-expanded={r.open} onClick={() => setTree((t) => ({ ...t, [r.path]: r.open }))}>
+                  <span className="ic">{r.open ? '▾' : '▸'}</span>
                   <span className="nm c-dim">{r.name}/</span>
                 </button>
               )
