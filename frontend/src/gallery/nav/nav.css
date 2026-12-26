@@ -33,7 +33,7 @@
 .nv-list .cx-group > h3 { font-size: 1.15em; }
 .nv-list .cx-group + .cx-group { margin-top: 8px; padding-top: 16px; }
 .cx.nv-page .cx-row { grid-template-columns: 15em minmax(0, 1fr) auto; }
-.nv-do { display: flex; gap: 8px; justify-self: end; }
+.nv-do { display: flex; align-items: center; gap: 8px; justify-self: end; }
 .nv-wide { display: grid; grid-template-columns: 15em minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 6px 14px; border-bottom: 1px solid color-mix(in srgb, var(--x-line) 55%, transparent); }
 .nv-wide .cx-zoom { max-width: 320px; }
 .nv-wide .cx-designs { max-width: 560px; }
@@ -50,6 +50,8 @@
 .cx.nv-page[data-skin='code'] { max-width: none; margin: 0; padding: 18px 26px; top: auto; right: auto; grid-template-columns: 230px minmax(0, 900px); width: 100%; }
 .cx.nv-page[data-skin='code'] button.cx-row { grid-template-columns: 3ch calc(15em - 3ch - 10px) minmax(0, 1fr); }
 .cx.nv-page[data-skin='code'] h1::before { content: '# '; color: var(--dim); }
+/* A folder's name is shown as it is written. */
+.nv-page[data-skin='code'] :is(.cx-hint[title^='~'], .cx-hint[title^='/']) { text-transform: none; }
 .cx.nv-page[data-skin='code'] small::before { content: '// '; }
 
 /* Wireframe terminal */
@@ -97,4 +99,6 @@
 .nv-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .cx.nv-page .nv-ask input { width: 260px; height: 28px; }
 .nv-ask span { color: var(--x-dim); }
+/* While a row asks something, its buttons take a line of their own and the hint stays in view. */
+.cx.nv-page .cx-row:has(.nv-ask) .nv-do { grid-area: 2 / 1 / 3 / -1; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 6px; }
 .nv-ask .nv-why { flex-basis: 100%; margin: 0; text-align: right; color: var(--x-fg); }

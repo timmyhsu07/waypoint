@@ -45,7 +45,21 @@
     gap: 8px 24px;
   }
 }
+/* The pages move left before a page's own controls (+ Workspace, zoom) could reach them. */
+@container (max-width: 1440px) {
+  .cm-top > .nv {
+    justify-content: flex-start;
+  }
+}
+@container (max-width: 1600px) {
+  .cm-tools:has(form) .cm-zoom {
+    display: none;
+  }
+}
 @container (max-width: 1040px) {
+  .cm-top > .nv {
+    justify-content: center;
+  }
   .cm-top {
     grid-template-columns: 1fr auto;
     padding: 12px 14px 0;
