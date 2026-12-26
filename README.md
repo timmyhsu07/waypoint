@@ -2,13 +2,13 @@
 
 Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
 
-## Build 0.14
+## Build 0.15
 
-Waypoint has four designs over the same data: **Code terminal**, **Wireframe terminal**, **Cyber + Mono** and **Cyber + code**. Open Control (Control Panel in Code terminal) to see all four with their themes, and click a theme to switch straight to it. Each design remembers its last theme. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style". The hotkey popup keeps the Mono look.
+Waypoint has four designs over the same data: **Code terminal**, **Wireframe terminal**, **Cyber + Mono** and **Cyber + code**. The top bar groups the pages: Today and Map, Workspaces and Notes, Inbox and Calendar, Prep, then **Settings**, which lists every setting. **Control** opens a dock along the bottom to change the design, color, Map panels and size while you look at the page. Each design remembers its last color. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style". The hotkey popup keeps the Mono look.
 
-In the four designs, **Page tools**, in the header beside Control on every page, opens the full controls for that page. A memory number that starts with ≈ has an estimate in it. Use **Back to** in the header to return to the design. This leaves your style setting alone.
+In the four designs, **Page tools**, in the dock and in Settings, opens the full controls for that page. A memory number that starts with ≈ has an estimate in it. Use **Back to** in the header to return to the design. This leaves your style setting alone.
 
-See [the build brief](docs/build-0.12-prompt.md) and [verification notes](.agents/PROGRESS.md).
+See [the build brief](docs/build-0.15-ui.md) and [verification notes](.agents/PROGRESS.md).
 
 ## Docs
 - `docs/features.md`: full feature list with IDs. Add, cut or move features there.

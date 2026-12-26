@@ -216,3 +216,10 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Not done: a check on real data; Cyber + code's Map at 900x600 fits itself at 60%, so its text is about 8 px until zoomed.
 - Tests that time out all at once: check `pmset -g log` first. With the lid closed on battery the Mac sleeps between wakes, and vitest's 5 s limit runs out.
 - Waits for Tim's yes: install, merge and push.
+
+## Build 0.15: page groups, the dock and Settings (branch build-0.15, from 0.14 plus design-notes-control)
+
+- 2026-12-26: Tim picked Groups and Dock (docs/build-0.15-ui.md has each item's state). 879 UI tests, tsc, lint and build pass. Clicked through on the demo server in all four designs at 1280x830 and 900x600.
+- Backend tests on Linux: all pass but the LaunchAgent template one, which needs a Mac tool. Run `make test` on the Mac before installing.
+- Left: Google disconnect, vault path and Prep folder, a default for dated pages, `waypoint://open?page=settings`.
+- Not done: Waypoint.app, WebKit and real data. Waits for Tim's yes: install, merge and push (0.14 comes with it).
