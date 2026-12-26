@@ -30,6 +30,7 @@ import { useHub, type Hub } from '../../kit/hub'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
+import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { Group } from '../../../live/actions'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
@@ -128,7 +129,9 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
   }, [])
 
   const now = d.view.now
-  const mem = liveMem(hub.workspaces.flatMap((w) => w.windows))
+  const wins = hub.workspaces.flatMap((w) => w.windows)
+  const mem = liveMem(wins)
+  const guess = aboutOpen(wins)
   const last = d.state.log[0]
   const backend = d.view.status.find((s) => s.name === 'Backend')
   const google = d.view.status.find((s) => s.name === 'Google sync')
@@ -202,8 +205,8 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
         <span className="cm-time">
           {now.dateShort} <span className="cm-px">{now.time}</span>
         </span>
-        <span>
-          Memory <Tear value={mem} className="cm-px">{loadOf(d, 'workspaces') === 'ready' ? mem.toFixed(1) : '…'}</Tear> GB open
+        <span title={guessTitle(guess)}>
+          Memory <Tear value={mem} className="cm-px">{loadOf(d, 'workspaces') === 'ready' ? `${guess}${mem.toFixed(1)}` : '…'}</Tear> GB open
         </span>
         <span>
           Tokens{' '}

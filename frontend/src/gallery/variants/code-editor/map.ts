@@ -2,6 +2,7 @@
 // Stats, Tokens, Now playing, Status, Log, each a block of the JSON that the Control Panel turns on and off).
 // A box's "▸ windows" unfolds its window rows (code folding); folded, the map is the Style 1 draft as it was.
 
+import { about } from '../../kit/memory'
 import { asciiBar } from '../../demo'
 import type { WorkspaceId } from '../../sample'
 import { tokenDays, tokensByJob } from './extras'
@@ -162,7 +163,7 @@ export function mapWide(ctx: Ctx): Line[] {
     g.put(x + BW / 2, y, keep === '┴' ? '┴' : '─', c)
     g.put(x + BW / 2, y + H - 1, keepB === '┬' ? '┬' : '─', c)
     g.put(x + 2, y, ` ${lc(w.name)} `, `${c} b`, `box:${id}`)
-    const meta = ` ${w.memGb.toFixed(1)}G `
+    const meta = ` ${about(w.windows)}${w.memGb.toFixed(1)}G `
     g.put(x + BW - 2 - len(meta), y, meta, 'dim')
     let yy = y + 1
     for (const t of wsTodos(ctx, id).slice(0, 2)) {
@@ -255,7 +256,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
     const c = wsCls(w.id)
     const open = ctx.ui.folds.includes(w.id)
     L.push(blank())
-    L.push(rule('──', ` ${lc(w.name)} `, `${c} b`, `box:${w.id}`, ` ${w.memGb.toFixed(1)}G `, c, '─'))
+    L.push(rule('──', ` ${lc(w.name)} `, `${c} b`, `box:${w.id}`, ` ${about(w.windows)}${w.memGb.toFixed(1)}G `, c, '─'))
     for (const t of wsTodos(ctx, w.id).slice(0, 2)) {
       const a = `todo:${t.id}`
       const when = lc(t.when)
@@ -308,7 +309,7 @@ export function stats(ctx: Ctx): Line[] {
     blocks.push((more) => {
       const L: Line[] = [ln(s('  '), s('"memory"', 'key'), s(': {', 'punc'))]
       v.workspaces.forEach((w, i) => {
-        L.push(ln(s('    '), s(pad(`"${w.id}"`, 14), wsCls(w.id), `ws:${i}`), s(': ', 'punc'), s(bar(w.memGb / Math.max(1, data.memBudgetGb), 10), wsCls(w.id)), s(` ${w.memGb.toFixed(1)}G`, 'num')))
+        L.push(ln(s('    '), s(pad(`"${w.id}"`, 14), wsCls(w.id), `ws:${i}`), s(': ', 'punc'), s(bar(w.memGb / Math.max(1, data.memBudgetGb), 10), wsCls(w.id)), s(` ${about(w.windows)}${w.memGb.toFixed(1)}G`, 'num')))
       })
       L.push(ln(s('  }', 'punc'), comma(more)), ...ctx.live ? [] : [ln(s('  '), s('▸ park prep, sleep 2 windows', 'lens', 'parkPrep'))])
       return L

@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+// 0.13: what the four designs must all do the same way, on live-shaped data.
+import { act, type ComponentType } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Screen } from '../gallery/demo'
+import type { DemoData } from '../gallery/sample'
+import type { VariantProps } from '../gallery/types'
+import { useDemo } from '../gallery/useDemo'
+import CodeEditor from '../gallery/variants/code-editor'
+import CyberCode from '../gallery/variants/cyber-code'
+import CyberMono from '../gallery/variants/cyber-mono'
+import Phosphor from '../gallery/variants/phosphor-terminal'
+import * as f from '../live/fixtures'
+import { emptyData, toWorkspaceData } from '../live/toData'
+import { ToolsContext } from './selections'
+
+const DESIGNS: [string, ComponentType<VariantProps>][] = [
+  ['code_editor', CodeEditor], ['wireframe', Phosphor], ['cyber', CyberMono], ['cyber_code', CyberCode],
+]
+const GROUPS = ['workspaces', 'todos', 'mail', 'week', 'notes', 'prep', 'models', 'status', 'internships', 'tracks', 'timer']
+const LOADS = Object.fromEntries(GROUPS.map((g) => [g, 'ready' as const]))
+
+/** Two open windows in Research, both read, or one of them a guess. */
+function data(guess: boolean): DemoData {
+  const windows = f.WINDOWS.filter((w) => w.node_id === 1).map((w) => ({ ...w, mode: 'bar' as const, mem_mb: w.id === 2 && guess ? null : 1024 }))
+  return { ...emptyData(new Date(2026, 11, 23, 12).getTime()), ...toWorkspaceData({ workspaces: f.WORKSPACES, nodes: f.NODES, windows, items: f.ITEMS, links: f.LINKS }) }
+}
+
+let host: HTMLElement
+let root: Root
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+  Element.prototype.scrollIntoView = () => {}
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+})
+afterEach(async () => {
+  await act(async () => root.unmount())
+  host.remove()
+  vi.unstubAllGlobals()
+})
+
+async function show(Design: ComponentType<VariantProps>, screen: Screen, d: DemoData, open = () => {}) {
+  const snap = { pages: [], ready: true }
+  const hub = { work: {}, notes: { subscribe: () => () => {}, get: () => snap, open: async () => {}, flush: async () => {} } }
+  const useData = () => ({ ...useDemo(screen, d), live: true, loads: LOADS, hub }) as unknown as ReturnType<typeof useDemo>
+  await act(async () => root.unmount())
+  root = createRoot(host)
+  await act(async () => root.render(
+    <ToolsContext.Provider value={open}>
+      <Design initialScreen={screen} embed={false} useData={useData} />
+    </ToolsContext.Provider>,
+  ))
+  return host
+}
+
+describe.each(DESIGNS)('%s', (_, Design) => {
+  it('marks memory that has a guess in it, and only that', async () => {
+    for (const screen of ['map', 'workspaces'] as const) {
+      expect((await show(Design, screen, data(true))).textContent, screen).toContain('≈')
+      expect((await show(Design, screen, data(false))).textContent, screen).not.toContain('≈')
+    }
+  })
+})

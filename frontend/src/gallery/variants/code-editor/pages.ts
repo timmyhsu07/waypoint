@@ -56,6 +56,7 @@ import {
 } from './lib'
 import { dayEvents, eventKey, type NotesTabId } from '../../demo'
 import { share, weakestFirst } from '../../kit/rules'
+import { about } from '../../kit/memory'
 import { emptySegs, emptyWord, loadState, slugOf } from './lib'
 import { changedLines, linkedTodos, noteFile, noteTree, noteWs, parseMd, weekTodos, wikiParts } from './notes'
 
@@ -249,11 +250,12 @@ export function wsDoc(ctx: Ctx): Line[] {
       if (ctx.ui.x.deleting) L.push(lensRow('', [s(`delete ${lc(w.name)}? its saved tabs are forgotten`, 'hot'), s('▸ yes, delete', 'lens', 'wsdelete:yes'), s('▸ cancel', 'lens', 'wsdelete:no')]))
     }
   }
+  const guess = about(w.windows)
   if (ctx.ui.closing) L.push({ s: [s('close_note', 'key'), s(': ', 'punc')], slot: 'closeNote' })
   L.push(
     ln(s('name', 'key'), s(': ', 'punc'), s(lc(w.name), 'str')),
     ln(s('state', 'key'), s(': ', 'punc'), s(pad(`${stateGlyph(w)} ${lc(w.state)}`, 10), 'str'), s(`# ${w.live} live · ${w.windows.length - w.live} asleep`, 'com')),
-    ln(s('memory', 'key'), s(': ', 'punc'), s(pad(`${w.memGb.toFixed(1)}G`, 6), 'num'), s(bar(w.memShare, n ? 10 : 20), c), s(`  # of the ${data.memBudgetGb}G budget`, 'com')),
+    ln(s('memory', 'key'), s(': ', 'punc'), s(pad(`${guess}${w.memGb.toFixed(1)}G`, guess ? 7 : 6), 'num'), s(bar(w.memShare, n ? 10 : 20), c), s(`  # of the ${data.memBudgetGb}G budget${guess && ', ≈ estimated'}`, 'com')),
   )
   const note = st.wsLeftOff[w.id]
   const dates = datesOf(w.id)
@@ -335,7 +337,7 @@ export function wsDoc(ctx: Ctx): Line[] {
 /** Live: every window of a workspace, closed ones too, each with what can be done with it. */
 function liveWindows(ctx: Ctx, ws: WorkspaceId): Line[] {
   const n = ctx.narrow
-  const gb = new Map((ctx.hub?.workspaces.find((w) => w.id === ws)?.windows ?? []).map((w) => [Number(w.key), w.memGb]))
+  const gb = new Map((ctx.hub?.workspaces.find((w) => w.id === ws)?.windows ?? []).map((w) => [Number(w.key), w]))
   const rows = winRows(ctx, ws)
   const L: Line[] = []
   for (const r of rows) {
@@ -347,7 +349,7 @@ function liveWindows(ctx: Ctx, ws: WorkspaceId): Line[] {
     const word = s(pad(winWord(ctx, r), 11), closed ? 'hot' : open ? 'num' : 'dim', go)
     L.push(n
       ? ln(s('  - ', 'punc'), s(pad(trunc(lc(r.title), 16), 17), 'str', go), word, flip)
-      : ln(s('  - ', 'punc'), s('app', 'key'), s(': ', 'punc'), s(pad(`"${trunc(lc(r.app), 10)}"`, 12), 'str', go), s('title', 'key'), s(': ', 'punc'), s(pad(`"${trunc(lc(r.title), 19)}"`, 22), 'str', go), s('mode', 'key'), s(': ', 'punc'), word, s(pad(`${(gb.get(r.i) ?? 0).toFixed(2)}G`, 8), 'num'), flip))
+      : ln(s('  - ', 'punc'), s('app', 'key'), s(': ', 'punc'), s(pad(`"${trunc(lc(r.app), 10)}"`, 12), 'str', go), s('title', 'key'), s(': ', 'punc'), s(pad(`"${trunc(lc(r.title), 19)}"`, 22), 'str', go), s('mode', 'key'), s(': ', 'punc'), word, s(pad(`${gb.get(r.i)?.estimated ? '≈' : ''}${(gb.get(r.i)?.memGb ?? 0).toFixed(2)}G`, 8), 'num'), flip))
     L.push(lensRow('    ', [
       r.locked ? s(closed ? 'locked' : 'locked: it is not closed', 'dim') : closed ? s('▸ forget', 'lens', `wforget:${at}`) : s('▸ close', 'lens', `wclose:${at}`),
       s(r.locked ? '▸ unlock' : '▸ lock', 'lens', `wlock:${at}`),

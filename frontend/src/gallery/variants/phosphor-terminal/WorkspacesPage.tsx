@@ -9,6 +9,7 @@ import { useKeys } from '../../kit/keys'
 import { useSheet } from '../../kit/liveMore'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { isLate } from '../../kit/todo'
+import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { Demo } from '../../useDemo'
 import { openUrl } from '../../../shell'
 import { PageTools } from '../../../styles/pageTools'
@@ -103,6 +104,7 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
   const allOpen = ws.windows.length > 0 && ws.windows.every((w) => w.status === 'open')
   const kit = ws.index >= 0
   const live = liveGb(ws.windows)
+  const guess = aboutOpen(ws.windows)
   return (
     <aside className="pt-detail pt-scroll" data-ws={ws.id} aria-label={`${ws.name} details`}>
       <header className="pt-detail-head">
@@ -126,9 +128,9 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
         {ws.sub && <p className="pt-dim">{ws.sub}</p>}
         <div className="pt-district-mem">
           <span>Live memory</span>
-          <Bar share={live / v.memBudgetGb} level={rising(live / v.memBudgetGb, 0.6, 0.85)} label={`${live} of ${v.memBudgetGb} GB`} />
-          <span className="pt-mono">
-            {live} of {v.memBudgetGb} GB
+          <Bar share={live / v.memBudgetGb} level={rising(live / v.memBudgetGb, 0.6, 0.85)} label={`${guess && 'about '}${live} of ${v.memBudgetGb} GB`} />
+          <span className="pt-mono" title={guessTitle(guess)}>
+            {guess}{live} of {v.memBudgetGb} GB
           </span>
         </div>
         <div className="pt-btns">

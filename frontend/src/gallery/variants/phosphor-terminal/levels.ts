@@ -2,6 +2,7 @@
 
 import type { Hub } from '../../kit/hub'
 import { lengthMin } from '../../kit/todo'
+import { aboutOpen } from '../../kit/memory'
 
 export type Level = 'ok' | 'warn' | 'bad'
 export type Reading = { id: string; label: string; value: string; level: Level; word: string }
@@ -48,7 +49,8 @@ export function dueToday(todos: Facts['todos']): { min: number; guessed: boolean
 /** `live`: there the budget is the Mac's whole memory; in the samples each workspace has its own. */
 export function readings(h: Facts, capK: number, live = false): Record<'memory' | 'load' | 'free' | 'due' | 'done' | 'practice' | 'tokens' | 'replies', Reading> {
   const { v } = h
-  const mem = round1(liveGb(h.workspaces.flatMap((w) => w.windows)))
+  const windows = h.workspaces.flatMap((w) => w.windows)
+  const mem = round1(liveGb(windows))
   const budget = live ? v.memBudgetGb : v.memBudgetGb * h.workspaces.length
   const load = v.weekLoad[v.now.day].hours
   const done = h.todos.filter((t) => t.done).length
@@ -60,7 +62,7 @@ export function readings(h: Facts, capK: number, live = false): Record<'memory' 
   const practiceLevel: Level = v.prep.hours >= v.prep.target ? 'ok' : v.prep.share >= 0.25 ? 'warn' : 'bad'
   const fits = v.freeTime.freeMin >= due.min
   return {
-    memory: make('memory', 'Memory, live windows', `${mem} of ${budget} GB`, rising(mem / budget, 0.6, 0.85)),
+    memory: make('memory', 'Memory, live windows', `${aboutOpen(windows)}${mem} of ${budget} GB`, rising(mem / budget, 0.6, 0.85)),
     load: make('load', 'Load today', `${load} h`, rising(load, 5, 8)),
     free: make('free', 'Free time left today', duration(v.freeTime.freeMin), fits ? 'ok' : 'bad', fits ? 'Good' : 'Short'),
     due: make('due', 'To dos due today', due.min ? `${due.guessed ? '~' : ''}${duration(due.min)}` : 'None', fits ? 'ok' : 'warn', fits ? 'Fits' : 'Over'),

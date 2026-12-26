@@ -18,6 +18,7 @@ import { useHub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
 import { FOCUS_S, useTimer } from '../../kit/timer'
+import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CanvasZoom } from './Board'
@@ -232,8 +233,8 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
         <div className="cc-read">
           {loadOf(d, 'workspaces') === 'ready' ? (
             <>
-              <span>
-                MEM <Tear value={mem}>{mem.toFixed(1)}</Tear> GB live
+              <span title={guessTitle(aboutOpen(wins))}>
+                MEM <Tear value={mem}>{aboutOpen(wins)}{mem.toFixed(1)}</Tear> GB live
               </span>
               <span>
                 WINDOWS <Tear value={live}>{live}</Tear> of {wins.length} open

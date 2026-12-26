@@ -15,6 +15,8 @@ describe('toWorkspaceData', () => {
     const rows = wsData().hubWindows?.research
     expect(rows?.map((w) => [w.id, w.status, w.locked])).toEqual([[1, 'open', false], [2, 'asleep', false], [3, 'closed', false]])
     expect([rows?.[0].memGb, rows?.[2].memGb]).toEqual([2, 0])
+    // The mark for a guess; a closed window's 0 is not one.
+    expect(rows?.map((w) => w.estimated)).toEqual([false, true, false])
     expect(wsData().hubWindows?.['side-quest']).toEqual([])
   })
   it('uses mem_mb when present and the fallback otherwise', () => {

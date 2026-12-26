@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { track } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
+import { memWords } from '../../kit/memory'
 import { HALF, buildCity, todayTower, type Building, type District } from './city'
 import { depth, drawPrism, path, project, type Camera, type P2 } from './iso'
 
@@ -208,7 +209,7 @@ function Terrain(p: Props) {
         data-key={b.key}
         role="button"
         tabIndex={on ? 0 : -1}
-        aria-label={`${b.live ? 'Sleep' : b.closed ? 'Reopen' : 'Wake'} ${w.title}, ${w.app}, ${w.memGb} GB`}
+        aria-label={`${b.live ? 'Sleep' : b.closed ? 'Reopen' : 'Wake'} ${w.title}, ${w.app}, ${memWords(w)}`}
         onClick={flip}
         onKeyDown={enter(flip)}
         onPointerEnter={() => p.onHot(b.key)}

@@ -119,7 +119,7 @@ export function toWorkspaceData(i: WorkspaceInput): Pick<DemoData, 'workspaces' 
       .filter((x) => x.node_id === w.id)
       .map((x) => {
         const status = windowStatus(x)
-        return { id: x.id, app: x.app, title: x.title, memGb: status === 'closed' ? 0 : gb(x), status, locked: x.locked, ...(status !== 'closed' && x.space_index !== null ? { space: x.space_index } : {}) }
+        return { id: x.id, app: x.app, title: x.title, memGb: status === 'closed' ? 0 : gb(x), estimated: status !== 'closed' && typeof x.mem_mb !== 'number', status, locked: x.locked, ...(status !== 'closed' && x.space_index !== null ? { space: x.space_index } : {}) }
       })
     workspaces.push({
       nodeId: w.id,

@@ -5,6 +5,7 @@
 // Ctrl K opens the switcher (">" turns it into the command palette), and the status bar carries the timers.
 
 import { useBoxLine } from '../../../styles/drafts'
+import { GUESS_NOTE, about } from '../../kit/memory'
 import { PageTools } from '../../../styles/pageTools'
 import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
@@ -1236,8 +1237,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         <span className="sp" />
         {screen === 'notes' && <PageTools edit className="hd-cp" />}
         <button className="hd-cp" title="Control panel · Style and theme" {...pop.triggerProps}>{narrow ? '[+]' : 'Control Panel [+]'}</button>
-        <span className="hd-mem" title="Tracked windows / memory budget. ≈ includes estimates for missing readings.">
-          {data.workspaces.some(w => w.windows.some(win => win.estimated)) && '≈'}{data.stats.memoryGb.toFixed(1)}G / {data.memBudgetGb}G
+        <span className="hd-mem" title={`Tracked windows / memory budget. ${GUESS_NOTE}.`}>
+          {about(data.workspaces.flatMap((w) => w.windows))}{data.stats.memoryGb.toFixed(1)}G / {data.memBudgetGb}G
         </span>
       </header>
 

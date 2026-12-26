@@ -5,6 +5,7 @@ import { useRef, useState, type PointerEvent } from 'react'
 import { appZoom, track, type View } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
+import { aboutOpen, guessTitle } from '../../kit/memory'
 import { Board } from './board'
 import { useItemDrag, useSize } from './drag'
 import { liveMem, orWait } from './helpers'
@@ -55,7 +56,7 @@ function Card({ hub, ws, i, rect, on, dragging, onDown, wasDrag, onSize }: {
           </p>
           <div className="cm-pair">
             <Meter share={mem / hub.v.memBudgetGb} />
-            <span className="cm-px">{mem.toFixed(1)}</span> GB
+            <span className="cm-px" title={guessTitle(aboutOpen(ws.windows))}>{aboutOpen(ws.windows)}{mem.toFixed(1)}</span> GB
           </div>
           {tall &&
             ws.windows.map((w) => (

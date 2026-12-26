@@ -8,6 +8,7 @@ import { liveMem, orWait, visit } from './helpers'
 import { PageTools } from '../../../styles/pageTools'
 import { loadOf } from '../../kit/hubLive'
 import { useSheet } from '../../kit/liveMore'
+import { aboutOpen, guessTitle } from '../../kit/memory'
 import { AddTodo, Check, Confirm, Due, Field, Head, IconBtn, Lead, Meter, Seg, Waiting, type PageProps } from './parts'
 
 const MODES = [
@@ -145,8 +146,8 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
             <Head n="01" title="Windows" />
             <div className="cm-pair cm-sheet-mem">
               <Meter share={mem / v.memBudgetGb} label="Memory open" />
-              <span>
-                <span className="cm-px">{mem.toFixed(1)}</span> of {v.memBudgetGb} GB
+              <span title={guessTitle(aboutOpen(ws.windows))}>
+                <span className="cm-px">{aboutOpen(ws.windows)}{mem.toFixed(1)}</span> of {v.memBudgetGb} GB
               </span>
             </div>
             {ws.windows.map((w) => (

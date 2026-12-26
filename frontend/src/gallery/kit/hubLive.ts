@@ -60,7 +60,7 @@ export function liveWorkspaces(d: Demo): Ws[] {
   const rows = d.state.data.hubWindows
   return v.workspaceList.map((w) => {
     const index = v.workspaces.findIndex((x) => x.id === w.id)
-    const windows = (rows?.[w.id] ?? []).map((x, i): Win => ({ key: String(x.id), app: x.app, title: x.title, memGb: x.memGb, status: x.status, locked: x.locked, from: { ws: w.id, index: i } }))
+    const windows = (rows?.[w.id] ?? []).map((x, i): Win => ({ key: String(x.id), app: x.app, title: x.title, memGb: x.memGb, estimated: x.estimated, status: x.status, locked: x.locked, from: { ws: w.id, index: i } }))
     return { id: w.id, name: w.name, sub: v.workspaces[index]?.sub ?? '', fixed: w.fixed, index, word: stateWord(windows), windows, todos: v.todos.filter((t) => t.ws === w.id), tabs: w.tabs, leftOff: w.leftOff }
   })
 }

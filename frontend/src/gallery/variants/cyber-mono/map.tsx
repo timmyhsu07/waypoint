@@ -7,6 +7,7 @@ import { track, type View } from '../../kit/drag'
 import type { Win, Ws } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { STATUS_WORD } from '../../kit/rules'
+import { aboutOpen, guessTitle } from '../../kit/memory'
 import { Board } from './board'
 import { useItemDrag, useSize } from './drag'
 import { DAY_FROM, DAY_TO, along, clock12, liveMem, orWait } from './helpers'
@@ -166,8 +167,8 @@ function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onOpen, 
           </div>
           <div className="cm-line cm-box-mem">
             <Meter share={mem / hub.v.memBudgetGb} />
-            <span>
-              <Tear value={mem} className="cm-px">{mem.toFixed(1)}</Tear> GB
+            <span title={guessTitle(aboutOpen(ws.windows))}>
+              <Tear value={mem} className="cm-px">{aboutOpen(ws.windows)}{mem.toFixed(1)}</Tear> GB
             </span>
           </div>
           {ws.windows.slice(0, MAX_WINS).map((w) => (

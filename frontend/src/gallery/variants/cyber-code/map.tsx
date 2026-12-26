@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { appZoom, track } from '../../kit/drag'
 import type { Win, Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
+import { aboutOpen } from '../../kit/memory'
 import { Board } from './Board'
 import { bar, clock12, evWhen, hourTick, isUrgent, liveMem, nextFor, span, sunRows, whenText, wsColor } from './helpers'
 import { MapPanels } from './panels'
@@ -177,7 +178,7 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
         <span className="k">mem </span>
         <span className={mem ? '' : 'off'}>{on}</span>
         <span className="off">{off}</span>
-        <Tear value={mem}> {mem.toFixed(1)} GB</Tear>
+        <Tear value={mem}> {aboutOpen(ws.windows)}{mem.toFixed(1)} GB</Tear>
       </div>
       <div className="in">
         {ws.windows.slice(0, rows).map((w, k) => (

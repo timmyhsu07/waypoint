@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { HOME, track, type View } from '../../kit/drag'
 import type { Hub, Win } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
+import { about, aboutOpen, guessTitle, memWords } from '../../kit/memory'
 import type { Demo } from '../../useDemo'
 import { Board } from './Board'
 import { DayRuler } from './DayRuler'
@@ -30,7 +31,7 @@ function Row({ hub, w, hot, onHot, onHold }: { hub: Hub; w: Win; hot: boolean; o
       <button
         type="button"
         className="pt-win-box"
-        title={`${w.title}, ${w.app}, ${w.memGb} GB`}
+        title={`${w.title}, ${w.app}, ${memWords(w)}`}
         onPointerDown={(e) => {
           if (e.button !== 0) return
           const x0 = e.clientX
@@ -55,7 +56,7 @@ function Row({ hub, w, hot, onHot, onHold }: { hub: Hub; w: Win; hot: boolean; o
         <span className="pt-win-name">{w.title}</span>
         <span className="pt-win-app">{w.app}</span>
         <i aria-hidden />
-        <span className="pt-win-gb">{live ? `${w.memGb.toFixed(2)} GB` : STATUS_WORD[w.status]}</span>
+        <span className="pt-win-gb">{live ? `${about([w])}${w.memGb.toFixed(2)} GB` : STATUS_WORD[w.status]}</span>
       </button>
     </li>
   )
@@ -70,6 +71,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
   const over = held ? dropAt(held.x, held.y) : null
   const sig = JSON.stringify(list.map((w) => [w.id, w.name, w.windows.map((x) => [x.key, x.status]), w.todos.map((t) => [t.id, t.done, t.urgent, t.length])]))
   const live = liveGb(sel?.windows ?? [])
+  const guess = aboutOpen(sel?.windows ?? [])
   const next = nextEvent(hub)
   const todo = sel?.todos.find((t) => !t.done)
   const wsWait = waiting(d, 'workspaces')
@@ -162,7 +164,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             <>
               <b>{pointed.title}</b>
               <br />
-              {pointed.app}, {pointed.memGb} GB, {STATUS_WORD[pointed.status].toLowerCase()}
+              {pointed.app}, {memWords(pointed)}, {STATUS_WORD[pointed.status].toLowerCase()}
             </>
           ) : hot === 'today' ? (
             <>
@@ -220,9 +222,9 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             </ul>
             <div className="pt-district-mem">
               <span>Live memory</span>
-              <Bar share={live / v.memBudgetGb} level={rising(live / v.memBudgetGb, 0.6, 0.85)} label={`${live} of ${v.memBudgetGb} GB`} />
-              <span className="pt-mono">
-                {live} of {v.memBudgetGb} GB
+              <Bar share={live / v.memBudgetGb} level={rising(live / v.memBudgetGb, 0.6, 0.85)} label={`${guess && 'about '}${live} of ${v.memBudgetGb} GB`} />
+              <span className="pt-mono" title={guessTitle(guess)}>
+                {guess}{live} of {v.memBudgetGb} GB
               </span>
             </div>
             <div className="pt-district-next">

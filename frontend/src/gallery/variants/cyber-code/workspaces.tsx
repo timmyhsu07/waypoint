@@ -9,6 +9,7 @@ import type { Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { useSheet } from '../../kit/liveMore'
 import { count } from '../../kit/rules'
+import { aboutOpen } from '../../kit/memory'
 import { Board } from './Board'
 import { evWhen, hostOf, liveMem, nextFor, noteCmd, slug, webUrl, wsColor } from './helpers'
 import { WinLine } from './map'
@@ -117,7 +118,7 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
         )}
       </div>
       <KV k="memory">
-        <Bar share={mem / hub.v.memBudgetGb} cells={16} /> {mem.toFixed(1)} of {hub.v.memBudgetGb} GB
+        <Bar share={mem / hub.v.memBudgetGb} cells={16} /> {aboutOpen(ws.windows)}{mem.toFixed(1)} of {hub.v.memBudgetGb} GB
       </KV>
       {/* Live events name no workspace. */}
       {!live && (

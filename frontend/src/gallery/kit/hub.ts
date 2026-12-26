@@ -16,7 +16,7 @@ import { readLine, type Boxes, type Todo } from './todo'
 export { stateWord }
 
 export type WinStatus = 'open' | 'asleep' | 'closed'
-export type Win = { key: string; app: string; title: string; memGb: number; status: WinStatus; locked: boolean; from: { ws: WorkspaceId; index: number } }
+export type Win = { key: string; app: string; title: string; memGb: number; estimated?: boolean; status: WinStatus; locked: boolean; from: { ws: WorkspaceId; index: number } }
 export type Ws = {
   id: string
   name: string
@@ -74,7 +74,7 @@ export function buildWorkspaces(v: DemoView, l: Pick<Local, 'win' | 'todo' | 'to
     w.windows.map((x): Win & { ws: string } => {
       const key = `${w.id}:${x.index}`
       const e = l.win[key] ?? {}
-      return { key, app: x.app, title: x.title, memGb: x.memGb, status: e.closed ? 'closed' : x.mode === 'live' ? 'open' : 'asleep', locked: !!e.locked, from: { ws: w.id, index: x.index }, ws: e.ws ?? w.id }
+      return { key, app: x.app, title: x.title, memGb: x.memGb, estimated: x.estimated && !e.closed, status: e.closed ? 'closed' : x.mode === 'live' ? 'open' : 'asleep', locked: !!e.locked, from: { ws: w.id, index: x.index }, ws: e.ws ?? w.id }
     }),
   )
   return v.workspaceList.map((w) => {

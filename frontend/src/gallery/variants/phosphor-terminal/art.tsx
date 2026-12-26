@@ -6,6 +6,7 @@ import { eventKey } from '../../demo'
 import type { Hub, Win, Ws } from '../../kit/hub'
 import { DAY, STATUS_WORD, type Pattern } from '../../kit/rules'
 import { lengthMin } from '../../kit/todo'
+import { about, memWords } from '../../kit/memory'
 import { shape } from './city'
 import { box, depth, drawPrism, path, project, type Camera, type P2, type Prism } from './iso'
 import { END, START, clock12, duration } from './levels'
@@ -99,13 +100,13 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
         const top = project(cam, x, 0, z)
         const verb = w.status === 'open' ? 'Sleep' : w.status === 'asleep' ? 'Wake' : 'Reopen'
         return (
-          <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${w.memGb} GB, ${STATUS_WORD[w.status]}`} onClick={() => onFlip(w)} onKeyDown={press(() => onFlip(w))}>
+          <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${memWords(w)}, ${STATUS_WORD[w.status]}`} onClick={() => onFlip(w)} onKeyDown={press(() => onFlip(w))}>
             <Solids cam={cam} solids={shape(w.app, x, 0, wide, 2.6, z).sort((a, b) => a.z0 - b.z0)} lit={w.status === 'open'} />
             <text x={top[0]} y={top[1] - 21} className="pt-art-name">
               {w.title}
             </text>
             <text x={top[0]} y={top[1] - 6} className="pt-art-sub">
-              {w.memGb.toFixed(2)} GB, {STATUS_WORD[w.status].toLowerCase()}
+              {about([w])}{w.memGb.toFixed(2)} GB, {STATUS_WORD[w.status].toLowerCase()}
             </text>
           </g>
         )

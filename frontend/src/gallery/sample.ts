@@ -483,7 +483,7 @@ export const NOTE_PATHS: Record<string, string> = {
 // so the live app can replace it with real data. The constants above stay exported for the designs.
 
 /** A window filed in a workspace, closed ones too; `id` is the server's. */
-export type HubWindow = { id: number; app: string; title: string; memGb: number; status: 'open' | 'asleep' | 'closed'; locked: boolean; /** Its Space's number; left out when not known. */ space?: number }
+export type HubWindow = { id: number; app: string; title: string; memGb: number; /** No reading of its own: memGb is a guess. */ estimated?: boolean; status: 'open' | 'asleep' | 'closed'; locked: boolean; /** Its Space's number; left out when not known. */ space?: number }
 
 export type DemoData = {
   /** The moment shown, as epoch milliseconds (local time). */
