@@ -215,4 +215,4 @@ A2, what each design hides live against its gallery version (scout, then checked
 - 2026-12-26: ST-F1 to ST-F6 done, one commit each (docs/build-0.14-prompt.md). Backend tests, 854 UI, 100 app, lint and build pass. All 8 pages of the 4 designs measured on demo data at 1280x830 and 900x600; Today, Calendar and Map at 11 PM as well; Today, Calendar, Prep and Models in WebKit, the app's engine. Mono's recovery screen looked at with a forced failure (not committed).
 - Not done: a check on real data; Cyber + code's Map at 900x600 fits itself at 60%, so its text is about 8 px until zoomed.
 - Tests that time out all at once: check `pmset -g log` first. With the lid closed on battery the Mac sleeps between wakes, and vitest's 5 s limit runs out.
-- Waits for Tim's yes: install, merge and push.
+- Installed 2026-12-26 on Tim's yes: ~/Programming/waypoint is on branch installed-0.14, /health says 0.14.0, database copy waypoint.pre-0.14.db. Undo: installed-0.13, then build, restart-agent, install-app.
