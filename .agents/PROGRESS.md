@@ -223,5 +223,6 @@ A2, what each design hides live against its gallery version (scout, then checked
 - 2026-12-26, on the Mac: S1 to S4 of docs/build-0.15-prompt.md done (ST-S1 to ST-S4), plus ST-G14 (sun.ts and Sun.tsx are one name on a Mac's disk, so the build failed here; now sunrise.ts), ST-G15 (the sun on one canvas), ST-G16 (nav and Settings rows that ran into each other) and ST-G17 (the city's far ground without a mask).
 - One review by a fresh reader, two findings, both fixed in ST-S5: the settings link got lost when the popup had just picked another design; Google read Syncing right after a disconnect.
 - WebKit, demo data, share of one core: the sun 25% to about 6%; the city about 2% at rest, drawing while it turns 112% to about 48%, 30 to about 50 frames a second. Measured with the lid closed on battery: look at a turn once with the lid open.
-- Not done: Waypoint.app and real data (both come with Ship). Google disconnect is tested with fakes only, never on the real account.
-- Waits for Tim's yes: Ship (install), then merge and push.
+- Installed 2026-12-26 on Tim's yes, merge and push in the same yes: ~/Programming/waypoint is on branch installed-0.15, /health says 0.15.0, database copy waypoint.pre-0.15.db. Undo: installed-0.14, then build, restart-agent, install-app.
+- Checked on real data in WebKit with every write held back: Cmd 1 to 4 and Cmd , in the four designs, Settings, the dock, no errors; look settings, windows, tabs and Google as before; a note saves.
+- Not done: Google disconnect is tested with fakes only, never on the real account. The settings link was not opened in Waypoint.app itself.
