@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { clock12, hourTick } from './helpers'
 import type { Ctx } from './parts'
-import { FROM, sunFrame, TO, WATER, WIDE, type Frame } from './sun'
+import { FROM, sunFrame, TO, WATER, WIDE, type Frame } from './sunrise'
 
 const CW = 7.8
 const H = 14

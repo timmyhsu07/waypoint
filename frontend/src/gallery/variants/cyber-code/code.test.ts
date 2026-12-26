@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { complete } from './commands'
 import { tagsOf } from './ctx'
-import { sunFrame, WIDE } from './sun'
+import { sunFrame, WIDE } from './sunrise'
 import { clock12, crowded, evWhen, flipCheck, liveMem, nextFor, slug, span, sunRows } from './helpers'
 import { num, read } from './line'
 import { TEXT_ROLES, THEMES, contrast } from './themes'
