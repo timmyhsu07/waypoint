@@ -2,6 +2,7 @@
    ink: labels. text: reading text. head: headings, values. dim: quieter text. hi: live, now. sel + selfg: the selection block.
    key: links and keys. num: due days. hot + hotfg: urgent, always a filled block. mark: now, next and markers.
    line: frames. faint: rules. lit: the lines in a live window.
+   neon-0 to 2: the city's signs, haze and light trails; they carry no meaning.
    City: road, plot; e = a building asleep, l = live, o = in the selected district (edge, then f for its fill). */
 :where(.pt-root) {
   --dim: var(--ink);
@@ -32,6 +33,9 @@
 /* Orbital: the code editor's own, value for value: near-black violet ground, amber as the working text, teal for
    keys and links, green for live and bright, an amber block for what is selected, red only for urgent. */
 .pt-root[data-theme='orbital'] {
+  --neon-0: #ff4fc8;
+  --neon-1: #37dcff;
+  --neon-2: #b06cff;
   --bg: #05040a;
   --panel: #0a0713;
   --ink: #f0b32a;
@@ -66,6 +70,9 @@
 /* Night map: the city at night on a red-black ground. Red line work, cyan for what is live or selected, yellow for
    now, next and markers; urgent is solid white, since red is the ground here. */
 .pt-root[data-theme='night'] {
+  --neon-0: #5df2ff;
+  --neon-1: #ff4f9e;
+  --neon-2: #ffe34a;
   --bg: #0a0204;
   --panel: #120407;
   --ink: #ff6b62;
@@ -107,6 +114,9 @@
 }
 /* Mono blue: gray line art, and one ink for what is live, selected or now. */
 .pt-root[data-theme='mono-blue'] {
+  --neon-0: #5b8cff;
+  --neon-1: #d9d9d6;
+  --neon-2: #8fb0ff;
   --bg: #080808;
   --panel: #0e0e0e;
   --ink: #c9c9c6;
@@ -134,6 +144,9 @@
 }
 /* Ice: one cold hue, told apart by brightness; what is selected is solid light. */
 .pt-root[data-theme='ice'] {
+  --neon-0: #eaf8ff;
+  --neon-1: #8fd4ff;
+  --neon-2: #b9d3df;
   --bg: #0a0a0a;
   --panel: #0c0e10;
   --ink: #a9cfe6;

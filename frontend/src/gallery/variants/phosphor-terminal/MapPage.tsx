@@ -143,6 +143,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             hot={hot}
             showTodos={c.values.todos_on_map}
             detail={c.values.detail}
+            clock={v.now.time}
             day={Math.round(frac(now) * 200) / 200}
             places={here}
             over={over}
@@ -161,6 +162,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             onToday={() => d.go('today')}
           />
         </Board>
+        {c.values.rain && <div className="pt-rain" aria-hidden />}
         <p className="pt-point">
           {pointed ? (
             <>
@@ -176,15 +178,19 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             </>
           ) : (
             <>
-              Height is memory.
-              <br />
-              Low blocks are open to dos.
-              {c.values.detail && (
+              {c.values.detail ? (
                 <>
+                  Height is memory. A lit sign is an open window.
                   <br />
-                  Parked cars are saved tabs.
+                  Low blocks are open to dos. Cars are saved tabs.
                   <br />
-                  The train is the time, 8 to 10.
+                  The train is the time, 8 AM to 10 PM.
+                </>
+              ) : (
+                <>
+                  Height is memory.
+                  <br />
+                  Low blocks are open to dos.
                 </>
               )}
               {list.length > PLOT_COUNT && (

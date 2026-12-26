@@ -6,14 +6,14 @@ The build is mostly done: branch `build-0.15` on GitHub, on top of main (0.14). 
 - Top bar in groups (Today and Map, Workspaces and Notes, Inbox and Calendar, Prep), then Settings. Cmd 1 to 4, and Cmd ,
 - Control opens a dock along the bottom. One Settings page with a search box.
 - Notes in year, month and week folders. New Cyber + code buttons.
-- Wireframe's Map as a finer city: cars are saved tabs, lit lamps mean an open window, the train is the time of day. "City detail" turns it off.
+- Wireframe's Map as a neon city at night: each building's sign names its app and is lit while that window is open, cars are saved tabs, the train is the time of day. "Neon city" turns it off, "Rain" only the rain.
 - Cyber + code's sun moves. "Moving sun" turns it off.
 
 ## Before you start
 1. `curl -s http://127.0.0.1:8787/health` says 0.14.0 and `~/Programming/waypoint` is on `installed-0.14`. If not, stop and tell me.
 2. In `~/Programming/waypoint`: `git fetch origin build-0.15:build-0.15`, then `git worktree add ../waypoint-015 build-0.15`. Install dependencies there (`cd backend && uv sync`, `cd frontend && npm ci`).
 3. Work only in `../waypoint-015`. The running app is served from `~/Programming/waypoint`: don't build or switch branches there until Ship.
-4. Run `make test`, `make lint` and `make build` first, so you know it starts green. Expect 883 UI tests.
+4. Run `make test`, `make lint` and `make build` first, so you know it starts green. Expect 884 UI tests.
 
 ## Items
 All four are small: do them yourself, one commit each, test first. Settings is `frontend/src/gallery/nav/SettingsPage.tsx`; its `Ask` (a text field) and `Sure` (asks first) are there to reuse. New calls go in `frontend/src/api.ts` and `frontend/src/live/hubMore.ts`, with fakes in `hubMore.test.ts`.
@@ -28,7 +28,7 @@ All four are small: do them yourself, one commit each, test first. Settings is `
 2. Demo server (AGENTS.md, port 8797), four designs, all eight pages and Settings, at 1280 x 830 and 900 x 600: nothing overlaps, nothing off the edge, no text under 11 px. Use WebKit too: Waypoint.app runs on it and only Chromium was tried so far.
 3. In WebKit, look closely at the two new drawings:
    - Cyber + code's sun: the block characters line up in columns, it stops when the window is hidden, and `top` shows no more than a few percent of one core while the Map is open.
-   - Wireframe's city: turn it with `[` and `]`. If a turn looks jerky, keep more hidden while `data-turning` is set (city.css), don't remove detail.
+   - Wireframe's city: turn it with `[` and `]`. If a turn looks jerky, draw less while it turns (`fine` in phosphor-terminal/Terrain.tsx), don't remove detail. Check that the glow (`.pt-shine`, blended with `mix-blend-mode`) and the rain (`.pt-rain`, a masked layer) show and cost little; if WebKit repaints the city for them, tell me the numbers.
 4. One reviewer (fresh context) on your four commits. At most one fix round.
 5. Write what you did and what is left in `.agents/PROGRESS.md`.
 

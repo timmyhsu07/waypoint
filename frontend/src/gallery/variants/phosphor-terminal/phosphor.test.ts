@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SCREENS, initialState, mails, viewOf } from '../../demo'
 import { buildWorkspaces, editTodos } from '../../kit/hub'
 import { buildCity, kindOf, PLOT_COUNT, PX_PER_GB } from './city'
+import { signFor, signText } from './neon'
 import { CARS, cars, lamps, LOOP, onLoop, train } from './cityDetail'
 import { command, type Ctx } from './commands'
 import { drawPrism, rect, type Camera } from './iso'
@@ -32,6 +33,22 @@ describe('the city in detail', () => {
     expect(nose(2)).toEqual(nose(1))
     expect(new Set([0, 0.25, 0.5, 0.75, 1].map((x) => nose(x).join())).size).toBe(5)
     for (let s = 0; s < LOOP; s += 0.5) expect(Math.max(...onLoop(s).at.map(Math.abs))).toBeCloseTo(3.5)
+  })
+  it('names each building on a neon sign, in letters that read left to right from every side', () => {
+    expect(['Google Chrome', 'VS Code', 'Visual Studio Code', 'Code', 'Microsoft Word', 'zoom.us', 'Notability'].map(signText)).toEqual(['CHROME', 'CODE', 'CODE', 'CODE', 'WORD', 'ZOOM', 'NOTABILIT'])
+    const city = buildCity(workspaces)
+    for (let turn = 0; turn < 4; turn++) {
+      const cam = { theta: 0.65 + (turn * Math.PI) / 2, scale: 25, tilt: 0.5, cx: 0, cy: 0 }
+      for (const d of city) {
+        const tones = d.buildings.filter((b) => b.kind === 'window').map((b) => {
+          const sign = signFor(cam, b, workspaces[d.index].windows[b.index].app)
+          for (const l of sign?.letters ?? []) expect(Number(l.m.slice(7).split(' ')[0])).toBeGreaterThan(0)
+          return sign?.tone
+        })
+        tones.forEach((t, k) => k && t !== undefined && expect(t).not.toBe(tones[k - 1]))
+        expect(d.buildings.filter((b) => b.kind === 'todo').map((b) => signFor(cam, b, 'Chrome'))).not.toContainEqual(expect.anything())
+      }
+    }
   })
   it("gives the app's own names the right building", () => {
     expect(['Google Chrome', 'Code', 'Notes', 'Slack', 'Terminal', 'Chrome', 'VS Code'].map(kindOf)).toEqual(['browser', 'code', 'notes', 'chat', 'other', 'browser', 'code'])

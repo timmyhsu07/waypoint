@@ -230,10 +230,6 @@
   stroke: var(--line);
   stroke-width: 0.8;
 }
-.pt-city .pt-streets .pt-dash {
-  stroke: var(--line);
-  stroke-dasharray: 5 7;
-}
 .pt-city .pt-skyline path {
   stroke: color-mix(in srgb, var(--line) 75%, var(--road));
   fill: var(--bg);
@@ -244,20 +240,109 @@
 }
 .pt-city .pt-pane {
   stroke: none;
-  fill: var(--lit);
-  opacity: 0.5;
+  fill: var(--tone, var(--lit));
+  opacity: 0.6;
   pointer-events: none;
 }
-.pt-city .pt-bld[data-on] .pt-pane {
-  fill: var(--lit-on);
+/* Neon: letters in the sign's color over a wide, faint copy of themselves. Dark while its window is asleep. */
+[data-tone='0'] {
+  --tone: var(--neon-0);
 }
-.pt-city .pt-mast {
-  stroke: var(--e);
-  stroke-width: 1;
+[data-tone='1'] {
+  --tone: var(--neon-1);
 }
-.pt-city .pt-bld[data-live] .pt-mast,
-.pt-city .pt-tower .pt-mast {
-  stroke: var(--ink);
+[data-tone='2'] {
+  --tone: var(--neon-2);
+}
+.pt-city .pt-sign {
+  pointer-events: none;
+}
+.pt-city .pt-sign path {
+  stroke: var(--line);
+  stroke-width: 0.9;
+}
+.pt-city .pt-sign .pt-sign-board {
+  fill: var(--bg);
+}
+.pt-city .pt-sign text {
+  fill: var(--line);
+  font-family: var(--mono);
+  font-weight: 700;
+  text-anchor: middle;
+}
+.pt-city .pt-sign[data-lit] .pt-sign-board {
+  stroke: var(--tone);
+  stroke-width: 1.4;
+  fill: color-mix(in srgb, var(--tone) 16%, var(--bg));
+}
+.pt-city .pt-sign[data-lit] text {
+  fill: color-mix(in srgb, var(--tone) 72%, #fff);
+  stroke: color-mix(in srgb, var(--tone) 55%, transparent);
+  stroke-width: 1.6px;
+  paint-order: stroke;
+}
+.pt-city .pt-sign-clock {
+  --tone: var(--hi);
+  font-size: 16px;
+}
+.pt-city .pt-streets .pt-trail {
+  stroke: var(--tone);
+  stroke-width: 1.6;
+  opacity: 0.8;
+}
+.pt-city .pt-skyline .pt-far-neon {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.3;
+}
+/* The light signs throw, on layers of their own: a flicker then redraws nothing. */
+.pt-shine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.pt-shine[data-faulty] {
+  will-change: opacity;
+  animation: pt-faulty 7s linear infinite;
+}
+@keyframes pt-faulty {
+  0%, 61%, 63.5%, 66%, 100% {
+    opacity: 1;
+  }
+  61.5%, 63%, 64%, 65.5% {
+    opacity: 0.15;
+  }
+}
+.pt-rain {
+  position: absolute;
+  inset: 128px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.34;
+  mask-image: linear-gradient(transparent, #000 25%, #000 70%, transparent);
+}
+.pt-rain::before {
+  content: '';
+  position: absolute;
+  inset: -240px 0 0;
+  background: var(--neon-1);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Cpath d='M22 10l-3 26M71 60l-2 18M118 22l-3 30M160 96l-2 16M44 128l-3 28M96 150l-2 18M139 178l-3 30M14 196l-2 16M82 214l-2 14' stroke='%23fff' stroke-width='.9'/%3E%3C/svg%3E");
+  animation: pt-rain 0.9s linear infinite;
+}
+@keyframes pt-rain {
+  to {
+    transform: translateY(240px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-shine[data-faulty],
+  .pt-rain::before {
+    animation: none;
+  }
 }
 .pt-city :is(.pt-car, .pt-lamp, .pt-rail, .pt-train) {
   pointer-events: none;
@@ -293,10 +378,6 @@
 }
 .pt-city .pt-mark:is([data-on], [data-over]) .pt-mark-name {
   stroke: none;
-}
-/* A turn redraws every frame, so the finest lines wait until it ends. */
-.pt-city[data-turning] :is(.pt-skyline, .pt-pane, .pt-streets) {
-  display: none;
 }
 /* Pointed at, in every scheme: last, so it wins. */
 .pt-city :is(.pt-bld, .pt-tower)[data-hot] .pt-face,

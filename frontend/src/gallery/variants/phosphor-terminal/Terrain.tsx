@@ -6,9 +6,10 @@ import { track } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
 import { memWords } from '../../kit/memory'
-import { PIECES, cars, lamps, panes, plaza, roof, skyline, streets, track as rail, train } from './cityDetail'
+import { PIECES, cars, lamps, panes, plaza, roof, skyline, stripes, track as rail, train } from './cityDetail'
+import { clockSign, farNeon, signFor, trails } from './neon'
 import { HALF, buildCity, todayTower, type Building, type District } from './city'
-import { depth, drawPrism, path, project, ring, type Camera, type P2 } from './iso'
+import { depth, drawPrism, path, project, type Camera, type P2 } from './iso'
 
 const VIEW = { w: 980, h: 520 }
 const BASE = (37 * Math.PI) / 180
@@ -55,6 +56,8 @@ type Props = {
   detail: boolean
   /** How much of the day has gone, 0 at 8 AM to 1 at 10 PM. */
   day: number
+  /** The time, for the sign on Today's roof. */
+  clock: string
   /** Boxes the user has moved, in the drawing's own units. */
   places: Record<string, { x: number; y: number }>
   /** The box a window row is held over. */
@@ -98,6 +101,8 @@ const enter = (run: () => void) => (e: React.KeyboardEvent) => {
 function Terrain(p: Props) {
   const { turn, turning } = useTurn(p.turn)
   const more = p.workspaces.length > 5
+  /** The finest drawing waits until a turn ends: every frame of one redraws the city. */
+  const fine = p.detail && !turning
   const cam = useMemo(() => camera(turn, more), [turn, more])
   const city = useMemo(() => buildCity(p.workspaces, p.showTodos), [p.sig, p.showTodos]) // eslint-disable-line react-hooks/exhaustive-deps
   const ground = useMemo(() => {
@@ -135,29 +140,32 @@ function Terrain(p: Props) {
   )
   const tower = useMemo(() => {
     const t = todayTower(p.done, p.total)
-    return { top: t.floors.at(-1)?.solid.z1 ?? 9, base: drawPrism(cam, t.base), floors: t.floors.map((f) => ({ ...drawPrism(cam, f.solid, 5), lit: f.lit })), walks: p.detail ? plaza(cam) : '', spire: p.detail ? spire(cam, t.floors.at(-1)?.solid.z1 ?? 9) : null }
-  }, [cam, p.done, p.total, p.detail])
+    return { top: t.floors.at(-1)?.solid.z1 ?? 9, base: drawPrism(cam, t.base), floors: t.floors.map((f) => ({ ...drawPrism(cam, f.solid, 5), lit: f.lit })), walks: p.detail ? plaza(cam) : '', sign: p.detail ? clockSign(cam, t.floors.at(-1)?.solid.z1 ?? 9, p.clock) : null }
+  }, [cam, p.done, p.total, p.detail, p.clock])
   const blocks = useMemo(() => {
     const all = city.flatMap((d) =>
       d.buildings.map((b) => ({
         b,
         ws: d.id,
         near: depth(cam, b.at[0], b.at[1]),
-        solids: [...b.solids].sort((m, n) => m.z0 - n.z0 || depth(cam, ...mid(m.base)) - depth(cam, ...mid(n.base))).map((s, i) => ({ ...drawPrism(cam, s), panes: p.detail && b.live ? panes(cam, s, b.index * 31 + d.index * 7 + i) : '' })),
-        roof: p.detail ? roofOf(cam, b) : null,
+        solids: [...b.solids].sort((m, n) => m.z0 - n.z0 || depth(cam, ...mid(m.base)) - depth(cam, ...mid(n.base))).map((s, i) => ({ ...drawPrism(cam, s), panes: fine && b.live ? panes(cam, s, b.index * 31 + d.index * 7 + i) : '' })),
+        ...dress(cam, b, p.detail ? p.workspaces[d.index].windows[b.index]?.app : undefined),
       })),
     )
     return all.sort((a, b) => a.near - b.near)
-  }, [city, cam, p.detail])
+  }, [city, cam, p.detail, fine])
   const extra = useMemo(() => {
-    if (!p.detail) return null
-    const low = skyline(more).map((s) => ({ near: depth(cam, ...mid(s.base)), z: s.z0, d: drawPrism(cam, s, 9) }))
+    if (!fine) return null
+    const far = skyline(more)
+    const low = far.map((s) => ({ near: depth(cam, ...mid(s.base)), z: s.z0, d: drawPrism(cam, s, 9) }))
     return {
-      ...streets(cam),
+      stripes: stripes(cam),
+      trails: trails(cam, HALF),
+      farNeon: farNeon(cam, far),
       curbs: city.map((d) => path([[0.22, 0.22], [-0.22, 0.22], [-0.22, -0.22], [0.22, -0.22]].map(([x, y], i) => project(cam, d.plot[i][0] + x, d.plot[i][1] + y)))),
       skyline: low.sort((a, b) => a.near - b.near || a.z - b.z).map((x) => x.d),
     }
-  }, [p.detail, more, cam, city])
+  }, [fine, more, cam, city])
   /** The small things that stand among the buildings, each with its own depth. */
   const small = useMemo(() => {
     if (!p.detail) return []
@@ -165,11 +173,11 @@ function Terrain(p: Props) {
     city.forEach((d) => {
       const ws = p.workspaces[d.index]
       const lit = ws.windows.some((w) => w.status === 'open') || undefined
-      cars(ws, d.index).forEach((s, i) => {
+      if (fine) cars(ws, d.index).forEach((s, i) => {
         const at = mid(s.base)
         out.push({ near: depth(cam, ...at), el: <path key={`${d.id}:car:${i}`} className="pt-car" data-ws={d.id} data-on={d.id === p.selected || undefined} d={drawPrism(cam, s).faces.join('')} /> })
       })
-      lamps(d.index).forEach(([x, y], i) => {
+      if (fine) lamps(d.index).forEach(([x, y], i) => {
         const [a, b] = project(cam, x, y, 10)
         out.push({
           near: depth(cam, x, y),
@@ -192,7 +200,7 @@ function Terrain(p: Props) {
       out.push({ near: depth(cam, ...c.at) + 0.9, el: <g key={`train:${i}`} className="pt-train"><path d={s.faces.join('')} /></g> })
     })
     return out
-  }, [p.detail, p.day, p.selected, p.sig, cam, city]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [p.detail, fine, p.day, p.selected, p.sig, cam, city]) // eslint-disable-line react-hooks/exhaustive-deps
   const marks = useMemo(() => plates(camera(p.turn, more), city, tower.top), [p.turn, more, city, tower.top])
   const byId = (id: string) => p.workspaces.find((w) => w.id === id)
   const pin = useMemo(() => {
@@ -228,14 +236,14 @@ function Terrain(p: Props) {
     )
   }
 
-  const block = ({ b, ws, solids, roof: top }: (typeof blocks)[number]) => {
+  const block = ({ b, ws, solids, roof: units, sign }: (typeof blocks)[number]) => {
     const shapes = solids.map((s, i) => (
       <g key={i}>
         {s.faces.map((f, j) => (
           <path key={j} d={f} className="pt-face" />
         ))}
         {b.live && <path d={s.hatch} className="pt-hatch" />}
-        {s.panes && <path d={s.panes} className="pt-pane" />}
+        {s.panes && <path d={s.panes} className="pt-pane" data-tone={sign?.tone} />}
       </g>
     ))
     const on = ws === p.selected || undefined
@@ -269,8 +277,18 @@ function Terrain(p: Props) {
         onBlur={() => p.onHot(null)}
       >
         {shapes}
-        {top?.units.map((d, i) => <path key={i} d={d} className="pt-face pt-roof" />)}
-        {top?.mast && <path d={top.mast} className="pt-mast" />}
+        {units.map((d, i) => <path key={i} d={d} className="pt-face pt-roof" />)}
+        {sign && (
+          <g className="pt-sign" data-tone={sign.tone} data-lit={b.live || undefined} style={{ fontSize: sign.size }} aria-hidden>
+            {sign.legs && <path d={sign.legs} className="pt-sign-legs" />}
+            <path d={sign.board} className="pt-sign-board" />
+            {sign.letters.map((l, i) => (
+              <text key={i} transform={l.m}>
+                {l.t}
+              </text>
+            ))}
+          </g>
+        )}
       </g>
     )
   }
@@ -362,23 +380,45 @@ function Terrain(p: Props) {
           ))}
         </g>
       ))}
-      {tower.spire && <path d={tower.spire} className="pt-mast" />}
+      {tower.sign && (
+        <g className="pt-sign pt-sign-clock" data-lit aria-hidden>
+          <path d={tower.sign.legs} className="pt-sign-legs" />
+          <path d={tower.sign.board} className="pt-sign-board" />
+          <text x={tower.sign.x} y={tower.sign.y}>
+            {p.clock}
+          </text>
+        </g>
+      )}
     </g>
   )
   // Nearest last, so what stands in front covers what is behind it.
   const standing = [...blocks.map((x) => ({ near: x.near, el: block(x) })), ...small, { near: 0, el: today }].sort((x, y) => x.near - y.near).map((x) => x.el)
 
+  const shine = blocks.flatMap((x) => (x.sign && x.b.live ? [{ ...x.sign, key: x.b.key }] : []))
   return (
+    <>
     <svg ref={svg} className="pt-city" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} data-turning={turning || undefined} role="group" aria-label="Workspaces as a city">
       <defs>
         <radialGradient id="pt-fade" gradientUnits="userSpaceOnUse" cx={VIEW.w / 2} cy="318" r="560" gradientTransform={`translate(0 ${318 * 0.45}) scale(1 .55)`}>
           <stop offset=".35" stopColor="#fff" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
+        {[0, 1].map((i) => (
+          <radialGradient key={i} id={`pt-haze-${i}`}>
+            <stop offset="0" stopColor={`var(--neon-${i})`} stopOpacity=".2" />
+            <stop offset="1" stopColor={`var(--neon-${i})`} stopOpacity="0" />
+          </radialGradient>
+        ))}
         <mask id="pt-fade-m" maskUnits="userSpaceOnUse" x="-300" y="-100" width="1580" height="800">
           <rect x="-300" y="-100" width="1580" height="800" fill="url(#pt-fade)" />
         </mask>
       </defs>
+      {extra && (
+        <g className="pt-haze" aria-hidden>
+          <ellipse cx={VIEW.w * 0.36} cy="250" rx="470" ry="190" fill="url(#pt-haze-0)" />
+          <ellipse cx={VIEW.w * 0.7} cy="330" rx="430" ry="190" fill="url(#pt-haze-1)" />
+        </g>
+      )}
       <g className="pt-far" mask="url(#pt-fade-m)">
         <path d={far} className="pt-ground" />
       </g>
@@ -390,6 +430,7 @@ function Terrain(p: Props) {
               <path d={s.hatch} className="pt-far-hatch" />
             </g>
           ))}
+          {extra.farNeon.map((d, i) => <path key={`n${i}`} d={d} className="pt-far-neon" data-tone={i} />)}
         </g>
       )}
       <path d={ground} className="pt-ground" />
@@ -401,7 +442,7 @@ function Terrain(p: Props) {
       ))}
       {extra && (
         <g className="pt-streets" aria-hidden>
-          <path d={extra.middle} className="pt-dash" />
+          {extra.trails.map((d, i) => <path key={i} d={d} className="pt-trail" data-tone={i} />)}
           <path d={extra.stripes} />
           <path d={extra.curbs.join('')} />
         </g>
@@ -419,27 +460,39 @@ function Terrain(p: Props) {
       )}
       <g className="pt-marks">{marks.map(plate)}</g>
     </svg>
+    {fine && [false, true].map((faulty) => (
+      <svg key={String(faulty)} className="pt-shine" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} data-faulty={faulty || undefined} aria-hidden>
+        <defs>
+          {[0, 1, 2].map((i) => (
+            <radialGradient key={i} id={`pt-shine-${faulty ? 'f' : 's'}${i}`}>
+              <stop offset="0" stopColor={`var(--neon-${i})`} stopOpacity=".5" />
+              <stop offset=".45" stopColor={`var(--neon-${i})`} stopOpacity=".14" />
+              <stop offset="1" stopColor={`var(--neon-${i})`} stopOpacity="0" />
+            </radialGradient>
+          ))}
+        </defs>
+        {shine.filter((_, i) => (i % 5 === 2) === faulty).map((n) => (
+          <g key={n.key} fill={`url(#pt-shine-${faulty ? 'f' : 's'}${n.tone})`}>
+            <circle cx={n.glow[0]} cy={n.glow[1]} r={26 + n.size * 1.6} />
+            <ellipse cx={n.foot[0]} cy={n.foot[1] + 16} rx="58" ry="25" />
+          </g>
+        ))}
+      </svg>
+    ))}
+    </>
   )
 }
 
-/** A roof's units, and its mast with two crossbars, as lines. */
-function roofOf(cam: Camera, b: Building) {
-  const { units, mast } = roof(b)
-  const bar = (z: number, w: number) => mast && path([project(cam, mast.at[0] - w, mast.at[1], z), project(cam, mast.at[0] + w, mast.at[1], z)], false)
-  return {
-    units: units.map((u) => drawPrism(cam, u).faces.join('')),
-    mast: mast && path([project(cam, ...mast.at, mast.z0), project(cam, ...mast.at, mast.z1)], false) + bar(mast.z1 - 5, 0.22) + bar(mast.z1 - 10, 0.36),
-  }
-}
-/** Today's spire: three rings, closing in. */
-function spire(cam: Camera, z: number): string {
-  const loop = (r: number, up: number) => path(ring(0, 0, r, 14).map(([x, y]) => project(cam, x, y, z + up)))
-  return loop(1.05, 0) + loop(0.7, 7) + loop(0.36, 14) + path([project(cam, 0, 0, z), project(cam, 0, 0, z + 34)], false)
+/** What a building wears: its sign, and roof units where the sign leaves room. No app name: the plain city. */
+function dress(cam: Camera, b: Building, app: string | undefined) {
+  if (app === undefined) return { sign: null, roof: [] as string[] }
+  const sign = signFor(cam, b, app)
+  return { sign, roof: roof(b, !!sign?.legs).map((u) => drawPrism(cam, u).faces.join('')) }
 }
 
 function mid(base: P2[]): P2 {
   return [base.reduce((n, q) => n + q[0], 0) / base.length, base.reduce((n, q) => n + q[1], 0) / base.length]
 }
 
-const KEYS = ['sig', 'done', 'total', 'selected', 'turn', 'hot', 'showTodos', 'detail', 'day', 'over', 'places'] as const
+const KEYS = ['sig', 'done', 'total', 'selected', 'turn', 'hot', 'showTodos', 'detail', 'day', 'clock', 'over', 'places'] as const
 export default memo(Terrain, (a, b) => KEYS.every((k) => a[k] === b[k]) && a.next?.label === b.next?.label && a.next?.ws === b.next?.ws && Object.values(a.facts).join() === Object.values(b.facts).join())

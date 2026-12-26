@@ -24,7 +24,7 @@ export function plainModel(id: string): string {
 }
 
 /** Switches that change the Map alone. */
-const ON_MAP = ['todos_on_map', 'detail', 'motion']
+const ON_MAP = ['todos_on_map', 'detail', 'rain', 'motion']
 
 type Entry = { name: string; hint: string; node: ReactNode; wide?: boolean }
 type Section = { id: string; label: string; about: string; rows: Entry[] }

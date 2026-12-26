@@ -10,8 +10,9 @@ export const DEFAULTS = {
   glow: true,
   scanlines: true,
   todos_on_map: true,
-  /** The city's streets, cars, lamps, roofs, train and skyline. */
+  /** The city's neon, streets, cars, lamps, train and skyline. */
   detail: true,
+  rain: true,
   wordmark: 'full',
   timer: true,
   zoom: 100,

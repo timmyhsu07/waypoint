@@ -35,29 +35,14 @@ export function lamps(index: number): P2[] {
   return at
 }
 
-/** What stands on a roof, by the kind of app; nothing on a low or closed one. */
-export function roof(b: Building): { units: Prism[]; mast: { at: P2; z0: number; z1: number } | null } {
-  const top = b.solids.reduce((a, s) => (s.z1 > a.z1 ? s : a))
-  const none = { units: [], mast: null }
-  if (b.kind === 'todo' || b.closed || top.z1 < 24) return none
-  const [x0, y0] = top.base.reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1])])
-  const [x1, y1] = top.base.reduce((a, q) => [Math.max(a[0], q[0]), Math.max(a[1], q[1])])
-  const w = x1 - x0
-  const h = y1 - y0
-  const z = top.z1
-  const unit = (fx: number, fy: number, fw: number, fh: number, up: number) => box(x0 + w * fx, y0 + h * fy, w * fw, h * fh, z, z + up)
-  switch (b.app) {
-    case 'browser':
-      return { units: [], mast: { at: [(x0 + x1) / 2, (y0 + y1) / 2], z0: z, z1: z + 20 } }
-    case 'code':
-      return { units: [unit(0.14, 0.14, 0.3, 0.3, 5), unit(0.56, 0.5, 0.3, 0.34, 8)], mast: null }
-    case 'notes':
-      return none
-    case 'chat':
-      return { units: [{ base: ring((x0 + x1) / 2, (y0 + y1) / 2, Math.min(w, h) * 0.3, 8), z0: z, z1: z + 4 }], mast: null }
-    default:
-      return { units: [unit(0.2, 0.22, 0.34, 0.34, 6)], mast: null }
-  }
+/** Machine rooms and vents, on the roofs that carry no sign (neon.ts); nothing on a low or closed building. */
+export function roof(b: Building, sign: boolean): Prism[] {
+  const top = b.solids.reduce((m, s) => (s.z1 > m.z1 ? s : m))
+  if (sign || b.kind === 'todo' || b.closed || b.app === 'notes' || top.z1 < 24) return []
+  const [x0, y0] = top.base.reduce((m, q) => [Math.min(m[0], q[0]), Math.min(m[1], q[1])])
+  const [x1, y1] = top.base.reduce((m, q) => [Math.max(m[0], q[0]), Math.max(m[1], q[1])])
+  const unit = (fx: number, fy: number, fw: number, fh: number, up: number) => box(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy, (x1 - x0) * fw, (y1 - y0) * fh, top.z1, top.z1 + up)
+  return b.app === 'code' ? [unit(0.14, 0.14, 0.3, 0.3, 5), unit(0.56, 0.5, 0.3, 0.34, 8)] : [unit(0.2, 0.22, 0.34, 0.34, 6)]
 }
 
 /** Some panes of an open window's building, lit. */
@@ -82,24 +67,22 @@ export function panes(c: Camera, p: Prism, seed: number): string {
   return d
 }
 
-/** The four streets: a dashed middle, and stripes where they cross. */
+/** Stripes where the four streets cross. */
 const STREETS = [-3.5, 3.5]
-export function streets(c: Camera): { middle: string; stripes: string } {
-  let middle = ''
-  let stripes = ''
+export function stripes(c: Camera): string {
+  let d = ''
   for (const s of STREETS) {
-    middle += path([project(c, s, -HALF), project(c, s, HALF)], false) + path([project(c, -HALF, s), project(c, HALF, s)], false)
     for (const o of STREETS) {
       for (const side of [-1, 1]) {
         for (let k = -2; k <= 2; k++) {
           const a = o + side * 0.62
-          stripes += path([project(c, s + k * 0.17, a), project(c, s + k * 0.17, a + side * 0.4)], false)
-          stripes += path([project(c, a, s + k * 0.17), project(c, a + side * 0.4, s + k * 0.17)], false)
+          d += path([project(c, s + k * 0.17, a), project(c, s + k * 0.17, a + side * 0.4)], false)
+          d += path([project(c, a, s + k * 0.17), project(c, a + side * 0.4, s + k * 0.17)], false)
         }
       }
     }
   }
-  return { middle, stripes }
+  return d
 }
 
 /** The square Today stands on: two rings and the walks between them. */
