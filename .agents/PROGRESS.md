@@ -207,4 +207,5 @@ A2, what each design hides live against its gallery version (scout, then checked
 ## Build 0.13: three usability fixes (branch build-0.13 in ~/Programming/waypoint-013)
 
 - 2026-12-25: ST-U3, ST-U4 and ST-U5 done (docs/decisions.md). Backend tests, 834 UI, 100 app, lint and build pass; all four designs measured in a browser on demo data at 900x600 to 1470x900. Not tried in Waypoint.app itself.
-- Waits for Tim's yes: install, merge to main, push. Left from the review: items 1 and 6.
+- Installed 2026-12-25 on Tim's yes: ~/Programming/waypoint is on branch installed-0.13, /health says 0.13.0, database copy waypoint.pre-0.13.db; the installed build also checked in WebKit, the app's engine, on demo data. Undo: installed-0.12, then build, restart-agent, install-app.
+- Left from the review: items 1 and 6.
