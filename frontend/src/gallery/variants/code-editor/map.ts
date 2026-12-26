@@ -292,6 +292,8 @@ export function stats(ctx: Ctx): Line[] {
   const data = ctx.state.data
   const p = ctx.ui.panels
   const x = ctx.ui.x
+  const W = ctx.cols?.side ?? 42
+  const tight = W < 42
   const np = v.nowPlaying
   const needs = repliesWaiting(ctx)
   const fyi = data.mail.filter((m) => !m.needsReply).length
@@ -304,7 +306,7 @@ export function stats(ctx: Ctx): Line[] {
       close('stats'),
       ln(s('  '), s('"freeTime"', 'key'), s(': ', 'punc'), s(`"${data.stats.freeHours.toFixed(1)}h"`, 'str'), s(',', 'punc')),
       ln(s('  '), s('"done"', 'key'), s(': ', 'punc'), s(`"${v.doneCount.done}/${v.doneCount.total}"`, 'str'), s(',', 'punc')),
-      ln(s('  '), s('"inbox"', 'key'), s(': { ', 'punc'), s('"needsReply"', 'key'), s(': ', 'punc'), s(String(needs), 'num', 'go:inbox'), s(', ', 'punc'), s('"fyi"', 'key'), s(': ', 'punc'), s(String(fyi), 'num'), s(' }', 'punc'), comma(more)),
+      ln(s('  '), ...tight ? [] : [s('"inbox"', 'key'), s(': { ', 'punc')], s('"needsReply"', 'key'), s(': ', 'punc'), s(String(needs), 'num', 'go:inbox'), s(', ', 'punc'), s('"fyi"', 'key'), s(': ', 'punc'), s(String(fyi), 'num'), s(tight ? '' : ' }', 'punc'), comma(more)),
     ])
     blocks.push((more) => {
       const L: Line[] = [ln(s('  '), s('"memory"', 'key'), s(': {', 'punc'))]
@@ -325,7 +327,7 @@ export function stats(ctx: Ctx): Line[] {
       const L: Line[] = [
         lensRow('  ', [...(ctx.live && !month ? [7, 14] : [7, 14, 30]).map((r) => s(`▸ ${r}d`, x.tokRange === r ? 'lens on' : 'lens', `tokrange:${r}`)), s('▸ ✕ close', 'lens', 'panel:tokens:off')]),
         ln(s('  '), s('"tokens"', 'key'), s(': ', 'punc'), s(String(Math.round(data.tokensTodayK * 1000)), 'num', 'go:models'), comma(more), s(`   // cap ${ctx.state.capK * 1000}`, 'com')),
-        ln(s(`  // tokens per day, ${x.tokRange} days. pick a day`, 'com')),
+        ln(s(`  // ${tight ? '' : 'tokens '}per day, ${x.tokRange} days. pick a day`, 'com')),
         ln(s('  // ', 'com'), ...days.map((k, i) => s('▁▂▃▄▅▆▇█'[Math.min(7, Math.floor((k / Math.max(1e-9, ...days)) * 7.999))], i === pick ? 'br' : i === days.length - 1 ? 'num' : 'dim', `tokday:${i}`)), s(`  ${pick === null ? `today ${data.stats.tokensToday}` : `${dayLabel(data.now, back(pick))} ${days[pick].toFixed(1)}K`}`, 'com')),
       ]
       const total = pick === null ? data.tokensTodayK : days[pick]
@@ -351,8 +353,8 @@ export function stats(ctx: Ctx): Line[] {
         ln(s('  '), s('"nowPlaying"', 'key'), s(': {', 'punc')),
         ln(s('    '), s('"track"', 'key'), s(': ', 'punc'), s(`"${np.title}"`, 'str'), s(',', 'punc')),
         ln(s('    '), s('"artist"', 'key'), s(': ', 'punc'), s(`"${np.artist} · ${np.album}"`, 'str'), s(',', 'punc')),
-        ln(s('    '), s('"progress"', 'key'), s(': ', 'punc'), s(`"${mm(np.pos)} ${asciiBar(np.progress, 10, '█', '░')} ${mm(np.length)}"`, 'str')),
-        ln(s('    '), s('▸ prev', 'lens', 'prev'), s('  '), s(np.playing ? '▸ pause' : '▸ play', 'lens', 'play'), s('  '), s('▸ next', 'lens', 'next'), s('  '), s('▸ open spotify', 'lens', 'spotify')),
+        ln(s('    '), s('"progress"', 'key'), s(': ', 'punc'), s(`"${mm(np.pos)} ${asciiBar(np.progress, Math.max(4, Math.min(10, W - 32)), '█', '░')} ${mm(np.length)}"`, 'str')),
+        ln(s('    '), s('▸ prev', 'lens', 'prev'), s('  '), s(np.playing ? '▸ pause' : '▸ play', 'lens', 'play'), s('  '), s('▸ next', 'lens', 'next'), s('  '), s(tight ? '▸ spotify' : '▸ open spotify', 'lens', 'spotify')),
         ...ctx.live ? [] : [ln(s('    '), s('▸ stop', 'lens', 'spotifyIdle'), s('  '), s('▸ quit spotify', 'lens', 'spotifyOff'))],
         ln(s('  }', 'punc'), comma(more)),
       ]
@@ -372,7 +374,7 @@ export function stats(ctx: Ctx): Line[] {
       close('status'),
       ln(s('  '), s('"status"', 'key'), s(': {', 'punc'), s('   // no probes', 'com')),
       ...rows.map((r): Line => ({
-        ...ln(s('    '), s(pad(`"${r.k}"`, 12), 'key', r.a), s(': ', 'punc'), s(r.ok ? '✓ ' : '✗ ', r.ok ? 'str' : 'hot', r.a), s(trunc(lc(r.detail), 24), r.ok ? 'txt' : 'hot', r.a)),
+        ...ln(s('    '), s(pad(`"${r.k}"`, 12), 'key', r.a), s(': ', 'punc'), s(r.ok ? '✓ ' : '✗ ', r.ok ? 'str' : 'hot', r.a), s(trunc(lc(r.detail), Math.min(24, W - 20)), r.ok ? 'txt' : 'hot', r.a)),
         id: r.id,
       })),
       ...!ctx.live || (ctx.hub && ctx.more) ? [ln(s('    '), s('▸ sweep all spaces', 'lens', 'sweep'))] : [],
@@ -385,12 +387,12 @@ export function stats(ctx: Ctx): Line[] {
       return [
         close('log'),
         ln(s('  '), s('"log"', 'key'), s(': [', 'punc'), s('   // the last 6 runs', 'com')),
-        ...last.map((r, i) => ln(s('    '), s(`"${trunc(`${lc(r.time)} ${lc(r.job)} ${lc(r.via)} ${lc(r.tokens)}`, 36)}"`, 'str'), s(i < last.length - 1 ? ',' : '', 'punc'))),
+        ...last.map((r, i) => ln(s('    '), s(`"${trunc(`${lc(r.time)} ${lc(r.job)} ${lc(r.via)} ${lc(r.tokens)}`, Math.min(36, W - 7))}"`, 'str'), s(i < last.length - 1 ? ',' : '', 'punc'))),
         ln(s('  ]', 'punc'), comma(more)),
       ]
     })
   }
-  const L: Line[] = [ln(s('// stats.json: from SQLite, no model calls', 'com')), ln(s('{', 'punc'))]
+  const L: Line[] = [ln(s(tight ? '// from SQLite, no model calls' : '// stats.json: from SQLite, no model calls', 'com')), ln(s('{', 'punc'))]
   blocks.forEach((b, i) => L.push(...b(i < blocks.length - 1)))
   if (!blocks.length) L.push(ln(s('  // every panel is off: control panel [+]', 'com')))
   L.push(ln(s('}', 'punc')))

@@ -169,7 +169,10 @@ function todoRow(ctx: Ctx, t: Ctx['view']['todos'][number], withTimer: boolean):
 /** The day, 8 AM to 10 PM: busy and free hours, labels on the first hour of each block, now at 5:20 PM. */
 export function day(ctx: Ctx): Line[] {
   const n = ctx.narrow
-  const cells = n ? 6 : 12
+  const W = ctx.cols?.side ?? 99
+  const tight = !n && W < 62
+  const cells = n ? 6 : tight ? 8 : 12
+  const room = n ? 99 : W - 10 - cells
   const st = ctx.state
   const data = st.data
   const now = nowOf(data)
@@ -193,11 +196,12 @@ export function day(ctx: Ctx): Line[] {
       segs.push(s((past || done ? '▒' : '█').repeat(cells), past || done ? 'faint' : wsCls(ev.ws), a))
       const first = h <= ev.start && ev.start < h + 1
       const one = ev.end <= h + 1
-      if (first) segs.push(s(`  ${picked ? '▸ ' : ''}${lc(ev.title)}${one ? ` ${t12(ev.start)}` : ''}${done ? ' ✓' : ''}`, past || done ? 'dim' : wsCls(ev.ws), a, `event:${ev.title}`))
-      else if (h - 1 <= ev.start && ev.start < h) segs.push(s(`  ${t12(ev.start)} to ${t12(ev.end)}`, 'dim', a))
+      const tail = `${one ? ` ${t12(ev.start)}` : ''}${done ? ' ✓' : ''}`
+      if (first) segs.push(s(`  ${picked ? '▸ ' : ''}${trunc(lc(ev.title), Math.max(8, room - len(tail) - (picked ? 2 : 0) - (nowRow ? 16 : 0)))}${tail}`, past || done ? 'dim' : wsCls(ev.ws), a, `event:${ev.title}`))
+      else if (h - 1 <= ev.start && ev.start < h && !(tight && nowRow)) segs.push(s(`  ${t12(ev.start)} to ${t12(ev.end)}`, 'dim', a))
     } else if (fr) {
       segs.push(s('░'.repeat(cells), 'faint'))
-      if (!(fr.start <= h - 0.5 && h - 0.5 < fr.end)) segs.push(s(`  free ${t12(fr.start)} to ${t12(fr.end)}`, 'dim'))
+      if (!(fr.start <= h - 0.5 && h - 0.5 < fr.end) && !(tight && nowRow)) segs.push(s(`  free ${t12(fr.start)} to ${t12(fr.end)}`, 'dim'))
     } else segs.push(s('·'.repeat(cells), 'faint'))
     if (nowRow) segs.push(s(`  ◀ now ${lc(now.time)}`, 'hot'))
     L.push({ s: segs, wrap: n })
@@ -304,7 +308,8 @@ export function wsDoc(ctx: Ctx): Line[] {
       L.push(marked(ln(s('  - ', 'punc'), s(`"${trunc(lc(t.title), 30)}"`, 'str'), ...tools), mk))
       L.push(marked(ln(s('    on_close', 'key'), s(': ', 'punc'), ...opts), mk))
     } else {
-      L.push(marked(ln(s('  - ', 'punc'), s(pad(`"${trunc(lc(t.title), 24)}"`, 27), 'str'), s(pad(t.site, 21), 'dim'), s('on_close', 'key'), s(': ', 'punc'), ...opts, ...tools), mk))
+      const tight = (ctx.cols?.main ?? 101) < 101
+      L.push(marked(ln(s('  - ', 'punc'), s(pad(`"${trunc(lc(t.title), 24)}"`, 27), 'str'), ...tight ? [s(pad(trunc(t.site, 13), 14), 'dim')] : [s(pad(t.site, 21), 'dim'), s('on_close', 'key'), s(': ', 'punc')], ...opts, ...tools), mk))
     }
   }
 
@@ -442,14 +447,14 @@ export function inboxDoc(ctx: Ctx): Line[] {
     L.push(ln(s('✗ ', 'hot'), s("couldn't load mail: the backend is down", 'hot')), ln(s('// the list comes back when sync works again', 'com')))
     return L
   }
-  for (const m of v.mails) {
+  for (const [i, m] of v.mails.entries()) {
     const a = `mail:${m.id}`
     const sel = m.id === v.mail.id
     const unread = isUnread(m)
     const flag = s(m.priority ? ' ⚑ ' : ' ⚐ ', m.priority ? 'num tap' : 'dim tap', `prio:${m.id}`)
     const row = n
       ? ln(s(sel ? '▶' : ' ', 'br', a), s(unread ? '●' : '·', unread ? 'hot' : 'faint', a), flag, s(pad(trunc(lc(m.from), 16), 17), 'key', a), s(pad(trunc(lc(m.subject), 14), 15), 'txt', a), s(m.age.padStart(3), 'dim', a))
-      : ln(s(sel ? '▶ ' : '  ', 'br', a), s(unread ? '●' : '·', unread ? 'hot' : 'faint', a), flag, s(m.id, 'num', a), s(m.age.padStart(4), 'dim', a), s('  ', '', a), s(pad(trunc(lc(m.from), 20), 22), 'key', a), s(pad(trunc(lc(m.subject), 30), 31), 'txt', a), ...(ctx.live && !m.count ? [] : [s(`×${m.count ?? 1}`, 'dim', a)]))
+      : ln(s(sel ? '▶ ' : '  ', 'br', a), s(unread ? '●' : '·', unread ? 'hot' : 'faint', a), flag, s(ctx.live ? String(i + 1).padStart(2) : m.id, 'num', a), s(m.age.padStart(4), 'dim', a), s('  ', '', a), s(pad(trunc(lc(m.from), 20), 22), 'key', a), s(pad(trunc(lc(m.subject), 30), 31), 'txt', a), ...(ctx.live && !m.count ? [] : [s(`×${m.count ?? 1}`, 'dim', a)]))
     L.push(anchor(marked(row, changes.priority(ctx.state, m.id)), a))
   }
   if (!v.mails.length) L.push(ln(...emptySegs(ctx, 'mail', s(f === 'priority' ? '// nothing flagged: flag a thread with ⚐' : '// no mail yet: sync now', 'com'))))
@@ -519,7 +524,9 @@ export function threadDoc(ctx: Ctx): Line[] {
 
 // ---- week.ics
 
-const CW = 17
+/** Room for the hour labels, and a day's column when nothing limits it. */
+const LEFT = 8
+const DAY_W = 17
 
 function weekDays(data: DemoData, offset: number): string[] {
   if (offset === 0) return data.weekDays.map(lc)
@@ -556,7 +563,9 @@ function weekGrid(ctx: Ctx): Line[] {
   const data = ctx.state.data
   const now = nowOf(data)
   const days = weekDays(data, off)
-  const L: Line[] = [ln(s(`// week.ics: ${lc(wk.range)} · ${lc(wk.label)} · read only, changes are made in google calendar`, 'com')), blank()]
+  const CW = Math.max(10, Math.min(DAY_W, Math.floor(((ctx.cols?.main ?? 999) - LEFT) / 7)))
+  const slim = CW < 15
+  const L: Line[] = [prose(`// week.ics: ${lc(wk.range)} · ${lc(wk.label)} · read only, changes are made in google calendar`, 'com'), blank()]
   const nowH = Math.floor(now.hour)
   const done = ctx.state.eventDone
   const picked = ctx.state.pickedEvent
@@ -586,10 +595,10 @@ function weekGrid(ctx: Ctx): Line[] {
       if (!evs.length && !whole.length && state === 'ready') L.push(ln(s('·  nothing', 'faint')))
     })
   } else {
-    const head: Seg[] = [s('      ')]
+    const head: Seg[] = [s(' '.repeat(LEFT))]
     days.forEach((d, i) => {
       const today = i === td && off === 0
-      head.push(s(pad(today ? `${d} · today` : d, CW), today ? 'br b tcol' : 'key', `cday:${i}`))
+      head.push(s(pad(today ? (slim ? `[${d}]` : `${d} · today`) : d, CW), today ? 'br b tcol' : 'key', `cday:${i}`))
     })
     L.push(ln(...head))
     const tops = days.map((_, di) => {
@@ -600,18 +609,18 @@ function weekGrid(ctx: Ctx): Line[] {
       ]
     })
     for (let r = 0; r < Math.max(1, ...tops.map((x) => x.length)); r++) {
-      L.push(ln(s(r ? ' '.repeat(8) : ' all day', 'dim'), ...tops.map((x) => (x[r] ? s(pad(trunc(x[r].t, CW - 1), CW), x[r].c, x[r].a) : s(pad(r ? '' : '·', CW), 'faint')))))
+      L.push(ln(s(r ? ' '.repeat(LEFT) : 'all day ', 'dim'), ...tops.map((x) => (x[r] ? s(pad(trunc(x[r].t, CW - 1), CW), x[r].c, x[r].a) : s(pad(r ? '' : '·', CW), 'faint')))))
     }
-    L.push(ln(s('      '), ...days.map((_, i) => s('─'.repeat(CW - 1) + ' ', i === td && off === 0 ? 'br tcol' : 'faint'))))
+    L.push(ln(s(' '.repeat(LEFT)), ...days.map((_, i) => s('─'.repeat(CW - 1) + ' ', i === td && off === 0 ? 'br tcol' : 'faint'))))
     for (let h = 8; h < 22; h++) {
       const nowRow = off === 0 && h === nowH
-      const row: Seg[] = [s(t12c(h).padStart(5) + ' ', nowRow ? 'hot' : 'dim')]
+      const row: Seg[] = [s(t12c(h).padStart(LEFT - 1) + ' ', nowRow ? 'hot' : 'dim')]
       for (let di = 0; di < 7; di++) {
         const today = di === td && off === 0
         const tc = today ? ' tcol' : ''
         const e = wk.events.find((x) => x.day === di && x.start < h + 1 && x.end > h && !(x.kind === 'deadline' && x.end - x.start >= 8))
         if (today && nowRow) {
-          row.push(s(pad(`━━ now ${lc(now.time)}`, CW), `hot${tc}`))
+          row.push(s(pad(slim ? `◀${lc(now.time)}` : `━━ now ${lc(now.time)}`, CW), `hot${tc}`))
           continue
         }
         if (e) {
@@ -630,17 +639,17 @@ function weekGrid(ctx: Ctx): Line[] {
       L.push({ s: row })
     }
     const pm = practiceByDay(ctx)
-    L.push(ln(s('      '), ...days.map(() => s('─'.repeat(CW - 1) + ' ', 'faint'))))
-    L.push(ln(s('  prac ', 'dim'), ...pm.map((m, i) => s(pad(m ? `${'▰'.repeat(Math.min(6, Math.max(1, Math.round(m / 30))))} ${fmtMin(m)}${i === td && ctx.view.practice.running ? ' ▸' : ''}` : '·', CW), m ? 'w-prep' : 'faint'))))
+    L.push(ln(s(' '.repeat(LEFT)), ...days.map(() => s('─'.repeat(CW - 1) + ' ', 'faint'))))
+    L.push(ln(s('prac'.padStart(LEFT - 1) + ' ', 'dim'), ...pm.map((m, i) => s(pad(m ? `${'▰'.repeat(slim ? 1 : Math.min(6, Math.max(1, Math.round(m / 30))))} ${fmtMin(m)}${i === td && ctx.view.practice.running ? ' ▸' : ''}` : '·', CW), m ? 'w-prep' : 'faint'))))
   }
-  L.push(blank(), ln(s('// ▌ event  ◆ deadline  ▒ past or done  ░ free (today only)  ━━ now  ▰ practice. click an event or a day', 'com')))
+  L.push(blank(), prose(`// ▌ event  ◆ deadline  ▒ past or done  ░ free (today only)  ${ctx.narrow || !slim ? '━━' : '◀'} now  ▰ practice. click an event or a day`, 'com'))
   if (!wk.sample && state === 'ready' && !wk.events.length && !wk.allDay.length) L.push(ln(s(`// nothing synced for ${lc(wk.label)} yet`, 'com')))
   return L
 }
 
 function monthGrid(ctx: Ctx): Line[] {
   const mm = ctx.view.miniMonth
-  const CWm = 13
+  const CWm = Math.max(10, Math.min(13, Math.floor((ctx.cols?.main ?? 999) / 7)))
   const L: Line[] = [ln(s(`// ${lc(mm.label)} · read only`, 'com')), blank()]
   L.push(ln(...['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => s(pad(d, CWm), 'key'))))
   const cells: (number | null)[] = [...Array<null>(mm.lead).fill(null), ...mm.cells.map((c) => c.day)]
@@ -1013,11 +1022,12 @@ export function notesSide(ctx: Ctx): Line[] {
   const text = ctx.ui.noteText
   if (tab === 'links') {
     const ws = nws ?? ctx.state.data.noteWs[n.folder] ?? 'research'
+    const site = Math.max(8, Math.min(24, (ctx.cols?.side ?? 99) - 35))
     L.push(ln(s(`// ${ws} links`, 'com')))
     wsLinks(ctx, ws).forEach((l, i) => {
       if (ctx.live && !ctx.hub) L.push(ln(s(pad(lc(l.label), 18), 'str'), s(l.site, 'dim')))
       else if (x.linkEdit === i) L.push({ s: [s('↗ ', 'dim')], slot: 'linkAdd' })
-      else L.push(ln(s('↗ ', 'dim'), s(pad(lc(l.label), 18), 'str', `lopen:${i}`), s(pad(l.site, 24), 'dim'), s('▸ edit', 'lens', `ledit:${i}`), s(' '), s('▸ delete', 'lens', `ldel:${i}`)))
+      else L.push(ln(s('↗ ', 'dim'), s(pad(lc(l.label), 18), 'str', `lopen:${i}`), s(pad(trunc(l.site, site - 1), site), 'dim'), s('▸ edit', 'lens', `ledit:${i}`), s(' '), s('▸ delete', 'lens', `ldel:${i}`)))
     })
     if (!wsLinks(ctx, ws).length) L.push(ln(s('// no links yet', 'com')))
     if (canAdd) L.push(x.linkAdd && x.linkEdit === null ? { s: [s('+ ', 'dim')], slot: 'linkAdd' } : lensRow('', [s('▸ + link', 'lens', 'ladd')]))

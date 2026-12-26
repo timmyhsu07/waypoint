@@ -141,20 +141,26 @@
 .v-code-editor .crumbs button:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 .v-code-editor .crumbs .cur { color: var(--fg); }
 .v-code-editor .body { flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; scrollbar-width: thin; scrollbar-color: var(--bd) var(--bg); }
-/* Drawn files shrink to fit their pane before they scroll (only at narrow desktop widths). */
+/* Text keeps the chosen size: layout.ts gives each file its characters, or puts the second one under the first.
+   Only a drawn file that is wider than the whole window shrinks, to 11 px at least, before it scrolls. */
 .v-code-editor .body.fit { padding: 6px 0 8px; }
-.v-code-editor .body.fit { font-size: max(10.5px, min(var(--fs), calc((100cqi - 12px) / var(--cols) / 0.6))); }
+.v-code-editor .body.fit { font-size: max(min(11px, var(--fs)), min(var(--fs), calc((100cqi - 12px) / var(--cols) / 0.6))); }
+.v-code-editor .groups.stack { flex-direction: column; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--bd) var(--bg); }
+.v-code-editor .groups.stack .grp { flex: none !important; border-right: 0; border-bottom: 1px solid var(--bd); }
+.v-code-editor .groups.stack .body { flex: none; overflow: auto hidden; padding-bottom: 14px; }
 
 /* code lines */
 .v-code-editor .ln { display: flex; min-height: 1.54em; white-space: pre; }
 .v-code-editor .gn {
-  flex: none; width: 4.8em; padding-right: 1.2em; text-align: right; color: var(--gutter); user-select: none;
+  flex: none; width: 3em; padding-right: 0.6em; text-align: right; color: var(--gutter); user-select: none;
 }
 .v-code-editor .lc { flex: none; display: flex; align-items: flex-start; }
 .v-code-editor .tk { display: inline-block; flex: none; }
 .v-code-editor .ln.wrap { white-space: pre-wrap; }
 .v-code-editor .ln.wrap .lc { display: block; flex: 1 1 auto; min-width: 0; max-width: 92ch; }
 .v-code-editor .ln.wrap .tk { display: inline; }
+.v-code-editor .ln.hang .lc { padding-left: 4ch; text-indent: -4ch; }
+.v-code-editor .ln.hang .lc > * { text-indent: 0; }
 .v-code-editor .ln.slot { align-items: flex-start; padding: 1px 0; }
 .v-code-editor .ln.slot .lc { flex: 1 1 auto; min-width: 0; align-items: flex-start; gap: 0; }
 .v-code-editor .seg { display: inline-flex; flex: none; }
@@ -178,7 +184,7 @@
 .v-code-editor .term-tabs { height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 14px; color: var(--dim); flex: none; }
 .v-code-editor .term-tabs button:hover { color: var(--fg); }
 .v-code-editor .term-tabs button.on { color: var(--fg); box-shadow: inset 0 -1px 0 var(--br); }
-.v-code-editor .term-log { flex: 1; min-height: 0; overflow: auto; padding: 2px 0 2px 4.8em; scrollbar-width: thin; scrollbar-color: var(--bd) var(--bg); }
+.v-code-editor .term-log { flex: 1; min-height: 0; overflow: auto; padding: 2px 0 2px 3em; scrollbar-width: thin; scrollbar-color: var(--bd) var(--bg); }
 .v-code-editor .tl { white-space: pre; min-height: 1.54em; }
 .v-code-editor .tl .seg { display: inline; }
 .v-code-editor .prompt { height: 30px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-top: 1px solid var(--bd2); }
@@ -263,7 +269,6 @@
 .v-code-editor.narrow .groups { flex-direction: column; overflow-y: auto; }
 .v-code-editor.narrow .grp { flex: none !important; border-right: 0; border-bottom: 1px solid var(--bd); }
 .v-code-editor.narrow .body { overflow-x: auto; overflow-y: visible; flex: none; padding-bottom: 12px; }
-.v-code-editor.narrow .gn { width: 3em; padding-right: 0.6em; }
 .v-code-editor.narrow .ln.act { min-height: 40px; align-items: center; }
 .v-code-editor.narrow .ln.act .gn { align-self: center; }
 .v-code-editor.narrow .ln.act .lc { align-items: center; }
@@ -300,7 +305,9 @@
 
 /* CodeLens: small chrome text above the line it acts on, no line number */
 .v-code-editor .ln.lensln { min-height: 1.36em; line-height: 1.36; }
-.v-code-editor .lensln .lc { font-family: var(--chrome); font-size: 0.92em; color: var(--dim); align-items: center; }
+.v-code-editor .lensln .lc { font-family: var(--chrome); font-size: max(min(11px, 1em), 0.92em); color: var(--dim); align-items: center; }
+/* A row of actions wider than its pane goes on to the next line. */
+.v-code-editor .lensln .lc { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
 .v-code-editor .lensln .tk { white-space: pre; }
 .v-code-editor .lensln .seg.is-lens .c-lens { color: var(--dim); }
 
@@ -333,7 +340,7 @@
 .v-code-editor .src { position: relative; }
 .v-code-editor .src .ln.wrap .lc { max-width: none; overflow-wrap: break-word; }
 .v-code-editor .src-ta {
-  position: absolute; top: 0; bottom: 0; left: 4.8em; right: 0; margin: 0; padding: 0; border: 0; outline: none; resize: none;
+  position: absolute; top: 0; bottom: 0; left: 3em; right: 0; margin: 0; padding: 0; border: 0; outline: none; resize: none;
   background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--br);
   font: inherit; line-height: 1.54; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden; letter-spacing: inherit;
 }
@@ -372,10 +379,8 @@
 .v-code-editor .cp-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
 
 /* phones */
-.v-code-editor.narrow .src-ta { left: 3em; }
 .v-code-editor.narrow .seg.tap { min-width: 40px; }
 .v-code-editor.narrow .slot-in, .v-code-editor.narrow .slot-in.short { flex: 1 1 12ch; width: auto; min-width: 0; }
-.v-code-editor.narrow .lensln .lc { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
 .v-code-editor.narrow .crumbs { height: 30px; overflow-x: auto; scrollbar-width: none; }
 .v-code-editor.narrow .crumbs button { min-height: 30px; }
 .v-code-editor.narrow .tl .seg.prob { white-space: normal; display: inline-block; min-height: 40px; }

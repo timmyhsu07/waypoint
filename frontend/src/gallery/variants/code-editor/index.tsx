@@ -29,6 +29,7 @@ import type { VariantProps } from '../../types'
 import { useDemo, type Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
 import { boardLayout } from './board'
+import { CH, GUTTER, splitOf } from './layout'
 import { boxesOf, execute, parseHint, type Out } from './commands'
 import { Palette } from './palette'
 import {
@@ -71,7 +72,6 @@ const PAGE_ROWS = TAB_ORDER.filter((id) => id !== 'workspaces')
 const lc = (x: string) => x.toLowerCase()
 const SCREEN_IDS: Screen[] = ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models']
 const mm = (x: string) => x.padStart(5, '0')
-const CH = 0.6 // JetBrains Mono's advance, in em: every code character sits on this grid.
 
 // Loaded when a thread first shows: its sanitizer needs a window, and only the live app draws mail.
 const MailThread = lazy(() => import('../../kit/MailThread').then((m) => ({ default: m.MailThread })))
@@ -162,7 +162,7 @@ type LineProps = { line: Line; n: number | null; ctx: Ctx; act: (a: string) => v
 function CodeLine({ line, n, ctx, act, slot, onPeek }: LineProps) {
   const fixed = !line.wrap && !line.lens
   const active = !!line.slot || line.s.some((g) => g.a)
-  const lnCls = ['ln', line.wrap && 'wrap', active && 'act', line.slot && 'slot', line.lens && 'lensln'].filter(Boolean).join(' ')
+  const lnCls = ['ln', line.wrap && 'wrap', line.hang && 'hang', active && 'act', line.slot && 'slot', line.lens && 'lensln'].filter(Boolean).join(' ')
   return (
     <div className={lnCls} data-id={line.id}>
       <span className={`gn${line.mark ? ` mk-${line.mark}` : ''}`} aria-hidden="true">{n ?? ''}</span>
@@ -222,7 +222,9 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
     const [k, id] = [a.split(':')[0], a.split(':').slice(1).join(':')]
     const mode = kind === 'map' ? (k === 'box' ? 'move' : a === 'hub' ? 'move' : k === 'win' ? 'win' : 'pan') : k === 'bw' ? 'move' : k === 'bsz' ? 'size' : k === 'win' ? 'win' : 'pan'
     const key = kind === 'board' ? `b:${id}` : a === 'hub' ? 'hub' : id
-    const start = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop }
+    // With the files one under the other, the page itself scrolls down.
+    const down = el.closest('.groups.stack') ?? el
+    const start = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: down.scrollTop }
     const base = canvas.place[key] ?? { x: 0, y: 0 }
     const fontPx = parseFloat(getComputedStyle(el).fontSize) || 13
     const cw = fontPx * CH * (canvas.zoom / 100)
@@ -236,7 +238,7 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
       if (!moved.current) return
       if (mode === 'pan') {
         el.scrollLeft = start.sl - dx
-        el.scrollTop = start.st - dy
+        down.scrollTop = start.st - dy
       } else if (mode === 'move') canvas.onDrag({ key, place: { ...base, x: Math.round(base.x + dx / cw), y: Math.round(base.y + dy / ch) } })
       else if (mode === 'size') canvas.onDrag({ key, place: { ...base, w: Math.round((base.w ?? 0) + dx / cw), h: Math.round((base.h ?? 0) + dy / ch) } })
     }
@@ -269,7 +271,7 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
 }
 
 function Group({ doc, flex, ctx, act, slots, onPeek, preview, onSource, canvas }: GroupProps) {
-  const cols = doc.fit ? Math.max(...doc.lines.map(lineWidth)) + 9 : 0
+  const cols = doc.fit ? Math.max(...doc.lines.filter((l) => !l.wrap && !l.lens).map(lineWidth)) + GUTTER - 2 : 0
   const lead = doc.source ? doc.lines.filter((l, i) => l.lens && i === 0) : []
   const body = doc.source ? doc.lines.slice(lead.length) : doc.lines
   const nums: (number | null)[] = []
@@ -355,6 +357,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const compact = !narrow && width > 0 && width < 1360
   // The status bar is full up to here, so the last message gets a line of its own.
   const tight = width > 0 && width < 1700
+  // Below this the bar drops what the explorer and the control panel already show: the song and the theme.
+  const roomy = width === 0 || width >= 1080
 
   const theme = THEMES[(themeProp ?? cz.values.theme) as ThemeId] ?? THEMES.orbital
   const size = SIZES.includes(cz.values.size) ? cz.values.size : 13
@@ -436,7 +440,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     hub, committed, sheetLinked,
   }
   const empty = emptyFor === screen
-  const pg = page(screen, ctx)
+  const fs = (size * cz.values.zoom) / 100
+  const share = narrow || !width ? null : splitOf(screen, width - (compact ? 210 : 250) - 1, fs, split)
+  const pg = page(screen, share ? { ...ctx, cols: share.cols } : ctx)
   const tabs = TAB_ORDER.filter((id) => !closed.includes(id) || (id === screen && !empty))
   // Problems and the explorer's change marks read every file; recompute only when the state or the ui changes.
   const uiKey = JSON.stringify([folds, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex, draft, onPage?.id, onPage?.state, onPage?.rev])
@@ -445,6 +451,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     const p = page(id, { ...ctx, state: { ...d.state, screen: id } })
     return [...p.g1.lines, ...(p.g2?.lines ?? [])].some((l) => l.mark)
   })), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // More files than the bar is wide: keep the open one in sight.
+  useEffect(() => {
+    rootRef.current?.querySelector('.tab.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [screen, width])
 
   const go = (s: Screen) => {
     setClosed((c) => c.filter((x) => x !== s))
@@ -1094,7 +1105,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     ),
     newWs: (
       <input ref={ref('newWs')} className="slot-in short" value={texts.newWs} onChange={(e) => setText('newWs', e.target.value)} aria-label="New workspace name"
-        placeholder="name, then Enter" spellCheck={false} onKeyDown={(e) => {
+        placeholder="new workspace, then Enter" spellCheck={false} onKeyDown={(e) => {
           if (e.key === 'Enter' && texts.newWs.trim()) {
             d.addWorkspace(texts.newWs)
             setText('newWs', '')
@@ -1184,7 +1195,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     }
     if (kind === 'board') {
       const hit = (cx: number, cy: number) => {
-        const cards = boardLayout(v.workspaceList.map((w) => w.id), ex.place)
+        const cards = boardLayout(v.workspaceList.map((w) => w.id), ex.place, share?.cols.side)
         const lead = 3
         const f = cards.find((c) => cx >= c.x && cx < c.x + c.w && cy - lead >= c.y && cy - lead < c.y + c.h)
         return f && data.workspaces.some((w) => w.id === f.id) ? f.id : null
@@ -1204,7 +1215,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const rootCls = [
     'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', tight && 'tight', drawer && 'drawer-open',
   ].filter(Boolean).join(' ')
-  const rootStyle = { ...themeVars(theme), '--fs': `${(size * cz.values.zoom) / 100}px` } as CSSProperties
+  const rootStyle = { ...themeVars(theme), '--fs': `${fs}px` } as CSSProperties
   const showG2 = !!pg.g2 && split
   const status = d.state.status
   // Always there, empty or not, so a screen reader hears each new message.
@@ -1343,7 +1354,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             )
           })}
         </nav>
-        <div className="groups">
+        <div className={`groups${share?.stack ? ' stack' : ''}`}>
           {empty ? (
             <section className="grp" style={{ flex: '1 1 0' }} aria-label="No file open">
               <div className="crumbs chrome">waypoint</div>
@@ -1354,9 +1365,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             </section>
           ) : (
             <>
-              <Group doc={pg.g1} flex={showG2 ? `${pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
+              <Group doc={pg.g1} flex={showG2 ? `${share?.flex[0] ?? pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
                 preview={screen === 'notes' && noteMode === 'preview'} onSource={editNote} />
-              {showG2 && pg.g2 && <Group doc={pg.g2} flex="1 1 0" ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g2.canvas)} />}
+              {showG2 && pg.g2 && <Group doc={pg.g2} flex={`${share?.flex[1] ?? 1} 1 0`} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g2.canvas)} />}
             </>
           )}
         </div>
@@ -1439,12 +1450,12 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         {prep.running && (
           <button type="button" className="sb" onClick={d.togglePrepTimer} aria-label={`Practice ${prep.run}, stop and log`}><span className="c-str">▶ {prep.run}</span>{narrow ? '' : ' practice · stop'}</button>
         )}
-        <button type="button" className="sb wide" onClick={d.togglePlay} aria-label={`${np.playing ? 'Pause' : 'Play'} ${np.title}`}>♪ {lc(np.title)} {mm(np.pos)}</button>
+        {roomy && <button type="button" className="sb wide" onClick={d.togglePlay} aria-label={`${np.playing ? 'Pause' : 'Play'} ${np.title}`}>♪ {lc(np.title)} {mm(np.pos)}</button>}
         {!tight && message}
         {!ex.down && <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
         <span className="sp" />
         <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
-        <button type="button" className="sb wide" onClick={() => pop.setOpen(true)}>{theme.label}</button>
+        {roomy && <button type="button" className="sb wide" onClick={() => pop.setOpen(true)}>{theme.label}</button>}
         <span className="sb wide c-fg">{lc(nowOf(data).dateShort)}  {lc(nowOf(data).time)}</span>
       </footer>
 

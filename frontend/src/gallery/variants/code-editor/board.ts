@@ -14,18 +14,22 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 
 export type Card = { id: string; x: number; y: number; w: number; h: number }
 
-/** Every card's rectangle: two columns by default, plus what the user moved or resized. */
-export function boardLayout(ids: string[], place: Record<string, Place> = {}): Card[] {
+const boardW = (cols: number) => (cols >= BOARD_W ? BOARD_W : Math.max(CARD_W, cols))
+
+/** Every card's rectangle: two columns, or one in a pane narrower than that, plus what the user moved or resized. */
+export function boardLayout(ids: string[], place: Record<string, Place> = {}, cols: number = BOARD_W): Card[] {
+  const W = boardW(cols)
+  const across = W < BOARD_W ? 1 : 2
   return ids.map((id, i) => {
     const p = place[`b:${id}`]
-    const w = clamp(CARD_W + (p?.w ?? 0), MIN_W, BOARD_W)
+    const w = clamp(CARD_W + (p?.w ?? 0), MIN_W, W)
     const h = clamp(CARD_H + (p?.h ?? 0), MIN_H, 30)
     return {
       id,
       w,
       h,
-      x: clamp((i % 2) * (CARD_W + 2) + (p?.x ?? 0), 0, BOARD_W - w),
-      y: Math.max(0, Math.floor(i / 2) * (CARD_H + 1) + (p?.y ?? 0)),
+      x: clamp((i % across) * (CARD_W + 2) + (p?.x ?? 0), 0, W - w),
+      y: Math.max(0, Math.floor(i / across) * (CARD_H + 1) + (p?.y ?? 0)),
     }
   })
 }
@@ -34,8 +38,8 @@ export function board(ctx: Ctx): Line[] {
   const v = ctx.view
   const sel = ctx.ui.x.extraSel ?? v.workspace.id
   const ids = v.workspaceList.map((w) => w.id)
-  const cards = boardLayout(ids, ctx.ui.x.place)
-  const g = new Grid(BOARD_W, Math.max(4, ...cards.map((c) => c.y + c.h)) + 1)
+  const cards = boardLayout(ids, ctx.ui.x.place, ctx.cols?.side)
+  const g = new Grid(boardW(ctx.cols?.side ?? BOARD_W), Math.max(4, ...cards.map((c) => c.y + c.h)) + 1)
   for (const c of cards) {
     const w = v.workspaceList.find((y) => y.id === c.id)
     if (!w) continue
@@ -72,10 +76,11 @@ export function board(ctx: Ctx): Line[] {
 }
 
 /** The board's heading: the command and + New workspace (the canvas bar has zoom and fit). */
-export function boardHead(_ctx: Ctx): Line[] {
+export function boardHead(ctx: Ctx): Line[] {
+  const tight = (ctx.cols?.side ?? 99) < 78
   return [
-    ln(s('$ waypoint ls', 'fn'), s('   // drag a name to move a card, ◢ to resize, empty space to pan', 'com')),
-    { s: [s('+ new workspace: ', 'dim')], slot: 'newWs' },
+    ln(s('$ waypoint ls', 'fn'), s(tight ? '' : '   // drag a name to move a card, ◢ to resize, empty space to pan', 'com')),
+    { s: [s(tight ? '+ ' : '+ new workspace: ', 'dim')], slot: 'newWs' },
     blank(),
   ]
 }
