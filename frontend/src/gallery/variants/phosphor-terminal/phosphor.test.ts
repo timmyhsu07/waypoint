@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { SCREENS, initialState, mails, viewOf } from '../../demo'
 import { buildWorkspaces, editTodos } from '../../kit/hub'
-import { buildCity, PX_PER_GB } from './city'
+import { buildCity, kindOf, PLOT_COUNT, PX_PER_GB } from './city'
+import { CARS, cars, lamps, LOOP, onLoop, train } from './cityDetail'
 import { command, type Ctx } from './commands'
 import { drawPrism, rect, type Camera } from './iso'
 import { dueToday, duration, readings, rising, type Facts } from './levels'
@@ -17,6 +18,25 @@ const workspaces = buildWorkspaces(v, FRESH)
 const pages = v.notes.map((n) => ({ ...n, path: `${n.id}.md`, md: '', rev: 0, loaded: true, state: 'saved' as const }))
 const ctx: Ctx = { workspaces, ws: workspaces[0], todos: editTodos(v, FRESH), pages, focus: { running: false, left: '25:00' }, practice: false }
 const facts: Facts = { v, workspaces, todos: ctx.todos, mail: mails(s0), events: v.week.events }
+
+describe('the city in detail', () => {
+  it('parks one car per saved tab, up to what the curb holds', () => {
+    for (let plot = 0; plot < PLOT_COUNT; plot++) {
+      for (const n of [0, 1, 6, 40]) expect(cars({ tabs: Array(n).fill({}) } as never, plot)).toHaveLength(Math.min(n, CARS))
+      expect(lamps(plot).length).toBeGreaterThan(3)
+    }
+  })
+  it('sends the train once around Today, 8 AM to 10 PM, and never past the end', () => {
+    const nose = (day: number) => train(day)[0].at
+    expect(nose(-1)).toEqual(nose(0))
+    expect(nose(2)).toEqual(nose(1))
+    expect(new Set([0, 0.25, 0.5, 0.75, 1].map((x) => nose(x).join())).size).toBe(5)
+    for (let s = 0; s < LOOP; s += 0.5) expect(Math.max(...onLoop(s).at.map(Math.abs))).toBeCloseTo(3.5)
+  })
+  it("gives the app's own names the right building", () => {
+    expect(['Google Chrome', 'Code', 'Notes', 'Slack', 'Terminal', 'Chrome', 'VS Code'].map(kindOf)).toEqual(['browser', 'code', 'notes', 'chat', 'other', 'browser', 'code'])
+  })
+})
 
 describe('city', () => {
   it('builds one building per window, as tall as its memory, and one block per open to do', () => {

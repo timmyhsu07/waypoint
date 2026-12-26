@@ -7,7 +7,7 @@ import type { Hub, Win, Ws } from '../../kit/hub'
 import { DAY, STATUS_WORD, type Pattern } from '../../kit/rules'
 import { lengthMin } from '../../kit/todo'
 import { about, memWords } from '../../kit/memory'
-import { shape } from './city'
+import { kindOf, shape } from './city'
 import { box, depth, drawPrism, path, project, type Camera, type P2, type Prism } from './iso'
 import { END, START, clock12, duration } from './levels'
 import { modelName, modelsOf, wiringHeight, type Job } from './wiring'
@@ -102,7 +102,7 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
         const verb = w.status === 'open' ? 'Sleep' : w.status === 'asleep' ? 'Wake' : 'Reopen'
         return (
           <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${memWords(w)}, ${STATUS_WORD[w.status]}`} onClick={() => onFlip(w)} onKeyDown={press(() => onFlip(w))}>
-            <Solids cam={cam} solids={shape(w.app, x, 0, wide, 2.6, z).sort((a, b) => a.z0 - b.z0)} lit={w.status === 'open'} />
+            <Solids cam={cam} solids={shape(kindOf(w.app), x, 0, wide, 2.6, z).sort((a, b) => a.z0 - b.z0)} lit={w.status === 'open'} />
             <text x={top[0]} y={top[1] - 21} className="pt-art-name">
               {w.title}
             </text>

@@ -23,6 +23,9 @@ export function plainModel(id: string): string {
   return `${words[0].toUpperCase()}${words.slice(1)} (${FROM[from]})`
 }
 
+/** Switches that change the Map alone. */
+const ON_MAP = ['todos_on_map', 'detail', 'motion']
+
 type Entry = { name: string; hint: string; node: ReactNode; wide?: boolean }
 type Section = { id: string; label: string; about: string; rows: Entry[] }
 
@@ -102,10 +105,10 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
         { name: 'Color', hint: 'theme Orbital Mono', node: <Colors m={m} />, wide: true },
         { name: 'Size of everything', hint: 'zoom percent', node: <Zoom m={m} />, wide: true },
         ...m.choices.map((c) => ({ name: c.label, hint: c.hint, node: <Pick c={c} /> })),
-        ...flips(m.screen.filter((f) => f.id !== 'todos_on_map')),
+        ...flips(m.screen.filter((f) => !ON_MAP.includes(f.id))),
       ],
     },
-    { id: 'map', label: 'Map', about: 'Panels beside the map', rows: [...flips([...m.panels, ...m.screen.filter((f) => f.id === 'todos_on_map')]), line('Moved boxes', 'On the Map and the Workspaces board', <Btn disabled={!m.moved} onClick={m.putBack}>{m.moved ? 'Put back' : 'In place'}</Btn>)] },
+    { id: 'map', label: 'Map', about: 'Panels beside the map', rows: [...flips([...m.panels, ...m.screen.filter((f) => ON_MAP.includes(f.id))]), line('Moved boxes', 'On the Map and the Workspaces board', <Btn disabled={!m.moved} onClick={m.putBack}>{m.moved ? 'Put back' : 'In place'}</Btn>)] },
     {
       id: 'accounts', label: 'Accounts', about: 'What Waypoint is signed in to',
       rows: [

@@ -9,7 +9,7 @@ import { about, aboutOpen, guessTitle, memWords } from '../../kit/memory'
 import type { Demo } from '../../useDemo'
 import { Board } from './Board'
 import { DayRuler } from './DayRuler'
-import { clock12, duration, liveGb, nextEvent, rising } from './levels'
+import { clock12, duration, frac, liveGb, nextEvent, rising } from './levels'
 import { MapPanels } from './MapPanels'
 import { waiting } from './live'
 import { Bar, Icon } from './parts'
@@ -142,6 +142,8 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             turn={turn}
             hot={hot}
             showTodos={c.values.todos_on_map}
+            detail={c.values.detail}
+            day={Math.round(frac(now) * 200) / 200}
             places={here}
             over={over}
             onHot={setHot}
@@ -177,6 +179,14 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
               Height is memory.
               <br />
               Low blocks are open to dos.
+              {c.values.detail && (
+                <>
+                  <br />
+                  Parked cars are saved tabs.
+                  <br />
+                  The train is the time, 8 to 10.
+                </>
+              )}
               {list.length > PLOT_COUNT && (
                 <>
                   <br />

@@ -5,9 +5,20 @@ import type { Ws } from '../../kit/hub'
 import { lengthMin } from '../../kit/todo'
 import { rect, ring, type P2, type Prism } from './iso'
 
+/** The building an app gets. The app's own names differ from the sample's ("Google Chrome", "Code"). */
+export type AppKind = 'browser' | 'code' | 'notes' | 'chat' | 'other'
+export function kindOf(app: string): AppKind {
+  if (/chrome|safari|arc\b|firefox|brave|edge/i.test(app)) return 'browser'
+  if (/code|cursor|xcode|zed|pycharm|intellij/i.test(app)) return 'code'
+  if (/zotero|obsidian|notability|notes|goodnotes/i.test(app)) return 'notes'
+  if (/slack|discord|messages|teams|zoom|wechat/i.test(app)) return 'chat'
+  return 'other'
+}
+
 export type Building = {
   key: string
   kind: 'window' | 'todo'
+  app: AppKind
   index: number
   at: P2
   solids: Prism[]
@@ -23,7 +34,7 @@ export const HALF = 10
 export const PX_PER_GB = 190
 const PX_PER_MIN = 0.26
 
-type Plot = { x: number; y: number; w: number; h: number; outer: 'n' | 's' | 'e' | 'w' }
+export type Plot = { x: number; y: number; w: number; h: number; outer: 'n' | 's' | 'e' | 'w' }
 const PLOTS: Plot[] = [
   { x: 0, y: 0, w: 13, h: 6, outer: 'n' },
   { x: 14, y: 0, w: 6, h: 13, outer: 'e' },
@@ -35,33 +46,33 @@ const PLOTS: Plot[] = [
   { x: 0, y: 21, w: 13, h: 6, outer: 's' },
 ]
 
+/** A workspace's plot on the ground centered on 0. */
+export const plotAt = (index: number): Plot => ({ ...PLOTS[index], x: PLOTS[index].x - HALF, y: PLOTS[index].y - HALF })
 export const PLOT_COUNT = PLOTS.length
 /** A plot holds this many of each; a box's header gives the whole count. */
 const WINDOWS = 10
 const TODOS = 8
 
 /** A box inside a plot, given along its street side and in from its outer edge. */
-function place(p: Plot, along: number, inFrom: number, len: number, deep: number) {
+export function place(p: Plot, along: number, inFrom: number, len: number, deep: number) {
   if (p.outer === 'n') return { x: p.x + along, y: p.y + inFrom, w: len, h: deep }
   if (p.outer === 's') return { x: p.x + along, y: p.y + p.h - inFrom - deep, w: len, h: deep }
   if (p.outer === 'w') return { x: p.x + inFrom, y: p.y + along, w: deep, h: len }
   return { x: p.x + p.w - inFrom - deep, y: p.y + along, w: deep, h: len }
 }
 
-export function shape(app: string, x: number, y: number, w: number, h: number, z: number): Prism[] {
+export function shape(app: AppKind, x: number, y: number, w: number, h: number, z: number): Prism[] {
   const box = (i: number, z0: number, z1: number): Prism => ({ base: rect(x + i, y + i, w - 2 * i, h - 2 * i), z0, z1 })
   switch (app) {
-    case 'Chrome':
+    case 'browser':
       return [box(0, 0, z * 0.72), box(Math.min(w, h) * 0.18, z * 0.72, z)]
-    case 'VS Code':
+    case 'code':
       return w > h
         ? [{ base: rect(x, y, w * 0.55, h), z0: 0, z1: z }, { base: rect(x + w * 0.55, y, w * 0.45, h), z0: 0, z1: z * 0.8 }]
         : [{ base: rect(x, y, w, h * 0.55), z0: 0, z1: z }, { base: rect(x, y + h * 0.55, w, h * 0.45), z0: 0, z1: z * 0.8 }]
-    case 'Zotero':
-    case 'Obsidian':
-    case 'Notability':
+    case 'notes':
       return [{ base: rect(x, y, w, h), z0: 0, z1: z, tops: [z, z, z * 0.74, z * 0.74] }]
-    case 'Slack':
+    case 'chat':
       return [{ base: ring(x + w / 2, y + h / 2, Math.min(w, h) / 2 + 0.2, 8), z0: 0, z1: z }]
     default:
       return [box(0, 0, z)]
@@ -70,7 +81,7 @@ export function shape(app: string, x: number, y: number, w: number, h: number, z
 
 export function buildCity(list: Ws[], withTodos = true): District[] {
   return list.slice(0, PLOTS.length).map((ws, index) => {
-    const p = { ...PLOTS[index], x: PLOTS[index].x - HALF, y: PLOTS[index].y - HALF }
+    const p = plotAt(index)
     const along = p.outer === 'n' || p.outer === 's' ? p.w : p.h
     const shown = ws.windows.slice(0, WINDOWS)
     const cell = along / Math.max(1, shown.length)
@@ -80,9 +91,10 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
       return {
         key: `${ws.id}:${i}`,
         kind: 'window',
+        app: kindOf(win.app),
         index: i,
         at: [r.x + r.w / 2, r.y + r.h / 2],
-        solids: shape(win.app, r.x, r.y, r.w, r.h, win.status === 'closed' ? 2 : win.memGb * PX_PER_GB),
+        solids: shape(kindOf(win.app), r.x, r.y, r.w, r.h, win.status === 'closed' ? 2 : win.memGb * PX_PER_GB),
         live: win.status === 'open',
         closed: win.status === 'closed',
         urgent: false,
@@ -96,6 +108,7 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
       buildings.push({
         key: `todo:${t.id}`,
         kind: 'todo',
+        app: 'other',
         index: i,
         at: [r.x + r.w / 2, r.y + r.h / 2],
         solids: [{ base: rect(r.x, r.y, r.w, r.h), z0: 0, z1: z }],

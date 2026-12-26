@@ -220,6 +220,84 @@
 .pt-city[data-turning] :is(.pt-marks, .pt-pin) {
   opacity: 0;
 }
+/* The finer drawing: quieter than the buildings, so height still reads first. */
+.pt-city .pt-streets path,
+.pt-city .pt-skyline path {
+  stroke: var(--road);
+  stroke-width: 0.8;
+}
+.pt-city .pt-walks {
+  stroke: var(--line);
+  stroke-width: 0.8;
+}
+.pt-city .pt-streets .pt-dash {
+  stroke: var(--line);
+  stroke-dasharray: 5 7;
+}
+.pt-city .pt-skyline path {
+  stroke: color-mix(in srgb, var(--line) 75%, var(--road));
+  fill: var(--bg);
+}
+.pt-city .pt-skyline .pt-far-hatch {
+  fill: none;
+  stroke-width: 0.5;
+}
+.pt-city .pt-pane {
+  stroke: none;
+  fill: var(--lit);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.pt-city .pt-bld[data-on] .pt-pane {
+  fill: var(--lit-on);
+}
+.pt-city .pt-mast {
+  stroke: var(--e);
+  stroke-width: 1;
+}
+.pt-city .pt-bld[data-live] .pt-mast,
+.pt-city .pt-tower .pt-mast {
+  stroke: var(--ink);
+}
+.pt-city :is(.pt-car, .pt-lamp, .pt-rail, .pt-train) {
+  pointer-events: none;
+}
+.pt-city .pt-car {
+  stroke: var(--ws, var(--line));
+  stroke-width: 0.8;
+  fill: var(--bg);
+}
+.pt-city .pt-lamp path {
+  stroke: var(--line);
+  stroke-width: 0.8;
+}
+.pt-lamp circle {
+  fill: var(--line);
+}
+.pt-lamp[data-lit] circle {
+  fill: var(--hi);
+}
+.pt-city .pt-rail path {
+  stroke: var(--dim);
+  stroke-width: 0.9;
+}
+.pt-city .pt-train path {
+  stroke: var(--bg);
+  fill: var(--mark);
+}
+.pt-city :is(.pt-mark-name, .pt-mark-sub) {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.pt-city .pt-mark:is([data-on], [data-over]) .pt-mark-name {
+  stroke: none;
+}
+/* A turn redraws every frame, so the finest lines wait until it ends. */
+.pt-city[data-turning] :is(.pt-skyline, .pt-pane, .pt-streets) {
+  display: none;
+}
 /* Pointed at, in every scheme: last, so it wins. */
 .pt-city :is(.pt-bld, .pt-tower)[data-hot] .pt-face,
 .pt-city :is(.pt-bld, .pt-tower, .pt-letter, .pt-node[role]):is(:hover, :focus-visible) .pt-face {
