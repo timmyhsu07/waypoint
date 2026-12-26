@@ -2,7 +2,7 @@
 
 Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
 
-## Build 0.13
+## Build 0.14
 
 Waypoint has four designs over the same data: **Code terminal**, **Wireframe terminal**, **Cyber + Mono** and **Cyber + code**. Open Control (Control Panel in Code terminal) to see all four with their themes, and click a theme to switch straight to it. Each design remembers its last theme. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style". The hotkey popup keeps the Mono look.
 
