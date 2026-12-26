@@ -116,9 +116,9 @@ These belong to one item, not to the app: a tab's Close, Sleep or Keep live; a w
 | N1 Join with 0.14 | Done on `build-0.15` |
 | N2 Page groups, keys, counts | Done |
 | N3 Settings: Look and Map | Done, except `waypoint://open?page=settings` |
-| N4 Accounts | Google connect and sync, Sheet link, tests and API key work. Left: Google disconnect, which must ask first and say that mail and calendar stop syncing |
+| N4 Accounts | Google connect and sync, Sheet link, tests and API key work. Google disconnect too: it asks first and says that mail and calendar stop syncing |
 | N5 Models | The cap works. A job's row opens the Models page, which has the editor; no second editor is planned |
-| N6 Notes and Prep | Folder view, Mark done in Obsidian (asks first) and Prep sync work. Left: the vault path and Prep folder, with the server's refusal shown beside the field, and a saved default for dating new pages |
+| N6 Notes and Prep | Folder view, Mark done in Obsidian (asks first) and Prep sync work. So do the vault path and Prep folder, with the server's refusal shown beside the fields, and one saved default for dating new pages |
 | N7 Dock | Done: design, color, Map panels, effects, size, All settings, Page tools |
 | N8 Notes in Cyber + code at 900 px | Fixed by 0.14 |
 | N9 Docs | Done: requirements, each design's coverage, AGENTS.md, decisions |
@@ -140,7 +140,6 @@ Then: check it in Waypoint.app on real data, and install and merge only on Tim's
 - Install, merge and push to main only after Tim says yes. No AI attribution in commits.
 
 ## Known gaps
-- Checked in a browser on the demo server, not in Waypoint.app and not on real data.
-- With Settings open, a link to the very page under it (`waypoint://open?page=...`) leaves Settings open.
+- Checked in a browser and in WebKit (the app's engine) on demo data, not in Waypoint.app and not on real data.
+- The city's neon signs are 7 to 10 px at 1280 x 830, and Cyber + code's Map fits itself at 60% in a 900 px window: both are drawings that zoom, below the 11 px rule until zoomed.
 - On a window 900 px wide the dock takes about 380 px of the height.
-- Google shows "Sign in again" even when it is connected, because there is no Disconnect yet.

@@ -420,7 +420,12 @@ The Control panel lists each layout and its themes together. A layout button res
 - Page tools moved from the header into the dock and Settings, one click further away, to keep the bar at ten items. This replaces 0.13's place for it.
 - Picking another design in the dock or in Settings keeps that panel open in the new design, so designs can be compared.
 - Code terminal has no file tabs or pages section any more: the bar is the one list of pages, and a page can't be closed.
-- Settings uses the calls and saved keys that were there. It has no Google disconnect and no vault path yet.
+- Settings uses the calls and saved keys that were there.
+- Google in Settings: Disconnect (asks first) while connected, Connect when not; "Sign in again" is gone. A failed sync still counts as connected.
+- The Obsidian vault and folder are changed together, only through `PUT /api/prep/vault`; it now refuses a folder that is not there. Prep's defaults are written twice, in backend/waypoint/prep/vault_settings.py and frontend/src/live/hubMore.ts: change both.
+- "Date new pages" is the key Mono's Auto-date chip already saved (`waypoint.notes.autoDate`, in the browser's storage like "Folders by date"), so there is one setting. A design's own switch starts from it and does not change it.
+- `waypoint://open?page=settings` opens Settings over the last page; Mono and Contour have none and open the Map. A link to a page always leaves Settings.
+- WebKit pays per drawing, not per idea: eighty SVG texts changed eight times a second took 25% of a core, one canvas at five a second about 6%; one mask on the city's far ground took most of every frame of a turn, a gradient on its line looks the same.
 - Wireframe's Map has a finer city: neon signs, streets with light trails, lit panes, street lamps, a train, a skyline, haze and rain: a night city. What carries data: a sign names its window's app and is lit while the window is open, cars are saved tabs, lit lamps mean a window is open there, the train goes once around Today from 8 AM to 10 PM, and the sign on Today's roof is the time. Colors of signs mean nothing. "Neon city" turns it off, "Rain" only the rain. Rejected: the antennas of the first draft. The finest lines hide while the city turns, to keep the turn smooth.
 - An app's real name now picks its building ("Google Chrome", "Code"); before, only the sample's names did, so on real data every building was a plain box.
 - Cyber + code's sun is drawn in characters and moves: light runs down it, the lower slats sink, water ripples under it. The hours it shows are the same in every frame. "Moving sun" turns it off; it also stops in a hidden window and with reduced motion. Its water never uses "≈", which marks a guessed number.

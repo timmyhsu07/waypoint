@@ -220,7 +220,8 @@ A2, what each design hides live against its gallery version (scout, then checked
 ## Build 0.15: page groups, the dock and Settings (branch build-0.15, from 0.14 plus design-notes-control)
 
 - 2026-12-26: Tim picked Groups and Dock (docs/build-0.15-ui.md has each item's state). 884 UI tests, tsc, lint and build pass. Clicked through on the demo server in all four designs at 1280x830 and 900x600.
-- Backend tests on Linux: all pass but the LaunchAgent template one, which needs a Mac tool. Run `make test` on the Mac before installing.
-- Left: Google disconnect, vault path and Prep folder, a default for dated pages, `waypoint://open?page=settings`.
-- Not done: Waypoint.app, WebKit and real data. Waits for Tim's yes: install and merge.
-- Next: docs/build-0.15-prompt.md, items S1 to S4, then the checks. Wireframe's neon city (ST-G10, ST-G13) and Cyber + code's moving sun (ST-G11) are in; a check in WebKit is still to do.
+- 2026-12-26, on the Mac: S1 to S4 of docs/build-0.15-prompt.md done (ST-S1 to ST-S4), plus ST-G14 (sun.ts and Sun.tsx are one name on a Mac's disk, so the build failed here; now sunrise.ts), ST-G15 (the sun on one canvas), ST-G16 (nav and Settings rows that ran into each other) and ST-G17 (the city's far ground without a mask).
+- One review by a fresh reader, two findings, both fixed in ST-S5: the settings link got lost when the popup had just picked another design; Google read Syncing right after a disconnect.
+- WebKit, demo data, share of one core: the sun 25% to about 6%; the city about 2% at rest, drawing while it turns 112% to about 48%, 30 to about 50 frames a second. Measured with the lid closed on battery: look at a turn once with the lid open.
+- Not done: Waypoint.app and real data (both come with Ship). Google disconnect is tested with fakes only, never on the real account.
+- Waits for Tim's yes: Ship (install), then merge and push.
