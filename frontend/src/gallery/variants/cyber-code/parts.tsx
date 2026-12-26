@@ -25,7 +25,7 @@ export function Frame({ tag, label, focal, className = '', style, children }: { 
 export function Cmd({ ctx, cmd, text, label, disabled, on }: { ctx: Ctx; cmd: string; text?: string; label?: string; disabled?: boolean; on?: boolean }) {
   return (
     <button type="button" className="cc-cmd" disabled={disabled} aria-label={label} aria-pressed={on} title={text ? cmd : undefined} onClick={() => ctx.run(cmd)}>
-      <i aria-hidden>▸ </i>
+      {(text ?? cmd).length > 2 && <i aria-hidden>▸ </i>}
       {text ?? cmd}
     </button>
   )

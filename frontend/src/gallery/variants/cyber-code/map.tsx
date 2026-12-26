@@ -195,9 +195,9 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
           </button>
         ))}
         <div className="cc-cmds">
-          {ws.word !== 'Live' && ws.windows.length > 0 && <Cmd ctx={ctx} cmd={`wake ${t}`} />}
-          {(ws.word === 'Live' || ws.word === 'Mixed') && <Cmd ctx={ctx} cmd={`sleep ${t}`} />}
-          <Cmd ctx={ctx} cmd={`ws ${t}`} label={`Select ${ws.name}`} />
+          {ws.word !== 'Live' && ws.windows.length > 0 && <Cmd ctx={ctx} cmd={`wake ${t}`} text="wake" label={`Wake ${ws.name}`} />}
+          {(ws.word === 'Live' || ws.word === 'Mixed') && <Cmd ctx={ctx} cmd={`sleep ${t}`} text="sleep" label={`Sleep ${ws.name}`} />}
+          <Cmd ctx={ctx} cmd={`ws ${t}`} text="open" label={`Select ${ws.name}`} />
           {more > 0 && <Cmd ctx={ctx} cmd="todos" text={`+${more}`} label={`${count(more, 'more to do')}`} />}
         </div>
       </div>
