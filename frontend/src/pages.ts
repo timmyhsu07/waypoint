@@ -39,6 +39,8 @@ export function onShow(state: { page: PageId; handoff: boolean; lastDay: string 
 
 /** A request to show a page, with what it should open there (a mail thread, a Prep slug, a box). */
 export type PageEvent = Extract<UiEvent, { type: 'page' }>
+/** What a deep link asks for: a page, or Settings, which opens over the last page. */
+export type LinkEvent = PageEvent | { type: 'settings'; open: true }
 
 /** M11, the popup: the page a palette action asked for, as the fields of Waypoint.app's deep link. */
 export function appTarget(ev: PageEvent): { page: PageId; id?: string } {
@@ -52,8 +54,9 @@ const BOX_ID = /^\d{1,9}$/
 
 /** M11, Waypoint.app: a deep link's fields as the page event to run, or null (just show the app). An unknown
  * page opens the Map; an id that isn't right for its page is dropped. */
-export function targetEvent(t: { page?: unknown; id?: unknown } | null | undefined): PageEvent | null {
+export function targetEvent(t: { page?: unknown; id?: unknown } | null | undefined): LinkEvent | null {
   if (!t || t.page === undefined || t.page === null) return null
+  if (t.page === 'settings') return { type: 'settings', open: true }
   if (!isPageId(t.page)) return { type: 'page', page: 'map' }
   const id = typeof t.id === 'string' ? t.id : ''
   if (t.page === 'inbox' && THREAD_ID.test(id)) return { type: 'page', page: 'inbox', thread: id }
@@ -68,9 +71,9 @@ export function onAppShow(state: {
   page: PageId
   lastDay: string | null
   today: string
-  target: PageEvent | null
+  target: LinkEvent | null
 }): PageId {
-  if (state.target) return state.target.page
+  if (state.target) return state.target.type === 'settings' ? state.page : state.target.page
   if (state.lastDay !== state.today) return 'today'
   return state.page
 }

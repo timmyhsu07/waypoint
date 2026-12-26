@@ -5,7 +5,7 @@
 // sign-in (C5), record a hand-off to Chrome (C6, B4), show a page status, or say a to do changed (D1: Today
 // and the palette reload), open Waypoint.app (M11, the popup's Open Waypoint), or start the footer timer on a
 // to do (O10). P10: a page event can carry a calendar event (the Calendar shows its week) or a note's path, and
-// guide picks the palette's search tab.
+// guide picks the palette's search tab. settings opens a design's Settings over its page, or leaves it (a link).
 
 import type { CalEvent } from './api'
 import type { View } from './nav'
@@ -23,6 +23,7 @@ export type UiEvent =
   | { type: 'theme'; id: ThemeId }
   | { type: 'style'; id: StyleId }
   | { type: 'page'; page: PageId; thread?: string; prefill?: string; box?: number; event?: CalEvent; path?: string }
+  | { type: 'settings'; open: boolean }
   | { type: 'palette' }
   | { type: 'sync' }
   | { type: 'connect' }

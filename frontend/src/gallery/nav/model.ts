@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { Screen } from '../demo'
+import { emit, onUi } from '../../ui'
 import type { Demo } from '../useDemo'
 import { usePopover } from '../usePopover'
 
@@ -31,6 +32,12 @@ export const keepOpen = (what: typeof reopen) => {
   reopen = what
 }
 
+/** A link opens Settings over the page, or leaves it for one. When no design is on screen yet, the next one opens in it. */
+export const showSettings = (open: boolean) => {
+  reopen = open ? 'settings' : null
+  emit({ type: 'settings', open })
+}
+
 const asked = (d: Demo) => (d.live || typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('open'))
 
 export function useNav(d: Demo, unread: number) {
@@ -50,7 +57,7 @@ export function useNav(d: Demo, unread: number) {
     if (openDock) setOpen(true)
   }, [openDock, setOpen])
 
-  const { go: goTo } = d
+  const { go: goTo, closeSwitcher } = d
   const go = useCallback((s: Screen) => {
     setSettings(false)
     goTo(s)
@@ -59,6 +66,13 @@ export function useNav(d: Demo, unread: number) {
     setOpen(false)
     setSettings(true)
   }, [setOpen])
+  useEffect(() => onUi((ev) => {
+    if (ev.type !== 'settings') return
+    reopen = null
+    if (!ev.open) return setSettings(false)
+    closeSwitcher()
+    openSettings()
+  }), [closeSwitcher, openSettings])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.defaultPrevented) return

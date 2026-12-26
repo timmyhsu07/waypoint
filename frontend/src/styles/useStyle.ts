@@ -74,8 +74,9 @@ export function useStyle() {
 
   const [saves] = useState(() => createSaves((key, value) => putSetting(key, value)))
 
-  const reload = useCallback(() => {
-    getSettings()
+  /** Answers with the style now saved, or null when the settings could not be read. */
+  const reload = useCallback((): Promise<StyleId | null> => {
+    return getSettings()
       .then((loaded) => {
         // A value that failed to save stays applied over what the server still has.
         const s: Record<string, unknown> = { ...loaded, ...saves.unsaved() }
@@ -85,11 +86,12 @@ export function useStyle() {
           setStyleState(r.style)
           setThemes(r.themes)
         })
+        return r.style
       })
-      .catch(() => {})
+      .catch(() => null)
   }, [saves])
 
-  useEffect(reload, [reload])
+  useEffect(() => void reload(), [reload])
 
   const setStyle = useCallback((id: StyleId, theme?: string) => {
     const valid = theme !== undefined && themeIds(id).includes(theme)

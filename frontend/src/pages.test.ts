@@ -147,12 +147,15 @@ test('targetEvent: a deep link opens only known pages, each id checked for its p
   expect(targetEvent({ page: 'calendar', id: '9' })).toEqual({ type: 'page', page: 'calendar' })
   expect(targetEvent({ page: 'nope' })).toEqual({ type: 'page', page: 'map' })
   expect(targetEvent({ page: 3 })).toEqual({ type: 'page', page: 'map' })
+  // Settings is not a page: it opens over the last one, and no id goes with it.
+  expect(targetEvent({ page: 'settings', id: 'x' })).toEqual({ type: 'settings', open: true })
 })
 
 test('onAppShow: a deep link wins, then the first show of a day lands on Today', () => {
   const link = { type: 'page', page: 'inbox' } as const
   expect(onAppShow({ page: 'prep', lastDay: '2026-12-05', today: '2026-12-06', target: link })).toBe('inbox')
   expect(onAppShow({ page: 'prep', lastDay: '2026-12-05', today: '2026-12-06', target: null })).toBe('today')
+  expect(onAppShow({ page: 'prep', lastDay: '2026-12-05', today: '2026-12-06', target: { type: 'settings', open: true } })).toBe('prep')
   expect(onAppShow({ page: 'prep', lastDay: null, today: '2026-12-06', target: null })).toBe('today')
   expect(onAppShow({ page: 'prep', lastDay: '2026-12-06', today: '2026-12-06', target: null })).toBe('prep')
 })

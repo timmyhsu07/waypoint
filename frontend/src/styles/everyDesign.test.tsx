@@ -11,6 +11,7 @@ import CodeEditor from '../gallery/variants/code-editor'
 import CyberCode from '../gallery/variants/cyber-code'
 import CyberMono from '../gallery/variants/cyber-mono'
 import Phosphor from '../gallery/variants/phosphor-terminal'
+import { showSettings } from '../gallery/nav/model'
 import * as f from '../live/fixtures'
 import { emptyData, toWorkspaceData } from '../live/toData'
 import { ToolsContext } from './selections'
@@ -91,6 +92,20 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     await act(async () => heads(h)[3].click())
     expect(lit(h)).toEqual(['Notes'])
     expect(h.querySelector('[aria-label="Find a setting"]')).toBeNull()
+  })
+
+  it('opens Settings when a link asks, before or after the design is up, and leaves it for the page under it', async () => {
+    const h = await show(Design, 'calendar', data(false))
+    await act(async () => showSettings(true))
+    expect(lit(h)).toEqual(['Settings'])
+    await act(async () => showSettings(false))
+    expect(lit(h)).toEqual(['Calendar'])
+    await act(async () => root.unmount())
+    root = createRoot(host)
+    showSettings(true)
+    expect(lit(await show(Design, 'calendar', data(false)))).toEqual(['Settings'])
+    // It was asked for once: the next design to open shows its page.
+    expect(lit(await show(Design, 'calendar', data(false)))).toEqual(['Calendar'])
   })
 
   it('starts Auto-date the way Settings has it, and takes a change made there', async () => {

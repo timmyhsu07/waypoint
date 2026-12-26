@@ -19,6 +19,7 @@ import Palette from './Palette'
 import { post, shellMode } from './shell'
 import { rootClass } from './control'
 import { THEMES, isThemeId } from './themes'
+import { showSettings } from './gallery/nav/model'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
 import { PICKS, STYLES, type StyleId, styleRootClass } from './styles/styles'
@@ -200,12 +201,21 @@ export default function App() {
       if (IN_APP) {
         // The popup may have picked another theme since this window loaded.
         reloadLook()
-        reloadStyle()
+        const saved = reloadStyle()
         const link = targetEvent(target)
         const page = onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
         lastDay.current = today
         // A link's event also tells its page what to open (a thread, a Prep slug, a box).
-        if (link) {
+        if (link?.type === 'settings') {
+          // Which design is saved decides: the older layouts have no Settings, so they open the Map.
+          void saved.then(async (id) => {
+            if (!PICKS.some((s) => s.id === (id ?? style))) return goPage('map')
+            await flusher.all()
+            backToDesign()
+            showSettings(true)
+          })
+        } else if (link) {
+          showSettings(false)
           if (link.thread || link.box !== undefined || link.prefill) setTools(style !== 'terminal')
           emit(link)
         }
@@ -226,7 +236,7 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
+  }, [backToDesign, goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
