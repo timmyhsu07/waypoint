@@ -1,18 +1,16 @@
 # Build 0.15: simpler navigation and one Settings page
 
-Status: drafted 2026-12-26, not started. Waits for build 0.14 and for Tim's two picks below.
-Pictures: https://claude.ai/artifact/7iVnBf12j7gSsygEskwRdm (the bottom two rows of blocks).
-Working drafts: branch `design-notes-control`, `frontend/src/gallery/nav/` and `control/`. They run on sample data in the gallery only; the live app still has today's navigation.
+Status: 2026-12-26, Tim picked Groups and Dock. N1 to N3 and N7 to N9 are built, N4 to N6 in part. Not installed, not on main.
+Pictures: https://claude.ai/artifact/7iVnBf12j7gSsygEskwRdm (the bottom rows).
+Code: branch `design-notes-control` (on 0.13), joined with 0.14 on `build-0.15`. `frontend/src/gallery/nav/` and `control/`.
 
 Goal: every page and every setting is easy to find in all four designs (Code terminal, Wireframe terminal, Cyber + Mono, Cyber + code). No new model calls and no wider Google scopes.
 
-## Picks needed from Tim
-1. Navigation: Groups, Rail or One menu. Recommended: Groups.
-2. Quick control panel: Tabs, Picture or Dock. Recommended: Dock.
+## Picks
+1. Navigation: Groups (Tim, 2026-12-26). Rail and One menu are deleted.
+2. Quick control panel: Dock (Tim, 2026-12-26). Tabs and Picture are deleted.
 
-If a pick is missing, stop before that item and ask. Don't choose for him.
-
-## What is hard to use now
+## What was hard to use
 - The top bar has 11 equal items: 8 pages, Search, Page tools and Control.
 - Code terminal lists the pages twice, in the explorer and in the tabs.
 - Settings sit in six places: Control, Models, Prep, Notes, Internships and Search's commands.
@@ -42,11 +40,11 @@ A group's key opens its first page. Pressing it again switches to its other page
 Rules for whichever is picked:
 - The current page is always marked. On Models, Settings is marked.
 - Counts: to dos left on Today, unread mail on Inbox, reviews due on Prep. Hide a zero.
-- Page tools leaves the top bar and becomes a row in Settings. Search keeps Cmd-K.
+- Page tools leaves the top bar for the dock and Settings. Search (Cmd-K) and Control stay in it.
 - Code terminal lists the pages once.
-- Old links still work: `waypoint://open?page=<any of the 8 pages>`. Add `page=settings`.
+- Old links still work: `waypoint://open?page=<any of the 8 pages>`. Adding `page=settings` is still to do.
 - The last page is still remembered, and the day's first show still lands on Today.
-- Keys do nothing while typing in a field.
+- The keys work from anywhere, also while typing in a field, as Cmd-K does.
 
 ## Settings page
 
@@ -111,17 +109,20 @@ Ctrl Option Space opens the switcher, Cmd K search, Cmd 1 to 4 the groups, Cmd ,
 These belong to one item, not to the app: a tab's Close, Sleep or Keep live; a window's Lock; a thread's priority; Load images; a box's place and size. Search keeps its commands (Sweep all Spaces, Reload extension). The login item stays in macOS System Settings.
 
 ## Work items
-One commit each, in this order.
 
-- N1 Merge `design-notes-control` onto 0.14: Notes folders by year, month and week, Cyber + code's new buttons, the drafts. Expect conflicts with 0.14's fixes to Notes and Today; keep 0.14's.
-- N2 Build the picked navigation in the four live designs, with keys and counts. Delete the two that weren't picked.
-- N3 Settings page, Look and Map sections, on the live settings. Add `page=settings`.
-- N4 Accounts. Disconnect asks first and says that mail and calendar stop syncing. The key field is a password field, cleared after saving; the key is never shown, logged or kept in state.
-- N5 Models section. Reuse the Models page's job editor, not a second one.
-- N6 Notes and Prep. Changing the vault shows the server's refusal ("Not an Obsidian vault at the set path") beside the field. Mark done in Obsidian keeps its confirm step.
-- N7 Build the picked quick panel. It holds Look and Map only and links to Settings. Delete the other two.
-- N8 Fix Notes in Cyber + code at 900 px: the page list runs off the right edge.
-- N9 Update `docs/ui-requirements.md` (UR-SH-03, UR-CT, UR-MOD), each design's `coverage.ts` and AGENTS.md; add the picks to `docs/decisions.md`.
+| Item | State |
+|---|---|
+| N1 Join with 0.14 | Done on `build-0.15` |
+| N2 Page groups, keys, counts | Done |
+| N3 Settings: Look and Map | Done, except `waypoint://open?page=settings` |
+| N4 Accounts | Google connect and sync, Sheet link, tests and API key work. Left: Google disconnect, which must ask first and say that mail and calendar stop syncing |
+| N5 Models | The cap works. A job's row opens the Models page, which has the editor; no second editor is planned |
+| N6 Notes and Prep | Folder view, Mark done in Obsidian (asks first) and Prep sync work. Left: the vault path and Prep folder, with the server's refusal shown beside the field, and a saved default for dating new pages |
+| N7 Dock | Done: design, color, Map panels, effects, size, All settings, Page tools |
+| N8 Notes in Cyber + code at 900 px | Fixed by 0.14 |
+| N9 Docs | Done: requirements, each design's coverage, AGENTS.md, decisions |
+
+Then: check it in Waypoint.app on real data, and install and merge only on Tim's yes.
 
 ## Don't
 - No send, no Gmail writes, no new Google scopes.
@@ -137,8 +138,8 @@ One commit each, in this order.
 - `make test`, `make lint` and `make build` pass. Look at the real app before saying it works.
 - Install, merge and push to main only after Tim says yes. No AI attribution in commits.
 
-## Known gaps in the drafts
-- Google, Sheet, vault, Notes and API key rows are drawn on sample data, not wired. A job's Change button only steps through models; the full editor is N5.
-- Page tools has no row in Settings yet.
-- One menu's smallest text is 10.4 px in Code terminal and Cyber + code; raise it to 11 if it is picked.
-- Checked in a browser, not in Waypoint.app.
+## Known gaps
+- Checked in a browser on the demo server, not in Waypoint.app and not on real data.
+- With Settings open, a link to the very page under it (`waypoint://open?page=...`) leaves Settings open.
+- On a window 900 px wide the dock takes about 380 px of the height.
+- Google shows "Sign in again" even when it is connected, because there is no Disconnect yet.
