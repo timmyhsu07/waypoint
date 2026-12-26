@@ -403,7 +403,7 @@ export function toStatus(s: Status, notesGit?: NotesIndex['git']): DemoData['sta
     { name: 'Backend', ok: true, detail: 'Up' },
     { name: 'Hammerspoon', ok: s.windows.pushed_ms !== null, detail: `${s.windows.count} windows` },
     { name: 'Chrome extension', ok: s.extension.connected, detail: s.extension.connected ? 'Connected' : 'Not connected' },
-    { name: 'Google sync', ok: s.google.connected && !s.google.last_error, detail: s.google.syncing ? 'Syncing' : s.google.connected ? 'Connected' : 'Not connected' },
+    { name: 'Google sync', ok: s.google.connected && !s.google.last_error, detail: !s.google.connected ? 'Not connected' : s.google.syncing ? 'Syncing' : 'Connected' },
     { name: 'Model', ok: s.model.ok, detail: s.model.text },
   ]
   if (notesGit) out.push({ name: 'Notes git', ok: notesGit.ok, detail: notesGit.ok ? 'Working' : 'Not working' })

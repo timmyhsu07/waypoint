@@ -108,6 +108,9 @@ describe('toPrep, toModels and the rest', () => {
   })
   it('maps status, internships and tracks; no data stays empty', () => {
     expect(toStatus(f.STATUS).map((s) => s.ok)).toEqual([true, true, false, true, true])
+    // Disconnected while a sync was running: the row offers Connect at once.
+    const cut = toStatus({ ...f.STATUS, google: { ...f.STATUS.google, connected: false, syncing: true } })
+    expect(cut.find((s) => s.name === 'Google sync')).toMatchObject({ ok: false, detail: 'Not connected' })
     const i = toInternships(f.STORY, f.SUGGESTIONS, f.NOW)
     expect(i.suggested[0]).toEqual({ company: 'Acme Trading', role: 'Dev Intern', place: '', deadline: 'Jan 15' })
     expect(i.storyCheck).toEqual({ last: '4:20 PM', frames: 12, found: 3 })

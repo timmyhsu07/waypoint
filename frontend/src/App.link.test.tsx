@@ -54,6 +54,23 @@ it('opens Settings over the last page, on the first show of a day too', async ()
   expect(asked()).toEqual([{ type: 'settings', open: true }])
 })
 
+it('opens Settings in the design the popup picked since, not in the one it replaces', async () => {
+  await open('cyber')
+  h.style = 'wireframe'
+  let shownThen = ''
+  const stop = onUi((e) => {
+    if (e.type === 'settings') shownThen = visible()
+  })
+  // On React's own schedule: act() would commit the switch before the link's event goes out.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false })
+  window.waypointShown!({ page: 'settings' })
+  await vi.waitFor(() => expect(asked()).toHaveLength(1))
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  stop()
+  expect(asked()).toEqual([{ type: 'settings', open: true }])
+  expect(shownThen).toContain('design wireframe')
+})
+
 it('leaves Settings for the page a link names, also when it is the one under it', async () => {
   await open('cyber')
   await link('prep')

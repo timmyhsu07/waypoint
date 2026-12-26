@@ -55,6 +55,8 @@ export default function App() {
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [selections] = useState(createSelections)
   const [tools, setTools] = useState(false)
+  // The settings link waits here for the design it opens in.
+  const [settingsIn, setSettingsIn] = useState<StyleId | null>(null)
   const fullPage = style === 'terminal' || tools
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
@@ -115,6 +117,7 @@ export default function App() {
   }, [])
 
   const changeStyle = useCallback((id: StyleId, theme?: string) => {
+    setSettingsIn(null)
     if (id === 'terminal') {
       if (style !== 'terminal' && !tools) emit(pageTarget(pageNow.current, selections.values))
       if (isThemeId(theme)) changeLook({ theme })
@@ -209,12 +212,14 @@ export default function App() {
         if (link?.type === 'settings') {
           // Which design is saved decides: the older layouts have no Settings, so they open the Map.
           void saved.then(async (id) => {
-            if (!PICKS.some((s) => s.id === (id ?? style))) return goPage('map')
+            const to = id ?? style
+            if (!PICKS.some((s) => s.id === to)) return goPage('map')
             await flusher.all()
             backToDesign()
-            showSettings(true)
+            setSettingsIn(to)
           })
         } else if (link) {
+          setSettingsIn(null)
           showSettings(false)
           if (link.thread || link.box !== undefined || link.prefill) setTools(style !== 'terminal')
           emit(link)
@@ -237,6 +242,13 @@ export default function App() {
       delete window.waypointShown
     }
   }, [backToDesign, goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
+
+  // A design the popup picked is on screen a moment after the link: the one it replaces would take the event with it.
+  useEffect(() => {
+    if (settingsIn !== style) return
+    setSettingsIn(null)
+    showSettings(true)
+  }, [settingsIn, style])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
