@@ -142,3 +142,11 @@
   .nv-bar[data-skin='wire'].nv .nv-item { padding: 0 9px; }
   .cc-root[data-nav='2'] .cc-main > * { min-width: 1040px; }
 }
+
+/* Below this the wide rows stack: name first, then the control under it. */
+.nv-page .cx-designs[data-small] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nv-page .cx-design > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+@media (max-width: 1100px) {
+  .nv-wide { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .nv-page .cx-designs[data-small] { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+}
