@@ -403,6 +403,11 @@ function Terrain(p: Props) {
           <stop offset=".35" stopColor="#fff" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
+        {/* The far ground fades by its line's own color: a mask there cost WebKit most of every frame of a turn. */}
+        <radialGradient id="pt-fade-far" gradientUnits="userSpaceOnUse" cx={VIEW.w / 2} cy="318" r="560" gradientTransform={`translate(0 ${318 * 0.45}) scale(1 .55)`}>
+          <stop offset=".35" className="pt-far-stop" />
+          <stop offset="1" className="pt-far-stop" stopOpacity="0" />
+        </radialGradient>
         {[0, 1].map((i) => (
           <radialGradient key={i} id={`pt-haze-${i}`}>
             <stop offset="0" stopColor={`var(--neon-${i})`} stopOpacity=".2" />
@@ -419,7 +424,7 @@ function Terrain(p: Props) {
           <ellipse cx={VIEW.w * 0.7} cy="330" rx="430" ry="190" fill="url(#pt-haze-1)" />
         </g>
       )}
-      <g className="pt-far" mask="url(#pt-fade-m)">
+      <g className="pt-far">
         <path d={far} className="pt-ground" />
       </g>
       {extra && (

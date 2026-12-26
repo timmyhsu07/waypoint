@@ -76,6 +76,12 @@
   display: none;
   opacity: 0.6;
 }
+.pt-city .pt-far .pt-ground {
+  stroke: url(#pt-fade-far);
+}
+.pt-far-stop {
+  stop-color: var(--road);
+}
 .pt-city .pt-plot {
   cursor: pointer;
 }
