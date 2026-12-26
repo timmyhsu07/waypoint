@@ -1,5 +1,6 @@
 # Build 0.15: simpler navigation and one Settings page
 
+How to finish and install it: `docs/build-0.15-prompt.md`.
 Status: 2026-12-26, Tim picked Groups and Dock. N1 to N3 and N7 to N9 are built, N4 to N6 in part. Not installed, not on main.
 Pictures: https://claude.ai/artifact/7iVnBf12j7gSsygEskwRdm (the bottom rows).
 Code: branch `design-notes-control` (on 0.13), joined with 0.14 on `build-0.15`. `frontend/src/gallery/nav/` and `control/`.
