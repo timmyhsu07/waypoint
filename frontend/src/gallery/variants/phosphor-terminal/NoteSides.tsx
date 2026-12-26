@@ -7,6 +7,7 @@ import type { NoteRow } from '../../kit/dates'
 import { TREE_VIEWS, useNoteTree } from '../../kit/noteTree'
 import { isLate } from '../../kit/todo'
 import { DAY } from '../../kit/rules'
+import { readAutoDate } from '../../../notes/newpage'
 import { openUrl } from '../../../shell'
 import { hostOf, waiting, withScheme } from './live'
 import type { Demo } from '../../useDemo'
@@ -22,7 +23,7 @@ const Folder = () => (
 
 export function NoteTree({ hub }: { hub: Hub }) {
   const tree = useNoteTree(hub)
-  const [auto, setAuto] = useState(true)
+  const [auto, setAuto] = useState(readAutoDate)
   const form = (r: NoteRow | 'top') => (
     <div className="pt-tree-form">
       <Field label={r !== 'top' && r.kind === 'sub' ? 'Week page title' : 'Page title'} button="Add" focus onCancel={() => tree.setForm(null)} onRun={(t) => tree.create(r, t, auto)} />

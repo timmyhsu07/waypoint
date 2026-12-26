@@ -14,6 +14,7 @@ import './code-editor.css'
 
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { flusher } from '../../../flush'
+import { readAutoDate } from '../../../notes/newpage'
 import { parseTask } from '../../../tasks/parse'
 import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
@@ -23,6 +24,7 @@ import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub, type Hub, type Win } from '../../kit/hub'
+import { readTreeView, saveTreeView } from '../../kit/noteTree'
 import { loadOf } from '../../kit/hubLive'
 import { daysAgo, staleOf, threadCounts, useCommitTime, useProblemNote, useSheet, useThread } from '../../kit/liveMore'
 import { toLine } from '../../kit/todo'
@@ -336,11 +338,14 @@ function LiveEditor(props: VariantProps & { d: Demo }) {
 
 type EditorProps = VariantProps & { d: Demo; hub?: Hub; committed?: string | null; sheetLinked?: boolean | null }
 
+/** What Settings saves for Notes, read when the editor opens and again when Settings closes. */
+const notesSaved = () => ({ treeView: readTreeView(), newPageDate: readAutoDate() })
+
 function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, style }: EditorProps) {
   const data = d.state.data
   const wsLinksOf = (id: WorkspaceId) => data.wsLinks[id] ?? []
   const setTheme = (id: string) => (onTheme ? onTheme(id) : cz.set('theme', id as never))
-  const [ex, setEx] = useState<Extra>(defaultExtra)
+  const [ex, setEx] = useState<Extra>(() => ({ ...defaultExtra(), ...notesSaved() }))
   const px = (p: Partial<Extra>) => setEx((o) => ({ ...o, ...p }))
   const [palBox, setPalBox] = useState<WorkspaceId | null>(null)
   const [texts, setTexts] = useState({ edit: '', newWs: '', rename: '', sheet: '', newNote: '', page: '', linkT: '', linkU: '' })
@@ -365,6 +370,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const panels: Panels = { stats: cz.values.pStats, tokens: cz.values.pTokens, playing: cz.values.pPlaying, status: cz.values.pStatus, log: cz.values.pLog }
 
   const nav = useNav(d, hub ? hub.mail.filter((m) => hub.unread(m.id)).length : data.mail.filter((m) => m.unread !== false).length)
+  const [inSettings, setInSettings] = useState(nav.settings)
+  if (inSettings !== nav.settings) {
+    setInSettings(nav.settings)
+    if (!nav.settings) px(notesSaved())
+  }
   const [open, setOpen] = useState({ workspaces: true, notes: false })
   const [drawer, setDrawer] = useState(false)
   const [termTab, setTermTab] = useState<TermTab>('terminal')
@@ -600,7 +610,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         flushDraft()
         return hub.savePage(onPage.id, toggleCheck(ui.noteText, Number(x)), onPage.rev)
       case 'tree': return setTree((t) => ({ ...t, [x]: rest.endsWith(':1') }))
-      case 'treeview': return px({ treeView: x as Extra['treeView'] })
+      case 'treeview': return (saveTreeView(x as Extra['treeView']), px({ treeView: x as Extra['treeView'] }))
       case 'treeadd': {
         const made = treeOf(ctx).find((r) => r.path === rest)?.add?.make('')
         return made && addPage(made.title, made.path)

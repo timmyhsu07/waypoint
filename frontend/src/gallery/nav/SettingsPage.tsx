@@ -9,6 +9,7 @@ import { SCREENS } from '../demo'
 import { DEFAULT_VAULT } from '../../live/hubMore'
 import { useSheet, useVault } from '../kit/liveMore'
 import { readTreeView, saveTreeView } from '../kit/noteTree'
+import { saveAutoDate, useAutoDate } from '../../notes/newpage'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
 import './nav.css'
@@ -110,6 +111,7 @@ function Sure({ verb, ask, yes, onYes }: { verb: string; ask: string; yes: strin
 export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin; d: Demo; nav: Nav }) {
   const [find, setFind] = useState('')
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
+  const autoDate = useAutoDate()
   const page = useRef<HTMLDivElement>(null)
   const v = d.view
   const key = v.accounts.some((a) => /api/i.test(a.name) && a.connected)
@@ -179,7 +181,8 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
     {
       id: 'notes', label: 'Notes and Prep', about: 'Folders and Obsidian',
       rows: [
-        ...flips([{ id: 'byDate', label: 'Folders by date', hint: 'Year, month and week. Off: by workspace', on: byDate, flip: () => (setByDate(!byDate), saveTreeView(byDate ? 'workspaces' : 'dates')) }]),
+        ...flips([{ id: 'byDate', label: 'Folders by date', hint: 'Year, month and week. Off: by workspace', on: byDate, flip: () => (setByDate(!byDate), saveTreeView(byDate ? 'workspaces' : 'dates')) },
+          { id: 'autoDate', label: 'Date new pages', hint: 'A new page in a workspace starts with its date', on: autoDate, flip: () => saveAutoDate(!autoDate) }]),
         line('Obsidian notes', vault ? `${vault.vault} › ${vault.folder}` : 'The vault and the folder with your problem notes', vault && (
           <Change
             fields={[{ label: 'Obsidian vault', value: vault.vault, max: 500 }, { label: 'Folder with the problem notes', value: vault.folder, max: 200 }]}

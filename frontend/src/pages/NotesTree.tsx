@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { NodeRow, NotePage } from '../api'
 import { isComposing } from '../keys'
 import { AGENDA_DIR, agendaName, nextAgendaWeek } from '../notes/agenda'
-import { ALL_NEW_PAGE_DIRS, AUTO_DATE_KEY, DATED_DIRS, FOLDER_LABELS, RESEARCH_DIRS, today } from '../notes/newpage'
+import { ALL_NEW_PAGE_DIRS, DATED_DIRS, FOLDER_LABELS, RESEARCH_DIRS, saveAutoDate, today, useAutoDate } from '../notes/newpage'
 import { workspaceSlug } from '../notes/workspace'
 import { flatten, tree } from '../notes/tree'
 import NotesNewPage from './NotesNewPage'
@@ -26,7 +26,7 @@ export default function NotesTree({ pages, nodes, path, open, create, del }: Pro
   const [asking, setAsking] = useState(false)
   const [title, setTitle] = useState('')
   const [newIn, setNewIn] = useState<string | null>(null)
-  const [autoDate, setAutoDate] = useState(() => localStorage.getItem(AUTO_DATE_KEY) !== '0')
+  const autoDate = useAutoDate()
   const folderName = (dir: string, label: string) => {
     if (FOLDER_LABELS[dir]) return FOLDER_LABELS[dir]
     const m = /^workspaces\/([^/]+)$/.exec(dir)
@@ -90,8 +90,7 @@ export default function NotesTree({ pages, nodes, path, open, create, del }: Pro
                       className={autoDate ? 'chip on' : 'chip'}
                       aria-pressed={autoDate}
                       onClick={() => {
-                        localStorage.setItem(AUTO_DATE_KEY, autoDate ? '0' : '1')
-                        setAutoDate(!autoDate)
+                        saveAutoDate(!autoDate)
                       }}
                     >
                       Auto-date

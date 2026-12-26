@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flusher } from '../../../flush'
+import { readAutoDate } from '../../../notes/newpage'
 import { fromMarkdown, linksOut, size, type Page } from '../../kit/notes'
 import { useKeys } from '../../kit/keys'
 import { crumbs, type NoteRow } from '../../kit/dates'
@@ -135,7 +136,7 @@ function Library({ ctx }: { ctx: Ctx }) {
   const { hub } = ctx
   const { pages, page } = hub
   const tree = useNoteTree(hub)
-  const [date, setDate] = useState(true)
+  const [date, setDate] = useState(readAutoDate)
   const form = (r: NoteRow | 'top') => (
     <Field label={r === 'top' ? 'New page title' : `${r.add?.say} in ${r.label}`} name="title" autoFocus cmd={(t) => tree.create(r, t, date)} onDone={() => tree.setForm(null)}>
       {r !== 'top' && r.kind === 'ws' && (

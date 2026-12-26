@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flusher } from '../../../flush'
+import { readAutoDate } from '../../../notes/newpage'
 import { crumbs, type NoteRow } from '../../kit/dates'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
@@ -109,7 +110,7 @@ function Tree({ d, hub }: PageProps) {
   const { pages, page } = hub
   const tree = useNoteTree(hub)
   const [title, setTitle] = useState('')
-  const [auto, setAuto] = useState(true)
+  const [auto, setAuto] = useState(readAutoDate)
   const press = (r: NoteRow | 'top') => (setTitle(''), tree.press(r))
   const form = (r: NoteRow | 'top') => (
     <div className="cm-newpage">

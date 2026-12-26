@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SCREENS } from '../demo'
 import type { ControlModel } from '../control/model'
+import { AUTO_DATE_KEY, readAutoDate } from '../../notes/newpage'
 import { useDemo, type Demo } from '../useDemo'
 import { GROUPS, nextIn, type Nav } from './model'
 import { Groups } from './Nav'
@@ -161,6 +162,16 @@ it('sorts Notes the way Notes itself reads it', async () => {
   const { click, row } = await settings()
   await click(row('Folders by date'))
   expect(window.localStorage.getItem('waypoint.notes.tree')).toBe('workspaces')
+})
+
+it('sets whether new pages start with the date, the one setting every Notes page reads', async () => {
+  const { click, row } = await settings()
+  expect(readAutoDate()).toBe(true)
+  await click(row('Date new pages'))
+  expect(readAutoDate()).toBe(false)
+  expect(window.localStorage.getItem(AUTO_DATE_KEY)).toBe('0')
+  await click(row('Date new pages'))
+  expect(readAutoDate()).toBe(true)
 })
 
 it('names a model in plain words', () => {

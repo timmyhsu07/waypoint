@@ -40,6 +40,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  window.localStorage.clear()
   vi.unstubAllGlobals()
 })
 
@@ -90,6 +91,37 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     await act(async () => heads(h)[3].click())
     expect(lit(h)).toEqual(['Notes'])
     expect(h.querySelector('[aria-label="Find a setting"]')).toBeNull()
+  })
+
+  it('starts Auto-date the way Settings has it, and takes a change made there', async () => {
+    window.localStorage.setItem('waypoint.notes.tree', 'workspaces')
+    // The switch shows once a new page is asked for in a workspace's folder (or, in Code terminal, a page there is open).
+    const auto = async (h: HTMLElement) => {
+      const all = () => [...h.querySelectorAll<HTMLElement>('button, [role=button], [role=switch]')]
+      const find = () => all().find((b) => /auto-date/i.test(b.textContent ?? '') || /auto-date/i.test(b.getAttribute('aria-label') ?? ''))
+      const names = (b: HTMLElement) => `${b.getAttribute('aria-label') ?? ''} ${b.textContent ?? ''}`
+      for (const b of all().filter((x) => /new page in|oa.?prep/i.test(names(x)))) {
+        if (find()) break
+        await act(async () => b.click())
+      }
+      const b = find()!
+      expect(b, 'the Auto-date switch').toBeDefined()
+      return (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-checked') ?? String(/\[x\]/.test(b.textContent ?? ''))) === 'true'
+    }
+    const open = async () => {
+      await act(async () => root.unmount())
+      root = createRoot(host)
+      await act(async () => root.render(<Design initialScreen="notes" embed={false} />))
+      return host
+    }
+    expect(await auto(await open())).toBe(true)
+    window.localStorage.setItem('waypoint.notes.autoDate', '0')
+    const h = await open()
+    expect(await auto(h)).toBe(false)
+    await press(',')
+    await act(async () => [...h.querySelectorAll<HTMLElement>('.cx-row')].find((r) => r.querySelector('.cx-name')?.textContent === 'Date new pages')!.click())
+    await act(async () => heads(h)[3].click())
+    expect(await auto(h)).toBe(true)
   })
 
   it('opens the dock from Control, and the page’s tools and all settings from the dock', async () => {
