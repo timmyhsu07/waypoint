@@ -483,9 +483,13 @@ From Tim's choices on the "Waypoint build 0.17" page (33 buttons; HUD and origin
 - Gone: the pixel wordmark with its dithered depth and the shade that passed over it (`kit/Word.tsx`, `kit/wordmark.ts`). Cyber + Mono's name slips for a moment every 13 seconds instead, with Motion on.
 - Rejected: four rounds of drafts (pins, cards, cyberpunk signs, labels, 航点) on the page "Waypoint icons and logos".
 
-## 2026-12-27: the popup's looks, no small cities (build 0.18)
+## 2026-12-27: zoom, one popup look, the settings popup, tips, a white icon (build 0.18)
 
-- The Ctrl-Option-Space popup is no longer always the old Mono palette (DEC5 kept it so): it takes the look and color of the design that is on, read at each show. It is the same palette underneath; `styles/popup.css` only draws it. The old Mono layout and Contour keep the plain popup.
-- A design picked in the popup changes the popup at once. A color picked there goes to the design that is on, and a color the design doesn't have is refused with a message.
+Tim's choices of 04:02 on the build 0.18 page.
+
+- Zoom: Cmd with +, − and 0 zooms the whole page everywhere, like a browser tab, 50% to 200%, one number for the whole app. Waypoint.app does it with the web view's own zoom, so layouts, canvases and drags need no arithmetic; the CSS zoom of 0.7 to 0.17 ("Size of everything", 70% to 130%, one per design) is gone, and the size of the design that is on carries over to the nearest step. The Map and Workspaces keep Ctrl with the same keys, pinch, and their − 100% + Fit. A box at the top right shows the percent for 2 s and keeps its own size; "Zoom 67%" stays in the bottom line until it is 100% again.
+- The popup has one look in every design: Code terminal's, with the top left and bottom right corners cut, in the color that is on. This replaces the four looks made earlier the same night. Its zoom is its own; the window keeps its size, so zoomed out it shows more rows.
+- Control opens the quick settings as a popup at the top right again, as before 0.15, instead of the dock along the bottom. The Settings tab stays a page of its own with every setting.
+- Tips: one switch in both places takes away the short lines that explain a page (Code terminal's comments that say how something works, the Map's key in Wireframe terminal, two lines on Models, what the command lines suggest). Labels, empty states, warnings and names on hover stay. The Map's key also has its own Close.
+- App icon: one color, white on black (ring #a9a9a9, W #ffffff). It does not follow the theme. The icon inside the app keeps the theme's colors.
 - Wireframe terminal, on Tim's word: no small city views with app signs on Today, Workspaces, Inbox and Calendar, and the name at the top doesn't flicker. The Map's city and the far skylines stay.
-- Planned, waiting for Tim's choices: zooming the whole page with the web view's own zoom instead of CSS, logo colors, and a Dock icon that follows the theme (docs/build-0.18-prompt.md).
