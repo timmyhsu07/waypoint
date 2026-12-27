@@ -21,7 +21,7 @@ function view(names: string[], seed: number, rain: boolean, far: boolean): Draw 
       const s = still.getContext('2d')
       if (!s) return
       s.scale(k, k)
-      const scene = layout(w, h, names, seed)
+      const scene = layout(w, h, names, seed, far)
       drawCity(s, w, h, scene, ink)
       kept = { key, still, scene }
     }

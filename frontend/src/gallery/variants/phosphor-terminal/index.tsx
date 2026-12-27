@@ -113,6 +113,8 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
   const { status, now } = d.view
   const { moves, attrs } = useMotion(c.values.motion)
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
+  // How far 8 AM to 10 PM has gone, for the train at the foot.
+  const dayGone = Math.max(0, Math.min(1, (now.hour - 8) / 14)) * 100
   const apps = openApps(hub.workspaces).join(' ')
   const city = useMemo(() => ({ on: c.values.detail, rain: c.values.rain, names: apps ? apps.split(' ') : [] }), [c.values.detail, c.values.rain, apps])
   const backend = status.find((s) => s.name === 'Backend')
@@ -179,8 +181,8 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
 
       <div className="pt-rule" aria-hidden>
         {c.values.detail && <FarCity seed={SCREENS.findIndex((s) => s.id === screen) + 2} />}
-        {c.values.detail && <i className="pt-rail-lights" />}
-        {c.values.detail && <i className="pt-rail-train" style={{ left: `${Math.max(0, Math.min(1, (now.hour - 8) / 14)) * 100}%` }} />}
+        {c.values.detail && <i className="pt-rail-gone" style={{ width: `${dayGone}%` }} />}
+        {c.values.detail && <i className="pt-rail-train" style={{ left: `${dayGone}%` }} />}
       </div>
       <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
       <footer className="pt-foot">
