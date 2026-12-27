@@ -13,7 +13,7 @@ import { City } from './nightview'
 import { signFor, type Sign } from './neon'
 import { box, depth, drawPrism, path, project, type Camera, type P2, type Prism } from './iso'
 import { END, START, clock12, duration } from './levels'
-import { modelName, modelsOf, wiringHeight, type Job } from './wiring'
+import { modelName, wiringHeight, wiringRows, type Job } from './wiring'
 
 const press = (run: () => void) => (e: KeyboardEvent) => {
   if (e.key !== 'Enter' && e.key !== ' ') return
@@ -312,7 +312,8 @@ export function Tower({ p, on }: { p: Pattern; on: boolean }) {
   )
 }
 
-/** Which model each job goes to: the first choice as a lit line, its backups dashed, in the order they are tried. */
+/** Which model each job goes to: one line to its first choice. Its backups are dashed, and only drawn for the job that is
+ *  pointed at, focused or picked. */
 export function Wiring(p: { jobs: Job[]; open: string | null; onOpen: (job: string) => void }) {
   return (
     <Frame w0={960} h0={310} label="Jobs and the models they use, in order" className="pt-wiring" style={{ '--need': `${wiringHeight(p.jobs)}px` } as CSSProperties}>
@@ -321,49 +322,52 @@ export function Wiring(p: { jobs: Job[]; open: string | null; onOpen: (job: stri
   )
 }
 
+const JOB_END = 146
+
 function WiringPlan({ w: W, h: H, jobs, open, onOpen }: { w: number; h: number } & Parameters<typeof Wiring>[0]) {
-  const models = modelsOf(jobs)
+  const { rows, models, jobY, modelY } = wiringRows(jobs, H)
   const x2 = W - 190
-  const jy = (i: number) => 34 + i * ((H - 62) / Math.max(1, jobs.length - 1))
-  const my = (m: string) => 42 + models.indexOf(m) * ((H - 64) / Math.max(1, models.length - 1))
+  const x1 = x2 - 30
   const node = (x: number, y: number, z: number): Camera => ({ theta: 0.7, scale: 11, tilt: 0.5, cx: x, cy: y + z / 2 })
-  const wires = jobs.flatMap((j, i) => j.models.map((m, k) => ({ job: j.job, i, m, k })))
   return (
     <>
-      {[...wires].sort((a, b) => b.k - a.k || Number(a.job === open) - Number(b.job === open)).map((w) => {
-        // Each wire leaves its job at its own height and turns in its own lane, so none runs along another.
-        const a = jy(w.i) + (w.k - 0.5) * 9
-        const b = my(w.m) + (w.i - (jobs.length - 1) / 2) * 6
-        const lane = 194 + (w.i * 3 + w.k) * ((x2 - 344) / (jobs.length * 3))
+      {rows.map((j) => {
+        const a = jobY(j.job)
+        const b = modelY(j.models[0])
+        // Lines to one model turn at the same place and arrive at one point.
+        const turn = x1 - 60
+        const first = path([[JOB_END, a], [turn - Math.abs(b - a) * 0.6, a], [turn, b], [x1, b]], false)
         return (
-          <g key={`${w.job}${w.m}`} className="pt-wire" data-first={w.k === 0 || undefined} data-on={w.job === open || undefined}>
-            <path d={path([[178, a], [lane, a], [lane + Math.abs(b - a) * 0.5, b], [x2 - 26, b]], false)} />
-            {w.k === 0 && <path className="pt-pulse" pathLength={100} data-tone={w.i % 3} d={path([[178, a], [lane, a], [lane + Math.abs(b - a) * 0.5, b], [x2 - 26, b]], false)} />}
-            <circle cx={x2 - 26} cy={b} r="2.5" />
+          <g key={j.job} className="pt-node pt-route" data-on={j.job === open || undefined} role="button" tabIndex={0} aria-pressed={j.job === open} aria-label={`${j.job}: ${j.models.join(', then ')}`} onClick={() => onOpen(j.job)} onKeyDown={press(() => onOpen(j.job))}>
+            <rect x="0" y={a - 13} width={JOB_END + 6} height="26" className="pt-mark-hit" />
+            <text x="2" y={a + 5} className="pt-art-name">
+              {j.job}
+            </text>
+            {j.models.slice(1).map((m) => {
+              // A backup turns early and arrives just under the first-choice line, so the two never lie on each other.
+              const y = modelY(m) + 10
+              const to = JOB_END + 40 + Math.abs(y - a) * 0.6
+              return <path key={m} className="pt-backup" d={path([[JOB_END, a], [JOB_END + 40, a], [to, y], [x1, y]], false)} />
+            })}
+            <path className="pt-first" d={first} />
+            <path className="pt-pulse" pathLength={100} d={first} />
+            <circle cx={JOB_END} cy={a} r="3" />
+            <circle cx={x1} cy={b} r="3" />
           </g>
         )
       })}
-      {jobs.map((j, i) => (
-        <g key={j.job} className="pt-node" data-on={j.job === open || undefined} role="button" tabIndex={0} aria-pressed={j.job === open} aria-label={`${j.job}: ${j.models.join(', then ')}`} onClick={() => onOpen(j.job)} onKeyDown={press(() => onOpen(j.job))}>
-          <rect x="0" y={jy(i) - 13} width="180" height="26" className="pt-mark-hit" />
-          <text x="2" y={jy(i) + 5} className="pt-art-name">
-            {j.job}
-          </text>
-          <Solids cam={node(156, jy(i), 14)} solids={[box(-1.2, -1.2, 2.4, 2.4, 0, 14)]} />
-        </g>
-      ))}
       {models.map((m) => {
         const first = jobs.filter((j) => j.models[0] === m).length
         const z = Math.min(30, 10 + first * 5)
         return (
           <g key={m} className="pt-node" data-lit={first > 0 || undefined}>
-            <Solids cam={node(x2, my(m), 14)} solids={[box(-1.4, -1.4, 2.8, 2.8, 0, z)]} lit={first > 0} floor={5} />
-            <text x={x2 + 32} y={my(m) - 1} className="pt-art-name">
+            <Solids cam={node(x2, modelY(m), 14)} solids={[box(-1.4, -1.4, 2.8, 2.8, 0, z)]} lit={first > 0} floor={5} />
+            <text x={x2 + 32} y={modelY(m) - 1} className="pt-art-name">
               {/* Live ids name the account first: "anthropic:claude-haiku-5-5". The whole id is the tooltip. */}
               <title>{m}</title>
               {modelName(m, models)}
             </text>
-            <text x={x2 + 32} y={my(m) + 15} className="pt-art-sub">
+            <text x={x2 + 32} y={modelY(m) + 15} className="pt-art-sub">
               {first === 0 ? 'Backup only' : first === 1 ? 'First for 1 job' : `First for ${first} jobs`}
             </text>
           </g>

@@ -159,24 +159,27 @@
   position: static;
   height: max(310px, var(--need, 0px));
 }
-.pt-city .pt-wire path {
-  stroke: var(--dim);
-  stroke-dasharray: 5 5;
-}
-.pt-city .pt-wire[data-first] path {
+.pt-city .pt-route path {
   stroke: var(--lit);
   stroke-width: 1.7;
-  stroke-dasharray: none;
 }
-.pt-wire circle {
-  fill: var(--dim);
-}
-.pt-wire[data-first] circle {
+.pt-route circle {
   fill: var(--lit);
 }
-.pt-city .pt-wire[data-on] path {
+.pt-city .pt-route .pt-backup {
+  display: none;
   stroke: var(--sel);
+  stroke-dasharray: 5 5;
+}
+.pt-route:is(:hover, :focus-visible, [data-on]) .pt-backup {
+  display: inline;
+}
+.pt-city .pt-route:is(:hover, :focus-visible, [data-on]) .pt-first {
   stroke-width: 2.6;
+}
+/* While one job is looked at, the other lines step back. */
+.pt-wiring:has(.pt-route:is(:hover, :focus-visible, [data-on])) .pt-route:not(:hover, :focus-visible, [data-on]) :is(path, circle) {
+  opacity: 0.3;
 }
 .pt-city .pt-node .pt-face {
   stroke: var(--ink);
