@@ -20,6 +20,8 @@ export type UiEvent =
   | { type: 'done'; status: string }
   | { type: 'finish'; status: string; toRoot: boolean }
   | { type: 'fail'; message: string }
+  /** Say something in the palette's status, and do nothing else. */
+  | { type: 'note'; text: string }
   | { type: 'theme'; id: ThemeId }
   | { type: 'style'; id: StyleId }
   | { type: 'page'; page: PageId; thread?: string; prefill?: string; box?: number; event?: CalEvent; path?: string }

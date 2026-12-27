@@ -350,6 +350,9 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
           case 'fail':
             flash(ev.message)
             break
+          case 'note':
+            flash(ev.text)
+            break
           case 'guide':
             pickTab(GUIDE_TABS.find((t) => t.id === ev.tab) ?? null)
             break

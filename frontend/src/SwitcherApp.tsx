@@ -4,7 +4,8 @@ import { isComposing } from './keys'
 import { appTarget } from './pages'
 import Palette from './Palette'
 import { post } from './shell'
-import { hasPopupLook, PopupMark, PopupSkin } from './styles/PopupSkin'
+import { connectPrefs, loadPrefs, setPopupZoom, usePrefs, zoomKey, zoomStep } from './prefs'
+import { PopupMark, PopupSkin } from './styles/PopupSkin'
 import { FRAME, styleFrom, STYLES, themeIds, themeKey } from './styles/styles'
 import { applyTheme, DEFAULT_THEME, THEMES, themeFrom, type ThemeId } from './themes'
 import { emit, onUi } from './ui'
@@ -20,18 +21,21 @@ function errorText(e: unknown): string {
  * M11: the switcher popup (Hammerspoon's webview, `?shell=switcher`): the palette alone, filling the popup. A row
  * that leads to a page (a page command, a mail thread, Today, Log in Prep) opens Waypoint.app on that page, and
  * Open Waypoint (⌘O) opens the app as it is. Esc at the empty root hides the popup.
- * It wears the look of the design and color that are on (styles/PopupSkin.tsx), read again at each show.
+ * It is drawn as Code terminal draws a file, in the color that is on (styles/PopupSkin.tsx), read again at each show.
+ * ⌘+, ⌘− and ⌘0 zoom it; that zoom is its own, not the app's.
  */
 export default function SwitcherApp() {
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
   const [look, setLook] = useState(() => styleFrom({ style: FRAME }))
   const design = look.style
+  const { popup: zoom } = usePrefs()
 
   useEffect(() => {
     getSettings()
       .then((s) => {
         setTheme(themeFrom(s.colorway))
         setLook(styleFrom(s))
+        loadPrefs(s)
       })
       .catch(() => {})
       .finally(() => post({ type: 'ready' }))
@@ -90,6 +94,7 @@ export default function SwitcherApp() {
         .then((st) => {
           setTheme(themeFrom(st.colorway))
           setLook(styleFrom(st))
+          loadPrefs(st)
         })
         .catch(() => {})
     }
@@ -98,10 +103,21 @@ export default function SwitcherApp() {
     }
   }, [])
 
-  // ⌘O from anywhere in the popup opens Waypoint.app.
+  // ⌘O from anywhere in the popup opens Waypoint.app; ⌘+, ⌘− and ⌘0 zoom the popup.
+  useEffect(() => {
+    connectPrefs((key, value) => void putSetting(key, value).catch(() => {}))
+  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isComposing(e)) return
+      const dir = zoomKey(e)
+      if (dir !== null) {
+        e.preventDefault()
+        const next = zoomStep(zoom, dir)
+        setPopupZoom(next)
+        emit({ type: 'note', text: `Zoom ${next}%` })
+        return
+      }
       if (e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'o') {
         e.preventDefault()
         post({ type: 'open_app' })
@@ -109,11 +125,11 @@ export default function SwitcherApp() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [zoom])
 
   return (
-    <PopupSkin style={design} theme={look.themes[design]}>
-      <Palette open switcher mark={hasPopupLook(design) ? <PopupMark style={design} /> : undefined} onClose={() => post({ type: 'hide' })} />
+    <PopupSkin style={design} theme={look.themes[design]} zoom={zoom}>
+      <Palette open switcher mark={<PopupMark />} onClose={() => post({ type: 'hide' })} />
     </PopupSkin>
   )
 }
