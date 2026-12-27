@@ -226,3 +226,8 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Installed 2026-12-26 on Tim's yes, merge and push in the same yes: ~/Programming/waypoint is on branch installed-0.15, /health says 0.15.0, database copy waypoint.pre-0.15.db. Undo: installed-0.14, then build, restart-agent, install-app.
 - Checked on real data in WebKit with every write held back: Cmd 1 to 4 and Cmd , in the four designs, Settings, the dock, no errors; look settings, windows, tabs and Google as before; a note saves.
 - Not done: Google disconnect is tested with fakes only, never on the real account. The settings link was not opened in Waypoint.app itself.
+
+## Build 0.16: motion and neon (branch build-0.16 in ~/Programming/waypoint-016, from design-motion)
+
+- 2026-12-26: ST-G19 to ST-G22 came from the design-motion branch, as handed off. ST-G23 puts all motion on one clock, because the small stepped animations cost up to a third of a core on the Mac (numbers in docs/decisions.md).
+- Looked at all 9 pages of the three designs at 1280x830 and 900x600: nothing new overlaps or is cut. WebKit: every animation still moves, Motion off and a hidden window stop it all.

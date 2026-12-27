@@ -430,7 +430,7 @@ The Control panel lists each layout and its themes together. A layout button res
 - An app's real name now picks its building ("Google Chrome", "Code"); before, only the sample's names did, so on real data every building was a plain box.
 - Cyber + code's sun is drawn in characters and moves: light runs down it, the lower slats sink, water ripples under it. The hours it shows are the same in every frame. "Moving sun" turns it off; it also stops in a hidden window and with reduced motion. Its water never uses "≈", which marks a guessed number.
 
-## 2026-12-26: motion and neon on every page (not installed yet)
+## 2026-12-26: motion and neon on every page (build 0.16)
 
 - Tim liked the Wireframe Map's neon signs and Cyber + code's moving sun, and asked for both throughout their designs, more motion in Cyber + Mono, and weaker CRT lines there.
 - One rule for all three: a moving picture is one canvas drawn 5 to 9 times a second (`gallery/kit/Moving.tsx`), everything else is CSS in steps that waits for `data-motion` on the design's root. "Motion" in Control turns all of it off, and so does the system's reduced motion; a hidden window draws nothing. In Cyber + code it replaces "Moving sun" under the same saved key.
@@ -439,4 +439,5 @@ The Control panel lists each layout and its themes together. A layout button res
 - "Neon city" and "Rain" now hold for every page, not only the Map, so Settings lists them under Look.
 - Nothing may move inside `.pt-city`: its glow is a filter over the whole drawing. The Models wires glow by wide strokes instead, so light can run along them.
 - Cyber + Mono: the dark lines on solid bars are about a third as strong and the ones over the screen too (7 to 9% black, from 20 to 26%).
-- Cost in WebKitGTK without a GPU: the page's own thread takes 2 to 13% of a cloud core, against 3% for 0.15's sun alone. Not measured on the Mac yet.
+- One clock, 10 ticks a second (`beat` in `gallery/kit/motion.ts`), moves every picture and every endless stepped CSS animation. WebKit wakes the page 60 times a second while one stepped animation runs, so those stand paused and the clock sets their time. New ones need nothing special: an endless animation with `steps()` is found by itself. Glides (opacity, transform) stay with the compositor.
+- Cost on the Mac in WebKit, page and drawing together, share of one core: Cyber + Mono 11 to 19% (15 to 33% before the shared clock), Cyber + code 6 to 13% (12 to 27%), Wireframe terminal 5 to 10%. Nothing with Motion off or in a hidden window. 0.15's sun alone was about 6%.

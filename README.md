@@ -2,7 +2,9 @@
 
 Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
 
-## Build 0.15
+## Build 0.16
+
+Motion and neon on every page of Wireframe terminal, Cyber + Mono and Cyber + code; Motion in Control turns it off. It stands on build 0.15:
 
 Waypoint has four designs over the same data: **Code terminal**, **Wireframe terminal**, **Cyber + Mono** and **Cyber + code**. The top bar groups the pages: Today and Map, Workspaces and Notes, Inbox and Calendar, Prep, then **Settings**, which lists every setting. **Control** opens a dock along the bottom to change the design, color, Map panels and size while you look at the page. Each design remembers its last color. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style". The hotkey popup keeps the Mono look.
 
