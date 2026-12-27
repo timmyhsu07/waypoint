@@ -389,11 +389,12 @@
 .pt-root[data-city][data-glow] .pt-city.pt-wiring {
   filter: none;
 }
-.pt-city .pt-wire .pt-pulse {
+.pt-city .pt-route .pt-pulse {
   display: none;
 }
-.pt-root[data-city] .pt-city .pt-wire .pt-pulse {
+.pt-root[data-city] .pt-city .pt-route .pt-pulse {
   display: inline;
+  --tone: var(--neon-0);
   stroke: var(--tone);
   stroke-width: 7;
   stroke-dasharray: none;
@@ -401,23 +402,23 @@
 }
 @keyframes pt-pulse {
   from {
-    stroke-dashoffset: 14;
+    stroke-dashoffset: 10;
   }
   to {
     stroke-dashoffset: -100;
   }
 }
-.pt-root[data-city][data-motion] .pt-city .pt-wire .pt-pulse {
+.pt-root[data-city][data-motion] .pt-city .pt-route .pt-pulse {
   stroke: color-mix(in srgb, var(--tone) 55%, #fff);
   stroke-width: 3.4;
-  stroke-dasharray: 9 105;
+  stroke-dasharray: 5 105;
   opacity: 1;
   animation: pt-pulse 3.4s steps(44) infinite;
 }
-.pt-root[data-motion] .pt-wire:nth-of-type(3n) .pt-pulse {
+.pt-root[data-motion] .pt-route:nth-of-type(3n) .pt-pulse {
   animation-delay: -1.5s;
 }
-.pt-root[data-motion] .pt-wire:nth-of-type(2n) .pt-pulse {
+.pt-root[data-motion] .pt-route:nth-of-type(2n) .pt-pulse {
   animation-duration: 4.3s;
 }
 .pt-root[data-city] .pt-skyline > ul {

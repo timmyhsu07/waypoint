@@ -46,7 +46,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
       <section className="pt-wires" aria-label="Jobs to models">
         <header>
           <h1 className="pt-neon">Models</h1>
-          <span>A solid line is a job’s first choice, a dashed one its backup</span>
+          <span>The model each job tries first. Point at a job for its backups</span>
         </header>
         <Wiring jobs={v.jobs} open={job} onOpen={toggleJob} />
       </section>

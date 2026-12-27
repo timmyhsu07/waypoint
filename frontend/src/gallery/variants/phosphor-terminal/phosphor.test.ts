@@ -8,7 +8,7 @@ import { command, type Ctx } from './commands'
 import { drawPrism, rect, type Camera } from './iso'
 import { dueToday, duration, readings, rising, type Facts } from './levels'
 import { THEMES } from './settings'
-import { modelName, wiringHeight } from './wiring'
+import { modelName, wiringHeight, wiringRows } from './wiring'
 import css from './theme.css?raw'
 
 const s0 = initialState('map')
@@ -169,5 +169,14 @@ describe('the jobs to models diagram', () => {
   it('grows with its models, so their two lines of text never meet', () => {
     const more = [...jobs, { job: 'chat', models: ['claude:sonnet', 'ollama:x'] }] as typeof jobs
     expect(wiringHeight(more) - wiringHeight(jobs)).toBe(2 * 42)
+  })
+  it('never crosses two first-choice lines, and keeps the models apart', () => {
+    const js = ['a', 'b', 'c', 'a', 'b', 'a'].map((m, i) => ({ job: `j${i}`, models: [m, 'z'] })) as typeof jobs
+    const p = wiringRows(js, wiringHeight(js))
+    const at = p.rows.map((j) => p.modelY(j.models[0]))
+    expect(at).toEqual([...at].sort((x, y) => x - y))
+    const ys = p.models.map(p.modelY)
+    ys.slice(1).forEach((y, i) => expect(y - ys[i]).toBeGreaterThanOrEqual(42 - 1e-6))
+    expect(Math.min(...ys)).toBeGreaterThan(0)
   })
 })

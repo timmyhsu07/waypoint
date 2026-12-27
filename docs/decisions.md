@@ -441,3 +441,4 @@ The Control panel lists each layout and its themes together. A layout button res
 - Cyber + Mono: the dark lines on solid bars are about a third as strong and the ones over the screen too (7 to 9% black, from 20 to 26%).
 - Cost in WebKitGTK without a GPU: the page's own thread takes 2 to 13% of a cloud core, against 3% for 0.15's sun alone. Not measured on the Mac yet.
 - Wireframe's foot is one line with the train and the skyline on it. Rejected: the double line with head and tail lights running along it; Tim read them as stray strips.
+- Wireframe's Models diagram draws one line per job, to its first model, with the jobs grouped by that model so no lines cross. Backups are dashed and only shown for the job pointed at, focused or picked; Models per job lists them all. Rejected: every backup drawn at once, each in its own lane.
