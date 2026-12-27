@@ -1,7 +1,7 @@
 // Cyber mono: a board's measured size, and dragging the things on it.
 
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
-import { appZoom, track } from '../../kit/drag'
+import { track } from '../../kit/drag'
 
 export function useSize(ref: RefObject<HTMLElement | null>, start: { w: number; h: number }) {
   const [size, setSize] = useState(start)
@@ -27,7 +27,7 @@ export function useItemDrag(zoom: number, onDrop: (d: Live) => void) {
     if (e.button !== 0) return
     e.stopPropagation()
     const { clientX: x0, clientY: y0 } = e
-    const k = zoom * appZoom(e.currentTarget)
+    const k = zoom
     moved.current = false
     const at = (m: globalThis.PointerEvent): Live => ({ id, dx: Math.round((m.clientX - x0) / k), dy: Math.round((m.clientY - y0) / k) })
     track(

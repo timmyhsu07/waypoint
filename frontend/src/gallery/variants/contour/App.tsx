@@ -68,7 +68,6 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
   const theme = styleTheme ? (styleTheme === 'orbital' ? 'orbital' : 'abstract') : d.state.look.theme
   const look: Look = theme === 'orbital' ? 'orbital' : 'abstract'
   const NOW = nowOf(d.state.data.now)
-  const zoom = d.state.look.zoom / 100
   const pop = usePopover()
   const [navOpen, setNavOpen] = useState(false)
   const narrow = useNarrow()
@@ -145,7 +144,7 @@ function ContourFrame({ initialScreen, embed, look: entry, d, theme: styleTheme,
   return (
     <div
       className="v-contour"
-      style={{ zoom, height: `${100 / zoom}%` }}
+      style={{ height: '100%' }}
       data-theme={theme}
       data-look={look}
       data-size={v.size}

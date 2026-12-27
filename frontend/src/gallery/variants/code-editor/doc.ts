@@ -46,8 +46,29 @@ const T: Crumb = { t: 'terminal' }
 /** The data a page mostly shows: its age is a line at the top when the last reload failed. */
 const MAIN_GROUP: Record<Screen, Group> = { map: 'workspaces', today: 'todos', workspaces: 'workspaces', inbox: 'mail', calendar: 'week', prep: 'prep', notes: 'notes', models: 'models' }
 
+/** The lines without the comments that explain them; a line that was only that goes, with the blank line it leaves over. */
+export function withoutTips(lines: Line[]): Line[] {
+  const out: Line[] = []
+  let gone = false
+  const isBlank = (l: Line | undefined) => !!l && !l.s.length && !l.slot
+  for (const l of lines) {
+    const kept = l.s.filter((g) => !(g.c ?? '').split(' ').includes('tip'))
+    if (l.s.length && !kept.length && !l.slot) {
+      gone = true
+      continue
+    }
+    if (gone && isBlank(l) && (!out.length || isBlank(out[out.length - 1]))) continue
+    gone = false
+    out.push(kept.length === l.s.length ? l : { ...l, s: kept })
+  }
+  while (gone && isBlank(out[out.length - 1])) out.pop()
+  return out
+}
+
 export function page(screen: Screen, ctx: Ctx): Page {
-  const files = filesOf(screen, ctx)
+  const all = filesOf(screen, ctx)
+  const bare = (d: Doc): Doc => (d.canvas === 'map' ? d : { ...d, lines: withoutTips(d.lines) })
+  const files = ctx.tips === false ? { ...all, g1: bare(all.g1), g2: all.g2 && bare(all.g2) } : all
   // A drawn canvas pans instead: its rows keep their place.
   const fitted = (d: Doc, cols: number): Doc => (d.canvas ? d : { ...d, lines: wrapTo(d.lines, cols) })
   const made = ctx.cols ? { ...files, g1: fitted(files.g1, ctx.cols.main), g2: files.g2 && fitted(files.g2, ctx.cols.side) } : files

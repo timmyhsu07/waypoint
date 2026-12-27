@@ -41,6 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
+        // The last zoom, before the first load, so nothing jumps; the page sends it again once it has the settings.
+        web.pageZoom = Link.pageZoom(saved: UserDefaults.standard.integer(forKey: Link.zoomKey))
         web.setValue(false, forKey: "drawsBackground") // the dark window shows until the page paints: no white flash
 
         window = NSWindow(
@@ -339,10 +341,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case .activate(let bundle):
             // After a hand-off to Chrome (Original, Google Calendar): Chrome moves macOS to that tab's window.
             NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first?.activate()
+        case .zoom(let percent):
+            // Like a browser tab: the page gets a bigger or smaller window, so its layout stays right.
+            web.pageZoom = Link.pageZoom(saved: percent)
+            UserDefaults.standard.set(percent, forKey: Link.zoomKey)
         case .relay(let json):
             DistributedNotificationCenter.default().postNotificationName(
                 NSNotification.Name(Link.notification), object: json, userInfo: nil, deliverImmediately: true)
         }
+    }
+
+    /// Cmd with +, − and 0 reach the page first, which handles them itself; this runs for a click in the menu.
+    @objc private func zoomFromMenu(_ sender: NSMenuItem) {
+        web.evaluateJavaScript(Link.zoomScript(sender.tag), completionHandler: nil)
     }
 
     // MARK: Menus (WKWebView needs the Edit items for Cmd-C, Cmd-V and the rest)
@@ -388,7 +399,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             ])
         let view = item("Reload", #selector(reloadPage(_:)), "r")
         view.target = self
-        _ = menu("View", [view])
+        let zooms = [("Zoom In", "+", 1), ("Zoom Out", "-", -1), ("Actual Size", "0", 0)].map { title, key, dir in
+            let i = item(title, #selector(zoomFromMenu(_:)), key)
+            i.target = self
+            i.tag = dir
+            return i
+        }
+        _ = menu("View", zooms + [.separator(), view])
         NSApp.windowsMenu = menu(
             "Window",
             [

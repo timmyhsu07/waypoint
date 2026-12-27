@@ -447,3 +447,22 @@
   color: var(--selfg);
   padding: 3px 9px;
 }
+
+.pt-more-ws {
+  display: block;
+}
+.pt-root .pt-point .pt-tip-close {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.pt-root .pt-point .pt-tip-close:hover {
+  color: var(--hi);
+}

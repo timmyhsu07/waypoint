@@ -2,7 +2,7 @@
 // beside it. Cards move by their header and resize by their corner; they settle around the open card and each other.
 
 import { useRef, useState, type PointerEvent } from 'react'
-import { appZoom, track, type View } from '../../kit/drag'
+import { track, type View } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { aboutOpen, guessTitle } from '../../kit/memory'
@@ -112,7 +112,7 @@ export function WorkspacesPage({ d, hub, c, slot }: PageProps & { c: Custom; slo
   const onSize = (id: string) => (e: PointerEvent) => {
     e.stopPropagation()
     const { clientX, clientY } = e
-    const k = view.z * appZoom(e.currentTarget)
+    const k = view.z
     const to = (m: globalThis.PointerEvent) => ({ w: Math.max(240, rects[id].w + (m.clientX - clientX) / k), h: Math.max(100, rects[id].h + (m.clientY - clientY) / k) })
     track(
       (m) => setSizing({ id, ...to(m) }),

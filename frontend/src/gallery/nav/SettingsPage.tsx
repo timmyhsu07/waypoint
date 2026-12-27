@@ -3,7 +3,8 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { PageTools } from '../../styles/pageTools'
-import { Colors, Designs, Pick, Row, Zoom } from '../control/Dock'
+import { Colors, Designs, Pick, Row, useTipsRow } from '../control/Dock'
+import { PageZoom, PopupZoom } from '../control/Zoom'
 import type { ControlModel, Flip, Skin } from '../control/model'
 import { SCREENS } from '../demo'
 import { DEFAULT_VAULT } from '../../live/hubMore'
@@ -112,6 +113,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const [find, setFind] = useState('')
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const autoDate = useAutoDate()
+  const tips = useTipsRow()
   const page = useRef<HTMLDivElement>(null)
   const v = d.view
   const key = v.accounts.some((a) => /api/i.test(a.name) && a.connected)
@@ -141,7 +143,9 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
       rows: [
         { name: 'Design', hint: 'Code terminal Wireframe Cyber Mono code', node: <Designs m={m} small onPick={() => keepOpen('settings')} />, wide: true },
         { name: 'Color', hint: 'theme Orbital Mono', node: <Colors m={m} />, wide: true },
-        { name: 'Size of everything', hint: 'zoom percent', node: <Zoom m={m} />, wide: true },
+        line('Zoom', 'The size of everything. Cmd + and −', <PageZoom />),
+        line('Popup zoom', 'Ctrl Option Space. Same keys, in the popup', <PopupZoom />),
+        ...flips([tips]),
         ...m.choices.map((c) => ({ name: c.label, hint: c.hint, node: <Pick c={c} /> })),
         ...flips(m.screen.filter((f) => !ON_MAP.includes(f.id))),
       ],
@@ -197,7 +201,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
     },
     {
       id: 'keys', label: 'Keys', about: 'Shortcuts worth knowing',
-      rows: ([['Switcher', 'Jump to any window, from any app', 'Ctrl Option Space'], ['Search', 'Find a page, to do, mail or note', 'Cmd K'], ['Pages', 'Home, Work, Plan, Prep. Again: its other page', 'Cmd 1 to 4'], ['Settings', 'This page', 'Cmd ,'], ['Add', 'The page’s add field', 'A']] as const).map(([a, b, k]) => line(a, b, <kbd>{k}</kbd>)),
+      rows: ([['Switcher', 'Jump to any window, from any app', 'Ctrl Option Space'], ['Search', 'Find a page, to do, mail or note', 'Cmd K'], ['Pages', 'Home, Work, Plan, Prep. Again: its other page', 'Cmd 1 to 4'], ['Settings', 'This page', 'Cmd ,'], ['Zoom', 'The whole page, in any design. Cmd 0 goes back', 'Cmd + and −'], ['Canvas', 'Only the Map or the Workspaces board', 'Ctrl + and −'], ['Add', 'The page’s add field', 'A']] as const).map(([a, b, k]) => line(a, b, <kbd>{k}</kbd>)),
     },
   ]
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean)

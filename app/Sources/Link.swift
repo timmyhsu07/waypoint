@@ -17,6 +17,16 @@ enum Link {
     static let spotifyActions: Set<String> = ["toggle", "next", "prev", "open", "refresh"]
     /// O10: the footer timer may end at most this far ahead.
     static let timerMaxMs: Int64 = 86_400_000
+    /// 0.18: how far the page's zoom goes, in percent (frontend/src/prefs.ts STEPS), and where the app keeps the last one.
+    static let zoomRange = 50...200
+    static let zoomKey = "pageZoom"
+
+    /// The kept zoom as the web view takes it; 1 when there is none or it is out of range.
+    static func pageZoom(saved: Int) -> Double { zoomRange.contains(saved) ? Double(saved) / 100 : 1 }
+
+    /// The View menu's Zoom In (1), Zoom Out (-1) and Actual Size (0): the page owns the number.
+    static func zoomScript(_ dir: Int) -> String { "window.waypointZoom && window.waypointZoom(\(dir.signum()))" }
+
     /// I1: before quitting, the page saves what waits for a timer (frontend/src/flush.ts); quit goes on when it
     /// answers or after this long, whichever comes first.
     static let flushWaitS: TimeInterval = 2
@@ -172,6 +182,8 @@ enum Link {
         case copy(String)
         case openURL(URL)
         case activate(String)
+        /// The whole page's zoom, in percent.
+        case zoom(Int)
         /// For Hammerspoon: a JSON object holding only the checked fields.
         case relay(String)
     }
@@ -191,6 +203,9 @@ enum Link {
             return .openURL(url)
         case "activate":
             return (m["bundle_id"] as? String) == chrome ? .activate(chrome) : .ignore
+        case "zoom":
+            guard let percent = whole(m["percent"]), zoomRange.contains(percent) else { return .ignore }
+            return .zoom(percent)
         case "focus":
             guard let wid = whole(m["wid"]) else { return .ignore }
             var fields: [String: Any] = ["type": "focus", "wid": wid]

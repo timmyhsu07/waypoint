@@ -1,6 +1,7 @@
 // Contour: the frame's own controls: the Control panel (right panels, theme, wordmark, timer, scanlines, glow,
 // zoom), the focus timer with Pause and Reset, and the status line in the foot.
 
+import { PageZoom } from '../../control/Zoom'
 import type { PanelKey } from '../../demo'
 import type { VariantProps } from '../../types'
 import { StylePicker } from '../../../styles/StylePicker'
@@ -86,19 +87,8 @@ export function ControlPanel({ d, style, styleTheme, onTheme }: { d: Demo; style
           </div>
           <div className="ct-seg" role="group" aria-label="Zoom">
             <span className="ct-meta">Zoom</span>
-            <div className="ct-actions">
-              <button type="button" className="ct-btn is-small" aria-label="Zoom out" disabled={look.zoom <= 70} onClick={() => d.setLook({ zoom: look.zoom - 10 })}>
-                −
-              </button>
-              <span className="ct-num ct-zoom-read" aria-live="polite">
-                {look.zoom}%
-              </span>
-              <button type="button" className="ct-btn is-small" aria-label="Zoom in" disabled={look.zoom >= 130} onClick={() => d.setLook({ zoom: look.zoom + 10 })}>
-                +
-              </button>
-              <button type="button" className="ct-btn is-small" disabled={look.zoom === 100} onClick={() => d.setLook({ zoom: 100 })}>
-                Reset
-              </button>
+            <div className="cz-plain">
+              <PageZoom />
             </div>
           </div>
           <div className="ct-pop-foot">

@@ -3,7 +3,7 @@
 // one is commented out. The panels at the lower right and under the deck close from their own heads.
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
-import { appZoom, track } from '../../kit/drag'
+import { track } from '../../kit/drag'
 import type { Win, Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
 import { aboutOpen } from '../../kit/memory'
@@ -204,7 +204,7 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
   const follow = (e: RPointerEvent, step: (dx: number, dy: number, m: PointerEvent) => void, end: (dx: number, dy: number, m: PointerEvent) => void) => {
     if (e.button !== 0) return
     const { clientX: x0, clientY: y0 } = e
-    const k = ui.mapView.z * appZoom(e.currentTarget)
+    const k = ui.mapView.z
     moved.current = false
     track(
       (m) => {
@@ -232,10 +232,9 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
     e.stopPropagation()
     const root = e.currentTarget.closest('.cc-board')
     const r = root?.getBoundingClientRect()
-    const k = appZoom(root ?? null)
     follow(
       e,
-      (_x, _y, m) => setDrag({ win, label, x: (m.clientX - (r?.left ?? 0)) / k, y: (m.clientY - (r?.top ?? 0)) / k, over: overAt(m) }),
+      (_x, _y, m) => setDrag({ win, label, x: m.clientX - (r?.left ?? 0), y: m.clientY - (r?.top ?? 0), over: overAt(m) }),
       (_x, _y, m) => {
         const to = overAt(m)
         if (to && to !== from.id) ctx.run(`move ${ctx.tag(from.id)} ${n} ${ctx.tag(to)}`)
@@ -254,6 +253,7 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
   return (
     <Board
       ctx={ctx}
+      grow
       view={ui.mapView}
       onView={(mapView) => setUi({ mapView })}
       label="Map"

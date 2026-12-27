@@ -65,7 +65,7 @@ export function PanZoom({ view, onView, fit, className, label, keys = true, chil
   useEffect(() => {
     if (!keys) return
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return
+      if (!e.ctrlKey) return // Cmd zooms the whole page
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
       if (!ref.current || !ref.current.offsetParent) return

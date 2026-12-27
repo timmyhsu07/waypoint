@@ -79,7 +79,7 @@ export function board(ctx: Ctx): Line[] {
 export function boardHead(ctx: Ctx): Line[] {
   const tight = (ctx.cols?.side ?? 99) < 78
   return [
-    ln(s('$ waypoint ls', 'fn'), s(tight ? '' : '   // drag a name to move a card, ◢ to resize, empty space to pan', 'com')),
+    ln(s('$ waypoint ls', 'fn'), s(tight ? '' : '   // drag a name to move a card, ◢ to resize, empty space to pan', 'com tip')),
     { s: [s(tight ? '+ ' : '+ new workspace: ', 'dim')], slot: 'newWs' },
     blank(),
   ]

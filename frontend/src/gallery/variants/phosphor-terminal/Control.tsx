@@ -6,7 +6,6 @@ import { PANELS, readPlaces, type Custom } from './settings'
 
 export function controlModel(c: Custom, theme: string, style?: VariantProps['style']): ControlModel {
   const v = c.values
-  const zoom = (z: number) => c.set('zoom', Math.max(70, Math.min(130, z)))
   return {
     style: 'wireframe', theme, pick: style?.pick ?? ((_, t) => t && c.set('theme', t)),
     panels: PANELS.map((p) => item(p.id, p.label, v[p.id], (on) => c.set(p.id, on))),
@@ -22,7 +21,7 @@ export function controlModel(c: Custom, theme: string, style?: VariantProps['sty
       item('scanlines', 'Scanlines', v.scanlines, (on) => c.set('scanlines', on)),
       item('texture', 'Dot texture', v.texture, (on) => c.set('texture', on)),
     ],
-    choices: [], zoom: v.zoom, setZoom: zoom, isDefault: c.isDefault,
+    choices: [], isDefault: c.isDefault,
     moved: [v.places, v.board].some((x) => Object.keys(readPlaces(x)).length > 0), putBack: () => (c.set('places', '{}'), c.set('board', '{}')),
     reset: c.reset,
   }

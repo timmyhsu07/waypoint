@@ -9,7 +9,7 @@ import { PLACES, SWATCH, flip, type ControlModel } from './model'
 
 const model = (over: Partial<ControlModel> = {}): ControlModel => ({
   style: 'cyber_code', theme: 'orbital', pick: vi.fn(), panels: [flip('stats', 'Stats', true, vi.fn()), flip('log', 'Log', false, vi.fn())], allPanels: vi.fn(),
-  screen: [flip('glow', 'Glow', true, vi.fn())], choices: [], zoom: 100, setZoom: vi.fn(), moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
+  screen: [flip('glow', 'Glow', true, vi.fn())], choices: [], moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
 })
 async function draw(m: ControlModel, nav: Partial<Nav> = {}) {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -39,17 +39,15 @@ it('offers the designs, and only the colors of the one in use', async () => {
   expect(m.pick).toHaveBeenLastCalledWith('wireframe')
 })
 
-it('turns a panel the other way, sets the size, and leads to every other setting', async () => {
+it('turns a panel the other way, and leads to every other setting', async () => {
   const set = vi.fn()
   const openSettings = vi.fn()
   const m = model({ panels: [flip('status', 'Status', true, set)], isDefault: false })
   const { host, click, named } = await draw(m, { openSettings })
   await click(host.querySelector('[role="switch"]'))
   expect(set).toHaveBeenCalledWith(false)
-  await click(host.querySelector('[aria-label="110%"]'))
-  expect(m.setZoom).toHaveBeenCalledWith(110)
   await click(named('All settings'))
   expect(openSettings).toHaveBeenCalled()
-  await click(named('Reset'))
+  await click(named('Reset look'))
   expect(m.reset).toHaveBeenCalled()
 })

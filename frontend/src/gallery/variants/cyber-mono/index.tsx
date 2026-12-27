@@ -42,6 +42,7 @@ import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './calendar'
 import { Control } from '../../control/Dock'
+import { ZoomNow } from '../../control/Zoom'
 import { controlModel } from './control'
 import { Finder } from './finder'
 import { Spare } from './fx'
@@ -161,7 +162,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       data-glow={v.glow}
       data-embed={embed || undefined}
       {...attrs}
-      style={{ ...cssVars(theme), '--cm-zoom': v.zoom / 100, colorScheme: theme.dark ? 'dark' : 'light' } as CSSProperties}
+      style={{ ...cssVars(theme), colorScheme: theme.dark ? 'dark' : 'light' } as CSSProperties}
     >
       <header className="cm-top">
         {v.timer ? <Transport hub={hub} /> : <span />}
@@ -226,6 +227,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
             <span className="cm-px">…</span>
           )}
         </span>
+        <ZoomNow />
         <span className="cm-status" role="status">
           <Tear value={said}>{said}</Tear>
         </span>

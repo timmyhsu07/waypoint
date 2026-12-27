@@ -13,8 +13,7 @@
   --cells-on: repeating-linear-gradient(90deg, var(--ink) 0 7px, var(--panel) 7px 9px);
 
   position: relative;
-  zoom: var(--cm-zoom, 1);
-  height: calc(100vh / var(--cm-zoom, 1));
+  height: 100vh;
   min-height: 640px;
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);

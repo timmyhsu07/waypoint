@@ -6,6 +6,7 @@ import { accountOf } from '../../kit/accounts'
 import type { Hub } from '../../kit/hub'
 import { PickModel } from '../../kit/PickModel'
 import { count, tokenDates } from '../../kit/rules'
+import { Tip } from '../../kit/Tip'
 import type { Demo } from '../../useDemo'
 import { Wiring } from './art'
 import { rising } from './levels'
@@ -46,7 +47,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
       <section className="pt-wires" aria-label="Jobs to models">
         <header>
           <h1 className="pt-neon">Models</h1>
-          <span>The model each job tries first. Point at a job for its backups</span>
+          <Tip>The model each job tries first. Point at a job for its backups</Tip>
         </header>
         <Wiring jobs={v.jobs} open={job} onOpen={toggleJob} />
       </section>

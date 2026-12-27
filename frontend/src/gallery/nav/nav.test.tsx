@@ -12,7 +12,7 @@ import { plainModel, SettingsPage } from './SettingsPage'
 
 const nav = (over: Partial<Nav> = {}) => ({ settings: false, screen: 'today', go: vi.fn(), counts: { inbox: 5, prep: 0 }, openSettings: vi.fn(), openLook: vi.fn(), ...over }) as unknown as Nav
 const model = (over: Partial<ControlModel> = {}): ControlModel => ({
-  style: 'cyber', theme: 'mono', pick: vi.fn(), panels: [], allPanels: vi.fn(), screen: [], choices: [], zoom: 100, setZoom: vi.fn(), moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
+  style: 'cyber', theme: 'mono', pick: vi.fn(), panels: [], allPanels: vi.fn(), screen: [], choices: [], moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
 })
 async function draw(el: Parameters<ReturnType<typeof createRoot>['render']>[0]) {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

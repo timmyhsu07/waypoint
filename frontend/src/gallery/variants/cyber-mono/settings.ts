@@ -11,7 +11,6 @@ export const DEFAULTS = {
   glow: 'full',
   wordmark: 'full',
   timer: true,
-  zoom: 100,
   stats: true,
   tokens: true,
   playing: true,

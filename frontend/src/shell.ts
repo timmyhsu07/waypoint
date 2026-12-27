@@ -32,6 +32,8 @@ export type ShellMessage =
   | { type: 'copy'; text: string }
   /** Open an http, https or mailto link in the default browser (links in mail); the shell refuses others. */
   | { type: 'open_url'; url: string }
+  /** 0.18: the whole page's zoom, in percent (50 to 200). Waypoint.app only. */
+  | { type: 'zoom'; percent: number }
   /** The popup: hide, then open Waypoint.app, on a page if one is given (waypoint://open?page=&id=). */
   | { type: 'open_app'; page?: PageId; id?: string }
 
@@ -46,6 +48,8 @@ declare global {
     waypointPaintedAt?: number
     /** Called by the shell when the window list changed while the HUD is up. */
     waypointChanged?: () => void
+    /** Waypoint.app's View menu: 1 zooms in, -1 out, 0 back to 100%. */
+    waypointZoom?: (dir: 1 | -1 | 0) => void
   }
 }
 

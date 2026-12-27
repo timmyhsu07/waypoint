@@ -2,7 +2,7 @@ import { describe as group, expect, it } from 'vitest'
 import * as demo from '../../demo'
 import { NOTES, NOTE_PATHS, SAMPLE_DATA, TODOS } from '../../sample'
 import { parseHint } from './commands'
-import { Grid, MAP_W, describe, lineOf, lineWidth, linkedTodos, mapLayout, page, peek, problems, trunc, uiFor, type Ctx, type Line } from './doc'
+import { Grid, MAP_W, describe, lineOf, lineWidth, linkedTodos, mapLayout, page, peek, problems, trunc, uiFor, withoutTips, type Ctx, type Line } from './doc'
 import type { Ui } from './lib'
 import { hoursBar, intervalFor } from './pages'
 import { THEMES, TEXT_ROLES, contrast } from './themes'
@@ -427,5 +427,25 @@ group('prep columns', () => {
   it('keeps every action of an attempt in the narrow pane', () => {
     const acts = (side: number) => segs(page('prep', { ...ctxOf(s0), cols: { main: 70, side } }).g2!.lines).map((g) => g.a).filter(Boolean).sort()
     expect(acts(48)).toEqual(acts(99))
+  })
+})
+
+group('tips', () => {
+  it('leaves the comments that explain a page out when tips are off, and nothing else', () => {
+    for (const screen of ['map', 'today', 'workspaces', 'inbox', 'calendar', 'prep', 'notes', 'models'] as const) {
+      const c = ctxOf(demo.initialState(screen))
+      const [on, off] = [page(screen, c), page(screen, { ...c, tips: false })]
+      const lines = (p: typeof on) => [...p.g1.lines, ...(p.g2?.lines ?? [])]
+      expect(segs(lines(off)).some((g) => (g.c ?? '').split(' ').includes('tip')), screen).toBe(false)
+      expect(lines(off).filter((l) => l.slot).length, screen).toBe(lines(on).filter((l) => l.slot).length)
+      const acts = (p: typeof on) => segs(lines(p)).filter((g) => g.a).length
+      expect(acts(off), screen).toBe(acts(on))
+    }
+    expect(all(page('today', ctxOf(demo.initialState('today'))).g1.lines)).toContain('press A to type here')
+    expect(all(page('today', { ...ctxOf(demo.initialState('today')), tips: false }).g1.lines)).not.toContain('press A to type here')
+  })
+  it('leaves no double blank line where a tip was', () => {
+    const l = (t: string, c = ''): Line => ({ s: t ? [{ t, c }] : [] })
+    expect(withoutTips([l('a'), l(''), l('// how', 'com tip'), l(''), l('b'), l(''), l('// why', 'com tip')]).map(text)).toEqual(['a', '', 'b'])
   })
 })

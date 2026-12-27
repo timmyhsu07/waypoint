@@ -2,13 +2,13 @@
 // zoom (25% to 200%), 0 to fit. The commands `canvas +`, `canvas -` and `canvas fit` reach it through ctx.board.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { HOME, appZoom, track, type View } from '../../kit/drag'
+import { HOME, track, type View } from '../../kit/drag'
 import type { Ctx } from './ctx'
 import { Cmd } from './parts'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
-export function Board({ ctx, view, onView, label, className, style, children, over, ground }: { ctx: Ctx; view: View; onView: (v: View) => void; label: string; className: string; style?: CSSProperties; children: ReactNode; over?: ReactNode; /** A picture behind everything on the board. */ ground?: ReactNode }) {
+export function Board({ ctx, view, onView, label, className, style, children, over, ground, grow }: { ctx: Ctx; view: View; onView: (v: View) => void; label: string; className: string; style?: CSSProperties; children: ReactNode; over?: ReactNode; /** A picture behind everything on the board. */ ground?: ReactNode; /** On a page with room to spare (zoomed out, a big window) the board fills it: larger than life, and centered. */ grow?: boolean }) {
   const el = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const [panning, setPanning] = useState(false)
@@ -21,13 +21,12 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
   const zoomTo = useCallback((z: number, px?: number, py?: number) => {
     const v = at.current.view
     const r = el.current?.getBoundingClientRect()
-    const k = appZoom(el.current)
-    const cx = (px ?? (r ? r.width / 2 : 0)) / k
-    const cy = (py ?? (r ? r.height / 2 : 0)) / k
+    const cx = px ?? (r ? r.width / 2 : 0)
+    const cy = py ?? (r ? r.height / 2 : 0)
     const next = clampZ(z)
     at.current.onView({ z: next, x: cx - ((cx - v.x) * next) / v.z, y: cy - ((cy - v.y) * next) / v.z })
   }, [])
-  /** Everything on the board in view, never larger than life. */
+  /** Everything on the board in view; larger than life only when it may grow. */
   const fit = useCallback(() => {
     const kids = [...(world.current?.children ?? [])].filter((x): x is HTMLElement => x instanceof HTMLElement)
     const box = el.current
@@ -36,9 +35,10 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
     const y0 = Math.min(0, ...kids.map((x) => x.offsetTop))
     const w = Math.max(...kids.map((x) => x.offsetLeft + x.offsetWidth)) - x0
     const h = Math.max(...kids.map((x) => x.offsetTop + x.offsetHeight)) - y0
-    const z = Math.max(0.25, Math.min(1, Math.floor(Math.min((box.clientWidth + 2) / w, (box.clientHeight + 2) / h) * 100) / 100))
-    at.current.onView({ z, x: -x0 * z, y: -y0 * z })
-  }, [])
+    const z = Math.max(0.25, Math.min(grow ? 1.2 : 1, Math.floor(Math.min((box.clientWidth + 2) / w, (box.clientHeight + 2) / h) * 100) / 100))
+    const spare = (room: number, used: number) => (grow ? Math.max(0, Math.round((room - used * z) / 2)) : 0)
+    at.current.onView({ z, x: spare(box.clientWidth, w) - x0 * z, y: spare(box.clientHeight, h) - y0 * z })
+  }, [grow])
 
   // A smaller window, or the app zoomed in: what no longer fits is brought back into view.
   useEffect(() => {
@@ -49,12 +49,14 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
       const size = box.clientWidth * 10000 + box.clientHeight
       const inner = world.current
       const tight = !!inner && (inner.offsetWidth > box.clientWidth + 2 || inner.offsetHeight > box.clientHeight + 2)
-      if (size !== was && (was || tight)) fit()
+      const { view: v } = at.current
+      const fresh = !!grow && v.z === 1 && !v.x && !v.y
+      if (size !== was && (was || tight || fresh)) fit()
       was = size
     })
     ro.observe(box)
     return () => ro.disconnect()
-  }, [fit])
+  }, [fit, grow])
 
   const { board } = ctx
   useEffect(() => {
@@ -71,8 +73,9 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
       const r = node.getBoundingClientRect()
       zoomTo(at.current.view.z * Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top)
     }
+    // Cmd with these keys zooms the whole page (prefs.ts).
     const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return
+      if (!e.ctrlKey) return
       if (e.key === '=' || e.key === '+') zoomTo(at.current.view.z + 0.1)
       else if (e.key === '-') zoomTo(at.current.view.z - 0.1)
       else if (e.key === '0') fit()
@@ -90,10 +93,9 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
   const onDown = (e: RPointerEvent) => {
     if (e.button !== 0 || (e.target as Element).closest('[data-solid]')) return
     const from = { px: e.clientX, py: e.clientY, ...view }
-    const k = appZoom(el.current)
     setPanning(true)
     track(
-      (m) => onView({ z: from.z, x: from.x + (m.clientX - from.px) / k, y: from.y + (m.clientY - from.py) / k }),
+      (m) => onView({ z: from.z, x: from.x + m.clientX - from.px, y: from.y + m.clientY - from.py }),
       () => setPanning(false),
     )
   }

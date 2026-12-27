@@ -33,6 +33,7 @@ import { CalendarPage } from './calendar'
 import { CommandLine, type Entry } from './CommandLine'
 import { execute, wordsFor } from './commands'
 import { Control } from '../../control/Dock'
+import { ZoomNow } from '../../control/Zoom'
 import { controlModel } from './Control'
 import { UI, slot, tagsOf, type Canvas, type Ctx, type Ui } from './ctx'
 import { liveMem } from './helpers'
@@ -195,7 +196,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   const Page = PAGES[screen]
   const { moves, attrs } = useMotion(c.values.motion)
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
-  const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
+  const style = themeVars(THEMES[theme]) as CSSProperties
   return (
     <Moves value={look}>
     <div className="cc-root" {...attrs} data-theme={theme} data-bloom={c.values.bloom} style={style}>
@@ -272,6 +273,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
             </span>
           )}
           <span className="g">{backend && !backend.ok ? <b className="hot">BACKEND DOWN</b> : google ? `GOOGLE ${d.live ? google.detail.toLowerCase() : `synced ${google.detail}`}` : ''}</span>
+          <ZoomNow />
           <small>build {BUILD}{!d.live && ', signed in as —'}</small>
         </div>
       </footer>

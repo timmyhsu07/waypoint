@@ -96,6 +96,16 @@ struct LinkTests {
                 Link.classify(["type": "spotify", "action": a, "x": 1]) == M.relay(#"{"action":"\#(a)","type":"spotify"}"#),
                 "spotify \(a)")
         }
+        // 0.18: the page's zoom.
+        for z in [50, 67, 100, 200] {
+            check(Link.classify(["type": "zoom", "percent": z]) == M.zoom(z), "zoom \(z)")
+        }
+        for bad in [49, 201, 0, -100, 99.5, true, "90"] as [Any] {
+            check(Link.classify(["type": "zoom", "percent": bad]) == M.ignore, "zoom refuses \(bad)")
+        }
+        check(Link.classify(["type": "zoom"]) == M.ignore, "zoom without a percent")
+        check(Link.pageZoom(saved: 80) == 0.8 && Link.pageZoom(saved: 0) == 1 && Link.pageZoom(saved: 900) == 1, "kept zoom")
+        check(Link.zoomScript(-1) == "window.waypointZoom && window.waypointZoom(-1)", "the menu's zoom script")
         check(Link.classify(["type": "spotify", "action": "rm"]) == M.ignore, "spotify refuses other actions")
         check(Link.classify(["type": "spotify"]) == M.ignore, "spotify without an action")
         // O10: the footer timer's end, within the next 24 hours, or a cancel.

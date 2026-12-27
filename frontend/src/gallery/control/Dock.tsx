@@ -1,12 +1,14 @@
-// The quick control panel (build 0.15): a dock along the bottom, so the page being changed stays in view above it. Every
-// look setting in one row of columns. The parts are shared with the Settings page. One structure, four skins (dock.css).
+// The settings popup at the top right (a dock along the bottom from 0.15 to 0.17): what changes the look, on the page being
+// changed. Every setting is on the Settings page, which shares these parts. One structure, four skins (dock.css).
 
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { setTips, usePrefs } from '../../prefs'
 import { PICKS, type StyleId } from '../../styles/styles'
 import { PageTools } from '../../styles/pageTools'
 import { keepOpen, type Nav } from '../nav/model'
-import { PLACES, SWATCH, type Choice, type ControlModel, type Flip, type Skin } from './model'
+import { flip, PLACES, SWATCH, type Choice, type ControlModel, type Flip, type Skin } from './model'
 import { Sketch } from './Sketch'
+import { PageZoom, ZoomBox } from './Zoom'
 import './dock.css'
 
 const colorsOf = (style: StyleId, theme: string) => SWATCH[style]?.[theme] ?? Object.values(SWATCH[style] ?? {})[0] ?? ['#000000', '#ffffff', '#ffffff', '#888888']
@@ -73,23 +75,6 @@ export function Colors({ m }: { m: ControlModel }) {
   )
 }
 
-/** The whole app's size as seven steps; the lit one is now. */
-export function Zoom({ m }: { m: ControlModel }) {
-  const steps = [70, 80, 90, 100, 110, 120, 130]
-  return (
-    <div className="cx-zoom" role="group" aria-label="Size of everything">
-      <div>
-        {steps.map((z) => (
-          <button key={z} type="button" aria-pressed={z === m.zoom} aria-label={`${z}%`} title={`${z}%`} onClick={() => m.setZoom(z)}>
-            <i aria-hidden style={{ height: `${10 + (z - 70) / 2.6}px` }} />
-            <span aria-hidden>{z}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 export const Pick = ({ c }: { c: Choice }) => (
   <div className="cx-row cx-choice" role="group" aria-label={c.label}>
     <span className="cx-name">{c.label}</span>
@@ -123,44 +108,76 @@ function AllPanels({ m }: { m: ControlModel }) {
   )
 }
 
-export function Dock({ m, skin, nav, page }: { m: ControlModel; skin: Skin; nav: Nav; page?: string }) {
+/** The short lines that explain a page: one switch for every design. */
+export function useTipsRow(): Flip {
+  const { tips } = usePrefs()
+  return flip('tips', 'Tips', tips, setTips)
+}
+
+/** Under the button that opens it, at the right. */
+function usePlace(trigger: RefObject<HTMLElement | null>, open: unknown) {
+  const [top, setTop] = useState(60)
+  useLayoutEffect(() => {
+    const put = () => {
+      const r = trigger.current?.getBoundingClientRect()
+      if (r?.height) setTop(Math.round(r.bottom + 8))
+    }
+    put()
+    window.addEventListener('resize', put)
+    return () => window.removeEventListener('resize', put)
+  }, [trigger, open])
+  return top
+}
+
+export function Dock({ m, skin, nav, page, top }: { m: ControlModel; skin: Skin; nav: Nav; page?: string; top?: number }) {
   const { panelProps, close } = nav.dock
+  const tips = useTipsRow()
   return (
-    <div {...panelProps} aria-label="Control" className="cx cx-dock" data-skin={skin}>
-      <Group title="Design">
+    <div {...panelProps} aria-label="Control" className="cx cx-pop" data-skin={skin} style={{ '--cx-top': `${top ?? 60}px` } as CSSProperties}>
+      <Group title="Design" aside={<button type="button" className="cx-link" onClick={close}>Close</button>}>
         <Designs m={m} small onPick={() => keepOpen('dock')} />
       </Group>
       <Group title="Color">
         <Colors m={m} />
       </Group>
+      <Group title="Zoom" className="cx-inline" aside={<PageZoom />}>{null}</Group>
       <Group title="Map panels" aside={<AllPanels m={m} />}>
-        {m.panels.map((p) => <Row key={p.id} f={p} skin={skin} brief />)}
+        <div className="cx-flips">{m.panels.map((p) => <Row key={p.id} f={p} skin={skin} brief />)}</div>
       </Group>
       <Group title="On every page">
-        <div className="cx-flips">{m.screen.map((p) => <Row key={p.id} f={p} skin={skin} brief />)}</div>
+        <div className="cx-flips">{[...m.screen, tips].map((p) => <Row key={p.id} f={p} skin={skin} brief />)}</div>
         {m.choices.map((c) => <Pick key={c.id} c={c} />)}
       </Group>
-      <Group title="Size" aside={<button type="button" className="cx-link" onClick={close}>Close</button>}>
-        <Zoom m={m} />
-        <div className="cx-more">
-          <button type="button" className="cx-btn" disabled={m.isDefault} onClick={m.reset}>Reset</button>
-          <button type="button" className="cx-btn" onClick={nav.openSettings}>All settings</button>
-          <span onClick={() => nav.dock.setOpen(false)}><PageTools className="cx-btn" page={page} /></span>
-        </div>
-      </Group>
+      <div className="cx-more">
+        <button type="button" className="cx-btn" onClick={nav.openSettings}>All settings</button>
+        <span onClick={() => nav.dock.setOpen(false)}><PageTools className="cx-btn" page={page} /></span>
+        <button type="button" className="cx-btn" disabled={m.isDefault} onClick={m.reset}>Reset look</button>
+      </div>
     </div>
   )
 }
 
-/** The header's Control button and the dock it opens. */
-export function Control({ className, children, ...dock }: { m: ControlModel; skin: Skin; nav: Nav; page?: string; className: string; children: ReactNode }) {
-  const pop = dock.nav.dock
+/** What opens over the page at the top right: the settings popup, and the box that answers a zoom key. */
+export function Quick(p: { m: ControlModel; skin: Skin; nav: Nav; page?: string }) {
+  const { zoom } = usePrefs()
+  const { open, triggerProps } = p.nav.dock
+  const top = usePlace(triggerProps.ref, `${open} ${zoom}`)
   return (
     <>
-      <button {...pop.triggerProps} className={className}>
+      {open && <Dock {...p} top={top} />}
+      {!open && <ZoomBox skin={p.skin} top={top} />}
+    </>
+  )
+}
+
+/** The header's Control button and the popup it opens. */
+export function Control({ className, children, ...rest }: { m: ControlModel; skin: Skin; nav: Nav; page?: string; className: string; children: ReactNode }) {
+  return (
+    <>
+      <button {...rest.nav.dock.triggerProps} className={className}>
         {children}
       </button>
-      {pop.open && <Dock {...dock} />}
+      <Quick {...rest} />
     </>
   )
 }

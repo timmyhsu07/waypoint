@@ -124,6 +124,8 @@ export type Ctx = {
   sheetLinked?: boolean | null
   /** The characters each file has at the chosen text size (layout.ts); absent on phones and in tests: no limit. */
   cols?: Cols
+  /** Off: the comments that explain a page are left out (their class is `tip`). */
+  tips?: boolean
 }
 
 export type LoadState = 'loading' | 'ready' | 'failed'

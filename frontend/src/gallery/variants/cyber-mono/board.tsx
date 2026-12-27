@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { appZoom, track, type View } from '../../kit/drag'
+import { track, type View } from '../../kit/drag'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
@@ -45,11 +45,11 @@ export function Board({ label, view, onView, box, size, slot, tools, ground, chi
       if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
       const r = el.getBoundingClientRect()
-      const k = appZoom(el)
-      zoomTo(at.current.view.z * Math.exp(-e.deltaY * 0.0022), (e.clientX - r.left) / k, (e.clientY - r.top) / k)
+      zoomTo(at.current.view.z * Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top)
     }
+    // Cmd with these keys zooms the whole page (prefs.ts).
     const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return
+      if (!e.ctrlKey) return
       if (e.key === '=' || e.key === '+') zoomTo(at.current.view.z + 0.1)
       else if (e.key === '-') zoomTo(at.current.view.z - 0.1)
       else if (e.key === '0') fit()
@@ -68,10 +68,9 @@ export function Board({ label, view, onView, box, size, slot, tools, ground, chi
     if (e.button !== 0 || (e.target as Element).closest('[data-solid]')) return
     const { clientX, clientY } = e
     const from = at.current.view
-    const k = appZoom(box.current)
     setPanning(true)
     track(
-      (m) => onView({ z: from.z, x: from.x + (m.clientX - clientX) / k, y: from.y + (m.clientY - clientY) / k }),
+      (m) => onView({ z: from.z, x: from.x + m.clientX - clientX, y: from.y + m.clientY - clientY }),
       () => setPanning(false),
     )
   }

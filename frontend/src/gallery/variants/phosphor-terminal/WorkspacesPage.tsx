@@ -3,7 +3,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import type { TabView } from '../../demo'
-import { HOME, appZoom, track, useMove, type View } from '../../kit/drag'
+import { HOME, track, useMove, type View } from '../../kit/drag'
 import type { Hub, Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { useSheet } from '../../kit/liveMore'
@@ -75,7 +75,7 @@ function Card({ d, hub, ws, box, zoom, on, onPlace, addRef }: { d: Demo; hub: Hu
           e.stopPropagation()
           const x0 = e.clientX
           const y0 = e.clientY
-          const k = zoom * appZoom(e.currentTarget)
+          const k = zoom
           const at = (m: PointerEvent) => ({ w: snap(Math.max(220, box.w + (m.clientX - x0) / k)), h: snap(Math.max(120, box.h + (m.clientY - y0) / k)) })
           track(
             (m) => setSize(at(m)),

@@ -13,7 +13,6 @@ const GLOW = [
 
 export function controlModel(c: Custom, style?: VariantProps['style']): ControlModel {
   const v = c.values
-  const zoom = (z: number) => c.set('zoom', Math.max(70, Math.min(130, z)))
   return {
     style: 'cyber', theme: themeOf(v.theme).id, pick: style?.pick ?? ((_, t) => t && c.set('theme', t)),
     panels: PANELS.map((p) => item(p.id, p.label, v[p.id], (on) => c.set(p.id, on))),
@@ -25,7 +24,7 @@ export function controlModel(c: Custom, style?: VariantProps['style']): ControlM
       item('scanlines', 'Scan lines', v.scanlines, (on) => c.set('scanlines', on)),
     ],
     choices: [{ id: 'glow', label: 'Glow', hint: 'Light on bright text', value: v.glow, of: GLOW, pick: (g: string) => c.set('glow', g) }],
-    zoom: v.zoom, setZoom: zoom, isDefault: c.isDefault,
+    isDefault: c.isDefault,
     moved: v.places !== '' || v.cards !== '', putBack: () => (c.set('places', ''), c.set('cards', '')),
     reset: c.reset,
   }

@@ -125,12 +125,12 @@ describe('gallery requirement state', () => {
     expect(p.stats.open).toBeGreaterThan(0)
   })
   it('sets look and panels', () => {
-    let s = st(start(), { type: 'controlOpen', open: true }, { type: 'look', patch: { zoom: 200, theme: 'ice' } }, { type: 'panel', id: 'log', on: true })
+    let s = st(start(), { type: 'controlOpen', open: true }, { type: 'look', patch: { glow: false, theme: 'ice' } }, { type: 'panel', id: 'log', on: true })
     expect(s.controlOpen).toBe(true)
-    expect(s.look).toMatchObject({ zoom: 130, theme: 'ice' })
+    expect(s.look).toMatchObject({ glow: false, theme: 'ice' })
     expect(s.panels.log).toBe(true)
     s = st(s, { type: 'resetLook' })
-    expect(s.look.zoom).toBe(100)
+    expect(s.look.glow).toBe(true)
   })
   it('closes, edits and refuses workspaces', () => {
     let s = st(start(), { type: 'closeWorkspace', id: 'research', note: 'Stopped at plots' })

@@ -105,8 +105,9 @@ export function mapWide(ctx: Ctx): Line[] {
   const data = ctx.state.data
   const now = nowOf(data)
   const next = nextEvent(data)
-  g.put(0, 0, '// map.wp: every workspace, what is open in it, and what is due', 'com')
-  g.put(0, 1, ctx.live && !ctx.hub ? '' : '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
+  const tips = ctx.tips !== false
+  if (tips) g.put(0, 0, '// map.wp: every workspace, what is open in it, and what is due', 'com')
+  g.put(0, 1, !tips || (ctx.live && !ctx.hub) ? '' : '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
   const { x: hx, y: hy, w: hw, h: hh } = hub
   const hcx = hx + hw / 2
   const joins: [number, number, string][] = []
@@ -241,7 +242,7 @@ export function mapNarrow(ctx: Ctx): Line[] {
   const now = nowOf(data)
   const next = nextEvent(data)
   const evLeft = data.events.filter((e) => e.end > now.hour).length
-  const L: Line[] = [ln(s('// map.wp: workspaces and what is due', 'com')), blank()]
+  const L: Line[] = [ln(s('// map.wp: workspaces and what is due', 'com tip')), blank()]
   const rule = (lead: string, name: string, nc: string, na: string, meta: string, c: string, fill: string) =>
     ln(s(lead, c), s(name, nc, na), s(fill.repeat(Math.max(2, W - len(lead) - len(name) - len(meta) - 2)), c), s(meta, 'dim'), s(fill.repeat(2), c))
   const urg = urgentOpen(ctx).length
@@ -372,7 +373,7 @@ export function stats(ctx: Ctx): Line[] {
     ]
     blocks.push((more) => [
       close('status'),
-      ln(s('  '), s('"status"', 'key'), s(': {', 'punc'), s('   // no probes', 'com')),
+      ln(s('  '), s('"status"', 'key'), s(': {', 'punc'), s('   // no probes', 'com tip')),
       ...rows.map((r): Line => ({
         ...ln(s('    '), s(pad(`"${r.k}"`, 12), 'key', r.a), s(': ', 'punc'), s(r.ok ? '✓ ' : '✗ ', r.ok ? 'str' : 'hot', r.a), s(trunc(lc(r.detail), Math.min(24, W - 20)), r.ok ? 'txt' : 'hot', r.a)),
         id: r.id,
@@ -386,13 +387,13 @@ export function stats(ctx: Ctx): Line[] {
       const last = data.runs.slice(0, 6)
       return [
         close('log'),
-        ln(s('  '), s('"log"', 'key'), s(': [', 'punc'), s('   // the last 6 runs', 'com')),
+        ln(s('  '), s('"log"', 'key'), s(': [', 'punc'), s('   // the last 6 runs', 'com tip')),
         ...last.map((r, i) => ln(s('    '), s(`"${trunc(`${lc(r.time)} ${lc(r.job)} ${lc(r.via)} ${lc(r.tokens)}`, Math.min(36, W - 7))}"`, 'str'), s(i < last.length - 1 ? ',' : '', 'punc'))),
         ln(s('  ]', 'punc'), comma(more)),
       ]
     })
   }
-  const L: Line[] = [ln(s(tight ? '// from SQLite, no model calls' : '// stats.json: from SQLite, no model calls', 'com')), ln(s('{', 'punc'))]
+  const L: Line[] = [ln(s(tight ? '// from SQLite, no model calls' : '// stats.json: from SQLite, no model calls', 'com tip')), ln(s('{', 'punc'))]
   blocks.forEach((b, i) => L.push(...b(i < blocks.length - 1)))
   if (!blocks.length) L.push(ln(s('  // every panel is off: control panel [+]', 'com')))
   L.push(ln(s('}', 'punc')))

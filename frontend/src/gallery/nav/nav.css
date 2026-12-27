@@ -35,7 +35,6 @@
 .cx.nv-page .cx-row { grid-template-columns: 15em minmax(0, 1fr) auto; }
 .nv-do { display: flex; align-items: center; gap: 8px; justify-self: end; }
 .nv-wide { display: grid; grid-template-columns: 15em minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 6px 14px; border-bottom: 1px solid color-mix(in srgb, var(--x-line) 55%, transparent); }
-.nv-wide .cx-zoom { max-width: 320px; }
 .nv-wide .cx-designs { max-width: 560px; }
 .nv-step b { min-width: 5ch; padding: 0 8px; line-height: 24px; text-align: center; font-weight: 600; }
 .cx .nv-step button { color: var(--x-fg); }

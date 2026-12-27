@@ -4,7 +4,7 @@
 
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { openUrl } from '../../../shell'
-import { appZoom, track, useMove } from '../../kit/drag'
+import { track, useMove } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { useSheet } from '../../kit/liveMore'
@@ -35,7 +35,7 @@ function Block({ ctx, ws, box, zoom, onPlace, addRef }: { ctx: Ctx; ws: Ws; box:
   const resize = (e: RPointerEvent) => {
     e.stopPropagation()
     const { clientX: x0, clientY: y0 } = e
-    const k = zoom * appZoom(e.currentTarget)
+    const k = zoom
     const at = (m: PointerEvent) => ({ w: snap(Math.max(220, box.w + (m.clientX - x0) / k)), h: snap(Math.max(80, box.h + (m.clientY - y0) / k)) })
     track(
       (m) => setSize(at(m)),

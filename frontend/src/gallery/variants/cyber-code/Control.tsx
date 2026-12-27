@@ -18,7 +18,7 @@ export function controlModel(ctx: Ctx, theme: ThemeId, style?: VariantProps['sty
       item('glow', 'Glow', v.bloom === 'full', () => ctx.run('glow')),
       item('motion', 'Motion', v.motion, (on) => ctx.c.set('motion', on)),
     ],
-    choices: [], zoom: v.zoom, setZoom: (z: number) => ctx.run(`zoom ${z}`), isDefault,
+    choices: [], isDefault,
     moved: [v.places, v.board].some((x) => Object.keys(readPlaces(x)).length > 0), putBack: () => (ctx.c.set('places', '{}'), ctx.c.set('board', '{}')),
     reset: () => ctx.run('reset look'),
   }

@@ -250,7 +250,6 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
   wires.sort((a, b) => Number(a.ws === hub.ws) - Number(b.ws === hub.ws) || a.live - b.live)
   const over = row ? boxAt(row.x, row.y) : undefined
   const ghost = drag && landing(drag.id, drag.dx, drag.dy)
-  const k = on.zoom / 100
   const num = (n: number) => String(all.length + n).padStart(2, '0')
 
   return (
@@ -313,7 +312,7 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
         ))}
       </Board>
       {row && (
-        <div className="cm-carry" style={{ left: row.x / k, top: row.y / k }}>
+        <div className="cm-carry" style={{ left: row.x, top: row.y }}>
           {row.title}
         </div>
       )}

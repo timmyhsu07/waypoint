@@ -2,6 +2,7 @@
 // Esc closes the output, then leaves the field. A clicked button shows here as the line it ran.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { usePrefs } from '../../../prefs'
 import { complete } from './commands'
 import { Tear } from './parts'
 
@@ -9,6 +10,7 @@ export type Entry = { cmd: string; out: string[]; bad?: boolean }
 type Props = { input: RefObject<HTMLInputElement | null>; entries: Entry[]; words: string[]; open: boolean; setOpen: (o: boolean) => void; onRun: (cmd: string) => void; last: string; say: string; bad: boolean }
 
 export function CommandLine({ input, entries, words, open, setOpen, onRun, last, say, bad }: Props) {
+  const { tips } = usePrefs()
   const [text, setText] = useState('')
   const [at, setAt] = useState<number | null>(null)
   const out = useRef<HTMLDivElement>(null)
@@ -74,7 +76,7 @@ export function CommandLine({ input, entries, words, open, setOpen, onRun, last,
           <i>{text}</i>
           {hint?.slice(text.length)}
         </span>
-        <input id="cc-cli" ref={input} value={text} placeholder="type a command, or help" autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+        <input id="cc-cli" ref={input} value={text} placeholder={tips ? 'type a command, or help' : ''} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
       </span>
       <span className="say" role="status">
         {last && say && <span className="com">{last} → </span>}

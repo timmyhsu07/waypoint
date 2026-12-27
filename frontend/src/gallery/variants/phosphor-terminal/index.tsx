@@ -21,7 +21,7 @@ import './prep.css'
 import './cyberpunk.css'
 import './small.css'
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Group } from '../../../live/actions'
 import { BUILD } from '../../../build'
 import { useCustomize, useThemed } from '../../customize'
@@ -36,6 +36,7 @@ import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './CalendarPage'
 import { Control } from '../../control/Dock'
+import { ZoomNow } from '../../control/Zoom'
 import { controlModel } from './Control'
 import { Deck } from './Deck'
 import { Finder } from './Finder'
@@ -135,7 +136,6 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       data-city={c.values.detail || undefined}
       {...attrs}
       data-screen={nav.settings ? 'settings' : screen}
-      style={{ '--zoom': c.values.zoom / 100 } as CSSProperties}
     >
       <header className="pt-top">
         <div className="pt-title">
@@ -191,6 +191,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>{d.live ? 'Google:' : 'Google synced'} {google.detail}</span>}
         <Stale d={d} groups={PAGE_GROUPS[screen]} />
         <span className="pt-gap" />
+        <ZoomNow />
         {c.values.timer && <FocusTimer hub={hub} />}
         <span>
           Build {BUILD}

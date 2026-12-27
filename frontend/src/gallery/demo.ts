@@ -47,7 +47,7 @@ export type MailFilter = 'all' | 'priority'
 export type CalView = 'week' | 'month'
 export type NotesTabId = 'links' | 'outline' | 'both' | 'recent' | 'history' | 'stats'
 export type PanelKey = 'stats' | 'tokens' | 'playing' | 'status' | 'log'
-export type Look = { theme: ThemeId; wordmark: 'full' | 'w'; timerShown: boolean; scanlines: boolean; glow: boolean; zoom: number }
+export type Look = { theme: ThemeId; wordmark: 'full' | 'w'; timerShown: boolean; scanlines: boolean; glow: boolean }
 export type PracticeSession = { day: number; start: number; minutes: number }
 export type Practice = { running: boolean; startedS: number | null; weekMin: number; sessions: PracticeSession[] }
 /** `Hint` means solved with a hint. */
@@ -55,7 +55,7 @@ export type ReviewResult = { result: 'Accepted' | 'Wrong answer' | 'Hint'; confi
 export type WsExtra = { id: string; name: string }
 export type ActAction = { type: 'act'; verb: string; what: string }
 
-export const DEFAULT_LOOK: Look = { theme: 'mono', wordmark: 'full', timerShown: true, scanlines: true, glow: true, zoom: 100 }
+export const DEFAULT_LOOK: Look = { theme: 'mono', wordmark: 'full', timerShown: true, scanlines: true, glow: true }
 export const DEFAULT_PANELS: Record<PanelKey, boolean> = { stats: true, tokens: true, playing: true, status: false, log: false }
 const jobOrderSeed = (data: DemoData) => Object.fromEntries(data.jobs.map((j) => [j.job, [...j.models]]))
 export const FOCUS_S = 25 * 60
@@ -468,7 +468,6 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       return { ...s, controlOpen: a.open }
     case 'look': {
       const look = { ...s.look, ...a.patch }
-      look.zoom = Math.max(70, Math.min(130, Math.round(look.zoom)))
       return { ...s, look }
     }
     case 'resetLook':

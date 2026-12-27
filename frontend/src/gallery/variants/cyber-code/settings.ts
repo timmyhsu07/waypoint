@@ -10,7 +10,6 @@ export const DEFAULTS = {
   motion: true,
   wordmark: 'full',
   timer: true,
-  zoom: 100,
   stats: true,
   tokens: true,
   playing: true,

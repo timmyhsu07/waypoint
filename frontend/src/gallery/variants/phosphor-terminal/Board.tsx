@@ -2,7 +2,7 @@
 // zoom (25% to 200%), Ctrl or Cmd 0 to fit. Buttons and anything marked data-solid keep their own drags.
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { HOME, appZoom, track, type View } from '../../kit/drag'
+import { HOME, track, type View } from '../../kit/drag'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
@@ -20,9 +20,8 @@ export function Board({ view, onView, children, label, tools, className }: { vie
     (z: number, px?: number, py?: number) => {
       const v = at.current
       const r = el.current?.getBoundingClientRect()
-      const k = appZoom(el.current)
-      const cx = (px ?? (r ? r.width / 2 : 0)) / k
-      const cy = (py ?? (r ? r.height / 2 : 0)) / k
+      const cx = px ?? (r ? r.width / 2 : 0)
+      const cy = py ?? (r ? r.height / 2 : 0)
       const next = clampZ(z)
       onView({ z: next, x: cx - ((cx - v.x) * next) / v.z, y: cy - ((cy - v.y) * next) / v.z })
     },
@@ -38,8 +37,9 @@ export function Board({ view, onView, children, label, tools, className }: { vie
       const r = node.getBoundingClientRect()
       zoomTo(at.current.z * Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top)
     }
+    // Cmd with these keys zooms the whole page (prefs.ts).
     const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return
+      if (!e.ctrlKey) return
       if (e.key === '=' || e.key === '+') zoomTo(at.current.z + 0.1)
       else if (e.key === '-') zoomTo(at.current.z - 0.1)
       else if (e.key === '0') onView(HOME)
@@ -58,13 +58,12 @@ export function Board({ view, onView, children, label, tools, className }: { vie
     panned.current = false
     if (e.button !== 0 || (e.target as Element).closest('[data-solid]')) return
     const from = { px: e.clientX, py: e.clientY, ...at.current }
-    const k = appZoom(el.current)
     track(
       (m) => {
         if (!panned.current && Math.hypot(m.clientX - from.px, m.clientY - from.py) < 5) return
         panned.current = true
         setPanning(true)
-        onView({ z: from.z, x: from.x + (m.clientX - from.px) / k, y: from.y + (m.clientY - from.py) / k })
+        onView({ z: from.z, x: from.x + m.clientX - from.px, y: from.y + m.clientY - from.py })
       },
       () => setPanning(false),
     )

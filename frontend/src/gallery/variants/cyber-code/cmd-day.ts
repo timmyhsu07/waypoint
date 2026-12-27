@@ -2,6 +2,7 @@
 
 import { SCREENS } from '../../demo'
 import { readLine } from '../../kit/todo'
+import { canZoom, nearStep, setTips, setZoom, zoomNow, zoomStep } from '../../../prefs'
 import type { Ctx } from './ctx'
 import { bad, num, say, type Command } from './line'
 import { PANELS } from './settings'
@@ -102,15 +103,18 @@ export const DAY_CMDS: Command[] = [
   { names: ['wordmark'], use: 'wordmark, glow', help: 'switch the name or the glow', run: (_, { c }) => (c.set('wordmark', c.values.wordmark === 'full' ? 'w' : 'full'), say(c.values.wordmark === 'full' ? 'Wordmark W' : 'Wordmark in full')) },
   { names: ['glow'], use: '', help: '', run: (_, { c }) => (c.set('bloom', c.values.bloom === 'full' ? 'soft' : 'full'), say(`Glow ${c.values.bloom === 'full' ? 'off' : 'on'}`)) },
   {
-    names: ['zoom'], use: 'zoom +, zoom -, zoom 70 to 130', help: 'the size of the whole app',
-    run: (l, { c }) => {
-      const now = c.values.zoom
+    names: ['zoom'], use: 'zoom +, zoom -, zoom 50 to 200', help: 'the whole page bigger or smaller',
+    run: (l) => {
+      if (!canZoom()) return bad('your browser zooms this page')
+      const now = zoomNow()
       const w = l.args[0]
-      const z = w === '+' ? now + 10 : w === '-' ? now - 10 : num(w?.replace('%', ''))
-      if (z === null || z < 70 || z > 130) return bad(w === '+' || w === '-' ? `${now}% is as far as it goes` : 'zoom takes +, - or 70 to 130')
-      c.set('zoom', Math.round(z / 10) * 10)
-      return say(`Zoom ${Math.round(z / 10) * 10}%`)
+      const z = w === '+' ? zoomStep(now, 1) : w === '-' ? zoomStep(now, -1) : num(w?.replace('%', ''))
+      if (z === null || z < 50 || z > 200) return bad('zoom takes +, - or 50 to 200')
+      if (z === now) return bad(`${now}% is as far as it goes`)
+      setZoom(nearStep(z))
+      return say(`Zoom ${nearStep(z)}%`)
     },
   },
+  { names: ['tips'], use: 'tips on, tips off', help: 'the short lines that explain a page', run: (l) => (l.args[0] !== 'on' && l.args[0] !== 'off' ? bad('tips takes on or off') : (setTips(l.args[0] === 'on'), say(`Tips ${l.args[0]}`))) },
   { names: ['reset'], use: 'reset look', help: 'every Control setting back to the start', run: (l, { c }) => (l.args[0] === 'look' ? (c.reset(), say('Look reset')) : bad('try: reset look, or focus reset')) },
 ]

@@ -20,6 +20,8 @@ import { post, shellMode } from './shell'
 import { rootClass } from './control'
 import { THEMES, isThemeId } from './themes'
 import { showSettings } from './gallery/nav/model'
+import { ZoomBox } from './gallery/control/Zoom'
+import { canZoom, connectPrefs, loadPrefs, zoomBy, zoomKey } from './prefs'
 import { emit, onUi } from './ui'
 import { useLook } from './useLook'
 import { PICKS, STYLES, type StyleId, styleRootClass } from './styles/styles'
@@ -281,9 +283,30 @@ export default function App() {
       style === 'terminal' ? rootClass(look) + ' st-terminal' : styleRootClass(style, styleTheme)
   }, [look, style, styleTheme])
 
+  // 0.18: one zoom for the whole app, like a browser tab's; Waypoint.app does it. A browser tab zooms by itself.
   useEffect(() => {
-    document.documentElement.style.zoom = look.zoom === 100 ? '' : String(look.zoom / 100)
-  }, [look.zoom])
+    connectPrefs((key, value) => void saves.save(key, value))
+  }, [saves])
+  useEffect(() => {
+    if (Object.keys(customRows).length) loadPrefs(customRows)
+  }, [customRows])
+  useEffect(() => {
+    if (!canZoom()) return
+    window.waypointZoom = zoomBy
+    // First, so a page's own keys never see it.
+    const onKey = (e: KeyboardEvent) => {
+      const dir = zoomKey(e)
+      if (dir === null) return
+      e.preventDefault()
+      e.stopPropagation()
+      zoomBy(dir)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      delete window.waypointZoom
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [])
 
   const line = syncLine(google)
   const styleChoice = { id: style, label: STYLES.find((s) => s.id === style)?.label ?? style, pick: changeStyle }
@@ -364,6 +387,7 @@ export default function App() {
           </Frame>
         </StyleBoundary>
       </div>
+      {(fullPage || style === 'contour') && <ZoomBox />}
       <SaveNotice saves={saves} />
     </SelectionContext.Provider>
   )

@@ -13,8 +13,6 @@ export type ControlModel = {
   allPanels: (on: boolean) => void
   screen: Flip[]
   choices: Choice[]
-  zoom: number
-  setZoom: (z: number) => void
   /** Whether a box on the Map or a board was moved, and putting them all back. */
   moved: boolean
   putBack: () => void
@@ -36,6 +34,7 @@ export const HINT: Record<string, string> = {
   detail: 'Signs, traffic and skylines',
   rain: 'Over the city',
   motion: 'Moving pictures, pulses and sweeps',
+  tips: 'Short lines that explain a page',
   timer: 'The 25 minute focus timer',
   wordmark: 'The name beside the icon',
   split: 'A second file beside the first',

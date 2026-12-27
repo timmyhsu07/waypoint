@@ -20,7 +20,7 @@ async function open(props: Record<string, unknown>, live = true) {
   await act(async () => host.querySelector<HTMLButtonElement>('.hd-cp')!.click())
   return { host, done: () => act(async () => root.unmount()) }
 }
-const btn = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('.cx-dock button')].find((b) => b.textContent?.trim() === text)
+const btn = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('.cx-pop button')].find((b) => b.textContent?.trim() === text)
 
 it('chooses a design, or a color of this one, in the dock', async () => {
   const pick = vi.fn()

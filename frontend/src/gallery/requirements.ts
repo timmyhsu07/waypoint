@@ -14,7 +14,7 @@ export const REQUIREMENTS = [
   { id: 'UR-CT-02', title: 'Show or hide each right panel: Stats, Tokens, Now playing, Status, Log; show all / hide all' },
   { id: 'UR-CT-03', title: 'Theme: Mono, Ice, Arasaka, Orbital' },
   { id: 'UR-CT-04', title: 'Wordmark Full or W; footer timer shown or hidden; scanlines on or off; glow on or off' },
-  { id: 'UR-CT-05', title: 'Whole-app zoom 70% to 130% in steps of 10, with Reset' },
+  { id: 'UR-CT-05', title: 'Whole-page zoom 50% to 200% in the steps a browser has, with Reset' },
   { id: 'UR-SW-01', title: 'One search field; typing before picking a tab searches everything' },
   { id: 'UR-SW-02', title: 'Guided tabs: Workspaces, Windows, Chrome tabs, To dos, Inbox, Calendar, Notes, Prep (`lc`), Commands' },
   { id: 'UR-SW-03', title: 'Result rows with a selection; Enter runs the row\'s first action' },

@@ -110,12 +110,12 @@ export function today(ctx: Ctx): Line[] {
     lensRow('', [s(v.prep.running ? '▸ stop' : '▸ start', v.prep.running ? 'lens on' : 'lens', 'prepTimer'), s(v.prep.running ? v.prep.run : '0:00', v.prep.running ? 'br' : 'dim'), s(`${v.prep.hours} of ${v.prep.target} h this week`, 'dim')]),
     ln(s('- ', 'punc'), s(bar(Math.min(1, v.prep.hours / v.prep.target), n ? 10 : 20), v.prep.hours >= v.prep.target ? 'str' : 'w-prep'), s(`  ${v.prep.hours} / ${v.prep.target} h`, 'num')),
     blank(),
-    ln(s('## ', 'kw'), s('to do', 'fn'), s(n ? '' : '   // by priority. the box marks it done, ▸ timer starts focus on it', 'com')),
+    ln(s('## ', 'kw'), s('to do', 'fn'), s(n ? '' : '   // by priority. the box marks it done, ▸ timer starts focus on it', 'com tip')),
   ]
   for (const t of v.todos.filter((y) => !y.done)) L.push(todoRow(ctx, t, true))
   L.push({ s: [s('+ ', 'dim')], slot: 'addTodo' })
-  L.push(prose('// title #workspace day length, then ! high or ~ low. press A to type here', 'com'), prose('// "read paper #research fri 90m !"  days: fri, tmrw, 12.15  lengths: 90m, 1.5h', 'com'))
-  L.push(blank(), ln(s('## ', 'kw'), s('deadlines', 'fn'), s(n ? '' : '   // to dos with a due day; late ones in red', 'com')))
+  L.push(prose('// title #workspace day length, then ! high or ~ low. press A to type here', 'com tip'), prose('// "read paper #research fri 90m !"  days: fri, tmrw, 12.15  lengths: 90m, 1.5h', 'com tip'))
+  L.push(blank(), ln(s('## ', 'kw'), s('deadlines', 'fn'), s(n ? '' : '   // to dos with a due day; late ones in red', 'com tip')))
   const due = v.todos.filter((t) => !t.done && t.when !== 'No date')
   for (const t of due) {
     const late = t.when.startsWith('Stale')
@@ -123,7 +123,7 @@ export function today(ctx: Ctx): Line[] {
   }
   if (!due.length) L.push(ln(...emptySegs(ctx, 'todos', s('  []', 'punc'), s('   # nothing due', 'com'))))
   const nextRev = v.reviews.find((r) => !r.reviewed)
-  L.push(blank(), ln(s('## ', 'kw'), s('review', 'fn'), s(n ? '' : '   // the first leetcode review due', 'com')))
+  L.push(blank(), ln(s('## ', 'kw'), s('review', 'fn'), s(n ? '' : '   // the first leetcode review due', 'com tip')))
   if (nextRev) {
     L.push(ln(s('- ', 'punc'), s(pad(trunc(lc(nextRev.problem), 20), 21), 'txt'), s(pad(lc(nextRev.due), 9), nextRev.due.includes('late') ? 'hot' : 'num'), ...canOpen(ctx, nextRev) ? [s('▸ open ↗', 'lens', `lcopen:${nextRev.problem}`)] : [], s('  '), s('▸ prep', 'lens', 'go:prep')))
   } else L.push(ln(...emptySegs(ctx, 'prep', s('  []', 'punc'), s('   # every review is done', 'com'))))
@@ -131,7 +131,7 @@ export function today(ctx: Ctx): Line[] {
   const done = v.todos.filter((t) => t.done)
   for (const t of done) L.push(todoRow(ctx, t, false))
   if (!done.length) L.push(ln(...emptySegs(ctx, 'todos', s('  []', 'punc'), s('   # nothing finished yet', 'com'))))
-  L.push(blank(), ln(s('## ', 'kw'), s('week load', 'fn'), s(n ? '' : '   // events plus to dos, a day at a time; over 16 h is red', 'com')))
+  L.push(blank(), ln(s('## ', 'kw'), s('week load', 'fn'), s(n ? '' : '   // events plus to dos, a day at a time; over 16 h is red', 'com tip')))
   for (const d of v.weekLoad) {
     const hot = d.hours > 16
     const cells = Math.min(11, Math.round((d.hours / 16) * 12))
@@ -213,7 +213,7 @@ export function day(ctx: Ctx): Line[] {
     L.push({ s: segs, wrap: n })
   }
   const blocks = data.free.length
-  L.push(blank(), ln(s(`// █ busy  ▒ past or done  ░ free  · ${data.stats.freeHours.toFixed(1)}h free in ${blocks} blocks. click an event`, 'com')))
+  L.push(blank(), ln(s(`// █ busy  ▒ past or done  ░ free  · ${data.stats.freeHours.toFixed(1)}h free in ${blocks} blocks. click an event`, 'com tip')))
   L.push(blank(), ln(s('$ waypoint next', 'fn')))
   if (next) {
     L.push(ln(s('◇ ', 'key'), s(lc(next.title), 'key', 'go:calendar'), s(`  ${t12(next.start)}, in ${untilNext(data)}`, 'num')))
@@ -286,7 +286,7 @@ export function wsDoc(ctx: Ctx): Line[] {
     L.push(ln(s('chrome_window', 'key'), s(': ', 'punc'), s(chrome ? 'open' : 'closed', chrome ? 'str' : 'dim')))
   }
 
-  L.push(blank(), ln(s('windows', 'key'), s(':', 'punc'), s(n ? '' : '   # ▸ hide or ▸ show one; close… puts them all away', 'com')))
+  L.push(blank(), ln(s('windows', 'key'), s(':', 'punc'), s(n ? '' : '   # ▸ hide or ▸ show one; close… puts them all away', 'com tip')))
   if (ctx.hub) L.push(...liveWindows(ctx, w.id))
   for (const win of ctx.hub ? [] : w.windows) {
     const live = win.mode === 'live'
@@ -301,7 +301,7 @@ export function wsDoc(ctx: Ctx): Line[] {
     L.push(marked(row, changes.window(st, w.id, win.index)))
   }
 
-  L.push(blank(), ln(s('tabs', 'key'), s(':', 'punc'), s(n ? '' : '   # saved chrome tabs, and what happens to each when I close this workspace', 'com')))
+  L.push(blank(), ln(s('tabs', 'key'), s(':', 'punc'), s(n ? '' : '   # saved chrome tabs, and what happens to each when I close this workspace', 'com tip')))
   for (const t of v.tabs) {
     const opts: Seg[] = MODES.flatMap(([m, label], i) => {
       const on = t.mode === m
@@ -401,18 +401,18 @@ function internships(ctx: Ctx): Line[] {
   const L: Line[] = [
     blank(),
     ...ctx.live ? [] : [
-    ln(s('sheet', 'key'), s(': ', 'punc'), s(ctx.ui.x.sheet ? `"${ctx.ui.x.sheet}"` : 'null', ctx.ui.x.sheet ? 'str' : 'dim'), s('   # the google sheet add writes to', 'com')),
+    ln(s('sheet', 'key'), s(': ', 'punc'), s(ctx.ui.x.sheet ? `"${ctx.ui.x.sheet}"` : 'null', ctx.ui.x.sheet ? 'str' : 'dim'), s('   # the google sheet add writes to', 'com tip')),
     { s: [s('  link ', 'dim')], slot: 'sheet' } as Line],
     // Live the link is only ever written: what it points at is never shown.
     ...ctx.hub?.canSheet ? [
-    ln(s('sheet', 'key'), s(': ', 'punc'), s(ctx.sheetLinked == null ? 'null' : ctx.sheetLinked ? '"linked"' : '"not linked"', ctx.sheetLinked ? 'str' : 'dim'), s('   # the google sheet add writes to', 'com')),
+    ln(s('sheet', 'key'), s(': ', 'punc'), s(ctx.sheetLinked == null ? 'null' : ctx.sheetLinked ? '"linked"' : '"not linked"', ctx.sheetLinked ? 'str' : 'dim'), s('   # the google sheet add writes to', 'com tip')),
     { s: [s('  link ', 'dim')], slot: 'sheet' } as Line] : [],
     ln(s('story', 'key'), s(':', 'punc'), s(n ? '' : "   # zero2sudo's instagram story, read only on a click", 'com')),
     lensRow('  ', [s('▸ check zero2sudo', 'lens', 'story'), s(n ? 'opens a background tab' : 'opens it in a background chrome tab, asks chatgpt once', 'dim')]),
     marked(ln(s('  last_check', 'key'), s(': ', 'punc'), s(checked ? `"today, ${lc(checked.time)}"` : `"${lc(ctx.state.data.storyCheck.last)}"`, 'str'), s(checked ? '   # nothing new' : '', 'com')), checked ? 'mod' : undefined),
     ln(s('  frames', 'key'), s(': ', 'punc'), s(pad(String(ctx.state.data.storyCheck.frames), 5), 'num'), s('found', 'key'), s(': ', 'punc'), s(String(ctx.state.data.storyCheck.found), 'num')),
     blank(),
-    anchor(ln(s('suggested', 'key'), s(':', 'punc'), s(n ? '' : '   # add writes a row to the summer 2027 sheet', 'com')), 'suggested'),
+    anchor(ln(s('suggested', 'key'), s(':', 'punc'), s(n ? '' : '   # add writes a row to the summer 2027 sheet', 'com tip')), 'suggested'),
   ]
   for (const x of ctx.view.suggestions) {
     const state = x.state
@@ -464,7 +464,7 @@ export function inboxDoc(ctx: Ctx): Line[] {
     L.push(anchor(marked(row, changes.priority(ctx.state, m.id)), a))
   }
   if (!v.mails.length) L.push(ln(...emptySegs(ctx, 'mail', s(f === 'priority' ? '// nothing flagged: flag a thread with ⚐' : '// no mail yet: sync now', 'com'))))
-  L.push(blank(), prose(`// ● unread   ×N messages   ⚑ priority: a waypoint flag, never a gmail label`, 'com'))
+  L.push(blank(), prose(`// ● unread   ×N messages   ⚑ priority: a waypoint flag, never a gmail label`, 'com tip'))
   return L
 }
 
@@ -478,9 +478,9 @@ export function threadDoc(ctx: Ctx): Line[] {
   if (x.down) return [...L, ln(s('✗ ', 'hot'), s("couldn't load this thread: the backend is down", 'hot'))]
   const link = MAIL_LINK[m.id]
   const att = ATTACH[m.id] ?? []
-  const footer = [blank(), prose('// waypoint reads mail. it never sends, replies or drafts: answer in gmail', 'com')]
+  const footer = [blank(), prose('// waypoint reads mail. it never sends, replies or drafts: answer in gmail', 'com tip')]
   const labels = ln(s('Labels', 'key'), s(': ', 'punc'), s(m.needsReply ? 'needs-reply' : 'fyi', m.needsReply ? 'hot' : 'dim'), ...(ctx.live ? [] : [s(', ', 'punc'), s(m.ws, wsCls(m.ws))]))
-  const flagged = marked(ln(s('X-Waypoint-Priority', 'key'), s(': ', 'punc'), s(m.priority ? 'yes' : 'no', m.priority ? 'num' : 'dim', `prio:${m.id}`), s(n ? '' : '   # waypoint only, never a gmail label', 'com')), changes.priority(ctx.state, m.id))
+  const flagged = marked(ln(s('X-Waypoint-Priority', 'key'), s(': ', 'punc'), s(m.priority ? 'yes' : 'no', m.priority ? 'num' : 'dim', `prio:${m.id}`), s(n ? '' : '   # waypoint only, never a gmail label', 'com tip')), changes.priority(ctx.state, m.id))
   // Live, the whole thread is read from the app and drawn under the headers (the mailBody slot).
   if (ctx.live && ctx.more) {
     if (m.original) L.push(ln(s('// the email as sent, sandboxed', 'com')))
@@ -571,7 +571,7 @@ function weekGrid(ctx: Ctx): Line[] {
   const days = weekDays(data, off)
   const CW = Math.max(10, Math.min(DAY_W, Math.floor(((ctx.cols?.main ?? 999) - LEFT) / 7)))
   const slim = CW < 15
-  const L: Line[] = [prose(`// week.ics: ${lc(wk.range)} · ${lc(wk.label)} · read only, changes are made in google calendar`, 'com'), blank()]
+  const L: Line[] = [{ ...ln(s(`// week.ics: ${lc(wk.range)} · ${lc(wk.label)}`, 'com'), s(' · read only, changes are made in google calendar', 'com tip')), wrap: true }, blank()]
   const nowH = Math.floor(now.hour)
   const done = ctx.state.eventDone
   const picked = ctx.state.pickedEvent
@@ -648,7 +648,7 @@ function weekGrid(ctx: Ctx): Line[] {
     L.push(ln(s(' '.repeat(LEFT)), ...days.map(() => s('─'.repeat(CW - 1) + ' ', 'faint'))))
     L.push(ln(s('prac'.padStart(LEFT - 1) + ' ', 'dim'), ...pm.map((m, i) => s(pad(m ? `${'▰'.repeat(slim ? 1 : Math.min(6, Math.max(1, Math.round(m / 30))))} ${fmtMin(m)}${i === td && ctx.view.practice.running ? ' ▸' : ''}` : '·', CW), m ? 'w-prep' : 'faint'))))
   }
-  L.push(blank(), prose(`// ▌ event  ◆ deadline  ▒ past or done  ░ free (today only)  ${ctx.narrow || !slim ? '━━' : '◀'} now  ▰ practice. click an event or a day`, 'com'))
+  L.push(blank(), prose(`// ▌ event  ◆ deadline  ▒ past or done  ░ free (today only)  ${ctx.narrow || !slim ? '━━' : '◀'} now  ▰ practice. click an event or a day`, 'com tip'))
   if (!wk.sample && state === 'ready' && !wk.events.length && !wk.allDay.length) L.push(ln(s(`// nothing synced for ${lc(wk.label)} yet`, 'com')))
   return L
 }
@@ -690,7 +690,7 @@ function monthGrid(ctx: Ctx): Line[] {
       })))
     }
   }
-  L.push(blank(), ln(s('// a date opens its week. ▌ event  ◆ deadline', 'com')))
+  L.push(blank(), ln(s('// a date opens its week. ▌ event  ◆ deadline', 'com tip')))
   if (states.has('loading')) L.push(ln(s('// loading the month', 'com')))
   if (states.has('failed')) L.push(ln(s("// couldn't load every week  ", 'hot'), s('▸ retry', 'lens', 'retry:week')))
   return L
@@ -753,7 +753,7 @@ export function calSide(ctx: Ctx): Line[] {
       return s(` ${c.today ? '[' : ' '}${String(d).padStart(2)}${mark}`.padEnd(5), c.today ? 'br b' : c.dot ? 'txt' : 'dim', `mday:${d}`)
     })))
   }
-  L.push(ln(s('// · busy day  ▪ over 8 h  [ ] today. a day moves the week', 'com')))
+  L.push(ln(s('// · busy day  ▪ over 8 h  [ ] today. a day moves the week', 'com tip')))
   const pm = practiceByDay(ctx)
   const total = v.practice.hours
   L.push(blank(), ln(s('## ', 'kw'), s('practice', 'fn'), s(`  ${total} of ${v.prep.target} h`, 'num')))
@@ -792,8 +792,8 @@ export function prepDoc(ctx: Ctx): Line[] {
   const now = nowOf(ctx.state.data)
   const ps = ctx.state.data.prepSync
   const L: Line[] = [
-    prose('# prep.test.py: the review queue as tests. run it to see what is due.', 'com'),
-    prose('# a review comes back after 1, 3, 7, 14 and 30 days, then every 60', 'com'),
+    prose('# prep.test.py: the review queue as tests. run it to see what is due.', 'com tip'),
+    prose('# a review comes back after 1, 3, 7, 14 and 30 days, then every 60', 'com tip'),
     ln(s('import', 'kw'), s(' waypoint.prep ', 'txt'), s('as', 'kw'), s(' prep', 'txt')),
     blank(),
     ln(s('HOURS', 'txt'), s(' = ', 'punc'), s(pad(String(p.hours), 5), 'num'), s(`  # this week, goal ${p.target} to ${p.targetHigh} h`, 'com')),
@@ -813,7 +813,7 @@ export function prepDoc(ctx: Ctx): Line[] {
   L.push(
     { s: [s('prep', 'txt'), s('.', 'punc'), s('add', 'fn'), s('(', 'punc')], slot: 'addProblem' },
     lens(s('verdict ', 'dim'), ...chips(VERDICTS, x.addVerdict, (v) => `addv:${v}`, verdictWord), s('   confidence ', 'dim'), ...chips([1, 2, 3, 4] as const, x.addConf, (c) => `addc:${c}`)),
-    prose('# a leetcode or neetcode link, or a slug like two-sum. press A to type here', 'com'),
+    prose('# a leetcode or neetcode link, or a slug like two-sum. press A to type here', 'com tip'),
     blank(),
   )
   for (const r of ctx.view.reviews) {
@@ -1048,7 +1048,7 @@ export function notesSide(ctx: Ctx): Line[] {
       const a = `todo:${t.id}`
       L.push(marked(ln(s('- ', '', a), s(t.done ? '[x]' : '[ ]', 'fn', a), s(' ', '', a), ...padded(trunc(lc(t.text), 24), 25, t.done ? 'txt done' : 'txt', a), s(pad(lc(t.when), 6), 'dim', a), s(t.urgent ? '!' : ' ', 'hot', a)), changes.todo(ctx.state, t.id)))
     }
-    L.push({ s: [s('+ ', 'dim')], slot: 'weekTodo' }, prose('// no day typed means due sunday. press A', 'com'))
+    L.push({ s: [s('+ ', 'dim')], slot: 'weekTodo' }, prose('// no day typed means due sunday. press A', 'com tip'))
   }
   const tab = ctx.state.notesTab
   L.push(blank(), lensRow('', TABS.map((t, i) => s(`${i + 1} ${t.label}`, tab === t.id ? 'lens on' : 'lens', `ntab:${t.id}`))))
@@ -1123,8 +1123,8 @@ export function modelsDoc(ctx: Ctx): Line[] {
   const st = ctx.state
   const x = ctx.ui.x
   const n = ctx.narrow
-  const L: Line[] = [prose('# models.toml: every model call goes through the router. code first, model last.', 'com'), blank()]
-  L.push(ln(s('[accounts]', 'punc'), s(n ? '' : '   # ▸ test runs one short call; keys stay in the keychain', 'com')))
+  const L: Line[] = [prose('# models.toml: every model call goes through the router. code first, model last.', 'com tip'), blank()]
+  L.push(ln(s('[accounts]', 'punc'), s(n ? '' : '   # ▸ test runs one short call; keys stay in the keychain', 'com tip')))
   for (const acc of ctx.state.data.accounts) {
     const k = key(acc.name)
     const tested = lastTest(ctx, acc.name)
@@ -1141,11 +1141,11 @@ export function modelsDoc(ctx: Ctx): Line[] {
     if (use) L.push(ln(s(' '.repeat(15)), s('calls', 'key'), s(` ${use.calls}  `, 'num'), s('tokens', 'key'), s(` ${use.tokens}  `, 'num'), s('spend', 'key'), s(` ${lc(use.spend)}`, 'num')))
     if (open) L.push(ln(s(' '.repeat(15)), s(`# via ${lc(acc.via)}. ${lc(acc.note)}`, 'com')))
   }
-  L.push(blank(), ln(s('[api_key]', 'punc'), s(n ? '' : '   # kept in the keychain, never shown', 'com')))
+  L.push(blank(), ln(s('[api_key]', 'punc'), s(n ? '' : '   # kept in the keychain, never shown', 'com tip')))
   L.push(ln(s('anthropic', 'key'), s(' = ', 'punc'), s(st.keySaved ? '"••••••••••••"' : 'null', st.keySaved ? 'str' : 'dim'), s(st.keySaved ? '  saved' : '  none saved', 'com')))
   L.push({ s: [s('key ', 'dim')], slot: 'apiKey' })
   L.push(lensRow('', [st.keySaved ? askSeg(ctx, 'key', 'remove key', 'keyrm') : s('▸ remove key', 'dim')]))
-  L.push(blank(), ln(s('[jobs]', 'punc'), s(n ? '' : '   # models in the order tried; ▾ lists the ones to pick from', 'com')))
+  L.push(blank(), ln(s('[jobs]', 'punc'), s(n ? '' : '   # models in the order tried; ▾ lists the ones to pick from', 'com tip')))
   for (const j of ctx.view.jobs) {
     const rest = j.models.filter((m) => m !== j.model)
     const list: Seg[] = [s('[', 'punc'), s(`"${lc(j.model)}" ▾`, 'str', `pickm:${j.job}`)]
@@ -1166,12 +1166,12 @@ export function modelsDoc(ctx: Ctx): Line[] {
   const used = String(Math.round(todayK * 1000)).replace(/(\d)(\d{3})$/, '$1_$2')
   L.push(
     blank(),
-    ln(s('[cap]', 'punc'), s(n ? '' : '   # tokens a day across every model; the router stops at the cap', 'com')),
+    ln(s('[cap]', 'punc'), s(n ? '' : '   # tokens a day across every model; the router stops at the cap', 'com tip')),
     marked(ln(s('tokens_per_day', 'key'), s(' = ', 'punc'), s(pad(`${cap}_000`, 9), 'num'), s('▸ −10K', 'lens', 'capDown'), s('  '), s('▸ +10K', 'lens', 'capUp')), changes.cap(st)),
     ln(s('today', 'key'), s(' '.repeat(10) + '= ', 'punc'), s(pad(used, 9), pct > 100 ? 'hot' : 'num'), s('# ', 'com'), s(bar(Math.min(1, todayK / cap), n ? 10 : 20), pct > 100 ? 'hot' : 'num'), s(`  ${pct}%`, pct > 100 ? 'hot' : 'com'), s(pct > 100 ? '  over the cap: the router stops' : '', 'hot')),
     ln(s('api_spend_today', 'key'), s(' = ', 'punc'), s(`"${!ctx.live ? API_SPEND_TODAY : st.data.apiUsdToday === undefined ? '—' : `$${st.data.apiUsdToday.toFixed(2)}`}"`, 'str')),
     blank(),
-    ln(s('[cooldowns]', 'punc'), s(n ? '' : '   # a provider that refused is skipped until then', 'com')),
+    ln(s('[cooldowns]', 'punc'), s(n ? '' : '   # a provider that refused is skipped until then', 'com tip')),
   )
   for (const c of st.data.cooldowns) {
     L.push(anchor(n

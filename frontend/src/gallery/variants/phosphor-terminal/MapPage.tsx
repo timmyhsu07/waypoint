@@ -2,6 +2,7 @@
 // the five panels as readings that open.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { setTips, usePrefs } from '../../../prefs'
 import { HOME, track, type View } from '../../kit/drag'
 import type { Hub, Win } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
@@ -63,6 +64,7 @@ function Row({ hub, w, hot, onHot, onHold }: { hub: Hub; w: Win; hot: boolean; o
 }
 
 export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; onBox: (id: string) => void }) {
+  const { tips } = usePrefs()
   const { v, workspaces: list, ws: sel } = hub
   const [turn, setTurn] = useState(0)
   const [hot, setHot] = useState<string | null>(null)
@@ -178,26 +180,24 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             </>
           ) : (
             <>
-              {c.values.detail ? (
+              {tips && (
                 <>
-                  Height is memory. A lit sign is an open window.
+                  {c.values.detail ? 'Height is memory. A lit sign is an open window.' : 'Height is memory.'}
                   <br />
-                  Low blocks are open to dos. Cars are saved tabs.
-                  <br />
-                  The train is the time, 8 AM to 10 PM.
-                </>
-              ) : (
-                <>
-                  Height is memory.
-                  <br />
-                  Low blocks are open to dos.
+                  {c.values.detail ? 'Low blocks are open to dos. Cars are saved tabs.' : 'Low blocks are open to dos.'}
+                  {c.values.detail && (
+                    <>
+                      <br />
+                      The train is the time, 8 AM to 10 PM.
+                    </>
+                  )}{' '}
+                  <button type="button" className="pt-tip-close" onClick={() => setTips(false)} aria-label="Close tips" title="Close tips. Control or Settings brings them back">
+                    Close
+                  </button>
                 </>
               )}
               {list.length > PLOT_COUNT && (
-                <>
-                  <br />
-                  +{list.length - PLOT_COUNT} more workspaces not drawn.
-                </>
+                <span className="pt-more-ws">+{list.length - PLOT_COUNT} more workspaces not drawn.</span>
               )}
             </>
           )}
@@ -280,7 +280,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
         </p>
       </aside>
       {held && (
-        <div className="pt-held" style={{ left: held.x / (c.values.zoom / 100), top: held.y / (c.values.zoom / 100) }}>
+        <div className="pt-held" style={{ left: held.x, top: held.y }}>
           {held.title}
           {over && over !== 'today' && ` to ${list.find((w) => w.id === over)?.name}`}
         </div>

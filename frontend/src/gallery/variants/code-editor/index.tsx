@@ -60,14 +60,16 @@ import { setPages } from './notes'
 import { noteWs, seedText, toggleCheck } from './notes'
 import { treeOf } from './pages'
 import { parseCommand } from './terminal'
-import { Dock } from '../../control/Dock'
+import { usePrefs } from '../../../prefs'
+import { Quick } from '../../control/Dock'
+import { ZoomNow } from '../../control/Zoom'
 import { flip as item, type ControlModel } from '../../control/model'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
  * of the Map's panels, Stats, Tokens, Now playing and Status are on (the terminal already is the log). */
 const DEFAULTS = {
-  theme: 'orbital', size: 13, glow: true, scanlines: true, split: true, terminal: true, wordmark: 'full', timer: true, zoom: 100,
+  theme: 'orbital', size: 13, glow: true, scanlines: true, split: true, terminal: true, wordmark: 'full', timer: true,
   pStats: DEFAULT_PANELS.stats, pTokens: DEFAULT_PANELS.tokens, pPlaying: DEFAULT_PANELS.playing, pStatus: DEFAULT_PANELS.status, pLog: DEFAULT_PANELS.log,
 }
 const SIZES = [12, 13, 14]
@@ -457,12 +459,13 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     folds, panels, noteMode, tree, closing, x: ex,
     noteText: liveText ?? noteTexts[note.id] ?? seed, noteSeed: liveText ?? seed, noteDirty: onPage ? draft?.id === onPage.id : dirty, noteSavedAt: onPage ? null : savedAt[note.id] ?? null,
   }
+  const { tips } = usePrefs()
   const ctx: Ctx = {
     view: v, state: st, narrow, ui, live: d.live, more: !!d.hub?.more,
     load: (g) => loadOf(d, g), stale: (g) => staleOf(d, g)?.text ?? null,
-    hub, committed, sheetLinked,
+    hub, committed, sheetLinked, tips,
   }
-  const fs = (size * cz.values.zoom) / 100
+  const fs = size
   const share = narrow || !width ? null : splitOf(screen, width - (compact ? 210 : 250) - 1, fs, split)
   const pg = page(screen, share ? { ...ctx, cols: share.cols } : ctx)
   // Problems read every file; recompute only when the state or the ui changes.
@@ -927,7 +930,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         if (drawer) setDrawer(false)
         if (typing) (t as HTMLElement).blur()
         else if (!d.state.switcherOpen && !nav.dock.open) px({ noteView: null, reviewOpen: null, editTodo: null, writeAsk: false, noteDelete: false, linkAdd: false, linkEdit: null })
-      } else if ((e.metaKey || e.ctrlKey) && screen === 'map' && ['+', '=', '-', '0'].includes(e.key)) {
+      } else if (e.ctrlKey && screen === 'map' && ['+', '=', '-', '0'].includes(e.key)) {
         e.preventDefault()
         px({ zoom: e.key === '0' ? 100 : Math.max(25, Math.min(200, ex.zoom + (e.key === '-' ? -25 : 25))) })
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && screen === 'notes') {
@@ -1001,7 +1004,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       item('scanlines', 'scanlines', scanlines, (on) => cz.set('scanlines', on)),
     ],
     choices: [{ id: 'size', label: 'text size', hint: 'letters only, in px', value: String(size), of: SIZES.map((n) => ({ id: String(n), label: String(n) })), pick: (n: string) => cz.set('size', Number(n)) }],
-    zoom: cz.values.zoom, setZoom: (z: number) => cz.set('zoom', z), isDefault: cz.isDefault, reset: cz.reset,
+    isDefault: cz.isDefault, reset: cz.reset,
     moved: Object.keys(ex.place).length > 0, putBack: () => px({ place: {} }),
   }
 
@@ -1069,7 +1072,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     addTodo: (
       <>
         <input ref={ref('addTodo')} className="slot-in" value={todoText} onChange={(e) => setTodoText(e.target.value)} aria-label="Add a to do: title #research fri 90m !"
-          placeholder="add a to do: title #research fri 90m !" spellCheck={false}
+          placeholder={tips ? 'add a to do: title #research fri 90m !' : 'add a to do'} spellCheck={false}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && todoText.trim() && hint.ok) {
               d.addTodo(todoText.trim())
@@ -1418,7 +1421,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             <label className="prompt">
               <span className="glw c-br">{d.live ? 'waypoint' : 'tim@waypoint'} ~ ❯</span>
               <input ref={termInput} value={cmd} onChange={(e) => setCmd(e.target.value)} spellCheck={false} autoComplete="off"
-                aria-label="Command" placeholder={narrow ? 'help · today · ws research' : 'type a command: today · inbox · ws research · focus · help'}
+                aria-label="Command" placeholder={!tips ? '' : narrow ? 'help · today · ws research' : 'type a command: today · inbox · ws research · focus · help'}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()
@@ -1454,12 +1457,13 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         {!tight && message}
         {!ex.down && <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
         <span className="sp" />
+        <ZoomNow className="sb" />
         <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
         {roomy && <button type="button" className="sb wide" onClick={() => nav.dock.setOpen(true)}>colors: {theme.label}</button>}
         <span className="sb wide c-fg">{lc(nowOf(data).dateShort)}  {lc(nowOf(data).time)}</span>
       </footer>
 
-      {nav.dock.open && <Dock m={model} skin="code" nav={nav} page={SCREENS.find((s) => s.id === screen)?.label} />}
+      <Quick m={model} skin="code" nav={nav} page={SCREENS.find((s) => s.id === screen)?.label} />
 
       {pk && peekAt && (
         <div className={`peek chrome${peekAt.up ? ' up' : ''}`} role="tooltip" style={{ left: peekAt.x, top: peekAt.y }}>

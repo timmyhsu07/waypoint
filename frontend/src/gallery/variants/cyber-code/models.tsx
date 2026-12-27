@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 import { accountOf } from '../../kit/accounts'
 import { PickModel } from '../../kit/PickModel'
 import { count } from '../../kit/rules'
+import { Tip } from '../../kit/Tip'
 import { wait } from './ctx'
 import { Spare } from './fx'
 import { RANGES, byJob, dayJobs, slug, todays } from './helpers'
@@ -19,7 +20,7 @@ function Routes({ ctx }: { ctx: Ctx }) {
     <Frame tag="ROUTER" label="Models per job" focal className="cc-routes">
       <div className="cc-head">
         <h1 className="cc-h1">Models</h1>
-        <span className="com">// each job tries its models from left to right</span>
+        <Tip className="com">// each job tries its models from left to right</Tip>
       </div>
       <ul>
         {!v.jobs.length && <li className="com">{wait(ctx, 'models') ?? '// no jobs'}</li>}

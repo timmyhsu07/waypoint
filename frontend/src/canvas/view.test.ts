@@ -49,13 +49,13 @@ describe('view', () => {
     expect(fitView({ x: 0, y: 0, w: 1e9, h: 1e9 }, vp).zoom).toBe(0.25)
   })
   it('keyAction', () => {
-    const k = (key: string, ctrlKey = true, metaKey = false) => keyAction({ key, ctrlKey, metaKey })
+    const k = (key: string, ctrlKey = true) => keyAction({ key, ctrlKey })
     expect(k('=')).toBe('in')
-    expect(k('+', false, true)).toBe('in')
+    expect(k('+')).toBe('in')
     expect(k('-')).toBe('out')
     expect(k('_')).toBe('out')
     expect(k('0')).toBe('fit')
-    expect(k('-', false, false)).toBeNull()
+    expect(k('-', false)).toBeNull()
     expect(k('a')).toBeNull()
   })
   it('sameView', () => {

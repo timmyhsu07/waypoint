@@ -8,8 +8,7 @@
   --halo: 0 0 5px color-mix(in srgb, currentColor 60%, transparent), 0 0 18px color-mix(in srgb, currentColor 35%, transparent);
   --lit: color-mix(in srgb, var(--focal) 20%, transparent);
   position: relative;
-  zoom: var(--zoom, 1);
-  height: calc(100vh / var(--zoom, 1));
+  height: 100vh;
   min-height: 640px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;

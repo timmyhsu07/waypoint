@@ -357,3 +357,13 @@
 .pt-letter:hover .pt-art-name {
   text-decoration: underline;
 }
+
+/* Zoomed out, or a tall window: the street keeps to the top and the board follows it. */
+@media (min-height: 1080px) {
+  .pt-close-up {
+    flex: 0 1 430px;
+  }
+  .pt-shelf {
+    flex: 1 0 468px;
+  }
+}
