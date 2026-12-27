@@ -1,7 +1,7 @@
 // Cyber code: the Map's five panels. Stats, Tokens and Now playing sit under the third box, Status and Log under the
 // lower deck; each closes from its own head and comes back from Control or `panel <name>`.
 
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { tokenDates } from '../../kit/rules'
 import { wait } from './ctx'
 import { RANGES, byJob, dayJobs, dayValues, span, todays } from './helpers'
@@ -71,19 +71,36 @@ function Status({ ctx }: { ctx: Ctx }) {
   const rows = [
     { name: 'gmail', s: google, cmd: 'inbox' },
     { name: 'calendar', s: google, cmd: 'calendar' },
-    { name: 'windows', s: by.Hammerspoon, cmd: 'sweep' },
+    { name: 'windows', s: by.Hammerspoon },
     { name: 'chrome', s: by['Chrome extension'], cmd: 'workspaces' },
     { name: 'model', s: ctx.d.live ? by.Model : by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, cmd: 'models' },
   ].filter((r) => r.s)
+  const line = (r: (typeof rows)[number]) => (
+    <>
+      <span className={r.s.ok ? 'osd' : 'com'}>{r.s.ok ? '✓' : '✗'} </span>
+      <span className="k">{r.name.padEnd(9)}</span>
+      {r.s.detail}
+    </>
+  )
   return (
     <>
       {!rows.length && <div className="com">{wait(ctx, 'status') ?? '// no status'}</div>}
       {rows.map((r) => (
-        <button key={r.name} type="button" className="cc-line" title={r.cmd} onClick={() => ctx.run(r.cmd)}>
-          <span className={r.s.ok ? 'osd' : 'com'}>{r.s.ok ? '✓' : '✗'} </span>
-          <span className="k">{r.name.padEnd(9)}</span>
-          {r.s.detail}
-        </button>
+        <Fragment key={r.name}>
+          {r.cmd ? (
+            <button type="button" className="cc-line" title={r.cmd} onClick={() => ctx.run(r.cmd)}>
+              {line(r)}
+            </button>
+          ) : (
+            // Only a line: refreshing flips the screen through every Space, so it has a button that says so.
+            <div className="cc-line cc-stat">
+              <span>{line(r)}</span>
+              <button type="button" className="cc-key" title="Your screen flips through every Space" onClick={() => ctx.run('sweep')}>
+                refresh
+              </button>
+            </div>
+          )}
+        </Fragment>
       ))}
     </>
   )

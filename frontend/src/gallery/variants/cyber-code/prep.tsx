@@ -15,7 +15,7 @@ import { Cmd, Field, Frame, Head, KV, Practice, Seg, Sure, type Ctx } from './pa
 
 /** Days between reviews, by step; then every 60. */
 const STEPS = [1, 3, 7, 14, 30, 60]
-const VERDICTS = [['ok', 'accepted'], ['no', 'not accepted'], ['hint', 'hint']] as const
+const VERDICTS = [['ok', 'accepted'], ['no', 'not accepted'], ['hint', 'needed a hint']] as const
 const WORD: Record<Verdict, string> = { ok: 'accepted', no: 'not accepted', hint: 'hint' }
 const CONF = [[1, '1'], [2, '2'], [3, '3'], [4, '4']] as const
 
@@ -109,10 +109,10 @@ function Queue({ ctx }: { ctx: Ctx }) {
               // {x.pattern && `${x.pattern}, `}{STEPS[Math.min(x.step, STEPS.length) - 1]}-day step
             </span>
             <span className="cc-cmds">
-              <Cmd ctx={ctx} cmd={`lc review ${s}`} text="review" label={`Review ${x.problem}`} on={attempt === x.problem} />
+              <Cmd ctx={ctx} cmd={`lc review ${s}`} text="log review" label={`Review ${x.problem}`} on={attempt === x.problem} />
               <Cmd ctx={ctx} cmd={`lc open ${s}`} text="open ↗" label={`Open ${x.problem} on LeetCode`} />
               {(!live || hasNote(v, x.problem)) && <Cmd ctx={ctx} cmd={`lc note ${s}`} text="note" label={`Note on ${x.problem}`} />}
-              <Cmd ctx={ctx} cmd={`lc done ${s}`} text={x.done ? 'done' : 'mark done'} disabled={x.done} label={`Mark ${x.problem} done`} />
+              <Cmd ctx={ctx} cmd={`lc done ${s}`} text={x.done ? 'finished' : 'finish problem'} disabled={x.done} label={`Finish ${x.problem}`} />
             </span>
             {attempt === x.problem && (
               <div className="cc-rate">
@@ -208,10 +208,10 @@ function Log({ ctx }: { ctx: Ctx }) {
                 <span className="cc-cmds">
                   <button type="button" className="cc-cmd" aria-expanded={tagging === a.problem} aria-label={`Patterns of ${a.problem}: ${pattern ?? (d.live ? 'change' : 'not set')}`} title={`lc tag ${s} <pattern>`} onClick={() => setTagging(tagging === a.problem ? null : a.problem)}>
                     <i aria-hidden>▸ </i>
-                    {pattern ? pattern.toLowerCase() : 'set pattern'}
+                    {pattern ? pattern.toLowerCase() : 'set pattern'} ✎
                   </button>
                   {(!d.live || hasNote(v, a.problem)) && <Cmd ctx={ctx} cmd={`lc note ${s}`} text="note" label={`Note on ${a.problem}`} />}
-                  <Cmd ctx={ctx} cmd={`lc done ${s}`} text={done ? 'done' : 'mark done'} disabled={done} label={`Mark ${a.problem} done`} />
+                  <Cmd ctx={ctx} cmd={`lc done ${s}`} text={done ? 'finished' : 'finish problem'} disabled={done} label={`Finish ${a.problem}`} />
                 </span>
                 {tagging === a.problem && (
                   <div className="cc-rate">
@@ -253,12 +253,12 @@ export function PrepPage({ ctx }: { ctx: Ctx }) {
         </Frame>
         <Frame tag="VAULT" label="Obsidian">
           <Head title="obsidian">
-            <Cmd ctx={ctx} cmd="lc sync" text="sync" label="Sync Obsidian" />
+            <Cmd ctx={ctx} cmd="lc sync" text="read from obsidian" />
           </Head>
           <div className="com">
             {d.live
-              ? `// sync reads the NeetCode notes${d.state.writeBack ? `, write-back would mark ${count(sync.wouldMarkDone.length, 'note')}` : ''}`
-              : `// ${sync.vault}/${sync.folder}: ${d.state.prepSynced ? `${sync.wouldMarkDone.length} marked done` : `a sync marks ${count(sync.wouldMarkDone.length, 'problem')} done`}`}
+              ? `// your NeetCode notes say which problems are done${d.state.writeBack ? `, write-back would mark ${count(sync.wouldMarkDone.length, 'note')}` : ''}`
+              : `// ${sync.vault}/${sync.folder}: ${d.state.prepSynced ? `${sync.wouldMarkDone.length} marked done` : `reading now marks ${count(sync.wouldMarkDone.length, 'problem')} done`}`}
           </div>
           <div className="cc-cmds">
             <span className="k">write done to obsidian: {d.state.writeBack ? 'on' : 'off'}</span>

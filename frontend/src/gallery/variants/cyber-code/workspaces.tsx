@@ -85,7 +85,7 @@ function Block({ ctx, ws, box, zoom, onPlace, addRef }: { ctx: Ctx; ws: Ws; box:
   )
 }
 
-const MODES = [['close', 'close'], ['sleep', 'sleep'], ['live', 'live']] as const
+const MODES = [['close', 'close tab'], ['sleep', 'sleep'], ['live', 'keep open']] as const
 
 function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
   const { hub } = ctx
@@ -157,7 +157,7 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
       {ws.id === 'internships' && <Story ctx={ctx} />}
 
       <section>
-        <Head title="saved tabs">{ws.tabs.length > 0 && <span className="com">// what close does with each</span>}</Head>
+        <Head title="saved tabs">{ws.tabs.length > 0 && <span className="com">// when I close this workspace</span>}</Head>
         {ws.tabs.map((x, i) => (
           <div key={i} className="cc-tabrow">
             {live && !x.url ? (
@@ -169,8 +169,8 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
                 <span className="gut">{i + 1}</span> <span className="k">{x.title}</span>
               </button>
             )}
-            <Seg label={`${x.title} on close`} value={x.mode} of={MODES} onPick={(m) => ctx.run(`tab ${t} ${i + 1} ${m}`)} />
-            <Cmd ctx={ctx} cmd={`tab ${t} ${i + 1} forget`} text="rm" label={`Forget ${x.title}`} />
+            <Seg label={`${x.title}, when I close this workspace`} value={x.mode} of={MODES} onPick={(m) => ctx.run(`tab ${t} ${i + 1} ${m}`)} />
+            <Sure ctx={ctx} cmd={`tab ${t} ${i + 1} forget`} text="remove" sure="remove?" yes={false} label={`Remove ${x.title}`} />
           </div>
         ))}
         {!ws.tabs.length && <div className="com">// none</div>}

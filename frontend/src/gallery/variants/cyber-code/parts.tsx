@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useAddLine } from '../../../styles/drafts'
+import { useAsk } from '../../kit/ask'
 import { DAY, addDays } from '../../kit/rules'
 import { readLine, toLine } from '../../kit/todo'
 import { wait, type Ctx, type Todo } from './ctx'
@@ -31,28 +32,23 @@ export function Cmd({ ctx, cmd, text, label, disabled, on }: { ctx: Ctx; cmd: st
   )
 }
 
-/** Asks once: the second click within 4 seconds runs the command with --yes. */
-export function Sure({ ctx, cmd, text, disabled }: { ctx: Ctx; cmd: string; text: string; disabled?: boolean }) {
-  const [armed, setArmed] = useState(false)
-  useEffect(() => {
-    if (!armed) return
-    const t = window.setTimeout(() => setArmed(false), 4000)
-    return () => window.clearTimeout(t)
-  }, [armed])
+/** Asks once: the second click within 4 seconds runs the command. `sure` is the question; `yes` adds --yes, for a command that wants it typed. */
+export function Sure({ ctx, cmd, text, sure = `sure? ${text}`, label, yes = true, disabled }: { ctx: Ctx; cmd: string; text: string; sure?: string; label?: string; yes?: boolean; disabled?: boolean }) {
+  const line = yes ? `${cmd} --yes` : cmd
+  const { armed, ask, calm } = useAsk(() => ctx.run(line))
   return (
     <button
       type="button"
       className="cc-cmd"
       disabled={disabled}
-      title={`${cmd} --yes`}
-      onBlur={() => setArmed(false)}
-      onClick={() => {
-        if (armed) ctx.run(`${cmd} --yes`)
-        setArmed(!armed)
-      }}
+      title={line}
+      data-armed={armed || undefined}
+      aria-label={label && (armed ? `${label}? Click again` : label)}
+      onBlur={calm}
+      onClick={ask}
     >
       <i aria-hidden>▸ </i>
-      {armed ? <b className="hot">sure? {text}</b> : text}
+      {armed ? <b className="hot">{sure}</b> : text}
     </button>
   )
 }
@@ -232,7 +228,7 @@ export function TodoLine({ ctx, t, onEdit, editing }: { ctx: Ctx; t: Todo; editi
         <button type="button" className="cc-cmd" title={`edit ${t.n}`} aria-label={`Edit ${t.text}`} onClick={() => onEdit(true)}>
           <i aria-hidden>▸ </i>edit
         </button>
-        <Cmd ctx={ctx} cmd={`rm ${t.n}`} text="rm" label={`Delete ${t.text}`} />
+        <Sure ctx={ctx} cmd={`rm ${t.n}`} text="delete" sure="delete?" yes={false} label={`Delete ${t.text}`} />
       </span>
     </li>
   )

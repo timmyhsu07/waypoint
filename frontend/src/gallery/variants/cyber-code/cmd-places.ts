@@ -38,9 +38,9 @@ function onWs(f: (w: Ws, l: Line, x: Ctx) => ReturnType<Command['run']>): Comman
 function sleepAll(w: Ws, x: Ctx) {
   const open = w.windows.filter((k) => k.status === 'open')
   const free = open.filter((k) => !k.locked)
-  if (!free.length) return say(open.length ? `${w.name}: every open window is locked` : `${w.name} is asleep`)
+  if (!free.length) return say(open.length ? `${w.name}: every open window is locked` : `${w.name} is hidden`)
   free.forEach((k) => x.hub.flip(k))
-  if (!x.d.live) x.d.doAct('Slept', `${w.name}, ${free.length} ${free.length === 1 ? 'window' : 'windows'}`)
+  if (!x.d.live) x.d.doAct('Hid', `${w.name}, ${free.length} ${free.length === 1 ? 'window' : 'windows'}`)
 }
 
 const SIDES: NotesTabId[] = ['links', 'outline', 'both', 'recent', 'history', 'stats']
@@ -54,10 +54,10 @@ export const PLACE_CMDS: Command[] = [
     return say(`Selected ${w.name}`)
   } },
   { names: ['box'], use: 'box <tag>', help: 'search inside a workspace', run: onWs((w, _, x) => (x.setUi({ box: w.id }), x.d.openSwitcher())) },
-  { names: ['wake'], use: 'wake <tag>, sleep <tag>', help: 'open all of its windows, or sleep them', run: (l, x) => (l.args.some((a) => num(a)) ? onWin((w) => (w.status === 'open' ? say(`${w.title} is open`) : x.hub.flip(w)))(l, x) : onWs((w) => (w.windows.length || x.d.live ? x.hub.openAll(w) : bad(`${w.name} has no windows`)))(l, x)) },
+  { names: ['wake'], use: 'wake <tag>, sleep <tag>', help: 'show all of its windows, or hide them', run: (l, x) => (l.args.some((a) => num(a)) ? onWin((w) => (w.status === 'open' ? say(`${w.title} is open`) : x.hub.flip(w)))(l, x) : onWs((w) => (w.windows.length || x.d.live ? x.hub.openAll(w) : bad(`${w.name} has no windows`)))(l, x)) },
   { names: ['sleep'], use: '', help: '', run: (l, x) => (l.args.some((a) => num(a)) ? onWin((w) => (w.status === 'open' ? x.hub.flip(w) : say(`${w.title} is not open`)))(l, x) : onWs((w) => sleepAll(w, x))(l, x)) },
   { names: ['close'], use: 'close <tag> <where you left off>', help: 'close a workspace with a note, or window n: close res 2', run: (l, x) => (l.args.length < 3 && num(l.args[l.args.length - 1]) ? onWin((w) => (w.locked ? bad(`${w.title} is locked`) : x.hub.closeWindow(w)))(l, x) : onWs((w) => x.hub.closeAll(w, l.args.slice(1).join(' ')))(l, x)) },
-  { names: ['win'], use: 'win <tag> <n>', help: 'go to window n; wakes or reopens it', run: onWin((w, x) => x.hub.openWindow(w)) },
+  { names: ['win'], use: 'win <tag> <n>', help: 'go to window n; shows or reopens it', run: onWin((w, x) => x.hub.openWindow(w)) },
   { names: ['lock'], use: 'lock <tag> <n>', help: 'lock or unlock window n', run: onWin((w, x) => x.hub.lockWindow(w)) },
   { names: ['forget'], use: 'forget <tag> <n>', help: 'drop a closed window from the list', run: onWin((w, x) => (w.status === 'closed' ? x.hub.forgetWindow(w) : bad(`${w.title} is not closed`))) },
   { names: ['move'], use: 'move <tag> <n> <tag>', help: 'file window n in another workspace', run: onWin((w, x, after) => { const to = findWs(x, after[after.length - 1]); return to ? x.hub.fileWindow(w.key, to.id) : noWs(x) }) },
@@ -115,7 +115,7 @@ export const PLACE_CMDS: Command[] = [
     x.d.go('notes')
     return say(x.d.live ? 'Opened 1 page' : `Opened ${p.title}`)
   } },
-  { names: ['side'], use: 'side <tab>', help: `beside the note: ${SIDES.join(', ')}`, run: (l, x) => { const t = SIDES.find((s) => s === l.args[0]); return t ? (x.d.setNotesTab(t), x.d.go('notes'), say(`Showing ${t === 'both' ? 'both ways' : t}`)) : bad(`tabs: ${SIDES.join(', ')}`) } },
+  { names: ['side'], use: 'side <tab>', help: `beside the note: ${SIDES.join(', ')}`, run: (l, x) => { const t = SIDES.find((s) => s === l.args[0]); return t ? (x.d.setNotesTab(t), x.d.go('notes'), say(`Showing ${t === 'both' ? 'linked notes' : t === 'links' ? 'websites' : t}`)) : bad(`tabs: ${SIDES.join(', ')}`) } },
   {
     names: ['page'], use: 'page new|week|save|check|reload|keep|rm', help: 'page new res --date Title; page week Title; rm needs --yes',
     live: { use: 'page new|week|save|reload|keep|rm', help: 'page new res --date Title; page week Title; rm needs --yes' },

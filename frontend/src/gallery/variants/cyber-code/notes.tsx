@@ -269,7 +269,7 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
             </span>
             <span className="cc-cmds">
               {!d.live && <Cmd ctx={ctx} cmd="page check" text="check file" />}
-              <Sure ctx={ctx} cmd="page rm" text="page rm" disabled={hub.pages.length < 2} />
+              <Sure ctx={ctx} cmd="page rm" text="delete page" sure="delete page?" disabled={hub.pages.length < 2} />
             </span>
           </div>
         )}

@@ -203,7 +203,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
     <div className="cc-root" {...attrs} data-theme={theme} data-bloom={c.values.bloom} style={style}>
       <header className="cc-top">
         <div>{c.values.timer && <Transport ctx={ctx} />}</div>
-        <button type="button" className="cc-word" onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
+        <button type="button" className="cc-word" onClick={() => nav.go('today')} aria-label="Waypoint, open Today" title="Open Today">
           <Word shape={word} className="cc-word-fx" />
         </button>
         <div className="end">

@@ -6,7 +6,7 @@ import { noteWs } from './cmd-places'
 import { SIDE_TABS, noteCmd, parseLine, slug } from './helpers'
 import { wait } from './ctx'
 import { Spare } from './fx'
-import { Cmd, Field, Frame, KV, type Ctx } from './parts'
+import { Field, Frame, KV, Sure, type Ctx } from './parts'
 import { recall, remember } from './settings'
 
 /** Text with its [[links]] as buttons; a missing page is made on a click. */
@@ -45,7 +45,7 @@ function Links({ ctx }: { ctx: Ctx }) {
                 <button type="button" className="cc-cmd" aria-label={`Edit ${l.label}`} onClick={() => setForm(i)}>
                   <i aria-hidden>▸ </i>edit
                 </button>
-                <Cmd ctx={ctx} cmd={`link rm ${i + 1}`} text="rm" label={`Delete ${l.label}`} />
+                <Sure ctx={ctx} cmd={`link rm ${i + 1}`} text="delete" sure="delete?" yes={false} label={`Delete ${l.label}`} />
               </span>
               <span className="com">{l.url}</span>
             </>

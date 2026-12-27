@@ -84,7 +84,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
                     {d.live && !!x.count && <span className="com">, {x.count === 1 ? '1 message' : `${x.count} messages`}</span>}
                   </span>
                 </button>
-                <button type="button" className="flag" aria-pressed={x.priority} aria-label={`Priority, ${x.subject}`} title={`flag ${ref(x.id)}`} onClick={() => run(`flag ${ref(x.id)}`)}>
+                <button type="button" className="flag" aria-pressed={x.priority} aria-label={`${x.priority ? 'Remove priority' : 'Mark priority'}, ${x.subject}`} title={`flag ${ref(x.id)}`} onClick={() => run(`flag ${ref(x.id)}`)}>
                   {x.priority ? '⚑' : '⚐'}
                 </button>
               </li>
@@ -98,7 +98,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
             <div className="cc-head">
               <Seg label="View" value={d.state.original ? 'original' : 'clean'} of={[['clean', 'HUD'], ['original', 'ORIGINAL']]} onPick={(x) => run(x)} />
               <span className="cc-cmds">
-                <Cmd ctx={ctx} cmd="flag" text={m.priority ? 'priority on' : 'priority'} on={m.priority} />
+                <Cmd ctx={ctx} cmd="flag" text={m.priority ? 'remove priority' : 'mark priority'} />
                 <Cmd ctx={ctx} cmd="gmail" text="open in gmail ↗" />
               </span>
             </div>
@@ -140,7 +140,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
       {ws && shown && (
         <Frame tag="BOX" label={`${ws.name}, where this belongs`} className="cc-about">
           <Head title={ws.name.toLowerCase()}>
-            <Cmd ctx={ctx} cmd={`ws ${ctx.tag(ws.id)}`} label={`Open ${ws.name}`} />
+            <Cmd ctx={ctx} cmd={`ws ${ctx.tag(ws.id)}`} text={`open ${ws.name}`} />
           </Head>
           <div className="com">// {ws.sub}</div>
           <h2>next</h2>

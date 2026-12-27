@@ -87,6 +87,7 @@
 .cc-acts .cc-cmd i { display: none; }
 :is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):hover:not(:disabled) { border-color: var(--focal) !important; background: var(--sel); color: var(--selFg); box-shadow: 0 0 14px var(--lit); }
 :is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):hover:not(:disabled) :is(i, kbd) { color: var(--selFg); border-color: transparent; background: none; }
+.cc-root .cc-cmd[data-armed], .cc-root .cc-cmd[data-armed]:hover:not(:disabled) { border-color: var(--hot) !important; background: color-mix(in srgb, var(--hot) 16%, var(--panel)); color: var(--hot); box-shadow: none; }
 :is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):active:not(:disabled) { transform: translateY(1px); }
 :is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):disabled { border-style: dashed !important; background: none; color: var(--com); }
 .cc-cmd:disabled i { visibility: hidden; margin-right: -14px; }

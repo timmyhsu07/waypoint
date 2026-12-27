@@ -129,7 +129,7 @@ export function dayJobs(month: Days, ago: number): [string, number][] | null {
 export const whenText = (when: string) => (when.startsWith('Stale') ? `${when.slice(6)} late` : when)
 export const isUrgent = (t: Todo) => !t.done && (t.urgent || isLate(t))
 
-export const SIDE_TABS: readonly (readonly [NotesTabId, string])[] = [['links', 'links'], ['outline', 'outline'], ['both', 'both ways'], ['recent', 'recent'], ['history', 'history'], ['stats', 'stats']]
+export const SIDE_TABS: readonly (readonly [NotesTabId, string])[] = [['links', 'websites'], ['outline', 'outline'], ['both', 'linked'], ['recent', 'recent'], ['history', 'history'], ['stats', 'stats']]
 export const RANGES = [[7, '7d'], [14, '14d'], [30, '30d']] as const
 /** The live run list reaches back days: a run of today carries a time of day. */
 export const todays = <T extends { time: string }>(runs: T[]) => runs.filter((r) => /[AP]M$/.test(r.time))

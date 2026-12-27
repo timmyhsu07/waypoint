@@ -87,7 +87,7 @@ export function WinLine({ ctx, w, ws, n, grab, dragged }: { ctx: Ctx; w: Win; ws
       data-off={w.status !== 'open' || undefined}
       data-win={w.key}
       title={`${w.title}, ${w.app}: ${word}${w.locked ? ', locked' : ''}`}
-      aria-label={`${w.app}, ${w.title}, ${word}. ${w.status === 'open' ? 'Go to it' : w.status === 'closed' ? 'Reopen it' : 'Wake it'}`}
+      aria-label={`${w.app}, ${w.title}, ${word}. ${w.status === 'open' ? 'Go to it' : w.status === 'closed' ? 'Reopen it' : 'Show it'}`}
       onPointerDown={grab}
       onClick={() => !dragged?.() && ctx.run(`win ${ctx.tag(ws)} ${n}`)}
     >
@@ -108,20 +108,29 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
   const mem = liveMem(ws.windows)
   const [on, off] = bar(mem / ctx.hub.v.memBudgetGb, 12)
   const mine = ctx.todos.filter((q) => q.ws === ws.id).sort((a, b) => Number(a.done) - Number(b.done))
-  const open = mine.filter((q) => !q.done).length
+  const left = mine.filter((q) => !q.done).length
+  const open = () => {
+    ctx.hub.select(ws.id)
+    ctx.d.go('workspaces')
+  }
   const closed = ws.windows.filter((w) => w.status === 'closed').length
   // Two to dos and the actions need their rows too: a full box gives up a window row for them.
   const room = mine.length > 1 ? SHOWN - 1 : SHOWN
   const rows = ws.windows.length > room ? room - 1 : room
-  const more = open - mine.slice(0, 2).filter((q) => !q.done).length
+  const more = left - mine.slice(0, 2).filter((q) => !q.done).length
   return (
     <section className="cc-ws" data-solid data-ws={ws.id} data-sel={ctx.hub.ws?.id === ws.id || undefined} data-drop={drop || undefined} aria-label={ws.name} style={{ ...wsColor(ws.id), '--x': at.x, '--y': at.y, '--h': h } as CSSProperties}>
       <header onPointerDown={grab}>
-        <button type="button" onClick={() => !dragged() && ctx.run(`box ${t}`)} aria-label={`${ws.name}, search inside it`}>
+        <button type="button" onClick={() => !dragged() && open()} aria-label={`Open ${ws.name}`} title={`Open ${ws.name}`}>
           {ws.name.toLowerCase()}
         </button>
+        <button type="button" className="find" onClick={() => !dragged() && ctx.run(`box ${t}`)} aria-label={`Search in ${ws.name}`} title={`Search in ${ws.name}`}>
+          <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden>
+            <path d="M6 1.5a4.500 4.500 0 100 9 4.500 4.500 0 000-9zM9.300 9.300L13 13" />
+          </svg>
+        </button>
         <span>
-          {ws.windows.length} win{closed > 0 && `, ${closed} closed`}, {open} to do
+          {ws.windows.length} win{closed > 0 && `, ${closed} closed`}, {left} to do
         </span>
       </header>
       <span className="cc-boxtag" aria-hidden>
@@ -148,9 +157,11 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
           </button>
         ))}
         <div className="cc-cmds">
-          {ws.word !== 'Live' && ws.windows.length > 0 && <Cmd ctx={ctx} cmd={`wake ${t}`} text="wake" label={`Wake ${ws.name}`} />}
-          {(ws.word === 'Live' || ws.word === 'Mixed') && <Cmd ctx={ctx} cmd={`sleep ${t}`} text="sleep" label={`Sleep ${ws.name}`} />}
-          <Cmd ctx={ctx} cmd={`ws ${t}`} text="open" label={`Select ${ws.name}`} />
+          {ws.word !== 'Live' && ws.windows.length > 0 && <Cmd ctx={ctx} cmd={`wake ${t}`} text="show all" label={`Show all windows of ${ws.name}`} />}
+          {(ws.word === 'Live' || ws.word === 'Mixed') && <Cmd ctx={ctx} cmd={`sleep ${t}`} text="hide all" label={`Hide all windows of ${ws.name}`} />}
+          <button type="button" className="cc-cmd" aria-label={`Details of ${ws.name}`} onClick={open}>
+            <i aria-hidden>▸ </i>details
+          </button>
           {more > 0 && <Cmd ctx={ctx} cmd="todos" text={`+${more}`} label={`${count(more, 'more to do')}`} />}
         </div>
       </div>

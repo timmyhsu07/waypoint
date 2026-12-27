@@ -3,6 +3,7 @@
 
 import { useId, useState } from 'react'
 import { accountOf } from '../../kit/accounts'
+import { PickModel } from '../../kit/PickModel'
 import { count } from '../../kit/rules'
 import { wait } from './ctx'
 import { Spare } from './fx'
@@ -35,15 +36,13 @@ function Routes({ ctx }: { ctx: Ctx }) {
                 {j.models.map((m, i) => (
                   <li key={m}>
                     {i === 0 ? (
-                      <button type="button" className="node" data-first title={`model ${s} next`} aria-label={`${j.job} starts with ${m}, change it`} onClick={() => ctx.run(`model ${s} next`)}>
-                        {m}
-                      </button>
+                      <PickModel className="node" job={j.job} model={m} choices={ctx.d.state.data.modelChoices} onPick={(x) => ctx.d.pickModel(j.job, x)} />
                     ) : (
                       <span className="node">{m}</span>
                     )}
                     <span className="cc-acts">
                       {i > 0 && <Cmd ctx={ctx} cmd={`model ${s} up ${i + 1}`} text="up" label={`Move ${m} up for ${j.job}`} />}
-                      {j.models.length > 1 && <Cmd ctx={ctx} cmd={`model ${s} rm ${i + 1}`} text="rm" label={`Remove ${m} from ${j.job}`} />}
+                      {j.models.length > 1 && <Sure ctx={ctx} cmd={`model ${s} rm ${i + 1}`} text="remove" sure="remove?" yes={false} label={`Remove ${m} from ${j.job}`} />}
                     </span>
                   </li>
                 ))}
@@ -54,8 +53,8 @@ function Routes({ ctx }: { ctx: Ctx }) {
                 )}
               </ol>
               <span className="cc-cmds">
-                <Cmd ctx={ctx} cmd={`model ${s} backup`} text="+ backup" label={`Add a backup to ${j.job}`} disabled={j.models.length > 4} />
-                <Cmd ctx={ctx} cmd={`model ${s} reset`} text="reset" label={`Reset ${j.job}`} />
+                <Cmd ctx={ctx} cmd={`model ${s} backup`} text="+ add a model" label={`Add a model to ${j.job}`} disabled={j.models.length > 4} />
+                <Cmd ctx={ctx} cmd={`model ${s} reset`} text="back to default" label={`${j.job}, back to default`} />
               </span>
               {open && (
                 <div className="com more">
