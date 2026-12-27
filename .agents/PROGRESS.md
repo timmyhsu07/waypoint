@@ -231,3 +231,4 @@ A2, what each design hides live against its gallery version (scout, then checked
 
 - 2026-12-26: ST-G19 to ST-G22 came from the design-motion branch, as handed off. ST-G23 puts all motion on one clock, because the small stepped animations cost up to a third of a core on the Mac (numbers in docs/decisions.md).
 - Looked at all 9 pages of the three designs at 1280x830 and 900x600: nothing new overlaps or is cut. WebKit: every animation still moves, Motion off and a hidden window stop it all.
+- 2026-12-26: installed at ca0d9a2 (branch installed-0.16, database copy `waypoint.pre-0.16.db`), not pushed. The check on real data found that Wireframe terminal sometimes failed to open; ST-F1 fixes it and is not installed yet. CPU not measured again after ST-G23 to ST-G27 of the evening.
