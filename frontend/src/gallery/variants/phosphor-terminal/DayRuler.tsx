@@ -5,6 +5,7 @@ import { eventKey } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { blockOf, nameRoom, nameStyle } from '../../kit/strip'
 import type { Demo } from '../../useDemo'
+import { StripCity } from './Night'
 import { END, START, clock12, frac } from './levels'
 
 const pct = (h: number) => `${frac(h) * 100}%`
@@ -27,6 +28,8 @@ export function DayRuler({ d, hub, pick }: { d: Demo; hub: Hub; pick?: boolean }
             ].join('')}
           />
         </svg>
+        <StripCity />
+        <i className="pt-beam" style={{ left: pct(now.hour) }} aria-hidden />
         {events.map((e) => {
           const key = eventKey(e)
           const box = blockOf(e, frac)

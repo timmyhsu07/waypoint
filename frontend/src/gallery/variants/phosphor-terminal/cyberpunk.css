@@ -1,0 +1,465 @@
+/* Wireframe terminal: the night city on every page, not only the Map (which is city.css). Shown by `data-city` on the
+   root (Control's Neon city), moving by `data-motion` (Control's Motion, and no reduced motion). Neon colors carry no
+   meaning. Inside .pt-city nothing may move: its glow is a filter over the whole drawing. */
+.pt-root[data-away] * {
+  animation-play-state: paused !important;
+}
+.pt-root:not([data-motion]) :is(.pt-shine, .pt-rain::before) {
+  animation: none;
+}
+
+/* ---- the skyline behind the foot of each page, and the elevated line it stands on */
+.pt-rule {
+  position: relative;
+}
+.pt-farcity {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  height: 132px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.pt-rail-lights {
+  position: absolute;
+  inset: 1px;
+  overflow: hidden;
+}
+.pt-rail-lights::before,
+.pt-rail-lights::after {
+  content: '';
+  position: absolute;
+  left: -420px;
+  right: 0;
+  height: 2px;
+  opacity: 0.85;
+}
+.pt-rail-lights::before {
+  top: 0;
+  background: linear-gradient(90deg, transparent 20px, var(--neon-1) 62px, transparent 63px 190px, var(--neon-1) 240px, transparent 241px 330px, var(--neon-1) 350px, transparent 351px) 0 0 / 420px 100%;
+}
+.pt-rail-lights::after {
+  bottom: 0;
+  background: linear-gradient(270deg, transparent 40px, var(--neon-0) 74px, transparent 75px 230px, var(--neon-0) 296px, transparent 297px) 0 0 / 420px 100%;
+}
+@keyframes pt-east {
+  to {
+    transform: translateX(420px);
+  }
+}
+@keyframes pt-west {
+  from {
+    transform: translateX(420px);
+  }
+}
+.pt-root[data-motion] .pt-rail-lights::before {
+  animation: pt-east 6s linear infinite;
+}
+.pt-root[data-motion] .pt-rail-lights::after {
+  animation: pt-west 7.5s linear infinite;
+}
+/* The train: how far through 8 AM to 10 PM the day is, as on the Map. */
+.pt-rail-train {
+  position: absolute;
+  bottom: 1px;
+  width: 74px;
+  height: 11px;
+  transform: translateX(-100%);
+  border-radius: 1px 7px 1px 1px;
+  background: repeating-linear-gradient(90deg, var(--bg) 0 5px, transparent 5px 9px) 5px 2px / 58px 4px no-repeat, var(--mark);
+  box-shadow: 0 0 10px var(--glow);
+}
+.pt-rail-train::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 3px;
+  width: 60px;
+  height: 7px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mark) 55%, transparent), transparent);
+  clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 65%);
+}
+
+/* Quieter behind the week's grid and the notes; the Map has a city of its own. */
+.pt-root:is([data-screen='calendar'], [data-screen='notes']) .pt-farcity {
+  opacity: 0.24;
+}
+.pt-root[data-screen='map'] .pt-farcity {
+  display: none;
+}
+
+/* ---- views of the city, in spare room */
+.pt-night {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 260px;
+  margin-top: auto;
+  overflow: hidden;
+}
+.pt-night canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pt-diag .pt-night {
+  max-height: 210px;
+  margin: 12px 0;
+}
+.pt-stack > .pt-night,
+.pt-detail > .pt-night,
+.pt-cal-side > .pt-night {
+  flex: 1 1 0;
+}
+.pt-mails > .pt-scroll:has(+ .pt-night) {
+  flex: 0 1 auto;
+}
+.pt-stripcity {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+}
+
+/* ---- neon: page titles are tubes on a sign, the name in the corner and the page that is open glow */
+.pt-root[data-city] :is(.pt-neon, .nv-page h1) {
+  --tone: var(--neon-0);
+  position: relative;
+  display: inline-block;
+  padding: 0 13px 1px;
+  margin: 1px 0 1px 1px;
+  border: 1.5px solid var(--tone);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tone) 9%, var(--bg));
+  color: color-mix(in srgb, var(--tone) 38%, #fff);
+}
+.pt-root[data-city][data-screen='calendar'] .pt-neon,
+.pt-root[data-city][data-screen='prep'] .pt-neon {
+  --tone: var(--neon-1);
+}
+.pt-root[data-city][data-screen='models'] .pt-neon {
+  --tone: var(--neon-2);
+}
+.pt-root[data-city][data-glow] :is(.pt-neon, .nv-page h1) {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 48%, transparent), inset 0 0 12px color-mix(in srgb, var(--tone) 24%, transparent);
+  text-shadow: 0 0 5px color-mix(in srgb, var(--tone) 85%, transparent), 0 0 18px var(--tone);
+}
+/* The struts it hangs from. */
+.pt-root[data-city] :is(.pt-neon, .nv-page h1)::before {
+  content: '';
+  position: absolute;
+  inset: -7px 14px auto;
+  height: 5px;
+  border: solid var(--line);
+  border-width: 0 1px;
+}
+@keyframes pt-strike {
+  0%, 18%, 34% {
+    opacity: 0.12;
+  }
+  10%, 26%, 48%, 100% {
+    opacity: 1;
+  }
+  56% {
+    opacity: 0.55;
+  }
+}
+@keyframes pt-tube {
+  0%, 71%, 73%, 75.5%, 100% {
+    opacity: 1;
+  }
+  71.6%, 72.6%, 74%, 75% {
+    opacity: 0.3;
+  }
+}
+.pt-root[data-city] .nv-page h1 {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.pt-root[data-city][data-motion] :is(.pt-neon, .nv-page h1) {
+  animation: pt-strike 620ms steps(12) 1, pt-tube 9s 3s linear infinite;
+}
+.pt-root[data-city] .pt-title {
+  border-color: var(--neon-0);
+}
+.pt-root[data-city] .pt-title button {
+  color: color-mix(in srgb, var(--neon-0) 35%, #fff);
+}
+.pt-root[data-city][data-glow] .pt-title {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--neon-0) 40%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon-0) 16%, transparent);
+}
+.pt-root[data-city][data-glow] .pt-title button {
+  text-shadow: 0 0 4px var(--neon-0), 0 0 14px var(--neon-0);
+}
+.pt-root[data-city][data-motion] .pt-title button {
+  animation: pt-tube 13s linear infinite;
+}
+.pt-root[data-city][data-glow] .pt-top [aria-current='page'] {
+  box-shadow: 0 9px 14px -7px var(--neon-1), 0 2px 0 -0.5px var(--neon-1);
+}
+
+/* ---- section heads: a lit tube at the start of each rule */
+.pt-root[data-city] :is(.pt-sec > header, .pt-thisweek > header, .pt-tree > header, .pt-todos > header) {
+  position: relative;
+}
+.pt-root[data-city] :is(.pt-sec > header, .pt-thisweek > header, .pt-tree > header, .pt-todos > header)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1.5px;
+  width: 34px;
+  height: 2px;
+  background: color-mix(in srgb, var(--neon-1) 60%, #fff);
+}
+.pt-root[data-city][data-glow] :is(.pt-sec > header, .pt-thisweek > header, .pt-tree > header, .pt-todos > header)::after {
+  box-shadow: 0 0 8px 1px var(--neon-1);
+}
+.pt-root[data-city] :is(.pt-sec, .pt-stack > *):nth-of-type(2n) > header::after {
+  background: color-mix(in srgb, var(--neon-0) 60%, #fff);
+}
+.pt-root[data-city][data-glow] :is(.pt-sec, .pt-stack > *):nth-of-type(2n) > header::after {
+  box-shadow: 0 0 8px 1px var(--neon-0);
+}
+
+/* ---- boxes: lit corners */
+.pt-root[data-city] :is(.pt-term, .pt-window) {
+  position: relative;
+}
+.pt-root[data-city] :is(.pt-term, .pt-window)::after {
+  --a: var(--neon-1);
+  --b: var(--neon-0);
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--a), var(--a)) 0 0 / 18px 2px,
+    linear-gradient(var(--a), var(--a)) 0 0 / 2px 12px,
+    linear-gradient(var(--b), var(--b)) 100% 100% / 18px 2px,
+    linear-gradient(var(--b), var(--b)) 100% 100% / 2px 12px;
+  background-repeat: no-repeat;
+}
+.pt-root[data-city] .pt-mails li[data-open] {
+  position: relative;
+}
+.pt-root[data-city] .pt-mails li[data-open]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 -5px;
+  width: 2px;
+  background: var(--neon-0);
+  box-shadow: 0 0 9px var(--neon-0);
+}
+
+/* ---- folders on the bottom: light spills from the open ones */
+.pt-root[data-city][data-glow] .pt-folder-main {
+  background: radial-gradient(60% 46% at 50% 100%, color-mix(in srgb, var(--ws, var(--neon-1)) 34%, transparent), transparent);
+}
+
+/* ---- Today */
+.pt-root[data-city] .pt-day-strip {
+  overflow: hidden;
+}
+.pt-root[data-city] .pt-day-floor {
+  display: none;
+}
+.pt-root[data-city] .pt-ev-name {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  padding: 0 4px;
+}
+.pt-root[data-city] .pt-ev[aria-pressed='true'] .pt-ev-name {
+  background: var(--sel);
+}
+.pt-root[data-city][data-glow] .pt-ev:not([data-past]) .pt-ev-block {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ws, var(--mark)) 55%, transparent);
+}
+.pt-beam {
+  display: none;
+}
+.pt-root[data-city] .pt-beam {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(transparent, var(--mark) 60%);
+}
+.pt-root[data-city] .pt-beam::before {
+  content: '';
+  position: absolute;
+  inset: 0 -17px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mark) 34%, transparent) 50%, transparent);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+}
+@keyframes pt-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pt-root[data-motion] .pt-beam::before {
+  animation: pt-breathe 3.2s steps(12) infinite;
+}
+.pt-hazard {
+  display: none;
+}
+.pt-root[data-city] .pt-hazard {
+  display: block;
+  height: 9px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hot);
+}
+.pt-hazard::before {
+  content: '';
+  display: block;
+  height: 100%;
+  margin-left: -36px;
+  background: repeating-linear-gradient(-45deg, var(--hot) 0 6.364px, var(--bg) 6.364px 12.728px);
+}
+@keyframes pt-hazard {
+  to {
+    transform: translateX(36px);
+  }
+}
+.pt-root[data-motion] .pt-hazard::before {
+  animation: pt-hazard 2.4s linear infinite;
+}
+.pt-root[data-city][data-glow] .pt-alert {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--hot) 42%, transparent), inset 0 0 22px color-mix(in srgb, var(--hot) 14%, transparent);
+}
+.pt-root[data-motion] .pt-alert-head .pt-icon {
+  animation: pt-breathe 1.8s steps(2) infinite;
+}
+/* Token bars are towers with their lights on, a tube along each roof. */
+.pt-root[data-city] :is(.pt-tokens > div span, .pt-tbars span) {
+  border-top: 2px solid var(--neon-1);
+}
+.pt-root[data-city] .pt-tokens > div span:not([data-now]) {
+  background:
+    repeating-linear-gradient(0deg, var(--bg) 0 4px, transparent 4px 7px),
+    repeating-linear-gradient(90deg, var(--bg) 0 4px, var(--line) 4px 8px);
+}
+.pt-root[data-city] .pt-tokens > div span:nth-child(3n + 1) {
+  border-top-color: var(--neon-0);
+}
+.pt-root[data-city][data-glow] .pt-tokens > div span {
+  box-shadow: 0 -3px 9px -2px var(--neon-1);
+}
+.pt-root[data-city][data-glow] .pt-tokens > div span:nth-child(3n + 1) {
+  box-shadow: 0 -3px 9px -2px var(--neon-0);
+}
+
+/* ---- drawings: road lights, the hologram under the letters, wires that carry light */
+.pt-city .pt-roadlight {
+  stroke: var(--tone);
+  stroke-width: 1.8;
+  opacity: 0.9;
+}
+.pt-city .pt-holo-beam {
+  stroke: none;
+  fill: url(#pt-holo-beam);
+}
+.pt-holo ellipse {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+.pt-city .pt-ghost {
+  stroke: var(--tone);
+  stroke-width: 1.4;
+  opacity: 0.8;
+}
+.pt-holo-at {
+  position: relative;
+  flex: none;
+}
+.pt-holo-ring {
+  display: none;
+}
+.pt-root[data-city][data-motion] .pt-holo-ring {
+  --d: min(330px, 100%);
+  display: block;
+  position: absolute;
+  left: 24%;
+  top: 72%;
+  width: 380px;
+  height: 104px;
+  margin: -40px 0 0 -190px;
+  border: 1.5px solid var(--neon-1);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: pt-scan 4.6s linear infinite;
+}
+@keyframes pt-scan {
+  0% {
+    transform: translateY(26px) scale(0.86);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.8;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-172px) scale(1.08);
+    opacity: 0;
+  }
+}
+/* Its glow is wide strokes, not the filter the other drawings use, so light can run along the wires. */
+.pt-root[data-city][data-glow] .pt-city.pt-wiring {
+  filter: none;
+}
+.pt-city .pt-wire .pt-pulse {
+  display: none;
+}
+.pt-root[data-city] .pt-city .pt-wire .pt-pulse {
+  display: inline;
+  stroke: var(--tone);
+  stroke-width: 7;
+  stroke-dasharray: none;
+  opacity: 0.16;
+}
+@keyframes pt-pulse {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.pt-root[data-city][data-motion] .pt-city .pt-wire .pt-pulse {
+  stroke: color-mix(in srgb, var(--tone) 55%, #fff);
+  stroke-width: 3.4;
+  stroke-dasharray: 9 105;
+  opacity: 1;
+  animation: pt-pulse 3.4s steps(44) infinite;
+}
+.pt-root[data-motion] .pt-wire:nth-of-type(3n) .pt-pulse {
+  animation-delay: -1.5s;
+}
+.pt-root[data-motion] .pt-wire:nth-of-type(2n) .pt-pulse {
+  animation-duration: 4.3s;
+}
+.pt-root[data-city] .pt-skyline > ul {
+  border-bottom-color: var(--neon-0);
+}
+.pt-root[data-city][data-glow] .pt-skyline > ul {
+  background: linear-gradient(0deg, color-mix(in srgb, var(--neon-0) 26%, transparent), transparent 74px);
+}
+
+/* ---- live things breathe */
+.pt-root[data-motion] :is(.pt-mails li[data-unread] .pt-mail-dot, .pt-accounts .pt-ok) {
+  animation: pt-breathe 3.6s steps(10) infinite;
+}
+.pt-root[data-motion] .pt-mails li:nth-child(2n) .pt-mail-dot {
+  animation-delay: -1.3s;
+}
+.pt-root[data-motion] :is(.pt-num, .pt-hotb)[data-late] {
+  animation: pt-breathe 2.4s steps(6) infinite;
+}

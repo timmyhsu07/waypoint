@@ -9,6 +9,7 @@ import { MailThread } from '../../kit/MailThread'
 import type { Demo } from '../../useDemo'
 import { Letters } from './art'
 import { waiting } from './live'
+import { NightView } from './Night'
 import { IconBtn, Seg } from './parts'
 
 /** Web addresses in a line of mail become links that open in the browser. */
@@ -58,7 +59,7 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
     <div className="pt-inbox">
       <section className="pt-mails" aria-label="Threads">
         <header>
-          <h1>Inbox</h1>
+          <h1 className="pt-neon">Inbox</h1>
           <button type="button" className="pt-btn" onClick={d.syncMail}>
             Sync now
           </button>
@@ -91,6 +92,7 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
             </li>
           ))}
         </ul>
+        <NightView seed={6} />
       </section>
 
       <div className="pt-reader">
@@ -162,7 +164,12 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
         ) : (
           <p className="pt-quiet">{wait ?? 'No thread open.'}</p>
         )}
-        {list.length > 0 && <Letters list={list} open={shown ? m.id : null} unread={hub.unread} onOpen={d.selectMail} />}
+        {list.length > 0 && (
+          <div className="pt-holo-at">
+            <Letters list={list} open={shown ? m.id : null} unread={hub.unread} onOpen={d.selectMail} />
+            <i className="pt-holo-ring" aria-hidden />
+          </div>
+        )}
       </div>
     </div>
   )

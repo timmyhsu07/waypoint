@@ -18,9 +18,10 @@ import './notes.css'
 import './works.css'
 import './calendar.css'
 import './prep.css'
+import './cyberpunk.css'
 import './small.css'
 
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { Group } from '../../../live/actions'
 import { BUILD } from '../../../build'
 import { useCustomize, useThemed } from '../../customize'
@@ -29,6 +30,7 @@ import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub } from '../../kit/hub'
+import { Moves, useMotion } from '../../kit/motion'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './CalendarPage'
@@ -39,6 +41,8 @@ import { Finder } from './Finder'
 import { InboxPage } from './InboxPage'
 import { MapPage } from './MapPage'
 import { ModelsPage } from './ModelsPage'
+import { FarCity, NightView } from './Night'
+import { City, openApps } from './nightview'
 import { NotesPage } from './NotesPage'
 import { FocusTimer, Icon, Stale } from './parts'
 import { PrepPage } from './PrepPage'
@@ -107,12 +111,18 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
   }, [])
 
   const { status, now } = d.view
+  const { moves, attrs } = useMotion(c.values.motion)
+  const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
+  const apps = openApps(hub.workspaces).join(' ')
+  const city = useMemo(() => ({ on: c.values.detail, rain: c.values.rain, names: apps ? apps.split(' ') : [] }), [c.values.detail, c.values.rain, apps])
   const backend = status.find((s) => s.name === 'Backend')
   const google = status.find((s) => s.name === 'Google sync')
   const last = d.state.log[0]
   const page = { d, hub }
 
   return (
+    <Moves value={look}>
+    <City value={city}>
     <div
       className="pt-root"
       data-theme={theme}
@@ -120,6 +130,8 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       data-glow={c.values.glow || undefined}
       data-scan={c.values.scanlines || undefined}
       data-embed={embed || undefined}
+      data-city={c.values.detail || undefined}
+      {...attrs}
       data-screen={nav.settings ? 'settings' : screen}
       style={{ '--zoom': c.values.zoom / 100 } as CSSProperties}
     >
@@ -144,7 +156,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       </header>
 
       <main className="pt-main">
-        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} /> : <>
+        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} art={<NightView seed={5} />} /> : <>
         {screen === 'map' && (
           <MapPage
             {...page}
@@ -165,7 +177,11 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         </>}
       </main>
 
-      <div className="pt-rule" aria-hidden />
+      <div className="pt-rule" aria-hidden>
+        {c.values.detail && <FarCity seed={SCREENS.findIndex((s) => s.id === screen) + 2} />}
+        {c.values.detail && <i className="pt-rail-lights" />}
+        {c.values.detail && <i className="pt-rail-train" style={{ left: `${Math.max(0, Math.min(1, (now.hour - 8) / 14)) * 100}%` }} />}
+      </div>
       <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
       <footer className="pt-foot">
         <span role="status">{d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')}</span>
@@ -180,5 +196,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       </footer>
       {d.state.switcherOpen && <Finder key={box ?? 'all'} d={d} hub={hub} c={c} box={box} onClose={closeFinder} />}
     </div>
+    </City>
+    </Moves>
   )
 }

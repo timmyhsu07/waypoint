@@ -17,6 +17,7 @@ import { hostOf, waiting as loading, withScheme } from './live'
 import { Street } from './art'
 import { Board } from './Board'
 import { liveGb, rising } from './levels'
+import { NightView } from './Night'
 import { AddTodo, Bar, Check, Confirm, Field, IconBtn, Sec, Seg } from './parts'
 import { readPlaces, type Box, type Custom } from './settings'
 
@@ -123,7 +124,7 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
             }}
           />
         ) : (
-          <h1>{ws.name}</h1>
+          <h1 className="pt-neon">{ws.name}</h1>
         )}
         {ws.sub && <p className="pt-dim">{ws.sub}</p>}
         <div className="pt-district-mem">
@@ -224,6 +225,7 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
         </ul>
         <Field label="New note" button="Add" onRun={(t) => hub.addPage(t, ws.name, `workspaces/${ws.id}/${t.toLowerCase().replace(/\s+/g, '-')}.md`)} />
       </Sec>
+      <NightView seed={8} />
     </aside>
   )
 }

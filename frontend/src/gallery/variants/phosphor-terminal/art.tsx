@@ -1,13 +1,16 @@
 // The drawn centerpieces of the five added pages, each from that page's own data: a workspace's street, a stack of
 // letters, a week of blocks, a skyline of patterns, a line diagram of jobs to models. Same camera family as the city.
 
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { eventKey } from '../../demo'
 import type { Hub, Win, Ws } from '../../kit/hub'
 import { DAY, STATUS_WORD, type Pattern } from '../../kit/rules'
 import { lengthMin } from '../../kit/todo'
 import { about, memWords } from '../../kit/memory'
 import { kindOf, shape } from './city'
+import { panes } from './cityDetail'
+import { City } from './nightview'
+import { signFor, type Sign } from './neon'
 import { box, depth, drawPrism, path, project, type Camera, type P2, type Prism } from './iso'
 import { END, START, clock12, duration } from './levels'
 import { modelName, modelsOf, wiringHeight, type Job } from './wiring'
@@ -58,6 +61,21 @@ function Frame({ w0, h0, label, className, style, children }: { w0: number; h0: 
   )
 }
 
+/** A sign as neon.ts places it. */
+function NeonSign({ s, lit }: { s: Sign; lit: boolean }) {
+  return (
+    <g className="pt-sign" data-tone={s.tone} data-lit={lit || undefined} style={{ fontSize: s.size }} aria-hidden>
+      {s.legs && <path d={s.legs} className="pt-sign-legs" />}
+      <path d={s.board} className="pt-sign-board" />
+      {s.letters.map((l, i) => (
+        <text key={i} transform={l.m}>
+          {l.t}
+        </text>
+      ))}
+    </g>
+  )
+}
+
 /** One workspace up close: its windows along the street as tall as their memory, its open to dos in front. */
 export function Street({ ws, onFlip }: { ws: Ws; onFlip: (w: Win) => void }) {
   return (
@@ -68,6 +86,7 @@ export function Street({ ws, onFlip }: { ws: Ws; onFlip: (w: Win) => void }) {
 }
 
 function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; onFlip: (w: Win) => void }) {
+  const neon = useContext(City).on
   // Past eight the names would run into each other; the rest are counted.
   const shown = ws.windows.slice(0, 8)
   const more = ws.windows.length - shown.length
@@ -76,20 +95,29 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
   const lot = long / n
   const wide = Math.min(4.8, lot - 1.6)
   const k = W / 960
+  // Seen from lower down in a flat box, so the buildings keep their height.
   // The ground's near corner is the lowest point; the tallest building takes what is left above, less two lines of text.
-  const low: Camera = { theta: 0.14, scale: 33 * k, tilt: 0.52, cx: 58 * k, cy: 0 }
+  const low: Camera = { theta: 0.14, scale: 33 * k, tilt: Math.max(0.24, Math.min(0.52, H / 520)), cx: 58 * k, cy: 0 }
   const cam: Camera = { ...low, cy: H - 6 - project(low, long, 5.2)[1] }
   const tallest = Math.max(0.5, ...shown.map((w) => w.memGb))
-  const perGb = Math.min(210, ...shown.map((w, i) => (project(cam, lot * i, 0)[1] - 42) / w.memGb), (cam.cy + 40) / tallest)
+  const perGb = Math.min(210, ...shown.map((w, i) => (project(cam, lot * i, 0)[1] - (neon ? 66 : 42)) / w.memGb), (cam.cy + 40) / tallest)
   const todos = ws.todos.filter((t) => !t.done).slice(0, 12)
   const grid: [P2, P2][] = []
   for (let x = 0; x <= long + 0.01; x += long / 27) grid.push([[x, -0.4], [x, 5.2]])
   for (let y = -0.4; y <= 5.21; y += 0.8) grid.push([[0, y], [long, y]])
+  // Lights left on the road in front, one color each way.
+  const road = (y: number, seed: number) => Array.from({ length: 9 }, (_, i): [P2, P2] => [[i * 3 + ((i * seed) % 3) * 0.5, y], [i * 3 + 1.1 + ((i * seed * 7) % 5) * 0.3, y]])
   const corners: P2[] = [[0, -0.4], [long, -0.4], [long, 5.2], [0, 5.2]]
   return (
     <g data-ws={ws.id}>
       <path d={lines(cam, grid)} className="pt-ground" />
       <path d={path(corners.map(([x, y]) => project(cam, x, y)))} className="pt-plot-area" />
+      {neon && (
+        <>
+          <path d={lines(cam, road(3.15, 2))} className="pt-roadlight" data-tone="0" />
+          <path d={lines(cam, road(3.45, 5))} className="pt-roadlight" data-tone="1" />
+        </>
+      )}
       {more > 0 && (
         <text x={W - 6} y={16} textAnchor="end" className="pt-art-sub">
           +{more} more windows
@@ -99,14 +127,21 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
         const x = lot * i + (lot - wide) / 2
         const z = w.status === 'closed' ? 2 : w.memGb * perGb
         const top = project(cam, x, 0, z)
+        const solids = shape(kindOf(w.app), x, 0, wide, 2.6, z).sort((a, b) => a.z0 - b.z0)
+        const live = w.status === 'open'
+        const sign = neon ? signFor(cam, { key: `${ws.id}:${i}`, kind: 'window', app: kindOf(w.app), index: i, at: [x, 0], solids, live, closed: w.status === 'closed', urgent: false }, w.app) : null
+        // A sign on the roof lifts the name over it.
+        const up = sign?.legs ? sign.size * 1.35 + 9 : 0
         const verb = w.status === 'open' ? 'Sleep' : w.status === 'asleep' ? 'Wake' : 'Reopen'
         return (
           <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${memWords(w)}, ${STATUS_WORD[w.status]}`} onClick={() => onFlip(w)} onKeyDown={press(() => onFlip(w))}>
-            <Solids cam={cam} solids={shape(kindOf(w.app), x, 0, wide, 2.6, z).sort((a, b) => a.z0 - b.z0)} lit={w.status === 'open'} />
-            <text x={top[0]} y={top[1] - 21} className="pt-art-name">
+            <Solids cam={cam} solids={solids} lit={live} />
+            {neon && live && <path d={solids.map((p, k) => panes(cam, p, i * 31 + k)).join('')} className="pt-pane" data-tone={sign?.tone} />}
+            {sign && <NeonSign s={sign} lit={live} />}
+            <text x={top[0]} y={top[1] - 21 - up} className="pt-art-name">
               {w.title}
             </text>
-            <text x={top[0]} y={top[1] - 6} className="pt-art-sub">
+            <text x={top[0]} y={top[1] - 6 - up} className="pt-art-sub">
               {about([w])}{w.memGb.toFixed(2)} GB, {STATUS_WORD[w.status].toLowerCase()}
             </text>
           </g>
@@ -127,6 +162,7 @@ export function Letters({ list: all, open, unread, onOpen }: { list: Hub['mail']
   // Ten fit; the whole list is beside them.
   const from = Math.max(0, Math.min(all.length - 10, all.findIndex((m) => m.id === open) - 5))
   const list = all.slice(from, from + 10)
+  const neon = useContext(City).on
   return (
     <Frame w0={920} h0={320} label="The threads as a stack of letters" className="pt-letters">
       {(W, H) => {
@@ -136,7 +172,24 @@ export function Letters({ list: all, open, unread, onOpen }: { list: Hub['mail']
         const stack = list.map((m, i) => ({ m, z: (n - 1 - i) * step, at: i })).reverse()
         const gap = Math.min(56, (H - 40) / Math.max(1, n - 1))
         const x1 = W * 0.6
-        return stack.map(({ m, z, at }) => {
+        const [bx, by] = [W * 0.24, cam.cy + H * 0.05]
+        const r = H * 0.62
+        // The projector the stack floats over: rings on the ground and a cone of light.
+        const holo = neon && (
+          <g key="holo" className="pt-holo" aria-hidden>
+            <defs>
+              <linearGradient id="pt-holo-beam" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0" stopColor="var(--neon-1)" stopOpacity="0.34" />
+                <stop offset="1" stopColor="var(--neon-1)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path className="pt-holo-beam" d={`M${bx - r * 0.42} ${by + H * 0.06}L${bx - r * 1.12} ${H * 0.04}H${bx + r * 1.12}L${bx + r * 0.42} ${by + H * 0.06}Z`} />
+            {[1, 0.72, 0.42].map((k) => (
+              <ellipse key={k} cx={bx} cy={by + H * 0.06} rx={r * k} ry={r * k * 0.24} data-tone={k === 0.72 ? 0 : 1} />
+            ))}
+          </g>
+        )
+        return [holo, ...stack.map(({ m, z, at }) => {
           const on = m.id === open
           const x = -4.5 + (on ? 2.4 : 0)
           const right = project(cam, x + 9, -2.8, z + 3)
@@ -145,6 +198,7 @@ export function Letters({ list: all, open, unread, onOpen }: { list: Hub['mail']
           const rule = m.body.map((b, k): [P2, P2] => [[x + 1, -1.8 + k * 0.9], [x + 1 + Math.min(7, 1 + b.length / 12), -1.8 + k * 0.9]])
           return (
             <g key={m.id} className="pt-letter" data-ws={m.ws} data-on={on || undefined} data-unread={unread(m.id) || undefined} role="button" tabIndex={0} aria-label={`Open ${m.subject}`} onClick={() => onOpen(m.id)} onKeyDown={press(() => onOpen(m.id))}>
+              {neon && on && [0, 1].map((k) => <path key={k} className="pt-ghost" data-tone={k} d={path(([[x, -2.8], [x + 9, -2.8], [x + 9, 2.8], [x, 2.8]] as P2[]).map(([a, b]) => project({ ...cam, cx: cam.cx + (k ? 4 : -4), cy: cam.cy - z - 5 }, a, b)))} />)}
               <Solids cam={cam} solids={[box(x, -2.8, 9, 5.6, z, z + 5)]} />
               <path d={lines(lift, rule)} className="pt-letter-text" />
               {m.priority && <path d={path(([[x + 7.4, -2.8], [x + 9, -2.8], [x + 9, -1.4]] as P2[]).map(([a, b]) => project(lift, a, b)))} className="pt-letter-flag" />}
@@ -157,7 +211,7 @@ export function Letters({ list: all, open, unread, onOpen }: { list: Hub['mail']
               </text>
             </g>
           )
-        })
+        })]
       }}
     </Frame>
   )
@@ -174,6 +228,7 @@ export function WeekBlocks(p: { events: Hub['events']; sessions: Session[]; now:
 }
 
 function WeekPlan({ w: W, h: H, events, sessions, now, today, picked, done, onPick }: { w: number; h: number } & Parameters<typeof WeekBlocks>[0]) {
+  const neon = useContext(City).on
   const long = END - START
   const theta = 0.2
   const row = 1
@@ -193,6 +248,12 @@ function WeekPlan({ w: W, h: H, events, sessions, now, today, picked, done, onPi
   return (
     <>
       <path d={ground} className="pt-ground" />
+      {neon && now !== null && (
+        <>
+          <path d={lines(cam, [[[0, today * row], [clip(now), today * row]], [[0, (today + 1) * row], [clip(now), (today + 1) * row]]])} className="pt-roadlight" data-tone="0" />
+          <path d={lines(cam, [[[clip(now), today * row], [long, today * row]], [[clip(now), (today + 1) * row], [long, (today + 1) * row]]])} className="pt-roadlight" data-tone="1" />
+        </>
+      )}
       {DAY.map((name, i) => (
         <text key={name} x={project(cam, 0, i + 0.5)[0] - 10} y={project(cam, 0, i + 0.5)[1] + 5} textAnchor="end" className="pt-art-sub">
           {name}
@@ -211,7 +272,7 @@ function WeekPlan({ w: W, h: H, events, sessions, now, today, picked, done, onPi
           </g>
         ),
       )}
-      {now !== null && <path d={path([project(cam, clip(now), (today + 1) * row), project(cam, clip(now), today * row), project(cam, clip(now), today * row, 26)], false)} className="pt-nowline" />}
+      {now !== null && <path d={path([project(cam, clip(now), (today + 1) * row), project(cam, clip(now), today * row), project(cam, clip(now), today * row, neon ? 44 : 26)], false)} className="pt-nowline" />}
       {Array.from({ length: long / 2 + 1 }, (_, i) => i * 2).map((h) => {
         const [x, y] = project(cam, h, 7 * row)
         return (
@@ -229,6 +290,8 @@ export function Tower({ p, on }: { p: Pattern; on: boolean }) {
   const cam: Camera = { theta: 0.6, scale: 17, tilt: 0.5, cx: 43, cy: 218 }
   // Up to 16 floors at full height; a taller one is squeezed into the same room.
   const h = p.total > 16 ? (12.4 * 16) / p.total : 12.4
+  const neon = useContext(City).on
+  const [rx, ry] = project(cam, 0, 0, p.total * h)
   return (
     <svg className="pt-city pt-art pt-tower16" viewBox="0 0 86 246" data-on={on || undefined} aria-hidden>
       <path d={path(([[-2, -2], [2, -2], [2, 2], [-2, 2]] as P2[]).map(([x, y]) => project(cam, x, y)))} className="pt-plot-area" />
@@ -237,6 +300,14 @@ export function Tower({ p, on }: { p: Pattern; on: boolean }) {
           <Solids cam={cam} solids={[box(-1.35, -1.35, 2.7, 2.7, i * h, (i + 1) * h)]} floor={99} />
         </g>
       ))}
+      {/* A pattern of one or two problems is no tower to put a sign on. */}
+      {neon && p.total > 2 && p.solved >= p.total && (
+        <g className="pt-sign" data-lit data-tone="1" style={{ fontSize: 13 }}>
+          <path className="pt-sign-legs" d={`M${rx - 11} ${ry - 8}V${ry + 1}M${rx + 11} ${ry - 8}V${ry + 1}`} />
+          <path className="pt-sign-board" d={`M${rx - 21} ${ry - 26}H${rx + 21}V${ry - 8}H${rx - 21}Z`} />
+          <text x={rx} y={ry - 12.5}>DONE</text>
+        </g>
+      )}
     </svg>
   )
 }
@@ -267,6 +338,7 @@ function WiringPlan({ w: W, h: H, jobs, open, onOpen }: { w: number; h: number }
         return (
           <g key={`${w.job}${w.m}`} className="pt-wire" data-first={w.k === 0 || undefined} data-on={w.job === open || undefined}>
             <path d={path([[178, a], [lane, a], [lane + Math.abs(b - a) * 0.5, b], [x2 - 26, b]], false)} />
+            {w.k === 0 && <path className="pt-pulse" pathLength={100} data-tone={w.i % 3} d={path([[178, a], [lane, a], [lane + Math.abs(b - a) * 0.5, b], [x2 - 26, b]], false)} />}
             <circle cx={x2 - 26} cy={b} r="2.5" />
           </g>
         )

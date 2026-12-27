@@ -11,6 +11,7 @@ import { readAutoDate } from '../../../notes/newpage'
 import { openUrl } from '../../../shell'
 import { hostOf, waiting, withScheme } from './live'
 import type { Demo } from '../../useDemo'
+import { NightView } from './Night'
 import { AddTodo, Bar, Check, Field, IconBtn, Leader, Seg } from './parts'
 import { SIDE_TABS, type SideTab } from './settings'
 
@@ -240,6 +241,7 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
         )}
       </section>
 
+      <NightView seed={4} />
       <section className="pt-thisweek" aria-label="This week">
         <header>
           <h2>This week</h2>

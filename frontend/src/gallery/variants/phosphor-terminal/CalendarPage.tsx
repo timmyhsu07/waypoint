@@ -12,6 +12,7 @@ import type { Demo } from '../../useDemo'
 import { WeekBlocks } from './art'
 import { END, START, clock12, duration, frac } from './levels'
 import { GOOGLE_CALENDAR, waiting } from './live'
+import { NightView } from './Night'
 import { EventPanel, IconBtn, PracticeTimer, Sec, Seg } from './parts'
 
 const HOURS = Array.from({ length: END - START }, (_, i) => START + i)
@@ -62,7 +63,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
     <div className="pt-cal">
       <div className="pt-cal-main">
         <header className="pt-cal-head">
-          <h1>{month ? v.miniMonth.label : v.week.label}</h1>
+          <h1 className="pt-neon">{month ? v.miniMonth.label : v.week.label}</h1>
           {!month && <span>{v.week.range}</span>}
           <span className="pt-gap" />
           <Seg label="View" value={calView} options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} onPick={d.setCalView} />
@@ -250,6 +251,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
             ))}
           </ul>
         </Sec>
+        <NightView seed={9} />
       </aside>
     </div>
   )

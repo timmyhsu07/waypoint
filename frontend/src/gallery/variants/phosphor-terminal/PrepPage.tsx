@@ -11,6 +11,7 @@ import { dueText, isLate } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { openProblem, waiting } from './live'
 import { Tower } from './art'
+import { NightView } from './Night'
 import { Leader, PracticeTimer, Sec, Seg } from './parts'
 
 /** Days between reviews, by step; then every 60. */
@@ -72,7 +73,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
     <div className="pt-prep">
       <section className="pt-skyline" aria-label="Pattern coverage, weakest first">
         <header>
-          <h1>Prep</h1>
+          <h1 className="pt-neon">Prep</h1>
           <span>{wait ?? (total ? `${solved} of ${total} solved, weakest pattern first` : 'no problems yet')}</span>
           <span className="pt-gap" />
           {sel && (
@@ -158,6 +159,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
               <WriteBack d={d} />
             </div>
           </Sec>
+          <NightView seed={7} />
         </div>
 
         <div className="pt-stack">

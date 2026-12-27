@@ -10,9 +10,11 @@ export const DEFAULTS = {
   glow: true,
   scanlines: true,
   todos_on_map: true,
-  /** The city's neon, streets, cars, lamps, train and skyline. */
+  /** The night city: neon, streets, traffic and skyline, on the Map and on every page. */
   detail: true,
   rain: true,
+  /** Traffic, rain, flicker and pulses move. */
+  motion: true,
   wordmark: 'full',
   timer: true,
   zoom: 100,
