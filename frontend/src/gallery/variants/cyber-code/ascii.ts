@@ -5,7 +5,7 @@
 import { noise, smooth } from '../../kit/motion'
 
 /** `ink` names one of the theme's colors. */
-export type Layer = { ink: 'sunTop' | 'sunLow' | 'com' | 'line' | 'osd' | 'key'; rows: string[] }
+export type Layer = { ink: 'sunTop' | 'sunLow' | 'com' | 'line' | 'osd' | 'key' | 'hi' | 'hot' | 'internships' | 'academic'; rows: string[]; dim?: number }
 export type Scene = (cols: number, rows: number, t: number) => Layer[]
 
 const SLAT = ' ▂▃▄▅▆▇█'
@@ -54,29 +54,108 @@ export const tide: Scene = (cols, rows, t) => {
   })
 }
 
-/** A plain drawn in slashes that runs toward you, with hills behind it. */
-export const plain: Scene = (cols, rows, t) => {
-  const hz = Math.max(3, Math.floor(rows * 0.4))
-  const cx = cols / 2
-  const hill = (x: number, seed: number, high: number) => hz - high * smooth(x / 6.5, seed)
-  const row = (y: number) => Math.floor(7 / (y - hz + 0.6) + t * 1.1)
-  return build(cols, rows, ['sunLow', 'com', 'osd', 'line'], (x, y) => {
-    if (y < hz) {
-      const now = hill(x, 6, hz * 0.8)
-      const next = hill(x + 1, 6, hz * 0.8)
-      if (Math.floor(now) === y) return [1, next < now - 0.28 ? '/' : next > now + 0.28 ? '\\' : now % 1 > 0.5 ? '_' : '-']
-      if (y > now) return noise(x, y, 9) > 0.86 ? [3, noise(x + Math.floor(t * 0.8), y, 2) > 0.5 ? ':' : '.'] : null
-      const s = noise(x, y, 5)
-      return s > 0.985 ? [1, Math.sin(t * (0.6 + s) + x * 2) > 0 ? '+' : '·'] : null
+type Car = { rows: string[]; wheels: number[]; glass: [number, number] }
+const CAR: Car = {
+  rows: [
+    '        _.-""""""-._        ',
+    '   ___.\'  /   |   \\ `.______ ',
+    ' [`      /____|____\\        `-.',
+    ' [___.--.____________.--.____)',
+    '     (  )            (  )   ',
+  ].map((r) => r.padEnd(31)),
+  wheels: [6, 22],
+  glass: [9, 20],
+}
+const SMALL: Car = {
+  rows: ['     _______', '  __/_|__\\__\\____', ' [__.-.____.-.___)', '    (  )  (  )'].map((r) => r.padEnd(19)),
+  wheels: [5, 11],
+  glass: [5, 13],
+}
+const SIGNS = ['RAMEN', 'HOTEL', '24H', 'BAR', 'ARCADE', 'NOODLE', 'CLUB', 'TAXI']
+const NEAR_W = 17
+const FAR_W = 9
+
+/** A car driving through a night city, seen from the side: far towers, near ones with lit windows and signs, a wet
+    street. The city goes by; the car only drifts. */
+export const drive: Scene = (cols, rows, t) => {
+  const car = cols < 56 || rows < 15 ? SMALL : CAR
+  const [carW, carH] = [car.rows[0].length, car.rows.length]
+  const ground = rows - carH - 2
+  const [near, far] = [Math.floor(t * 3.2), Math.floor(t * 0.9)]
+  const carX = Math.round((cols - carW) * (0.42 + 0.26 * Math.sin(t * 0.13)))
+  const carY = rows - carH - 1
+  const roll = Math.floor(t * 5) % 2 ? '/\\' : '\\/'
+  const moon = { x: Math.round(cols * 0.8), y: Math.max(1, Math.floor(ground * 0.2)), r: Math.min(2.6, ground * 0.2) }
+  // One building of the near row: its left edge, width and top, in world columns.
+  const tower = (i: number) => ({ left: Math.floor(noise(i, 1, 31) * 3), w: 11 + Math.floor(noise(i, 2, 31) * 4), top: Math.round(ground * (0.72 - 0.56 * noise(i, 3, 31))) })
+  const layers: Layer['ink'][] = ['line', 'com', 'sunLow', 'sunTop', 'osd', 'key', 'internships', 'hot', 'hi', 'academic', 'academic']
+  const [LINE, COM, LOW, TOP, OSD, KEY, PINK, HOT, HI, BLUE, HAZE] = layers.keys()
+  const out = build(cols, rows, layers, (x, y) => {
+    // ---- the car and its lights, in front of everything
+    const [cx, cy] = [x - carX, y - carY]
+    const low = carH - 2
+    if (cy >= 0 && cy < carH && cx >= 0 && cx < carW) {
+      const row = car.rows[cy]
+      const c = row[cx]
+      const wheel = cy === carH - 1 && car.wheels.findIndex((v) => cx === v || cx === v + 1)
+      if (wheel !== false && wheel >= 0) return [OSD, roll[cx - car.wheels[wheel]]]
+      if (c === '[') return [HOT, '█']
+      if (c === ')' && cy === low) return [TOP, '█']
+      if (c !== ' ') return [cy > 0 && cy < low && cx >= car.glass[0] && cx <= car.glass[1] ? KEY : HI, c]
+      // The city does not show through it.
+      if (cx > row.search(/\S/) && cx < row.trimEnd().length) return [HI, ' ']
     }
-    if (y === hz) return [0, '─']
-    const d = y - hz
-    // Rows of the ground come nearer: where the count changes between two lines, one is drawn.
-    if (row(y) !== row(y + 1) && d > 0) return [0, d < 3 ? '-' : '_']
-    const k = (x + 0.5 - cx) / (1.6 + d * 1.75)
-    const near = Math.abs(k - Math.round(k)) * (1.6 + d * 1.75)
-    return near < 0.5 && Math.abs(k) < 40 ? [1, Math.round(k) === 0 ? '|' : k < 0 ? '/' : '\\'] : null
+    if (cy === low && cx >= carW - 1 && cx < carW + 14) return [TOP, cx < carW + 4 ? '=' : cx < carW + 9 ? '-' : '.']
+    if (cy === low && cx < 1 && cx > -9 && noise(cx + Math.floor(t * 9), 0, 8) > 0.35) return [HOT, cx > -4 ? '=' : '-']
+    // ---- the street
+    if (y === ground) return [PINK, '▁']
+    if (y > ground) {
+      if (y === rows - 1) return [LINE, '▔']
+      if (y === rows - 2) return (x + Math.floor(t * 13)) % 11 < 5 ? [COM, '_'] : null
+      // What the signs leave on the wet road.
+      const i = Math.floor((x + near) / NEAR_W)
+      const b = tower(i)
+      const at = x + near - i * NEAR_W - b.left
+      return at > 1 && at < b.w - 2 && noise(x + near, y, Math.floor(t * 2)) > 0.88 ? [noise(i, 5, 31) > 0.5 ? KEY : PINK, '-'] : null
+    }
+    // ---- the near row
+    const i = Math.floor((x + near) / NEAR_W)
+    const b = tower(i)
+    const at = x + near - i * NEAR_W - b.left
+    const hue = noise(i, 5, 31) > 0.66 ? KEY : noise(i, 5, 31) > 0.33 ? PINK : BLUE
+    if (at === Math.floor(b.w / 2) && y < b.top && y >= b.top - 2 && noise(i, 6, 31) > 0.45) return y === b.top - 2 ? [HOT, Math.sin(t * 3 + i) > 0 ? '*' : ' '] : [COM, '|']
+    if (at >= 0 && at < b.w && y >= b.top) {
+      if (y === b.top) return at === 0 || at === b.w - 1 ? [COM, '.'] : [COM, '_']
+      if (at === 0 || at === b.w - 1) return [COM, '|']
+      const word = SIGNS[Math.floor(noise(i, 7, 31) * SIGNS.length)]
+      const row = y - b.top - 2
+      if (noise(i, 8, 31) > 0.2 && ground - b.top > word.length + 3 && at >= b.w - 5 && at <= b.w - 3 && row >= -1 && row <= word.length) {
+        // A sign now and then loses a letter for a moment.
+        if (at !== b.w - 4) return [hue, row === -1 || row === word.length ? '+' : ':']
+        return row === -1 || row === word.length ? [hue, '-'] : [hue, noise(i, row, Math.floor(t * 1.5)) > 0.96 ? ' ' : word[row]]
+      }
+      if ((y - b.top) % 2 === 0 && at % 3 && at < b.w - 1) {
+        const light = noise(i * 40 + Math.floor(at / 3), y - b.top, 33)
+        return light > 0.62 ? [light > 0.9 ? KEY : TOP, '■'] : light > 0.34 ? [LOW, '▪'] : [LINE, '·']
+      }
+      return [LINE, ' ']
+    }
+    // ---- the far row, a shade with a few lights
+    const f = Math.floor((x + far) / FAR_W)
+    const high = Math.round(ground * (0.74 - 0.5 * noise(f, 1, 41)))
+    if (y >= high) return noise(x + far, y, 42) > 0.93 ? [LOW, '.'] : [HAZE, y === high ? '▒' : '░']
+    // ---- the sky
+    const off = Math.hypot((x + 0.5 - moon.x) / TALL, y + 0.5 - moon.y - 0.5)
+    if (off < moon.r) return [PINK, off > moon.r - 1 ? '▒' : '█']
+    const lane = Math.max(1, Math.floor(ground * 0.12))
+    const flyer = (x - Math.floor(t * 7)) % 53
+    if (y === lane && (flyer === 0 || flyer === -53)) return [HI, '>']
+    if (y === lane && (flyer === 52 || flyer === 51 || flyer === -1 || flyer === -2)) return [PINK, '-']
+    const s = noise(x, y, 5)
+    return s > 0.985 ? [COM, Math.sin(t * (0.6 + s) + x * 2) > 0 ? '+' : '·'] : null
   })
+  out[HAZE].dim = 0.4
+  return out
 }
 
 const GLYPHS = '01{}[]()<>/\\|;:=+*#$_-'
@@ -128,5 +207,5 @@ export const levels = (playing: boolean): Scene => (cols, rows, t) =>
     return fill > 0 ? [y === 0 ? 0 : 1, ' ▁▂▃▄▅▆▇█'[Math.min(8, fill)]] : null
   })
 
-export const SCENES = { tide, plain, code, scope, flow }
+export const SCENES = { tide, drive, code, scope, flow }
 export type SceneId = keyof typeof SCENES

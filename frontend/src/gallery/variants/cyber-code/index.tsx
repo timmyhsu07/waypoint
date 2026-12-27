@@ -229,7 +229,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
       </aside>
 
       <main className="cc-main" data-page={nav.settings ? 'settings' : screen}>
-        {nav.settings ? <SettingsPage m={model} skin="cyco" d={d} nav={nav} art={<Spare scene="plain" />} /> : <Page ctx={ctx} />}
+        {nav.settings ? <SettingsPage m={model} skin="cyco" d={d} nav={nav} art={<Spare scene="drive" />} /> : <Page ctx={ctx} />}
       </main>
 
       <footer className="cc-foot">

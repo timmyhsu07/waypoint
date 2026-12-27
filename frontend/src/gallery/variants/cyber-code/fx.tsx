@@ -20,8 +20,10 @@ const drawer = (scene: Scene, least = 1): Draw => (g, w, h, t, _ink, of) => {
   const top = h - rows * LH + 11
   for (const l of scene(cols, rows, t)) {
     g.fillStyle = of(`--${l.ink}`)
+    g.globalAlpha = l.dim ?? 1
     l.rows.forEach((line, y) => line.trim() && g.fillText(line, 0, top + y * LH))
   }
+  g.globalAlpha = 1
 }
 const DRAW = Object.fromEntries(Object.entries(SCENES).map(([k, s]) => [k, drawer(s, k === 'flow' ? 1 : 6)])) as Record<SceneId, Draw>
 

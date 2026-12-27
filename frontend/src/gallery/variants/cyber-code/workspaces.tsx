@@ -258,7 +258,7 @@ export function WorkspacesPage({ ctx }: { ctx: Ctx }) {
         onView={(wsView) => setUi({ wsView })}
         label="Workspaces board"
         className="cc-blocks"
-        ground={<Spare scene="plain" />}
+        ground={<Spare scene="drive" />}
       >
         {hub.workspaces.map((w) => (
           <Block key={w.id} ctx={ctx} ws={w} box={boxes[w.id]} zoom={ui.wsView.z} onPlace={(b) => c.set('board', JSON.stringify({ ...own, [w.id]: b }))} addRef={addRef} />

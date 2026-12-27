@@ -13,7 +13,6 @@ import { DAY } from '../../kit/rules'
 import { SIDE_TABS, flipCheck, isUrgent, noteCmd, parseLine, whenText } from './helpers'
 import { NoteSide, Wiki } from './notes-side'
 import { wait } from './ctx'
-import { Spare } from './fx'
 import { AddTodo, Cmd, Field, Frame, Head, Seg, Sure, type Ctx } from './parts'
 
 /** One line of source with its syntax roles; the characters are exactly the file's. */
@@ -184,7 +183,6 @@ function Library({ ctx }: { ctx: Ctx }) {
           </div>
         ))}
       </nav>
-      <Spare scene="code" />
       <section aria-label="Recent changes" className="cc-hist">
         <h2>recent changes</h2>
         {!hub.v.notePanels.history.length && <div className="com">{wait(ctx, 'notes') ?? '// none'}</div>}

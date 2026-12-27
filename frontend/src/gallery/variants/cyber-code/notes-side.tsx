@@ -154,7 +154,7 @@ export function NoteSide({ ctx, jump, out, open, done }: { ctx: Ctx; jump: (line
           <div className="com gap">// {page.path}</div>
         </>
       )}
-      <Spare scene="plain" />
+      <Spare scene="drive" />
     </Frame>
   )
 }
