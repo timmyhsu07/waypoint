@@ -1,13 +1,15 @@
 // One moving picture on one canvas (see motion.ts).
 
 import { useContext, useEffect, useRef, type CSSProperties } from 'react'
-import { Moves, useCalm, useHidden, type Draw } from './motion'
+import { beat, Moves, useCalm, useHidden, type Draw } from './motion'
 
 /** A moving picture that fills its box. Keep `draw` stable (useCallback or useMemo): a new one starts over. `cell` draws
     at one device pixel per `cell` CSS pixels, for pixel art; CSS scales it up. */
-export function Moving({ draw, ms = 200, cell, font, className, style, label }: {
+export function Moving({ draw, ms = 200, rests, cell, font, className, style, label }: {
   draw: Draw
   ms?: number
+  /** Whether nothing moves at a time: such frames are drawn once. */
+  rests?: (t: number) => boolean
   cell?: number
   /** A web font the frame needs; it is drawn again once that is there. */
   font?: string
@@ -26,7 +28,8 @@ export function Moving({ draw, ms = 200, cell, font, className, style, label }: 
     const g = canvas.getContext('2d')
     if (!g) return
     const t0 = performance.now()
-    let timer = 0
+    let stop = () => {}
+    let rested = false
     let seen = true
     const css = getComputedStyle(canvas)
     const of = (name: string) => css.getPropertyValue(name).trim()
@@ -49,9 +52,15 @@ export function Moving({ draw, ms = 200, cell, font, className, style, label }: 
     }
     const on = moves && !calm && !hidden
     const now = () => (on ? (performance.now() - t0) / 1000 : 0)
+    const step = () => {
+      const t = now()
+      const rest = !!rests?.(t)
+      if (!rest || !rested) paint(t)
+      rested = rest
+    }
     const set = () => {
-      window.clearInterval(timer)
-      timer = on && seen ? window.setInterval(() => paint(now()), ms) : 0
+      stop()
+      stop = on && seen ? beat(step, ms) : () => {}
       paint(now())
     }
     set()
@@ -64,10 +73,10 @@ export function Moving({ draw, ms = 200, cell, font, className, style, label }: 
     eye?.observe(canvas)
     return () => {
       gone = true
-      window.clearInterval(timer)
+      stop()
       size.disconnect()
       eye?.disconnect()
     }
-  }, [draw, ms, cell, font, moves, look, calm, hidden])
+  }, [draw, ms, rests, cell, font, moves, look, calm, hidden])
   return <canvas ref={ref} className={className} style={style} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />
 }

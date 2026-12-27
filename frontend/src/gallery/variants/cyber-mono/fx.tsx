@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react'
 import { Moving } from '../../kit/Moving'
 import { plot, type Draw } from '../../kit/motion'
 import { lit } from './helpers'
-import { SCENES, tapePixel, wordShade, wordSlip, type SceneId } from './scenes'
+import { SCENES, tapePixel, wordRests, wordShade, wordSlip, type SceneId } from './scenes'
 
 /** A picture in what is left of a panel; it takes only spare room, and is gone when there is none. */
 export function Spare({ scene, className = '' }: { scene: SceneId; className?: string }) {
@@ -50,5 +50,6 @@ export function Word({ shape }: { shape: WordShape }) {
       lay(face, ink, true)
     }
   }, [shape])
-  return <Moving className="cm-word-fx" draw={draw} cell={2} ms={110} style={{ width: shape.w * 2, height: shape.h * 2 }} />
+  const rests = useCallback((t: number) => wordRests(shape.w, shape.h, t), [shape])
+  return <Moving className="cm-word-fx" draw={draw} rests={rests} cell={2} ms={100} style={{ width: shape.w * 2, height: shape.h * 2 }} />
 }

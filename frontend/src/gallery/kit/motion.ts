@@ -2,7 +2,7 @@
 // WebKit pays per drawing, so many small moving elements cost far more than one. Nothing is drawn while the window is
 // hidden or the picture is scrolled away; with reduced motion, or the design's own switch off, it is one still frame. The canvas itself is Moving.tsx.
 
-import { createContext, useSyncExternalStore } from 'react'
+import { createContext, useEffect, useSyncExternalStore } from 'react'
 
 /** Whether this design's moving parts move (its own switch), and its theme, so a new one redraws the still ones.
     A design's root provides it. */
@@ -23,11 +23,62 @@ const watchHidden = (f: () => void) => {
 }
 export const useHidden = () => useSyncExternalStore(watchHidden, () => document.hidden)
 
+// ---- one clock for everything that moves: what changes together is drawn in one frame
+
+export const TICK_MS = 100
+const jobs = new Map<() => void, number>()
+let clock = 0
+let count = 0
+/** Calls `job` about every `ms`, in step with everything else that moves. Answers with its stop. */
+export function beat(job: () => void, ms: number): () => void {
+  jobs.set(job, Math.max(1, Math.round(ms / TICK_MS)))
+  if (!clock) {
+    count = 0
+    clock = window.setInterval(() => {
+      count++
+      for (const [f, n] of [...jobs]) if (count % n === 0) f()
+    }, TICK_MS)
+  }
+  return () => {
+    jobs.delete(job)
+    if (jobs.size) return
+    window.clearInterval(clock)
+    clock = 0
+  }
+}
+
+const kinds = new WeakMap<Animation, boolean>()
+/** An endless CSS animation that moves in steps. Glides (opacity, transform) are left to the compositor. */
+function stepped(a: Animation): boolean {
+  let is = kinds.get(a)
+  if (is === undefined) {
+    const e = a.effect as KeyframeEffect | null
+    is = e?.getTiming().iterations === Infinity && e.getKeyframes().some((k) => /^step/.test(k.easing ?? ''))
+    kinds.set(a, is)
+  }
+  return is
+}
+const steps = () => (document.getAnimations?.() ?? []).filter(stepped)
+/** WebKit wakes the whole page for every screen refresh while one stepped animation runs, though it changes a few times
+    a second. So they stand paused and the clock moves them. */
+function drive() {
+  for (const a of steps()) {
+    if (a.playState !== 'paused') a.pause()
+    a.currentTime = Number(a.currentTime ?? 0) + TICK_MS
+  }
+}
+
 /** What a design's root needs: `data-motion` turns its CSS motion on, `data-away` holds it while the window is hidden. */
 export function useMotion(on: boolean) {
   const calm = useCalm()
   const away = useHidden()
-  return { moves: on && !calm, attrs: { 'data-motion': (on && !calm) || undefined, 'data-away': away || undefined } }
+  const moves = on && !calm
+  useEffect(() => {
+    if (moves && !away) return beat(drive, TICK_MS)
+    // Switched off: what does not wait for data-motion runs by itself again.
+    if (!moves) steps().forEach((a) => a.playState === 'paused' && a.play())
+  }, [moves, away])
+  return { moves, attrs: { 'data-motion': moves || undefined, 'data-away': away || undefined } }
 }
 
 /** Draws one frame: `w` x `h` in CSS pixels, `t` in seconds (0 in the still frame). `ink` is the canvas's CSS color,

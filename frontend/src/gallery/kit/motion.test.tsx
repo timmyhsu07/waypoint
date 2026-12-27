@@ -3,10 +3,10 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SCENES as ASCII } from '../variants/cyber-code/ascii'
-import { SCENES as PIXELS, tapePixel, wordSlip } from '../variants/cyber-mono/scenes'
+import { SCENES as PIXELS, tapePixel, wordRests, wordShade, wordSlip } from '../variants/cyber-mono/scenes'
 import { layout, openApps } from '../variants/phosphor-terminal/nightview'
 import { Moving } from './Moving'
-import { Moves, noise } from './motion'
+import { beat, Moves, noise, useMotion } from './motion'
 import type { Ws } from './hub'
 
 let root: Root
@@ -51,6 +51,47 @@ test('a moving picture moves only while it may and can be seen', async () => {
   expect(draw).not.toHaveBeenCalled()
 })
 
+test('a picture at rest is drawn once', async () => {
+  const rests = (t: number) => t > 0.45
+  await act(async () => root.render(<Moves value={{ on: true, look: 'a' }}><Moving draw={draw} ms={100} rests={rests} /></Moves>))
+  draw.mockClear()
+  await act(async () => void vi.advanceTimersByTime(2000))
+  expect(draw).toHaveBeenCalledTimes(5)
+})
+
+test('everything that moves shares one clock, and it stops with the last of them', () => {
+  const seen: string[] = []
+  const a = beat(() => seen.push('a'), 100)
+  const b = beat(() => seen.push('b'), 200)
+  expect(vi.getTimerCount()).toBe(1)
+  vi.advanceTimersByTime(400)
+  expect(seen.join('')).toBe('aabaab')
+  a()
+  b()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test('endless stepped animations are held and moved by the clock; glides and one-time ones run by themselves', async () => {
+  const anim = (easing: string, iterations: number) => {
+    const a = { currentTime: 0, playState: 'running', pause: vi.fn(() => void (a.playState = 'paused')), play: vi.fn(() => void (a.playState = 'running')), effect: { getTiming: () => ({ iterations }), getKeyframes: () => [{ easing }, { easing }] } }
+    return a
+  }
+  const [step, glide, once] = [anim('steps(8, end)', Infinity), anim('linear', Infinity), anim('steps(8, end)', 1)]
+  Object.defineProperty(document, 'getAnimations', { configurable: true, value: () => [step, glide, once] })
+  const Root = ({ on }: { on: boolean }) => <div {...useMotion(on).attrs} />
+  await act(async () => root.render(<Root on />))
+  await act(async () => void vi.advanceTimersByTime(500))
+  expect([step.currentTime, glide.currentTime, once.currentTime]).toEqual([500, 0, 0])
+  expect([step.pause.mock.calls.length, glide.pause.mock.calls.length, once.pause.mock.calls.length]).toEqual([1, 0, 0])
+  hidden = true
+  await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+  await act(async () => void vi.advanceTimersByTime(500))
+  expect(step.currentTime).toBe(500)
+  await act(async () => root.render(<Root on={false} />))
+  expect(step.playState).toBe('running')
+  Reflect.deleteProperty(document, 'getAnimations')
+})
+
 test('noise is the same every time, from 0 to 1', () => {
   const a = Array.from({ length: 200 }, (_, i) => noise(i, 3, 1))
   expect(a).toEqual(Array.from({ length: 200 }, (_, i) => noise(i, 3, 1)))
@@ -82,6 +123,8 @@ test('pixel pictures are neither empty nor solid, and move', () => {
   const lit = (busy: { from: number; to: number }[]) => Array.from({ length: 200 * 60 }, (_, i) => tapePixel(i % 200, Math.floor(i / 200), 200, 60, 0, busy)).filter(Boolean).length
   expect(lit([{ from: 0.2, to: 0.6 }])).toBeGreaterThan(lit([]))
   expect(wordSlip(4, 0)).toBe(0)
+  // A wordmark that rests has no shade on it and no slipped row.
+  for (let t = 0.1; t < 60; t += 0.1) if (wordRests(200, 27, t)) for (let i = 0; i < 200 * 27; i += 7) expect(wordShade(i % 200, Math.floor(i / 200), 200, t) || wordSlip(Math.floor(i / 200), t) !== 0).toBe(false)
 })
 
 test('the city signs are the open apps, once each, and stay in the picture', () => {

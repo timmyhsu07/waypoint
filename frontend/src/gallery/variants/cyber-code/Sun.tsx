@@ -3,6 +3,7 @@
 // off, or with reduced motion.
 
 import { useEffect, useMemo, useRef } from 'react'
+import { beat } from '../../kit/motion'
 import { clock12, hourTick } from './helpers'
 import type { Ctx } from './parts'
 import { FROM, sunFrame, TO, WATER, WIDE, type Frame } from './sunrise'
@@ -72,16 +73,16 @@ export function Sun({ ctx }: { ctx: Ctx }) {
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     const seen = JSON.parse(spans)
     const t0 = performance.now()
-    let timer = 0
+    let stop = () => {}
     const step = () => {
       const t = (performance.now() - t0) / 1000
       paint(canvas, sunFrame(t, now.hour, seen), colors, t % 1.1 < 0.55)
     }
     const rest = () => paint(canvas, still, colors, true)
     const set = () => {
-      window.clearInterval(timer)
-      timer = 0
-      if (moves && !document.hidden && !calm?.matches) timer = window.setInterval(step, STEP_MS)
+      stop()
+      stop = () => {}
+      if (moves && !document.hidden && !calm?.matches) stop = beat(step, STEP_MS)
       rest()
     }
     set()
@@ -94,7 +95,7 @@ export function Sun({ ctx }: { ctx: Ctx }) {
     calm?.addEventListener('change', set)
     return () => {
       gone = true
-      window.clearInterval(timer)
+      stop()
       size.disconnect()
       document.removeEventListener('visibilitychange', set)
       calm?.removeEventListener('change', set)

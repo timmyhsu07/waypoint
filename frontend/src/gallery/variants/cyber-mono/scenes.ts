@@ -109,6 +109,8 @@ export function wordShade(x: number, y: number, w: number, t: number): boolean {
   const d = x + y * 0.8 - p
   return d > -11 && d < 0 && lit(x, y, 0.75 - Math.abs(d + 5.5) / 9)
 }
+/** Nothing passes over a word `w` x `h` just now, and no row slips. */
+export const wordRests = (w: number, h: number, t: number) => (t * 34) % (w + 260) > w + h + 12 && t % 11 < 10.5
 export function wordSlip(y: number, t: number): number {
   const beat = t % 11
   if (beat < 10.55 || t < 1) return 0
