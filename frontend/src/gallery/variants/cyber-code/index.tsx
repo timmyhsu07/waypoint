@@ -19,8 +19,7 @@ import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
-import { Word } from '../../kit/Word'
-import { WORDS } from '../../kit/wordmark'
+import { MarkChars, NameChars } from '../../kit/Brand'
 import { useHub } from '../../kit/hub'
 import { Moves, useMotion } from '../../kit/motion'
 import { loadOf } from '../../kit/hubLive'
@@ -196,7 +195,6 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   const Page = PAGES[screen]
   const { moves, attrs } = useMotion(c.values.motion)
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
-  const word = WORDS[c.values.wordmark === 'full' ? 'full' : 'w']
   const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
   return (
     <Moves value={look}>
@@ -204,7 +202,8 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
       <header className="cc-top">
         <div>{c.values.timer && <Transport ctx={ctx} />}</div>
         <button type="button" className="cc-word" onClick={() => nav.go('today')} aria-label="Waypoint, open Today" title="Open Today">
-          <Word shape={word} className="cc-word-fx" />
+          <MarkChars size="small" />
+          {c.values.wordmark === 'full' && <NameChars />}
         </button>
         <div className="end">
           <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>

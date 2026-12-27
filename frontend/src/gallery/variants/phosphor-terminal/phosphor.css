@@ -172,8 +172,22 @@ body:has(.pt-root) {
 .pt-root .pt-title button {
   color: var(--head);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  --mark-w: var(--head);
+  --mark-ring: var(--text);
+  gap: 9px;
+}
+.pt-title .bw-mark {
+  width: 27px;
+  height: 27px;
+}
+.pt-title .bw-name {
+  height: 17.5px;
+}
+/* A narrower bar keeps the icon and lets the name go. */
+@container (max-width: 1180px) {
+  .pt-title .bw-name {
+    display: none;
+  }
 }
 .pt-title span {
   border-left: 1px solid var(--line);

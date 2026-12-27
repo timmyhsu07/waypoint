@@ -50,11 +50,39 @@
   max-width: 300px;
   color: var(--soft);
 }
-.cm-word-fx {
-  display: block;
+.cm-word {
+  --mark-w: var(--word);
+  --mark-ring: var(--cell);
+  display: flex;
+  align-items: center;
+  gap: 16px;
   color: var(--word);
-  image-rendering: pixelated;
   filter: drop-shadow(0 0 9px var(--glow));
+}
+.cm-word .bw-mark {
+  width: 58px;
+  height: 58px;
+}
+.cm-word .bw-name {
+  height: 41px;
+}
+/* Now and then the signal slips: the colors part for a moment. */
+.cm-root[data-motion] .cm-word .bw-name {
+  animation: cm-slip 13s steps(1) infinite;
+}
+@keyframes cm-slip {
+  0%, 94%, 95.6%, 97.2%, 100% {
+    filter: none;
+    transform: none;
+  }
+  94.6% {
+    filter: drop-shadow(3px 0 var(--mark-ring)) drop-shadow(-3px 0 var(--now));
+    transform: translateX(-2px);
+  }
+  96.4% {
+    filter: drop-shadow(-2px 0 var(--mark-ring));
+    transform: translateX(3px) skewX(-6deg);
+  }
 }
 .cm-top-right {
   display: flex;

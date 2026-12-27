@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SCENES as ASCII } from '../variants/cyber-code/ascii'
 import { SCENES as PIXELS, tapePixel } from '../variants/cyber-mono/scenes'
-import { wordRests, wordShade, wordSlip } from './wordmark'
 import { layout, openApps } from '../variants/phosphor-terminal/nightview'
 import { Moving } from './Moving'
 import { beat, Moves, noise, useMotion, type Draw } from './motion'
@@ -140,9 +139,6 @@ test('pixel pictures are neither empty nor solid, and move', () => {
   }
   const lit = (busy: { from: number; to: number }[]) => Array.from({ length: 200 * 60 }, (_, i) => tapePixel(i % 200, Math.floor(i / 200), 200, 60, 0, busy)).filter(Boolean).length
   expect(lit([{ from: 0.2, to: 0.6 }])).toBeGreaterThan(lit([]))
-  expect(wordSlip(4, 0)).toBe(0)
-  // A wordmark that rests has no shade on it and no slipped row.
-  for (let t = 0.1; t < 60; t += 0.1) if (wordRests(200, 27, t)) for (let i = 0; i < 200 * 27; i += 7) expect(wordShade(i % 200, Math.floor(i / 200), 200, t) || wordSlip(Math.floor(i / 200), t) !== 0).toBe(false)
 })
 
 test('the city signs are the open apps, once each, and stay in the picture', () => {

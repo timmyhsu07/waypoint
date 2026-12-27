@@ -1,0 +1,39 @@
+/* The icon and the name (Brand.tsx). A design sets the size, --mark-ring and --mark-w. */
+.bw-mark,
+.bw-name {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.bw-name {
+  fill: currentColor;
+}
+.bw-mark .bw-ring {
+  fill: var(--mark-ring, currentColor);
+}
+.bw-mark .bw-w {
+  fill: var(--mark-w, currentColor);
+}
+.bw-chars,
+.bw-text {
+  display: grid;
+  flex: none;
+  margin: 0;
+  font: 700 7px/1 'JetBrains Mono', Menlo, monospace;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+  text-transform: none;
+  white-space: pre;
+  text-align: left;
+}
+.bw-chars pre {
+  grid-area: 1 / 1;
+  margin: 0;
+  font: inherit;
+}
+.bw-chars .bw-ring {
+  color: var(--mark-ring, currentColor);
+}
+.bw-chars .bw-w {
+  color: var(--mark-w, currentColor);
+}

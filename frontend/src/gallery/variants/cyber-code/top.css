@@ -26,10 +26,13 @@
 .cc-top .cc-pill[aria-expanded='true'] kbd { color: inherit; }
 .cc-top .cc-pill kbd { font-size: 19px; }
 
-/* ---- the wordmark: Cyber + Mono's pixels in this design's ink */
-.cc-word { justify-self: center; }
-.cc-word-fx { --word-lo: var(--com); display: block; color: var(--hi); image-rendering: pixelated; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--hi) 45%, transparent)); }
-.cc-root[data-bloom='soft'] .cc-word-fx { filter: none; }
+/* ---- the icon and the name, in characters */
+.cc-word { --mark-w: var(--osd); --mark-ring: var(--hi); justify-self: center; display: flex; align-items: center; gap: 14px; color: var(--hi); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hi) 45%, transparent)); }
+.cc-root[data-bloom='soft'] .cc-word { filter: none; }
+.cc-root[data-theme='sumi'] .cc-word { --mark-w: var(--hot); filter: none; }
+.cc-word .bw-chars { font-size: 4.3px; }
+.cc-word .bw-text { font-size: 7px; }
+@media (max-width: 1000px) { .cc-word .bw-text { display: none; } }
 
 /* ---- the rail: a lit line across the page; the pages stand on it, and stripes fill what they leave */
 .cc-topnav { position: relative; grid-column: 1 / -1; contain: inline-size; display: flex; align-items: flex-end; gap: 12px; margin-top: 9px; border-bottom: 2px solid var(--focal); box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--focal) 70%, transparent); }

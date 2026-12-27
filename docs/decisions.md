@@ -473,3 +473,12 @@ From Tim's choices on the "Waypoint build 0.17" page (33 buttons; HUD and origin
 - Words: a workspace is Live, Mixed, Hidden (was Asleep) or Empty; windows hide and show; saved tabs say "close tab", "sleep" and "keep open" under "When I close this workspace"; "Log review", "Finish problem", "Needed a hint", "Read from Obsidian", "Mark priority" and "Remove priority", "Websites" and "Linked notes".
 - The logo opens Today; the wordmark's size is set in Control only. The Code terminal's contact line is gone.
 - Not covered: D in the search still deletes a workspace of his own at once.
+
+## 2026-12-27: the icon and the name (build 0.17)
+
+- The icon is "Switch", number 2 of the sheet Tim brought from another designer: a W whose last stroke leaves a broken ring, lilac (#948BEE) and cream (#EFF4DC) on black. It is one shape everywhere: the Dock (`app/icon/icon.svg`), a heavier drawing up to 32 px, and the menu bar in one color. It replaces the ASCII W (`app/icon.swift` is gone).
+- In a header the same shape takes the theme's colors. Wireframe terminal and Cyber + Mono draw it in smooth lines; Code terminal and Cyber + code draw it in pixels and characters.
+- The name is only the word, in a face that fits each design: Bruno Ace as a neon tube (Wireframe terminal), Zen Dots (Cyber + Mono), characters (Cyber + code), pixel letters in the header and characters at the top of the terminal's transcript until it is cleared (Code terminal). The two faces are outlines in `kit/brand.ts` (OFL), so no font loads.
+- "Full wordmark" off leaves the icon alone, not a W.
+- Gone: the pixel wordmark with its dithered depth and the shade that passed over it (`kit/Word.tsx`, `kit/wordmark.ts`). Cyber + Mono's name slips for a moment every 13 seconds instead, with Motion on.
+- Rejected: four rounds of drafts (pins, cards, cyberpunk signs, labels, 航点) on the page "Waypoint icons and logos".

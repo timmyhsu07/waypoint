@@ -6,6 +6,7 @@
 
 import { useBoxLine } from '../../../styles/drafts'
 import { ASK_MS } from '../../kit/ask'
+import { MarkChars, MarkPixels, NameChars, NamePixels } from '../../kit/Brand'
 import { GUESS_NOTE, about } from '../../kit/memory'
 import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
@@ -391,6 +392,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const [open, setOpen] = useState({ workspaces: true, notes: false })
   const [drawer, setDrawer] = useState(false)
   const [termTab, setTermTab] = useState<TermTab>('terminal')
+  const [hello, setHello] = useState(true) // the icon and name at the top of the transcript, until it is cleared
   const [cmd, setCmd] = useState('')
   const [items, setItems] = useState<Item[]>(() => [...d.state.log].reverse().map((e) => ({ kind: 'log', e })))
   const seenHead = useRef<LogEntry | undefined>(d.state.log[0])
@@ -874,8 +876,10 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       showProblems: () => window.requestAnimationFrame(() => setTermTab('problems')),
       clear: () => { cleared = true },
     })
-    if (cleared) setItems([])
-    else setItems((xs) => [...xs, echo, ...out.map((o): Item => ({ kind: 'out', ...o }))].slice(-80))
+    if (cleared) {
+      setItems([])
+      setHello(false)
+    } else setItems((xs) => [...xs, echo, ...out.map((o): Item => ({ kind: 'out', ...o }))].slice(-80))
   }
 
   useEffect(() => {
@@ -1270,7 +1274,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           <button type="button" className="hd-menu" aria-expanded={drawer} aria-label="Explorer" onClick={() => setDrawer((o) => !o)}>☰</button>
         )}
         <button type="button" className="hd-wm glw c-hot" aria-label="Waypoint, open Today" title="Open Today" onClick={() => nav.go('today')}>
-          ◆ {cz.values.wordmark === 'w' ? 'W' : 'WAYPOINT'}
+          <MarkPixels />
+          {cz.values.wordmark !== 'w' && <NamePixels />}
         </button>
         <span className="hd-path">{narrow ? '' : '~/waypoint'}</span>
         {!d.live && <span className="hd-build" aria-label="Build and signed-in user">{narrow ? '' : 'build 0.9 · tim@gmail'}</span>}
@@ -1370,10 +1375,16 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
                 </button>
               ))}
               <span className="sp" />
-              <button type="button" onClick={() => setItems([])}>clear</button>
+              <button type="button" onClick={() => { setItems([]); setHello(false) }}>clear</button>
               <button type="button" aria-label="Hide terminal" onClick={() => cz.set('terminal', false)}>✕</button>
             </div>
             <div className="term-log" ref={logRef} role="tabpanel" aria-label={termTab}>
+              {termTab === 'terminal' && hello && !narrow && (
+                <div className="hello">
+                  <MarkChars size="large" />
+                  <NameChars />
+                </div>
+              )}
               {termTab === 'terminal' && items.map((it, i) => it.kind === 'log' ? (
                 <div className="tl" key={i}>
                   <span className="c-dim">{lc(it.e.time).padStart(8)}</span>  <span className="c-key">{lc(it.e.verb).padEnd(8)}</span> <span className="c-txt">{lc(it.e.what)}</span>

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { SUN, along, clock12, hour12, liveMem, span, sunPixel } from './helpers'
-import { wordPixels } from '../../kit/wordmark'
 import { fitView, hits, layout, readPlaces, settle, settleAll, wire } from './layout'
 
 describe('cyber-mono helpers', () => {
@@ -69,11 +68,5 @@ describe('cyber-mono helpers', () => {
     }
     expect(count(0)).toBeGreaterThan(count(0.6))
     expect(count(0.6)).toBeGreaterThan(count(1))
-  })
-  it('draws the wordmark with a face and a depth', () => {
-    const p = wordPixels('WAYPOINT')
-    expect(p.w).toBe(145)
-    expect(p.face.size).toBeGreaterThan(0)
-    expect(p.back.size).toBeGreaterThan(0)
   })
 })

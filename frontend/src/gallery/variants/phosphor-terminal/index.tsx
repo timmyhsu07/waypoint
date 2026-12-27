@@ -29,6 +29,7 @@ import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
+import { Mark, Name } from '../../kit/Brand'
 import { useHub } from '../../kit/hub'
 import { Moves, useMotion } from '../../kit/motion'
 import type { VariantProps } from '../../types'
@@ -140,7 +141,8 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       <header className="pt-top">
         <div className="pt-title">
           <button type="button" aria-label="Waypoint, open Today" title="Open Today" onClick={() => nav.go('today')}>
-            {c.values.wordmark === 'full' ? 'Waypoint' : 'W'}
+            <Mark />
+            {c.values.wordmark === 'full' && <Name face="bruno" />}
           </button>
           <span>
             {now.dateShort}, <b>{now.time}</b>

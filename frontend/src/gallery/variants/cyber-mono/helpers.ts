@@ -1,10 +1,15 @@
 // Cyber mono: pure helpers (tested in helpers.test.ts), and the two every page's live parts share.
 
-import { lit } from '../../kit/wordmark'
 import { openUrl } from '../../../shell'
 import type { Group } from '../../../live/actions'
 import { loadOf } from '../../kit/hubLive'
 import type { Demo } from '../../useDemo'
+
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+/** Ordered dither: is this pixel lit for a light level of 0 to 1? */
+function lit(x: number, y: number, level: number): boolean {
+  return level > (B4[(y % 4) * 4 + (x % 4)] + 0.5) / 16
+}
 
 /** The hours the day tape and the sun run over. */
 export const DAY_FROM = 8

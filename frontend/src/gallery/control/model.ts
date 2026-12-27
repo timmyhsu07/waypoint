@@ -37,7 +37,7 @@ export const HINT: Record<string, string> = {
   rain: 'Over the city',
   motion: 'Moving pictures, pulses and sweeps',
   timer: 'The 25 minute focus timer',
-  wordmark: 'The whole name, not just the W',
+  wordmark: 'The name beside the icon',
   split: 'A second file beside the first',
   terminal: 'The command line at the bottom',
 }

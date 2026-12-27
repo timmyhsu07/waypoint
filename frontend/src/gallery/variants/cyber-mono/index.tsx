@@ -30,8 +30,7 @@ import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
-import { Word } from '../../kit/Word'
-import { WORDS } from '../../kit/wordmark'
+import { Mark, Name } from '../../kit/Brand'
 import { useHub, type Hub } from '../../kit/hub'
 import { Moves, useMotion } from '../../kit/motion'
 import { FOCUS_S, useTimer } from '../../kit/timer'
@@ -147,7 +146,6 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
   const google = d.view.status.find((s) => s.name === 'Google sync')
   const { moves, attrs } = useMotion(v.motion)
   const look = useMemo(() => ({ on: moves, look: theme.id }), [moves, theme.id])
-  const word = WORDS[v.wordmark === 'full' ? 'full' : 'w']
   const said = d.state.status ?? (last ? `${last.time} ${last.verb} ${last.what}` : '')
   const page = { d, hub }
   // Old data: said once per page, and one Retry asks again for all of it.
@@ -168,7 +166,8 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       <header className="cm-top">
         {v.timer ? <Transport hub={hub} /> : <span />}
         <button type="button" className="cm-word" onClick={() => nav.go('today')} aria-label="Waypoint, open Today" title="Open Today">
-          <Word shape={word} className="cm-word-fx" />
+          <Mark />
+          {v.wordmark === 'full' && <Name face="zen" />}
         </button>
         <div className="cm-top-right">
           <button type="button" className="cm-btn" onClick={openSwitcher}>

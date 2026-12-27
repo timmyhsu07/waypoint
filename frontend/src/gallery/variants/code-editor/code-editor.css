@@ -365,8 +365,14 @@
 .v-code-editor.narrow button.seg:not(.is-lens)::after { content: ''; position: absolute; inset: 0 -12px; }
 
 /* header wordmark, build, canvases */
-.v-code-editor .hd-wm { color: var(--hot); letter-spacing: 0.08em; }
-.v-code-editor .hd-wm:hover { color: var(--br); }
+.v-code-editor :is(.hd-wm, .hello) { --mark-w: var(--br); --mark-ring: var(--fg); color: var(--br); }
+.v-code-editor.theme-sumi :is(.hd-wm, .hello) { --mark-w: var(--hot); }
+.v-code-editor .hd-wm { display: flex; align-items: center; gap: 8px; }
+.v-code-editor .hd-wm .bw-mark { width: 20px; height: 20px; }
+.v-code-editor .hd-wm .bw-name { width: 94px; height: 14px; }
+.v-code-editor .hello { display: flex; align-items: center; gap: 22px; padding: 6px 0 8px; }
+.v-code-editor .hello .bw-chars { font-size: 5.6px; }
+.v-code-editor .hd-wm:hover { --mark-w: var(--hot); color: var(--hot); }
 .v-code-editor .hd-build { color: var(--dim); }
 .v-code-editor .canvasbar { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--dim); }
 .v-code-editor .canvasbar button:hover { color: var(--br); }
