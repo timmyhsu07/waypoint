@@ -50,15 +50,11 @@
   max-width: 300px;
   color: var(--soft);
 }
-.cm-word svg {
+.cm-word-fx {
   display: block;
+  color: var(--word);
+  image-rendering: pixelated;
   filter: drop-shadow(0 0 9px var(--glow));
-}
-.cm-word-face {
-  fill: var(--word);
-}
-.cm-word-back {
-  fill: var(--word-lo);
 }
 .cm-top-right {
   display: flex;

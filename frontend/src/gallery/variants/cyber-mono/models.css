@@ -40,6 +40,9 @@
   gap: 14px;
   border-bottom: 1px solid var(--line);
 }
+.cm-job-head .cm-wiki {
+  white-space: nowrap;
+}
 .cm-job-head .cm-fold {
   font: 700 15px/1.2 'Tektur', sans-serif;
   letter-spacing: 0.04em;

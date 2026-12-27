@@ -157,12 +157,20 @@ export function Stats({ d, hub, c, n }: Props) {
   )
 }
 
+/** Five bars that jump while a track plays. */
+const Eq = () => (
+  <span className="cm-eq" aria-hidden>
+    <i /><i /><i /><i /><i />
+  </span>
+)
+
 export function Playing({ d, c, n }: Props) {
   const t = d.view.nowPlaying
   return (
     <Panel id="playing" n={n} title="Now playing" c={c}>
       <p className="cm-play-title">
         <Tear value={t.title}>{t.title || 'Nothing playing'}</Tear> <span className="cm-soft">{t.artist}</span>
+        {t.playing && <Eq />}
       </p>
       <Meter share={t.progress} label="Track progress" />
       <div className="cm-play-row">

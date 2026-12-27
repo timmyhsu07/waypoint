@@ -1,0 +1,73 @@
+// One moving picture on one canvas (see motion.ts).
+
+import { useContext, useEffect, useRef, type CSSProperties } from 'react'
+import { Moves, useCalm, useHidden, type Draw } from './motion'
+
+/** A moving picture that fills its box. Keep `draw` stable (useCallback or useMemo): a new one starts over. `cell` draws
+    at one device pixel per `cell` CSS pixels, for pixel art; CSS scales it up. */
+export function Moving({ draw, ms = 200, cell, font, className, style, label }: {
+  draw: Draw
+  ms?: number
+  cell?: number
+  /** A web font the frame needs; it is drawn again once that is there. */
+  font?: string
+  className?: string
+  style?: CSSProperties
+  label?: string
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const { on: moves, look } = useContext(Moves)
+  const calm = useCalm()
+  const hidden = useHidden()
+  useEffect(() => {
+    const canvas = ref.current
+    // No layout, no picture: a test's document has neither.
+    if (!canvas || typeof ResizeObserver === 'undefined') return
+    const g = canvas.getContext('2d')
+    if (!g) return
+    const t0 = performance.now()
+    let timer = 0
+    let seen = true
+    const css = getComputedStyle(canvas)
+    const of = (name: string) => css.getPropertyValue(name).trim()
+    const paint = (t: number) => {
+      const [w, h] = [canvas.clientWidth, canvas.clientHeight]
+      if (!w || !h) return
+      const k = cell ? 1 / cell : window.devicePixelRatio || 1
+      const [cw, ch] = [Math.ceil(w * k), Math.ceil(h * k)]
+      if (canvas.width !== cw) canvas.width = cw
+      if (canvas.height !== ch) canvas.height = ch
+      if (cell) {
+        g.setTransform(1, 0, 0, 1, 0, 0)
+        g.clearRect(0, 0, cw, ch)
+        draw(g, cw, ch, t, css.color, of)
+      } else {
+        g.setTransform(k, 0, 0, k, 0, 0)
+        g.clearRect(0, 0, w, h)
+        draw(g, w, h, t, css.color, of)
+      }
+    }
+    const on = moves && !calm && !hidden
+    const now = () => (on ? (performance.now() - t0) / 1000 : 0)
+    const set = () => {
+      window.clearInterval(timer)
+      timer = on && seen ? window.setInterval(() => paint(now()), ms) : 0
+      paint(now())
+    }
+    set()
+    let gone = false
+    if (font) void document.fonts?.load(font).then(() => !gone && paint(now()), () => {})
+    const size = new ResizeObserver(() => paint(now()))
+    size.observe(canvas)
+    // Scrolled out of its panel: nothing to draw.
+    const eye = 'IntersectionObserver' in window ? new IntersectionObserver((x) => ((seen = x[x.length - 1].isIntersecting), set())) : null
+    eye?.observe(canvas)
+    return () => {
+      gone = true
+      window.clearInterval(timer)
+      size.disconnect()
+      eye?.disconnect()
+    }
+  }, [draw, ms, cell, font, moves, look, calm, hidden])
+  return <canvas ref={ref} className={className} style={style} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />
+}

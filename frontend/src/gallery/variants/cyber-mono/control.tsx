@@ -21,6 +21,7 @@ export function controlModel(c: Custom, style?: VariantProps['style']): ControlM
     screen: [
       item('wordmark', 'Full wordmark', v.wordmark === 'full', (on) => c.set('wordmark', on ? 'full' : 'w')),
       item('timer', 'Focus timer', v.timer, (on) => c.set('timer', on)),
+      item('motion', 'Motion', v.motion, (on) => c.set('motion', on)),
       item('scanlines', 'Scan lines', v.scanlines, (on) => c.set('scanlines', on)),
     ],
     choices: [{ id: 'glow', label: 'Glow', hint: 'Light on bright text', value: v.glow, of: GLOW, pick: (g: string) => c.set('glow', g) }],

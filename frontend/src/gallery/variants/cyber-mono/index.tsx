@@ -20,9 +20,10 @@ import './calendar.css'
 import './prep.css'
 import './models.css'
 import './panels.css'
+import './motion.css'
 import './narrow.css'
 
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { BUILD } from '../../../build'
 import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
@@ -30,6 +31,7 @@ import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub, type Hub } from '../../kit/hub'
+import { Moves, useMotion } from '../../kit/motion'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
@@ -41,7 +43,8 @@ import { CalendarPage } from './calendar'
 import { Control } from '../../control/Dock'
 import { controlModel } from './control'
 import { Finder } from './finder'
-import { liveMem, wordPaths } from './helpers'
+import { Spare, Word } from './fx'
+import { liveMem, wordPixels } from './helpers'
 import { InboxPage } from './inbox'
 import { MapPage } from './map'
 import { ModelsPage } from './models'
@@ -53,7 +56,7 @@ import { cssVars, themeOf } from './themes'
 import { TodayPage } from './today'
 import { WorkspacesPage } from './workspaces'
 
-const WORDS = { full: wordPaths('WAYPOINT'), w: wordPaths('W') }
+const WORDS = { full: wordPixels('WAYPOINT'), w: wordPixels('W') }
 
 function firstScreen(initial: Screen, embed: boolean): Screen {
   try {
@@ -141,12 +144,16 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
   const last = d.state.log[0]
   const backend = d.view.status.find((s) => s.name === 'Backend')
   const google = d.view.status.find((s) => s.name === 'Google sync')
+  const { moves, attrs } = useMotion(v.motion)
+  const look = useMemo(() => ({ on: moves, look: theme.id }), [moves, theme.id])
   const word = WORDS[v.wordmark === 'full' ? 'full' : 'w']
   const said = d.state.status ?? (last ? `${last.time} ${last.verb} ${last.what}` : '')
   const page = { d, hub }
   // Old data: said once per page, and one Retry asks again for all of it.
   const stale = SHOWS[screen].flatMap((g) => staleOf(d, g) ?? [])
+  const [hour, rest] = now.time.split(':')
   return (
+    <Moves value={look}>
     <div
       className="cm-root"
       data-theme={theme.id}
@@ -154,15 +161,13 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       data-scan={v.scanlines || undefined}
       data-glow={v.glow}
       data-embed={embed || undefined}
+      {...attrs}
       style={{ ...cssVars(theme), '--cm-zoom': v.zoom / 100, colorScheme: theme.dark ? 'dark' : 'light' } as CSSProperties}
     >
       <header className="cm-top">
         {v.timer ? <Transport hub={hub} /> : <span />}
         <button type="button" className="cm-word" onClick={() => c.set('wordmark', v.wordmark === 'full' ? 'w' : 'full')} aria-label="Waypoint, switch the wordmark">
-          <svg width={word.w * 2} height={word.h * 2} viewBox={`0 0 ${word.w} ${word.h}`} shapeRendering="crispEdges" aria-hidden>
-            <path className="cm-word-back" d={word.back} />
-            <path className="cm-word-face" d={word.face} />
-          </svg>
+          <Word shape={word} />
         </button>
         <div className="cm-top-right">
           <button type="button" className="cm-btn" onClick={openSwitcher}>
@@ -182,12 +187,11 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       </aside>
 
       <main className="cm-main" key={nav.settings ? 'settings' : screen}>
-        {nav.settings ? <SettingsPage m={model} skin="mono" d={d} nav={nav} /> : <>
+        {nav.settings ? <SettingsPage m={model} skin="mono" d={d} nav={nav} art={<Spare scene="radar" />} /> : <>
         {screen === 'map' && (
           <MapPage
             {...page}
             c={c}
-            ink={theme.t.word}
             slot={slot}
             onBox={(id) => {
               setBox(id)
@@ -207,7 +211,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
 
       <footer className="cm-foot">
         <span className="cm-time">
-          {now.dateShort} <span className="cm-px">{now.time}</span>
+          {now.dateShort} <span className="cm-px">{hour}{rest !== undefined && <><i className="cm-colon">:</i>{rest}</>}</span>
         </span>
         <span title={guessTitle(guess)}>
           Memory <Tear value={mem} className="cm-px">{loadOf(d, 'workspaces') === 'ready' ? `${guess}${mem.toFixed(1)}` : '…'}</Tear> GB open
@@ -238,5 +242,6 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       </footer>
       {d.state.switcherOpen && <Finder key={box ?? 'all'} d={d} hub={hub} c={c} box={box} onClose={closeFinder} />}
     </div>
+    </Moves>
   )
 }

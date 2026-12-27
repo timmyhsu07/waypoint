@@ -7,6 +7,7 @@ import { useKeys } from '../../kit/keys'
 import { DAY } from '../../kit/rules'
 import { blockOf, nameRoom, nameStyle } from '../../kit/strip'
 import { isLate } from '../../kit/todo'
+import { PlayedTape, Spare } from './fx'
 import { DAY_FROM, DAY_TO, along, clock12, hour12, orWait } from './helpers'
 import { AddTodo, Due, EventPanel, Frame, Head, Lead, Load, Practice, TodoRow, Waiting, type PageProps } from './parts'
 
@@ -20,11 +21,15 @@ function Tape({ d, hub }: PageProps) {
   const next = events.find((e) => e.start > now.hour)
   // The time is 8.5 px a letter and the title 8, the next event's 12, on a strip at least 740 px wide.
   const names = nameRoom(events, at, (e) => (Math.max(times(e).length * 8.5, e.title.length * (e === next ? 12 : 8)) + 14) / 740)
+  const gone = at(now.hour)
+  const played = events.filter((e) => e.start < now.hour).map((e) => ({ from: at(e.start) / gone, to: Math.min(1, at(e.end) / gone) }))
   const hours = Array.from({ length: DAY_TO - DAY_FROM + 1 }, (_, i) => DAY_FROM + i)
   return (
     <div className="cm-tape">
       <ul className="cm-track" aria-label="Today's events">
-        <li className="cm-played" aria-hidden style={{ width: `${pct(now.hour)}%` }} />
+        <li className="cm-played" aria-hidden style={{ width: `${pct(now.hour)}%` }}>
+          <PlayedTape busy={played} />
+        </li>
         {next && (
           <li className="cm-gap" aria-hidden style={{ left: `${pct(now.hour)}%`, width: `${pct(next.start) - pct(now.hour)}%` }}>
             {/* A short gap has no room for the word. */}
@@ -161,6 +166,7 @@ export function TodayPage({ d, hub }: PageProps) {
         ) : (
           <p className="cm-soft">{orWait(d, 'prep', 'reviews', 'Nothing due')}</p>
         )}
+        <Spare scene="rain" />
       </Frame>
       <Frame label="The week" spine={`${Math.round(v.weekLoad.reduce((n, x) => n + x.hours, 0) * 10) / 10} h this week`} share={0} className="cm-week">
         <Head n="05" title="Week load" />

@@ -26,7 +26,7 @@ export function plainModel(id: string): string {
 }
 
 /** Switches that change the Map alone. */
-const ON_MAP = ['todos_on_map', 'detail', 'rain', 'motion']
+const ON_MAP = ['todos_on_map']
 
 type Entry = { name: string; hint: string; node: ReactNode; wide?: boolean }
 type Section = { id: string; label: string; about: string; rows: Entry[] }
@@ -108,7 +108,7 @@ function Sure({ verb, ask, yes, onYes }: { verb: string; ask: string; yes: strin
   )
 }
 
-export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin; d: Demo; nav: Nav }) {
+export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: Skin; d: Demo; nav: Nav; /** The design's own picture, under the sections. */ art?: ReactNode }) {
   const [find, setFind] = useState('')
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const autoDate = useAutoDate()
@@ -227,6 +227,7 @@ export function SettingsPage({ m, skin, d, nav }: { m: ControlModel; skin: Skin;
           <Btn onClick={m.reset} disabled={m.isDefault}>Reset the look</Btn>
           <PageTools className="cx-btn" page={SCREENS.find((x) => x.id === nav.screen)?.label} />
         </div>
+        {art}
       </aside>
       <div className="nv-list" ref={page}>
         {!count && <p className="cx-hint">No setting matches “{find}”.</p>}

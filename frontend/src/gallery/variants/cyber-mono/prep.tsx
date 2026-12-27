@@ -9,6 +9,7 @@ import { loadOf } from '../../kit/hubLive'
 import { daysAgo, useProblemNote } from '../../kit/liveMore'
 import { share, weakestFirst } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
+import { Spare } from './fx'
 import { orWait } from './helpers'
 import { Due, Frame, Head, Lead, Practice, Seg, Spine, Waiting, type PageProps } from './parts'
 
@@ -155,8 +156,8 @@ export function PrepPage({ d, hub }: PageProps) {
           {v.prep.nextMock && <span className="cm-px">Next mock {v.prep.nextMock}</span>}
         </div>
         <ul className="cm-spines">
-          {list.map((x) => (
-            <li key={x.name} style={{ '--n': x.name.length } as CSSProperties}>
+          {list.map((x, i) => (
+            <li key={x.name} style={{ '--n': x.name.length, '--i': i } as CSSProperties}>
               <button type="button" aria-pressed={x.name === sel?.name} aria-label={x.total ? `${x.name}, ${x.solved} of ${x.total} solved` : `${x.name}, no problems yet`} onClick={() => setPick(x.name)}>
                 <Spine text={x.name} share={share(x)} />
                 <span className="cm-px">{x.total ? `${x.solved}/${x.total}` : x.solved}</span>
@@ -226,6 +227,7 @@ export function PrepPage({ d, hub }: PageProps) {
           </button>
           <WriteBack d={d} />
         </div>
+        <Spare scene="ridges" />
       </Frame>
 
       <Frame label={note ? `Note, ${note}` : 'LeetCode log'} spine={note ? 'Read only' : orWait(d, 'prep', 'the log', `${v.attempts.length} attempts`)} share={note ? 1 : 0} className="cm-lclog">

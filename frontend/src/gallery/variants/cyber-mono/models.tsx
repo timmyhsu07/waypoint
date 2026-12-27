@@ -5,8 +5,9 @@ import { useState } from 'react'
 import { accountOf } from '../../kit/accounts'
 import { count } from '../../kit/rules'
 import { loadOf } from '../../kit/hubLive'
+import { Spare } from './fx'
 import { orWait } from './helpers'
-import { Confirm, Field, Frame, Head, IconBtn, Lead, Meter, Waiting, type PageProps } from './parts'
+import { Confirm, Field, Frame, Head, IconBtn, Lead, Meter, Pulse, Waiting, type PageProps } from './parts'
 
 const money = (usd: number) => (usd ? usd.toFixed(2) : '0')
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
@@ -91,6 +92,7 @@ function Patch({ d, hub }: PageProps) {
           return (
             <g key={w.key} data-on={w.i === 0 || undefined} data-asleep={w.i > 0 || undefined}>
               <path d={`M0 ${w.from}H${x}V${to}H${WIRE_W}`} strokeWidth={w.i === 0 ? 3 : 1.5} />
+              {w.i === 0 && <Pulse d={`M0 ${w.from}H${x}V${to}H${WIRE_W}`} width={3} />}
               <rect x={0} y={w.from - 4} width={6} height={8} />
               <rect x={WIRE_W - 6} y={to - 3} width={6} height={6} />
             </g>
@@ -261,6 +263,7 @@ export function ModelsPage({ d, hub }: PageProps) {
               </li>
             ))}
           </ul>
+          <Spare scene="radar" />
         </Frame>
       </div>
     </div>

@@ -6,6 +6,7 @@ import { useKeys } from '../../kit/keys'
 import { loadOf } from '../../kit/hubLive'
 import { threadCounts, useThread } from '../../kit/liveMore'
 import { MailThread } from '../../kit/MailThread'
+import { Spare } from './fx'
 import { orWait, visit } from './helpers'
 import { Frame, Head, IconBtn, Lead, Seg, type PageProps } from './parts'
 
@@ -112,7 +113,7 @@ export function InboxPage({ d, hub }: PageProps) {
                 </button>
               </span>
             </div>
-            <h1 className="cm-h1">{m.subject}</h1>
+            <h1 className="cm-h1" key={m.id}>{m.subject}</h1>
             {original ? (
               <dl className="cm-sent">
                 {[
@@ -147,6 +148,7 @@ export function InboxPage({ d, hub }: PageProps) {
                 ))
               )}
             </div>
+            {!original && <Spare scene="sea" />}
             {d.live && threadCounts(thread) && (
               <div className="cm-reader-foot">
                 <span>{threadCounts(thread)}</span>

@@ -7,7 +7,7 @@ import { appZoom, track, type View } from '../../kit/drag'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
-export function Board({ label, view, onView, box, size, slot, tools, children }: {
+export function Board({ label, view, onView, box, size, slot, tools, ground, children }: {
   label: string
   view: View
   /** null goes back to the view that shows everything. */
@@ -17,6 +17,8 @@ export function Board({ label, view, onView, box, size, slot, tools, children }:
   /** The header's place for a page's own controls. */
   slot: HTMLElement | null
   tools?: ReactNode
+  /** A picture behind everything on the board. */
+  ground?: ReactNode
   children: ReactNode
 }) {
   const [panning, setPanning] = useState(false)
@@ -84,6 +86,7 @@ export function Board({ label, view, onView, box, size, slot, tools, children }:
       style={{ backgroundSize: `${grid}px ${grid}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
       onPointerDown={onDown}
     >
+      {ground}
       <div className="cm-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
         {children}
       </div>

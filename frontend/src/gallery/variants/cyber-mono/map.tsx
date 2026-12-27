@@ -13,7 +13,7 @@ import { useItemDrag, useSize } from './drag'
 import { DAY_FROM, DAY_TO, along, clock12, liveMem, orWait } from './helpers'
 import { fitView, layout, readPlaces, settle, settleAll, wire, type Rect } from './layout'
 import { Log, Playing, Stats, Status, Tokens } from './panels'
-import { Due, Frame, Meter, Spine, type PageProps } from './parts'
+import { Due, Frame, Meter, Pulse, Spine, type PageProps } from './parts'
 import type { Custom } from './settings'
 import { Sun } from './sun'
 import { Tear } from './tear'
@@ -35,7 +35,7 @@ function lineCount(ws: Ws): number {
 /** The workspace box under a pointer. */
 const boxAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-box]')?.dataset.box
 
-function Today({ d, hub, ink, onDown, wasDrag, onKey }: PageProps & { ink: string; onDown: (e: PointerEvent) => void; wasDrag: () => boolean; onKey: (e: KeyboardEvent) => void }) {
+function Today({ d, hub, onDown, wasDrag, onKey }: PageProps & { onDown: (e: PointerEvent) => void; wasDrag: () => boolean; onKey: (e: KeyboardEvent) => void }) {
   const now = d.view.now
   const events = hub.events.filter((e) => e.day === now.day).sort((a, b) => a.start - b.start)
   const next = events.find((e) => e.start > now.hour)
@@ -48,7 +48,7 @@ function Today({ d, hub, ink, onDown, wasDrag, onKey }: PageProps & { ink: strin
   return (
     <Frame label="Today" spine={`${done} of ${hub.todos.length} to dos done`} share={done / hub.todos.length} focal className="cm-hub">
       <button type="button" className="cm-hub-head" aria-label="Open Today. Arrow keys move it" onPointerDown={onDown} onClick={() => !wasDrag() && d.go('today')} onKeyDown={onKey}>
-        <Sun gone={along(now.hour, DAY_FROM, DAY_TO)} ink={ink} />
+        <Sun gone={along(now.hour, DAY_FROM, DAY_TO)} />
         <span className="cm-hub-date">
           <span>{now.weekday}</span>
           <span>{now.dateLong.replace(`${now.weekday}, `, '')}</span>
@@ -196,7 +196,7 @@ function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onOpen, 
   )
 }
 
-export function MapPage({ d, hub, c, ink, slot, onBox }: PageProps & { c: Custom; ink: string; slot: HTMLElement | null; onBox: (id: string) => void }) {
+export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slot: HTMLElement | null; onBox: (id: string) => void }) {
   const field = useRef<HTMLDivElement>(null)
   const size = useSize(field, { w: 1340, h: 788 })
   const [own, setView] = useState<View | null>(null)
@@ -262,6 +262,7 @@ export function MapPage({ d, hub, c, ink, slot, onBox }: PageProps & { c: Custom
           {wires.map(({ ws, live, w }) => (
             <g key={ws.id} data-on={ws === hub.ws || undefined} data-asleep={live === 0 || undefined}>
               <path d={w.d} strokeWidth={live === 0 ? 1.5 : 1 + live * 1.5} />
+              {live > 0 && <Pulse d={w.d} width={1 + live * 1.5} />}
               <rect x={w.x - 5} y={w.y - 5} width={10} height={10} />
             </g>
           ))}
@@ -281,7 +282,7 @@ export function MapPage({ d, hub, c, ink, slot, onBox }: PageProps & { c: Custom
           ) : null,
         )}
         <div className="cm-hub-at" data-solid data-drag={drag?.id === 'today' || undefined} style={{ left: today.x, top: today.y, width: today.w, height: today.h }}>
-          <Today d={d} hub={hub} ink={ink} onDown={down('today')} wasDrag={wasDrag} onKey={onKey('today')} />
+          <Today d={d} hub={hub} onDown={down('today')} wasDrag={wasDrag} onKey={onKey('today')} />
         </div>
         {all.map((ws, i) => (
           <Box

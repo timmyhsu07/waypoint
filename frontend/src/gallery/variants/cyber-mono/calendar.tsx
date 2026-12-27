@@ -7,6 +7,7 @@ import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
 import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
 import { flagSide } from '../../kit/strip'
+import { PlayedColumn, Spare } from './fx'
 import { along, hour12, span, visit } from './helpers'
 import { EventPanel, Frame, Head, Lead, Practice, Seg, type PageProps } from './parts'
 
@@ -119,6 +120,7 @@ export function CalendarPage({ d, hub }: PageProps) {
             </li>
           ))}
         </ul>
+        <Spare scene="sea" />
       </Frame>
     </div>
   )
@@ -175,7 +177,7 @@ function Week({ d, hub }: PageProps) {
           const at = sideBySide(v.week.events.filter((e) => e.day === i))
           return (
           <div key={name} className="cm-wk-day" data-today={(here && i === today) || undefined}>
-            {here && i === today && <span className="cm-wk-played" aria-hidden style={{ height: `${y(now)}%` }} />}
+            {here && i === today && <span className="cm-wk-played" aria-hidden style={{ height: `${y(now)}%` }}><PlayedColumn /></span>}
             {v.week.events
               .filter((e) => e.day === i)
               .map((e) => {

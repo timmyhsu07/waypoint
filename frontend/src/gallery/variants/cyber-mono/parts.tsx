@@ -83,6 +83,9 @@ export function IconBtn({ icon, label, onClick, disabled, on }: { icon: keyof ty
   )
 }
 
+/** A packet running along a wire; Control's Motion shows it. */
+export const Pulse = ({ d, width }: { d: string; width: number }) => <path className="cm-pulse" d={d} pathLength={100} strokeWidth={Math.max(2, width - 1.5)} />
+
 /** A dotted leader between two ends of a row. */
 export const Lead = () => <i className="cm-lead" aria-hidden />
 

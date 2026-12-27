@@ -57,6 +57,9 @@
   }
 }
 @container (max-width: 1040px) {
+  .cm-models > div > :is(.cm-jobs, .cm-runs) {
+    flex: none;
+  }
   .cm-top > .nv {
     justify-content: center;
   }

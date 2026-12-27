@@ -7,10 +7,11 @@ import type { Ws } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { aboutOpen, guessTitle } from '../../kit/memory'
 import { Board } from './board'
+import { Spare } from './fx'
 import { useItemDrag, useSize } from './drag'
 import { liveMem, orWait } from './helpers'
 import { fitView, readCards, settle, type Rect } from './layout'
-import { Frame, Meter, Spine, type PageProps } from './parts'
+import { Frame, Meter, Pulse, Spine, type PageProps } from './parts'
 import type { Custom } from './settings'
 import { Sheet } from './sheet'
 
@@ -134,6 +135,7 @@ export function WorkspacesPage({ d, hub, c, slot }: PageProps & { c: Custom; slo
     <div className="cm-works">
       <Board
         label="Workspaces board"
+        ground={<Spare scene="ridges" className="cm-ground" />}
         view={view}
         onView={setView}
         box={field}
@@ -166,6 +168,7 @@ export function WorkspacesPage({ d, hub, c, slot }: PageProps & { c: Custom; slo
           {ws && (
             <g data-on data-asleep={open === 0 || undefined}>
               <path d={`M${fx} ${fy}H${mid}V${ty}H${tx}`} strokeWidth={open === 0 ? 1.5 : 1 + open * 1.5} />
+              {open > 0 && <Pulse d={`M${fx} ${fy}H${mid}V${ty}H${tx}`} width={1 + open * 1.5} />}
               <rect x={fx - 3} y={fy - 9} width={8} height={18} />
               <rect x={tx - 6} y={ty - 5} width={10} height={10} />
             </g>

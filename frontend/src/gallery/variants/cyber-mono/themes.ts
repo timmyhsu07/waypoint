@@ -14,9 +14,9 @@ export type Tokens = Record<Token, string>
 const MONO: Tokens = {
   bg: '#000000', panel: '#090909', text: '#ededed', title: '#ffffff', bright: '#ffffff', num: '#ffffff', soft: '#a8a8a8', off: '#868686', link: '#ffffff',
   line: '#3d3d3d', hair: '#2a2a2a', rule: '#6a6a6a', head: '#4c4c4c', dash: '#5c5c5c', grid: '#141414', wire: '#7d7d7d', col: '#757575', dot: '#4a4a4a', 'dot-lo': '#242424',
-  ink: '#ffffff', 'ink-lo': '#dedede', 'on-ink': '#000000', grey: '#b5b5b5', 'grey-lo': '#a3a3a3', 'on-grey': '#000000', cell: '#b5b5b5',
-  next: '#ffffff', 'next-lo': '#dedede', 'on-next': '#000000', now: '#ff4545', 'on-now': '#000000', urgent: '#ff4545', 'on-urgent': '#000000',
-  clock: '#ffffff', 'clock-lo': '#dedede', 'on-clock': '#000000', word: '#ffffff', 'word-lo': '#8a8a8a', depth: '#555555', 'glow-c': '#ffffff', scan: 'rgba(0, 0, 0, 0.2)', scrim: 'rgba(0, 0, 0, 0.78)',
+  ink: '#ffffff', 'ink-lo': '#f2f2f2', 'on-ink': '#000000', grey: '#b5b5b5', 'grey-lo': '#aeaeae', 'on-grey': '#000000', cell: '#b5b5b5',
+  next: '#ffffff', 'next-lo': '#f2f2f2', 'on-next': '#000000', now: '#ff4545', 'on-now': '#000000', urgent: '#ff4545', 'on-urgent': '#000000',
+  clock: '#ffffff', 'clock-lo': '#f2f2f2', 'on-clock': '#000000', word: '#ffffff', 'word-lo': '#8a8a8a', depth: '#555555', 'glow-c': '#ffffff', scan: 'rgba(0, 0, 0, 0.07)', scrim: 'rgba(0, 0, 0, 0.78)',
 }
 
 export type ThemeId = 'mono' | 'orbital' | 'arasaka'
@@ -36,9 +36,9 @@ export const THEMES: Theme[] = [
     t: {
       bg: '#05040a', panel: '#0a0713', text: '#f0b32a', title: '#f0b32a', bright: '#47ffa9', num: '#f0b32a', soft: '#a3852f', off: '#9c7f30', link: '#39d6c8',
       line: '#3d2e0e', hair: '#2a1f08', rule: '#6b5418', head: '#4d3c12', dash: '#6b5418', grid: '#120d1f', wire: '#8a6c1f', col: '#7d611c', dot: '#4d3c12', 'dot-lo': '#1d1530',
-      ink: '#47ffa9', 'ink-lo': '#3be596', 'on-ink': '#05040a', grey: '#c89420', 'grey-lo': '#b5851b', 'on-grey': '#05040a', cell: '#c89420',
-      next: '#47ffa9', 'next-lo': '#3be596', 'on-next': '#05040a', now: '#f0b32a', 'on-now': '#05040a', urgent: '#ff4747', 'on-urgent': '#05040a',
-      clock: '#f0b32a', 'clock-lo': '#d99f20', 'on-clock': '#05040a', word: '#47ffa9', 'word-lo': '#8a6c1f', depth: '#3d2e0e', 'glow-c': '#47ffa9', scan: 'rgba(0, 0, 0, 0.24)', scrim: 'rgba(5, 4, 10, 0.82)',
+      ink: '#47ffa9', 'ink-lo': '#42f5a2', 'on-ink': '#05040a', grey: '#c89420', 'grey-lo': '#c18e1e', 'on-grey': '#05040a', cell: '#c89420',
+      next: '#47ffa9', 'next-lo': '#42f5a2', 'on-next': '#05040a', now: '#f0b32a', 'on-now': '#05040a', urgent: '#ff4747', 'on-urgent': '#05040a',
+      clock: '#f0b32a', 'clock-lo': '#e7ab26', 'on-clock': '#05040a', word: '#47ffa9', 'word-lo': '#8a6c1f', depth: '#3d2e0e', 'glow-c': '#47ffa9', scan: 'rgba(0, 0, 0, 0.08)', scrim: 'rgba(5, 4, 10, 0.82)',
     },
     hues: { research: '#39d6c8', academic: '#7d93ff', internships: '#ff5fd2', realtorch: '#ff6a1f', prep: '#47ffa9' },
   },
@@ -47,9 +47,9 @@ export const THEMES: Theme[] = [
     t: {
       bg: '#0a0a0b', panel: '#130f10', text: '#d0d0d4', title: '#ffffff', bright: '#ffffff', num: '#ffffff', soft: '#a09fa6', off: '#928b8f', link: '#39d6c8',
       line: '#4d1f26', hair: '#2e1a1e', rule: '#8f313a', head: '#6b2830', dash: '#6b2830', grid: '#1a1013', wire: '#8f313a', col: '#7a2a33', dot: '#5a222a', 'dot-lo': '#24161a',
-      ink: '#e34c52', 'ink-lo': '#d9484e', 'on-ink': '#0a0a0b', grey: '#5a222a', 'grey-lo': '#4f1e25', 'on-grey': '#ffffff', cell: '#b83e46',
-      next: '#e34c52', 'next-lo': '#d9484e', 'on-next': '#0a0a0b', now: '#ffffff', 'on-now': '#0a0a0b', urgent: '#ffffff', 'on-urgent': '#0a0a0b',
-      clock: '#e34c52', 'clock-lo': '#d9484e', 'on-clock': '#0a0a0b', word: '#ffffff', 'word-lo': '#a8343c', depth: '#6b2830', 'glow-c': '#e34c52', scan: 'rgba(0, 0, 0, 0.26)', scrim: 'rgba(6, 6, 7, 0.82)',
+      ink: '#e34c52', 'ink-lo': '#df4a50', 'on-ink': '#0a0a0b', grey: '#5a222a', 'grey-lo': '#562028', 'on-grey': '#ffffff', cell: '#b83e46',
+      next: '#e34c52', 'next-lo': '#df4a50', 'on-next': '#0a0a0b', now: '#ffffff', 'on-now': '#0a0a0b', urgent: '#ffffff', 'on-urgent': '#0a0a0b',
+      clock: '#e34c52', 'clock-lo': '#df4a50', 'on-clock': '#0a0a0b', word: '#ffffff', 'word-lo': '#a8343c', depth: '#6b2830', 'glow-c': '#e34c52', scan: 'rgba(0, 0, 0, 0.09)', scrim: 'rgba(6, 6, 7, 0.82)',
     },
   },
 ]

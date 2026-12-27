@@ -6,6 +6,7 @@ import type { useCustomize } from '../../customize'
 export const ID = 'cyber-mono'
 export const DEFAULTS = {
   theme: 'mono',
+  motion: true,
   scanlines: true,
   glow: 'full',
   wordmark: 'full',

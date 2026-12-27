@@ -48,8 +48,19 @@ export function lit(x: number, y: number, level: number): boolean {
 
 export const SUN = { cols: 90, rows: 62, horizon: 46, r: 25 }
 
-/** One pixel of the sun over its horizon; `gone` is the share of the day that has passed (it sets at 1). */
-export function sunPixel(x: number, y: number, gone: number): boolean {
+/** The dark slits across the sun while it moves: each starts high and thin, and sinks and widens to the horizon. */
+function slit(up: number, t: number): boolean {
+  const from = 1 - ((t * 0.3) % 1)
+  for (let q = from; q < 6; q++) {
+    const at = 1.1 * q ** 1.75
+    if (up >= at && up < at + (q < 3.2 ? 1.9 : 1)) return true
+  }
+  return false
+}
+
+/** One pixel of the sun over its horizon; `gone` is the share of the day that has passed (it sets at 1). With `t`
+    seconds its light breathes, its slits sink and its reflection ripples; where it stands never changes. */
+export function sunPixel(x: number, y: number, gone: number, t = 0): boolean {
   const { cols, horizon, r } = SUN
   const cx = cols / 2
   const cy = r + 2 + gone * (horizon - 1)
@@ -60,15 +71,17 @@ export function sunPixel(x: number, y: number, gone: number): boolean {
     if (depth % 2 === 0) return false
     const up = Math.max(0, r * r - (horizon - cy) ** 2)
     const half = Math.sqrt(up) * (1 - depth / 22)
-    return Math.abs(x + 0.5 - cx) < half && lit(x, depth >> 1, 0.8 - depth / 26)
+    const drift = t && Math.round(Math.sin(depth * 0.9 + t * 1.7) * (0.8 + depth / 7))
+    const glint = t && 0.22 * Math.sin(depth * 1.9 - t * 2.6)
+    return Math.abs(x + 0.5 - cx - drift) < half && lit(x, depth >> 1, 0.8 - depth / 26 + glint)
   }
   const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy)
   if (dist <= r) {
     const up = horizon - y
-    if (up === 2 || up === 3 || up === 6 || up === 7 || up === 11 || up === 17) return false
+    if (t ? slit(up, t) : up === 2 || up === 3 || up === 6 || up === 7 || up === 11 || up === 17) return false
     return lit(x, y, 1.3 - 0.34 * (dist / r) ** 4 - 0.016 * (x - cx))
   }
-  return lit(x, y, 0.27 - (dist - r) / 55)
+  return lit(x, y, 0.27 - (dist - r) / 55 + (t && 0.06 * Math.sin(dist * 0.55 - t * 2.1)))
 }
 
 // ---- wordmark: 5 x 7 letters, extruded in dither
@@ -84,8 +97,8 @@ const GLYPHS: Record<string, string[]> = {
   T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
 }
 
-/** SVG paths for a word: its solid face and the dithered depth behind it, `cell` fine pixels per letter pixel. */
-export function wordPaths(word: string, cell = 3, depth = 4): { w: number; h: number; face: string; back: string } {
+/** The pixels of a word (y * w + x): its solid face and the dithered depth behind it, `cell` fine pixels per letter pixel. */
+export function wordPixels(word: string, cell = 3, depth = 4): { w: number; h: number; face: Set<number>; back: Set<number> } {
   const w = (word.length * 6 - 1) * cell + depth
   const h = 7 * cell + depth
   const face = new Set<number>()
@@ -97,19 +110,17 @@ export function wordPaths(word: string, cell = 3, depth = 4): { w: number; h: nu
       }),
     ),
   )
-  let back = ''
+  const back = new Set<number>()
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       if (face.has(y * w + x)) continue
       for (let k = 1; k <= depth; k++)
         if (x >= k && y >= k && face.has((y - k) * w + x - k)) {
-          if (k === 1 || (x + y) % 2 === 0) back += `M${x} ${y}h1v1h-1z`
+          if (k === 1 || (x + y) % 2 === 0) back.add(y * w + x)
           break
         }
     }
-  let front = ''
-  for (const p of face) front += `M${p % w} ${Math.floor(p / w)}h1v1h-1z`
-  return { w, h, face: front, back }
+  return { w, h, face, back }
 }
 
 // ---- live
