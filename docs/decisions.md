@@ -446,3 +446,10 @@ The Control panel lists each layout and its themes together. A layout button res
 - Wireframe's folders stand in pools of light on a layer behind the deck, far larger than the folder and gone before their own edge, so they fall on the skyline and into each other. They glide with opacity and transform only. Rejected: a gradient on the folder's button, which was cut off square at its edge.
 - Cyber + code's top, on Tim's word that it looked too modern: Cyber + Mono's pixel wordmark in this design's ink (`gallery/kit/Word.tsx`, shared), cut plates for the timer, Search and Control, and slanted page cells in VT323 on a lit rail with stripes. No round corners up there; the frames below keep theirs. Rejected: the outlined wordmark over rounded pills.
 - Cyber + code has no CRT lines: the layer over the page, the lines in selected keys and the Scanlines switch are gone. The other designs keep theirs.
+
+## 2026-12-26: three new colorways (build 0.16)
+
+- Sumi, Wangan and Ghostwire, from Tim's page "Waypoint new colorways", each in all four designs with the same id and name (`sumi`, `wangan`, `ghostwire`). They stand after a design's own colors, and no default changes.
+- Sumi is black ink and one red on warm paper: a light theme. Wangan is a blue night with red for what is selected. Ghostwire is teal on black with pink for what is late.
+- On Sumi nothing glows: light laid over paper only washes it out, so glows become soft ink shadows. New drawings must take their colors from the theme, never a fixed light or dark one.
+- The dock's swatches for the three are one shared list (`SHARED` in `gallery/control/model.ts`).
