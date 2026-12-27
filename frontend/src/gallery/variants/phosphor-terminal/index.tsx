@@ -43,7 +43,7 @@ import { InboxPage } from './InboxPage'
 import { MapPage } from './MapPage'
 import { ModelsPage } from './ModelsPage'
 import { FarCity } from './Night'
-import { City, openApps } from './nightview'
+import { City } from './nightview'
 import { NotesPage } from './NotesPage'
 import { FocusTimer, Icon, Stale } from './parts'
 import { PrepPage } from './PrepPage'
@@ -116,8 +116,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
   // How far 8 AM to 10 PM has gone, for the train at the foot.
   const dayGone = Math.max(0, Math.min(1, (now.hour - 8) / 14)) * 100
-  const apps = openApps(hub.workspaces).join(' ')
-  const city = useMemo(() => ({ on: c.values.detail, rain: c.values.rain, names: apps ? apps.split(' ') : [] }), [c.values.detail, c.values.rain, apps])
+  const city = useMemo(() => ({ on: c.values.detail }), [c.values.detail])
   const backend = status.find((s) => s.name === 'Backend')
   const google = status.find((s) => s.name === 'Google sync')
   const last = d.state.log[0]

@@ -17,7 +17,6 @@ import { hostOf, waiting as loading, withScheme } from './live'
 import { Street } from './art'
 import { Board } from './Board'
 import { liveGb, rising } from './levels'
-import { NightView } from './Night'
 import { AddTodo, AskBtn, Bar, Check, Confirm, Field, Sec, Seg } from './parts'
 import { readPlaces, type Box, type Custom } from './settings'
 
@@ -225,7 +224,6 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
         </ul>
         <Field label="New note" button="Add" onRun={(t) => hub.addPage(t, ws.name, `workspaces/${ws.id}/${t.toLowerCase().replace(/\s+/g, '-')}.md`)} />
       </Sec>
-      <NightView seed={8} />
     </aside>
   )
 }

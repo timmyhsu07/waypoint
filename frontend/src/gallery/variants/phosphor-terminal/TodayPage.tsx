@@ -10,7 +10,6 @@ import type { Demo } from '../../useDemo'
 import { DayRuler } from './DayRuler'
 import { clock12, readings } from './levels'
 import { openProblem, read as whenReady, waiting } from './live'
-import { NightView } from './Night'
 import { AddTodo, AskBtn, EditTodo, EventPanel, Icon, IconBtn, Leader, Sec, TodoRow } from './parts'
 
 export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | null }) {
@@ -50,7 +49,6 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
             <Leader key={r.id} r={r} />
           ))}
         </dl>
-        <NightView seed={2} />
         {urgent.length > 0 ? (
           <div className="pt-alert" role="region" aria-label="Urgent">
             <div className="pt-alert-head">

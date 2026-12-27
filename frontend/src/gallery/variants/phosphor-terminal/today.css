@@ -34,7 +34,7 @@
 }
 /* Urgent: a solid head on a tinted box. */
 .pt-alert {
-  margin-top: auto;
+  margin-top: 20px;
   border: 2px solid var(--hot);
   background: color-mix(in srgb, var(--hot) 9%, var(--bg));
   color: var(--text);

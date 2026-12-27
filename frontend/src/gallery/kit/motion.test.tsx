@@ -4,10 +4,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SCENES as ASCII } from '../variants/cyber-code/ascii'
 import { SCENES as PIXELS, tapePixel } from '../variants/cyber-mono/scenes'
-import { layout, openApps } from '../variants/phosphor-terminal/nightview'
+import { layout } from '../variants/phosphor-terminal/nightview'
 import { Moving } from './Moving'
 import { beat, Moves, noise, useMotion, type Draw } from './motion'
-import type { Ws } from './hub'
 
 let root: Root
 let box: HTMLDivElement
@@ -141,15 +140,10 @@ test('pixel pictures are neither empty nor solid, and move', () => {
   expect(lit([{ from: 0.2, to: 0.6 }])).toBeGreaterThan(lit([]))
 })
 
-test('the city signs are the open apps, once each, and stay in the picture', () => {
-  const win = (app: string, status: string) => ({ app, status })
-  const names = openApps([{ windows: [win('Google Chrome', 'open'), win('Slack', 'asleep')] }, { windows: [win('Google Chrome', 'open'), win('Code', 'open')] }] as unknown as Ws[])
-  expect(names).toEqual(['CHROME', 'CODE'])
-  for (const [w, h] of [[260, 70], [420, 180], [700, 260]]) {
-    const s = layout(w, h, names, 3)
-    expect(s.signs.length).toBeGreaterThan(0)
-    for (const x of s.signs) expect([x.x > -20, x.x + x.w < w + 20, x.y >= -2, x.y + x.h < h]).toEqual([true, true, true, true])
-  }
-  expect(layout(400, 180, [], 1).signs).toEqual([])
-  expect(layout(400, 180, [], 1, true).street).toBe(180)
+test('the skyline stands on the bottom edge and fills the width', () => {
+  for (const [w, h] of [[260, 70], [700, 260]])
+    for (const row of Object.values(layout(w, h, 3))) {
+      expect(row.every(([, y, , bh]) => y >= 0 && y + bh === h)).toBe(true)
+      expect(row.at(-1)![0] + row.at(-1)![2]).toBeGreaterThan(w - 12)
+    }
 })

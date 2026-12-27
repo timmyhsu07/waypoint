@@ -9,7 +9,6 @@ import { MailThread } from '../../kit/MailThread'
 import type { Demo } from '../../useDemo'
 import { Letters } from './art'
 import { waiting } from './live'
-import { NightView } from './Night'
 import { IconBtn, Seg } from './parts'
 
 /** Web addresses in a line of mail become links that open in the browser. */
@@ -92,7 +91,6 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
             </li>
           ))}
         </ul>
-        <NightView seed={6} />
       </section>
 
       <div className="pt-reader">

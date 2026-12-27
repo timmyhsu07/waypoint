@@ -12,7 +12,6 @@ import type { Demo } from '../../useDemo'
 import { WeekBlocks } from './art'
 import { END, START, clock12, duration, frac } from './levels'
 import { GOOGLE_CALENDAR, waiting } from './live'
-import { NightView } from './Night'
 import { EventPanel, IconBtn, PracticeTimer, Sec, Seg } from './parts'
 
 const HOURS = Array.from({ length: END - START }, (_, i) => START + i)
@@ -251,7 +250,6 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
             ))}
           </ul>
         </Sec>
-        <NightView seed={9} />
       </aside>
     </div>
   )
