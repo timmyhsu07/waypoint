@@ -77,15 +77,15 @@ function NeonSign({ s, lit }: { s: Sign; lit: boolean }) {
 }
 
 /** One workspace up close: its windows along the street as tall as their memory, its open to dos in front. */
-export function Street({ ws, onFlip }: { ws: Ws; onFlip: (w: Win) => void }) {
+export function Street({ ws, onOpen }: { ws: Ws; onOpen: (w: Win) => void }) {
   return (
     <Frame w0={960} h0={300} label={`${ws.name} up close: height is memory`} className="pt-street">
-      {(w, h) => <StreetPlan w={w} h={h} ws={ws} onFlip={onFlip} />}
+      {(w, h) => <StreetPlan w={w} h={h} ws={ws} onOpen={onOpen} />}
     </Frame>
   )
 }
 
-function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; onFlip: (w: Win) => void }) {
+function StreetPlan({ w: W, h: H, ws, onOpen }: { w: number; h: number; ws: Ws; onOpen: (w: Win) => void }) {
   const neon = useContext(City).on
   // Past eight the names would run into each other; the rest are counted.
   const shown = ws.windows.slice(0, 8)
@@ -132,9 +132,9 @@ function StreetPlan({ w: W, h: H, ws, onFlip }: { w: number; h: number; ws: Ws; 
         const sign = neon ? signFor(cam, { key: `${ws.id}:${i}`, kind: 'window', app: kindOf(w.app), index: i, at: [x, 0], solids, live, closed: w.status === 'closed', urgent: false }, w.app) : null
         // A sign on the roof lifts the name over it.
         const up = sign?.legs ? sign.size * 1.35 + 9 : 0
-        const verb = w.status === 'open' ? 'Sleep' : w.status === 'asleep' ? 'Wake' : 'Reopen'
+        const verb = w.status === 'open' ? 'Go to' : w.status === 'asleep' ? 'Show' : 'Reopen'
         return (
-          <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${memWords(w)}, ${STATUS_WORD[w.status]}`} onClick={() => onFlip(w)} onKeyDown={press(() => onFlip(w))}>
+          <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${memWords(w)}, ${STATUS_WORD[w.status]}`} onClick={() => onOpen(w)} onKeyDown={press(() => onOpen(w))}>
             <Solids cam={cam} solids={solids} lit={live} />
             {neon && live && <path d={solids.map((p, k) => panes(cam, p, i * 31 + k)).join('')} className="pt-pane" data-tone={sign?.tone} />}
             {sign && <NeonSign s={sign} lit={live} />}

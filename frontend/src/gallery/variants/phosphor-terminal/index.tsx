@@ -139,7 +139,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
     >
       <header className="pt-top">
         <div className="pt-title">
-          <button type="button" aria-label="Waypoint, switch the wordmark" onClick={() => c.set('wordmark', c.values.wordmark === 'full' ? 'w' : 'full')}>
+          <button type="button" aria-label="Waypoint, open Today" title="Open Today" onClick={() => nav.go('today')}>
             {c.values.wordmark === 'full' ? 'Waypoint' : 'W'}
           </button>
           <span>

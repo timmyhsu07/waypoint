@@ -111,7 +111,8 @@ function statusRows(d: Demo, hub: Hub) {
   return [
     { name: 'Gmail', s: google, go: () => d.go('inbox') },
     { name: 'Calendar', s: google, go: () => d.go('calendar') },
-    { name: 'Windows', s: by.Hammerspoon, go: () => (d.live ? post({ type: 'sweep' }) : d.doAct('Swept', 'every Space for windows')) },
+    // Only a line: refreshing flips the screen through every Space, so it has a button that says so.
+    { name: 'Windows', s: by.Hammerspoon, refresh: () => (d.live ? post({ type: 'sweep' }) : d.doAct('Refreshed', 'the window list')) },
     { name: 'Chrome', s: by['Chrome extension'], go: () => d.go('workspaces') },
     { name: 'Notes', s: by['Notes git'], go: () => d.go('notes') },
     { name: 'Model', s: by.Ollama ? { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` } : by.Model, go: () => d.go('models') },
@@ -146,11 +147,22 @@ export function MapPanels({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) {
         {waiting(d, 'status') && <li className="pt-quiet">{waiting(d, 'status')}</li>}
         {rows.map((r) => (
           <li key={r.name}>
-            <button type="button" onClick={r.go}>
-              <span>{r.name}</span>
-              <i aria-hidden />
-              <span className={r.s.ok ? undefined : 'pt-warn'}>{r.s.detail}</span>
-            </button>
+            {r.go ? (
+              <button type="button" onClick={r.go}>
+                <span>{r.name}</span>
+                <i aria-hidden />
+                <span className={r.s.ok ? undefined : 'pt-warn'}>{r.s.detail}</span>
+              </button>
+            ) : (
+              <div className="pt-line">
+                <span>{r.name}</span>
+                <button type="button" className="pt-tb pt-refresh" title="Your screen flips through every Space" onClick={r.refresh}>
+                  Refresh
+                </button>
+                <i aria-hidden />
+                <span className={r.s.ok ? undefined : 'pt-warn'}>{r.s.detail}</span>
+              </div>
+            )}
           </li>
         ))}
       </ul>

@@ -4,13 +4,14 @@
 import { useState } from 'react'
 import { accountOf } from '../../kit/accounts'
 import type { Hub } from '../../kit/hub'
+import { PickModel } from '../../kit/PickModel'
 import { count, tokenDates } from '../../kit/rules'
 import type { Demo } from '../../useDemo'
 import { Wiring } from './art'
 import { rising } from './levels'
 import { waiting } from './live'
 import { TokenBars } from './MapPanels'
-import { Bar, Confirm, Field, IconBtn, Sec } from './parts'
+import { AskBtn, Bar, Confirm, Field, IconBtn, Sec } from './parts'
 
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
 const money = (usd: number) => (usd <= 0 ? '$0' : usd < 0.01 ? 'under $0.01' : `$${usd.toFixed(2)}`)
@@ -136,10 +137,10 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                     </button>
                     <span className="pt-btns">
                       <button type="button" className="pt-tb" onClick={() => d.jobBackup(j.job)}>
-                        + Backup
+                        + Add a model
                       </button>
                       <button type="button" className="pt-tb" onClick={() => d.jobReset(j.job)}>
-                        Reset
+                        Back to default
                       </button>
                     </span>
                   </div>
@@ -147,16 +148,14 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                     {j.models.map((m, i) => (
                       <li key={m} data-first={i === 0 || undefined}>
                         {i === 0 ? (
-                          <button type="button" className="pt-chip" aria-label={`${j.job} starts with ${m}, change it`} title="Change" onClick={() => d.cycleModel(j.job)}>
-                            {m}
-                          </button>
+                          <PickModel className="pt-chip" job={j.job} model={m} choices={d.state.data.modelChoices} onPick={(x) => d.pickModel(j.job, x)} />
                         ) : (
                           <>
                             <span>{m}</span>
                             <IconBtn icon="up" label={`Move ${m} up`} onClick={() => d.jobUp(j.job, i)} />
                           </>
                         )}
-                        {j.models.length > 1 && <IconBtn icon="close" label={`Remove ${m}`} onClick={() => d.jobRemove(j.job, i)} />}
+                        {j.models.length > 1 && <AskBtn text="Remove" label={`Remove ${m}`} onYes={() => d.jobRemove(j.job, i)} />}
                       </li>
                     ))}
                   </ol>

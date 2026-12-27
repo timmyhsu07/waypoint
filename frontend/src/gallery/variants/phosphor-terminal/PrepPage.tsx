@@ -11,7 +11,7 @@ import { dueText, isLate } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { openProblem, waiting } from './live'
 import { Tower } from './art'
-import { Leader, PracticeTimer, Sec, Seg } from './parts'
+import { Icon, Leader, PracticeTimer, Sec, Seg } from './parts'
 
 /** Days between reviews, by step; then every 60. */
 const STEPS = [1, 3, 7, 14, 30, 60]
@@ -26,7 +26,7 @@ const FLOORS = 19
 function Rate({ value, onChange }: { value: Rating; onChange: (r: Rating) => void }) {
   return (
     <div className="pt-rate">
-      <Seg label="Result" value={value.verdict} options={VERDICTS.map((x) => ({ id: x, label: x }))} onPick={(verdict) => onChange({ ...value, verdict })} />
+      <Seg label="Result" value={value.verdict} options={VERDICTS.map((x) => ({ id: x, label: x === 'Hint' ? 'Needed a hint' : x }))} onPick={(verdict) => onChange({ ...value, verdict })} />
       <span className="pt-btns">
         <span className="pt-dim">Confidence</span>
         <Seg label="Confidence" value={value.confidence} options={[1, 2, 3, 4].map((n) => ({ id: n, label: n }))} onPick={(confidence) => onChange({ ...value, confidence })} />
@@ -124,11 +124,11 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
                   )}
                   {(!d.live || r.slug) && (
                     <button type="button" className="pt-tb" disabled={r.done} onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
-                      {r.done ? 'Done' : 'Mark done'}
+                      {r.done ? 'Finished' : 'Finish problem'}
                     </button>
                   )}
                   <button type="button" className="pt-btn" aria-expanded={hub.attempt === r.problem} onClick={() => hub.logAttempt(hub.attempt === r.problem ? null : r.problem)}>
-                    Review
+                    Log review
                   </button>
                 </div>
                 {hub.attempt === r.problem && <ReviewForm onSave={(x) => log(r.problem, x)} />}
@@ -146,14 +146,14 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
           <Sec title="Obsidian" aside={v.prepSync.vault ? `${v.prepSync.vault}/${v.prepSync.folder}` : undefined}>
             <p>
               {d.live
-                ? (wait ?? (marks.length || d.state.writeBack ? `A sync would mark ${marks.length} done${marks.length ? `: ${marks.join(', ')}` : ''}.` : 'Sync reads the NeetCode notes in Obsidian.'))
+                ? (wait ?? (marks.length || d.state.writeBack ? `Reading now would mark ${marks.length} done${marks.length ? `: ${marks.join(', ')}` : ''}.` : 'Your NeetCode notes say which problems are done.'))
                 : d.state.prepSynced
-                  ? `Synced. ${marks.join(' and ')} marked done.`
-                  : `A sync would mark ${marks.length} done: ${marks.join(', ')}.`}
+                  ? `Read. ${marks.join(' and ')} marked done.`
+                  : `Reading now would mark ${marks.length} done: ${marks.join(', ')}.`}
             </p>
             <div className="pt-btns pt-below">
               <button type="button" className="pt-btn" onClick={d.prepSync}>
-                Sync
+                Read from Obsidian
               </button>
               <WriteBack d={d} />
             </div>
@@ -305,6 +305,7 @@ function LogRow({ d, a, rating, pattern, names, onNote }: { d: Demo; a: Hub['v']
         <span>{a.problem}</span>
         <button type="button" className="pt-chip" aria-expanded={edit} aria-label={`Patterns of ${a.problem}: ${pattern ?? 'not set'}`} onClick={() => setEdit(!edit)}>
           {pattern ?? 'Set pattern'}
+          <Icon name="edit" size={13} />
         </button>
       </p>
       <div>
@@ -319,7 +320,7 @@ function LogRow({ d, a, rating, pattern, names, onNote }: { d: Demo; a: Hub['v']
         )}
         {(!d.live || a.slug) && (
           <button type="button" className="pt-tb" disabled={done} onClick={() => (d.live ? void d.hub?.more?.markDone(a.slug!) : d.review(a.problem))}>
-            {done ? 'Done' : 'Mark done'}
+            {done ? 'Finished' : 'Finish problem'}
           </button>
         )}
       </div>

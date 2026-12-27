@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react'
 import { useAddLine } from '../../../styles/drafts'
 import type { Group } from '../../../live/actions'
+import { useAsk } from '../../kit/ask'
 import type { Hub } from '../../kit/hub'
 import { staleOf } from '../../kit/liveMore'
 import { DAY, addDays } from '../../kit/rules'
@@ -25,6 +26,10 @@ const ICONS = {
   tune: 'M3 6h8M15 6h2M13 4v4M3 14h2M9 14h8M7 12v4',
   tools: 'M3 5h2M8 5h9M3 10h2M8 10h9M3 15h2M8 15h9',
   close: 'M4 4l12 12M16 4L4 16',
+  check: 'M4 10.500l4 4L16 5',
+  trash: 'M3 6h14M8 6V3.500h4V6M5 6l.8 11h8.400L15 6M8.500 9v5M11.500 9v5',
+  turnLeft: 'M4 3v5h5M4.500 8A6.500 6.500 0 113.700 12',
+  turnRight: 'M16 3v5h-5M15.500 8a6.500 6.500 0 10.800 4',
   arrow: 'M4 4l12 12M16 7v9H7',
   play: 'M6 4l10 6-10 6z',
   pause: 'M7 4v12M13 4v12',
@@ -55,6 +60,16 @@ export function IconBtn({ icon, label, onClick, pressed, disabled }: { icon: Ico
   return (
     <button type="button" className="pt-ib" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
       <Icon name={icon} size={16} />
+    </button>
+  )
+}
+
+/** What can't be undone: the first click asks, the second does it. A sign for what it deletes, `text` for what it only takes off a list. */
+export function AskBtn({ text, label, onYes }: { text?: string; label: string; onYes: () => void }) {
+  const { armed, ask, calm } = useAsk(onYes)
+  return (
+    <button type="button" className={text || armed ? 'pt-tb' : 'pt-ib'} data-armed={armed || undefined} aria-label={armed ? `${label}? Click again` : label} title={armed ? 'Click again' : label} onClick={ask} onBlur={calm}>
+      {armed ? `${text ?? 'Delete'}?` : (text ?? <Icon name="trash" size={16} />)}
     </button>
   )
 }
@@ -192,7 +207,7 @@ export function AddTodo({ d, hub, label = 'Add a to do', box, day, inputRef, sho
 export function Check({ done, label, onClick }: { done: boolean; label: string; onClick: () => void }) {
   return (
     <button type="button" role="checkbox" aria-checked={done} aria-label={label} className="pt-check" onClick={onClick}>
-      {done && <Icon name="close" size={14} />}
+      {done && <Icon name="check" size={14} />}
     </button>
   )
 }
@@ -244,7 +259,7 @@ export function TodoRow({ d, hub, t }: { d: Demo; hub: Hub; t: Todo }) {
       <span className="pt-todo-acts">
         {!t.done && <IconBtn icon="play" label={`Start focus on ${t.text}`} onClick={() => hub.focusOn(t)} />}
         <IconBtn icon="edit" label={`Edit ${t.text}`} onClick={() => setEdit(true)} />
-        <IconBtn icon="close" label={`Delete ${t.text}`} onClick={() => hub.deleteTodo(t)} />
+        <AskBtn label={`Delete ${t.text}`} onYes={() => hub.deleteTodo(t)} />
       </span>
     </li>
   )

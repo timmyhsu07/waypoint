@@ -22,7 +22,10 @@
   color: var(--dim);
   border-style: dashed;
 }
-.pt-root :is(.pt-btn, .pt-tb)[data-armed] {
+.pt-root :is(.pt-btn, .pt-tb)[data-armed],
+.pt-root :is(.pt-btn, .pt-tb)[data-armed]:hover:not(:disabled) {
+  padding: 0 6px;
+  width: auto;
   background: var(--hot);
   border-color: var(--hot);
   color: var(--hotfg);
@@ -266,4 +269,17 @@
 }
 .pt-root [data-level='bad'] {
   --c: var(--bad);
+}
+.pt-lines .pt-line:has(> .pt-refresh) {
+  gap: 9px;
+}
+.pt-root .pt-lines .pt-refresh {
+  width: auto;
+  min-height: 0;
+  flex: none;
+}
+.pt-root .pt-chip:has(> .pt-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }

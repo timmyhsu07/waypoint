@@ -64,7 +64,7 @@ type Props = {
   over: string | null
   onHot: (key: string | null) => void
   onSelect: (id: string) => void
-  onFlip: (ws: string, key: string) => void
+  onWindow: (ws: string, key: string) => void
   onOpen: (id: string) => void
   onPlace: (id: string, x: number, y: number) => void
   onToday: () => void
@@ -255,7 +255,7 @@ function Terrain(p: Props) {
       )
     const w = byId(ws)?.windows[b.index]
     if (!w) return null
-    const flip = () => p.onFlip(ws, w.key)
+    const go = () => p.onWindow(ws, w.key)
     return (
       <g
         key={b.key}
@@ -268,9 +268,9 @@ function Terrain(p: Props) {
         data-key={b.key}
         role="button"
         tabIndex={on ? 0 : -1}
-        aria-label={`${b.live ? 'Sleep' : b.closed ? 'Reopen' : 'Wake'} ${w.title}, ${w.app}, ${memWords(w)}`}
-        onClick={flip}
-        onKeyDown={enter(flip)}
+        aria-label={`${b.live ? 'Go to' : b.closed ? 'Reopen' : 'Show'} ${w.title}, ${w.app}, ${memWords(w)}`}
+        onClick={go}
+        onKeyDown={enter(go)}
         onPointerEnter={() => p.onHot(b.key)}
         onPointerLeave={() => p.onHot(null)}
         onFocus={() => p.onHot(b.key)}

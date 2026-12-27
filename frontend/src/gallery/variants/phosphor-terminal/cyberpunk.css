@@ -59,7 +59,7 @@
 }
 
 /* Quieter behind the week's grid and the notes; the Map has a city of its own. */
-.pt-root:is([data-screen='calendar'], [data-screen='notes']) .pt-farcity {
+.pt-root:is([data-screen='calendar'], [data-screen='notes'], [data-screen='prep'], [data-screen='models']) .pt-farcity {
   opacity: 0.56;
 }
 .pt-root[data-screen='map'] .pt-farcity {

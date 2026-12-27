@@ -182,12 +182,15 @@ button.pt-ev:hover .pt-ev-block {
   font-weight: 600;
   line-height: 28px;
 }
-.pt-root .pt-district-head button {
+.pt-district-head .pt-ib {
+  margin-right: auto;
+}
+.pt-root .pt-district-head h1 button {
   background: var(--sel);
   color: var(--selfg);
   padding: 0 9px;
 }
-.pt-root .pt-district-head button:hover {
+.pt-root .pt-district-head h1 button:hover {
   outline: 1px solid var(--hi);
   outline-offset: 1px;
 }

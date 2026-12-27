@@ -11,7 +11,7 @@ import { DayRuler } from './DayRuler'
 import { clock12, readings } from './levels'
 import { openProblem, read as whenReady, waiting } from './live'
 import { NightView } from './Night'
-import { AddTodo, EditTodo, EventPanel, Icon, IconBtn, Leader, Sec, TodoRow } from './parts'
+import { AddTodo, AskBtn, EditTodo, EventPanel, Icon, IconBtn, Leader, Sec, TodoRow } from './parts'
 
 export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | null }) {
   const { v } = hub
@@ -186,7 +186,7 @@ function UrgentRow({ d, hub, t }: { d: Demo; hub: Hub; t: Todo }) {
         </small>
       </span>
       <IconBtn icon="edit" label={`Edit ${t.text}`} onClick={() => setEdit(true)} />
-      <IconBtn icon="close" label={`Delete ${t.text}`} onClick={() => hub.deleteTodo(t)} />
+      <AskBtn label={`Delete ${t.text}`} onYes={() => hub.deleteTodo(t)} />
       <button type="button" className="pt-btn" aria-label={`Start focus on ${t.text}`} onClick={() => hub.focusOn(t)}>
         Start
       </button>

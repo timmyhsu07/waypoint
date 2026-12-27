@@ -98,7 +98,7 @@ describe('live Terminal', () => {
   it('has no control that only pretends, and the gallery keeps them', async () => {
     const data = big()
     const gone: [Screen, RegExp][] = [
-      ['prep', /^(Mark done|Note|Open ↗)$/],
+      ['prep', /^(Finish problem|Note|Open ↗)$/],
       ['notes', /^Check the file$/],
     ]
     for (const [screen, label] of gone) {
@@ -222,12 +222,12 @@ describe('live Terminal, build 0.12', () => {
     expect(el.innerHTML).not.toMatch(/NaN|Infinity/)
     await click(named('Open ↗'))
     expect(more.openProblem).toHaveBeenCalledWith('two-sum')
-    await click(named('Mark done'))
+    await click(named('Finish problem'))
     expect(more.markDone).toHaveBeenCalledWith('two-sum')
     await click(named('Note'))
     expect(el.querySelector('.pt-notecard')?.textContent).toContain('note body')
-    await click(named('Review'))
-    await click(named('Hint'))
+    await click(named('Log review'))
+    await click(named('Needed a hint'))
     await click(named('Save'))
     expect(reviewResult).toHaveBeenCalledWith('Two Sum', 'Hint', 3)
     await mount('prep', { data: { ...prepData(), reviews: [{ ...prepData().reviews[0], hasNote: false }] }, more })
@@ -236,7 +236,7 @@ describe('live Terminal, build 0.12', () => {
 
   it('counts what write-back would mark', async () => {
     const data = { ...emptyData(WEDNESDAY), prepSync: { vault: '', folder: '', wouldMarkDone: ['A', 'B'] } }
-    expect((await mount('prep', { data })).textContent).toContain('A sync would mark 2 done')
+    expect((await mount('prep', { data })).textContent).toContain('Reading now would mark 2 done')
   })
 
   it('shows left-off times and only saves a Sheet link', async () => {

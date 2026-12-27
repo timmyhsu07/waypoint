@@ -51,9 +51,9 @@ export type PanelId = (typeof PANELS)[number]['id']
 
 /** The tabs about the open note, keys 1 to 6. */
 export const SIDE_TABS = [
-  { id: 'links', label: 'Links' },
+  { id: 'links', label: 'Websites' },
   { id: 'outline', label: 'Outline' },
-  { id: 'both', label: 'Both ways' },
+  { id: 'both', label: 'Linked notes' },
   { id: 'recent', label: 'Recent' },
   { id: 'history', label: 'History' },
   { id: 'stats', label: 'Stats' },

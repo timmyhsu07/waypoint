@@ -18,7 +18,7 @@ import { Street } from './art'
 import { Board } from './Board'
 import { liveGb, rising } from './levels'
 import { NightView } from './Night'
-import { AddTodo, Bar, Check, Confirm, Field, IconBtn, Sec, Seg } from './parts'
+import { AddTodo, AskBtn, Bar, Check, Confirm, Field, Sec, Seg } from './parts'
 import { readPlaces, type Box, type Custom } from './settings'
 
 const CARD = { w: 306, h: 226, gap: 14 }
@@ -92,9 +92,9 @@ function Card({ d, hub, ws, box, zoom, on, onPlace, addRef }: { d: Demo; hub: Hu
 }
 
 const MODES: { id: TabView['mode']; label: string }[] = [
-  { id: 'close', label: 'Close' },
+  { id: 'close', label: 'Close tab' },
   { id: 'sleep', label: 'Sleep' },
-  { id: 'live', label: 'Live' },
+  { id: 'live', label: 'Keep open' },
 ]
 
 function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
@@ -181,7 +181,7 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
 
       {ws.id === 'internships' && <Story d={d} hub={hub} />}
 
-      <Sec title="Saved tabs" aside={ws.tabs.length ? 'On close' : undefined}>
+      <Sec title="Saved tabs" aside={ws.tabs.length ? 'When I close this workspace' : undefined}>
         {ws.tabs.length === 0 && <p className="pt-quiet">{loading(d, 'workspaces') ?? 'No saved tabs.'}</p>}
         <ul className="pt-tabs">
           {ws.tabs.map((t, i) => (
@@ -193,8 +193,8 @@ function Detail({ d, hub, ws }: { d: Demo; hub: Hub; ws: Ws }) {
                   {t.title}
                 </button>
               )}
-              <Seg label={`${t.title} on close`} value={t.mode} options={MODES} onPick={(m) => d.setTabMode(ws.id, i, m)} />
-              <IconBtn icon="close" label={`Forget ${t.title}`} onClick={() => d.forgetTab(ws.id, i)} />
+              <Seg label={`${t.title}, when I close this workspace`} value={t.mode} options={MODES} onPick={(m) => d.setTabMode(ws.id, i, m)} />
+              <AskBtn text="Remove" label={`Remove ${t.title}`} onYes={() => d.forgetTab(ws.id, i)} />
             </li>
           ))}
         </ul>
@@ -290,7 +290,7 @@ export function WorkspacesPage({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) 
     <div className="pt-works">
       <div className="pt-works-main">
         <div className="pt-close-up">
-          {ws ? <Street ws={ws} onFlip={hub.flip} /> : <p className="pt-quiet">{loading(d, 'workspaces') ?? 'No workspaces yet.'}</p>}
+          {ws ? <Street ws={ws} onOpen={hub.openWindow} /> : <p className="pt-quiet">{loading(d, 'workspaces') ?? 'No workspaces yet.'}</p>}
         </div>
         <Board
           view={view}

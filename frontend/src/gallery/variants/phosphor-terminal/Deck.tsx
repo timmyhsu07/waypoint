@@ -82,7 +82,8 @@ function items({ d, hub, only, setOnly }: Props): FolderItem[] {
       name: w.name,
       dots: w.windows.slice(0, 12).map((x) => x.status === 'open'),
       fill: Math.min(1, liveGb(w.windows) / hub.v.memBudgetGb),
-      tag: `${w.word}, ${todos}`,
+      // On Today the tag narrows the list above, so it says so.
+      tag: !today ? `${w.word}, ${todos}` : only === w.id ? 'Show all to dos' : open ? `Show ${todos}` : todos,
       on: today ? only === w.id : hub.ws?.id === w.id,
       aria: `${today ? 'Open' : 'Select'} ${w.name}: ${w.word}, ${w.windows.length} windows, ${todos}`,
       pick: () => {
@@ -119,8 +120,8 @@ function Squares({ d, hub }: { d: Demo; hub: Hub }) {
   const live = there.filter((w) => w.status === 'open').length
   return (
     <>
-      <Square icon="asleep" label="Sleep all" name={`Sleep all in ${hub.ws?.name ?? 'this workspace'}`} disabled={live === 0} onClick={() => there.forEach((w) => w.status === 'open' && hub.flip(w))} />
-      <Square icon="open" label="Wake all" name={`Wake all in ${hub.ws?.name ?? 'this workspace'}`} disabled={live === there.length} onClick={() => there.forEach((w) => w.status === 'asleep' && hub.flip(w))} />
+      <Square icon="asleep" label="Hide all" name={`Hide all in ${hub.ws?.name ?? 'this workspace'}`} disabled={live === 0} onClick={() => there.forEach((w) => w.status === 'open' && hub.flip(w))} />
+      <Square icon="open" label="Show all" name={`Show all in ${hub.ws?.name ?? 'this workspace'}`} disabled={live === there.length} onClick={() => there.forEach((w) => w.status === 'asleep' && hub.flip(w))} />
     </>
   )
 }

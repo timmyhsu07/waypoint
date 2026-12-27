@@ -11,7 +11,7 @@ import { readAutoDate } from '../../../notes/newpage'
 import { openUrl } from '../../../shell'
 import { hostOf, waiting, withScheme } from './live'
 import type { Demo } from '../../useDemo'
-import { AddTodo, Bar, Check, Field, IconBtn, Leader, Seg } from './parts'
+import { AddTodo, AskBtn, Bar, Check, Field, IconBtn, Leader, Seg } from './parts'
 import { SIDE_TABS, type SideTab } from './settings'
 
 /** A folder drawn in one line; the folder that holds today is filled. */
@@ -122,7 +122,7 @@ function Links({ d, hub, id }: { d: Demo; hub: Hub; id: string }) {
               <span>{hostOf(l.url)}</span>
             </button>
             <IconBtn icon="edit" label={`Edit ${l.label}`} onClick={() => setForm({ at: i, label: l.label, url: l.url })} />
-            <IconBtn icon="close" label={`Delete ${l.label}`} onClick={() => hub.setLinks(id, rows.filter((_, k) => k !== i), 'Deleted', `link ${l.label}`)} />
+            <AskBtn label={`Delete ${l.label}`} onYes={() => hub.setLinks(id, rows.filter((_, k) => k !== i), 'Deleted', `link ${l.label}`)} />
           </li>
         ))}
         {rows.length === 0 && <li className="pt-quiet">{waiting(d, 'workspaces') ?? 'No links yet.'}</li>}

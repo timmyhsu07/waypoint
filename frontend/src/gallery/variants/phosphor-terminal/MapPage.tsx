@@ -12,7 +12,7 @@ import { DayRuler } from './DayRuler'
 import { clock12, duration, frac, liveGb, nextEvent, rising } from './levels'
 import { MapPanels } from './MapPanels'
 import { waiting } from './live'
-import { Bar, Icon } from './parts'
+import { Bar, Icon, IconBtn } from './parts'
 import { PLOT_COUNT } from './city'
 import { readPlaces, type Custom } from './settings'
 import Terrain from './Terrain'
@@ -25,7 +25,7 @@ function Row({ hub, w, hot, onHot, onHold }: { hub: Hub; w: Win; hot: boolean; o
   const live = w.status === 'open'
   return (
     <li className="pt-win" data-live={live || undefined} data-shut={w.status === 'closed' || undefined} data-hot={hot || undefined} onPointerEnter={() => onHot(w.key)} onPointerLeave={() => onHot(null)}>
-      <button type="button" className="pt-win-icon" aria-pressed={live} aria-label={`${live ? 'Sleep' : w.status === 'closed' ? 'Reopen' : 'Wake'} ${w.title}`} title={live ? 'Sleep' : w.status === 'closed' ? 'Reopen' : 'Wake'} onClick={() => hub.flip(w)}>
+      <button type="button" className="pt-win-icon" aria-pressed={live} aria-label={`${live ? 'Hide' : w.status === 'closed' ? 'Reopen' : 'Show'} ${w.title}`} title={live ? 'Hide' : w.status === 'closed' ? 'Reopen' : 'Show'} onClick={() => hub.flip(w)}>
         <Icon name={w.status} />
       </button>
       <button
@@ -123,10 +123,10 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
                 </g>
               </svg>
               <button type="button" onClick={() => setTurn(turn - 1)} aria-label="Rotate left" title="Rotate left">
-                [
+                <Icon name="turnLeft" size={18} />
               </button>
               <button type="button" onClick={() => setTurn(turn + 1)} aria-label="Rotate right" title="Rotate right">
-                ]
+                <Icon name="turnRight" size={18} />
               </button>
             </span>
           }
@@ -149,14 +149,14 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             over={over}
             onHot={setHot}
             onSelect={hub.select}
-            onFlip={(ws, key) => {
+            onWindow={(ws, key) => {
               const w = list.find((x) => x.id === ws)?.windows.find((x) => x.key === key)
               hub.select(ws)
-              if (w) hub.flip(w)
+              if (w) hub.openWindow(w)
             }}
             onOpen={(id) => {
               hub.select(id)
-              onBox(id)
+              d.go('workspaces')
             }}
             onPlace={(id, x, y) => c.set('places', JSON.stringify({ ...places, [`${id}@${side}`]: { x, y } }))}
             onToday={() => d.go('today')}
@@ -217,10 +217,11 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             </div>
             <header className="pt-district-head">
               <h1>
-                <button type="button" onClick={() => onBox(sel.id)}>
+                <button type="button" onClick={() => d.go('workspaces')} title={`Open ${sel.name}`}>
                   {sel.name}
                 </button>
               </h1>
+              <IconBtn icon="search" label={`Search in ${sel.name}`} onClick={() => onBox(sel.id)} />
               <span>{sel.sub}</span>
             </header>
             <ul className="pt-wins">
