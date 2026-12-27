@@ -482,3 +482,10 @@ From Tim's choices on the "Waypoint build 0.17" page (33 buttons; HUD and origin
 - "Full wordmark" off leaves the icon alone, not a W.
 - Gone: the pixel wordmark with its dithered depth and the shade that passed over it (`kit/Word.tsx`, `kit/wordmark.ts`). Cyber + Mono's name slips for a moment every 13 seconds instead, with Motion on.
 - Rejected: four rounds of drafts (pins, cards, cyberpunk signs, labels, 航点) on the page "Waypoint icons and logos".
+
+## 2026-12-27: the popup's looks, no small cities (build 0.18)
+
+- The Ctrl-Option-Space popup is no longer always the old Mono palette (DEC5 kept it so): it takes the look and color of the design that is on, read at each show. It is the same palette underneath; `styles/popup.css` only draws it. The old Mono layout and Contour keep the plain popup.
+- A design picked in the popup changes the popup at once. A color picked there goes to the design that is on, and a color the design doesn't have is refused with a message.
+- Wireframe terminal, on Tim's word: no small city views with app signs on Today, Workspaces, Inbox and Calendar, and the name at the top doesn't flicker. The Map's city and the far skylines stay.
+- Planned, waiting for Tim's choices: zooming the whole page with the web view's own zoom instead of CSS, logo colors, and a Dock icon that follows the theme (docs/build-0.18-prompt.md).
