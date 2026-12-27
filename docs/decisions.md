@@ -460,3 +460,16 @@ The Control panel lists each layout and its themes together. A layout button res
 - Cyber + Mono: nothing crosses the next event, the open mail, the open page or the token columns any more, and Notes has no rain under its tabs. Rejected: the sweeps and bar code shades of 0.16.
 - Its pictures have five inks a theme (`art` in themes.ts, drawn by `plotInks`): the sun, its low light, the distance, water and what is near, and stars. In Mono the amounts (meters, week load, token columns, Prep's columns) are in color too; words, frames and buttons stay black and white.
 - Cyber + code: a car drives past a night city, seen from the side, on Workspaces, Notes and Settings, in place of the plain drawn in slashes. A narrow box gets a smaller car. No falling code under the pages in Notes.
+
+## 2026-12-27: clearer buttons (build 0.17)
+
+From Tim's choices on the "Waypoint build 0.17" page (33 buttons; HUD and original, the two Starts, Save tabs, Add last window, the Enter sign, ^, +1 and Fit stay as they were). Same rules in all four designs:
+
+- Deleting asks first: the first click turns the button into "Delete?" (or "Remove?"), a second within 4 seconds does it, then the question goes away (`kit/ask.ts`).
+- One sign, one meaning: a trash can or "delete" deletes for good, "remove" takes something off a list (saved tabs, a job's models), a cross only hides a panel, and a finished to do has a check mark.
+- A job's model has a small arrow and opens the list of models (`kit/PickModel.tsx`, action `pickModel`), instead of stepping to the next one. "+ Add a model" and "Back to default".
+- A box's name on the Map opens its workspace; a magnifier beside it searches the box. A building in the Wireframe city goes to its window; hiding is the panel's button.
+- The Status panel's windows row is only a line; the refresh button beside it says that it flips through the Spaces.
+- Words: a workspace is Live, Mixed, Hidden (was Asleep) or Empty; windows hide and show; saved tabs say "close tab", "sleep" and "keep open" under "When I close this workspace"; "Log review", "Finish problem", "Needed a hint", "Read from Obsidian", "Mark priority" and "Remove priority", "Websites" and "Linked notes".
+- The logo opens Today; the wordmark's size is set in Control only. The Code terminal's contact line is gone.
+- Not covered: D in the search still deletes a workspace of his own at once.
