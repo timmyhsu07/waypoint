@@ -1,0 +1,57 @@
+# Build 0.19: faster, a morning sync, a winter calendar, blank notes, one Sync page
+
+Branch `build-0.19`, on top of `build-0.18` (a751175). Nothing is built yet. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
+
+Facts from the code at a751175:
+- Google syncs every 180 s (`backend/waypoint/sync.py` `SYNC_EVERY_S`), paused while Waypoint.app is minimized.
+- `useLive.ts` reloads all 11 groups every 60 s and at each window focus: 38 requests on the demo data, one dispatch per group.
+- Page changes on the demo, test browser, to the next frame: median 29 to 38 ms, worst 94 ms (Wireframe terminal, Map). Main thread at rest: 3% or less. Paint and the Mac's screen are not measured.
+- Only `story_internships` (on a click) and the Test buttons call a model. `triage` is off. `parse_event`, `shutdown`, `draft_reply` and `chat` are in `llm/jobs.py` without a caller. The daily cap's default is 300,000.
+- Google Calendar has no timed event from 2026-12-27 to 2027-01-18. The spring ones start on 2027-01-19.
+
+## P0. Measure first
+On the Mac, lid open, four designs: page change, a drag on the Map, typing in Notes, 10 s at rest. Frame times from the page (`requestAnimationFrame`) and the web process's CPU. Write the numbers to docs/decisions.md. The same runs again at the end.
+
+## S. Speed
+- S1 One read: `GET /api/live?have=<versions>` answers only the groups whose version changed; the page applies them in one dispatch. A focus within 10 s of the last read reads nothing. The old routes stay.
+- S2 The last three pages stay mounted and hidden (`content-visibility`, `inert`), their timers and pictures stopped. Goal: every page change under 50 ms.
+- S3 Changes show at once and are taken back with a message if the save fails: event removal, notes, settings.
+- S4 Motion: pages 120 ms, popups 90 ms, opacity and transform only, in one place (`kit/motion.ts`). Pictures pause while typing, scrolling or dragging. `look_<design>_motion` still turns it all off.
+
+## Y. Sync
+- Y1 From 2027-01-01 a daily job syncs Gmail, Google Calendar and the Prep notes. **Choice:** the time (8:00 AM in the demo), and whether anything else syncs on its own (nothing, hourly, or every 3 minutes). Until that date the 3-minute sync stays. Missed while asleep: it runs at wake, once. The last run's day is saved, so a restart doesn't run it twice. No model call.
+- Y2 The Sync page (`sync`, its own place in the bar before Settings): Gmail, Google Calendar, Prep notes, internships sheet, internship story, windows and tabs. Each row: last, next, what it uses, one button. Sync everything leaves out the story (it calls a model) and the sheet. Morning switch and time, tokens and the daily limit.
+- Y3 The Sync buttons leave Inbox, Prep, Settings and the Internships workspace, in all four designs, the older layouts and Search's commands ("Sync mail and calendar" opens the page and syncs). Those pages say when the last sync was, with a link.
+
+## C. Calendar
+- C1 Winter schedule, 2027-01-01 to 2027-01-18: rows in a new table `plan_blocks` (title, workspace, days, start, end, from, to). Shown on the Calendar, Today, Next, Free time and Week load, solid, while Google's events are dashed. Edited beside the week. Never sent to Google. **Choice:** the times. The draft, from the vault's break plan: NeetCode daily 10 to 11; Order Book Jan 2 to 5 and Realtime Chatbot Jan 6 to 18, 12 to 4:30; Applications Mon, Wed, Fri 5 to 6; Kara Lab Tue, Thu, Sat 5 to 7 from Jan 6; RealTorch not set.
+- C2 Remove from Waypoint: a corner button on each event (a full 28 px target), Undo, and a list to put events back. New table `event_hidden (calendar_id, event_id, series, hidden_ms)`, beside `event_done`; a sync keeps it. Hidden events leave every page. Google scopes stay read-only; nothing is written to Google. Store `recurringEventId` with each event for "every one". **Choice:** ask for a repeating event, or always only that one.
+
+## N. Notes
+- N1 One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
+- N2 Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
+- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off or reduced motion. **Choice:** always, or only from 3 days before. The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
+- N4 **Choice:** due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
+- N5 The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
+
+## K. Control, Settings, keys
+- K1 Control (popup, top right): Design and Color as dropdowns, Zoom, Motion, All settings. The Map panels, wordmark, timer, glow, scanlines, tips, Page tools and Reset are on the Settings page.
+- K2 Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
+- K3 Cmd + − 0 is the only zoom key. The Map and the Workspaces board zoom only by their − + Fit buttons: take out Ctrl + − 0, pinch and the wheel (`kit` boards, `contour/canvas.tsx`, `canvas/useCanvas.ts`, code-editor's `onKey`). The popup keeps its own Cmd + −. Change the Keys section and AGENTS.md.
+
+## T. Tokens
+- T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
+- T2 The cap's default becomes 30,000 (**Choice**); a cap I set myself stays.
+- T3 A button that calls a model says so. Test checks the sign-in first; the call is a second click.
+- T4 Jobs without a caller leave the Models page and the job list. Their code goes too.
+
+## Checks
+`make test`, `make lint`, `make build`, `make app` under `caffeinate -i`. New tests: the daily job (date, time, sleep, restart, clock change), hidden events after a sync and for a series, plan blocks in Free time, the template and date reading (every month, short names, Feb 29, "late"), no zoom from keys, pinch or wheel on the canvases, `/api/live` versions. Then look at every page in the four designs at 67, 100 and 150%, in Orbital, Sumi and Wangan. One reviewer, one fix round. Stop, show me P0's numbers before and after, and ask before Ship.
+
+## Ship, only after I say yes
+As in docs/build-0.18-prompt.md, with 0.19 for 0.18: database copy `waypoint.pre-0.19.db`, branch `installed-0.19`. The new tables only add. Ask again before merging to main and pushing. Undo: the installed version before it; the new tables and `notes.md` are ignored there.
+
+## Rules
+- Never send email, write to Gmail or Google Calendar, or change Google scopes. The API key stays in the Keychain and is never shown, logged or written down.
+- No AI attribution in commits. The hook rejects it.
+- If something needs my decision, ask one short question and keep going with the rest.
