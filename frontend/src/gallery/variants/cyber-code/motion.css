@@ -47,7 +47,7 @@
 
 /* ---- the lit frame of a page: a glint runs along its top edge */
 @keyframes cc-edge { 0%, 30% { background-position-x: -160px; } 100% { background-position-x: calc(100% + 160px); } }
-.cc-root[data-motion] :is(.cc-frame[data-focal], .cc-cli)::before { content: ''; position: absolute; inset: -1px 14px auto; height: 1px; background: linear-gradient(90deg, transparent, var(--hi) 70%, #fff) -160px 0 / 120px 1px no-repeat; animation: cc-edge 6s steps(48) infinite; pointer-events: none; }
+.cc-root[data-motion] :is(.cc-frame[data-focal], .cc-cli)::before { content: ''; position: absolute; inset: -1px 14px auto; height: 1px; background: linear-gradient(90deg, transparent, var(--hi) 70%, var(--glint, #fff)) -160px 0 / 120px 1px no-repeat; animation: cc-edge 6s steps(48) infinite; pointer-events: none; }
 .cc-root[data-motion] .cc-cli::before { animation-duration: 9s; animation-delay: -4s; }
 
 /* ---- the command line waits with a caret */

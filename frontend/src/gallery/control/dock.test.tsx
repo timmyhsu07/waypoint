@@ -30,7 +30,7 @@ it('knows the colors of every theme and the places of every panel', () => {
 it('offers the designs, and only the colors of the one in use', async () => {
   const m = model()
   const { host, click, named } = await draw(m)
-  expect([...host.querySelectorAll('.cx-color')].map((b) => b.textContent)).toEqual(['Orbital', 'Glow', 'Mono', 'Steel'])
+  expect([...host.querySelectorAll('.cx-color')].map((b) => b.textContent)).toEqual(['Orbital', 'Glow', 'Mono', 'Steel', 'Sumi', 'Wangan', 'Ghostwire'])
   await click(named('Glow'))
   expect(m.pick).toHaveBeenCalledWith('cyber_code', 'glow')
   await click(named('Cyber + code'))

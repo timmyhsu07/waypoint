@@ -1,8 +1,9 @@
-// Cyber code: its four themes. Orbital is the code editor's reference; Glow is the old HUD's pale blue; Mono is one
-// ink; Steel is blue, white and gray. Every text role must reach 4.5:1 on the background and on a panel (code.test.ts
-// checks it).
+// Cyber code: its seven themes. Orbital is the code editor's reference; Glow is the old HUD's pale blue; Mono is one
+// ink; Steel is blue, white and gray; Sumi is ink on warm paper; Wangan is a night expressway, blue with red for what
+// is selected; Ghostwire is sea-green gray on black glass. Every text role must reach 4.5:1 on the background and on a
+// panel (code.test.ts checks it).
 
-export const THEME_IDS = ['orbital', 'glow', 'mono', 'steel'] as const
+export const THEME_IDS = ['orbital', 'glow', 'mono', 'steel', 'sumi', 'wangan', 'ghostwire'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 
 /** Text roles: fg body, hi headings, com comments, gut line numbers, key names and links, str strings (what is
@@ -60,6 +61,25 @@ export const THEMES: Record<ThemeId, Theme> = {
     fg: '#c3ced9', hi: '#ffffff', com: '#8d9cab', gut: '#8797a7', key: '#79b0e8', str: '#eef3f8', num: '#c3ced9', hot: '#ff7b72', hotBg: 'transparent', osd: '#a9d6ff', now: '#ffffff',
     research: '#79a9da', academic: '#a9b6c3', internships: '#8fa9c4', realtorch: '#c3ced9', prep: '#94c3ee',
     sunOn: '#ffffff', sunTop: '#6f9cc9', sunLow: '#2f4c69',
+  },
+  // The last three are measured from their approved pictures.
+  sumi: {
+    label: 'Sumi', bg: '#f2ece0', panel: '#faf5ec', hover: '#e8e2d4', haze: '#e8e2d2', line: '#6b655a', focal: '#121212', sel: '#121212', selFg: '#f2ece0', extrude: '#a29d92',
+    fg: '#1c1b19', hi: '#121212', com: '#5a554c', gut: '#666055', key: '#bc102c', str: '#1c1b19', num: '#1c1b19', hot: '#bc102c', hotBg: 'transparent', osd: '#111111', now: '#bc102c',
+    research: '#121212', academic: '#4f4a3e', internships: '#bc102c', realtorch: '#625c4f', prep: '#45413a',
+    sunOn: '#bc102c', sunTop: '#45423c', sunLow: '#8f8b82',
+  },
+  wangan: {
+    label: 'Wangan', bg: '#0a0b0e', panel: '#101216', hover: '#1a2230', haze: '#152538', line: '#2b5078', focal: '#f2353e', sel: '#f2353e', selFg: '#0a0b0e', extrude: '#2b5078',
+    fg: '#8fc4e8', hi: '#dcecf7', com: '#6d90ab', gut: '#6d90ab', key: '#8fc4e8', str: '#dcecf7', num: '#8fc4e8', hot: '#f5eaa8', hotBg: 'transparent', osd: '#4fb4ff', now: '#ff5a5f',
+    research: '#4fb4ff', academic: '#99a6ea', internships: '#ff737a', realtorch: '#e6dfa8', prep: '#94d0d2',
+    sunOn: '#f5eaa8', sunTop: '#3788ce', sunLow: '#1d4d78',
+  },
+  ghostwire: {
+    label: 'Ghostwire', bg: '#020706', panel: '#060d0c', hover: '#0d1f1c', haze: '#0a211e', line: '#23504b', focal: '#17c4ad', sel: '#17c4ad', selFg: '#020706', extrude: '#23504b',
+    fg: '#8fb5ae', hi: '#cfe0dc', com: '#6f948e', gut: '#6f948e', key: '#8abfca', str: '#96c6b6', num: '#8fb5ae', hot: '#ff4a82', hotBg: 'transparent', osd: '#17e5c8', now: '#e6f4f0',
+    research: '#2cc4ae', academic: '#83aaca', internships: '#a79dbe', realtorch: '#b9b095', prep: '#8fc2a3',
+    sunOn: '#19c6ad', sunTop: '#15756a', sunLow: '#0e4a43',
   },
 }
 

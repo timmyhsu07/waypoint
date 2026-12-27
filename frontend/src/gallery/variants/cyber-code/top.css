@@ -56,7 +56,7 @@
 .cc-top .cc-zoom button { border-radius: 0; }
 .cc-top .cc-zoom i { border-radius: 0; }
 /* Now and then light runs along the rail (motion.css has cc-edge). */
-.cc-root[data-motion] .cc-topnav > nav::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: linear-gradient(90deg, transparent, #fff) -160px 0 / 130px 2px no-repeat; animation: cc-edge 8s steps(64) infinite; pointer-events: none; }
+.cc-root[data-motion] .cc-topnav > nav::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: linear-gradient(90deg, transparent, var(--glint, #fff)) -160px 0 / 130px 2px no-repeat; animation: cc-edge 8s steps(64) infinite; pointer-events: none; }
 
 /* ---- the page's name up the right edge */
 .cc-sidetag { position: absolute; z-index: 2; top: 16px; right: 16px; display: flex; gap: 6px; writing-mode: vertical-rl; font: 400 19px/1 var(--vhs); letter-spacing: 0.1em; color: var(--com); white-space: pre; }

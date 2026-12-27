@@ -21,6 +21,8 @@
   overflow: hidden;
   isolation: isolate;
 }
+/* Sumi is paper: text casts a soft gray shadow instead of its own light. */
+.cc-root[data-theme='sumi'] { --glint: var(--now); --halo: 0 1px 4px color-mix(in srgb, var(--com) 35%, transparent); }
 .cc-root[data-bloom='soft'] {
   --halo: none;
   --lit: transparent;

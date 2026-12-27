@@ -4,7 +4,7 @@ import { tagsOf } from './ctx'
 import { sunFrame, WIDE } from './sunrise'
 import { clock12, crowded, evWhen, flipCheck, liveMem, nextFor, slug, span, sunRows } from './helpers'
 import { num, read } from './line'
-import { TEXT_ROLES, THEMES, contrast } from './themes'
+import { TEXT_ROLES, THEME_IDS, THEMES, contrast } from './themes'
 
 describe('cyber-code lines', () => {
   it('reads the command, its words and its flags', () => {
@@ -66,6 +66,10 @@ describe('cyber-code helpers', () => {
 })
 
 describe('cyber-code themes', () => {
+  it('lists the seven in the order they are offered', () => {
+    expect(THEME_IDS).toEqual(['orbital', 'glow', 'mono', 'steel', 'sumi', 'wangan', 'ghostwire'])
+    expect(Object.keys(THEMES)).toEqual([...THEME_IDS])
+  })
   for (const [id, t] of Object.entries(THEMES)) {
     it(`${id}: every text role reaches 4.5:1`, () => {
       const grounds = [t.bg, t.panel, t.hover]

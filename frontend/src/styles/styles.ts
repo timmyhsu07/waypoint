@@ -45,6 +45,9 @@ export const STYLES = [
       { id: 'glow', label: 'Glow' },
       { id: 'mono', label: 'Mono' },
       { id: 'steel', label: 'Steel' },
+      { id: 'sumi', label: 'Sumi' },
+      { id: 'wangan', label: 'Wangan' },
+      { id: 'ghostwire', label: 'Ghostwire' },
     ],
   },
   {

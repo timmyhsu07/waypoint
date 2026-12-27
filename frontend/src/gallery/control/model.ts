@@ -54,7 +54,7 @@ export const SWATCH: Partial<Record<StyleId, Record<string, [string, string, str
   },
   wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], night: ['#0c0405', '#e23b46', '#5ef0f5', '#f5e63d'], 'mono-blue': ['#070707', '#d8d8d8', '#5b8cff', '#7a7a7a'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'], ...SHARED },
   cyber: { mono: ['#000000', '#ededed', '#ffffff', '#868686'], orbital: ['#05040a', '#f0b32a', '#47ffa9', '#c89420'], arasaka: ['#0a0a0b', '#ffffff', '#e34c52', '#8f313a'], ...SHARED },
-  cyber_code: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], glow: ['#0c0607', '#daf2fa', '#45ff7a', '#ff5c9a'], mono: ['#0b0b0c', '#e4e4e0', '#ffffff', '#9b9b95'], steel: ['#0e1318', '#c3ced9', '#a9d6ff', '#79b0e8'] },
+  cyber_code: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], glow: ['#0c0607', '#daf2fa', '#45ff7a', '#ff5c9a'], mono: ['#0b0b0c', '#e4e4e0', '#ffffff', '#9b9b95'], steel: ['#0e1318', '#c3ced9', '#a9d6ff', '#79b0e8'], ...SHARED },
 }
 
 /** Where things sit on each design's Map, in tenths of a 1440 x 980 px page: x, y, w, h. Only what a click can turn on or off. */
