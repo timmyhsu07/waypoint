@@ -282,7 +282,7 @@
   fill: color-mix(in srgb, var(--tone) 16%, var(--bg));
 }
 .pt-city .pt-sign[data-lit] text {
-  fill: color-mix(in srgb, var(--tone) 72%, #fff);
+  fill: color-mix(in srgb, var(--tone) 72%, var(--core));
   stroke: color-mix(in srgb, var(--tone) 55%, transparent);
   stroke-width: 1.6px;
   paint-order: stroke;
@@ -309,7 +309,7 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  mix-blend-mode: screen;
+  mix-blend-mode: var(--blend);
 }
 .pt-shine[data-faulty] {
   will-change: opacity;

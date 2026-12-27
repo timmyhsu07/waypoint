@@ -112,7 +112,7 @@ describe('commands', () => {
     expect(command('theme steel', ctx).error).toBe(true)
     expect(command('theme mono', ctx).effects).toEqual([{ do: 'theme', id: 'mono-blue' }])
     for (const x of THEMES) for (const n of [x.label, x.id]) expect(command(`theme ${n}`, ctx).effects).toEqual([{ do: 'theme', id: x.id }])
-    expect(command('theme', ctx).say).toBe('Themes: Orbital, Night map, Mono blue, Ice.')
+    expect(command('theme', ctx).say).toBe('Themes: Orbital, Night map, Mono blue, Ice, Sumi, Wangan, Ghostwire.')
     expect(command('fly', ctx).error).toBe(true)
     expect(command('start review', ctx).say).toMatch(/match/)
   })
@@ -150,9 +150,18 @@ describe('schemes', () => {
     expect(contrast(of('selfg'), of('sel'))).toBeGreaterThanOrEqual(4.5)
     expect(contrast(of('hotfg'), of('hot'))).toBeGreaterThanOrEqual(4.5)
   })
+  it.each(['orbital', 'sumi', 'wangan', 'ghostwire'])('%s keeps each workspace name readable, each in its own hue', (id) => {
+    const c = vars(id)
+    const hues = [...css.matchAll(new RegExp(`data-theme='${id}'\\]\\) \\[data-ws='\\w+'\\] \\{\\s*--ws: (#\\w+)`, 'g'))].map((m) => m[1])
+    expect(new Set(hues).size).toBe(5)
+    for (const hue of hues) for (const on of ['bg', 'panel']) expect(contrast(hue, c[on]), `${hue} on ${on}`).toBeGreaterThanOrEqual(4.5)
+  })
+  it('sumi is paper: light controls, dark cores, and light that darkens', () => {
+    expect(vars('sumi')).toMatchObject({ scheme: 'light', blend: 'multiply', core: '#121212' })
+  })
   it('orbital takes the code editor values, workspace hues included', () => {
     expect(vars('orbital')).toMatchObject({ bg: '#05040a', panel: '#0a0713', ink: '#f0b32a', dim: '#a3852f', key: '#39d6c8', hi: '#47ffa9', bad: '#ff4747', sel: '#f0b32a', selfg: '#05040a', scan: '0.22' })
-    const hue = Object.fromEntries([...css.matchAll(/\[data-ws='(\w+)'\] \{\s*--ws: (#\w+)/g)].map((m) => [m[1], m[2]]))
+    const hue = Object.fromEntries([...css.matchAll(/data-theme='orbital'\]\) \[data-ws='(\w+)'\] \{\s*--ws: (#\w+)/g)].map((m) => [m[1], m[2]]))
     expect(hue).toEqual({ research: '#39d6c8', academic: '#7d93ff', internships: '#ff5fd2', realtorch: '#ff6a1f', prep: '#47ffa9' })
   })
 })

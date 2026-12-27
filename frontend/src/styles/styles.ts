@@ -20,6 +20,9 @@ export const STYLES = [
       { id: 'night', label: 'Night map' },
       { id: 'mono-blue', label: 'Mono blue' },
       { id: 'ice', label: 'Ice' },
+      { id: 'sumi', label: 'Sumi' },
+      { id: 'wangan', label: 'Wangan' },
+      { id: 'ghostwire', label: 'Ghostwire' },
     ],
   },
   {

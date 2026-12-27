@@ -68,3 +68,6 @@
 .style-picker [data-swatch=mono-blue] { background: linear-gradient(120deg, #0b0b0c 50%, #7aa7ff 50%); }
 .style-picker [data-swatch=glow] { background: linear-gradient(120deg, #0c0607 50%, #8fb4e6 50%); }
 .style-picker [data-swatch=tokyo] { background: linear-gradient(120deg, #1a1b26 50%, #7aa2f7 50%); }
+.style-picker [data-swatch=sumi] { background: linear-gradient(120deg, #f2ece0 50%, #bc102c 50%); }
+.style-picker [data-swatch=wangan] { background: linear-gradient(120deg, #0a0b0e 50%, #f2353e 50%); }
+.style-picker [data-swatch=ghostwire] { background: linear-gradient(120deg, #020706 50%, #17c4ad 50%); }

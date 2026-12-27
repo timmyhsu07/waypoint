@@ -43,13 +43,16 @@ export const HINT: Record<string, string> = {
 }
 export const flip = (id: string, label: string, on: boolean, set: (on: boolean) => void): Flip => ({ id, label, hint: HINT[id] ?? '', on, flip: () => set(!on) })
 
+/** The three colorways every design has. */
+const SHARED = { sumi: ['#f2ece0', '#1c1b19', '#121212', '#bc102c'], wangan: ['#0a0b0e', '#8fc4e8', '#4fb4ff', '#f2353e'], ghostwire: ['#020706', '#8fb5ae', '#17e5c8', '#ff4a82'] } satisfies Record<string, [string, string, string, string]>
+
 /** Ground, main ink, bright, second hue: enough to draw a theme in small. From each design's own themes. */
 export const SWATCH: Partial<Record<StyleId, Record<string, [string, string, string, string]>>> = {
   code_editor: {
     orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], tokyo: ['#1a1b26', '#c0caf5', '#7dcfff', '#bb9af7'], mono: ['#0b0b0c', '#e4e4e0', '#ffffff', '#8b8b86'],
     'mono-red': ['#0b0b0c', '#e4e4e0', '#ff4a52', '#8b8b86'], 'mono-blue': ['#0a0c12', '#e4e6ec', '#4d8dff', '#868c9c'], daylight: ['#fbf7ea', '#4a3300', '#0d6b45', '#b3123c'],
   },
-  wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], night: ['#0c0405', '#e23b46', '#5ef0f5', '#f5e63d'], 'mono-blue': ['#070707', '#d8d8d8', '#5b8cff', '#7a7a7a'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'] },
+  wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], night: ['#0c0405', '#e23b46', '#5ef0f5', '#f5e63d'], 'mono-blue': ['#070707', '#d8d8d8', '#5b8cff', '#7a7a7a'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'], ...SHARED },
   cyber: { mono: ['#000000', '#ededed', '#ffffff', '#868686'], orbital: ['#05040a', '#f0b32a', '#47ffa9', '#c89420'], arasaka: ['#0a0a0b', '#ffffff', '#e34c52', '#8f313a'] },
   cyber_code: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], glow: ['#0c0607', '#daf2fa', '#45ff7a', '#ff5c9a'], mono: ['#0b0b0c', '#e4e4e0', '#ffffff', '#9b9b95'], steel: ['#0e1318', '#c3ced9', '#a9d6ff', '#79b0e8'] },
 }

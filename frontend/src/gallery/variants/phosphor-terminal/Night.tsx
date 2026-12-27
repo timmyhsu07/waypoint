@@ -11,7 +11,7 @@ function view(names: string[], seed: number, rain: boolean, far: boolean): Draw 
   return (g, w, h, t, _ink, of) => {
     // A sliver of city says nothing.
     if (h < 34 || (!far && h < 58)) return
-    const ink: Ink = { bg: of('--bg'), line: of('--line'), lit: of('--mark'), neon: [of('--neon-0'), of('--neon-1'), of('--neon-2')] }
+    const ink: Ink = { bg: of('--bg'), line: of('--line'), lit: of('--mark'), core: of('--core'), neon: [of('--neon-0'), of('--neon-1'), of('--neon-2')] }
     const k = g.canvas.width / w
     const key = `${w} ${h} ${k} ${Object.values(ink)}`
     if (kept?.key !== key) {

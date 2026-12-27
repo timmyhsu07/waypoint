@@ -4,7 +4,7 @@
   --sans: 'Inter Tight', system-ui, sans-serif;
   --mono: 'Share Tech Mono', ui-monospace, monospace;
   --pick: var(--hi);
-  color-scheme: dark;
+  color-scheme: var(--scheme);
   zoom: var(--zoom, 1);
   height: calc(100% / var(--zoom, 1));
   min-height: 880px;

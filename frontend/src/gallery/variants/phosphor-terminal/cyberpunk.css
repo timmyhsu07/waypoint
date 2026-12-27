@@ -109,7 +109,7 @@
   border: 1.5px solid var(--tone);
   border-radius: 3px;
   background: color-mix(in srgb, var(--tone) 9%, var(--bg));
-  color: color-mix(in srgb, var(--tone) 38%, #fff);
+  color: color-mix(in srgb, var(--tone) 38%, var(--core));
 }
 .pt-root[data-city][data-screen='calendar'] .pt-neon,
 .pt-root[data-city][data-screen='prep'] .pt-neon {
@@ -161,7 +161,7 @@
   border-color: var(--neon-0);
 }
 .pt-root[data-city] .pt-title button {
-  color: color-mix(in srgb, var(--neon-0) 35%, #fff);
+  color: color-mix(in srgb, var(--neon-0) 35%, var(--core));
 }
 .pt-root[data-city][data-glow] .pt-title {
   box-shadow: 0 0 12px color-mix(in srgb, var(--neon-0) 40%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon-0) 16%, transparent);
@@ -187,13 +187,13 @@
   bottom: -1.5px;
   width: 34px;
   height: 2px;
-  background: color-mix(in srgb, var(--neon-1) 60%, #fff);
+  background: color-mix(in srgb, var(--neon-1) 60%, var(--core));
 }
 .pt-root[data-city][data-glow] :is(.pt-sec > header, .pt-thisweek > header, .pt-tree > header, .pt-todos > header)::after {
   box-shadow: 0 0 8px 1px var(--neon-1);
 }
 .pt-root[data-city] :is(.pt-sec, .pt-stack > *):nth-of-type(2n) > header::after {
-  background: color-mix(in srgb, var(--neon-0) 60%, #fff);
+  background: color-mix(in srgb, var(--neon-0) 60%, var(--core));
 }
 .pt-root[data-city][data-glow] :is(.pt-sec, .pt-stack > *):nth-of-type(2n) > header::after {
   box-shadow: 0 0 8px 1px var(--neon-0);
@@ -482,7 +482,7 @@
   }
 }
 .pt-root[data-city][data-motion] .pt-city .pt-route .pt-pulse {
-  stroke: color-mix(in srgb, var(--tone) 55%, #fff);
+  stroke: color-mix(in srgb, var(--tone) 55%, var(--core));
   stroke-width: 3.4;
   stroke-dasharray: 5 105;
   opacity: 1;

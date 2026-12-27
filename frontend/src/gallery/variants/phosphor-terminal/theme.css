@@ -1,8 +1,9 @@
-/* Phosphor terminal's four color schemes. The swatches in Control carry the same data-theme, so each scheme is written once.
+/* Phosphor terminal's color schemes. The swatches in Control carry the same data-theme, so each scheme is written once.
    ink: labels. text: reading text. head: headings, values. dim: quieter text. hi: live, now. sel + selfg: the selection block.
    key: links and keys. num: due days. hot + hotfg: urgent, always a filled block. mark: now, next and markers.
    line: frames. faint: rules. lit: the lines in a live window.
    neon-0 to 2: the city's signs, haze and light trails; they carry no meaning.
+   core: what a sign's light is mixed with (white in the dark, ink on paper); blend: how that light lies on the city.
    City: road, plot; e = a building asleep, l = live, o = in the selected district (edge, then f for its fill). */
 :where(.pt-root) {
   --dim: var(--ink);
@@ -29,6 +30,9 @@
   --tglow: 55%;
   --tglow-r: 10px;
   --scan: 0.16;
+  --core: #fff;
+  --blend: screen;
+  --scheme: dark;
 }
 /* Orbital: the code editor's own, value for value: near-black violet ground, amber as the working text, teal for
    keys and links, green for live and bright, an amber block for what is selected, red only for urgent. */
@@ -171,10 +175,113 @@
   --olf: #cfe9fa;
   --lit-on: #1d4259;
 }
+/* Sumi: ink on warm paper. Black does the work; one red marks the time and what is urgent. Light here is a soft
+   smudge of ink or red. */
+.pt-root[data-theme='sumi'] {
+  --neon-0: #bc102c;
+  --neon-1: #121212;
+  --neon-2: #6b655a;
+  --bg: #f2ece0;
+  --panel: #f8f4ec;
+  --ink: #1c1b19;
+  --text: #1c1b19;
+  --head: #121212;
+  --dim: #5a554c;
+  --hi: #111111;
+  --fill: #121212;
+  --selfg: #f2ece0;
+  --key: #bc102c;
+  --num: #bc102c;
+  --line: #6b655a;
+  --lit: #1c1b19;
+  --faint: #c5c0b4;
+  --wash: rgba(18, 18, 18, 0.07);
+  --glow: rgba(18, 18, 18, 0.22);
+  --halo: 4px;
+  --dot: #bdb4a2;
+  --dot-opacity: 0.4;
+  --ok: #1c1b19;
+  --warn: #bc102c;
+  --bad: #bc102c;
+  --mark: #bc102c;
+  --road: #cbc5b8;
+  --ef: var(--panel);
+  --tglow: 35%;
+  --scan: 0.035;
+  --core: #121212;
+  --blend: multiply;
+  --scheme: light;
+}
+/* Wangan: the night expressway. Charcoal and electric blue, red for what is selected; urgent is cream, never red. */
+.pt-root[data-theme='wangan'] {
+  --neon-0: #f2353e;
+  --neon-1: #4fb4ff;
+  --neon-2: #f5eaa8;
+  --bg: #0a0b0e;
+  --panel: #101216;
+  --ink: #8fc4e8;
+  --text: #8fc4e8;
+  --head: #dcecf7;
+  --dim: #6d90ab;
+  --hi: #4fb4ff;
+  --fill: #f2353e;
+  --selfg: #0a0b0e;
+  --key: #dcecf7;
+  --num: #f5eaa8;
+  --line: #2b5078;
+  --lit: #4fb4ff;
+  --faint: #17191f;
+  --wash: rgba(79, 180, 255, 0.12);
+  --glow: rgba(79, 180, 255, 0.34);
+  --halo: 3px;
+  --dot: #1b2a3c;
+  --dot-opacity: 0.5;
+  --ok: #b4d6ee;
+  --warn: #ff5a5f;
+  --bad: #f5eaa8;
+  --mark: #ff5a5f;
+  --road: #172536;
+  --tglow: 80%;
+  --tglow-r: 7px;
+  --scan: 0.18;
+}
+/* Ghostwire: black glass, sea-green gray and one cold cyan; urgent is the only warm color. */
+.pt-root[data-theme='ghostwire'] {
+  --neon-0: #17e5c8;
+  --neon-1: #8fb5ae;
+  --neon-2: #ff4a82;
+  --bg: #020706;
+  --panel: #060d0c;
+  --ink: #8fb5ae;
+  --text: #8fb5ae;
+  --head: #cfe0dc;
+  --dim: #6f948e;
+  --hi: #17e5c8;
+  --fill: #17c4ad;
+  --selfg: #020706;
+  --key: #cfe0dc;
+  --num: #cfe0dc;
+  --line: #23504b;
+  --lit: #17e5c8;
+  --faint: #111d1a;
+  --wash: rgba(23, 229, 200, 0.1);
+  --glow: rgba(23, 229, 200, 0.32);
+  --halo: 3px;
+  --dot: #10251f;
+  --dot-opacity: 0.55;
+  --ok: #86c9b0;
+  --warn: #e6f4f0;
+  --bad: #ff4a82;
+  --mark: #e6f4f0;
+  --road: #102522;
+  --tglow: 80%;
+  --tglow-r: 7px;
+  --scan: 0.2;
+}
 
 /* ---- rules only some schemes need */
 
-/* Orbital: each workspace's own hue, on its frame, its name and its buildings. */
+/* Each workspace's own hue, on its frame, its name and its buildings: Orbital, Sumi, Wangan and Ghostwire. */
 :where(.pt-root[data-theme='orbital']) [data-ws='research'] {
   --ws: #39d6c8;
 }
@@ -190,19 +297,64 @@
 :where(.pt-root[data-theme='orbital']) [data-ws='prep'] {
   --ws: #47ffa9;
 }
-.pt-root[data-theme='orbital'] [data-ws] {
-  --plot: var(--ws, #6b5418);
-  --plot-f: color-mix(in srgb, var(--ws, #6b5418) 7%, transparent);
-  --e: color-mix(in srgb, var(--ws, #a3852f) 66%, var(--bg));
-  --l: var(--ws, #f0b32a);
-  --lf: color-mix(in srgb, var(--ws, #a3852f) 15%, var(--bg));
-  --o: var(--ws, #f0b32a);
-  --ol: var(--ws, #f0b32a);
-  --olf: color-mix(in srgb, var(--ws, #a3852f) 27%, var(--bg));
+:where(.pt-root[data-theme='sumi']) [data-ws='research'] {
+  --ws: #121212;
+}
+:where(.pt-root[data-theme='sumi']) [data-ws='academic'] {
+  --ws: #5c564d;
+}
+:where(.pt-root[data-theme='sumi']) [data-ws='internships'] {
+  --ws: #bc102c;
+}
+:where(.pt-root[data-theme='sumi']) [data-ws='realtorch'] {
+  --ws: #6a6459;
+}
+:where(.pt-root[data-theme='sumi']) [data-ws='prep'] {
+  --ws: #3f3d42;
+}
+:where(.pt-root[data-theme='wangan']) [data-ws='research'] {
+  --ws: #4fb4ff;
+}
+:where(.pt-root[data-theme='wangan']) [data-ws='academic'] {
+  --ws: #93a2ee;
+}
+:where(.pt-root[data-theme='wangan']) [data-ws='internships'] {
+  --ws: #ff6a70;
+}
+:where(.pt-root[data-theme='wangan']) [data-ws='realtorch'] {
+  --ws: #e9e2a4;
+}
+:where(.pt-root[data-theme='wangan']) [data-ws='prep'] {
+  --ws: #77c8c8;
+}
+:where(.pt-root[data-theme='ghostwire']) [data-ws='research'] {
+  --ws: #23c4ae;
+}
+:where(.pt-root[data-theme='ghostwire']) [data-ws='academic'] {
+  --ws: #6da9d2;
+}
+:where(.pt-root[data-theme='ghostwire']) [data-ws='internships'] {
+  --ws: #a696d2;
+}
+:where(.pt-root[data-theme='ghostwire']) [data-ws='realtorch'] {
+  --ws: #c2ae7c;
+}
+:where(.pt-root[data-theme='ghostwire']) [data-ws='prep'] {
+  --ws: #78c796;
+}
+.pt-root:is([data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire']) [data-ws] {
+  --plot: var(--ws, var(--line));
+  --plot-f: color-mix(in srgb, var(--ws, var(--line)) 7%, transparent);
+  --e: color-mix(in srgb, var(--ws, var(--dim)) 66%, var(--bg));
+  --l: var(--ws, var(--ink));
+  --lf: color-mix(in srgb, var(--ws, var(--dim)) 15%, var(--bg));
+  --o: var(--ws, var(--ink));
+  --ol: var(--ws, var(--ink));
+  --olf: color-mix(in srgb, var(--ws, var(--dim)) 27%, var(--bg));
   --lit-on: var(--hi);
 }
 /* The streets run out past the city where the city is the picture. */
-.pt-root:is([data-theme='night'], [data-theme='orbital']) .pt-far {
+.pt-root:is([data-theme='night'], [data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire']) .pt-far {
   display: block;
 }
 /* Where one ink already means live, levels are told by form: good is plain, watch is boxed, high is solid. */
@@ -220,4 +372,8 @@
   padding: 0 7px;
   line-height: 1.25;
   align-self: center;
+}
+/* Paper runs to the window's edge too. */
+body:has(.pt-root[data-theme='sumi']) {
+  background: #f2ece0;
 }

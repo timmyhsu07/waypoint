@@ -17,7 +17,7 @@ export function openApps(workspaces: Ws[]): string[] {
   return [...new Set(open.map((w) => signText(w.app)).filter(Boolean))]
 }
 
-export type Ink = { bg: string; line: string; lit: string; neon: [string, string, string] }
+export type Ink = { bg: string; line: string; lit: string; core: string; neon: [string, string, string] }
 type G = CanvasRenderingContext2D
 type Sign = { text: string; x: number; y: number; w: number; h: number; size: number; tall: boolean; tone: number }
 export type Scene = { signs: Sign[]; windows: [number, number, number][]; street: number }
@@ -104,9 +104,9 @@ function drawSign(g: G, s: Sign, ink: Ink, on: number) {
   g.fillStyle = tone
   put()
   if (on) {
-    // The tube's own light: white at the core.
+    // The tube's own light: white at the core, ink on paper.
     g.globalAlpha = 0.62 * on
-    g.fillStyle = '#fff'
+    g.fillStyle = ink.core
     put()
   }
   g.globalAlpha = 1
@@ -233,13 +233,13 @@ export function drawTraffic(g: G, w: number, h: number, s: ReturnType<typeof lay
     const dir = i % 2 ? -1 : 1
     const span = w + 160
     const at = (t * (15 + noise(i, 6) * 26) + noise(i, 8) * span) % span
-    car(dir > 0 ? at - 80 : w + 80 - at, s.street * (0.08 + 0.5 * noise(i, 12)), dir, 26, dir > 0 ? '#fff' : ink.neon[0], dir > 0 ? ink.neon[1] : ink.neon[0], 0.8)
+    car(dir > 0 ? at - 80 : w + 80 - at, s.street * (0.08 + 0.5 * noise(i, 12)), dir, 26, dir > 0 ? ink.core : ink.neon[0], dir > 0 ? ink.neon[1] : ink.neon[0], 0.8)
   }
   for (let i = 0; i < Math.ceil(w / 160); i++) {
     const dir = i % 2 ? -1 : 1
     const span = w + 60
     const at = (t * (46 + noise(i, 16) * 40) + noise(i, 18) * span) % span
-    car(dir > 0 ? at - 30 : w + 30 - at, s.street + (dir > 0 ? 3.4 : 6.6) * Math.min(1, (h - s.street) / 10), dir, 20, dir > 0 ? '#fff' : ink.neon[0], dir > 0 ? ink.neon[1] : ink.neon[0], 0.9)
+    car(dir > 0 ? at - 30 : w + 30 - at, s.street + (dir > 0 ? 3.4 : 6.6) * Math.min(1, (h - s.street) / 10), dir, 20, dir > 0 ? ink.core : ink.neon[0], dir > 0 ? ink.neon[1] : ink.neon[0], 0.9)
   }
   if (!rain) return
   g.globalAlpha = 0.34
