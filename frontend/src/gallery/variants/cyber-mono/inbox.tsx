@@ -92,7 +92,7 @@ export function InboxPage({ d, hub }: PageProps) {
                   </span>
                   <span className="cm-px">{x.age}</span>
                 </button>
-                <IconBtn icon="flag" label={`Priority: ${x.subject}`} on={x.priority} onClick={() => d.togglePriority(x.id)} />
+                <IconBtn icon="flag" label={`${x.priority ? 'Remove priority' : 'Mark priority'}: ${x.subject}`} on={x.priority} onClick={() => d.togglePriority(x.id)} />
               </li>
             ))}
             {list.length === 0 && <li className="cm-led-none">{orWait(d, 'mail', 'mail', d.state.mailFilter === 'priority' ? 'Nothing flagged' : 'No mail')}</li>}
@@ -105,8 +105,8 @@ export function InboxPage({ d, hub }: PageProps) {
             <div className="cm-reader-bar">
               <Seg label="View" options={[{ id: 'clean', label: 'Clean' }, { id: 'original', label: 'Original' }] as const} value={original ? 'original' : 'clean'} onPick={(id) => (id === 'original') !== original && d.toggleOriginal()} />
               <span className="cm-row">
-                <button type="button" className="cm-btn" aria-pressed={m.priority} onClick={() => d.togglePriority(m.id)}>
-                  {m.priority ? 'Priority on' : 'Mark priority'}
+                <button type="button" className="cm-btn" onClick={() => d.togglePriority(m.id)}>
+                  {m.priority ? 'Remove priority' : 'Mark priority'}
                 </button>
                 <button type="button" className="cm-btn cm-btn-solid" onClick={d.openInGmail}>
                   Open in Gmail ↗

@@ -1,4 +1,8 @@
 /* Cyber mono: rows, lists, fields and small controls several pages share. */
+.cm-icon,
+.cm-ask {
+  flex: none;
+}
 .cm-icon {
   display: inline-grid;
   place-items: center;
@@ -37,7 +41,15 @@
   border-color: var(--ink);
   color: var(--on-ink);
 }
-.cm-btn[data-armed] {
+.cm-pencil {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  vertical-align: -1px;
+  margin-left: 4px;
+}
+.cm-root .cm-btn[data-armed],
+.cm-root .cm-btn[data-armed]:hover:not(:disabled) {
   background: var(--urgent);
   border-color: var(--urgent);
   color: var(--on-urgent);
@@ -111,6 +123,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+.cm-wrap {
+  flex-wrap: wrap;
 }
 .cm-row {
   display: flex;

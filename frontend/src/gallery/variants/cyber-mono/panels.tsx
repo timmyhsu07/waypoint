@@ -89,7 +89,8 @@ export function Status({ d, hub, c, n }: Props) {
   const rows = [
     { name: 'Gmail', s: google, go: () => d.go('inbox') },
     { name: 'Calendar', s: google, go: () => d.go('calendar') },
-    { name: 'Windows', s: by.Hammerspoon, go: () => (d.live ? (post({ type: 'sweep' }), d.doAct('Sweeping', 'every Space for windows')) : d.doAct('Swept', 'every Space for windows')) },
+    // Only a line: refreshing flips the screen through every Space, so it has a button that says so.
+    { name: 'Windows', s: by.Hammerspoon, refresh: () => (d.live ? (post({ type: 'sweep' }), d.doAct('Refreshing', 'the window list')) : d.doAct('Refreshed', 'the window list')) },
     { name: 'Chrome', s: by['Chrome extension'], go: () => d.go('workspaces') },
     { name: 'Model', s: d.live ? by.Model : by.Ollama && { ...by.Ollama, detail: `Ollama ${by.Ollama.detail.toLowerCase()}` }, go: () => d.go('models') },
   ].filter((r) => r.s)
@@ -99,12 +100,24 @@ export function Status({ d, hub, c, n }: Props) {
       <ul className="cm-statlist">
         {rows.map((r) => (
           <li key={r.name}>
-            <button type="button" onClick={r.go}>
-              <i className="cm-sq" data-on={r.s.ok || undefined} aria-hidden />
-              <span>{r.name}</span>
-              <Lead />
-              <span className="cm-soft">{r.s.detail}</span>
-            </button>
+            {r.go ? (
+              <button type="button" onClick={r.go}>
+                <i className="cm-sq" data-on={r.s.ok || undefined} aria-hidden />
+                <span>{r.name}</span>
+                <Lead />
+                <span className="cm-soft">{r.s.detail}</span>
+              </button>
+            ) : (
+              <>
+                <i className="cm-sq" data-on={r.s.ok || undefined} aria-hidden />
+                <span>{r.name}</span>
+                <button type="button" className="cm-btn cm-btn-low" title="Your screen flips through every Space" onClick={r.refresh}>
+                  Refresh
+                </button>
+                <Lead />
+                <span className="cm-soft">{r.s.detail}</span>
+              </>
+            )}
           </li>
         ))}
       </ul>
@@ -180,8 +193,8 @@ export function Playing({ d, c, n }: Props) {
         <button type="button" className="cm-btn cm-btn-icon" aria-label="Previous track" onClick={d.prevTrack}>
           ◀◀
         </button>
-        <button type="button" className="cm-btn cm-btn-icon" aria-label={d.live ? 'Play or pause' : t.playing ? 'Pause' : 'Play'} onClick={d.togglePlay}>
-          {d.live ? '▶❚❚' : t.playing ? '❚❚' : '▶'}
+        <button type="button" className="cm-btn cm-btn-icon" aria-label={t.playing ? 'Pause' : 'Play'} onClick={d.togglePlay}>
+          {t.playing ? '❚❚' : '▶'}
         </button>
         <button type="button" className="cm-btn cm-btn-icon" aria-label="Next track" onClick={d.nextTrack}>
           ▶▶

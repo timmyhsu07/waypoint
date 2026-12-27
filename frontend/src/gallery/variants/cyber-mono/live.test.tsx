@@ -112,7 +112,7 @@ describe('Cyber on real data', () => {
       ['today', ['signed in as']],
       ['inbox', ['signed in as', 'Load images', 'No attachments']],
       ['calendar', ['no place given', 'Not shown here']],
-      ['prep', ['Mark done', 'Open ↗']],
+      ['prep', ['Finish problem', 'Open ↗']],
       ['notes', ['Check the file', 'Committed']],
       ['models', ['$0']],
       ['workspaces', ['Last opened', 'Last closed', 'Google Sheet link']],
@@ -121,7 +121,7 @@ describe('Cyber on real data', () => {
       const live = (await show(screen, { data: { ...SAMPLE_DATA, now: WED }, pages: [page(1)] })).innerHTML
       for (const w of words) expect(live, `live ${screen}: ${w}`).not.toContain(w)
     }
-    for (const [screen, word] of [['today', 'signed in as'], ['inbox', '>Original<'], ['prep', 'Mark done'], ['notes', 'Check the file'], ['workspaces', 'Last opened']] as const)
+    for (const [screen, word] of [['today', 'signed in as'], ['inbox', '>Original<'], ['prep', 'Finish problem'], ['notes', 'Check the file'], ['workspaces', 'Last opened']] as const)
       expect((await show(screen, { live: false, data: SAMPLE_DATA })).innerHTML, `gallery ${screen}`).toContain(word)
   })
 
@@ -231,11 +231,11 @@ describe('Cyber on real data, the shared parts', () => {
     expect(buttons()).not.toContain('Note')
     await click('Open ↗')
     expect(more.openProblem).toHaveBeenCalledWith('two-sum')
-    await click('Mark done')
+    await click('Finish problem')
     expect(more.markDone).toHaveBeenCalledWith('two-sum')
-    await click('Review')
+    await click('Log review')
     const form = host.querySelector('.cm-reviewform')!
-    for (const name of ['Hint', 'Save']) await act(async () => [...form.querySelectorAll('button')].find((b) => b.textContent === name)!.click())
+    for (const name of ['Needed a hint', 'Save']) await act(async () => [...form.querySelectorAll('button')].find((b) => b.textContent === name)!.click())
     expect(reviewResult).toHaveBeenCalledWith('Two Sum', 'Hint', 3)
   })
 

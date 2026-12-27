@@ -105,8 +105,11 @@
   flex-direction: row;
   justify-content: space-between;
 }
+.cm-tabs .cm-ask {
+  padding: 0 6px;
+}
 .cm-tabs .cm-seg button {
   height: 24px;
-  padding: 0 14px;
+  padding: 0 5px;
   font-size: 12px;
 }

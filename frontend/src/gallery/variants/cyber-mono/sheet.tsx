@@ -9,12 +9,12 @@ import { PageTools } from '../../../styles/pageTools'
 import { loadOf } from '../../kit/hubLive'
 import { useSheet } from '../../kit/liveMore'
 import { aboutOpen, guessTitle } from '../../kit/memory'
-import { AddTodo, Check, Confirm, Due, Field, Head, IconBtn, Lead, Meter, Seg, Waiting, type PageProps } from './parts'
+import { AddTodo, AskBtn, Check, Confirm, Due, Field, Head, Lead, Meter, Seg, Waiting, type PageProps } from './parts'
 
 const MODES = [
-  { id: 'close', label: 'Close' },
+  { id: 'close', label: 'Close tab' },
   { id: 'sleep', label: 'Sleep' },
-  { id: 'live', label: 'Live' },
+  { id: 'live', label: 'Keep open' },
 ] as const
 
 function Story({ d, hub }: PageProps) {
@@ -237,12 +237,11 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
         </div>
         <div>
           <section className="cm-sec">
-            <Head n="05" title="Saved tabs">
-              {ws.tabs.length ? 'on close' : undefined}
-            </Head>
+            <Head n="05" title="Saved tabs" />
             <Waiting d={d} group="workspaces" what="saved tabs">
               {ws.tabs.length === 0 && <p className="cm-soft">No saved tabs</p>}
             </Waiting>
+            {ws.tabs.length > 0 && <p className="cm-soft">When I close this workspace:</p>}
             <ul className="cm-list cm-ruled cm-tabs">
               {ws.tabs.map((t, i) => (
                 <li key={`${t.title}${i}`}>
@@ -256,8 +255,8 @@ export function Sheet({ d, hub, ws }: PageProps & { ws: Ws }) {
                     )}
                     <span className="cm-soft">{t.site}</span>
                   </span>
-                  <Seg label={`${t.title} on close`} options={MODES} value={t.mode} onPick={(m) => d.setTabMode(ws.id, i, m)} />
-                  <IconBtn icon="cross" label={`Forget ${t.title}`} onClick={() => d.forgetTab(ws.id, i)} />
+                  <Seg label={`${t.title}, when I close this workspace`} options={MODES} value={t.mode} onPick={(m) => d.setTabMode(ws.id, i, m)} />
+                  <AskBtn text="Remove" label={`Remove ${t.title}`} onYes={() => d.forgetTab(ws.id, i)} />
                 </li>
               ))}
             </ul>

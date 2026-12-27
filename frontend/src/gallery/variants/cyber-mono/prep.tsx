@@ -11,14 +11,14 @@ import { share, weakestFirst } from '../../kit/rules'
 import { dueText, isLate } from '../../kit/todo'
 import { Spare } from './fx'
 import { orWait } from './helpers'
-import { Due, Frame, Head, Lead, Practice, Seg, Spine, Waiting, type PageProps } from './parts'
+import { Due, Frame, Head, Lead, Pencil, Practice, Seg, Spine, Waiting, type PageProps } from './parts'
 
 /** Days between reviews, by step; then every 60. */
 const STEPS = [1, 3, 7, 14, 30, 60]
 const VERDICTS = [
   { id: 'Accepted', label: 'Accepted' },
   { id: 'Not accepted', label: 'Not accepted' },
-  { id: 'Hint', label: 'Hint' },
+  { id: 'Hint', label: 'Needed a hint' },
 ] as const
 type Rating = { verdict: (typeof VERDICTS)[number]['id']; confidence: number }
 const LEVELS = [1, 2, 3, 4].map((id) => ({ id, label: String(id) }))
@@ -182,7 +182,7 @@ export function PrepPage({ d, hub }: PageProps) {
               </div>
               <div className="cm-row">
                 <button type="button" className="cm-btn cm-btn-low" aria-expanded={hub.attempt === r.problem} onClick={() => hub.logAttempt(hub.attempt === r.problem ? null : r.problem)}>
-                  Review
+                  Log review
                 </button>
                 {(!d.live || (more && r.slug)) && (
                   <button type="button" className="cm-btn cm-btn-low" onClick={() => (d.live ? more?.openProblem(r.slug!) : d.doAct('Opened', `${r.problem} on LeetCode`))}>
@@ -196,7 +196,7 @@ export function PrepPage({ d, hub }: PageProps) {
                 )}
                 {(!d.live || (more && r.slug)) && (
                   <button type="button" className="cm-btn cm-btn-low" disabled={r.done} onClick={() => (d.live ? void more?.markDone(r.slug!) : d.review(r.problem))}>
-                    {r.done ? 'Done' : 'Mark done'}
+                    {r.done ? 'Finished' : 'Finish problem'}
                   </button>
                 )}
               </div>
@@ -217,13 +217,13 @@ export function PrepPage({ d, hub }: PageProps) {
         </Head>
         {loadOf(d, 'prep') === 'ready' && (
           <p>
-            {d.state.prepSynced ? 'Synced, marked done: ' : 'A sync would mark done: '}
+            {d.state.prepSynced ? 'Read, marked done: ' : 'Reading now would mark done: '}
             {d.live && !d.state.writeBack ? 'nothing, write-back is off' : v.prepSync.wouldMarkDone.length ? `${v.prepSync.wouldMarkDone.join(', ')} (${v.prepSync.wouldMarkDone.length})` : '0'}
           </p>
         )}
-        <div className="cm-row">
+        <div className="cm-row cm-wrap">
           <button type="button" className="cm-btn" onClick={d.prepSync}>
-            Sync
+            Read from Obsidian
           </button>
           <WriteBack d={d} />
         </div>
@@ -286,7 +286,7 @@ export function PrepPage({ d, hub }: PageProps) {
                     </div>
                     <div className="cm-row">
                       <button type="button" className="cm-btn cm-btn-low" aria-expanded={edit === a.problem} aria-label={d.live && !p ? `Set the pattern of ${a.problem}` : `Pattern of ${a.problem}: ${p ?? 'not set'}`} onClick={() => setEdit(edit === a.problem ? null : a.problem)}>
-                        {p ?? 'Set pattern'}
+                        {p ?? 'Set pattern'} <Pencil />
                       </button>
                       {(!d.live || (more && a.slug && a.hasNote)) && (
                         <button type="button" className="cm-btn cm-btn-low" onClick={() => setNote(a.problem)}>
@@ -295,7 +295,7 @@ export function PrepPage({ d, hub }: PageProps) {
                       )}
                       {(!d.live || (more && a.slug)) && (
                         <button type="button" className="cm-btn cm-btn-low" disabled={isDone} onClick={() => (d.live ? void more?.markDone(a.slug!) : d.review(a.problem))}>
-                          {isDone ? 'Done' : 'Mark done'}
+                          {isDone ? 'Finished' : 'Finish problem'}
                         </button>
                       )}
                     </div>

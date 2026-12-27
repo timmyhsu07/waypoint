@@ -142,6 +142,22 @@
   gap: 0;
   overflow-y: auto;
 }
+.cm-box > .cm-body > .cm-icon {
+  position: absolute;
+  top: 4px;
+  right: 76px;
+  z-index: 2;
+  color: var(--on-grey);
+}
+.cm-root[data-hues] .cm-box > .cm-body > .cm-icon {
+  color: var(--soft);
+}
+.cm-box[data-state='Hidden'] > .cm-body > .cm-icon {
+  color: var(--soft);
+}
+.cm-root .cm-box[data-focal] > .cm-body > .cm-icon {
+  color: var(--on-ink);
+}
 .cm-box-head {
   position: sticky;
   top: 0;
@@ -165,7 +181,7 @@
 .cm-box[data-drag] .cm-box-head {
   cursor: grabbing;
 }
-.cm-box[data-state='Asleep'] .cm-box-head {
+.cm-box[data-state='Hidden'] .cm-box-head {
   background: var(--panel);
   box-shadow: inset 0 -1px 0 var(--line);
   color: var(--soft);
@@ -181,7 +197,7 @@
   outline-offset: -4px;
   outline-color: var(--on-grey);
 }
-.cm-box[data-state='Asleep']:not([data-focal]) .cm-box-head:focus-visible {
+.cm-box[data-state='Hidden']:not([data-focal]) .cm-box-head:focus-visible {
   outline-color: var(--title);
 }
 .cm-box-state {
@@ -348,6 +364,11 @@
 .cm-byjob .cm-px,
 .cm-statlist .cm-px {
   font-size: 18px;
+}
+.cm-root .cm-statlist .cm-btn {
+  width: auto;
+  min-height: 0;
+  height: 20px;
 }
 .cm-statlist button:hover {
   box-shadow: 0 0 0 1px var(--grey);

@@ -4,6 +4,7 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import type { Group } from '../../../live/actions'
 import { useAddLine } from '../../../styles/drafts'
+import { useAsk } from '../../kit/ask'
 import type { Hub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { CELLS, DAY, addDays, loadCells } from '../../kit/rules'
@@ -72,13 +73,38 @@ export function Due({ when, urgent }: { when: string; urgent: boolean }) {
   )
 }
 
-const PATHS = { play: 'M4 2v10l8-5z', edit: 'M2 12h3l7-7-3-3-7 7z', cross: 'M3 3l8 8m0-8l-8 8', up: 'M7 12V3M3 7l4-4 4 4', flag: 'M3 13V2h8l-2 3 2 3H3' }
+const PATHS = { play: 'M4 2v10l8-5z', edit: 'M2 12h3l7-7-3-3-7 7z', cross: 'M3 3l8 8m0-8l-8 8', up: 'M7 12V3M3 7l4-4 4 4', flag: 'M3 13V2h8l-2 3 2 3H3', trash: 'M1.500 4h11M5 4V2h4v2M3 4l.6 8.500h6.800L11 4M5.700 6.500v4M8.300 6.500v4', search: 'M6 1.500a4.500 4.500 0 100 9 4.500 4.500 0 000-9zM9.300 9.300L13 13' }
 export function IconBtn({ icon, label, onClick, disabled, on }: { icon: keyof typeof PATHS; label: string; onClick: () => void; disabled?: boolean; on?: boolean }) {
   return (
     <button type="button" className="cm-icon" data-icon={icon} aria-label={label} aria-pressed={on} title={label} disabled={disabled} onClick={onClick}>
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
         <path d={PATHS[icon]} />
       </svg>
+    </button>
+  )
+}
+
+/** Says that a name can be changed. */
+export const Pencil = () => (
+  <svg className="cm-pencil" width="12" height="12" viewBox="0 0 14 14" aria-hidden>
+    <path d={PATHS.edit} />
+  </svg>
+)
+
+/** What can't be undone: the first click asks, the second does it. A sign for what it deletes, `text` for what it only takes off a list. */
+export function AskBtn({ text, label, onYes }: { text?: string; label: string; onYes: () => void }) {
+  const { armed, ask, calm } = useAsk(onYes)
+  return (
+    <button type="button" className={text || armed ? 'cm-btn cm-btn-low cm-ask' : 'cm-icon'} data-icon={text || armed ? undefined : 'trash'} data-armed={armed || undefined} aria-label={armed ? `${label}? Click again` : label} title={armed ? 'Click again' : label} onClick={ask} onBlur={calm}>
+      {armed ? (
+        `${text ?? 'Delete'}?`
+      ) : (
+        text ?? (
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+            <path d={PATHS.trash} />
+          </svg>
+        )
+      )}
     </button>
   )
 }
@@ -164,7 +190,7 @@ export function TodoRow({ d, hub, t }: PageProps & { t: Todo }) {
       <span className="cm-icons">
         <IconBtn icon="play" label={`Start timer on ${t.text}`} disabled={t.done} onClick={() => hub.focusOn(t)} />
         <IconBtn icon="edit" label={`Edit ${t.text}`} onClick={() => setEdit(toLine(t))} />
-        <IconBtn icon="cross" label={`Delete ${t.text}`} onClick={() => hub.deleteTodo(t)} />
+        <AskBtn label={`Delete ${t.text}`} onYes={() => hub.deleteTodo(t)} />
       </span>
     </li>
   )

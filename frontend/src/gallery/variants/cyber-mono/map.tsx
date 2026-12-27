@@ -13,7 +13,7 @@ import { useItemDrag, useSize } from './drag'
 import { DAY_FROM, DAY_TO, along, clock12, liveMem, orWait } from './helpers'
 import { fitView, layout, readPlaces, settle, settleAll, wire, type Rect } from './layout'
 import { Log, Playing, Stats, Status, Tokens } from './panels'
-import { Due, Frame, Meter, Pulse, Spine, type PageProps } from './parts'
+import { Due, Frame, IconBtn, Meter, Pulse, Spine, type PageProps } from './parts'
 import type { Custom } from './settings'
 import { Sun } from './sun'
 import { Tear } from './tear'
@@ -115,7 +115,7 @@ function WinRow({ hub, w, onDrag }: { hub: PageProps['hub']; w: Win; onDrag: (d:
   )
 }
 
-function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onOpen, onKey, onDrag }: {
+function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onGo, onOpen, onKey, onDrag }: {
   hub: PageProps['hub']
   ws: Ws
   i: number
@@ -125,6 +125,8 @@ function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onOpen, 
   target: boolean
   onDown: (e: PointerEvent) => void
   wasDrag: () => boolean
+  /** The name goes to the workspace; the magnifier searches inside it. */
+  onGo: () => void
   onOpen: () => void
   onKey: (e: KeyboardEvent) => void
   onDrag: (d: RowDrag | null) => void
@@ -148,7 +150,7 @@ function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onOpen, 
     >
       <Spine text={ws.windows.length ? `${open} of ${ws.windows.length} open` : 'No windows'} share={open / ws.windows.length} />
       <div className="cm-body">
-        <button type="button" className="cm-box-head" aria-label={`${ws.name}, ${ws.word}. Open its windows. Arrow keys move the box`} onClick={() => !wasDrag() && onOpen()} onPointerDown={onDown} onKeyDown={onKey}>
+        <button type="button" className="cm-box-head" aria-label={`${ws.name}, ${ws.word}. Open the workspace. Arrow keys move the box`} onClick={() => !wasDrag() && onGo()} onPointerDown={onDown} onKeyDown={onKey}>
           <span>
             <span className="cm-box-n" aria-hidden>
               0{i + 1}
@@ -157,6 +159,7 @@ function Box({ hub, ws, i, rect, on, dragging, target, onDown, wasDrag, onOpen, 
           </span>
           <span className="cm-box-state">{ws.word}</span>
         </button>
+        <IconBtn icon="search" label={`Search in ${ws.name}`} onClick={onOpen} />
         <div className="cm-box-in">
           <div className="cm-line cm-soft">
             <span className="cm-clip cm-grow">{ws.sub}</span>
@@ -298,6 +301,10 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
             wasDrag={wasDrag}
             onKey={onKey(ws.id)}
             onDrag={setRow}
+            onGo={() => {
+              hub.select(ws.id)
+              d.go('workspaces')
+            }}
             onOpen={() => {
               hub.select(ws.id)
               onBox(ws.id)

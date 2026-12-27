@@ -33,9 +33,9 @@ export type PanelId = (typeof PANELS)[number]['id']
 
 /** The six heads on the right of Notes. */
 export const NOTE_TABS = [
-  { id: 'links', label: 'Links' },
+  { id: 'links', label: 'Websites' },
   { id: 'outline', label: 'Outline' },
-  { id: 'both', label: 'Both ways' },
+  { id: 'both', label: 'Linked notes' },
   { id: 'recent', label: 'Recent' },
   { id: 'history', label: 'History' },
   { id: 'stats', label: 'Stats' },

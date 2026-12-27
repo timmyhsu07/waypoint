@@ -7,7 +7,8 @@ import { count } from '../../kit/rules'
 import { loadOf } from '../../kit/hubLive'
 import { Spare } from './fx'
 import { orWait } from './helpers'
-import { Confirm, Field, Frame, Head, IconBtn, Lead, Meter, Pulse, Waiting, type PageProps } from './parts'
+import { PickModel } from '../../kit/PickModel'
+import { AskBtn, Confirm, Field, Frame, Head, IconBtn, Lead, Meter, Pulse, Waiting, type PageProps } from './parts'
 
 const money = (usd: number) => (usd ? usd.toFixed(2) : '0')
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
@@ -52,10 +53,10 @@ function Patch({ d, hub }: PageProps) {
                 </button>
                 <span className="cm-grow" />
                 <button type="button" className="cm-wiki" onClick={() => d.jobBackup(j.job)}>
-                  + Backup
+                  + Add a model
                 </button>
                 <button type="button" className="cm-wiki" onClick={() => d.jobReset(j.job)}>
-                  Reset
+                  Back to default
                 </button>
               </div>
               <ol className="cm-list">
@@ -63,14 +64,12 @@ function Patch({ d, hub }: PageProps) {
                   <li key={m} className="cm-job-line" data-first={i === 0 || undefined} style={{ height: LINE_H }}>
                     <span className="cm-px">{i + 1}</span>
                     {i === 0 ? (
-                      <button type="button" className="cm-job-model" aria-label={`${j.job} starts with ${m}, change it`} onClick={() => d.cycleModel(j.job)}>
-                        {m}
-                      </button>
+                      <PickModel className="cm-job-model" job={j.job} model={m} choices={d.state.data.modelChoices} onPick={(x) => d.pickModel(j.job, x)} />
                     ) : (
                       <span className="cm-job-model">{m}</span>
                     )}
                     {i > 0 && <IconBtn icon="up" label={`Move ${m} up`} onClick={() => d.jobUp(j.job, i)} />}
-                    {j.models.length > 1 && <IconBtn icon="cross" label={`Remove ${m}`} onClick={() => d.jobRemove(j.job, i)} />}
+                    {j.models.length > 1 && <AskBtn text="Remove" label={`Remove ${m}`} onYes={() => d.jobRemove(j.job, i)} />}
                     <Lead />
                   </li>
                 ))}

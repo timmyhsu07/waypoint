@@ -5,7 +5,7 @@ import type { Page } from '../../kit/notes'
 import { linksOut, words } from '../../kit/notes'
 import type { NoteBlock } from '../../sample'
 import { orWait, visit } from './helpers'
-import { Frame, IconBtn, Lead, type PageProps } from './parts'
+import { AskBtn, Frame, IconBtn, Lead, type PageProps } from './parts'
 import { NOTE_TABS, type TabId } from './settings'
 
 function Links({ d, hub, id }: PageProps & { id: string }) {
@@ -60,7 +60,7 @@ function Links({ d, hub, id }: PageProps & { id: string }) {
               <span className="cm-soft">{l.url}</span>
             </span>
             <IconBtn icon="edit" label={`Edit ${l.label}`} onClick={() => setForm({ at: i, ...l })} />
-            <IconBtn icon="cross" label={`Delete ${l.label}`} onClick={() => hub.setLinks(id, rows.filter((_, k) => k !== i), 'Deleted', `link ${l.label}`)} />
+            <AskBtn label={`Delete ${l.label}`} onYes={() => hub.setLinks(id, rows.filter((_, k) => k !== i), 'Deleted', `link ${l.label}`)} />
           </li>
         ))}
         {rows.length === 0 && <li className="cm-soft">{orWait(d, 'workspaces', 'links', 'No links yet')}</li>}

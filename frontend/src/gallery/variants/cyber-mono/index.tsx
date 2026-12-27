@@ -167,7 +167,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
     >
       <header className="cm-top">
         {v.timer ? <Transport hub={hub} /> : <span />}
-        <button type="button" className="cm-word" onClick={() => c.set('wordmark', v.wordmark === 'full' ? 'w' : 'full')} aria-label="Waypoint, switch the wordmark">
+        <button type="button" className="cm-word" onClick={() => nav.go('today')} aria-label="Waypoint, open Today" title="Open Today">
           <Word shape={word} className="cm-word-fx" />
         </button>
         <div className="cm-top-right">

@@ -62,7 +62,7 @@
   background: var(--bar);
   color: var(--on-ink);
 }
-button.cm-job-model:hover {
+.cm-job-model.kit-pick:hover {
   filter: brightness(1.15);
 }
 .cm-job-line .cm-lead {
