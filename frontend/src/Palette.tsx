@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import ActionPanel from './ActionPanel'
 import { panelKey, type ActionDeps } from './actions'
 import {
@@ -81,13 +81,15 @@ type Props = {
   onClose: () => void
   /** M11: the palette is the whole switcher popup: no backdrop, and an Open Waypoint row. */
   switcher?: boolean
+  /** What stands before the search field in place of the `>`: the popup's icon. */
+  mark?: ReactNode
 }
 
 /**
  * The palette: the M2-M4 switcher (boxes, windows, tabs, mail, commands), drawn over the page. It stays mounted
  * while closed so its lists are warm; its keys work only while it is open.
  */
-export default function Palette({ open, onClose, switcher = false }: Props) {
+export default function Palette({ open, onClose, switcher = false, mark }: Props) {
   const [backend, setBackend] = useState<Backend>('checking')
   const [stack, setStack] = useState<View[]>([ROOT])
   const [query, setQuery] = useState('')
@@ -179,12 +181,15 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
       post,
       open: openView,
       pickTheme: (id) => emit({ type: 'theme', id }),
-      // The popup stays Terminal (DEC5): it only saves the style; Waypoint.app shows it on its next show.
+      // The popup saves the style and takes its look at once; Waypoint.app shows it on its next show.
       pickStyle: (id) => {
         if (!switcher) return emit({ type: 'style', id })
         const label = STYLES.find((s) => s.id === id)?.label ?? id
         putSetting('style', id)
-          .then(() => emit({ type: 'done', status: `Style: ${label}` }))
+          .then(() => {
+            emit({ type: 'style', id })
+            emit({ type: 'done', status: `Style: ${label}` })
+          })
           .catch((e: unknown) => emit({ type: 'fail', message: e instanceof Error ? e.message : String(e) }))
       },
       goPage: (page) => emit({ type: 'page', page }),
@@ -536,7 +541,7 @@ export default function Palette({ open, onClose, switcher = false }: Props) {
       <section className="shell" role="dialog" aria-label="Palette">
         <div className="field">
           <span className="prompt" aria-hidden="true">
-            &gt;
+            {mark ?? '>'}
           </span>
           {tab !== null && stack.length === 1 ? (
             <button className="chip on guide-tab" onClick={() => pickTab(null)} title="Search everything (⌫ or Esc)">

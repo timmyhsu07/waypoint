@@ -4,6 +4,8 @@ import { isComposing } from './keys'
 import { appTarget } from './pages'
 import Palette from './Palette'
 import { post } from './shell'
+import { hasPopupLook, PopupMark, PopupSkin } from './styles/PopupSkin'
+import { FRAME, styleFrom, STYLES, themeIds, themeKey } from './styles/styles'
 import { applyTheme, DEFAULT_THEME, THEMES, themeFrom, type ThemeId } from './themes'
 import { emit, onUi } from './ui'
 
@@ -18,14 +20,18 @@ function errorText(e: unknown): string {
  * M11: the switcher popup (Hammerspoon's webview, `?shell=switcher`): the palette alone, filling the popup. A row
  * that leads to a page (a page command, a mail thread, Today, Log in Prep) opens Waypoint.app on that page, and
  * Open Waypoint (⌘O) opens the app as it is. Esc at the empty root hides the popup.
+ * It wears the look of the design and color that are on (styles/PopupSkin.tsx), read again at each show.
  */
 export default function SwitcherApp() {
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
+  const [look, setLook] = useState(() => styleFrom({ style: FRAME }))
+  const design = look.style
 
   useEffect(() => {
     getSettings()
       .then((s) => {
         setTheme(themeFrom(s.colorway))
+        setLook(styleFrom(s))
       })
       .catch(() => {})
       .finally(() => post({ type: 'ready' }))
@@ -42,9 +48,17 @@ export default function SwitcherApp() {
         } else if (ev.type === 'open-app') {
           post({ type: 'open_app' })
         } else if (ev.type === 'theme') {
-          setTheme(ev.id)
-          putSetting('colorway', ev.id).catch(() => {})
-          emit({ type: 'done', status: `Theme: ${THEMES.find((t) => t.id === ev.id)?.label ?? ev.id}` })
+          const label = THEMES.find((t) => t.id === ev.id)?.label ?? ev.id
+          if (!themeIds(design).includes(ev.id)) {
+            emit({ type: 'fail', message: `${STYLES.find((s) => s.id === design)?.label} has no ${label} colors` })
+            return
+          }
+          if (design === FRAME) setTheme(ev.id)
+          setLook((l) => ({ ...l, themes: { ...l.themes, [design]: ev.id } }))
+          putSetting(themeKey(design), ev.id).catch(() => {})
+          emit({ type: 'done', status: `Theme: ${label}` })
+        } else if (ev.type === 'style') {
+          setLook((l) => ({ ...l, style: ev.id }))
         } else if (ev.type === 'sync') {
           syncGoogle()
             .then(() => emit({ type: 'done', status: 'Syncing mail and calendar' }))
@@ -55,7 +69,7 @@ export default function SwitcherApp() {
             .catch((e: unknown) => emit({ type: 'fail', message: errorText(e) }))
         }
       }),
-    [],
+    [design],
   )
 
   // The shell calls waypointShown after each show: the palette starts at its root with fresh lists.
@@ -75,6 +89,7 @@ export default function SwitcherApp() {
       getSettings()
         .then((st) => {
           setTheme(themeFrom(st.colorway))
+          setLook(styleFrom(st))
         })
         .catch(() => {})
     }
@@ -96,5 +111,9 @@ export default function SwitcherApp() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  return <Palette open switcher onClose={() => post({ type: 'hide' })} />
+  return (
+    <PopupSkin style={design} theme={look.themes[design]}>
+      <Palette open switcher mark={hasPopupLook(design) ? <PopupMark style={design} /> : undefined} onClose={() => post({ type: 'hide' })} />
+    </PopupSkin>
+  )
 }
