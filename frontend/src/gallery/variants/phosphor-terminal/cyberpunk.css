@@ -1,7 +1,9 @@
 /* Wireframe terminal: the night city on every page, not only the Map (which is city.css). Shown by `data-city` on the
    root (Control's Neon city), moving by `data-motion` (Control's Motion, and no reduced motion). Neon colors carry no
    meaning. Inside .pt-city nothing may move: its glow is a filter over the whole drawing. */
-.pt-root[data-away] * {
+.pt-root[data-away] *,
+.pt-root[data-away] *::before,
+.pt-root[data-away] *::after {
   animation-play-state: paused !important;
 }
 .pt-root:not([data-motion]) :is(.pt-shine, .pt-rain::before) {
@@ -228,9 +230,80 @@
   box-shadow: 0 0 9px var(--neon-0);
 }
 
-/* ---- folders on the bottom: light spills from the open ones */
-.pt-root[data-city][data-glow] .pt-folder-main {
-  background: radial-gradient(60% 46% at 50% 100%, color-mix(in srgb, var(--ws, var(--neon-1)) 34%, transparent), transparent);
+/* ---- folders on the bottom: each stands in a pool of its own light. The pool is a layer behind the deck that is far
+   larger than the folder and gone before its own edge, so it falls on the skyline above and runs into its neighbors'. */
+.pt-root[data-city] .pt-folder {
+  position: relative;
+}
+.pt-root[data-city][data-glow] .pt-folder::before,
+.pt-root[data-city][data-glow] .pt-folder::after {
+  --c: var(--ws, var(--mark));
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -96px -62% -52px;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--c) 30%, transparent),
+    color-mix(in srgb, var(--c) 23%, transparent) 25%,
+    color-mix(in srgb, var(--c) 12%, transparent) 50%,
+    color-mix(in srgb, var(--c) 4%, transparent) 74%,
+    transparent
+  );
+}
+/* Light past the window's edge is cut there and never makes the page scroll. */
+.pt-root[data-city] {
+  overflow: clip;
+}
+/* The open folder's light is a second pool that fades in and out as the choice moves. */
+.pt-root[data-city][data-glow] .pt-folder::after {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.pt-root[data-city][data-glow] .pt-folder[data-on]::after {
+  opacity: 0.9;
+}
+/* Only opacity and transform change, so the compositor glides it and nothing is drawn again. */
+@keyframes pt-pool {
+  from {
+    opacity: 0.62;
+    transform: translate(-7%, 3%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(7%, -4%) scale(1.06);
+  }
+}
+.pt-root[data-city][data-glow][data-motion] .pt-folder::before {
+  animation: pt-pool 7s ease-in-out infinite alternate;
+}
+.pt-root[data-motion] .pt-folder:nth-child(2n)::before {
+  animation-duration: 9s;
+  animation-delay: -4s;
+}
+.pt-root[data-motion] .pt-folder:nth-child(3n)::before {
+  animation-duration: 8s;
+  animation-delay: -6.5s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-root .pt-folder::after {
+    transition: none;
+  }
+}
+/* With many workspaces the row scrolls and would cut the pools off: they stay inside its padding there. */
+.pt-root[data-city] .pt-folders[data-many] {
+  margin: -14px 0 -10px;
+  padding: 14px 0 10px;
+  overflow-y: hidden;
+}
+.pt-root[data-city][data-glow] .pt-folders[data-many] .pt-folder::before,
+.pt-root[data-city][data-glow] .pt-folders[data-many] .pt-folder::after {
+  inset: -14px -40% -10px;
+}
+/* The foot covers what scrolls under it; its top edge is soft, so no light ends on it. */
+.pt-root[data-city][data-glow] .pt-foot {
+  background: linear-gradient(transparent, var(--bg) 14px);
 }
 
 /* ---- Today */
