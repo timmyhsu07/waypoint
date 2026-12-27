@@ -10,6 +10,9 @@ export const STYLES = [
       { id: 'mono-red', label: 'Mono red' },
       { id: 'mono-blue', label: 'Mono blue' },
       { id: 'daylight', label: 'Daylight' },
+      { id: 'sumi', label: 'Sumi' },
+      { id: 'wangan', label: 'Wangan' },
+      { id: 'ghostwire', label: 'Ghostwire' },
     ],
   },
   {

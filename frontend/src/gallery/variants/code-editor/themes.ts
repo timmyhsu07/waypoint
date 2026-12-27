@@ -1,8 +1,8 @@
-// Code editor direction: its six color schemes. Orbital is the user's portfolio palette (timothyhsu.dev,
+// Code editor direction: its nine color schemes. Orbital is the user's portfolio palette (timothyhsu.dev,
 // "THcode"), measured on the site. Every text role must reach 4.5:1 on every ground of its scheme (themes.test.ts
 // checks it).
 
-export type ThemeId = 'orbital' | 'tokyo' | 'mono' | 'mono-red' | 'mono-blue' | 'daylight'
+export type ThemeId = 'orbital' | 'tokyo' | 'mono' | 'mono-red' | 'mono-blue' | 'daylight' | 'sumi' | 'wangan' | 'ghostwire'
 
 type PerWs<T> = { research: T; academic: T; internships: T; realtorch: T; prep: T }
 
@@ -111,6 +111,36 @@ export const THEMES: Record<ThemeId, Theme> = {
     gutter: '#b3a684', faint: '#cbbf9e', root: '#c0102c', rootFg: '#ffffff', sel: '#4a3500', selFg: '#fbf9f4',
     ws: { research: '#006a65', academic: '#3346c2', internships: '#a8107a', realtorch: '#a83800', prep: '#0b6a44' },
     crt: { glow: 3, glowPct: 35, scan: 0.05, pitch: 3 },
+  },
+  sumi: {
+    // Ink on warm paper: black does the work, red marks keys, numbers and what is urgent (urgent a shade brighter than the rest).
+    id: 'sumi', label: 'Sumi', dark: false,
+    bg: '#f2ece0', side: '#fbf7ee', hover: '#e7e0d0', bar: '#fbf7ee', bd: '#a8a296', bd2: '#cac4b8',
+    fg: '#1c1b19', br: '#111111', dim: '#5a554c', com: '#5a554c', done: '#5a554c',
+    key: '#aa0e28', kw: '#aa0e28', str: '#39352e', num: '#aa0e28', hot: '#bc102c', link: '#aa0e28',
+    gutter: '#6b655a', faint: '#6b655a', root: '#121212', rootFg: '#f2ece0', sel: '#121212', selFg: '#f2ece0',
+    ws: { research: '#121212', academic: '#5a554c', internships: '#bc102c', realtorch: '#6a6150', prep: '#3c4044' },
+    crt: { glow: 0, glowPct: 0, scan: 0.05, pitch: 3 },
+  },
+  wangan: {
+    // Night expressway: electric blue is live, red is what is selected, urgent is cream.
+    id: 'wangan', label: 'Wangan', dark: true,
+    bg: '#0a0b0e', side: '#101216', hover: '#182332', bar: '#101216', bd: '#1e344e', bd2: '#142030',
+    fg: '#8fc4e8', br: '#4fb4ff', dim: '#6d90ab', com: '#6d90ab', done: '#6d90ab',
+    key: '#93d0ea', kw: '#ff5a5f', str: '#aadcf4', num: '#e4cf86', hot: '#f5eaa8', link: '#4fb4ff',
+    gutter: '#2b5078', faint: '#2b5078', root: '#f2353e', rootFg: '#0a0b0e', sel: '#f2353e', selFg: '#0a0b0e',
+    ws: { research: '#4fb4ff', academic: '#8fa6ff', internships: '#ff6a70', realtorch: '#f0e4a4', prep: '#84d6da' },
+    crt: { glow: 6, glowPct: 70, scan: 0.18, pitch: 3 },
+  },
+  ghostwire: {
+    // Black glass: sea-green gray, one cold cyan, and urgent as the only warm color.
+    id: 'ghostwire', label: 'Ghostwire', dark: true,
+    bg: '#020706', side: '#060d0c', hover: '#0e1d1b', bar: '#060d0c', bd: '#142f2c', bd2: '#0c1d1b',
+    fg: '#8fb5ae', br: '#17e5c8', dim: '#6f948e', com: '#6f948e', done: '#6f948e',
+    key: '#80c8d6', kw: '#d98fa8', str: '#72d8b4', num: '#cfe0dc', hot: '#ff4a82', link: '#17e5c8',
+    gutter: '#23504b', faint: '#23504b', root: '#17c4ad', rootFg: '#020706', sel: '#17c4ad', selFg: '#020706',
+    ws: { research: '#17c4ad', academic: '#72a6d6', internships: '#ac93cb', realtorch: '#c3b384', prep: '#83c697' },
+    crt: { glow: 6, glowPct: 70, scan: 0.18, pitch: 3 },
   },
 }
 

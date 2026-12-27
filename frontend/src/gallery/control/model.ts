@@ -50,7 +50,7 @@ const SHARED = { sumi: ['#f2ece0', '#1c1b19', '#121212', '#bc102c'], wangan: ['#
 export const SWATCH: Partial<Record<StyleId, Record<string, [string, string, string, string]>>> = {
   code_editor: {
     orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], tokyo: ['#1a1b26', '#c0caf5', '#7dcfff', '#bb9af7'], mono: ['#0b0b0c', '#e4e4e0', '#ffffff', '#8b8b86'],
-    'mono-red': ['#0b0b0c', '#e4e4e0', '#ff4a52', '#8b8b86'], 'mono-blue': ['#0a0c12', '#e4e6ec', '#4d8dff', '#868c9c'], daylight: ['#fbf7ea', '#4a3300', '#0d6b45', '#b3123c'],
+    'mono-red': ['#0b0b0c', '#e4e4e0', '#ff4a52', '#8b8b86'], 'mono-blue': ['#0a0c12', '#e4e6ec', '#4d8dff', '#868c9c'], daylight: ['#fbf7ea', '#4a3300', '#0d6b45', '#b3123c'], ...SHARED,
   },
   wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], night: ['#0c0405', '#e23b46', '#5ef0f5', '#f5e63d'], 'mono-blue': ['#070707', '#d8d8d8', '#5b8cff', '#7a7a7a'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'], ...SHARED },
   cyber: { mono: ['#000000', '#ededed', '#ffffff', '#868686'], orbital: ['#05040a', '#f0b32a', '#47ffa9', '#c89420'], arasaka: ['#0a0a0b', '#ffffff', '#e34c52', '#8f313a'], ...SHARED },
