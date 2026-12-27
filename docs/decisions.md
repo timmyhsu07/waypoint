@@ -429,3 +429,14 @@ The Control panel lists each layout and its themes together. A layout button res
 - Wireframe's Map has a finer city: neon signs, streets with light trails, lit panes, street lamps, a train, a skyline, haze and rain: a night city. What carries data: a sign names its window's app and is lit while the window is open, cars are saved tabs, lit lamps mean a window is open there, the train goes once around Today from 8 AM to 10 PM, and the sign on Today's roof is the time. Colors of signs mean nothing. "Neon city" turns it off, "Rain" only the rain. Rejected: the antennas of the first draft. The finest lines hide while the city turns, to keep the turn smooth.
 - An app's real name now picks its building ("Google Chrome", "Code"); before, only the sample's names did, so on real data every building was a plain box.
 - Cyber + code's sun is drawn in characters and moves: light runs down it, the lower slats sink, water ripples under it. The hours it shows are the same in every frame. "Moving sun" turns it off; it also stops in a hidden window and with reduced motion. Its water never uses "≈", which marks a guessed number.
+
+## 2026-12-26: motion and neon on every page (not installed yet)
+
+- Tim liked the Wireframe Map's neon signs and Cyber + code's moving sun, and asked for both throughout their designs, more motion in Cyber + Mono, and weaker CRT lines there.
+- One rule for all three: a moving picture is one canvas drawn 5 to 9 times a second (`gallery/kit/Moving.tsx`), everything else is CSS in steps that waits for `data-motion` on the design's root. "Motion" in Control turns all of it off, and so does the system's reduced motion; a hidden window draws nothing. In Cyber + code it replaces "Moving sun" under the same saved key.
+- Pictures stand only in spare room: they take what a column has left and are gone when it has none, so no text moves or shrinks for them.
+- What they show is decoration, except: signs in Wireframe's city views name the apps with an open window, the train on the double line is how far 8 AM to 10 PM has gone (as on the Map), DONE stands on a finished pattern of three problems or more, and the tape in Cyber + Mono's Today is higher where an event was.
+- "Neon city" and "Rain" now hold for every page, not only the Map, so Settings lists them under Look.
+- Nothing may move inside `.pt-city`: its glow is a filter over the whole drawing. The Models wires glow by wide strokes instead, so light can run along them.
+- Cyber + Mono: the dark lines on solid bars are about a third as strong and the ones over the screen too (7 to 9% black, from 20 to 26%).
+- Cost in WebKitGTK without a GPU: the page's own thread takes 2 to 13% of a cloud core, against 3% for 0.15's sun alone. Not measured on the Mac yet.
