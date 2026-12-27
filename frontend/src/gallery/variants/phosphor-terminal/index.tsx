@@ -41,7 +41,7 @@ import { Finder } from './Finder'
 import { InboxPage } from './InboxPage'
 import { MapPage } from './MapPage'
 import { ModelsPage } from './ModelsPage'
-import { FarCity, NightView } from './Night'
+import { FarCity } from './Night'
 import { City, openApps } from './nightview'
 import { NotesPage } from './NotesPage'
 import { FocusTimer, Icon, Stale } from './parts'
@@ -158,7 +158,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       </header>
 
       <main className="pt-main">
-        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} art={<NightView seed={5} />} /> : <>
+        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} /> : <>
         {screen === 'map' && (
           <MapPage
             {...page}

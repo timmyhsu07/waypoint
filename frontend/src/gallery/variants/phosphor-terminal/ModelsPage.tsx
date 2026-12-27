@@ -10,7 +10,6 @@ import { Wiring } from './art'
 import { rising } from './levels'
 import { waiting } from './live'
 import { TokenBars } from './MapPanels'
-import { NightView } from './Night'
 import { Bar, Confirm, Field, IconBtn, Sec } from './parts'
 
 const failed = (what: string) => /not running|failed|cooling down/i.test(what)
@@ -202,7 +201,6 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
               ))}
             </ul>
           </Sec>
-          <NightView seed={3} />
         </div>
       </div>
     </div>

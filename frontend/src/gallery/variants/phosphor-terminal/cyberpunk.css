@@ -21,7 +21,7 @@
   bottom: 0;
   width: 100%;
   height: 132px;
-  opacity: 0.4;
+  opacity: 0.72;
   pointer-events: none;
 }
 /* One line: lit from 8 AM up to the train, dim for what is left of the day. */
@@ -60,7 +60,7 @@
 
 /* Quieter behind the week's grid and the notes; the Map has a city of its own. */
 .pt-root:is([data-screen='calendar'], [data-screen='notes']) .pt-farcity {
-  opacity: 0.24;
+  opacity: 0.56;
 }
 .pt-root[data-screen='map'] .pt-farcity {
   display: none;
