@@ -30,6 +30,8 @@ import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
+import { Word } from '../../kit/Word'
+import { WORDS } from '../../kit/wordmark'
 import { useHub, type Hub } from '../../kit/hub'
 import { Moves, useMotion } from '../../kit/motion'
 import { FOCUS_S, useTimer } from '../../kit/timer'
@@ -43,8 +45,8 @@ import { CalendarPage } from './calendar'
 import { Control } from '../../control/Dock'
 import { controlModel } from './control'
 import { Finder } from './finder'
-import { Spare, Word } from './fx'
-import { liveMem, wordPixels } from './helpers'
+import { Spare } from './fx'
+import { liveMem } from './helpers'
 import { InboxPage } from './inbox'
 import { MapPage } from './map'
 import { ModelsPage } from './models'
@@ -56,7 +58,6 @@ import { cssVars, themeOf } from './themes'
 import { TodayPage } from './today'
 import { WorkspacesPage } from './workspaces'
 
-const WORDS = { full: wordPixels('WAYPOINT'), w: wordPixels('W') }
 
 function firstScreen(initial: Screen, embed: boolean): Screen {
   try {
@@ -167,7 +168,7 @@ export default function CyberMono({ initialScreen, embed, useData, theme: styleT
       <header className="cm-top">
         {v.timer ? <Transport hub={hub} /> : <span />}
         <button type="button" className="cm-word" onClick={() => c.set('wordmark', v.wordmark === 'full' ? 'w' : 'full')} aria-label="Waypoint, switch the wordmark">
-          <Word shape={word} />
+          <Word shape={word} className="cm-word-fx" />
         </button>
         <div className="cm-top-right">
           <button type="button" className="cm-btn" onClick={openSwitcher}>

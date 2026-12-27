@@ -102,18 +102,3 @@ export function tapePixel(x: number, y: number, w: number, h: number, t: number,
   const head = Math.max(0, 1 - (w - x) / 10)
   return (h - y < tall && lit(x, y, 0.62)) || lit(x, y, 0.09 + head * (0.35 + 0.25 * noise(Math.floor(t * 6), y, 8)))
 }
-
-/** The wordmark's letters with light passing over them: which pixels go dark, and how far a row slips sideways. */
-export function wordShade(x: number, y: number, w: number, t: number): boolean {
-  const p = (t * 34) % (w + 260)
-  const d = x + y * 0.8 - p
-  return d > -11 && d < 0 && lit(x, y, 0.75 - Math.abs(d + 5.5) / 9)
-}
-/** Nothing passes over a word `w` x `h` just now, and no row slips. */
-export const wordRests = (w: number, h: number, t: number) => (t * 34) % (w + 260) > w + h + 12 && t % 11 < 10.5
-export function wordSlip(y: number, t: number): number {
-  const beat = t % 11
-  if (beat < 10.55 || t < 1) return 0
-  const n = noise(Math.floor(y / 4), Math.floor(t * 9), 31)
-  return n > 0.5 ? Math.round((n - 0.75) * 16) : 0
-}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SUN, along, clock12, hour12, liveMem, span, sunPixel, wordPixels } from './helpers'
+import { SUN, along, clock12, hour12, liveMem, span, sunPixel } from './helpers'
+import { wordPixels } from '../../kit/wordmark'
 import { fitView, hits, layout, readPlaces, settle, settleAll, wire } from './layout'
 
 describe('cyber-mono helpers', () => {

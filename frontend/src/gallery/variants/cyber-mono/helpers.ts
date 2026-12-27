@@ -1,5 +1,6 @@
 // Cyber mono: pure helpers (tested in helpers.test.ts), and the two every page's live parts share.
 
+import { lit } from '../../kit/wordmark'
 import { openUrl } from '../../../shell'
 import type { Group } from '../../../live/actions'
 import { loadOf } from '../../kit/hubLive'
@@ -40,11 +41,7 @@ export function along(h: number, from: number, to: number): number {
 
 // ---- dither
 
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-/** Ordered dither: is this pixel lit for a light level of 0 to 1? */
-export function lit(x: number, y: number, level: number): boolean {
-  return level > (B4[(y % 4) * 4 + (x % 4)] + 0.5) / 16
-}
+export { lit }
 
 export const SUN = { cols: 90, rows: 62, horizon: 46, r: 25 }
 
@@ -82,45 +79,6 @@ export function sunPixel(x: number, y: number, gone: number, t = 0): boolean {
     return lit(x, y, 1.3 - 0.34 * (dist / r) ** 4 - 0.016 * (x - cx))
   }
   return lit(x, y, 0.27 - (dist - r) / 55 + (t && 0.06 * Math.sin(dist * 0.55 - t * 2.1)))
-}
-
-// ---- wordmark: 5 x 7 letters, extruded in dither
-
-const GLYPHS: Record<string, string[]> = {
-  W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
-  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
-  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
-  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  I: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '#####'],
-  N: ['#...#', '##..#', '#.#.#', '#.#.#', '#..##', '#...#', '#...#'],
-  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
-}
-
-/** The pixels of a word (y * w + x): its solid face and the dithered depth behind it, `cell` fine pixels per letter pixel. */
-export function wordPixels(word: string, cell = 3, depth = 4): { w: number; h: number; face: Set<number>; back: Set<number> } {
-  const w = (word.length * 6 - 1) * cell + depth
-  const h = 7 * cell + depth
-  const face = new Set<number>()
-  ;[...word].forEach((ch, i) =>
-    GLYPHS[ch].forEach((row, gy) =>
-      [...row].forEach((on, gx) => {
-        if (on !== '#') return
-        for (let a = 0; a < cell; a++) for (let b = 0; b < cell; b++) face.add((gy * cell + b) * w + (i * 6 + gx) * cell + a)
-      }),
-    ),
-  )
-  const back = new Set<number>()
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      if (face.has(y * w + x)) continue
-      for (let k = 1; k <= depth; k++)
-        if (x >= k && y >= k && face.has((y - k) * w + x - k)) {
-          if (k === 1 || (x + y) % 2 === 0) back.add(y * w + x)
-          break
-        }
-    }
-  return { w, h, face, back }
 }
 
 // ---- live
