@@ -453,3 +453,10 @@ The Control panel lists each layout and its themes together. A layout button res
 - Sumi is black ink and one red on warm paper: a light theme. Wangan is a blue night with red for what is selected. Ghostwire is teal on black with pink for what is late.
 - On Sumi nothing glows: light laid over paper only washes it out, so glows become soft ink shadows. New drawings must take their colors from the theme, never a fixed light or dark one.
 - The dock's swatches for the three are one shared list (`SHARED` in `gallery/control/model.ts`).
+
+## 2026-12-27: calmer pictures (build 0.17)
+
+- Wireframe terminal, on Tim's word: no city view on Prep, Notes, Models and Settings. Today, Workspaces, Inbox and Calendar keep theirs. The skyline over the terminal bar is brighter (opacity 0.72, from 0.4; 0.56 on Notes and Calendar, from 0.24).
+- Cyber + Mono: nothing crosses the next event, the open mail, the open page or the token columns any more, and Notes has no rain under its tabs. Rejected: the sweeps and bar code shades of 0.16.
+- Its pictures have five inks a theme (`art` in themes.ts, drawn by `plotInks`): the sun, its low light, the distance, water and what is near, and stars. In Mono the amounts (meters, week load, token columns, Prep's columns) are in color too; words, frames and buttons stay black and white.
+- Cyber + code: a car drives past a night city, seen from the side, on Workspaces, Notes and Settings, in place of the plain drawn in slashes. A narrow box gets a smaller car. No falling code under the pages in Notes.
