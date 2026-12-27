@@ -101,7 +101,7 @@
 /* ---- the vertical week tag down the right edge */
 .cm-sidetag {
   position: absolute;
-  top: 118px;
+  top: 122px;
   right: 24px;
   bottom: 64px;
   z-index: 2;
