@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 import { accountOf } from '../../kit/accounts'
 import { count } from '../../kit/rules'
 import { wait } from './ctx'
+import { Spare } from './fx'
 import { RANGES, byJob, dayJobs, slug, todays } from './helpers'
 import { DayLine, TokenDays } from './panels'
 import { Bar, Cmd, Frame, Head, Seg, Sure, type Ctx } from './parts'
@@ -210,6 +211,7 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
             </div>
           ))}
         </div>
+        <Spare scene="scope" />
       </Frame>
     </div>
   )

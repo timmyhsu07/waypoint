@@ -7,7 +7,7 @@ export const DEFAULTS = {
   theme: 'orbital',
   scanlines: true,
   bloom: 'full',
-  /** The Map's sun moves. */
+  /** The sun, the other pictures in characters, pulses and sweeps move. */
   motion: true,
   wordmark: 'full',
   timer: true,

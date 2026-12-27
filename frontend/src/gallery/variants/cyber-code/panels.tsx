@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { tokenDates } from '../../kit/rules'
 import { wait } from './ctx'
 import { RANGES, byJob, dayJobs, dayValues, span, todays } from './helpers'
+import { Shine } from './fx'
 import { Bar, Cmd, KV, Seg, type Ctx } from './parts'
 import { PANELS, type PanelId } from './settings'
 
@@ -34,6 +35,7 @@ export function TokenDays({ ctx, days: n }: { ctx: Ctx; days: number }) {
   const days = tokenDates(v.now.iso, kept)
   return (
     <div className="cc-days" role="group" aria-label="Tokens per day">
+      <Shine />
       {values.map((k, i) => {
         const ago = kept - 1 - i
         return (

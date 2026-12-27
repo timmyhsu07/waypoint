@@ -14,6 +14,7 @@ import { Board } from './Board'
 import { evWhen, hostOf, liveMem, nextFor, noteCmd, slug, webUrl, wsColor } from './helpers'
 import { WinLine } from './map'
 import { wait } from './ctx'
+import { Spare } from './fx'
 import { AddTodo, Bar, Cmd, Field, Frame, Head, KV, Seg, Sure, type Ctx } from './parts'
 import { readPlaces, type Box } from './settings'
 
@@ -191,6 +192,7 @@ function Session({ ctx, ws }: { ctx: Ctx; ws: Ws }) {
         ))}
         <Field label="New note title" name="+ note" cmd={(x) => ctx.run(`page new ${t} ${x}`)} />
       </section>
+      <Spare scene="code" />
     </Frame>
   )
 }
@@ -256,6 +258,7 @@ export function WorkspacesPage({ ctx }: { ctx: Ctx }) {
         onView={(wsView) => setUi({ wsView })}
         label="Workspaces board"
         className="cc-blocks"
+        ground={<Spare scene="plain" />}
       >
         {hub.workspaces.map((w) => (
           <Block key={w.id} ctx={ctx} ws={w} box={boxes[w.id]} zoom={ui.wsView.z} onPlace={(b) => c.set('board', JSON.stringify({ ...own, [w.id]: b }))} addRef={addRef} />

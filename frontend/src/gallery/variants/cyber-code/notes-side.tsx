@@ -5,6 +5,7 @@ import { words } from '../../kit/notes'
 import { noteWs } from './cmd-places'
 import { SIDE_TABS, noteCmd, parseLine, slug } from './helpers'
 import { wait } from './ctx'
+import { Spare } from './fx'
 import { Cmd, Field, Frame, KV, type Ctx } from './parts'
 import { recall, remember } from './settings'
 
@@ -153,6 +154,7 @@ export function NoteSide({ ctx, jump, out, open, done }: { ctx: Ctx; jump: (line
           <div className="com gap">// {page.path}</div>
         </>
       )}
+      <Spare scene="plain" />
     </Frame>
   )
 }

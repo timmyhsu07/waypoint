@@ -8,6 +8,7 @@ import { useKeys } from '../../kit/keys'
 import { CELLS, DAY, loadCells } from '../../kit/rules'
 import { nameRoom, nameStyle } from '../../kit/strip'
 import { dueText, isLate } from '../../kit/todo'
+import { Ascii, Levels } from './fx'
 import { along, hourTick, slug, span, whenText } from './helpers'
 import { wait } from './ctx'
 import { AddTodo, Bar, Cmd, EventLines, Frame, Head, Practice, Tear, TodoLine, type Ctx } from './parts'
@@ -27,7 +28,9 @@ function Tape({ ctx }: { ctx: Ctx }) {
   return (
     <div className="cc-tape">
       <div className="track">
-        <span className="gone" role="progressbar" aria-label="Day so far" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(along(now, FROM, TO) * 100)} style={{ width: pct(now) }} />
+        <span className="gone" role="progressbar" aria-label="Day so far" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(along(now, FROM, TO) * 100)} style={{ width: pct(now) }}>
+          <Ascii scene="flow" />
+        </span>
         {today.map((e) => {
           const past = e.end <= now
           const key = eventKey(e)
@@ -220,6 +223,7 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
               <div className="cc-kv">
                 <span className="str">"{np.title}"</span> <span className="com">{np.artist}</span>
               </div>
+              <Levels playing={np.playing} />
               <div className="cc-kv">
                 {np.pos} <Bar share={np.progress} cells={22} /> {np.length}
               </div>

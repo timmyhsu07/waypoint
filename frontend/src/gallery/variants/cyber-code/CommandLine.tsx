@@ -69,6 +69,7 @@ export function CommandLine({ input, entries, words, open, setOpen, onRun, last,
         waypoint ❯
       </label>
       <span className="field">
+        <i className="cc-caret" aria-hidden />
         <span className="ghost" aria-hidden>
           <i>{text}</i>
           {hint?.slice(text.length)}

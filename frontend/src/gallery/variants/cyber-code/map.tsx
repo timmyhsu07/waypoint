@@ -264,6 +264,12 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
           const end = at.y + h - 0.5 <= y ? at.y + h - 0.5 : at.y + 0.5
           return <path key={ws.id} style={wsColor(ws.id)} data-sel={hub.ws?.id === ws.id || undefined} d={`M${now.x + NOW_W} ${y}H${px}V${end}`} />
         })}
+        {boxes.map(({ ws, at, h, lane, e }) => {
+          if (!e) return null
+          const y = lane + 0.5
+          const end = at.y + h - 0.5 <= y ? at.y + h - 0.5 : at.y + 0.5
+          return <path key={ws.id} className="cc-packet" pathLength={100} d={`M${now.x + NOW_W} ${y}H${at.x + PORT}V${end}`} />
+        })}
       </svg>
       <MapPanels ctx={ctx} />
       <div className="hub" data-solid style={{ '--x': now.x, '--y': now.y } as CSSProperties}>

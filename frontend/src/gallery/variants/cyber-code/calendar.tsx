@@ -8,6 +8,7 @@ import { DAY, addDays, weekOf } from '../../kit/rules'
 import type { SampleEvent } from '../../sample'
 import { crowded, along, clock12, hourTick, mondayOf, span } from './helpers'
 import { wait } from './ctx'
+import { Spare } from './fx'
 import { Cmd, EventLines, Frame, Head, Practice, Seg, type Ctx } from './parts'
 
 const FROM = 8
@@ -99,6 +100,7 @@ export function CalendarPage({ ctx }: { ctx: Ctx }) {
             </div>
           ))}
         </Frame>
+        <Spare scene="tide" />
       </div>
       <span className="cc-sr" role="status">
         {month ? v.miniMonth.label : `${v.week.label}${weekOffset ? '' : ', this week'}`}

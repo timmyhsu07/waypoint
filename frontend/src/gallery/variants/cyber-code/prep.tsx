@@ -10,6 +10,7 @@ import { dueText, isLate } from '../../kit/todo'
 import type { Rating, Verdict } from './ctx'
 import { hasNote, problemSlugOf, slug } from './helpers'
 import { wait } from './ctx'
+import { Shine } from './fx'
 import { Cmd, Field, Frame, Head, KV, Practice, Seg, Sure, type Ctx } from './parts'
 
 /** Days between reviews, by step; then every 60. */
@@ -54,6 +55,7 @@ function Coverage({ ctx }: { ctx: Ctx }) {
         <span>last</span>
       </div>
       <div className="list">
+        <Shine />
         {!loading && !list.length && <div className="com">// no patterns yet</div>}
         {list.map((p) => {
           const tried = v.attempts.filter((a) => patternOf(ctx, a.problem) === p.name)

@@ -66,7 +66,7 @@
 .cc-panel[data-panel='tokens'] { flex: 1; max-height: 240px; display: flex; }
 .cc-panel[data-panel='tokens'] > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cc-panel[data-panel='tokens'] .cc-days { flex: 1; }
-.cc-days { display: flex; gap: 3px; height: 44px; margin: 3px 0; }
+.cc-days { position: relative; display: flex; gap: 3px; height: 44px; margin: 3px 0; }
 .cc-days button { flex: 1; display: flex; align-items: flex-end; }
 .cc-days i { display: block; width: 100%; background: var(--line); }
 .cc-days button:hover i { background: var(--focal); }
@@ -215,7 +215,7 @@
 .cc-spool .flag[aria-pressed='true'] { color: var(--osd); }
 .cc-mail .cc-body { gap: 10px; overflow: auto; }
 .cc-mail.wide { grid-column: span 2; }
-.cc-mail .cc-head { align-items: center; margin-bottom: 8px; }
+.cc-mail .cc-head { flex-wrap: wrap; row-gap: 6px; align-items: center; margin-bottom: 8px; }
 .cc-mail .cc-h1 { line-height: 1.25; }
 .cc-mail .heads { padding: 8px 0; border-block: 1px solid var(--line); line-height: 23px; }
 .cc-mail .text { padding-left: 34px; font-size: 16px; line-height: 28px; max-width: 74ch; }
@@ -291,7 +291,7 @@
 .cc-cover .row { display: grid; grid-template-columns: 15ch minmax(0, 1fr) 6ch 5ch 4ch; gap: 1ch; align-items: center; width: 100%; white-space: nowrap; }
 .cc-cover .row[data-live] { grid-template-columns: 16ch minmax(0, 1fr) 6ch 5ch 11ch; }
 .cc-cover .row .none { grid-column: span 2; overflow: hidden; text-overflow: ellipsis; }
-.cc-cover .list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; justify-content: space-between; }
+.cc-cover .list { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; justify-content: space-between; }
 .cc-cover .list .row { flex: none; }
 .cc-cover .list .row { min-height: 26px; padding: 0 4px; margin: 0 -4px; width: calc(100% + 8px); }
 .cc-cover .list .row:hover { background: var(--hover); }
@@ -333,11 +333,14 @@
 .cc-accts .acct { flex: 0 1 50px; }
 /* Too narrow for four columns: the day's use goes under the name. */
 @media (max-width: 1400px) {
-  .cc-accts .acct[data-live] { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .cc-accts .acct[data-live] > :nth-child(3) { grid-area: 2 / 1 / auto / span 3; padding-left: 2ch; }
+  .cc-accts .acct, .cc-accts .acct[data-live] { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .cc-accts .acct > :nth-child(3) { grid-area: 2 / 1 / auto / span 3; padding-left: 2ch; }
 }
 .cc-accts .more { grid-column: 1 / -1; padding-left: 2ch; white-space: normal; }
 .cc-accts .cc-field { margin-top: auto; padding-top: 12px; }
+/* These two say their word; elsewhere a field's button is one sign. */
+.cc-accts .cc-field > .cc-cmd { width: auto; padding: 0 9px !important; }
+.cc-accts .cc-field > .cc-cmd i { display: none; }
 .cc-tok .cc-days { flex: 1; min-height: 70px; max-height: 230px; margin: 8px 0; }
 .cc-tok h2:not(:first-child), .cc-runs h2:not(:first-child) { margin-top: 12px; }
 .cc-tok .cc-head h2, .cc-runs .cc-head h2 { margin-top: 0; }

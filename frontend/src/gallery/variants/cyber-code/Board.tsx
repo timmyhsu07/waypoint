@@ -8,7 +8,7 @@ import { Cmd } from './parts'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
-export function Board({ ctx, view, onView, label, className, style, children, over }: { ctx: Ctx; view: View; onView: (v: View) => void; label: string; className: string; style?: CSSProperties; children: ReactNode; over?: ReactNode }) {
+export function Board({ ctx, view, onView, label, className, style, children, over, ground }: { ctx: Ctx; view: View; onView: (v: View) => void; label: string; className: string; style?: CSSProperties; children: ReactNode; over?: ReactNode; /** A picture behind everything on the board. */ ground?: ReactNode }) {
   const el = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const [panning, setPanning] = useState(false)
@@ -99,6 +99,7 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
   }
   return (
     <div className={`cc-board ${className}`} data-panning={panning || undefined} ref={el} style={style} onPointerDown={onDown} role="group" aria-label={label}>
+      {ground}
       <div className="cc-world" ref={world} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
         {children}
       </div>

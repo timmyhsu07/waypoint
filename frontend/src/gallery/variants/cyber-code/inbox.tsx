@@ -9,6 +9,7 @@ import { MailThread } from '../../kit/MailThread'
 import { evWhen, isUrgent, nextFor, noteCmd, whenText } from './helpers'
 import { WinLine } from './map'
 import { wait } from './ctx'
+import { Spare } from './fx'
 import { AddTodo, Cmd, Frame, Head, KV, Seg, type Ctx } from './parts'
 
 /** Web addresses in a line of mail become links that open in the browser. */
@@ -130,6 +131,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
                 {original && <div className="cc-cmds">{ui.images === m.id ? <span className="com">// no images in this email</span> : <Cmd ctx={ctx} cmd="images" text="load images" />}</div>}
               </>
             )}
+            {!original && <Spare scene="tide" />}
           </>
         ) : (
           <div className="com">{loading ?? '// no thread open'}</div>

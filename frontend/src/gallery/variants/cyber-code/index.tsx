@@ -8,6 +8,7 @@ import '@fontsource/jetbrains-mono/700.css'
 import '@fontsource/vt323/400.css'
 import './cyber.css'
 import './pages.css'
+import './motion.css'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BUILD } from '../../../build'
@@ -18,6 +19,7 @@ import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub } from '../../kit/hub'
+import { Moves, useMotion } from '../../kit/motion'
 import { loadOf } from '../../kit/hubLive'
 import { staleOf } from '../../kit/liveMore'
 import { FOCUS_S, useTimer } from '../../kit/timer'
@@ -37,6 +39,7 @@ import { MapPage } from './map'
 import { ModelsPage } from './models'
 import { NotesPage } from './notes'
 import { wait } from './ctx'
+import { Spare } from './fx'
 import { Tear } from './parts'
 import { PrepPage } from './prep'
 import { Search } from './Search'
@@ -188,14 +191,18 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   const stale = STALE[screen].flatMap((g) => staleOf(d, g) ?? [])
   const own = said && (said.log === d.state.log || said.bad) && said.text
   const Page = PAGES[screen]
+  const { moves, attrs } = useMotion(c.values.motion)
+  const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
+  const word = c.values.wordmark === 'full' ? 'WAYPOINT' : 'W'
   const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
   return (
-    <div className="cc-root" data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} style={style}>
+    <Moves value={look}>
+    <div className="cc-root" {...attrs} data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} style={style}>
       <header className="cc-top">
         <div>{c.values.timer && <Transport ctx={ctx} />}</div>
         <div className="mid">
-          <button type="button" className="cc-word" onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
-            {c.values.wordmark === 'full' ? 'WAYPOINT' : 'W'}
+          <button type="button" className="cc-word" data-word={word} onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
+            {word}
           </button>
           <Groups nav={nav} skin="cyco" />
         </div>
@@ -219,7 +226,7 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
       </aside>
 
       <main className="cc-main" data-page={nav.settings ? 'settings' : screen}>
-        {nav.settings ? <SettingsPage m={model} skin="cyco" d={d} nav={nav} /> : <Page ctx={ctx} />}
+        {nav.settings ? <SettingsPage m={model} skin="cyco" d={d} nav={nav} art={<Spare scene="plain" />} /> : <Page ctx={ctx} />}
       </main>
 
       <footer className="cc-foot">
@@ -268,5 +275,6 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
       </footer>
       {d.state.switcherOpen && <Search key={ui.box ?? 'all'} ctx={ctx} onClose={closeSearch} />}
     </div>
+    </Moves>
   )
 }
