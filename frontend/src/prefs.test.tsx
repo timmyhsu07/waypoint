@@ -61,6 +61,17 @@ describe('zoom', () => {
     expect(save).toHaveBeenLastCalledWith('page_zoom', 75)
     expect(zoomNow()).toBe(75)
   })
+  it('saves a carried-over size at once, so another design does not bring its own', () => {
+    const rows: Record<string, unknown> = { style: 'cyber', look_cyber_zoom: 80 }
+    connectPrefs((key, value) => void (rows[key] = value))
+    loadPrefs(rows)
+    expect(rows.page_zoom).toBeUndefined() // a browser tab keeps out of it
+    inApp()
+    loadPrefs(rows)
+    rows.style = 'code_editor'
+    loadPrefs(rows)
+    expect([rows.page_zoom, zoomNow()]).toEqual([80, 80])
+  })
   it('shows a box after each zoom that goes away, and keeps its size', () => {
     vi.useFakeTimers()
     inApp()

@@ -62,7 +62,10 @@ export const zoomNow = () => prefs.zoom
 export function loadPrefs(s: Record<string, unknown>) {
   const zoom = pageZoomFrom(s)
   put({ zoom, popup: popupZoomFrom(s), tips: s[TIPS] !== false })
-  if (canZoom()) post({ type: 'zoom', percent: zoom })
+  if (!canZoom()) return
+  post({ type: 'zoom', percent: zoom })
+  // Kept from the first read on, or a size from before 0.18 would come back with each change of design.
+  if (num(s[PAGE_ZOOM]) === null) save(PAGE_ZOOM, zoom)
 }
 export function connectPrefs(to: typeof save) {
   save = to

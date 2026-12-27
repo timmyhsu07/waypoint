@@ -150,7 +150,7 @@
 .cm-status {
   text-align: left;
 }
-.cm-foot > span {
+.cm-foot > :is(span, button.cz-now) {
   padding-top: 5px;
 }
 .cm-foot .cm-px {

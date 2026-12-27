@@ -243,3 +243,11 @@ A2, what each design hides live against its gallery version (scout, then checked
 - On real data in WebKit with every write held back: every page opens in the four designs; "Remove?" on a saved tab asks, goes away after 4 s and changes nothing. A note of our own saved, read back and was deleted again.
 - Not seen by eye: the Dock, Cmd-Tab and the menu bar on the screen (this session may not take screen pictures; macOS hands out the new icon and the app finds MenuBar.png). "Delete?" on a real to do, because there was none.
 - Undo: `git switch installed-0.16`, then make build, restart-agent, install-app, `killall Dock`.
+
+# Build 0.18 (checked on the Mac 2026-12-27, not installed)
+
+- Branch build-0.18, worktree `~/Programming/waypoint-018`. Plan and Ship steps: docs/build-0.18-prompt.md.
+- Checked: Swift compiles; the zoom by real key presses in WebKit (four designs, 50% to 200%), drags, the popup in eight color sets, Tips, every page on real data with writes refused. Review T-083: one finding, fixed (ST-G55).
+- Fixed here: ST-G54 (container rules in rem, --pz, bars that wrap), ST-G55 (the old size is kept once).
+- Not seen by eye: Waypoint.app itself with 0.18, the popup over other windows. They come with the install.
+- Next: Tim's yes, then Ship; merge and push only after a second yes.
