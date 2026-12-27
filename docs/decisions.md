@@ -435,8 +435,9 @@ The Control panel lists each layout and its themes together. A layout button res
 - Tim liked the Wireframe Map's neon signs and Cyber + code's moving sun, and asked for both throughout their designs, more motion in Cyber + Mono, and weaker CRT lines there.
 - One rule for all three: a moving picture is one canvas drawn 5 to 9 times a second (`gallery/kit/Moving.tsx`), everything else is CSS in steps that waits for `data-motion` on the design's root. "Motion" in Control turns all of it off, and so does the system's reduced motion; a hidden window draws nothing. In Cyber + code it replaces "Moving sun" under the same saved key.
 - Pictures stand only in spare room: they take what a column has left and are gone when it has none, so no text moves or shrinks for them.
-- What they show is decoration, except: signs in Wireframe's city views name the apps with an open window, the train on the double line is how far 8 AM to 10 PM has gone (as on the Map), DONE stands on a finished pattern of three problems or more, and the tape in Cyber + Mono's Today is higher where an event was.
+- What they show is decoration, except: signs in Wireframe's city views name the apps with an open window, the train at the foot is how far 8 AM to 10 PM has gone (as on the Map), DONE stands on a finished pattern of three problems or more, and the tape in Cyber + Mono's Today is higher where an event was.
 - "Neon city" and "Rain" now hold for every page, not only the Map, so Settings lists them under Look.
 - Nothing may move inside `.pt-city`: its glow is a filter over the whole drawing. The Models wires glow by wide strokes instead, so light can run along them.
 - Cyber + Mono: the dark lines on solid bars are about a third as strong and the ones over the screen too (7 to 9% black, from 20 to 26%).
 - Cost in WebKitGTK without a GPU: the page's own thread takes 2 to 13% of a cloud core, against 3% for 0.15's sun alone. Not measured on the Mac yet.
+- Wireframe's foot is one line with the train and the skyline on it. Rejected: the double line with head and tail lights running along it; Tim read them as stray strips.

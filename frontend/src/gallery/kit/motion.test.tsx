@@ -94,4 +94,5 @@ test('the city signs are the open apps, once each, and stay in the picture', () 
     for (const x of s.signs) expect([x.x > -20, x.x + x.w < w + 20, x.y >= -2, x.y + x.h < h]).toEqual([true, true, true, true])
   }
   expect(layout(400, 180, [], 1).signs).toEqual([])
+  expect(layout(400, 180, [], 1, true).street).toBe(180)
 })

@@ -24,9 +24,10 @@ export type Scene = { signs: Sign[]; windows: [number, number, number][]; street
 
 const MONO = "'Share Tech Mono', ui-monospace, monospace"
 
-/** Where the buildings and signs stand in a view this big. The same every time. */
-export function layout(w: number, h: number, names: string[], seed = 1): Scene & { far: number[][]; mid: number[][]; near: number[][] } {
-  const street = h - Math.min(16, Math.max(6, h * 0.09))
+/** Where the buildings and signs stand in a view this big. The same every time. `flat` has no street of its own: the
+    houses stand on the bottom edge. */
+export function layout(w: number, h: number, names: string[], seed = 1, flat = false): Scene & { far: number[][]; mid: number[][]; near: number[][] } {
+  const street = flat ? h : h - Math.min(16, Math.max(6, h * 0.09))
   const row = (k: number, wide: [number, number], high: [number, number], gap: number) => {
     const out: number[][] = []
     for (let x = -8, i = 0; x < w; i++) {
@@ -181,6 +182,10 @@ export function drawCity(g: G, w: number, h: number, s: ReturnType<typeof layout
     }
     drawSign(g, x, ink, 1)
   })
+  if (s.street >= h) {
+    g.globalAlpha = 1
+    return
+  }
   // The street, and each sign's light lying on it.
   g.globalAlpha = 1
   g.fillStyle = ink.bg
@@ -230,7 +235,7 @@ export function drawTraffic(g: G, w: number, h: number, s: ReturnType<typeof lay
     const at = (t * (15 + noise(i, 6) * 26) + noise(i, 8) * span) % span
     car(dir > 0 ? at - 80 : w + 80 - at, s.street * (0.08 + 0.5 * noise(i, 12)), dir, 26, dir > 0 ? '#fff' : ink.neon[0], dir > 0 ? ink.neon[1] : ink.neon[0], 0.8)
   }
-  for (let i = 0; i < Math.ceil(w / 70); i++) {
+  for (let i = 0; i < Math.ceil(w / 160); i++) {
     const dir = i % 2 ? -1 : 1
     const span = w + 60
     const at = (t * (46 + noise(i, 16) * 40) + noise(i, 18) * span) % span
