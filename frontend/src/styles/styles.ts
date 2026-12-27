@@ -32,6 +32,9 @@ export const STYLES = [
       { id: 'mono', label: 'Mono' },
       { id: 'orbital', label: 'Orbital' },
       { id: 'arasaka', label: 'Arasaka' },
+      { id: 'sumi', label: 'Sumi' },
+      { id: 'wangan', label: 'Wangan' },
+      { id: 'ghostwire', label: 'Ghostwire' },
     ],
   },
   {

@@ -19,7 +19,7 @@ const MONO: Tokens = {
   clock: '#ffffff', 'clock-lo': '#f2f2f2', 'on-clock': '#000000', word: '#ffffff', 'word-lo': '#8a8a8a', depth: '#555555', 'glow-c': '#ffffff', scan: 'rgba(0, 0, 0, 0.07)', scrim: 'rgba(0, 0, 0, 0.78)',
 }
 
-export type ThemeId = 'mono' | 'orbital' | 'arasaka'
+export type ThemeId = 'mono' | 'orbital' | 'arasaka' | 'sumi' | 'wangan' | 'ghostwire'
 export type Theme = {
   id: ThemeId
   label: string
@@ -51,6 +51,42 @@ export const THEMES: Theme[] = [
       next: '#e34c52', 'next-lo': '#df4a50', 'on-next': '#0a0a0b', now: '#ffffff', 'on-now': '#0a0a0b', urgent: '#ffffff', 'on-urgent': '#0a0a0b',
       clock: '#e34c52', 'clock-lo': '#df4a50', 'on-clock': '#0a0a0b', word: '#ffffff', 'word-lo': '#a8343c', depth: '#6b2830', 'glow-c': '#e34c52', scan: 'rgba(0, 0, 0, 0.09)', scrim: 'rgba(6, 6, 7, 0.82)',
     },
+  },
+  {
+    // Ink on warm paper: black does the work, one red marks the time and what is urgent.
+    id: 'sumi', label: 'Sumi', dark: false,
+    t: {
+      bg: '#f2ece0', panel: '#f8f4eb', text: '#1c1b19', title: '#111111', bright: '#111111', num: '#111111', soft: '#5a554c', off: '#6b655a', link: '#121212',
+      line: '#a9a49a', hair: '#d1c9c1', rule: '#6b655a', head: '#8f8a80', dash: '#928c83', grid: '#eae5d9', wire: '#797468', col: '#847e75', dot: '#8b857c', 'dot-lo': '#ddd8ce',
+      ink: '#121212', 'ink-lo': '#171716', 'on-ink': '#f2ece0', grey: '#464541', 'grey-lo': '#4b4a45', 'on-grey': '#f2ece0', cell: '#47453e',
+      next: '#111111', 'next-lo': '#171716', 'on-next': '#f2ece0', now: '#bc102c', 'on-now': '#f2ece0', urgent: '#bc102c', 'on-urgent': '#f2ece0',
+      clock: '#1c1b19', 'clock-lo': '#21201d', 'on-clock': '#f2ece0', word: '#121212', 'word-lo': '#6b6860', depth: '#a8a296', 'glow-c': '#6b655a', scan: 'rgba(90, 74, 44, 0.04)', scrim: 'rgba(242, 236, 224, 0.82)',
+    },
+    hues: { research: '#1c1b19', academic: '#5a554c', internships: '#bc102c', realtorch: '#5a554c', prep: '#3b3833' },
+  },
+  {
+    // Night expressway: charcoal, electric blue, red for what is selected.
+    id: 'wangan', label: 'Wangan', dark: true,
+    t: {
+      bg: '#0a0b0e', panel: '#101216', text: '#8fc4e8', title: '#dcecf7', bright: '#4fb4ff', num: '#dcecf7', soft: '#6d90ab', off: '#6d90ab', link: '#4fb4ff',
+      line: '#222c36', hair: '#181b21', rule: '#2b5078', head: '#2b5078', dash: '#34506c', grid: '#0e1318', wire: '#5a7086', col: '#4f6779', dot: '#2d3d50', 'dot-lo': '#131a24',
+      ink: '#f2353e', 'ink-lo': '#ee333c', 'on-ink': '#0a0b0e', grey: '#6b93ae', 'grey-lo': '#678ea8', 'on-grey': '#0a0b0e', cell: '#6b93ae',
+      next: '#4fb4ff', 'next-lo': '#4aacf5', 'on-next': '#0a0b0e', now: '#ff5a5f', 'on-now': '#0a0b0e', urgent: '#f5eaa8', 'on-urgent': '#0a0b0e',
+      clock: '#8fc4e8', 'clock-lo': '#88bbde', 'on-clock': '#0a0b0e', word: '#4fb4ff', 'word-lo': '#a82a34', depth: '#1d3f66', 'glow-c': '#4fb4ff', scan: 'rgba(0, 0, 0, 0.09)', scrim: 'rgba(6, 7, 10, 0.82)',
+    },
+    hues: { research: '#4fb4ff', academic: '#93a6f0', internships: '#ee7a7f', realtorch: '#e8e2b4', prep: '#8fd0d4' },
+  },
+  {
+    // Black glass: sea-green gray and one cold cyan; urgent is the only warm color.
+    id: 'ghostwire', label: 'Ghostwire', dark: true,
+    t: {
+      bg: '#020706', panel: '#060d0c', text: '#8fb5ae', title: '#cfe0dc', bright: '#17e5c8', num: '#cfe0dc', soft: '#6f948e', off: '#6f948e', link: '#17e5c8',
+      line: '#192823', hair: '#142220', rule: '#23504b', head: '#23504b', dash: '#2f4c47', grid: '#071210', wire: '#5d7671', col: '#4f6a65', dot: '#243a37', 'dot-lo': '#0c1716',
+      ink: '#17c4ad', 'ink-lo': '#15bda7', 'on-ink': '#020706', grey: '#68847f', 'grey-lo': '#647f7a', 'on-grey': '#020706', cell: '#6b8782',
+      next: '#17e5c8', 'next-lo': '#15dcc0', 'on-next': '#020706', now: '#e6f4f0', 'on-now': '#020706', urgent: '#ff4a82', 'on-urgent': '#020706',
+      clock: '#8fb5ae', 'clock-lo': '#88ada6', 'on-clock': '#020706', word: '#17e5c8', 'word-lo': '#178070', depth: '#0c4a42', 'glow-c': '#17e5c8', scan: 'rgba(0, 0, 0, 0.09)', scrim: 'rgba(2, 7, 6, 0.82)',
+    },
+    hues: { research: '#2fc4b0', academic: '#7da8cb', internships: '#a69cc4', realtorch: '#bbb596', prep: '#8cc4a0' },
   },
 ]
 
