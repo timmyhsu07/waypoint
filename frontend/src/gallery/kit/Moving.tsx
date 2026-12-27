@@ -32,12 +32,22 @@ export function Moving({ draw, ms = 200, rests, cell, font, className, style, la
     let rested = false
     let seen = true
     const css = getComputedStyle(canvas)
-    const of = (name: string) => css.getPropertyValue(name).trim()
+    // The design's stylesheet can land after the first frame. A color that isn't there yet draws as nothing (an empty one
+    // makes a gradient throw, which takes the whole design down), and the frame is drawn again until it is.
+    let missing = false
+    let tries = 0
+    let again: ReturnType<typeof setTimeout> | undefined
+    const of = (name: string) => {
+      const v = css.getPropertyValue(name).trim()
+      if (!v) missing = true
+      return v || 'transparent'
+    }
     const paint = (t: number) => {
       const [w, h] = [canvas.clientWidth, canvas.clientHeight]
       if (!w || !h) return
       const k = cell ? 1 / cell : window.devicePixelRatio || 1
       const [cw, ch] = [Math.ceil(w * k), Math.ceil(h * k)]
+      missing = false
       if (canvas.width !== cw) canvas.width = cw
       if (canvas.height !== ch) canvas.height = ch
       if (cell) {
@@ -49,6 +59,8 @@ export function Moving({ draw, ms = 200, rests, cell, font, className, style, la
         g.clearRect(0, 0, w, h)
         draw(g, w, h, t, css.color, of)
       }
+      clearTimeout(again)
+      if (missing && tries++ < 100) again = setTimeout(() => paint(now()), 100)
     }
     const on = moves && !calm && !hidden
     const now = () => (on ? (performance.now() - t0) / 1000 : 0)
@@ -73,6 +85,7 @@ export function Moving({ draw, ms = 200, rests, cell, font, className, style, la
     eye?.observe(canvas)
     return () => {
       gone = true
+      clearTimeout(again)
       stop()
       size.disconnect()
       eye?.disconnect()

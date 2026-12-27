@@ -7,7 +7,7 @@ import { SCENES as PIXELS, tapePixel } from '../variants/cyber-mono/scenes'
 import { wordRests, wordShade, wordSlip } from './wordmark'
 import { layout, openApps } from '../variants/phosphor-terminal/nightview'
 import { Moving } from './Moving'
-import { beat, Moves, noise, useMotion } from './motion'
+import { beat, Moves, noise, useMotion, type Draw } from './motion'
 import type { Ws } from './hub'
 
 let root: Root
@@ -52,6 +52,21 @@ test('a moving picture moves only while it may and can be seen', async () => {
   expect(draw).not.toHaveBeenCalled()
 })
 
+test('a picture drawn before its stylesheet gets a color it can use, and is drawn again once that is there', async () => {
+  const seen: string[] = []
+  let late = ''
+  vi.spyOn(window, 'getComputedStyle').mockReturnValue({ color: '#fff', getPropertyValue: () => late } as unknown as CSSStyleDeclaration)
+  const tint: Draw = (_g, _w, _h, _t, _ink, of) => void seen.push(of('--late'))
+  await act(async () => root.render(<Moves value={{ on: false, look: 'a' }}><Moving draw={tint} /></Moves>))
+  expect(new Set(seen)).toEqual(new Set(['transparent']))
+  late = '#0ff'
+  await act(async () => void vi.advanceTimersByTime(100))
+  expect(seen.at(-1)).toBe('#0ff')
+  const drawn = seen.length
+  await act(async () => void vi.advanceTimersByTime(1000))
+  expect(seen).toHaveLength(drawn)
+})
+
 test('a picture at rest is drawn once', async () => {
   const rests = (t: number) => t > 0.45
   await act(async () => root.render(<Moves value={{ on: true, look: 'a' }}><Moving draw={draw} ms={100} rests={rests} /></Moves>))
@@ -62,6 +77,8 @@ test('a picture at rest is drawn once', async () => {
 
 test('everything that moves shares one clock, and it stops with the last of them', () => {
   const seen: string[] = []
+  let late = ''
+  vi.spyOn(window, 'getComputedStyle').mockReturnValue({ color: '#fff', getPropertyValue: () => late } as unknown as CSSStyleDeclaration)
   const a = beat(() => seen.push('a'), 100)
   const b = beat(() => seen.push('b'), 200)
   expect(vi.getTimerCount()).toBe(1)
