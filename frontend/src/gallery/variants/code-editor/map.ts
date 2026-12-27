@@ -313,7 +313,7 @@ export function stats(ctx: Ctx): Line[] {
       v.workspaces.forEach((w, i) => {
         L.push(ln(s('    '), s(pad(`"${w.id}"`, 14), wsCls(w.id), `ws:${i}`), s(': ', 'punc'), s(bar(w.memGb / Math.max(1, data.memBudgetGb), 10), wsCls(w.id)), s(` ${about(w.windows)}${w.memGb.toFixed(1)}G`, 'num')))
       })
-      L.push(ln(s('  }', 'punc'), comma(more)), ...ctx.live ? [] : [ln(s('  '), s('▸ park prep, sleep 2 windows', 'lens', 'parkPrep'))])
+      L.push(ln(s('  }', 'punc'), comma(more)), ...ctx.live ? [] : [ln(s('  '), s('▸ park prep, hide 2 windows', 'lens', 'parkPrep'))])
       return L
     })
   }
@@ -377,7 +377,7 @@ export function stats(ctx: Ctx): Line[] {
         ...ln(s('    '), s(pad(`"${r.k}"`, 12), 'key', r.a), s(': ', 'punc'), s(r.ok ? '✓ ' : '✗ ', r.ok ? 'str' : 'hot', r.a), s(trunc(lc(r.detail), Math.min(24, W - 20)), r.ok ? 'txt' : 'hot', r.a)),
         id: r.id,
       })),
-      ...!ctx.live || (ctx.hub && ctx.more) ? [ln(s('    '), s('▸ sweep all spaces', 'lens', 'sweep'))] : [],
+      ...!ctx.live || (ctx.hub && ctx.more) ? [ln(s('    '), s('▸ refresh windows, flips spaces', 'lens', 'sweep'))] : [],
       ln(s('  }', 'punc'), comma(more)),
     ])
   }

@@ -5,6 +5,7 @@
 // Ctrl K opens the switcher (">" turns it into the command palette), and the status bar carries the timers.
 
 import { useBoxLine } from '../../../styles/drafts'
+import { ASK_MS } from '../../kit/ask'
 import { GUESS_NOTE, about } from '../../kit/memory'
 import { useTodoDraft } from '../../../styles/todoDraft'
 import '@fontsource/share-tech-mono/400.css'
@@ -186,7 +187,7 @@ function CodeLine({ line, n, ctx, act, slot, onPeek }: LineProps) {
             : {}
           return (
             <button key={i} type="button" data-act={grp.a} className={`seg${isLens ? ' is-lens' : ''}${tap ? ' tap' : ''}`} onClick={() => act(grp.a)}
-              aria-label={info.label} aria-pressed={info.pressed} aria-expanded={info.expanded} {...peekProps}>
+              aria-label={info.label} title={info.hint} aria-pressed={info.pressed} aria-expanded={info.expanded} {...peekProps}>
               {grp.segs.map((g, j) => <SegSpan key={j} g={g} fixed={fixed} />)}
             </button>
           )
@@ -347,6 +348,18 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const setTheme = (id: string) => (onTheme ? onTheme(id) : cz.set('theme', id as never))
   const [ex, setEx] = useState<Extra>(() => ({ ...defaultExtra(), ...notesSaved() }))
   const px = (p: Partial<Extra>) => setEx((o) => ({ ...o, ...p }))
+  /** The first click asks, the second does it; the question goes away by itself. */
+  const sure = (key: string, yes: () => void) => {
+    if (ex.delAsk !== key) return px({ delAsk: key })
+    px({ delAsk: null })
+    yes()
+  }
+  const asking = ex.delAsk
+  useEffect(() => {
+    if (!asking) return
+    const t = window.setTimeout(() => setEx((o) => (o.delAsk === asking ? { ...o, delAsk: null } : o)), ASK_MS)
+    return () => window.clearTimeout(t)
+  }, [asking, setEx])
   const [palBox, setPalBox] = useState<WorkspaceId | null>(null)
   const [texts, setTexts] = useState({ edit: '', newWs: '', rename: '', sheet: '', newNote: '', page: '', linkT: '', linkU: '' })
   const setText = (k: keyof typeof texts, v: string) => setTexts((o) => ({ ...o, [k]: v }))
@@ -615,7 +628,10 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         const made = treeOf(ctx).find((r) => r.path === rest)?.add?.make('')
         return made && addPage(made.title, made.path)
       }
-      case 'cycle': return d.cycleModel(rest)
+      case 'pickm': return px({ modelPick: ex.modelPick === rest ? null : rest })
+      case 'mset':
+        px({ modelPick: null })
+        return data.modelChoices[Number(x)] ? d.pickModel(y, data.modelChoices[Number(x)]) : undefined
       case 'test': return d.testAccount(rest)
       case 'capDown': return d.capDown()
       case 'capUp': return d.capUp()
@@ -659,7 +675,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       case 'spotifyOn': return px({ spotify: 'on' })
       case 'spotifyIdle': return px({ spotify: 'idle' })
       case 'spotifyOff': return px({ spotify: 'off' })
-      case 'sweep': return d.live ? d.hub?.more?.sweep() : d.doAct('Swept', 'every Space')
+      case 'sweep': return d.live ? d.hub?.more?.sweep() : d.doAct('Refreshed', 'the window list')
       case 'edit': {
         const t = v.todos.find((y2) => y2.id === rest)
         setText('edit', t ? (hub ? toLine(t) : t.text) : '')
@@ -668,15 +684,14 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         return window.requestAnimationFrame(() => slotRefs.current.editTodo?.focus())
       }
       case 'del':
-        if (d.live) {
-          const t = v.todos.find((q) => q.id === rest)
-          if (!hub || !t) return
-          if (ex.delAsk !== rest) return px({ delAsk: rest })
-          hub.deleteTodo(t)
-          return px({ delAsk: null })
-        }
-        px({ todoGone: { ...ex.todoGone, [rest]: true } })
-        return d.doAct('Deleted', 'a to do')
+        return sure(rest, () => {
+          if (d.live) {
+            const t = v.todos.find((q) => q.id === rest)
+            return hub && t ? hub.deleteTodo(t) : undefined
+          }
+          px({ todoGone: { ...ex.todoGone, [rest]: true } })
+          return d.doAct('Deleted', 'a to do')
+        })
       case 'lcopen': {
         if (!d.live) return d.doAct('Opened', 'a problem on LeetCode')
         const slug = slugOf(data, rest)
@@ -695,7 +710,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       case 'evdone': return d.toggleEventDone(rest)
       case 'wx': return openExtra(rest)
       case 'tabopen': return d.live ? d.hub?.more?.openLink(d.state.wsTabs[x]?.[Number(y)]?.url) : d.doAct('Opened', 'a saved tab')
-      case 'tabforget': return d.forgetTab(x, Number(y))
+      case 'tabforget': return sure(`tab:${rest}`, () => d.forgetTab(x, Number(y)))
       case 'wsrename':
         px({ renaming: !ex.renaming, deleting: false })
         return window.requestAnimationFrame(() => slotRefs.current.renameWs?.focus())
@@ -802,9 +817,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       }
       case 'ldel': {
         const ws = curWs()
-        if (hub) return hub.setLinks(ws, linkRows(ws).filter((_l, i) => i !== Number(x)), 'Deleted', 'a link')
-        px({ links: { ...ex.links, [ws]: (ex.links[ws] ?? wsLinksOf(ws)).filter((_l, i) => i !== Number(x)) } })
-        return d.doAct('Deleted', 'a link')
+        return sure(`link:${x}`, () => {
+          if (hub) return hub.setLinks(ws, linkRows(ws).filter((_l, i) => i !== Number(x)), 'Deleted', 'a link')
+          px({ links: { ...ex.links, [ws]: (ex.links[ws] ?? wsLinksOf(ws)).filter((_l, i) => i !== Number(x)) } })
+          return d.doAct('Deleted', 'a link')
+        })
       }
       case 'ladd':
         setText('linkT', '')
@@ -818,12 +835,12 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         }
         return makePage(rest, noteWs(note, data.notePaths) ? `workspaces/${noteWs(note, data.notePaths)}` : null, false)
       case 'acct': return px({ acctOpen: ex.acctOpen === rest ? null : rest })
-      case 'keyrm': return d.removeKey()
+      case 'keyrm': return sure('key', d.removeKey)
       case 'jobopen': return px({ jobOpen: ex.jobOpen === rest ? null : rest })
       case 'jbackup': return d.jobBackup(rest)
       case 'jreset': return d.jobReset(rest)
       case 'jup': return d.jobUp(x, Number(y))
-      case 'jrm': return d.jobRemove(x, Number(y))
+      case 'jrm': return sure(`model:${rest}`, () => d.jobRemove(x, Number(y)))
     }
   }
 
@@ -1252,7 +1269,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         {narrow && (
           <button type="button" className="hd-menu" aria-expanded={drawer} aria-label="Explorer" onClick={() => setDrawer((o) => !o)}>☰</button>
         )}
-        <button type="button" className="hd-wm glw c-hot" aria-label={`Wordmark, ${cz.values.wordmark === 'w' ? 'W' : 'full'}: click to switch`} onClick={() => cz.set('wordmark', cz.values.wordmark === 'w' ? 'full' : 'w')}>
+        <button type="button" className="hd-wm glw c-hot" aria-label="Waypoint, open Today" title="Open Today" onClick={() => nav.go('today')}>
           ◆ {cz.values.wordmark === 'w' ? 'W' : 'WAYPOINT'}
         </button>
         <span className="hd-path">{narrow ? '' : '~/waypoint'}</span>
@@ -1325,12 +1342,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           </div>
         </div>
         <div className="ex-foot">
-          <button type="button" onClick={() => {
-            showTerm()
-            setTermTab('terminal')
-            setItems((xs) => [...xs, { kind: 'out', t: '❯ contact', c: 'txt' }, { kind: 'out', t: '  timothyhsu.dev', c: 'link' }])
-            setDrawer(false)
-          }}>contact</button>
           <button type="button" onClick={() => {
             setDrawer(false)
             nav.openSettings()
@@ -1413,8 +1424,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       <footer className="sbar chrome">
         <span className="sb sb-root">◆ Waypoint</span>
         {ex.down && <button type="button" className="sb c-hot" onClick={() => go('map')}>✗ backend down</button>}
-        <button type="button" className="sb wide" onClick={() => { showTerm(); setTermTab('problems') }} aria-label={`${errors} errors, ${warnings} warnings: open Problems`}>
-          <span className={errors ? 'c-hot' : ''}>⊗ {errors}</span> <span className={warnings ? 'c-num' : ''}>⚠ {warnings}</span>
+        <button type="button" className="sb wide" onClick={() => { showTerm(); setTermTab('problems') }} title="Open Problems" aria-label={`${errors} urgent, ${warnings} waiting: open Problems`}>
+          <span><span className={errors ? 'c-hot' : ''}>{errors} urgent</span>, <span className={warnings ? 'c-num' : ''}>{warnings} waiting</span></span>
         </button>
         <button type="button" className="sb" onClick={() => go('inbox')}><span className="c-hot">✉ {waiting}</span>{narrow ? '' : ' need a reply'}</button>
         {cz.values.timer && (
@@ -1433,7 +1444,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         {!ex.down && <button type="button" className="sb wide" onClick={() => go('inbox')}>⟳ google {d.live ? '' : 'synced '}{lc(data.status.find((y) => y.name === 'Google sync')?.detail ?? '')}</button>}
         <span className="sp" />
         <button type="button" className="sb wide" onClick={() => go('models')}>tokens {data.stats.tokensToday} / {d.state.capK}K</button>
-        {roomy && <button type="button" className="sb wide" onClick={() => nav.dock.setOpen(true)}>{theme.label}</button>}
+        {roomy && <button type="button" className="sb wide" onClick={() => nav.dock.setOpen(true)}>colors: {theme.label}</button>}
         <span className="sb wide c-fg">{lc(nowOf(data).dateShort)}  {lc(nowOf(data).time)}</span>
       </footer>
 

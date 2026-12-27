@@ -90,7 +90,7 @@ export function execute(c: Command, env: Env): Out[] {
     }
     case 'win': {
       if (c.n === null) {
-        return [line(`${ws.id}.ws windows`, 'com'), ...ws.windows.map((w, i) => line(`${String(i + 1).padStart(2)}  ${w.mode === 'live' ? '● live  ' : '○ asleep'}  ${pad(lc(w.app), 10)}${lc(w.title)}`, 'txt'))]
+        return [line(`${ws.id}.ws windows`, 'com'), ...ws.windows.map((w, i) => line(`${String(i + 1).padStart(2)}  ${w.mode === 'live' ? '● live  ' : '○ hidden'}  ${pad(lc(w.app), 10)}${lc(w.title)}`, 'txt'))]
       }
       const w = ws.windows[c.n - 1]
       if (!w) return err(`${ws.id}.ws has ${ws.windows.length} windows. type win`)

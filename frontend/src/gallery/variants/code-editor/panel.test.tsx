@@ -48,6 +48,8 @@ it('saves the password from the input, clears it and removes through the separat
   expect(field.value).toBe('')
   const remove = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('remove key'))
   await act(async () => remove!.click())
+  expect(removeKey).not.toHaveBeenCalled()
+  await act(async () => Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('remove key?'))!.click())
   expect(removeKey).toHaveBeenCalledOnce()
   expect(saveKey).toHaveBeenCalledOnce()
   await done()

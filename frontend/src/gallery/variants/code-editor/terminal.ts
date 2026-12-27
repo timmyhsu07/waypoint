@@ -53,7 +53,7 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'ws park', about: 'sleep every window of the open workspace' },
   { cmd: 'tabs', about: 'list its saved tabs and what close does with each' },
   { cmd: 'tab <n> close|sleep|live', about: 'set what close does with tab n', run: 'tab 1 sleep' },
-  { cmd: 'win <n>', about: 'flip window n live or asleep (win alone lists them)', run: 'win' },
+  { cmd: 'win <n>', about: 'flip window n live or hidden (win alone lists them)', run: 'win' },
   { cmd: 'todos', about: 'list the to dos, numbered as in today.md' },
   { cmd: 'add <to do>', about: 'add a to do: add read paper #research fri 30m !', run: 'add ' },
   { cmd: 'done <n>', about: 'mark to do n done, or open again', run: 'done 1' },

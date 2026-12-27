@@ -138,8 +138,8 @@ group('every page', () => {
   it('research.ws: state word, tabs with modes, links, close note', () => {
     let s = run(demo.initialState('workspaces'), { type: 'tabMode', ws: 'research', index: 1, mode: 'close' }, { type: 'closeWorkspace', note: 'stopped at UMAP sweep' })
     let t = all(page('workspaces', ctxOf(s)).g1.lines)
-    expect(t).toContain('state: ○ asleep')
-    expect(t).toContain('[close]  sleep   live')
+    expect(t).toContain('state: ○ hidden')
+    expect(t).toContain('[close tab]  sleep   keep open')
     expect(t).toContain('"umap docs"')
     expect(t).toContain('left_off: "stopped at UMAP sweep"')
     s = run(s, { type: 'selectWorkspace', index: 2 }, { type: 'suggestion', index: 0, verdict: 'added' })
@@ -202,7 +202,7 @@ group('every page', () => {
     const t = all(p.g1.lines)
     expect(segs(p.g1.lines).filter((g) => g.a?.startsWith('test:')).length).toBe(5)
     expect(t).toContain('tested 5:20 pm: not running on 127.0.0.1:11434')
-    expect(t).toContain('parse_event   = ["sonnet 5.5"]')
+    expect(t).toContain('parse_event   = ["sonnet 5.5" ▾]')
     expect(p.g1.lines.find((l) => text(l).startsWith('parse_event'))?.mark).toBe('mod')
     expect(t).toContain('claude_pro    = { via = "claude -p",        status = "connected" }')
     expect(t).toContain('chatgpt = { until = "6:05 pm", why = "rate limited at 5:05 pm" }')
@@ -237,7 +237,7 @@ group('problems, peeks and names', () => {
     expect(describe('todo:t2', ctxOf(s))).toEqual({ label: 'To do: Jane Street OA', pressed: true })
     expect(describe('ws:0', ctxOf(s)).label).toBe('Open Research workspace')
     expect(describe('fold:research', ctxOf(s, false, { folds: ['research'] })).expanded).toBe(true)
-    expect(describe('tab:research:0:live', ctxOf(s))).toEqual({ label: 'UMAP paper: Keep live on close', pressed: true })
+    expect(describe('tab:research:0:live', ctxOf(s))).toEqual({ label: 'UMAP paper: Keep open when I close this workspace', pressed: true })
   })
 
   it('shows what the add field will make of a line', () => {

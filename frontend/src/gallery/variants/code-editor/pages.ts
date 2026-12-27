@@ -149,6 +149,12 @@ export function today(ctx: Ctx): Line[] {
   return L
 }
 
+/** What can't be undone: the first click asks, the second does it. */
+const askSeg = (ctx: Ctx, key: string, word: string, act: string): Seg => {
+  const sure = ctx.ui.x.delAsk === key
+  return s(`▸ ${word}${sure ? '?' : ''}`, sure ? 'lens on' : 'lens', act)
+}
+
 function todoRow(ctx: Ctx, t: Ctx['view']['todos'][number], withTimer: boolean): Line {
   const n = ctx.narrow
   const a = `todo:${t.id}`
@@ -157,12 +163,12 @@ function todoRow(ctx: Ctx, t: Ctx['view']['todos'][number], withTimer: boolean):
   const cls = t.done ? 'txt done' : 'txt'
   const sure = ctx.ui.x.delAsk === t.id
   const tools = ctx.live && !ctx.hub ? [] : [
-    s(' '), s('✎', 'lens', `edit:${t.id}`), s(' '), s(sure ? '✕ delete?' : '✕', sure ? 'lens on' : 'lens', `del:${t.id}`),
-    ...ctx.hub && !t.done && t.when !== 'Today' ? [s(' '), s('→', 'lens', `tday:${t.id}`)] : [],
+    s(' ✎ ', 'lens', `edit:${t.id}`), s(sure ? ' delete? ' : ' ✕ ', sure ? 'lens on' : 'lens', `del:${t.id}`),
+    ...ctx.hub && !sure && !t.done && t.when !== 'Today' ? [s('today', 'lens', `tday:${t.id}`)] : [],
   ]
   const row = n
     ? ln(...head, ...padded(trunc(lc(t.text), 19), 20, cls, a), s(pad(lc(t.when), 6), 'dim', a), s(t.urgent ? '! ' : '  ', 'hot', a), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
-    : ln(...head, ...(ctx.hub ? padded(trunc(lc(t.text), 25), 26, cls, a) : padded(trunc(lc(t.text), 28), 30, cls, a)), s(pad('#' + t.ws, 13), wsCls(t.ws), a), s(pad(t.length, 5), 'num', a), s(pad(lc(t.when), 9), 'dim', a), s(t.urgent ? '!' : ' ', 'hot', a), s('  '), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
+    : ln(...head, ...(ctx.hub ? padded(trunc(lc(t.text), 24), 25, cls, a) : padded(trunc(lc(t.text), 28), 30, cls, a)), s(pad('#' + t.ws, 13), wsCls(t.ws), a), s(pad(t.length, 5), 'num', a), s(pad(lc(t.when), 9), 'dim', a), s(t.urgent ? '!' : ' ', 'hot', a), s(' '), withTimer ? timerSeg(ctx, t) : s(''), ...tools)
   return { ...anchor(marked(row, changes.todo(ctx.state, t.id)), a) }
 }
 
@@ -227,7 +233,7 @@ export function day(ctx: Ctx): Line[] {
 
 // ---- <workspace>.ws and `waypoint ls`
 
-const MODES = [['close', 'close'], ['sleep', 'sleep'], ['live', 'live']] as const
+const MODES = [['close', 'close tab'], ['sleep', 'sleep'], ['live', 'keep open']] as const
 
 export function wsDoc(ctx: Ctx): Line[] {
   const v = ctx.view
@@ -241,10 +247,10 @@ export function wsDoc(ctx: Ctx): Line[] {
     ln(s('# ', 'com'), s(`${w.id}.ws`, `${c} b`), s(`  ·  ${lc(w.sub)}`, 'com')),
     lensRow('', [
       s('▸ open all', 'lens', 'openAll'), s('▸ close…', ctx.ui.closing ? 'lens on' : 'lens', 'closeWs'), s('▸ save tabs', 'lens', 'saveTabs'),
-      s('▸ add last window', 'lens', 'addLast'), !n && s('▸ file front window here', 'lens', 'fileHere'), !n && s('▸ park', 'lens', 'park'),
+      s('▸ add last window', 'lens', 'addLast'), !n && s('▸ file front window here', 'lens', 'fileHere'), !n && s('▸ hide all', 'lens', 'park'),
     ]),
   ]
-  if (n) L.push(lensRow('', [s('▸ file front window here', 'lens', 'fileHere'), s('▸ park', 'lens', 'park')]))
+  if (n) L.push(lensRow('', [s('▸ file front window here', 'lens', 'fileHere'), s('▸ hide all', 'lens', 'park')]))
   if (!ctx.live) L.push(lensRow('', [s('▸ rename', 'dim'), s('▸ delete…', 'dim'), s('fixed workspace: it cannot be renamed or deleted', 'com')]))
   if (ctx.hub) {
     if (v.workspaceList.find((y) => y.id === w.id)?.fixed) L.push(lensRow('', [s('fixed workspace', 'com')]))
@@ -258,7 +264,7 @@ export function wsDoc(ctx: Ctx): Line[] {
   if (ctx.ui.closing) L.push({ s: [s('close_note', 'key'), s(': ', 'punc')], slot: 'closeNote' })
   L.push(
     ln(s('name', 'key'), s(': ', 'punc'), s(lc(w.name), 'str')),
-    ln(s('state', 'key'), s(': ', 'punc'), s(pad(`${stateGlyph(w)} ${lc(w.state)}`, 10), 'str'), s(`# ${w.live} live · ${w.windows.length - w.live} asleep`, 'com')),
+    ln(s('state', 'key'), s(': ', 'punc'), s(pad(`${stateGlyph(w)} ${lc(w.state)}`, 10), 'str'), s(`# ${w.live} live · ${w.windows.length - w.live} hidden`, 'com')),
     ln(s('memory', 'key'), s(': ', 'punc'), s(pad(`${guess}${w.memGb.toFixed(1)}G`, guess ? 7 : 6), 'num'), s(bar(w.memShare, n ? 10 : 20), c), s(`  # of the ${data.memBudgetGb}G budget${guess && ', ≈ estimated'}`, 'com')),
   )
   const note = st.wsLeftOff[w.id]
@@ -280,22 +286,22 @@ export function wsDoc(ctx: Ctx): Line[] {
     L.push(ln(s('chrome_window', 'key'), s(': ', 'punc'), s(chrome ? 'open' : 'closed', chrome ? 'str' : 'dim')))
   }
 
-  L.push(blank(), ln(s('windows', 'key'), s(':', 'punc'), s(n ? '' : '   # ▸ sleep or ▸ wake one; close… sleeps them all', 'com')))
+  L.push(blank(), ln(s('windows', 'key'), s(':', 'punc'), s(n ? '' : '   # ▸ hide or ▸ show one; close… puts them all away', 'com')))
   if (ctx.hub) L.push(...liveWindows(ctx, w.id))
   for (const win of ctx.hub ? [] : w.windows) {
     const live = win.mode === 'live'
     const a = `flip:${w.id}:${win.index}`
     const wk = `${w.id}:${win.index}`
     const gone = !!ctx.ui.x.closedWin[wk]
-    const flip = gone ? s('▸ reopen', 'lens', `reopen:${wk}`) : s(live ? '▸ sleep' : '▸ wake', 'lens', a)
-    const mode = s(pad(gone ? 'closed' : live ? 'live' : 'asleep', 8), gone ? 'hot' : live ? 'num' : 'dim')
+    const flip = gone ? s('▸ reopen', 'lens', `reopen:${wk}`) : s(live ? '▸ hide' : '▸ show', 'lens', a)
+    const mode = s(pad(gone ? 'closed' : live ? 'live' : 'hidden', 8), gone ? 'hot' : live ? 'num' : 'dim')
     const row = n
       ? ln(s('  - ', 'punc'), s(pad(trunc(lc(win.title), 16), 17), 'str'), mode, flip)
       : ln(s('  - ', 'punc'), s('app', 'key'), s(': ', 'punc'), s(pad(`"${lc(win.app)}"`, 12), 'str'), s('title', 'key'), s(': ', 'punc'), s(pad(`"${lc(win.title)}"`, 22), 'str'), s('mode', 'key'), s(': ', 'punc'), mode, s(pad(`${win.memGb.toFixed(2)}G`, 8), 'num'), flip)
     L.push(marked(row, changes.window(st, w.id, win.index)))
   }
 
-  L.push(blank(), ln(s('tabs', 'key'), s(':', 'punc'), s(n ? '' : '   # saved chrome tabs, and what close… does with each', 'com')))
+  L.push(blank(), ln(s('tabs', 'key'), s(':', 'punc'), s(n ? '' : '   # saved chrome tabs, and what happens to each when I close this workspace', 'com')))
   for (const t of v.tabs) {
     const opts: Seg[] = MODES.flatMap(([m, label], i) => {
       const on = t.mode === m
@@ -303,13 +309,13 @@ export function wsDoc(ctx: Ctx): Line[] {
     })
     const mk = changes.tab(st, w.id, t.index)
     const canOpenTab = !ctx.live || (!!ctx.hub && !!ctx.more && !!st.wsTabs[w.id]?.[t.index]?.url)
-    const tools = [s('  '), ...canOpenTab ? [s('▸ open', 'lens', `tabopen:${w.id}:${t.index}`), s(' ')] : [], s('▸ forget', 'lens', `tabforget:${w.id}:${t.index}`)]
+    const tools = [s('  '), ...canOpenTab ? [s('▸ open', 'lens', `tabopen:${w.id}:${t.index}`), s(' ')] : [], askSeg(ctx, `tab:${w.id}:${t.index}`, 'remove', `tabforget:${w.id}:${t.index}`)]
     if (n) {
       L.push(marked(ln(s('  - ', 'punc'), s(`"${trunc(lc(t.title), 30)}"`, 'str'), ...tools), mk))
       L.push(marked(ln(s('    on_close', 'key'), s(': ', 'punc'), ...opts), mk))
     } else {
       const tight = (ctx.cols?.main ?? 101) < 101
-      L.push(marked(ln(s('  - ', 'punc'), s(pad(`"${trunc(lc(t.title), 24)}"`, 27), 'str'), ...tight ? [s(pad(trunc(t.site, 13), 14), 'dim')] : [s(pad(t.site, 21), 'dim'), s('on_close', 'key'), s(': ', 'punc')], ...opts, ...tools), mk))
+      L.push(marked(ln(s('  - ', 'punc'), s(tight ? pad(`"${trunc(lc(t.title), 19)}"`, 22) : pad(`"${trunc(lc(t.title), 24)}"`, 27), 'str'), ...tight ? [s(pad(trunc(t.site, 13), 14), 'dim')] : [s(pad(t.site, 21), 'dim')], ...opts, ...tools), mk))
     }
   }
 
@@ -350,7 +356,7 @@ function liveWindows(ctx: Ctx, ws: WorkspaceId): Line[] {
     const closed = r.status === 'CLOSED'
     const open = r.status === 'OPEN'
     const go = `win:${at}`
-    const flip = closed ? s('▸ reopen', 'lens', `reopen:${at}`) : s(open ? '▸ sleep' : '▸ wake', 'lens', `wflip:${at}`)
+    const flip = closed ? s('▸ reopen', 'lens', `reopen:${at}`) : s(open ? '▸ hide' : '▸ show', 'lens', `wflip:${at}`)
     const word = s(pad(winWord(ctx, r), 11), closed ? 'hot' : open ? 'num' : 'dim', go)
     L.push(n
       ? ln(s('  - ', 'punc'), s(pad(trunc(lc(r.title), 16), 17), 'str', go), word, flip)
@@ -383,7 +389,7 @@ export function extraWsDoc(ctx: Ctx, id: string): Line[] {
     ln(s('left_off', 'key'), s(': ', 'punc'), s(w.leftOff ? `"${w.leftOff}"` : 'null', 'str')),
     blank(), ln(s('tabs', 'key'), s(':', 'punc')),
   )
-  w.tabs.forEach((t, i) => L.push(ln(s('  - ', 'punc'), s(pad(`"${trunc(lc(t.title), 24)}"`, 27), 'str'), s('▸ forget', 'lens', `tabforget:${id}:${i}`))))
+  w.tabs.forEach((t, i) => L.push(ln(s('  - ', 'punc'), s(pad(`"${trunc(lc(t.title), 24)}"`, 27), 'str'), askSeg(ctx, `tab:${id}:${i}`, 'remove', `tabforget:${id}:${i}`))))
   if (!w.tabs.length) L.push(ln(s('  []', 'punc'), s('   # nothing saved', 'com')))
   return L
 }
@@ -467,7 +473,7 @@ export function threadDoc(ctx: Ctx): Line[] {
   const n = ctx.narrow
   const x = ctx.ui.x
   const L: Line[] = [
-    lensRow('', [(!ctx.live || !!ctx.more) && s(m.original ? '▸ cleaned view' : '▸ original', m.original ? 'lens on' : 'lens', 'original'), s('▸ open in gmail', 'lens', 'gmail'), s(m.priority ? '▸ unflag' : '▸ flag priority', 'lens', `prio:${m.id}`)]),
+    lensRow('', [(!ctx.live || !!ctx.more) && s(m.original ? '▸ cleaned view' : '▸ original', m.original ? 'lens on' : 'lens', 'original'), s('▸ open in gmail', 'lens', 'gmail'), s(m.priority ? '▸ remove priority' : '▸ mark priority', 'lens', `prio:${m.id}`)]),
   ]
   if (x.down) return [...L, ln(s('✗ ', 'hot'), s("couldn't load this thread: the backend is down", 'hot'))]
   const link = MAIL_LINK[m.id]
@@ -735,7 +741,7 @@ export function calSide(ctx: Ctx): Line[] {
   const mm = v.miniMonth
   // The week's load marks its own month only.
   const load: Record<number, number> = st.miniMonth !== 0 ? {} : Object.fromEntries(v.weekLoad.map((w, i) => [mondayDate(data) + i, w.hours]))
-  L.push(blank(), lensRow('', [s('▸ ◂', 'lens', 'mini:-1'), s(lc(mm.label), 'dim'), s('▸ ▸', 'lens', 'mini:1')]))
+  L.push(blank(), lensRow('', [s('◂ prev', 'lens', 'mini:-1'), s(lc(mm.label), 'dim'), s('next ▸', 'lens', 'mini:1')]))
   L.push(ln(...['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'].map((d) => s(` ${d}  `, 'key'))))
   const cells: (number | null)[] = [...Array<null>(mm.lead).fill(null), ...mm.cells.map((c) => c.day)]
   while (cells.length % 7) cells.push(null)
@@ -772,6 +778,7 @@ export function hoursBar(hours: number, low: number, high: number): string {
 }
 
 const VERDICTS = ['Accepted', 'Not accepted', 'Hint'] as const
+const verdictWord = (v: (typeof VERDICTS)[number]) => (v === 'Hint' ? 'needed a hint' : v.toLowerCase())
 
 function chips<T extends string | number>(items: readonly T[], on: T, act: (x: T) => string, label: (x: T) => string = String): Seg[] {
   return items.flatMap((x, i) => [s(i ? ' ' : ''), s(x === on ? `[${label(x)}]` : ` ${label(x)} `, x === on ? 'br' : 'dim', act(x))])
@@ -805,7 +812,7 @@ export function prepDoc(ctx: Ctx): Line[] {
   if (x.writeAsk) L.push(lensRow('', [s('turn it on? it edits files in your vault', 'hot'), s('▸ yes, write', 'lens', 'wb:yes'), s('▸ keep off', 'lens', 'wb:no')]))
   L.push(
     { s: [s('prep', 'txt'), s('.', 'punc'), s('add', 'fn'), s('(', 'punc')], slot: 'addProblem' },
-    lens(s('verdict ', 'dim'), ...chips(VERDICTS, x.addVerdict, (v) => `addv:${v}`, (v) => v.toLowerCase()), s('   confidence ', 'dim'), ...chips([1, 2, 3, 4] as const, x.addConf, (c) => `addc:${c}`)),
+    lens(s('verdict ', 'dim'), ...chips(VERDICTS, x.addVerdict, (v) => `addv:${v}`, verdictWord), s('   confidence ', 'dim'), ...chips([1, 2, 3, 4] as const, x.addConf, (c) => `addc:${c}`)),
     prose('# a leetcode or neetcode link, or a slug like two-sum. press A to type here', 'com'),
     blank(),
   )
@@ -817,12 +824,12 @@ export function prepDoc(ctx: Ctx): Line[] {
     const open = x.reviewOpen === r.problem
     L.push(r.reviewed
       ? lensRow('', [s(`✓ reviewed ${lc(now.time)}${r.result ? `, ${lc(r.result.result)}, confidence ${r.result.confidence}` : ''}`, 'str'), s(`back in ${intervalFor(r.step + 1)} days`, 'dim'), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`)])
-      : lensRow('', [canOpen(ctx, r) && s('▸ open ↗', 'lens', `lcopen:${r.problem}`), s('▸ review', open ? 'lens on' : 'lens', `rvopen:${r.problem}`), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`), canOpen(ctx, r) && (r.done ? s('✓ done', 'str') : s('▸ mark done', 'lens', doneAct(ctx, r.problem))), s(`step ${r.step}, next in ${iv} ${iv === 1 ? 'day' : 'days'}`, 'dim', '', `step:${r.step}`)]))
+      : lensRow('', [canOpen(ctx, r) && s('▸ open ↗', 'lens', `lcopen:${r.problem}`), s('▸ log review', open ? 'lens on' : 'lens', `rvopen:${r.problem}`), canNote(ctx, r) && s('▸ note', 'lens', `pnote:${r.problem}`), canOpen(ctx, r) && (r.done ? s('✓ finished', 'str') : s('▸ finish problem', 'lens', doneAct(ctx, r.problem))), s(`step ${r.step}, next in ${iv} ${iv === 1 ? 'day' : 'days'}`, 'dim', '', `step:${r.step}`)]))
     L.push(anchor(marked(ln(s('@due', 'fn'), s('(', 'punc'), s(`"${lc(r.due)}"`, late ? 'hot' : 'str'), s(', ', 'punc'), s('step', 'key'), s('=', 'punc'), s(String(r.step), 'num', '', `step:${r.step}`), s(', ', 'punc'), s('pattern', 'key'), s('=', 'punc'), s(`"${lc(r.pattern)}"`, 'str'), s(', ', 'punc'), s('level', 'key'), s('=', 'punc'), s(`"${ctx.live ? lc(r.difficulty ?? '—') : lc(levelOf(r.problem))}"`, 'str'), s(')', 'punc')), added ? 'add' : undefined), a))
     L.push(marked(ln(s('def ', 'kw'), s(`test_${key(r.problem)}`, 'fn'), s('():', 'punc')), added ? 'add' : undefined))
     if (open && !r.reviewed) {
       L.push(
-        ln(s('    verdict = ', 'txt'), ...chips(VERDICTS, x.verdict, (v) => `rvv:${v}`, (v) => v.toLowerCase())),
+        ln(s('    verdict = ', 'txt'), ...chips(VERDICTS, x.verdict, (v) => `rvv:${v}`, verdictWord)),
         ln(s('    confidence = ', 'txt'), ...chips([1, 2, 3, 4] as const, x.conf, (c) => `rvc:${c}`)),
         lensRow('    ', [s('▸ save', 'lens', `rvsave:${r.problem}`), s('▸ cancel', 'lens', 'rvcancel')]),
       )
@@ -866,8 +873,8 @@ export function coverage(ctx: Ctx): Line[] {
     const conf = result?.confidence ?? meta?.conf ?? (ctx.live ? '—' : 3)
     const mark = added.has(a) ? 'add' : undefined
     const does = [
-      s(lc(pat), 'key tap', `pat:${a.problem}`), s('  '), ...canNote(ctx, a) ? [s('▸ note', 'lens', `pnote:${a.problem}`)] : [],
-      ...(rv && !rv.reviewed && !rv.done && canOpen(ctx, rv) ? [s(' '), s('▸ done', 'lens', doneAct(ctx, a.problem))] : []),
+      s(`${lc(pat)} ✎`, 'key tap', `pat:${a.problem}`), s('  '), ...canNote(ctx, a) ? [s('▸ note', 'lens', `pnote:${a.problem}`)] : [],
+      ...(rv && !rv.reviewed && !rv.done && canOpen(ctx, rv) ? [s(' '), s('▸ finish problem', 'lens', doneAct(ctx, a.problem))] : []),
     ]
     const facts = [
       s(pad(lc(a.day), when), 'dim'), s(pad(trunc(lc(a.problem), room - 1), room), 'txt'), s(pad((ctx.live ? lc(a.difficulty ?? '—') : lc(levelOf(a.problem))).slice(0, 4), 6), 'dim'),
@@ -989,7 +996,7 @@ export function noteDoc(ctx: Ctx): Line[] {
 }
 
 const TABS: { id: NotesTabId; label: string }[] = [
-  { id: 'links', label: 'links' }, { id: 'outline', label: 'outline' }, { id: 'both', label: 'both ways' },
+  { id: 'links', label: 'websites' }, { id: 'outline', label: 'outline' }, { id: 'both', label: 'linked notes' },
   { id: 'recent', label: 'recent' }, { id: 'history', label: 'history' }, { id: 'stats', label: 'stats' },
 ]
 
@@ -1054,7 +1061,7 @@ export function notesSide(ctx: Ctx): Line[] {
     wsLinks(ctx, ws).forEach((l, i) => {
       if (ctx.live && !ctx.hub) L.push(ln(s(pad(lc(l.label), 18), 'str'), s(l.site, 'dim')))
       else if (x.linkEdit === i) L.push({ s: [s('↗ ', 'dim')], slot: 'linkAdd' })
-      else L.push(ln(s('↗ ', 'dim'), s(pad(lc(l.label), 18), 'str', `lopen:${i}`), s(pad(trunc(l.site, site - 1), site), 'dim'), s('▸ edit', 'lens', `ledit:${i}`), s(' '), s('▸ delete', 'lens', `ldel:${i}`)))
+      else L.push(ln(s('↗ ', 'dim'), s(pad(lc(l.label), 18), 'str', `lopen:${i}`), s(pad(trunc(l.site, site - 1), site), 'dim'), s('▸ edit', 'lens', `ledit:${i}`), s(' '), askSeg(ctx, `link:${i}`, 'delete', `ldel:${i}`)))
     })
     if (!wsLinks(ctx, ws).length) L.push(ln(s('// no links yet', 'com')))
     if (canAdd) L.push(x.linkAdd && x.linkEdit === null ? { s: [s('+ ', 'dim')], slot: 'linkAdd' } : lensRow('', [s('▸ + link', 'lens', 'ladd')]))
@@ -1137,19 +1144,20 @@ export function modelsDoc(ctx: Ctx): Line[] {
   L.push(blank(), ln(s('[api_key]', 'punc'), s(n ? '' : '   # kept in the keychain, never shown', 'com')))
   L.push(ln(s('anthropic', 'key'), s(' = ', 'punc'), s(st.keySaved ? '"••••••••••••"' : 'null', st.keySaved ? 'str' : 'dim'), s(st.keySaved ? '  saved' : '  none saved', 'com')))
   L.push({ s: [s('key ', 'dim')], slot: 'apiKey' })
-  L.push(lensRow('', [s('▸ remove key', st.keySaved ? 'lens' : 'dim', st.keySaved ? 'keyrm' : '')]))
-  L.push(blank(), ln(s('[jobs]', 'punc'), s(n ? '' : '   # models in the order tried; click the first to change it', 'com')))
+  L.push(lensRow('', [st.keySaved ? askSeg(ctx, 'key', 'remove key', 'keyrm') : s('▸ remove key', 'dim')]))
+  L.push(blank(), ln(s('[jobs]', 'punc'), s(n ? '' : '   # models in the order tried; ▾ lists the ones to pick from', 'com')))
   for (const j of ctx.view.jobs) {
     const rest = j.models.filter((m) => m !== j.model)
-    const list: Seg[] = [s('[', 'punc'), s(`"${lc(j.model)}"`, 'str', `cycle:${j.job}`)]
+    const list: Seg[] = [s('[', 'punc'), s(`"${lc(j.model)}" ▾`, 'str', `pickm:${j.job}`)]
     for (const m of rest) list.push(s(', ', 'punc'), s(`"${lc(m)}"`, 'dim'))
     list.push(s(']', 'punc'))
     const w = list.reduce((a, g) => a + len(g.t), 0)
     const open = x.jobOpen === j.job
-    L.push(lensRow('', [s(open ? '▾ details' : '▸ details', open ? 'lens on' : 'lens', `jobopen:${j.job}`), s('▸ + backup', 'lens', `jbackup:${j.job}`), s('▸ reset', 'lens', `jreset:${j.job}`)]))
-    L.push(marked(ln(s(pad(key(j.job), 14), 'key', '', `job:${j.job}`), s('= ', 'punc'), ...list, s(n ? '' : `${' '.repeat(Math.max(2, 28 - w))}# then ${lc(j.fallback)}`, 'com')), changes.job(st, j.job)))
+    L.push(lensRow('', [s(open ? '▾ details' : '▸ details', open ? 'lens on' : 'lens', `jobopen:${j.job}`), s('▸ + add a model', 'lens', `jbackup:${j.job}`), s('▸ back to default', 'lens', `jreset:${j.job}`)]))
+    L.push(marked(ln(s(pad(key(j.job), 14), 'key', '', `job:${j.job}`), s('= ', 'punc'), ...list, s(n || !j.fallback ? '' : `${' '.repeat(Math.max(2, 28 - w))}# then ${lc(j.fallback)}`, 'com')), changes.job(st, j.job)))
+    if (x.modelPick === j.job) L.push(lensRow(' '.repeat(16), st.data.modelChoices.map((m, i) => s(`${m === j.model ? '●' : '○'} ${lc(m)}`, m === j.model ? 'lens on' : 'lens', `mset:${i}:${j.job}`))))
     if (open) {
-      j.models.forEach((m, i) => L.push(ln(s(' '.repeat(15)), s(`${i + 1}. ${lc(m)}`, i ? 'txt' : 'str'), s('  '), i ? s('▸ up', 'lens', `jup:${j.job}:${i}`) : s(''), s(' '), s('▸ remove', 'lens', `jrm:${j.job}:${i}`))))
+      j.models.forEach((m, i) => L.push(ln(s(' '.repeat(15)), s(`${i + 1}. ${lc(m)}`, i ? 'txt' : 'str'), s('  '), i ? s('▸ up', 'lens', `jup:${j.job}:${i}`) : s(''), s(' '), askSeg(ctx, `model:${j.job}:${i}`, 'remove', `jrm:${j.job}:${i}`))))
     }
   }
   const cap = Math.max(1, st.capK)

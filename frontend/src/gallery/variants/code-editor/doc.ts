@@ -208,7 +208,8 @@ export function peek(h: string, ctx: Ctx): Peek | null {
 
 // ---- screen reader names and states for the clickable segments
 
-export type Described = { label?: string; pressed?: boolean; expanded?: boolean }
+/** `hint` shows when you point at it: for signs, and for what a word leaves out. */
+export type Described = { label?: string; hint?: string; pressed?: boolean; expanded?: boolean }
 
 export function describe(a: string, ctx: Ctx): Described {
   const i = a.indexOf(':')
@@ -233,18 +234,19 @@ export function describe(a: string, ctx: Ctx): Described {
     case 'next': return { label: 'Next track' }
     case 'flip': {
       const w = v.workspaces.find((w) => w.id === x)?.windows[Number(y)]
-      return w ? { label: `${w.mode === 'live' ? 'Sleep' : 'Wake'} ${w.title}` } : {}
+      return w ? { label: `${w.mode === 'live' ? 'Hide' : 'Show'} ${w.title}` } : {}
     }
     case 'tab': {
       const t = v.tabs[Number(y)]
-      const word = z === 'live' ? 'Keep live' : z === 'sleep' ? 'Sleep' : 'Close'
-      return t ? { label: `${t.title}: ${word} on close`, pressed: t.mode === z } : {}
+      const word = z === 'live' ? 'Keep open' : z === 'sleep' ? 'Sleep' : 'Close tab'
+      return t ? { label: `${t.title}: ${word} when I close this workspace`, pressed: t.mode === z } : {}
     }
     case 'filter': return { pressed: ctx.state.mailFilter === x }
     case 'mail': return { pressed: v.mail.id === x }
     case 'prio': {
       const m = v.mails.find((m) => m.id === x) ?? (v.mail.id === x ? v.mail : null)
-      return { label: `Priority: ${m?.subject ?? ''}`, pressed: !!m?.priority }
+      const label = `${m?.priority ? 'Remove priority' : 'Mark priority'}: ${m?.subject ?? ''}`
+      return { label, hint: label, pressed: !!m?.priority }
     }
     case 'original': return { label: 'Show the email as sent', pressed: v.mail.original }
     case 'note': return { pressed: v.note.id === x }
@@ -254,12 +256,19 @@ export function describe(a: string, ctx: Ctx): Described {
     case 'wflip': case 'wclose': case 'wlock': case 'wforget': case 'wpick': {
       const w = ctx.hub?.workspaces.find((y) => y.id === x)?.windows.find((q) => q.key === y)
       if (!w) return {}
-      const verb = { wflip: w.status === 'open' ? 'Sleep' : 'Wake', wclose: 'Close', wlock: w.locked ? 'Unlock' : 'Lock', wforget: 'Forget', wpick: 'File to a workspace:' }[k]
+      const verb = { wflip: w.status === 'open' ? 'Hide' : 'Show', wclose: 'Close', wlock: w.locked ? 'Unlock' : 'Lock', wforget: 'Forget', wpick: 'File to a workspace:' }[k]
       return { label: `${verb} ${w.title}` }
     }
-    case 'tday': return { label: `Move ${v.todos.find((t) => t.id === x)?.text ?? 'this to do'} to today` }
+    case 'tday': case 'edit': case 'del': {
+      const t = v.todos.find((q) => q.id === x)?.text ?? 'this to do'
+      const label = k === 'edit' ? `Edit ${t}` : k === 'tday' ? `Move ${t} to today` : ctx.ui.x.delAsk === x ? `Delete ${t}? Click again` : `Delete ${t}`
+      return { label, hint: label }
+    }
+    case 'sweep': return { hint: 'Your screen flips through every Space' }
+    case 'mini': return { label: x === '1' ? 'Next month' : 'Previous month' }
+    case 'pat': return { hint: 'Change the pattern' }
     case 'mode': return { pressed: ctx.ui.noteMode === x }
-    case 'cycle': return { label: `${rest}: ${v.jobs.find((j) => j.job === rest)?.model}, click to change` }
+    case 'pickm': return { label: `${rest} starts with ${v.jobs.find((j) => j.job === rest)?.model}, pick another`, hint: 'Pick another model', expanded: ctx.ui.x.modelPick === rest }
     case 'test': return { label: `Test ${rest}` }
     case 'capDown': return { label: 'Lower the daily cap by 10K' }
     case 'capUp': return { label: 'Raise the daily cap by 10K' }
@@ -268,7 +277,7 @@ export function describe(a: string, ctx: Ctx): Described {
     case 'closeWs': return { label: `Close ${v.workspace.name} with a note`, expanded: ctx.ui.closing }
     case 'prepTimer': return { label: v.prep.running ? 'Stop the practice timer and log it' : 'Start the practice timer' }
     case 'review': return { label: `Review ${rest}` }
-    case 'markdone': return { label: `Mark ${rest} done` }
+    case 'markdone': return { label: `Finish ${rest}` }
   }
   return {}
 }

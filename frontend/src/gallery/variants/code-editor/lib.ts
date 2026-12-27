@@ -79,8 +79,10 @@ export type Extra = {
   treeView: 'dates' | 'workspaces'
   /** The Sheet link, once saved. */
   sheet: string
-  /** Live: the to do whose delete waits for a second click. */
+  /** What waits for a second click before it goes: a to do's id, or `tab:`, `link:`, `model:`, `key`. */
   delAsk: string | null
+  /** The job whose list of models is open. */
+  modelPick: string | null
   /** Live: the window (server id) whose "file to" row is open. */
   winFile: string | null
 }
@@ -89,7 +91,7 @@ export const defaultExtra = (): Extra => ({
   zoom: 100, bzoom: 100, place: {}, closedWin: {}, lockedWin: {}, movedWin: {}, spotify: 'on', tokRange: 14, tokDay: null,
   editTodo: null, todoGone: {}, todoText: {}, reviewOpen: null, verdict: 'Accepted', conf: 3, addVerdict: 'Accepted', addConf: 3,
   noteView: null, writeAsk: false, acctOpen: null, jobOpen: null, renaming: false, deleting: false, down: false, outside: false,
-  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, pickDay: null, newPageDate: true, treeView: 'dates', sheet: '', delAsk: null, winFile: null,
+  images: false, pages: [], goneNotes: {}, noteDelete: false, linkAdd: false, linkEdit: null, links: {}, extraSel: null, openPage: null, pickDay: null, newPageDate: true, treeView: 'dates', sheet: '', delAsk: null, modelPick: null, winFile: null,
 })
 
 /** Editor state that lives in the variant, not in the shared demo. */
@@ -313,7 +315,7 @@ export const nextEvent = (data: DemoData): SampleEvent | undefined => {
 /** Words for no next event: the day may have had some. */
 export const noNext = (data: DemoData) => (data.events.length ? 'nothing more today' : 'no events')
 
-export const stateGlyph = (w: View['workspace']) => (w.state === 'Live' ? '●' : w.state === 'Asleep' ? '○' : '◐')
+export const stateGlyph = (w: View['workspace']) => (w.state === 'Live' ? '●' : w.state === 'Hidden' ? '○' : '◐')
 /** "◐ mixed": the app's state word with its shape. */
 export const wsState = (w: View['workspace']) => `${stateGlyph(w)} ${lc(w.state)}`
 

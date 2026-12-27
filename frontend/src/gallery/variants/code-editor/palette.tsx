@@ -101,14 +101,14 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
         row.acts = closed
           ? [{ key: '↵', label: 'Reopen', run: run(() => hub.openWindow(hw)) }, { key: 'f', label: 'Forget', run: run(() => hub.forgetWindow(hw)), off }, lock, move]
           : [
-              { key: '↵', label: r.status === 'OPEN' ? 'Go to' : 'Wake', run: run(() => hub.openWindow(hw)) },
-              { key: 'h', label: r.status === 'OPEN' ? 'Hide' : 'Wake', run: run(() => hub.flip(hw)), off: r.status === 'OPEN' ? off : undefined },
+              { key: '↵', label: r.status === 'OPEN' ? 'Go to' : 'Show', run: run(() => hub.openWindow(hw)) },
+              { key: 'h', label: r.status === 'OPEN' ? 'Hide' : 'Show', run: run(() => hub.flip(hw)), off: r.status === 'OPEN' ? off : undefined },
               { key: 'c', label: 'Close', run: run(() => hub.closeWindow(hw)), off },
               lock, move,
             ]
       } else if (d.live) {
         row.meta = `${lc(r.status)} · ${w.name}`
-        row.acts = [{ key: '↵', label: here?.mode === 'live' ? 'Hide' : 'Wake', run: run(() => d.flipWindow(r.ws, r.i)) }]
+        row.acts = [{ key: '↵', label: here?.mode === 'live' ? 'Hide' : 'Show', run: run(() => d.flipWindow(r.ws, r.i)) }]
       }
       const mv = row.acts.find((a) => a.key === 'm')
       if (mv) mv.run = () => setLevel({ kind: 'move', row, win: { ws: r.ws, i: r.i } })
