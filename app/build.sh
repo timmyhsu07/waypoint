@@ -19,20 +19,24 @@ run_tests() {
   "$OUT/link-tests"
 }
 
-# The icon: drawn once by icon.swift at 1024 px, then scaled into an iconset; redrawn when icon.swift changes.
+# The icon: icon/icon.png (1024 px), scaled into an iconset; up to 32 px it is icon/icon-small.png, the same shape
+# drawn heavier. The .svg files beside them are the sources. MenuBar.png is the menu bar's, one color, 18 pt.
+scale_icon() {
+  local from=icon/icon.png
+  [ "$1" -le 32 ] && from=icon/icon-small.png
+  sips -z "$1" "$1" "$from" --out "$2" >/dev/null
+}
+
 make_icon() {
-  local png=$OUT/icon-1024.png set=$OUT/Waypoint.iconset
-  if [ ! -f "$png" ] || [ icon.swift -nt "$png" ]; then
-    swiftc -O -target "$TARGET" icon.swift -o "$OUT/icon-tool"
-    "$OUT/icon-tool" "$png"
-  fi
+  local set=$OUT/Waypoint.iconset
   rm -rf "$set"
   mkdir -p "$set"
   for s in 16 32 128 256 512; do
-    sips -z "$s" "$s" "$png" --out "$set/icon_${s}x${s}.png" >/dev/null
-    sips -z $((s * 2)) $((s * 2)) "$png" --out "$set/icon_${s}x${s}@2x.png" >/dev/null
+    scale_icon "$s" "$set/icon_${s}x${s}.png"
+    scale_icon $((s * 2)) "$set/icon_${s}x${s}@2x.png"
   done
   iconutil -c icns "$set" -o "$APP/Contents/Resources/Waypoint.icns"
+  cp icon/MenuBar.png icon/MenuBar@2x.png "$APP/Contents/Resources/"
 }
 
 build() {

@@ -196,7 +196,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     private func makeStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = NSImage(systemSymbolName: "w.square", accessibilityDescription: "Waypoint")
+        // MenuBar.png and MenuBar@2x.png (app/icon/); the system's W if a build lacks them.
+        let image = NSImage(named: "MenuBar") ?? NSImage(systemSymbolName: "w.square", accessibilityDescription: nil)
+        image?.accessibilityDescription = "Waypoint"
         image?.isTemplate = true
         item.button?.image = image
         let menu = NSMenu()
