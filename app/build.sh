@@ -2,7 +2,8 @@
 # M11: build, test and install Waypoint.app with the command line tools' swiftc (SwiftPM can't link here).
 #   app/build.sh test      the link and message rules (Tests/LinkTests.swift)
 #   app/build.sh app       app/build.noindex/Waypoint.app, ad-hoc signed
-#   app/build.sh install   build, then replace /Applications/Waypoint.app and register its waypoint:// links
+#   app/build.sh install   build, then replace /Applications/Waypoint.app, register its waypoint:// links and, when
+#                          the icon is a new one, make macOS show it
 # The build folder ends in .noindex so Spotlight doesn't register a second copy for waypoint:// links.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -54,10 +55,18 @@ build() {
 install_app() {
   # Quit the running copy (its window frame is already saved), replace it, and register only that copy.
   pkill -f "$INSTALLED/Contents/MacOS/Waypoint" 2>/dev/null || true
+  local icon=Contents/Resources/Waypoint.icns new_icon=
+  cmp -s "$APP/$icon" "$INSTALLED/$icon" || new_icon=1
   rm -rf "$INSTALLED"
   cp -R "$APP" "$INSTALLED"
   "$LSREGISTER" -f "$INSTALLED"
   "$LSREGISTER" -u "$PWD/$APP" 2>/dev/null || true
+  # The Dock keeps a copy of an app's old icon until it starts again; it comes back by itself in a second.
+  if [ -n "$new_icon" ]; then
+    touch "$INSTALLED"
+    killall Dock 2>/dev/null || true
+    echo "new icon: the Dock was restarted to show it"
+  fi
   echo "installed $INSTALLED"
 }
 

@@ -39,7 +39,7 @@ app:  ## build Waypoint.app (M11, Swift) into app/build.noindex, ad-hoc signed
 app-test:  ## Waypoint.app's link and message rules (swiftc; SwiftPM can't link with the command line tools)
 	app/build.sh test
 
-install-app:  ## build Waypoint.app, replace /Applications/Waypoint.app and register its waypoint:// links
+install-app:  ## build Waypoint.app, replace /Applications/Waypoint.app, register its links and show a new icon
 	app/build.sh install
 
 hooks:  ## require a commit body (.githooks/commit-msg) and use .gitmessage as the commit template

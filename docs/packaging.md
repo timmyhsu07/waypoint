@@ -26,6 +26,7 @@ macOS lists the agent under System Settings > General > Login Items & Extensions
 - The Hammerspoon webview shrinks to the switcher only (palette at about 760 x 480, design board T-Switcher). It stays non-activating and on every Space.
 - No Accessibility permission for Waypoint.app: Hammerspoon keeps that grant. The app's page sends window actions to Hammerspoon as the distributed notification `com.timhsu.waypoint.shell`; Hammerspoon runs them only for windows the backend lists.
 - Build and install: `make app` (`app/build.noindex/`, a folder Spotlight skips so no second copy registers the links), `make install-app` (replaces `/Applications/Waypoint.app`, registers it). Ad-hoc signed until the Z11 certificate exists.
+- Icon: the pictures are in `app/icon/`, each .png rendered from the .svg with its name: `icon.png` (1024 px, the Dock and Finder), `icon-small.png` (256 px, for 32 px and less) and `MenuBar.png` with `MenuBar@2x.png` (18 pt, black on clear; macOS colors it). To change the icon, edit the .svg, render the .png again at the same size, then `make install-app`: it builds `Waypoint.icns` from them and, when the icon is a new one, restarts the Dock, because macOS keeps showing the old one otherwise. If an old icon still shows somewhere, log out and in.
 
 ## Stage 2b (after M11): the rest of Waypoint.app
 - Written for Tauri; since M11 the app is Swift, so each item has its AppKit form.
