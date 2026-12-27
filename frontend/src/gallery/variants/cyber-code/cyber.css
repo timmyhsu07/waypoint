@@ -25,14 +25,6 @@
   --halo: none;
   --lit: transparent;
 }
-.cc-root[data-scan]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, 0.28) 2px 3px);
-}
 .cc-top,
 .cc-main,
 .cc-foot { position: relative; z-index: 1; }
@@ -82,8 +74,8 @@
 
 /* ---- buttons. One key in three weights, all cut from the same frame: a hairline with the frames' corner.
    A lone action, or the first of a group, carries the prompt in a lit cell (like a frame's tag); the rest are bare
-   keys; a pressed or pointed-at key fills with the sun's scan lines. */
-.cc-root { --scanfill: repeating-linear-gradient(180deg, var(--sel) 0 3px, color-mix(in srgb, var(--sel) 74%, var(--bg)) 3px 4px); --r: 7px; }
+   keys; a pressed or pointed-at key is filled solid. */
+.cc-root { --r: 7px; }
 .cc-cmd,
 .cc-pill,
 .cc-chip,
@@ -91,7 +83,7 @@
 .cc-cmd i { align-self: stretch; display: inline-flex; align-items: center; margin-left: -9px; padding: 0 1px 0 6px; border-right: 1px solid var(--line); border-radius: 6px 0 0 6px; background: color-mix(in srgb, var(--osd) 14%, transparent); color: var(--osd); }
 .cc-cmds > .cc-cmd ~ .cc-cmd i,
 .cc-acts .cc-cmd i { display: none; }
-:is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):hover:not(:disabled) { border-color: var(--focal) !important; background: var(--scanfill); color: var(--selFg); box-shadow: 0 0 14px var(--lit); }
+:is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):hover:not(:disabled) { border-color: var(--focal) !important; background: var(--sel); color: var(--selFg); box-shadow: 0 0 14px var(--lit); }
 :is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):hover:not(:disabled) :is(i, kbd) { color: var(--selFg); border-color: transparent; background: none; }
 :is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):active:not(:disabled) { transform: translateY(1px); }
 :is(.cc-cmd, .cc-pill, .cc-chip, .cc-key):disabled { border-style: dashed !important; background: none; color: var(--com); }
@@ -120,23 +112,6 @@ span.cc-key { visibility: hidden; }
 .cc-line { display: block; width: 100%; white-space: pre; }
 .cc-line:hover { background: var(--hover); }
 
-/* ---- header */
-.cc-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); gap: 16px; padding: 12px 64px 10px 24px; }
-.cc-vhs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; font: 400 24px/1.05 var(--vhs); }
-.cc-vhs .go { padding: 1px 9px 2px !important; border: 1px solid var(--osd) !important; border-radius: var(--r); background: color-mix(in srgb, var(--osd) 9%, transparent); }
-.cc-vhs .go:hover { background: repeating-linear-gradient(180deg, var(--osd) 0 3px, color-mix(in srgb, var(--osd) 74%, var(--bg)) 3px 4px); color: var(--bg); text-shadow: none; }
-.cc-vhs button { font: inherit; color: var(--osd); text-shadow: var(--halo); }
-.cc-vhs b { font-weight: 400; margin-left: 8px; font-size: 28px; }
-.cc-vhs .go ~ button { font-size: 20px; color: var(--com); text-shadow: none; }
-.cc-vhs .go ~ button:hover { color: var(--osd); }
-.cc-vhs small { flex-basis: 100%; margin-top: 4px; font: 400 18px/1 var(--vhs); color: var(--com); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-top .mid { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.cc-word { font: 700 38px/1 'Tektur', sans-serif !important; letter-spacing: 0.16em !important; color: var(--bg) !important; -webkit-text-stroke: 1.4px var(--hi); text-shadow: 2px 2px 0 var(--extrude), 3px 3px 0 var(--extrude), 5px 5px 0 var(--extrude); filter: drop-shadow(0 0 9px var(--lit)); }
-.cc-top nav { display: flex; gap: 2px; }
-.cc-top nav button { padding: 3px 13px; border: 1px solid transparent; border-radius: var(--r); color: var(--fg); }
-.cc-top nav button:hover { border-color: var(--line); }
-.cc-top nav button[aria-current='page'] { border-color: var(--osd); color: var(--osd); box-shadow: 0 0 14px color-mix(in srgb, var(--osd) 26%, transparent); }
-.cc-top .end { display: flex; justify-content: flex-end; align-items: flex-start; gap: 10px; }
 /* The shared style list, in this design's type and pills. */
 .cc-chip i { width: 22px; height: 10px; border: 1px solid var(--com); }
 
@@ -169,7 +144,7 @@ span.cc-key { visibility: hidden; }
 .cc-seg { display: inline-flex; align-self: flex-start; padding: 2px; border: 1px solid var(--line); border-radius: var(--r); }
 .cc-seg button { padding: 1px 10px; border-radius: 4px; color: var(--com); white-space: nowrap; }
 .cc-seg button:hover { color: var(--fg); }
-.cc-seg button[aria-pressed='true'] { background: var(--scanfill); color: var(--selFg); }
+.cc-seg button[aria-pressed='true'] { background: var(--sel); color: var(--selFg); }
 .cc-field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 2px 1ch; align-items: center; }
 .cc-field input { height: 24px; border-bottom: 1px solid var(--line); caret-color: var(--osd); }
 .cc-field input:focus-visible { outline: none; border-color: var(--osd); }

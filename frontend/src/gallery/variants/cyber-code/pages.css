@@ -128,7 +128,7 @@
 .cc-node { padding-left: calc(var(--d) * 2ch); background: repeating-linear-gradient(90deg, transparent 0 0.9ch, color-mix(in srgb, var(--line) 60%, transparent) 0.9ch calc(0.9ch + 1px), transparent calc(0.9ch + 1px) 2ch) 0 0 / calc(var(--d) * 2ch) 100% no-repeat; }
 .cc-lib .cc-line { padding: 0 5px; line-height: 25px; border-radius: 3px; }
 .cc-lib .cc-line .m { color: var(--c, var(--com)); }
-.cc-lib .cc-line[aria-current] { box-shadow: none; background: var(--scanfill); }
+.cc-lib .cc-line[aria-current] { box-shadow: none; background: var(--sel); }
 .cc-lib .cc-line[aria-current] .m { color: var(--selFg); }
 .cc-folder { display: flex; align-items: center; gap: 1ch; height: 27px; }
 .cc-folder > :first-child { margin-right: auto; white-space: nowrap; }
@@ -356,7 +356,6 @@
 @media (max-width: 1277px) { .cc-main > * { min-width: 1090px; } }
 @media (max-width: 1180px) {
   .cc-main > * { min-width: 0; }
-  .cc-zoom { top: 56px; bottom: auto; }
   .cc-today, .cc-notes, .cc-works, .cc-inbox, .cc-cal, .cc-prep, .cc-models { grid-template-columns: minmax(0, 1fr); height: auto; }
   .cc-main { overflow: auto !important; }
   .cc-mail.wide { grid-column: auto; }
@@ -364,7 +363,5 @@
   .cc-page .cc-body { min-height: 420px; }
   .cc-blocks { height: 720px; }
   .cc-calmain { min-height: 640px; }
-  .cc-top { grid-template-columns: 1fr auto; }
-  .cc-top .mid { grid-row: 2; grid-column: 1 / -1; }
   .cc-read { overflow: hidden; }
 }

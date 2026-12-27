@@ -1,0 +1,82 @@
+/* Cyber code: the top of the page. A pixel wordmark between two cut plates, then a rail the pages stand on: slanted
+   cells in the terminal face, the current one lit. Nothing up here has a round corner. */
+
+.cc-top { position: relative; z-index: 4; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); gap: 0 16px; padding: 12px 64px 10px 24px; }
+
+/* ---- a plate: a hairline frame with two corners cut off. ::before is the line, ::after the ground inside it. */
+.cc-vhs .go,
+.cc-top .cc-pill { --cut: 9px; --edge: var(--line); --ground: color-mix(in srgb, var(--focal) 6%, var(--bg)); position: relative; isolation: isolate; border: 0 !important; border-radius: 0; background: none; }
+:is(.cc-vhs .go, .cc-top .cc-pill)::before,
+:is(.cc-vhs .go, .cc-top .cc-pill)::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--edge); clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+:is(.cc-vhs .go, .cc-top .cc-pill)::after { inset: 1px; z-index: -1; background: var(--ground); }
+
+.cc-vhs { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0 14px; font: 400 24px/1.05 var(--vhs); }
+.cc-vhs button { font: inherit; color: var(--osd); text-shadow: var(--halo); }
+.cc-vhs .go { --edge: color-mix(in srgb, var(--osd) 70%, var(--bg)); --ground: color-mix(in srgb, var(--osd) 10%, var(--bg)); padding: 1px 13px 2px !important; }
+.cc-vhs .go:hover { --edge: var(--osd); --ground: var(--osd); color: var(--bg); text-shadow: none; }
+.cc-vhs b { font-weight: 400; margin-left: 8px; font-size: 28px; }
+.cc-vhs .go ~ button { font-size: 20px; color: var(--com); text-shadow: none; }
+.cc-vhs .go ~ button:hover { color: var(--osd); }
+.cc-vhs small { flex-basis: 100%; margin-top: 3px; font: 400 18px/1 var(--vhs); color: var(--com); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.cc-top .end { display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; }
+.cc-top .cc-pill { height: 32px; padding: 0 15px !important; font: 400 21px/1 var(--vhs); letter-spacing: 0.06em; text-transform: uppercase; }
+.cc-top .cc-pill:hover:not(:disabled),
+.cc-top .cc-pill[aria-expanded='true'] { --edge: var(--focal); --ground: var(--sel); background: none; box-shadow: none; color: var(--selFg); }
+.cc-top .cc-pill[aria-expanded='true'] kbd { color: inherit; }
+.cc-top .cc-pill kbd { font-size: 19px; }
+
+/* ---- the wordmark: Cyber + Mono's pixels in this design's ink */
+.cc-word { justify-self: center; }
+.cc-word-fx { --word-lo: var(--com); display: block; color: var(--hi); image-rendering: pixelated; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--hi) 45%, transparent)); }
+.cc-root[data-bloom='soft'] .cc-word-fx { filter: none; }
+
+/* ---- the rail: a lit line across the page; the pages stand on it, and stripes fill what they leave */
+.cc-topnav { position: relative; grid-column: 1 / -1; contain: inline-size; display: flex; align-items: flex-end; gap: 12px; margin-top: 9px; border-bottom: 2px solid var(--focal); box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--focal) 70%, transparent); }
+.cc-topnav::before,
+.cc-topnav::after { content: ''; flex: 1; height: 9px; margin-bottom: 5px; background: repeating-linear-gradient(120deg, var(--line) 0 5px, transparent 5px 12px); }
+.cc-topnav::before { mask: linear-gradient(90deg, transparent, #000); }
+.cc-topnav::after { mask: linear-gradient(270deg, transparent, #000); }
+
+.cc-topnav .nv-bar { gap: 14px; font: 400 21px/1 var(--vhs); letter-spacing: 0.05em; text-transform: uppercase; }
+.cc-topnav .nv-bar .nv-g { gap: 0; border: 0; border-radius: 0; overflow: visible; }
+.cc-topnav .nv-bar.nv .nv-item { --lean: 11px; text-transform: inherit; padding: 0 21px; border: 0; background: color-mix(in srgb, var(--focal) 13%, var(--bg)); clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+/* Cells of a group share a slanted gap of 3 px. */
+.cc-topnav .nv-bar.nv .nv-item + .nv-item { margin-left: -8px; border: 0; }
+.cc-topnav .nv-bar.nv .nv-item:hover { background: color-mix(in srgb, var(--focal) 34%, var(--bg)); }
+.cc-topnav .nv-bar.nv .nv-item[aria-current='page'] { background: var(--sel); color: var(--selFg); }
+.cc-topnav .nv-g:has([aria-current='page']) { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--focal) 55%, transparent)); }
+.cc-root[data-bloom='soft'] :is(.cc-topnav, .cc-topnav .nv-g) { box-shadow: none; filter: none; }
+.cc-topnav .nv-item:focus-visible { outline-offset: -4px; }
+.cc-topnav .nv-n { font-size: 1em; font-weight: 400; }
+
+/* The Map's and Workspaces' zoom keys stand on the rail's right end, where the stripes would be. */
+.cc-top:has(.cc-zoom) .cc-topnav::after { visibility: hidden; }
+.cc-top .cc-zoom { bottom: 17px; }
+.cc-top .cc-zoom button { border-radius: 0; }
+.cc-top .cc-zoom i { border-radius: 0; }
+/* Now and then light runs along the rail (motion.css has cc-edge). */
+.cc-root[data-motion] .cc-topnav > nav::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: linear-gradient(90deg, transparent, #fff) -160px 0 / 130px 2px no-repeat; animation: cc-edge 8s steps(64) infinite; pointer-events: none; }
+
+/* ---- the page's name up the right edge */
+.cc-sidetag { position: absolute; z-index: 2; top: 16px; right: 16px; display: flex; gap: 6px; writing-mode: vertical-rl; font: 400 19px/1 var(--vhs); letter-spacing: 0.1em; color: var(--com); white-space: pre; }
+.cc-sidetag .bx { border: 1px solid var(--focal); padding: 10px 3px; color: var(--hi); text-transform: uppercase; }
+.cc-sidetag span + span { padding-top: 10px; }
+
+@media (max-width: 1300px) {
+  .cc-topnav .nv-bar { gap: 9px; }
+  .cc-topnav .nv-bar.nv .nv-item { padding: 0 15px; }
+}
+@media (max-width: 1240px) {
+  .cc-top .cc-zoom { top: 50px; bottom: auto; }
+}
+@media (max-width: 1180px) {
+  .cc-topnav { justify-content: center; }
+  .cc-topnav::before,
+  .cc-topnav::after { display: none; }
+}
+@media (max-width: 900px) {
+  .cc-top .cc-pill kbd { display: none; }
+  .cc-word-fx { zoom: 0.8; }
+  .cc-topnav .nv-bar.nv .nv-item { --lean: 8px; padding: 0 10px; }
+}

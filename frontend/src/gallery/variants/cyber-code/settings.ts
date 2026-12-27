@@ -5,7 +5,6 @@ import type { useCustomize } from '../../customize'
 export const ID = 'cyber-code'
 export const DEFAULTS = {
   theme: 'orbital',
-  scanlines: true,
   bloom: 'full',
   /** The sun, the other pictures in characters, pulses and sweeps move. */
   motion: true,

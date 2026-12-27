@@ -15,7 +15,6 @@ export function controlModel(ctx: Ctx, theme: ThemeId, style?: VariantProps['sty
     screen: [
       item('wordmark', 'Full wordmark', v.wordmark === 'full', () => ctx.run('wordmark')),
       item('timer', 'Focus timer', v.timer, (on) => ctx.run(on ? 'focus show' : 'focus hide')),
-      item('scanlines', 'Scanlines', v.scanlines, () => ctx.run('scanlines')),
       item('glow', 'Glow', v.bloom === 'full', () => ctx.run('glow')),
       item('motion', 'Motion', v.motion, (on) => ctx.c.set('motion', on)),
     ],

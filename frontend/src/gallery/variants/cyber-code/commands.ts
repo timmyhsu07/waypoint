@@ -41,7 +41,7 @@ export function wordsFor(x: Ctx): string[] {
   const problems = [...new Set([...v.reviews.map((r) => r.problem), ...v.attempts.map((a) => a.problem)])].map(slug)
   const all = [
     'map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models', 'help', 'todos', 'log', 'clear', 'search', 'focus', 'focus reset', 'practice', 'play', 'pause', 'next', 'prev', 'spotify', 'edit', 'preview', 'original', 'clean', 'images', 'flag', 'gmail',
-    'sync', 'connect', 'gcal', 'sweep', 'waypoint', 'check', 'key', 'cap +10', 'cap -10', 'wordmark', 'scanlines', 'glow', 'zoom +', 'zoom -', 'zoom 100', 'canvas +', 'canvas -', 'canvas fit', 'reset look',
+    'sync', 'connect', 'gcal', 'sweep', 'waypoint', 'check', 'key', 'cap +10', 'cap -10', 'wordmark', 'glow', 'zoom +', 'zoom -', 'zoom 100', 'canvas +', 'canvas -', 'canvas fit', 'reset look',
     ...THEME_IDS.map((t) => `theme ${t}`),
     ...PANELS.map((p) => `panel ${p.id}`), 'panel all', 'panel none',
     ...['ws', 'wake', 'sleep', 'close', 'save', 'last', 'box'].flatMap((c) => tags.map((t) => `${c} ${t}`)),

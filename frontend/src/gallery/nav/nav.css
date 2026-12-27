@@ -74,8 +74,8 @@
 .nv[data-skin='mono'] .nv-n { font: 400 18px/1 'VT323', monospace; }
 
 /* Cyber + code */
-.nv[data-skin='cyco'] { --n-fg: var(--fg); --n-dim: var(--com); --n-line: var(--line); --n-on: var(--sel); --n-onfg: var(--selFg); --n-bg: color-mix(in srgb, var(--focal) 4%, var(--bg)); --n-num: var(--osd); --n-r: 7px; --n-h: 28px; }
-.nv[data-skin='cyco'] .nv-item[aria-current='page'] { background: var(--scanfill) !important; }
+/* Cyber + code's bar is cut from its own rail: variants/cyber-code/top.css. */
+.nv[data-skin='cyco'] { --n-fg: var(--fg); --n-dim: var(--com); --n-line: var(--line); --n-on: var(--sel); --n-onfg: var(--selFg); --n-num: var(--osd); --n-h: 30px; }
 .cc-top nav.nv { gap: 10px; }
 .cc-top nav.nv .nv-item { border: 0; border-radius: 0; box-shadow: none; }
 .cc-top nav.nv.nv-bar .nv-item + .nv-item { border-left: 1px solid var(--line); }

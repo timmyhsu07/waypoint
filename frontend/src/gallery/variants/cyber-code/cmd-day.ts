@@ -99,8 +99,7 @@ export const DAY_CMDS: Command[] = [
       return say(`${p.label} ${c.values[p.id] ? 'off' : 'on'}`)
     },
   },
-  { names: ['wordmark'], use: 'wordmark, scanlines, glow', help: 'switch the name, the lines or the glow', run: (_, { c }) => (c.set('wordmark', c.values.wordmark === 'full' ? 'w' : 'full'), say(c.values.wordmark === 'full' ? 'Wordmark W' : 'Wordmark in full')) },
-  { names: ['scanlines'], use: '', help: '', run: (_, { c }) => (c.set('scanlines', !c.values.scanlines), say(`Scanlines ${c.values.scanlines ? 'off' : 'on'}`)) },
+  { names: ['wordmark'], use: 'wordmark, glow', help: 'switch the name or the glow', run: (_, { c }) => (c.set('wordmark', c.values.wordmark === 'full' ? 'w' : 'full'), say(c.values.wordmark === 'full' ? 'Wordmark W' : 'Wordmark in full')) },
   { names: ['glow'], use: '', help: '', run: (_, { c }) => (c.set('bloom', c.values.bloom === 'full' ? 'soft' : 'full'), say(`Glow ${c.values.bloom === 'full' ? 'off' : 'on'}`)) },
   {
     names: ['zoom'], use: 'zoom +, zoom -, zoom 70 to 130', help: 'the size of the whole app',

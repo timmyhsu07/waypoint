@@ -45,14 +45,6 @@
 .cc-days i { transform-origin: bottom; }
 .cc-root[data-motion] .cc-days i { animation: cc-rise 480ms steps(9) 240ms backwards; }
 
-/* ---- the header: light runs through the wordmark's letters */
-@keyframes cc-light {
-  0%, 60% { clip-path: polygon(-24% 0, -12% 0, -18% 100%, -30% 100%); }
-  100% { clip-path: polygon(112% 0, 124% 0, 118% 100%, 106% 100%); }
-}
-.cc-word { position: relative; }
-.cc-root[data-motion] .cc-word::after { content: attr(data-word); position: absolute; inset: 0; color: var(--hi); text-shadow: none; clip-path: polygon(0 0, 0 0, 0 0); animation: cc-light 7s steps(34) infinite; }
-
 /* ---- the lit frame of a page: a glint runs along its top edge */
 @keyframes cc-edge { 0%, 30% { background-position-x: -160px; } 100% { background-position-x: calc(100% + 160px); } }
 .cc-root[data-motion] :is(.cc-frame[data-focal], .cc-cli)::before { content: ''; position: absolute; inset: -1px 14px auto; height: 1px; background: linear-gradient(90deg, transparent, var(--hi) 70%, #fff) -160px 0 / 120px 1px no-repeat; animation: cc-edge 6s steps(48) infinite; pointer-events: none; }

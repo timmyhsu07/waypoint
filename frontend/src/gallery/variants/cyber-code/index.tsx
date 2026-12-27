@@ -7,6 +7,7 @@ import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/700.css'
 import '@fontsource/vt323/400.css'
 import './cyber.css'
+import './top.css'
 import './pages.css'
 import './motion.css'
 
@@ -18,6 +19,8 @@ import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
+import { Word } from '../../kit/Word'
+import { WORDS } from '../../kit/wordmark'
 import { useHub } from '../../kit/hub'
 import { Moves, useMotion } from '../../kit/motion'
 import { loadOf } from '../../kit/hubLive'
@@ -193,19 +196,16 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
   const Page = PAGES[screen]
   const { moves, attrs } = useMotion(c.values.motion)
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
-  const word = c.values.wordmark === 'full' ? 'WAYPOINT' : 'W'
+  const word = WORDS[c.values.wordmark === 'full' ? 'full' : 'w']
   const style = { ...themeVars(THEMES[theme]), '--zoom': c.values.zoom / 100 } as CSSProperties
   return (
     <Moves value={look}>
-    <div className="cc-root" {...attrs} data-theme={theme} data-scan={c.values.scanlines || undefined} data-bloom={c.values.bloom} style={style}>
+    <div className="cc-root" {...attrs} data-theme={theme} data-bloom={c.values.bloom} style={style}>
       <header className="cc-top">
         <div>{c.values.timer && <Transport ctx={ctx} />}</div>
-        <div className="mid">
-          <button type="button" className="cc-word" data-word={word} onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
-            {word}
-          </button>
-          <Groups nav={nav} skin="cyco" />
-        </div>
+        <button type="button" className="cc-word" onClick={() => ctx.run('wordmark')} aria-label="Waypoint, switch the wordmark">
+          <Word shape={word} className="cc-word-fx" />
+        </button>
         <div className="end">
           <button type="button" className="cc-pill" onClick={() => ctx.run('search')}>
             Search <kbd>⌘K</kbd>
@@ -215,6 +215,9 @@ export default function CyberCode({ initialScreen, embed, useData, theme: styleT
           </Control>
           {screen === 'map' && !nav.settings && <CanvasZoom ctx={ctx} view={ui.mapView} />}
           {screen === 'workspaces' && !nav.settings && <CanvasZoom ctx={ctx} view={ui.wsView} />}
+        </div>
+        <div className="cc-topnav">
+          <Groups nav={nav} skin="cyco" />
         </div>
       </header>
 

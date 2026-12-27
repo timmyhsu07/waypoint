@@ -113,7 +113,7 @@
 /* Cyber + code: rounded hairlines and glow; a lamp, and the scan fill of its buttons. */
 .cx[data-skin='cyco'] { --x-bg: var(--panel); --x-fg: var(--fg); --x-dim: var(--com); --x-head: var(--hi); --x-line: var(--line); --x-edge: var(--focal); --x-on: var(--sel); --x-onfg: var(--selFg); --x-r: 14px; font: 400 13px/1.35 var(--mono); box-shadow: 0 0 30px var(--lit), 0 20px 60px var(--bg); }
 .cx[data-skin='cyco'] h3 { text-shadow: var(--halo); }
-.cx[data-skin='cyco'] :is(.cx-seg button[aria-pressed='true'], .cx-zoom button[aria-pressed='true'] i, .cx-btn:hover:not(:disabled)) { background: var(--scanfill); }
+.cx[data-skin='cyco'] :is(.cx-seg button[aria-pressed='true'], .cx-zoom button[aria-pressed='true'] i, .cx-btn:hover:not(:disabled)) { background: var(--sel); }
 .cx[data-skin='cyco'] .cx-hint::before { content: '// '; }
 .cx[data-skin='cyco'] .cx-mark { width: 34px; height: 16px; border: 1px solid var(--line); border-radius: 6px; background: radial-gradient(circle, var(--line) 3.4px, transparent 4px) 4px 50% / 10px 10px no-repeat; }
 .cx[data-skin='cyco'] .cx-mark[data-on] { border-color: var(--osd); background: radial-gradient(circle, var(--osd) 3.4px, transparent 4px) calc(100% - 4px) 50% / 10px 10px no-repeat; box-shadow: 0 0 10px color-mix(in srgb, var(--osd) 40%, transparent); }
