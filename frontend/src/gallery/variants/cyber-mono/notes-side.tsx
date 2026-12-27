@@ -5,7 +5,6 @@ import type { Page } from '../../kit/notes'
 import { linksOut, words } from '../../kit/notes'
 import type { NoteBlock } from '../../sample'
 import { orWait, visit } from './helpers'
-import { Spare } from './fx'
 import { Frame, IconBtn, Lead, type PageProps } from './parts'
 import { NOTE_TABS, type TabId } from './settings'
 
@@ -191,7 +190,6 @@ export function NoteSide({ d, hub, tab, setTab, blocks, here, create, goHeading 
           {tab === t.id && <div className="cm-index-in">{body[t.id]()}</div>}
         </section>
       ))}
-      <Spare scene="rain" />
     </Frame>
   )
 }

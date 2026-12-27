@@ -163,30 +163,6 @@
   animation: cm-down 7s steps(44) infinite;
 }
 
-/* ---- what is next, or picked: a bar code of shade crosses the lit block */
-@keyframes cm-cross {
-  0%,
-  62% {
-    background-position: -30px 0, 0 0;
-  }
-  100% {
-    background-position: calc(100% + 30px) 0, 0 0;
-  }
-}
-.cm-root {
-  --code: linear-gradient(90deg, currentColor 0 1px, transparent 1px 4px, currentColor 4px 6px, transparent 6px 9px, currentColor 9px 13px, transparent 13px 16px, currentColor 16px 18px, transparent 18px 22px, currentColor 22px 23px, transparent 0);
-}
-.cm-root[data-motion] :is(.cm-ev[data-next], .cm-hub-events li[data-next], .cm-wk-day .cm-blk[data-next]) {
-  color: var(--on-next);
-  background: var(--code) -30px 0 / 23px 100% no-repeat, var(--bar-next);
-  animation: cm-cross 5s steps(28) infinite;
-}
-.cm-root[data-motion] :is(.cm-led[data-open], .cm-page-row[aria-current]) {
-  color: var(--on-ink);
-  background: var(--code) -30px 0 / 23px 100% no-repeat, var(--bar);
-  animation: cm-cross 6.5s steps(30) infinite;
-}
-
 /* ---- now: a mark that pings, and a packet on its way to the next event */
 @keyframes cm-ping {
   0% {
@@ -286,24 +262,12 @@
   stroke: var(--bg);
 }
 
-/* ---- charts: columns rise, then a shade passes along them */
+/* ---- charts: columns rise */
 .cm-cols i {
   transform-origin: bottom;
 }
 .cm-root[data-motion] .cm-cols i {
   animation: cm-fill-y 480ms steps(9) 300ms backwards;
-}
-.cm-cols {
-  position: relative;
-}
-.cm-root[data-motion] .cm-cols::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: var(--bg);
-  background: linear-gradient(90deg, currentColor 0 2px, transparent 2px 6px, currentColor 6px 10px, transparent 10px 14px, currentColor 14px 20px, transparent 20px 24px, currentColor 24px 28px, transparent 28px 32px, currentColor 32px 34px, transparent 0) -60px 0 / 34px 100% no-repeat;
-  animation: cm-run 6s steps(48) infinite;
 }
 .cm-eq {
   display: inline-flex;
@@ -334,4 +298,37 @@
 /* ---- a warning keeps asking; a caret waits */
 .cm-root[data-motion] .cm-due[data-late] {
   animation: cm-beat 2.4s steps(1) infinite;
+}
+
+/* ---- Mono keeps its words, frames and buttons black and white; what is a picture or an amount has color */
+.cm-root[data-theme='mono'] .cm-meter i {
+  background: repeating-linear-gradient(90deg, var(--art-4) 0 7px, var(--panel) 7px 9px);
+}
+.cm-root[data-theme='mono'] .cm-loadbar i[data-on] {
+  background: var(--art-3);
+}
+.cm-root[data-theme='mono'] li[data-today] .cm-loadbar i[data-on] {
+  background: var(--art-1);
+}
+.cm-root[data-theme='mono'] .cm-cols i {
+  background: linear-gradient(var(--art-2), var(--art-3) 90px);
+}
+.cm-root[data-theme='mono'] .cm-cols button:is(:hover, [aria-pressed='true']) i {
+  background: var(--art-1);
+  box-shadow: none;
+}
+.cm-root[data-theme='mono'] .cm-spines .cm-spine-on {
+  background: repeating-linear-gradient(180deg, var(--art-4) 0 3px, color-mix(in srgb, var(--art-4) 88%, #000) 3px 4px);
+}
+.cm-root[data-theme='mono'] .cm-spines .cm-spine::after {
+  --grey: var(--art-4);
+}
+.cm-root[data-theme='mono'] .cm-spines button[aria-pressed='true'] .cm-spine-on {
+  background: repeating-linear-gradient(180deg, var(--art-2) 0 3px, color-mix(in srgb, var(--art-2) 88%, #000) 3px 4px);
+}
+.cm-root[data-theme='mono'] .cm-spines button[aria-pressed='true'] .cm-spine::after {
+  --grey: var(--art-2);
+}
+.cm-root[data-theme='mono'] .cm-eq i {
+  background: var(--art-2);
 }

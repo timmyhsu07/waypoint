@@ -96,6 +96,24 @@ export function plot(g: CanvasRenderingContext2D, w: number, h: number, ink: str
   g.globalCompositeOperation = 'source-over'
 }
 
+/** `#rrggbb` as its three parts; null for anything else (a color that isn't there yet). */
+const parts = (hex: string) => (/^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null)
+/** The same in several inks: `on` answers 0 for nothing, or which ink, counted from 1. */
+export function plotInks(g: CanvasRenderingContext2D, w: number, h: number, inks: string[], on: (x: number, y: number) => number) {
+  const rgb = inks.map(parts)
+  const img = g.createImageData(w, h)
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i += 4) {
+      const c = rgb[on(x, y) - 1]
+      if (!c) continue
+      img.data[i] = c[0]
+      img.data[i + 1] = c[1]
+      img.data[i + 2] = c[2]
+      img.data[i + 3] = 255
+    }
+  g.putImageData(img, 0, 0)
+}
+
 /** A steady pseudo-random number from 0 to 1 for a cell; the same every time. */
 export function noise(x: number, y = 0, seed = 0): number {
   let n = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(seed | 0, 1274126177)

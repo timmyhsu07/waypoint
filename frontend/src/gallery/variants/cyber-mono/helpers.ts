@@ -81,6 +81,9 @@ export function sunPixel(x: number, y: number, gone: number, t = 0): boolean {
   return lit(x, y, 0.27 - (dist - r) / 55 + (t && 0.06 * Math.sin(dist * 0.55 - t * 2.1)))
 }
 
+/** The theme's five picture inks (themes.ts, `art`), for plotInks. */
+export const artInks = (of: (name: string) => string) => [1, 2, 3, 4, 5].map((i) => of(`--art-${i}`))
+
 // ---- live
 
 const WITH_SCHEME = /^(https?:\/\/|mailto:)/i
