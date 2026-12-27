@@ -1,6 +1,6 @@
 // Waypoint's icon and name, drawn four ways. Colors come from --mark-ring and --mark-w (the text color without them).
 
-import { cells, CHARS, DRAWN, LETTERS, NAME, PIXELS, RING, W } from './brand'
+import { cells, CHARS, DRAWN, LETTERS, NAME, PIXELS, RING, W } from './brandShapes'
 import './brand.css'
 
 /** The icon in smooth lines. */
