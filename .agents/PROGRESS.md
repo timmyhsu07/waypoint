@@ -239,7 +239,7 @@ A2, what each design hides live against its gallery version (scout, then checked
 
 - 2026-12-27: ST-G32 to ST-G44 came finished. The checks on the Mac found two things, both fixed: ST-G45 (Brand.tsx and brand.ts are one name on a Mac's disk, so the build and 128 tests failed here; the data is now brandShapes.ts, like sunrise.ts in 0.15) and ST-G46 (Cyber + Mono's side tag moved 4 px down with the taller header).
 - 953 UI, 101 app and the backend tests, lint and build pass. The icon was looked at in 512, 32 and 16 px and for the menu bar; the four top bars in WebKit at 1280 x 830 and 900 x 600 on demo data.
-- 2026-12-27: installed at b4264cc on Tim's yes (branch installed-0.17, database copy `waypoint.pre-0.17.db`), not merged or pushed yet. The Dock restarted once for the new icon. Row counts and look settings as before.
+- 2026-12-27: installed at b4264cc on Tim's yes (branch installed-0.17, database copy `waypoint.pre-0.17.db`), merged to main and pushed the same day on Tim's yes. The Dock restarted once for the new icon. Row counts and look settings as before.
 - On real data in WebKit with every write held back: every page opens in the four designs; "Remove?" on a saved tab asks, goes away after 4 s and changes nothing. A note of our own saved, read back and was deleted again.
 - Not seen by eye: the Dock, Cmd-Tab and the menu bar on the screen (this session may not take screen pictures; macOS hands out the new icon and the app finds MenuBar.png). "Delete?" on a real to do, because there was none.
 - Undo: `git switch installed-0.16`, then make build, restart-agent, install-app, `killall Dock`.
