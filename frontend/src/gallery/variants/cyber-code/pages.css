@@ -387,3 +387,27 @@
   .cc-weekrows .hrs span:nth-child(even) { display: none; }
 }
 .cc-session .cc-body > :not(.cc-spare) { flex: none; }
+
+/* ---- The Map on a small screen: the same boxes, wires and panels at full size, under each other. A wire runs from each
+   box down to the next and carries the next event of the box under it. */
+@media (max-width: 720px) {
+  .cc-main { padding: 4px 14px; }
+  .cc-map[data-flow] { height: auto; --lh: 22px; touch-action: auto; cursor: auto; }
+  .cc-map[data-flow] .cc-world { position: static; width: auto; height: auto; display: flex; flex-direction: column; }
+  .cc-map[data-flow] .cc-world > svg { display: none; }
+  .cc-map[data-flow] :is(.hub, .cc-ws, .cc-wire, .cc-rail, .cc-strip) { position: relative; inset: auto; width: auto; height: auto; flex: none; }
+  .cc-map[data-flow] .hub { order: 0; }
+  .cc-map[data-flow] .hub .cc-now { height: 640px; }
+  .cc-map[data-flow] .cc-wire { height: 44px; display: flex; align-items: center; gap: 1ch; margin-left: 28px; padding-left: 14px; border-left: 1px solid var(--c); background: none; overflow: hidden; }
+  .cc-map[data-flow] .cc-ws { padding-bottom: 4px; }
+  .cc-map[data-flow] .cc-ws > header { cursor: auto; }
+  .cc-map[data-flow] .cc-ws .in { min-height: 0; overflow: hidden; }
+  .cc-map[data-flow] .cc-ws .low { margin-top: 8px; }
+  .cc-map[data-flow] .cc-ws :is(.cc-line, .cc-cmd) { min-height: 30px; }
+  .cc-map[data-flow] .cc-td .when { top: 5px; }
+  .cc-map[data-flow] .cc-rail { order: 98; margin-top: 26px; overflow: visible; }
+  .cc-map[data-flow] .cc-rail .cc-panel[data-panel='tokens'] { flex: none; height: 230px; }
+  .cc-map[data-flow] .cc-strip { order: 99; margin-top: 22px; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .cc-map[data-flow] .cc-strip .cc-panel { line-height: 24px; padding-bottom: 6px; }
+  .cc-map[data-flow] .cc-strip .cc-panel > div { overflow: hidden; }
+}

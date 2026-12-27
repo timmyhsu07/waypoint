@@ -103,7 +103,7 @@ export function WinLine({ ctx, w, ws, n, grab, dragged }: { ctx: Ctx; w: Win; ws
   )
 }
 
-function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws; at: Place; h: number; drop: boolean; grab: (e: RPointerEvent) => void; dragged: () => boolean; drag: (e: RPointerEvent, w: Win, label: string) => void }) {
+function Deck({ ctx, order, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; /** Its place in the one column of a small screen, after its wire. */ order: number; ws: Ws; at: Place; h: number; drop: boolean; grab: (e: RPointerEvent) => void; dragged: () => boolean; drag: (e: RPointerEvent, w: Win, label: string) => void }) {
   const t = ctx.tag(ws.id)
   const mem = liveMem(ws.windows)
   const [on, off] = bar(mem / ctx.hub.v.memBudgetGb, 12)
@@ -119,7 +119,7 @@ function Deck({ ctx, ws, at, h, drop, grab, dragged, drag }: { ctx: Ctx; ws: Ws;
   const rows = ws.windows.length > room ? room - 1 : room
   const more = left - mine.slice(0, 2).filter((q) => !q.done).length
   return (
-    <section className="cc-ws" data-solid data-ws={ws.id} data-sel={ctx.hub.ws?.id === ws.id || undefined} data-drop={drop || undefined} aria-label={ws.name} style={{ ...wsColor(ws.id), '--x': at.x, '--y': at.y, '--h': h } as CSSProperties}>
+    <section className="cc-ws" data-solid data-ws={ws.id} data-sel={ctx.hub.ws?.id === ws.id || undefined} data-drop={drop || undefined} aria-label={ws.name} style={{ ...wsColor(ws.id), order, '--x': at.x, '--y': at.y, '--h': h } as CSSProperties}>
       <header onPointerDown={grab}>
         <button type="button" onClick={() => !dragged() && open()} aria-label={`Open ${ws.name}`} title={`Open ${ws.name}`}>
           {ws.name.toLowerCase()}
@@ -254,6 +254,7 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
     <Board
       ctx={ctx}
       grow
+      flows
       view={ui.mapView}
       onView={(mapView) => setUi({ mapView })}
       label="Map"
@@ -286,9 +287,9 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
       <div className="hub" data-solid style={{ '--x': now.x, '--y': now.y } as CSSProperties}>
         <Now ctx={ctx} grab={grab('now')} dragged={dragged} />
       </div>
-      {boxes.map(({ ws, lane, e }) =>
+      {boxes.map(({ ws, lane, e }, i) =>
         e || (HOME[ws.id] && !ctx.d.live) ? (
-          <div key={ws.id} className="cc-wire" data-lane={ws.id} style={{ '--x': now.x + NOW_W + 1.5, '--y': lane } as CSSProperties}>
+          <div key={ws.id} className="cc-wire" data-lane={ws.id} style={{ ...wsColor(ws.id), order: 2 * i + 1, '--x': now.x + NOW_W + 1.5, '--y': lane } as CSSProperties}>
             {e ? (
               <>
                 <span className={e.day === hub.v.now.day ? 'nx' : 'com'}>{evWhen(e, hub.v.now.day)}</span> {e.title}
@@ -299,9 +300,10 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
           </div>
         ) : null,
       )}
-      {boxes.map(({ ws, at, h }) => (
+      {boxes.map(({ ws, at, h }, i) => (
         <Deck
           key={ws.id}
+          order={2 * i + 2}
           ctx={ctx}
           ws={ws}
           at={at}

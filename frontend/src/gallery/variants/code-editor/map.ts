@@ -10,7 +10,6 @@ import { emptyWord } from './lib'
 import {
   Grid,
   bar,
-  blank,
   focusTarget,
   isUnread,
   lc,
@@ -18,7 +17,6 @@ import {
   ln,
   mm,
   pad,
-  padded,
   repliesWaiting,
   s,
   lensRow,
@@ -97,21 +95,52 @@ export function mapLayout(ids: WorkspaceId[], folds: WorkspaceId[] = [], place: 
 /** The windows per box once some were filed elsewhere. */
 export const winCounts = (ctx: Ctx): Counts => Object.fromEntries(ctx.state.data.workspaces.map((w) => [w.id, winRows(ctx, w.id).length]))
 
-export function mapWide(ctx: Ctx): Line[] {
+/** A small screen: the same boxes and lines in one column. Today comes first; a trunk down the left joins every box to it. */
+export const SMALL_W = BW + 2
+export function mapStack(ids: WorkspaceId[], folds: WorkspaceId[] = [], counts: Counts = {}) {
+  const h = (id: WorkspaceId) => boxHeight(id, folds, counts)
+  const hub = { x: 2, y: TOP + 1, w: HW, h: HH }
+  const pos = {} as Record<WorkspaceId, [number, number]>
+  let y = hub.y + HH + 1
+  for (const id of ids) {
+    pos[id] = [2, y]
+    y += h(id) + 1
+  }
+  return { hub, pos, h, height: y - 1 }
+}
+
+export function mapDoc(ctx: Ctx): Line[] {
   const folds = ctx.ui.folds
-  const { hub, pos, h, height } = mapLayout(ctx.state.data.workspaces.map((w) => w.id), folds, ctx.ui.x.place, winCounts(ctx))
-  const g = new Grid(MAP_W, height)
+  const ids = ctx.state.data.workspaces.map((w) => w.id)
+  const small = ctx.narrow
+  const { hub, pos, h, height } = small ? mapStack(ids, folds, winCounts(ctx)) : mapLayout(ids, folds, ctx.ui.x.place, winCounts(ctx))
+  const g = new Grid(small ? SMALL_W : MAP_W, height)
   const v = ctx.view
   const data = ctx.state.data
   const now = nowOf(data)
   const next = nextEvent(data)
   const tips = ctx.tips !== false
-  if (tips) g.put(0, 0, '// map.wp: every workspace, what is open in it, and what is due', 'com')
-  g.put(0, 1, !tips || (ctx.live && !ctx.hub) ? '' : '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
+  if (tips && small) ['// map.wp: every workspace, what is open', '// in it, and what is due'].forEach((t, i) => g.put(0, i, t, 'com'))
+  else if (tips) g.put(0, 0, '// map.wp: every workspace, what is open in it, and what is due', 'com')
+  if (!small) g.put(0, 1, !tips || (ctx.live && !ctx.hub) ? '' : '// drag a name to move a box, a window row onto a box to file it, empty space to pan', 'com')
   const { x: hx, y: hy, w: hw, h: hh } = hub
   const hcx = hx + hw / 2
-  const joins: [number, number, string][] = []
-  for (const [id, [bx, by]] of Object.entries(pos) as [WorkspaceId, [number, number]][]) {
+  const joins: [number, number, string, string?][] = []
+  if (small && ids.length) {
+    const row = hy + 3
+    joins.push([hx, row, '╢'])
+    g.put(0, row, '┌─', 'br')
+    let from = row + 1
+    ids.forEach((id, i) => {
+      const c = wsCls(id)
+      const to = pos[id][1] + 1
+      g.vline(0, from, to, c)
+      g.put(0, to, i === ids.length - 1 ? '└─' : '├─', c)
+      joins.push([hx, to, '┤', c])
+      from = to + 1
+    })
+  }
+  for (const [id, [bx, by]] of (small ? [] : Object.entries(pos)) as [WorkspaceId, [number, number]][]) {
     const c = wsCls(id)
     const H = h(id)
     const mx = bx + BW / 2
@@ -230,54 +259,8 @@ export function mapWide(ctx: Ctx): Line[] {
   g.put(hx + 2, hy + 4, `${data.stats.freeHours.toFixed(1)}h free · ${urg} urgent · ${done}/${total} done`, 'dim')
   g.put(hx + 2, hy + 5, '▸ open today', 'lens', 'go:today')
   g.put(hx + 16, hy + 5, v.focus.running ? '▸ stop focus' : '▸ start focus', 'lens', 'focus')
-  for (const [jx, jy, ch] of joins) g.put(jx, jy, ch, 'br')
+  for (const [jx, jy, ch, c = 'br'] of joins) g.put(jx, jy, ch, c)
   return g.lines()
-}
-
-/** Phones: the same boxes stacked, with horizontal rules only (no vertical lines to break at 40 px rows). */
-export function mapNarrow(ctx: Ctx): Line[] {
-  const W = 40
-  const v = ctx.view
-  const data = ctx.state.data
-  const now = nowOf(data)
-  const next = nextEvent(data)
-  const evLeft = data.events.filter((e) => e.end > now.hour).length
-  const L: Line[] = [ln(s('// map.wp: workspaces and what is due', 'com tip')), blank()]
-  const rule = (lead: string, name: string, nc: string, na: string, meta: string, c: string, fill: string) =>
-    ln(s(lead, c), s(name, nc, na), s(fill.repeat(Math.max(2, W - len(lead) - len(name) - len(meta) - 2)), c), s(meta, 'dim'), s(fill.repeat(2), c))
-  const urg = urgentOpen(ctx).length
-  L.push(rule('══', ' today ', 'br b', 'go:today', ` ${lc(now.dateShort)} `, 'br', '═'))
-  L.push(ln(s(`${v.todos.filter((t) => !t.done).length} to do`, 'num', 'go:today'), s(' · ', 'dim'), s(`${evLeft} event${evLeft === 1 ? '' : 's'}`, 'key', 'go:today'), s(' · ', 'dim'), s(`${data.mail.filter((m) => isUnread(m)).length} unread`, 'hot', 'go:today')))
-  L.push(ln(s(`${data.stats.freeHours.toFixed(1)}h free`, 'str'), s('  · ', 'dim'), s(`${urg} urgent`, urg ? 'hot' : 'dim'), s(' · ', 'dim'), s(`${v.doneCount.done}/${v.doneCount.total} done`, 'num')))
-  L.push(ln(s('next ', 'dim'), s(next ? `◇ ${trunc(lc(next.title), 26)} ${t12(next.start)}` : emptyWord(ctx, 'week', noNext(data)), 'key')))
-  L.push(ln(s('focus ', v.focus.running ? 'br' : 'dim'), s(trunc(lc(focusTarget(ctx)), 26), 'txt'), s(v.focus.running ? ` ${v.focus.left}` : '', 'num')))
-  L.push(ln(s('▸ open today', 'lens', 'go:today'), s('   '), s(v.focus.running ? '▸ stop focus' : '▸ start focus', 'lens', 'focus')))
-  for (const w of v.workspaces) {
-    const i = wsIndex(data, w.id)
-    const c = wsCls(w.id)
-    const open = ctx.ui.folds.includes(w.id)
-    L.push(blank())
-    L.push(rule('──', ` ${lc(w.name)} `, `${c} b`, `box:${w.id}`, ` ${about(w.windows)}${w.memGb.toFixed(1)}G `, c, '─'))
-    for (const t of wsTodos(ctx, w.id).slice(0, 2)) {
-      const a = `todo:${t.id}`
-      const when = lc(t.when)
-      L.push(ln(s(t.urgent ? '!' : '▪', t.urgent ? 'hot' : c, a), s(' ', '', a), ...padded(trunc(lc(t.text), W - 4 - len(when)), W - 2 - len(when), t.done ? 'txt done' : 'txt', a), s(when, 'num', a)))
-    }
-    const ev = data.events.find((e) => e.ws === w.id)
-    if (ev) L.push(ln(s('◇ ', 'key'), s(pad(trunc(lc(ev.title), W - 11), W - 2 - len(t12(ev.start))), 'key'), s(t12(ev.start), 'num')))
-    const rows = winRows(ctx, w.id)
-    L.push(ln(s(`${rows.length} win · ${rows.filter((r) => r.status === 'CLOSED').length} closed · ${wsTodos(ctx, w.id).filter((t) => !t.done).length} to do`, 'dim')))
-    if (open) {
-      for (const r of rows.slice(0, MAX_ROWS)) {
-        const a = ctx.live && !ctx.hub && r.status === 'OPEN' ? '' : `win:${r.ws}:${r.i}`
-        const live = r.status === 'OPEN'
-        L.push(ln(s(r.status === 'CLOSED' ? '✕ ' : live ? '● ' : '○ ', live ? c : 'dim', a), s(pad(lc(r.app), 9), live ? 'key' : 'dim', a), s(pad(trunc(lc(r.title), 14), 15), live ? 'txt' : 'dim', a), s(winWord(ctx, r), r.status === 'CLOSED' ? 'hot' : live ? 'str' : 'dim', a)))
-      }
-      if (rows.length > MAX_ROWS) L.push(ln(s(`+${rows.length - MAX_ROWS} more`, 'lens', `box:${w.id}`)))
-    }
-    L.push(ln(s(pad(wsState(w), 11), 'dim'), s(open ? '▾ windows' : '▸ windows', open ? 'lens on' : 'lens', `fold:${w.id}`), s('    '), s('▸ open board', 'lens', `ws:${i}`)))
-  }
-  return L
 }
 
 // ---- stats.json: the Map's panels as blocks of one JSON object

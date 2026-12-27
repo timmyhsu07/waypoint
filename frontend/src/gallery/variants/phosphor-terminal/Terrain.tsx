@@ -6,9 +6,11 @@ import { track } from '../../kit/drag'
 import type { Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
 import { memWords } from '../../kit/memory'
+import { useSmall } from '../../kit/useSmall'
 import { PIECES, cars, lamps, panes, plaza, roof, skyline, stripes, track as rail, train } from './cityDetail'
 import { clockSign, farNeon, signFor, trails } from './neon'
 import { HALF, buildCity, todayTower, type Building, type District } from './city'
+import { NEAR, nearPlates, nearView, type Plate } from './plates'
 import { depth, drawPrism, path, project, type Camera, type P2 } from './iso'
 
 const VIEW = { w: 980, h: 520 }
@@ -71,7 +73,6 @@ type Props = {
 }
 
 const PLATE = { w: 138, h: 66 }
-type Plate = { id: string; right: boolean; y: number; anchor: P2 }
 
 /** One box per district in the side margins, and Today's, pushed apart so none touch. */
 function plates(cam: Camera, city: District[], towerTop: number): Plate[] {
@@ -100,6 +101,7 @@ const enter = (run: () => void) => (e: React.KeyboardEvent) => {
 
 function Terrain(p: Props) {
   const { turn, turning } = useTurn(p.turn)
+  const phone = useSmall()
   const more = p.workspaces.length > 5
   /** The finest drawing waits until a turn ends: every frame of one redraws the city. */
   const fine = p.detail && !turning
@@ -293,17 +295,27 @@ function Terrain(p: Props) {
     )
   }
 
+  const near = phone ? nearPlates(marks) : null
+  const shown: Plate[] = near ?? marks
+  const nv = nearView(marks.length)
+  const viewBox = phone ? `${NEAR.x} ${nv.y} ${NEAR.w} ${nv.h}` : `0 0 ${VIEW.w} ${VIEW.h}`
   const placeOf = (m: Plate) => {
+    const row = near?.find((q) => q.id === m.id)
+    if (row) return { x: row.x, y: row.y }
     const own = held?.id === m.id ? held : p.places[m.id]
     return { x: own?.x ?? (m.right ? VIEW.w - PLATE.w - 2 : 2), y: own?.y ?? m.y }
   }
   /** Each box's line to its district, drawn under the buildings. */
   const lead = (m: Plate) => {
     const { x, y } = placeOf(m)
-    const near = m.anchor[0] > x + PLATE.w / 2 ? x + PLATE.w : x
+    const side = m.anchor[0] > x + PLATE.w / 2 ? x + PLATE.w : x
+    // Over and under the city: a line along the box, then to its district.
+    const under = y < m.anchor[1] ? y + 66 : y - 34
+    const at = Math.max(x, Math.min(x + 230, m.anchor[0]))
+    const line: P2[] = phone ? [[x, under], [x + 230, under], [at, under], m.anchor] : [[2 * x + PLATE.w - side, y + 6], [side, y + 6], m.anchor]
     return (
       <g key={m.id} className="pt-mark" data-ws={m.id} data-on={m.id === p.selected || undefined} data-over={p.over === m.id || undefined}>
-        <path d={path([[2 * x + PLATE.w - near, y + 6], [near, y + 6], m.anchor], false)} className="pt-mark-line" />
+        <path d={path(line, false)} className="pt-mark-line" />
       </g>
     )
   }
@@ -336,17 +348,17 @@ function Terrain(p: Props) {
         aria-label={today ? `Open Today: ${lines.join(', ')}` : `Look inside ${ws?.name}: ${lines.join(', ')}`}
         onClick={open}
         onKeyDown={(e) => enter(open)(e)}
-        onPointerDown={(e) => grab(e, m.id, x, y)}
+        onPointerDown={(e) => !phone && grab(e, m.id, x, y)}
       >
-        <rect x={x} y={y - 20} width={PLATE.w} height={PLATE.h} className="pt-mark-hit" />
-        <rect x={x} y={y - 19} width={PLATE.w} height={25} className="pt-mark-head" />
+        <rect x={x} y={phone ? y - 30 : y - 20} width={phone ? 240 : PLATE.w} height={phone ? 96 : PLATE.h} className="pt-mark-hit" />
+        <rect x={x} y={phone ? y - 27 : y - 19} width={phone ? 236 : PLATE.w} height={phone ? 36 : 25} className="pt-mark-head" />
         <text x={x + 7} y={y - 1} className="pt-mark-name">
           {today ? 'Today' : ws?.name}
         </text>
-        <text x={x + 1} y={y + 23} className="pt-mark-sub">
+        <text x={x + 1} y={phone ? y + 32 : y + 23} className="pt-mark-sub">
           {lines[0]}
         </text>
-        <text x={x + 1} y={y + 41} className="pt-mark-sub">
+        <text x={x + 1} y={phone ? y + 58 : y + 41} className="pt-mark-sub">
           {lines[1]}
         </text>
       </g>
@@ -397,7 +409,7 @@ function Terrain(p: Props) {
   const shine = blocks.flatMap((x) => (x.sign && x.b.live ? [{ ...x.sign, key: x.b.key }] : []))
   return (
     <>
-    <svg ref={svg} className="pt-city" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} data-turning={turning || undefined} role="group" aria-label="Workspaces as a city">
+    <svg ref={svg} className="pt-city" viewBox={viewBox} data-small={phone || undefined} data-turning={turning || undefined} role="group" aria-label="Workspaces as a city">
       <defs>
         <radialGradient id="pt-fade" gradientUnits="userSpaceOnUse" cx={VIEW.w / 2} cy="318" r="560" gradientTransform={`translate(0 ${318 * 0.45}) scale(1 .55)`}>
           <stop offset=".35" stopColor="#fff" />
@@ -452,21 +464,21 @@ function Terrain(p: Props) {
           <path d={extra.curbs.join('')} />
         </g>
       )}
-      <g className="pt-marks">{marks.map(lead)}</g>
+      <g className="pt-marks">{shown.map(lead)}</g>
       {standing}
       {pin && (
         <g className="pt-pin" aria-hidden>
           <path d={path([pin[0], pin[1]], false)} />
-          <path d={`M${pin[1][0] + 5} ${pin[1][1]}h-110v-20h110z`} className="pt-pin-head" />
-          <text x={pin[1][0] - 2} y={pin[1][1] - 5} textAnchor="end">
+          <path d={phone ? `M${pin[1][0] + 5} ${pin[1][1]}h-165v-29h165z` : `M${pin[1][0] + 5} ${pin[1][1]}h-110v-20h110z`} className="pt-pin-head" />
+          <text x={pin[1][0] - 2} y={pin[1][1] - (phone ? 7 : 5)} textAnchor="end">
             {p.next?.label}
           </text>
         </g>
       )}
-      <g className="pt-marks">{marks.map(plate)}</g>
+      <g className="pt-marks">{shown.map(plate)}</g>
     </svg>
     {fine && [false, true].map((faulty) => (
-      <svg key={String(faulty)} className="pt-shine" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} data-faulty={faulty || undefined} aria-hidden>
+      <svg key={String(faulty)} className="pt-shine" viewBox={viewBox} data-faulty={faulty || undefined} aria-hidden>
         <defs>
           {[0, 1, 2].map((i) => (
             <radialGradient key={i} id={`pt-shine-${faulty ? 'f' : 's'}${i}`}>

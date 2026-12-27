@@ -246,7 +246,7 @@
 .v-code-editor.narrow .exrow, .v-code-editor.narrow .ex-sec { min-height: 40px; height: auto; display: flex; align-items: center; }
 .v-code-editor.narrow .np-ctl button, .v-code-editor.narrow .ex-foot button { min-height: 40px; min-width: 40px; }
 .v-code-editor.narrow .main { flex: 1; min-height: 0; }
-.v-code-editor.narrow .tabs { height: 40px; }
+.v-code-editor.narrow .tabs { height: auto; min-height: 40px; }
 .v-code-editor.narrow .groups { flex-direction: column; overflow-y: auto; }
 .v-code-editor.narrow .grp { flex: none !important; border-right: 0; border-bottom: 1px solid var(--bd); }
 .v-code-editor.narrow .body { overflow-x: auto; overflow-y: visible; flex: none; padding-bottom: 12px; }
@@ -255,7 +255,7 @@
 .v-code-editor.narrow .ln.act .lc { align-items: center; }
 .v-code-editor.narrow .seg { min-height: 40px; align-items: center; }
 .v-code-editor.narrow .slot-in { height: 40px; }
-.v-code-editor.narrow .term { height: 150px; }
+.v-code-editor.narrow .term { height: 128px; }
 .v-code-editor.narrow .term-tabs { height: 40px; }
 .v-code-editor.narrow .term-tabs button { min-height: 40px; min-width: 40px; }
 .v-code-editor.narrow .term-log { padding-left: 1em; }
@@ -395,3 +395,10 @@
 .v-code-editor .pal-act:disabled { color: var(--com); }
 .v-code-editor .pal-act.on { color: var(--br); }
 .v-code-editor .pal-act .pk { color: var(--num); }
+
+/* The map on a small screen is the same drawing in one column: its rows keep their height, or the lines would break. */
+.v-code-editor.narrow .body.canvas { cursor: auto; }
+.v-code-editor.narrow .body.canvas .ln { min-height: 1.54em; align-items: stretch; }
+.v-code-editor.narrow .body.canvas .seg { min-height: 0; min-width: 0; align-items: baseline; }
+.v-code-editor.narrow .body.canvas button.seg { position: relative; }
+.v-code-editor.narrow .body.canvas button.seg::after { content: ''; position: absolute; inset: -9px 0; }

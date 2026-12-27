@@ -5,7 +5,7 @@
 import type { Group } from '../../../live/actions'
 import { viewOf, type DemoState, type Screen } from '../../demo'
 import { defaultUi, lc, s, t12, wrapTo, wsCls, type Crumb, type Ctx, type Doc, type Line, type Ui } from './lib'
-import { mapNarrow, mapWide, stats } from './map'
+import { mapDoc, stats } from './map'
 import { noteFile, notePath, seedText } from './notes'
 import { board, boardHead } from './board'
 import { INTERVALS, calDoc, calSide, coverage, day, extraWsDoc, inboxDoc, mdSegs, modelsDoc, noteDoc, notesSide, prepDoc, problemNoteDoc, runsLog, threadDoc, today, wsDoc } from './pages'
@@ -87,7 +87,7 @@ function filesOf(screen: Screen, ctx: Ctx): Page {
   switch (screen) {
     case 'map':
       return {
-        g1: file(ctx.narrow ? mapNarrow(ctx) : mapWide(ctx), [W, { t: f }], { fit: true, canvas: 'map' }),
+        g1: file(mapDoc(ctx), [W, { t: f }], { fit: true, canvas: 'map' }),
         g2: file(stats(ctx), [W, { t: 'stats.json' }], { fit: true }),
         ratio: 1.95,
       }

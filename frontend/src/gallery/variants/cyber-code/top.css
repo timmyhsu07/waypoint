@@ -89,3 +89,15 @@
   .cc-top { grid-template-columns: minmax(0, 1fr) auto; }
   .cc-word { display: none; }
 }
+/* A small screen: the page's name lies in a row of its own under the pages, and the timer keeps to one line. */
+@media (max-width: 720px) {
+  .cc-root { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .cc-top { grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; padding: 12px 14px 6px; }
+  .cc-top .cc-pill { padding: 0 10px !important; }
+  .cc-topnav { margin-top: 16px; }
+  .cc-vhs .go { white-space: nowrap; }
+  .cc-vhs b { margin-left: 2px; }
+  .cc-sidetag { position: static; justify-content: space-between; align-items: center; writing-mode: horizontal-tb; padding: 4px 14px 8px; font-size: 17px; }
+  .cc-sidetag .bx { padding: 2px 8px; }
+  .cc-sidetag span + span { padding-top: 0; }
+}

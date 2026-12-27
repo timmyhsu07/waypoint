@@ -3,16 +3,18 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { HOME, track, type View } from '../../kit/drag'
+import { useSmall } from '../../kit/useSmall'
 import type { Ctx } from './ctx'
 import { Cmd } from './parts'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
-export function Board({ ctx, view, onView, label, className, style, children, over, ground, grow }: { ctx: Ctx; view: View; onView: (v: View) => void; label: string; className: string; style?: CSSProperties; children: ReactNode; over?: ReactNode; /** A picture behind everything on the board. */ ground?: ReactNode; /** On a page with room to spare (zoomed out, a big window) the board fills it: larger than life, and centered. */ grow?: boolean }) {
+export function Board({ ctx, view, onView, label, className, style, children, over, ground, grow, flows }: { ctx: Ctx; view: View; onView: (v: View) => void; label: string; className: string; style?: CSSProperties; children: ReactNode; over?: ReactNode; /** A picture behind everything on the board. */ ground?: ReactNode; /** On a page with room to spare (zoomed out, a big window) the board fills it: larger than life, and centered. */ grow?: boolean; /** On a small screen its boxes stand under each other at full size and the page scrolls (pages.css). */ flows?: boolean }) {
   const el = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const [panning, setPanning] = useState(false)
   const at = useRef({ view, onView })
+  const small = useSmall() && !!flows
   useEffect(() => {
     at.current = { view, onView }
   })
@@ -30,7 +32,7 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
   const fit = useCallback(() => {
     const kids = [...(world.current?.children ?? [])].filter((x): x is HTMLElement => x instanceof HTMLElement)
     const box = el.current
-    if (!box || !kids.length) return at.current.onView(HOME)
+    if (small || !box || !kids.length) return at.current.onView(HOME)
     const x0 = Math.min(0, ...kids.map((x) => x.offsetLeft))
     const y0 = Math.min(0, ...kids.map((x) => x.offsetTop))
     const w = Math.max(...kids.map((x) => x.offsetLeft + x.offsetWidth)) - x0
@@ -38,12 +40,19 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
     const z = Math.max(0.25, Math.min(grow ? 1.2 : 1, Math.floor(Math.min((box.clientWidth + 2) / w, (box.clientHeight + 2) / h) * 100) / 100))
     const spare = (room: number, used: number) => (grow ? Math.max(0, Math.round((room - used * z) / 2)) : 0)
     at.current.onView({ z, x: spare(box.clientWidth, w) - x0 * z, y: spare(box.clientHeight, h) - y0 * z })
-  }, [grow])
+  }, [grow, small])
+
+  // Back to full size when the boxes go into one column, and to the whole board when they leave it.
+  const was = useRef(false)
+  useEffect(() => {
+    if (small || was.current) fit()
+    was.current = small
+  }, [small, fit])
 
   // A smaller window, or the app zoomed in: what no longer fits is brought back into view.
   useEffect(() => {
     const box = el.current
-    if (!box) return
+    if (!box || small) return
     let was = 0
     const ro = new ResizeObserver(() => {
       const size = box.clientWidth * 10000 + box.clientHeight
@@ -56,7 +65,7 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
     })
     ro.observe(box)
     return () => ro.disconnect()
-  }, [fit, grow])
+  }, [fit, grow, small])
 
   const { board } = ctx
   useEffect(() => {
@@ -91,7 +100,7 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
   }, [zoomTo, fit])
 
   const onDown = (e: RPointerEvent) => {
-    if (e.button !== 0 || (e.target as Element).closest('[data-solid]')) return
+    if (small || e.button !== 0 || (e.target as Element).closest('[data-solid]')) return
     const from = { px: e.clientX, py: e.clientY, ...view }
     setPanning(true)
     track(
@@ -100,9 +109,9 @@ export function Board({ ctx, view, onView, label, className, style, children, ov
     )
   }
   return (
-    <div className={`cc-board ${className}`} data-panning={panning || undefined} ref={el} style={style} onPointerDown={onDown} role="group" aria-label={label}>
+    <div className={`cc-board ${className}`} data-flow={small || undefined} data-panning={panning || undefined} ref={el} style={style} onPointerDown={onDown} role="group" aria-label={label}>
       {ground}
-      <div className="cc-world" ref={world} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+      <div className="cc-world" ref={world} style={small ? { zoom: view.z } : { transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
         {children}
       </div>
       {over}

@@ -7,7 +7,7 @@ import { track, type View } from '../../kit/drag'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
-export function Board({ label, view, onView, box, size, slot, tools, ground, children }: {
+export function Board({ label, view, onView, box, size, slot, tools, ground, flow, children }: {
   label: string
   view: View
   /** null goes back to the view that shows everything. */
@@ -19,6 +19,8 @@ export function Board({ label, view, onView, box, size, slot, tools, ground, chi
   tools?: ReactNode
   /** A picture behind everything on the board. */
   ground?: ReactNode
+  /** A small screen: the boxes stand in one column and the page scrolls (narrow.css). */
+  flow?: boolean
   children: ReactNode
 }) {
   const [panning, setPanning] = useState(false)
@@ -65,7 +67,7 @@ export function Board({ label, view, onView, box, size, slot, tools, ground, chi
   }, [box, zoomTo, fit])
 
   const onDown = (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as Element).closest('[data-solid]')) return
+    if (flow || e.button !== 0 || (e.target as Element).closest('[data-solid]')) return
     const { clientX, clientY } = e
     const from = at.current.view
     setPanning(true)
@@ -86,7 +88,7 @@ export function Board({ label, view, onView, box, size, slot, tools, ground, chi
       onPointerDown={onDown}
     >
       {ground}
-      <div className="cm-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+      <div className="cm-world" style={flow ? { zoom: view.z } : { transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
         {children}
       </div>
       {slot &&

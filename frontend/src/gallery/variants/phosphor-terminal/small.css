@@ -189,15 +189,34 @@
     z-index: 50;
   }
   .pt-ev-name,
-  .pt-tick:nth-of-type(even),
-  .pt-point,
-  .pt-marks,
-  .pt-pin,
-  .pt-win-app {
+  .pt-tick:nth-of-type(even) {
     display: none;
   }
+  /* The Map: the same city and words, the boxes over and under it (Terrain.tsx), its keys in a row of their own. */
   .pt-hero {
-    aspect-ratio: 1.3;
+    aspect-ratio: 1.17;
+    margin-top: 46px;
+    overflow: visible;
+  }
+  .pt-hero > .pt-tools {
+    top: -44px;
+  }
+  .pt-city[data-small] .pt-mark-name {
+    font-size: 30px;
+  }
+  .pt-city[data-small] .pt-mark-sub {
+    font-size: 25px;
+  }
+  .pt-city[data-small] .pt-pin text {
+    font-size: 21px;
+  }
+  .pt-foot {
+    position: static;
+  }
+  .pt-point {
+    position: static;
+    margin: 4px 0 0;
+    text-align: left;
   }
   .pt-folders {
     grid-auto-flow: row;

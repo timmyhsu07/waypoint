@@ -213,7 +213,7 @@ function NoteSource({ lines, text, onChange, ctx, act, onPeek }: { lines: Line[]
 }
 
 type DragEnd = { key: string; place: Place } | { win: string; box: string }
-type CanvasProps = { zoom: number; setZoom: (z: number) => void; place: Record<string, Place>; onDrag: (e: DragEnd) => void; hit: (cx: number, cy: number) => string | null }
+type CanvasProps = { still?: boolean; zoom: number; setZoom: (z: number) => void; place: Record<string, Place>; onDrag: (e: DragEnd) => void; hit: (cx: number, cy: number) => string | null }
 type GroupProps = { doc: Doc; flex: string; ctx: Ctx; act: (a: string) => void; slots: Record<Slot, ReactNode>; onPeek: OnPeek; preview?: boolean; onSource?: (t: string) => void; canvas?: CanvasProps }
 
 /** Drag on a character canvas: a header moves its box, a corner resizes a card, a window row drops onto a box, empty space pans. */
@@ -221,7 +221,8 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
   const body = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!canvas || e.button !== 0) return
+    // On a small screen the page itself scrolls, and a box stays in its row.
+    if (!canvas || canvas.still || e.button !== 0) return
     const el = body.current
     if (!el) return
     const a = (e.target as HTMLElement).closest('[data-act]')?.getAttribute('data-act') ?? ''
@@ -1234,7 +1235,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         const f = (Object.entries(lay.pos) as [WorkspaceId, [number, number]][]).find(([id, [bx, by]]) => cx >= bx && cx < bx + 38 && cy >= by && cy < by + lay.h(id))
         return f ? f[0] : null
       }
-      return { zoom: ex.zoom, setZoom: (z) => px({ zoom: z }), place: ex.place, onDrag: onCanvasDrag, hit }
+      return { still: narrow, zoom: ex.zoom, setZoom: (z) => px({ zoom: z }), place: ex.place, onDrag: onCanvasDrag, hit }
     }
     if (kind === 'board') {
       const hit = (cx: number, cy: number) => {

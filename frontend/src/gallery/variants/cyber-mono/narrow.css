@@ -137,7 +137,41 @@
   .cm-strip {
     order: 2;
   }
-  .cm-tools,
+  /* The wires: from each box down to the next, as thick as its open windows. */
+  .cm-map .cm-world {
+    gap: 0;
+  }
+  .cm-map .cm-world > :is(.cm-dock, .cm-strip) {
+    margin-top: 14px;
+  }
+  .cm-flowline {
+    position: relative;
+    flex: none;
+    height: 26px;
+    margin-left: 44px;
+    border-left: var(--w, 2px) solid var(--hue, var(--wire));
+  }
+  .cm-flowline::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--w, 2px) / -2 - 5px);
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    background: var(--hue, var(--wire));
+  }
+  .cm-flowline[data-asleep] {
+    border-left-style: dashed;
+  }
+  .cm-box-head {
+    touch-action: auto;
+    cursor: pointer;
+  }
+  .cm-tools {
+    grid-area: auto / 1 / auto / -1;
+    margin-top: 8px;
+  }
+  .cm-tools:has(form),
   .cm-corner {
     display: none;
   }

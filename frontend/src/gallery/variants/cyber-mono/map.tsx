@@ -2,11 +2,12 @@
 // workspace. A wire is as thick as the workspace has windows open, dashed when none is, lit for the selected one.
 // Everything moves by its header, and a dropped box settles beside what is there, never over it.
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { track, type View } from '../../kit/drag'
+import { Fragment, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { HOME, track, type View } from '../../kit/drag'
 import type { Win, Ws } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { STATUS_WORD } from '../../kit/rules'
+import { useSmall } from '../../kit/useSmall'
 import { aboutOpen, guessTitle } from '../../kit/memory'
 import { Board } from './board'
 import { useItemDrag, useSize } from './drag'
@@ -213,7 +214,9 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
   const items = [{ id: 'today', home: L.hub }, ...all.map((w, i) => ({ id: w.id, home: L.rects[i] }))]
   const saved = readPlaces(on.places)
   const settled = settleAll(items, saved, fixed)
-  const view = own ?? fitView([...Object.values(settled), ...fixed, L.hub], size.w, size.h)
+  // The width narrow.css puts the boxes in one column at.
+  const flow = useSmall('(max-width: 65rem)')
+  const view = own ? (flow ? { ...HOME, z: own.z } : own) : flow ? HOME : fitView([...Object.values(settled), ...fixed, L.hub], size.w, size.h)
 
   /** Where a thing lands when moved by (dx, dy) from where it is. */
   const landing = (id: string, dx: number, dy: number): Rect => {
@@ -235,6 +238,8 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
     if (pushed && (x < 0 || y < 0 || x + to.w * view.z > size.w || y + to.h * view.z > size.h)) setView(null)
   }
   const { drag, down, wasDrag } = useItemDrag(view.z, (x) => place(x.id, x.dx, x.dy))
+  // In one column a press only opens: boxes keep their rows, and a finger scrolls the page.
+  const press = (id: string) => (flow ? () => {} : down(id))
   const at = (id: string): Rect => (drag?.id === id ? { ...settled[id], x: settled[id].x + drag.dx, y: settled[id].y + drag.dy } : settled[id])
   const onKey = (id: string) => (e: KeyboardEvent) => {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
@@ -254,7 +259,7 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
 
   return (
     <div className="cm-map" style={{ '--rh': `${L.rowH}px` } as CSSProperties}>
-      <Board label="Map of workspaces" view={view} onView={setView} box={field} size={size} slot={slot}>
+      <Board label="Map of workspaces" view={view} onView={setView} box={field} size={size} slot={slot} flow={flow}>
         {all.length === 0 && (
           <p className="cm-soft" style={{ position: 'absolute', left: L.hub.w + 40, top: L.trunk - 40 }}>
             {orWait(d, 'workspaces', 'workspaces', 'No workspaces yet')}
@@ -284,11 +289,12 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
           ) : null,
         )}
         <div className="cm-hub-at" data-solid data-drag={drag?.id === 'today' || undefined} style={{ left: today.x, top: today.y, width: today.w, height: today.h }}>
-          <Today d={d} hub={hub} onDown={down('today')} wasDrag={wasDrag} onKey={onKey('today')} />
+          <Today d={d} hub={hub} onDown={press('today')} wasDrag={wasDrag} onKey={onKey('today')} />
         </div>
         {all.map((ws, i) => (
+          <Fragment key={ws.id}>
+          {flow && <i className="cm-flowline" data-ws={ws.id} data-on={ws === hub.ws || undefined} data-asleep={!ws.windows.some(isOpen) || undefined} style={{ '--w': `${1 + ws.windows.filter(isOpen).length * 1.5}px` } as CSSProperties} aria-hidden />}
           <Box
-            key={ws.id}
             hub={hub}
             ws={ws}
             i={i}
@@ -296,7 +302,7 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
             on={ws === hub.ws}
             dragging={drag?.id === ws.id}
             target={over === ws.id}
-            onDown={down(ws.id)}
+            onDown={press(ws.id)}
             wasDrag={wasDrag}
             onKey={onKey(ws.id)}
             onDrag={setRow}
@@ -309,6 +315,7 @@ export function MapPage({ d, hub, c, slot, onBox }: PageProps & { c: Custom; slo
               onBox(ws.id)
             }}
           />
+          </Fragment>
         ))}
       </Board>
       {row && (

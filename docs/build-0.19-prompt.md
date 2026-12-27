@@ -1,6 +1,6 @@
 # Build 0.19: faster, a morning sync, a winter calendar, blank notes, one Sync page
 
-Branch `build-0.19`, on top of `build-0.18` (a751175). Nothing is built yet. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
+Branch `build-0.19`, on top of `build-0.18` (a751175). Only M (one map for every screen) is built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
 
 Facts from the code at a751175:
 - Google syncs every 180 s (`backend/waypoint/sync.py` `SYNC_EVERY_S`), paused while Waypoint.app is minimized.
@@ -39,6 +39,11 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - K2 Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
 - K3 Cmd + − 0 is the only zoom key. The Map and the Workspaces board zoom only by their − + Fit buttons: take out Ctrl + − 0, pinch and the wheel (`kit` boards, `contour/canvas.tsx`, `canvas/useCanvas.ts`, code-editor's `onKey`). The popup keeps its own Cmd + −. Change the Keys section and AGENTS.md.
 
+## M. One map for every screen (my words, 2026-12-27, 10:31; built in ST-G57)
+- M1 A small screen (720 px and under; 65rem in Cyber + Mono) shows the same map as the Mac in every design: the same boxes, lines, words and panels. Only the spacing differs. Code terminal draws its boxes in one column with a trunk to Today (`mapStack`); Wireframe terminal puts the city's boxes over and under it (`plates.ts`); Cyber + Mono and Cyber + code keep their wires between boxes that stand under each other. There a finger scrolls the page and boxes don't move.
+- M2 The same rule for the other pages, when they are touched for 0.19: nothing is left out or changed on a small screen, only placed.
+- M3 Opening Waypoint on a phone is not part of this. It is K5, it isn't built, and the server answers only this Mac.
+
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
 - T2 The cap's default becomes 30,000 (**Choice**); a cap I set myself stays.
@@ -46,7 +51,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - T4 Jobs without a caller leave the Models page and the job list. Their code goes too.
 
 ## Checks
-`make test`, `make lint`, `make build`, `make app` under `caffeinate -i`. New tests: the daily job (date, time, sleep, restart, clock change), hidden events after a sync and for a series, plan blocks in Free time, the template and date reading (every month, short names, Feb 29, "late"), no zoom from keys, pinch or wheel on the canvases, `/api/live` versions. Then look at every page in the four designs at 67, 100 and 150%, in Orbital, Sumi and Wangan. One reviewer, one fix round. Stop, show me P0's numbers before and after, and ask before Ship.
+`make test`, `make lint`, `make build`, `make app` under `caffeinate -i`. New tests: the daily job (date, time, sleep, restart, clock change), hidden events after a sync and for a series, plan blocks in Free time, the template and date reading (every month, short names, Feb 29, "late"), no zoom from keys, pinch or wheel on the canvases, `/api/live` versions, and the same words and actions on the map at 390 and 1440 px. Then look at every page in the four designs at 67, 100 and 150%, in Orbital, Sumi and Wangan. One reviewer, one fix round. Stop, show me P0's numbers before and after, and ask before Ship.
 
 ## Ship, only after I say yes
 As in docs/build-0.18-prompt.md, with 0.19 for 0.18: database copy `waypoint.pre-0.19.db`, branch `installed-0.19`. The new tables only add. Ask again before merging to main and pushing. Undo: the installed version before it; the new tables and `notes.md` are ignored there.
