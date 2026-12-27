@@ -28,7 +28,7 @@ describe('gallery demo state', () => {
     expect(demo.workspaceView(s, 0).windows[0].mode).toBe('asleep')
     expect(demo.workspaceView(s, 0).state).toBe('Mixed')
     s = run(s, { type: 'park' })
-    expect(demo.workspaceView(s, 0).state).toBe('Asleep')
+    expect(demo.workspaceView(s, 0).state).toBe('Hidden')
     s = run(s, { type: 'openAll' })
     expect(demo.workspaceView(s, 0).state).toBe('Live')
   })
@@ -76,6 +76,9 @@ describe('gallery demo state', () => {
   })
 
   it('cycles models and keeps the cap in range', () => {
+    const picked = run(start(), { type: 'pickModel', job: 'Parse event', model: 'ChatGPT' })
+    expect(picked.jobOrder['Parse event'][0]).toBe('ChatGPT')
+    expect(picked.jobOrder['Parse event'].filter((m) => m === 'ChatGPT')).toHaveLength(1)
     let s = run(start(), { type: 'cycleModel', job: 'Parse event' })
     expect(demo.jobs(s)[0].model).toBe('Sonnet 5.5')
     for (let i = 0; i < 10; i++) s = run(s, { type: 'cap', byK: -10 })
@@ -132,7 +135,7 @@ describe('gallery requirement state', () => {
   it('closes, edits and refuses workspaces', () => {
     let s = st(start(), { type: 'closeWorkspace', id: 'research', note: 'Stopped at plots' })
     expect(s.wsLeftOff.research).toBe('Stopped at plots')
-    expect(demo.wsWord(s, 'research')).toBe('ASLEEP')
+    expect(demo.wsWord(s, 'research')).toBe('HIDDEN')
     s = st(s, { type: 'cycleTabMode', ws: 'research', index: 0 })
     expect(s.wsTabs.research[0].mode).toBe('close')
     s = st(s, { type: 'forgetTab', ws: 'research', index: 0 })
@@ -147,12 +150,12 @@ describe('gallery requirement state', () => {
     expect(demo.workspaceList(s).map((w) => w.id)).not.toContain('w1')
   })
 
-  it('a workspace with no windows is empty, or asleep when it has something saved', () => {
+  it('a workspace with no windows is empty, or hidden when it has something saved', () => {
     const s = start()
     const [first, ...rest] = s.data.workspaces
     const bare = { ...s, data: { ...s.data, workspaces: [{ ...first, windows: [] }, ...rest] }, wsTabs: { ...s.wsTabs, [first.id]: [] } }
     expect(demo.wsWord(bare, first.id)).toBe('EMPTY')
-    expect(demo.wsWord({ ...bare, wsTabs: s.wsTabs }, first.id)).toBe('ASLEEP')
+    expect(demo.wsWord({ ...bare, wsTabs: s.wsTabs }, first.id)).toBe('HIDDEN')
   })
   it('handles prep actions', () => {
     let s = st(start(), { type: 'reviewResult', problem: 'Coin Change', result: 'Accepted', confidence: 4 })
@@ -211,7 +214,7 @@ describe('0.7 detail', () => {
 
   it('Close sleeps the windows, keeps the note and counts tabs by mode', () => {
     const s = run({ type: 'tabMode', ws: 'research', index: 0, mode: 'close' }, { type: 'closeWorkspace', note: 'stopped at UMAP sweep' })
-    expect(demo.workspaceView(s, 0).state).toBe('Asleep')
+    expect(demo.workspaceView(s, 0).state).toBe('Hidden')
     expect(s.wsLeftOff.research).toBe('stopped at UMAP sweep')
     expect(s.status).toBe('Closed Research: saved 3 tabs, closed 2, slept 1')
   })
@@ -251,7 +254,8 @@ describe('gallery data bundle', () => {
     // 0.12 added the week's all-day events and load state; without them the view is byte for byte the old one.
     const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
     expect([allDay, state]).toEqual([[], 'ready'])
-    const json = JSON.stringify({ ...v, week })
+    // 0.17 says Hidden for a workspace with no window open, where it said Asleep.
+    const json = JSON.stringify({ ...v, week }).replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
     expect([json.length, hash(json)]).toEqual([17852, 2279327141])
   })
 

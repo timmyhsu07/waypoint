@@ -216,6 +216,7 @@ export type DemoAction =
   | { type: 'selectNote'; id: string }
   | { type: 'cap'; byK: number }
   | { type: 'cycleModel'; job: string }
+  | { type: 'pickModel'; job: string; model: string }
   | { type: 'focus' }
   | { type: 'resetFocus' }
   | { type: 'play' }
@@ -396,10 +397,11 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       const capK = Math.max(10, Math.min(1000, s.capK + a.byK))
       return logged(s, 'Set', `daily cap to ${capK}K tokens`, { capK })
     }
-    case 'cycleModel': {
+    case 'cycleModel':
+    case 'pickModel': {
       const now = s.jobModel[a.job]
       if (now === undefined) return s
-      const next = s.data.modelChoices[(s.data.modelChoices.indexOf(now) + 1) % s.data.modelChoices.length]
+      const next = a.type === 'pickModel' ? a.model : s.data.modelChoices[(s.data.modelChoices.indexOf(now) + 1) % s.data.modelChoices.length]
       const order = [next, ...(s.jobOrder[a.job] ?? []).slice(1).filter((m) => m !== next)]
       return logged(s, 'Changed', `${a.job} to ${next}`, { jobModel: { ...s.jobModel, [a.job]: next }, jobOrder: { ...s.jobOrder, [a.job]: order } })
     }
@@ -742,7 +744,7 @@ export type WorkspaceView = {
   memShare: number
   windows: WindowView[]
   live: number
-  state: 'Live' | 'Mixed' | 'Asleep'
+  state: 'Live' | 'Mixed' | 'Hidden'
   todos: ReturnType<typeof todos>
   next: string | null
   urgent: boolean
@@ -767,7 +769,7 @@ export function workspaceView(s: DemoState, index: number): WorkspaceView {
     memShare: Math.min(1, ws.memGb / s.data.memBudgetGb),
     windows,
     live,
-    state: live === 0 ? 'Asleep' : live === windows.length ? 'Live' : 'Mixed',
+    state: live === 0 ? 'Hidden' : live === windows.length ? 'Live' : 'Mixed',
     todos: open,
     next: firstOpen ? firstOpen.text : null,
     urgent: open.some((t) => t.urgent && !t.done),

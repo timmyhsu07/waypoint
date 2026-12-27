@@ -1,0 +1,29 @@
+/* PickModel.tsx: the menu lies over the name, unseen, so the design's own look stays. */
+.kit-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kit-pick > i {
+  font-style: normal;
+  font-size: 0.85em;
+  line-height: 1;
+}
+.kit-pick > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.kit-pick option {
+  color: CanvasText;
+  background: Canvas;
+}
+.kit-pick:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

@@ -44,7 +44,7 @@ function SummitView({ d, o }: ScreenProps) {
   return (
     <div className="ct-cols ct-ws">
       <aside className="ct-side ct-left" aria-label="Workspaces and saved tabs">
-        <Label as="h2" aside={`${v.workspaces.filter((x) => x.state !== 'Asleep').length} of ${v.workspaces.length} awake`}>
+        <Label as="h2" aside={`${v.workspaces.filter((x) => x.state !== 'Hidden').length} of ${v.workspaces.length} awake`}>
           Workspaces
         </Label>
         <ul className="ct-wslist" aria-label="Workspaces">

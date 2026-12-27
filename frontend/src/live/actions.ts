@@ -348,6 +348,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       const next = choices[(choices.indexOf(now) + 1) % choices.length]
       return setOrder(job, [next, ...order(job).slice(1).filter((m) => m !== next)])
     },
+    pickModel: (job, model) => setOrder(job, [model, ...order(job).slice(1).filter((m) => m !== model)]),
     jobUp: (job, index) => {
       const o = [...order(job)]
       if (index < 1 || index >= o.length) return
