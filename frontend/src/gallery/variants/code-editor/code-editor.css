@@ -138,9 +138,10 @@
 .v-code-editor .crumbs .cur { color: var(--fg); }
 .v-code-editor .body { flex: 1; min-height: 0; overflow: auto; padding: 8px 0 24px; scrollbar-width: thin; scrollbar-color: var(--bd) var(--bg); }
 /* Text keeps the chosen size: layout.ts gives each file its characters, or puts the second one under the first.
-   Only a drawn file that is wider than the whole window shrinks, to 11 px at least, before it scrolls. */
+   Only a drawn file that is wider than the whole window shrinks, to 11 px at least, before it scrolls.
+   --pz: WebKit counts the page's zoom twice in a font size made of cq units (prefs.ts sets it). */
 .v-code-editor .body.fit { padding: 6px 0 8px; }
-.v-code-editor .body.fit { font-size: max(min(11px, var(--fs)), min(var(--fs), calc((100cqi - 12px) / var(--cols) / 0.6))); }
+.v-code-editor .body.fit { font-size: max(min(11px, var(--fs)), min(var(--fs), calc((100cqi / var(--pz, 1) - 12px) / var(--cols) / 0.6))); }
 .v-code-editor .groups.stack { flex-direction: column; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--bd) var(--bg); }
 .v-code-editor .groups.stack .grp { flex: none !important; border-right: 0; border-bottom: 1px solid var(--bd); }
 .v-code-editor .groups.stack .body { flex: none; overflow: auto hidden; padding-bottom: 14px; }

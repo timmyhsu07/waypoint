@@ -381,4 +381,9 @@
   .cc-calmain { min-height: 640px; }
   .cc-read { overflow: hidden; }
 }
+/* Zoomed in far: the week's keys take a second line, and every other hour is named. */
+@media (max-width: 900px) {
+  .cc-calmain .cc-head { flex-wrap: wrap; }
+  .cc-weekrows .hrs span:nth-child(even) { display: none; }
+}
 .cc-session .cc-body > :not(.cc-spare) { flex: none; }

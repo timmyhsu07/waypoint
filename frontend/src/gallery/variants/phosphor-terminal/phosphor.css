@@ -150,7 +150,7 @@ body:has(.pt-root) {
   container-type: inline-size;
 }
 /* Zoomed in, the keys give up their icons first, then the tools their names. */
-@container (max-width: 1080px) and (min-width: 700px) {
+@container (max-width: 67.5rem) and (min-width: 43.75rem) {
   .pt-top > .pt-nav-btn > span {
     display: none;
   }
@@ -183,7 +183,7 @@ body:has(.pt-root) {
   height: 17.5px;
 }
 /* A narrower bar keeps the icon and lets the name go. */
-@container (max-width: 1180px) {
+@container (max-width: 73.75rem) {
   .pt-title .bw-name {
     display: none;
   }

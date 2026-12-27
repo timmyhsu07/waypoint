@@ -5,7 +5,8 @@
 .nv button:focus-visible { outline: 2px solid var(--n-on); outline-offset: 2px; }
 .nv-page kbd { font: inherit; font-size: 0.92em; opacity: 0.62; white-space: nowrap; }
 
-.nv-bar { display: flex; justify-content: center; gap: 14px; }
+/* It wraps when the zoom leaves it too little room, so no page is ever out of reach. */
+.nv-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; min-width: 0; }
 .nv-bar .nv-g { display: flex; border: 1px solid var(--n-line); border-radius: var(--n-r); overflow: hidden; }
 .nv-bar.nv .nv-item { display: flex; align-items: center; gap: 7px; height: var(--n-h); padding: 0 14px; white-space: nowrap; }
 .nv-bar.nv .nv-item + .nv-item { border-left: 1px solid var(--n-line); }
@@ -41,7 +42,8 @@
 
 /* Code terminal */
 .nv[data-skin='code'] { --n-fg: var(--fg); --n-dim: var(--dim); --n-line: var(--faint); --n-on: var(--sel); --n-onfg: var(--selFg); --n-bg: var(--side); --n-num: var(--br); font-size: 13px; text-transform: lowercase; }
-.v-code-editor .tabs:has(.nv) { overflow: visible; }
+.v-code-editor .tabs:has(.nv) { overflow: visible; height: auto; min-height: 30px; }
+.v-code-editor.narrow .tabs:has(.nv) { min-height: 40px; }
 .nv-bar[data-skin='code'] { justify-content: flex-start; gap: 0; --n-h: 100%; align-items: stretch; }
 .nv-bar[data-skin='code'] .nv-g { border-width: 0 1px 0 0; padding: 0 9px; }
 .nv-bar[data-skin='code'].nv .nv-item { padding: 0 11px; border: 0; min-height: 27px; }

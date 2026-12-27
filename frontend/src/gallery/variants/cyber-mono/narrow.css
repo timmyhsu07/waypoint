@@ -1,12 +1,12 @@
 /* Cyber mono: narrow windows, one column, boxes in a list without wires; and reduced motion. */
-/* Between: a small window, or a large app zoom (the widths here already count the zoom). */
-@container (max-width: 1320px) {
+/* Between: a small window, or a large zoom. In rem: WebKit measures px here without the page's zoom (0.18). */
+@container (max-width: 82.5rem) {
   .cm-foot > :nth-child(2),
   .cm-foot > :nth-child(3) {
     display: none;
   }
 }
-@container (max-width: 1240px) {
+@container (max-width: 77.5rem) {
   .cm-today {
     grid-template: auto auto auto / minmax(0, 1fr) 318px;
     height: auto;
@@ -45,18 +45,30 @@
     gap: 8px 24px;
   }
 }
+/* Zoomed in, the wordmark shrinks before the keys beside it run off the edge. */
+@container (max-width: 61.25rem) {
+  .cm-top {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .cm-word .bw-name {
+    display: none;
+  }
+  .cm-transport-key {
+    white-space: nowrap;
+  }
+}
 /* The pages move left before a page's own controls (+ Workspace, zoom) could reach them. */
-@container (max-width: 1440px) {
+@container (max-width: 90rem) {
   .cm-top > .nv {
     justify-content: flex-start;
   }
 }
-@container (max-width: 1600px) {
+@container (max-width: 100rem) {
   .cm-tools:has(form) .cm-zoom {
     display: none;
   }
 }
-@container (max-width: 1040px) {
+@container (max-width: 65rem) {
   .cm-models > div > :is(.cm-jobs, .cm-runs) {
     flex: none;
   }

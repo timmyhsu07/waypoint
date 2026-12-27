@@ -151,7 +151,7 @@
   color: var(--dim);
 }
 /* A narrow column gives the title a line of its own. */
-@container (max-width: 560px) {
+@container (max-width: 35rem) {
   .pt-todo-row {
     grid-template-columns: 17px auto auto minmax(0, 1fr) 74px;
     gap: 1px 12px;

@@ -49,6 +49,8 @@ const listeners = new Set<() => void>()
 
 function put(next: Partial<Prefs>) {
   prefs = { ...prefs, ...next }
+  // WebKit counts the zoom twice in a font size made of cq units; the styles divide by this.
+  if (next.zoom && canZoom()) document.documentElement.style.setProperty('--pz', String(next.zoom / 100))
   listeners.forEach((l) => l())
 }
 

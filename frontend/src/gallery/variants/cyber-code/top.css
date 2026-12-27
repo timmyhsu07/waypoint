@@ -79,7 +79,13 @@
   .cc-topnav::after { display: none; }
 }
 @media (max-width: 900px) {
+  .cc-topnav .nv-bar { row-gap: 3px; }
   .cc-top .cc-pill kbd { display: none; }
   .cc-word-fx { zoom: 0.8; }
   .cc-topnav .nv-bar.nv .nv-item { --lean: 8px; padding: 0 10px; }
+}
+/* Zoomed in far: the icon makes room for the keys. */
+@media (max-width: 620px) {
+  .cc-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .cc-word { display: none; }
 }

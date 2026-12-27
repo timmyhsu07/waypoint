@@ -98,8 +98,8 @@
   white-space: nowrap;
 }
 .pg .b .t {
-  /* Shrinks with the block: 11 px at most, 8 px at least. */
-  font-size: clamp(8px, min(36cqh, 9cqw), 11px);
+  /* Shrinks with the block: 11 px at most, 8 px at least. --pz: see prefs.ts. */
+  font-size: clamp(8px, calc(min(36cqh, 9cqw) / var(--pz, 1)), 11px);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -108,7 +108,7 @@
   min-width: 0;
 }
 /* A block too short for two lines drops its time line. */
-@container (max-height: 26px) {
+@container (max-height: 1.625rem) {
   .pg .b i {
     display: none;
   }

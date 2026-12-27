@@ -493,3 +493,5 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Tips: one switch in both places takes away the short lines that explain a page (Code terminal's comments that say how something works, the Map's key in Wireframe terminal, two lines on Models, what the command lines suggest). Labels, empty states, warnings and names on hover stay. The Map's key also has its own Close.
 - App icon: one color, white on black (ring #a9a9a9, W #ffffff). It does not follow the theme. The icon inside the app keeps the theme's colors.
 - Wireframe terminal, on Tim's word: no small city views with app signs on Today, Workspaces, Inbox and Calendar, and the name at the top doesn't flicker. The Map's city and the far skylines stay.
+- Found on the Mac: while a WKWebView is zoomed, WebKit measures px in `@container` rules without the zoom, and counts the zoom twice in a font size made of cq units. So container rules are in rem, and such a font size is divided by `--pz`, which `prefs.ts` sets (`zoomCss.test.ts` guards both).
+- Zoomed in so far that the pages don't fit in one line, the top bar wraps, and the wordmark goes before a key does. Nothing changes at the usual sizes.

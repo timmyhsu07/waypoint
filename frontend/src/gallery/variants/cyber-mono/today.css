@@ -251,7 +251,7 @@ li[data-today] .cm-loadbar i[data-on] {
   width: 58px;
 }
 /* A narrow column gives the title a line of its own. */
-@container (max-width: 640px) {
+@container (max-width: 40rem) {
   .cm-todo {
     grid-template-columns: 18px auto auto minmax(0, 1fr) 78px;
     gap: 1px 12px;
