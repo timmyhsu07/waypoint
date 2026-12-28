@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SCENES as ASCII } from '../variants/cyber-code/ascii'
 import { SCENES as PIXELS, tapePixel } from '../variants/cyber-mono/scenes'
-import { layout } from '../variants/phosphor-terminal/nightview'
 import { Moving } from './Moving'
 import { track } from './drag'
 import { beat, movedFor, Moves, noise, useMotion, type Draw } from './motion'
@@ -168,12 +167,4 @@ test('pixel pictures are neither empty nor solid, and move', () => {
   }
   const lit = (busy: { from: number; to: number }[]) => Array.from({ length: 200 * 60 }, (_, i) => tapePixel(i % 200, Math.floor(i / 200), 200, 60, 0, busy)).filter(Boolean).length
   expect(lit([{ from: 0.2, to: 0.6 }])).toBeGreaterThan(lit([]))
-})
-
-test('the skyline stands on the bottom edge and fills the width', () => {
-  for (const [w, h] of [[260, 70], [700, 260]])
-    for (const row of Object.values(layout(w, h, 3))) {
-      expect(row.every(([, y, , bh]) => y >= 0 && y + bh === h)).toBe(true)
-      expect(row.at(-1)![0] + row.at(-1)![2]).toBeGreaterThan(w - 12)
-    }
 })

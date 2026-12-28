@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { DESIGNS } from './designs'
-import { backCity, eventCity } from './elevation'
+import { backCity, eventCity, footCity } from './elevation'
 
 /** A canvas that writes down the points it is given. */
 function pen() {
   const at: number[] = []
-  const g = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) } as Record<string, unknown>, {
+  const g = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }) } as Record<string, unknown>, {
     get: (o, k: string) => o[k] ?? ((...a: unknown[]) => void at.push(...a.filter((x): x is number => typeof x === 'number'))),
     set: (o, k: string, v) => ((o[k] = v), true),
   })
@@ -25,9 +25,11 @@ describe('the day strip city', () => {
         expect(a.at).toEqual(b.at)
       }
     }
-    const far = pen()
-    backCity(11)(far.g, 1400, 80, 0, '#fff', of)
-    expect(far.at.length).toBeGreaterThan(100)
-    expect(far.at.every(Number.isFinite)).toBe(true)
+    for (const city of [backCity(11), footCity(4)]) {
+      const far = pen()
+      city(far.g, 1400, 180, 0, '#fff', of)
+      expect(far.at.length).toBeGreaterThan(100)
+      expect(far.at.every(Number.isFinite)).toBe(true)
+    }
   })
 })

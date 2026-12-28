@@ -1,4 +1,4 @@
-// The Map's buildings seen flat from the front (0.19), for the day strip: the same twenty kits of modules (designs.ts), drawn
+// The Map's buildings seen flat from the front (0.19), for the day strip: the same kits of modules (designs.ts), drawn
 // on a canvas. A row of them is an event, as wide as the event is long; the ones behind are the rest of the city.
 
 import type { Draw } from '../../kit/motion'
@@ -131,6 +131,81 @@ export const backCity = (seed: number): Draw => (g, w, h, _t, _ink, of) => {
         })
         x += bw + 1 + noise(i, seed + 5) * (row === 1 ? 2 : 12)
       }
+  })
+}
+
+/** The night city behind the foot of a page: far megabuildings, a row in front of them, and the street with its signs. */
+export const footCity = (seed: number): Draw => (g, w, h, _t, _ink, of) => {
+  if (h < 34) return
+  const [bg, line, mark, core] = [of('--bg'), of('--line'), of('--mark'), of('--core')]
+  const neon = [of('--neon-0'), of('--neon-1'), of('--neon-2')]
+  const shed = [of('--glow-0'), of('--glow-1'), of('--glow-2')]
+  const mix = (a: string, n: number, b: string) => `color-mix(in srgb, ${a} ${Math.round(n)}%, ${b})`
+  kept(g, w, h, `foot ${seed} ${bg} ${line} ${mark} ${neon} ${shed}`, (g) => {
+    const haze = (color: string, share: number, top: number) => {
+      const sky = g.createLinearGradient(0, h, 0, h * top)
+      sky.addColorStop(0, mix(color, share, 'transparent'))
+      sky.addColorStop(1, 'transparent')
+      g.fillStyle = sky
+      g.fillRect(0, 0, w, h)
+    }
+    haze(shed[0], 26, 0)
+    // [row, its lowest and highest building, narrowest and widest, gap, how bright, rooms lit]
+    const rows = [[1, 0.5, 0.94, 40, 74, 10, 24, 0.13], [2, 0.3, 0.68, 30, 56, 14, 46, 0.24], [3, 0.14, 0.4, 24, 46, 26, 84, 0.42]] as const
+    for (const [row, low, high, thin, thick, gap, share, rooms] of rows) {
+      for (let x = -20 + noise(row, seed) * 12, i = 0; x < w; i++) {
+        const bw = thin + noise(i, seed * 3 + row) * (thick - thin)
+        const z = (h - 14) * (low + noise(i + 7, seed + row * 5) ** 1.4 * (high - low))
+        const own = neon[Math.floor(noise(i, seed + row * 11) * 3) % 3]
+        // Some are drawn in a neon color, the rest in the page's own line.
+        const edge = noise(i + 3, seed + row) > (row === 3 ? 0.4 : 0.55) ? own : line
+        const light = noise(i, 77 + row) > 0.35
+        elevation(g, pick(seed * 7 + row * 9, i), x, h, bw, z, 100 * row + i + seed, {
+          bg, wall: mix(edge, share / 7, bg), edge: mix(edge, share, bg), line: mix(edge, share / 2, bg),
+          warm: mix(mark, share, bg), cool: mix(neon[1], share, bg), band: mix(own, share, bg), core, rooms, bands: light,
+        })
+        const roll = noise(i + 11, seed + row * 3)
+        if (row > 1 && z > 34 && roll > 0.52) {
+          // A sign down its side, in strokes nobody can read, and the light it throws.
+          const [sw, sh] = [row === 3 ? 7 : 5, Math.min(z * 0.55, row === 3 ? 44 : 34)]
+          const [sx, sy] = [x + bw * (roll > 0.76 ? 0.84 : 0.1), h - z + 7]
+          const r = sh * 0.9
+          const halo = g.createRadialGradient(sx + sw / 2, sy + sh / 2, 0, sx + sw / 2, sy + sh / 2, r)
+          halo.addColorStop(0, mix(shed[neon.indexOf(own)], share * 0.42, 'transparent'))
+          halo.addColorStop(1, 'transparent')
+          g.fillStyle = halo
+          g.fillRect(sx - r, sy - r, r * 2 + sw, r * 2 + sh)
+          g.fillStyle = bg
+          g.fillRect(sx, sy, sw, sh)
+          g.strokeStyle = g.fillStyle = mix(own, share, bg)
+          g.lineWidth = 1
+          g.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
+          for (let y = sy + 3, n = 0; y < sy + sh - 5; y += 6, n++) {
+            const cut = noise(i * 5 + n, row)
+            g.fillRect(sx + 2, y, sw - 4, 1.2)
+            g.fillRect(sx + (cut > 0.5 ? 2 : sw - 3.2), y, 1.2, 4)
+            if (cut > 0.3) g.fillRect(sx + 2, y + 2.8, sw - 4, 1.2)
+          }
+        }
+        x += bw + 1 + noise(i, seed + row * 13) * gap
+      }
+      // Air between the rows, and one high road with its lamps through the middle of the city.
+      if (row < 3) haze(shed[row], row === 1 ? 16 : 11, 0.35)
+      if (row === 2) {
+        const y = Math.round(h * 0.8) + 0.5
+        g.fillStyle = mix(of('--tar'), 60, bg)
+        g.fillRect(0, y, w, 4)
+        g.strokeStyle = mix(of('--lane'), 62, bg)
+        g.beginPath()
+        for (const q of [y, y + 4]) (g.moveTo(0, q), g.lineTo(w, q))
+        for (let q = 30; q < w; q += 74) (g.moveTo(q, y + 4), g.lineTo(q, h))
+        g.stroke()
+        for (let q = 12; q < w; q += 37) {
+          g.fillStyle = mix(q % 2 ? mark : neon[1], 70, bg)
+          g.fillRect(q, y - 3, 1.6, 2)
+        }
+      }
+    }
   })
 }
 
