@@ -5,7 +5,7 @@
 import { noise, smooth } from '../../kit/motion'
 
 /** `ink` names one of the theme's colors. */
-export type Layer = { ink: 'sunTop' | 'sunLow' | 'com' | 'line' | 'osd' | 'key' | 'hi' | 'hot' | 'internships' | 'academic'; rows: string[]; dim?: number }
+export type Layer = { ink: 'sunTop' | 'sunLow' | 'dusk' | 'corona' | 'sea' | 'com' | 'line' | 'osd' | 'key' | 'hi' | 'hot' | 'internships' | 'academic'; rows: string[]; dim?: number }
 export type Scene = (cols: number, rows: number, t: number) => Layer[]
 
 const SLAT = ' ▂▃▄▅▆▇█'
@@ -31,7 +31,7 @@ export const tide: Scene = (cols, rows, t) => {
   const hz = Math.max(3, Math.floor(rows * 0.5))
   const cx = Math.round(cols * 0.64)
   const r = Math.min(hz * TALL * 0.92, cols * 0.2)
-  return build(cols, rows, ['sunTop', 'sunLow', 'com'], (x, y) => {
+  return build(cols, rows, ['sunTop', 'dusk', 'com', 'corona', 'sea'], (x, y) => {
     const dx = x + 0.5 - cx
     if (y < hz) {
       const up = (hz - y - 0.5) * TALL
@@ -43,14 +43,14 @@ export const tide: Scene = (cols, rows, t) => {
         return [y < hz * 0.55 ? 0 : 1, thick >= 7 ? (light > 0.55 ? '▓' : light < -0.8 ? '▒' : '█') : SLAT[thick]]
       }
       const off = Math.hypot(dx, up) - r
-      if (off < 5 && Math.sin(off * 1.6 - t * 2.2) + noise(x, y) * 0.7 > 0.7) return [1, off < 2 ? '*' : '·']
+      if (off < 5 && Math.sin(off * 1.6 - t * 2.2) + noise(x, y) * 0.7 > 0.7) return [3, off < 2 ? '*' : '·']
       const s = noise(x, y, 4)
       return s > 0.982 ? [2, Math.sin(t * (0.5 + s) + x) > 0.3 ? '+' : '.'] : null
     }
     const d = y - hz
     const wave = Math.sin(x * (0.52 - Math.min(0.3, d * 0.04)) + t * (1 + d * 0.12) + d * 2.1) + Math.sin(x * 0.17 - t * 0.7 + d) * 0.6
     if (Math.abs(dx + Math.sin(d * 1.3 + t * 1.8) * 2) < r * (0.55 + d * 0.07) && wave > -0.5) return [1, wave > 0.7 ? '=' : wave > 0 ? '~' : '-']
-    return wave > 0.75 ? [2, '~'] : wave > 0.15 ? [2, '-'] : wave > -0.25 ? [2, '.'] : null
+    return wave > 0.75 ? [4, '~'] : wave > 0.15 ? [4, '-'] : wave > -0.25 ? [4, '.'] : null
   })
 }
 

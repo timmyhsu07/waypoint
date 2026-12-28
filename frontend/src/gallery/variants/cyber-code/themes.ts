@@ -34,11 +34,12 @@ export type Theme = Record<Role, string> & {
   sunTop: string
   sunLow: string
   /** Only where a theme sets them apart: a panel's title and the clock (else hi), what is next (else now), the
-   * light around the sun and the water under it (else sunLow). */
+   * light around the sun, the water under it and its lower half on open water (else sunLow, or com for open water). */
   title?: string
   next?: string
   corona?: string
   water?: string
+  dusk?: string
 }
 
 export const THEMES: Record<ThemeId, Theme> = {
@@ -48,7 +49,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     label: 'Orbital', bg: '#05040a', panel: '#0a0713', hover: '#17112a', haze: '#17112a', line: '#6b5418', focal: '#47ffa9', sel: '#47ffa9', selFg: '#05040a', extrude: '#3d2e0e',
     fg: '#f0b32a', hi: '#47ffa9', title: '#f0b32a', com: '#a3852f', gut: '#9c7f30', key: '#39d6c8', str: '#47ffa9', num: '#f0b32a', hot: '#ff4747', hotBg: 'transparent', osd: '#47ffa9', now: '#f0b32a', next: '#47ffa9',
     research: '#39d6c8', academic: '#7d93ff', internships: '#ff5fd2', realtorch: '#ff6a1f', prep: '#47ffa9',
-    sunOn: '#f0b32a', sunTop: '#c89420', sunLow: '#6b5418', corona: '#7d93ff', water: '#39d6c8',
+    sunOn: '#f0b32a', sunTop: '#c89420', sunLow: '#6b5418', corona: '#7d93ff', water: '#39d6c8', dusk: '#ff5fd2',
   },
   glow: {
     label: 'Glow', bg: '#0c0607', panel: '#111726', hover: '#1b2740', haze: '#1d3a78', line: '#3b578c', focal: '#8fb4e6', sel: '#8fb4e6', selFg: '#0c0607', extrude: '#1d3a78',
@@ -92,7 +93,7 @@ export const THEMES: Record<ThemeId, Theme> = {
 export const themeOf = (id: string): ThemeId => THEME_IDS.find((t) => t === id) ?? 'orbital'
 
 export function themeVars(t: Theme): Record<string, string> {
-  const all = { title: t.hi, next: t.now, ...t }
+  const all = { title: t.hi, next: t.now, corona: t.sunLow, dusk: t.sunLow, sea: t.water ?? t.com, ...t }
   return Object.fromEntries(Object.entries(all).filter(([k]) => k !== 'label').map(([k, v]) => [`--${k}`, v]))
 }
 
