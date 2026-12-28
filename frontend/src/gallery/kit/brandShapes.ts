@@ -136,3 +136,29 @@ export const LETTERS = Array.from({ length: 7 }, (_, y) => [...'WAYPOINT'].map((
 /** The cells of a pixel picture that hold `on`, as one path of unit squares. */
 export const cells = (picture: string[], on: string) =>
   picture.flatMap((row, y) => [...row].flatMap((c, x) => (c === on ? [`M${x} ${y}h1v1h-1z`] : []))).join('')
+
+// The name for Wireframe terminal, in lowercase pixels two thick: rows 0 and 1 rise, 2 to 8 are the letters, 9 and 10 hang.
+const LOW: Record<string, string[]> = {
+  w: ['', '', '##..##..##', '##..##..##', '##..##..##', '##..##..##', '##..##..##', '##########', '.###..###.'],
+  a: ['', '', '.#######', '########', '##....##', '##....##', '##....##', '########', '.#######'],
+  y: ['', '', '##....##', '##....##', '##....##', '##....##', '##....##', '########', '.#######', '......##', '#######.'],
+  p: ['', '', '#######.', '########', '##....##', '##....##', '##....##', '########', '#######.', '##......', '##......'],
+  o: ['', '', '.######.', '########', '##....##', '##....##', '##....##', '########', '.######.'],
+  i: ['##', '', '##', '##', '##', '##', '##', '##', '##'],
+  n: ['', '', '#######.', '########', '##....##', '##....##', '##....##', '##....##', '##....##'],
+  t: ['##....', '##....', '######', '######', '##....', '##....', '##....', '######', '.#####'],
+}
+/** The name in those pixels, one string a row. */
+export const DIGITAL = Array.from({ length: 11 }, (_, y) => [...'waypoint'].map((c) => (LOW[c][y] || '').padEnd(LOW[c][2].length, '.')).join('..'))
+/** Each run of pixels as one bar. The bars get thinner down the letters, like a sun on an old screen. */
+export const digitalPath = DIGITAL.flatMap((row, y) => {
+  const tall = [1, 1, 0.92, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.45, 0.4][y]
+  return [...row.matchAll(/#+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v${tall}h-${m[0].length}z`)
+}).join('')
+/** Its depth: the pixels a step down and to the right that no letter covers. */
+export const digitalDepth = Array.from({ length: 12 }, (_, y) => {
+  const on = (x: number, row: number) => DIGITAL[row]?.[x] === '#'
+  let d = ''
+  for (let x = 1; x <= DIGITAL[0].length; x++) if (on(x - 1, y - 1) && !on(x, y)) d += `M${x} ${y}h1v1h-1z`
+  return d
+}).join('')

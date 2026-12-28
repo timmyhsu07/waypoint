@@ -8,6 +8,10 @@
 .bw-name {
   fill: currentColor;
 }
+.bw-digital .bw-shadow {
+  fill: var(--mark-ring, currentColor);
+  opacity: 0.5;
+}
 .bw-mark .bw-ring {
   fill: var(--mark-ring, currentColor);
 }

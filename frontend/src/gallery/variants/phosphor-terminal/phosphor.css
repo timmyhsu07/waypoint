@@ -188,9 +188,54 @@ body:has(.pt-root) {
   --mark-ring: var(--text);
   gap: 9px;
 }
-.pt-title .bw-mark {
-  width: 27px;
-  height: 27px;
+/* The hologram (Holo.tsx) stands a little higher than the tag it is projected from. */
+.pt-holo-mark {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 34px;
+}
+.pt-title .pt-holo-mark {
+  padding: 0;
+  border: 0;
+}
+.pt-holo-mark > canvas:first-child {
+  position: absolute;
+  inset: -4px 0 0;
+  width: 42px;
+  height: 38px;
+  cursor: grab;
+  touch-action: none;
+}
+.pt-holo-mark > canvas:first-child:active {
+  cursor: grabbing;
+}
+.pt-holo-large {
+  position: absolute;
+  z-index: 60;
+  top: 40px;
+  left: -14px;
+  width: 260px;
+  height: 260px;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  pointer-events: none;
+  animation: pt-holo-in 0.16s ease-out;
+}
+@keyframes pt-holo-in {
+  from {
+    transform: scaleY(0.04);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-holo-large {
+    animation: none;
+  }
+}
+.pt-title .bw-digital {
+  height: 24px;
+  margin-top: 2px;
 }
 .pt-title .bw-name {
   height: 21px;

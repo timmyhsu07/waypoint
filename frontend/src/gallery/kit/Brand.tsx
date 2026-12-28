@@ -1,6 +1,6 @@
 // Waypoint's icon and name, drawn four ways. Colors come from --mark-ring and --mark-w (the text color without them).
 
-import { cells, CHARS, DRAWN, LETTERS, NAME, PIXELS, RING, W } from './brandShapes'
+import { cells, CHARS, DIGITAL, digitalDepth, digitalPath, DRAWN, LETTERS, NAME, PIXELS, RING, W } from './brandShapes'
 import './brand.css'
 
 /** The icon in smooth lines. */
@@ -51,6 +51,16 @@ export function NamePixels({ className = '' }: { className?: string }) {
   return (
     <svg className={`bw-name ${className}`} viewBox={`0 0 ${LETTERS[0].length} 7`} shapeRendering="crispEdges" aria-hidden="true">
       <path d={letters} />
+    </svg>
+  )
+}
+
+/** The name in retro digital letters: its depth in the ring's color, then its bars. */
+export function NameDigital({ className = '' }: { className?: string }) {
+  return (
+    <svg className={`bw-name bw-digital ${className}`} viewBox={`0 0 ${DIGITAL[0].length + 1} 12`} aria-hidden="true">
+      <path className="bw-shadow" d={digitalDepth} />
+      <path d={digitalPath} />
     </svg>
   )
 }

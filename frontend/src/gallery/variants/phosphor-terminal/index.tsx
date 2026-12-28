@@ -29,7 +29,7 @@ import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
-import { Mark, Name } from '../../kit/Brand'
+import { Name, NameDigital } from '../../kit/Brand'
 import { useHub } from '../../kit/hub'
 import { Moves, useMotion } from '../../kit/motion'
 import type { VariantProps } from '../../types'
@@ -47,6 +47,7 @@ import { FarCity } from './Night'
 import { City } from './nightview'
 import { NotesPage } from './NotesPage'
 import { Clock, dateWords, FocusTimer, Icon, Stale } from './parts'
+import { Holo } from './Holo'
 import { PrepPage } from './PrepPage'
 import { DEFAULTS, ID, NAMES, THEMES, recall, remember } from './settings'
 import { TodayPage } from './TodayPage'
@@ -122,6 +123,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
   const google = status.find((s) => s.name === 'Google sync')
   const last = d.state.log[0]
   const page = { d, hub }
+  const face = NAMES.find((n) => n.id === c.values.letters)?.id ?? 'digital'
 
   return (
     <Moves value={look}>
@@ -140,8 +142,8 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       <header className="pt-top">
         <div className="pt-title">
           <button type="button" aria-label="Waypoint, open Today" title="Open Today" onClick={() => nav.go('today')}>
-            <Mark />
-            {c.values.wordmark === 'full' && <Name face={NAMES.find((n) => n.id === c.values.letters)?.id ?? 'corp'} />}
+            <Holo />
+            {c.values.wordmark === 'full' && (face === 'digital' ? <NameDigital /> : <Name face={face} />)}
           </button>
           <span>
             {dateWords(now.dateShort)}, <b><Clock time={now.time} /></b>
