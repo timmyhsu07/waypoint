@@ -1,4 +1,4 @@
-// The buildings of the night city (0.19): twenty designs, each a kit of modules stacked from the street up. A building
+// The buildings of the night city (0.19): thirty designs, each a kit of modules stacked from the street up. A building
 // rises by getting more modules under its crown; the ones it already has stay as they are. Which design a window gets
 // carries no data and stays with it, on the Map and on Workspaces: no two windows look alike while designs last, and
 // after that the same body gets another crown. Height and light carry the data (Tower.tsx).
@@ -203,6 +203,100 @@ export const DESIGNS: Design[] = [
     id: 'decks', name: 'Decks', crown: 5, cap: 0.56, masts: 'spire',
     body: (r) => stack(r.f, r.c, Math.max(10, r.u * 0.5), (i, a, b) => (b - a < 7 ? [mod(r, 0, 0, 0.6, 0.6, a, b, 'plain')] : [mod(r, 0, 0, 0.62, 0.62, a, b - 3, i % 2 ? 'cells' : 'glass'), mod(r, 0, 0, i % 4 === 3 ? 0.76 : 0.96, i % 4 === 1 ? 0.76 : 0.96, b - 3, b, i % 3 === 2 ? 'light' : 'plain')])),
   },
+  // ---- ten more (2026-12-28), for the skylines and for windows past the first twenty
+  {
+    id: 'overhang', name: 'Overhang', crown: 5, cap: 0.9, masts: 'pair',
+    // Wider the higher it gets.
+    body: (r) => stack(r.f, r.c, r.u * 1.15, (_, a, b) => {
+      const w = 0.5 + 0.46 * ((a - r.f) / Math.max(1, r.c - r.f))
+      return ledged(r, 0, 0, w, w, a, b, 'glass')
+    }),
+  },
+  {
+    id: 'monolith', name: 'Monolith', crown: 0, cap: 0.74, masts: 'none',
+    body: (r) => [
+      ...stack(r.f, r.c, r.u * 3, (_, a, b) => [mod(r, 0, -0.1, 0.84, 0.5, a, b, 'plain')]),
+      // One slit of light from the street to the roof.
+      ...stack(r.f, r.c - 3, r.u * 1.6, (_, a, b) => [mod(r, 0.14, 0.18, 0.13, 0.06, a, b, 'light')]),
+      ...stack(r.f, mid(r.f, r.c, 0.44), r.u, (_, a, b) => [mod(r, -0.25, 0.24, 0.32, 0.22, a, b, 'cells')]),
+    ],
+  },
+  {
+    id: 'helix', name: 'Helix', crown: 4, cap: 0.5, masts: 'spire',
+    body: (r) => [
+      ...stack(r.f, r.c, r.u * 1.8, (_, a, b) => [mod(r, 0, 0, 0.46, 0.46, a, b, 'grill')]),
+      // Rooms that wind around the shaft, a quarter turn at each step.
+      ...stack(r.f, r.c - 3, Math.max(10, r.u * 0.6), (i, a, b) => {
+        const [sx, sy] = SIDES[(i + r.seed) % 4]
+        return b - a < 7 ? [] : [mod(r, sx * 0.34, sy * 0.34, sx ? 0.28 : 0.6, sy ? 0.28 : 0.6, a, b - 2, i % 3 ? 'cells' : 'glass')]
+      }),
+    ],
+  },
+  {
+    id: 'triad', name: 'Triad', crown: 4, cap: 0.44, masts: 'pair',
+    body: (r) => {
+      const ring = mid(r.f, r.c, 0.62)
+      return [
+        ...[[0, -0.26, 1], [-0.27, 0.17, 0.9], [0.27, 0.17, 0.78]].flatMap(([x, y, k], i) => stack(r.f, mid(r.f, r.c, k), r.u * 1.3, (_, a, b) => [mod(r, x, y, 0.42, 0, a, b, i % 2 ? 'fins' : 'glass', { n: 10 })])),
+        // What holds the three together.
+        ...(r.c - r.f > 30 ? [mod(r, 0, 0.02, 0.98, 0, ring, ring + 4, 'light', { n: 14 })] : []),
+      ]
+    },
+  },
+  {
+    id: 'reactor', name: 'Reactor', crown: 3, cap: 0.62, masts: 'none',
+    body: (r) => {
+      // A cooling tower: a waist two thirds up, and bands of light around it.
+      const wide = (z: number) => 0.62 + 0.42 * Math.abs((z - r.f) / Math.max(1, r.c - r.f) - 0.66) ** 1.4
+      return stack(r.f, r.c, r.u * 0.9, (i, a, b) => [mod(r, 0, 0, wide(a), 0, a, b, i % 3 === 2 ? 'light' : i % 2 ? 'fins' : 'plain', { n: 14, top: wide(b) / wide(a) })])
+    },
+  },
+  {
+    id: 'hive', name: 'Hive', crown: 7, cap: 0.62, masts: 'pair',
+    // Homes piled on homes, no two floors in line.
+    body: (r) => stack(r.f, r.c, Math.max(10, r.u * 0.55), (i, a, b) => {
+      const [p, q] = [noise(r.seed + i, 3) - 0.5, noise(r.seed + i, 8) - 0.5]
+      return b - a < 7
+        ? [mod(r, 0, 0, 0.7, 0.7, a, b, 'plain')]
+        : [mod(r, -0.2 + p * 0.1, q * 0.14, 0.5, 0.78, a, b, 'cells'), mod(r, 0.25 + q * 0.12, p * 0.16, 0.4, 0.7, a, b - (i % 3 ? 0 : 3), i % 4 === 1 ? 'grill' : 'cells')]
+    }),
+  },
+  {
+    id: 'horns', name: 'Horns', crown: 1, cap: 0.24, masts: 'none',
+    body: (r) => {
+      const deck = mid(r.f, r.c, 0.6)
+      return [
+        ...stack(r.f, deck, r.u * 1.2, (i, a, b) => ledged(r, 0, 0, 0.9, 0.66, a, b, i % 2 ? 'fins' : 'glass')),
+        mod(r, 0, 0, 0.96, 0.72, deck, deck + 2.6, 'light'),
+        // Two horns, one a little higher, and the crown's stem between them.
+        ...[-0.33, 0.33].flatMap((x, i) => stack(deck + 2.6, mid(deck, r.c, i ? 1 : 0.8), r.u * 1.1, (_, a, b) => [mod(r, x, 0, 0.22, 0.5, a, b, 'fins')])),
+        ...stack(deck + 2.6, r.c, r.u * 2, (_, a, b) => [mod(r, 0, 0, 0.12, 0.2, a, b, 'grill')]),
+      ]
+    },
+  },
+  {
+    id: 'lantern', name: 'Lantern', crown: 0, cap: 0.5, masts: 'spire',
+    body: (r) => stack(r.f, r.c, r.u * 0.75, (i, a, b) => (i % 3 === 1 && b - a > 8 ? [mod(r, 0, 0, 0.7, 0.7, a, b, 'led')] : [mod(r, 0, 0, i % 3 ? 0.6 : 0.82, i % 3 ? 0.6 : 0.82, a, b, i % 3 ? 'grill' : 'glass')])),
+  },
+  {
+    id: 'cascade', name: 'Cascade', crown: 6, cap: 0.44, masts: 'pair',
+    // Steps down to one side, each roof a garden of light.
+    body: (r) => [
+      ...stack(r.f, r.c, r.u * 1.6, (_, a, b) => [mod(r, -0.26, 0, 0.4, 0.8, a, b, 'fins')]),
+      ...[[0.02, 0.74], [0.2, 0.52], [0.36, 0.3]].flatMap(([x, k]) => stack(r.f, mid(r.f, r.c, k), r.u, (_, a, b) => ledged(r, x, 0, 0.18, 0.8, a, b, 'glass'))),
+    ],
+  },
+  {
+    id: 'stilts', name: 'Stilts', crown: 2, cap: 0.6, masts: 'crane',
+    body: (r) => {
+      const deck = mid(r.f, r.c, 0.34)
+      return [
+        ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([x, y]) => stack(r.f, deck, r.u * 3, (_, a, b) => [mod(r, x * 0.34, y * 0.34, 0.13, 0.13, a, b, 'plain')])),
+        ...stack(r.f, deck, r.u * 3, (_, a, b) => [mod(r, 0, 0, 0.2, 0, a, b, 'light', { n: 8 })]),
+        ...stack(deck, r.c, r.u, (i, a, b) => ledged(r, 0, 0, i % 2 ? 0.8 : 0.92, i % 2 ? 0.8 : 0.92, a, b, i % 2 ? 'cells' : 'glass')),
+      ]
+    },
+  },
 ]
 
 /** Which building: a design, and how many times it has been given out before (its crown changes with that). */
@@ -218,9 +312,9 @@ export function raise(look: Look, w: number, d: number, z: number, px: number, s
   if (z < 7) return { mods: [mod(room, 0, 0, 0.94, 0.94, 0, z, 'plain')], body: [0, z], masts: 'none' }
   const c = z - Math.max(3, Math.min(px * 0.34, 22, z * 0.17))
   room.c = c
-  const at = design.id === 'spiral' ? 0.23 : 0
-  const back = design.id === 'slab' ? -0.14 : design.id === 'tanks' ? -0.16 : 0
-  const mods = [mod(room, 0, 0, 0.98, 0.98, 0, f, 'shop'), ...design.body(room), ...CROWNS[(design.crown + look.copy) % CROWNS.length](room, design.id === 'tanks' ? -0.16 : at, back || at, design.cap, design.id === 'pylons' ? mid(f, c, 0.84) : c, z)]
+  const at = design.id === 'spiral' ? 0.23 : design.id === 'cascade' ? -0.26 : 0
+  const back = design.id === 'slab' ? -0.14 : design.id === 'monolith' ? -0.1 : design.id === 'tanks' ? -0.16 : 0
+  const mods = [mod(room, 0, 0, 0.98, 0.98, 0, f, 'shop'), ...design.body(room), ...CROWNS[(design.crown + look.copy) % CROWNS.length](room, design.id === 'tanks' ? -0.16 : at, design.id === 'cascade' ? 0 : back || at, design.cap, design.id === 'pylons' ? mid(f, c, 0.84) : c, z)]
   return { mods, body: [f, c], masts: z < 30 ? 'none' : look.copy % 2 && design.masts === 'none' ? 'pair' : design.masts }
 }
 
