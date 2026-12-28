@@ -534,3 +534,7 @@ Tim's choices of 04:02 on the build 0.18 page.
 - A model is a list of blocks, drawn once for each heading and then only moved. A flyer is one small picture the browser moves itself, so it glides without being drawn again.
 - The boxes' names are a drawing of their own over the cars and the sky, so nothing passes over a name.
 - Squad and ambulance flyers are my own shapes. Reason: the game's vehicles, names and badges are not mine to copy into a public repo.
+
+## 2026-12-27, 23:45: flat flyers on the roads, and no black light (build 0.19, not installed)
+- A flyer is a flat line drawing in the theme's ink over a road, not a solid model with colors of its own. Reason: my words; everything around it is drawn in lines.
+- Glow has its own color variables, and black ones are transparent. Reason: a black halo on paper looks like a smudge.

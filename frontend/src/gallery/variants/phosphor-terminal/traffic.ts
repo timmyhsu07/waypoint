@@ -2,7 +2,7 @@
 // attention. They are moved ten times a second on a canvas of their own, and drawn only where their road can be seen.
 // Scenery: parked cars are still the saved tabs. With Motion off they stand still.
 
-import { useContext, useEffect, useRef, type RefObject } from 'react'
+import { useContext, useEffect, type RefObject } from 'react'
 import { beat, Moves, useCalm, useHidden } from '../../kit/motion'
 import { HALF } from './city'
 import { noise } from './cityDetail'
@@ -77,7 +77,8 @@ export function garage(cam: Camera, ink: Paint[], px: number) {
         drawModel(s, cam, CARS[c.model], (c.way * Math.PI) / 2, ink[c.tone])
         kept.set(id, pic)
       }
-      g.globalAlpha = c.seen
+      // Half hidden it is nearly gone, so no pale car is left standing beside a wall.
+      g.globalAlpha = Math.max(0, Math.min(1, (c.seen - 0.45) / 0.35))
       g.drawImage(pic, c.p[0] - half, c.p[1] - half, half * 2, half * 2)
     }
     g.globalAlpha = 1
@@ -85,6 +86,8 @@ export function garage(cam: Camera, ink: Paint[], px: number) {
 }
 /** The car a number stands for: its model and its color, always the same. */
 export const carOf = (n: number) => ({ model: [0, 1, 2, 0, 3, 4, 0, 1][Math.floor(noise(n, 61) * 8) % 8], tone: [0, 1, 0, 1, 2, 0, 1, 3, 4, 0][Math.floor(noise(n, 67) * 10) % 10] })
+/** The roads' time in seconds, the same for both canvases, so a car goes on from one to the other. */
+export const clock = (moves: boolean) => 40 + (moves ? performance.now() / 1000 : 0)
 /** Which quarter turn a car heads: along x or y, up or down it. */
 export const wayOf = (turned: boolean, way: number) => (turned ? (way > 0 ? 0 : 2) : way > 0 ? 1 : 3)
 
@@ -148,7 +151,6 @@ export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traff
   const { on, look } = useContext(Moves)
   const calm = useCalm()
   const hidden = useHidden()
-  const start = useRef(0)
   const { w, h } = size
   useEffect(() => {
     const el = ref.current
@@ -160,9 +162,8 @@ export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traff
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     const draw = garage(traffic.cam, carInk(of), dpr * traffic.k)
     const [cw, ch] = [Math.ceil(w * dpr), Math.ceil(h * dpr)]
-    start.current ||= performance.now()
     const frame = () => {
-      const now = 40 + (performance.now() - start.current) / 1000
+      const now = clock(on && !calm)
       if (el.width !== cw) el.width = cw
       if (el.height !== ch) el.height = ch
       g.setTransform(1, 0, 0, 1, 0, 0)

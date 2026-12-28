@@ -51,6 +51,15 @@ let kept: { key: string; picture: HTMLCanvasElement; traffic: Traffic } | null =
 const DEEP = 120
 const NONE: Sheet = { w: 0, h: 0, on: new Uint8Array() }
 
+/** Whether the road at a place of the drawing shows in the last picture; null past its edge, or before there is one. */
+export function shows(p: P2, z: number): boolean | null {
+  const t = kept?.traffic
+  if (!t) return null
+  const s = z > 8 ? t.above : t.below
+  const [x, y] = [Math.round((p[0] * t.k + t.ox) * t.fine), Math.round((p[1] * t.k + t.oy) * t.fine)]
+  return x < 0 || y < 0 || x >= s.w || y >= s.h ? null : s.on[y * s.w + x] === 1
+}
+
 /** How far it is drawn past the board on every side: a drag moves the picture, and it is drawn again once the hand rests. */
 const PAST = 160
 /** The sheets that say where a road can be seen are coarser than the picture: nobody sees them. */

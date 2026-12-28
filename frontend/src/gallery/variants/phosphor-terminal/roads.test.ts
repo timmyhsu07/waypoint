@@ -7,6 +7,7 @@ import { flight } from './Sky'
 import { seenOf, type Sheet } from './traffic'
 import { FLYERS } from './vehicles'
 
+const VIEWED = { x: 0, y: 0, w: 980, h: 520 }
 const sides = [0, 1, 2, 3].map((t) => camera(t, false))
 
 describe('roads on many levels', () => {
@@ -60,13 +61,22 @@ describe('roads on many levels', () => {
     expect(seenOf([1, 4], [9, 2], half, fit)).toBeCloseTo(0.4)
   })
 
-  it('sends one flyer at a time from one side to the other, never the same twice', () => {
+  it('sends one flyer at a time along a road, never the same twice, behind what stands before it', () => {
     for (let i = 0; i < 40; i++) {
-      const luck = [i / 40, (i * 0.37) % 1, (i * 0.61) % 1, (i * 0.13) % 1]
-      const f = flight(sides[i % 4], 'guard', luck)
+      const luck = [i / 40, (i * 0.37) % 1, (i * 0.61) % 1]
+      const f = flight(sides[i % 4], VIEWED, [], () => true, 'guard', luck)
       expect(f.who).not.toBe('guard')
-      expect(FLYERS[f.who].pods).toHaveLength(4)
-      expect(Math.hypot(f.to[0] - f.from[0], f.to[1] - f.from[1])).toBeGreaterThan(700)
+      expect(f.way.every((x) => x.seen && x.p.every(Number.isFinite))).toBe(true)
+      // It keeps to the road's line: every step leads the way it heads.
+      const [a, b] = [f.way[0].p, f.way.at(-1)!.p]
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(700)
+      const all: [number, number][] = [[-9999, -9999], [9999, -9999], [9999, 9999], [-9999, 9999]]
+      expect(flight(sides[i % 4], VIEWED, [{ near: 99, walls: [all] }], () => true, 'guard', luck).way.some((x) => x.seen)).toBe(false)
+      expect(flight(sides[i % 4], VIEWED, [{ near: -99, walls: [all] }], () => true, 'guard', luck).way.every((x) => x.seen)).toBe(true)
     }
+    // Roads that can't be seen are left alone: only the expressway over the workspaces is left.
+    const hid = flight(sides[0], VIEWED, [], () => false, null, [0.1, 0.9, 0.1])
+    expect(hid.way).toEqual(flight(sides[0], VIEWED, [], () => false, null, [0.1, 0.1, 0.1]).way)
+    for (const m of Object.values(FLYERS)) expect(m.pods).toHaveLength(4)
   })
 })

@@ -12,7 +12,7 @@ import { clockSign, farNeon, signFor, trails } from './neon'
 import { HALF, TOWER_PX_PER_GB, buildCity, kindOf, todayTower, type Building, type District } from './city'
 import { along, heightAt, onPlot, onStreet, street, type Piece, type Street } from './roads'
 import { Cars, type Veil } from './Cars'
-import { Sky } from './Sky'
+import { Sky, type Stand } from './Sky'
 import { NEAR, nearPlates, nearView, type Plate } from './plates'
 import { seedOf } from './designs'
 import { Life, seen, type Alive } from './Life'
@@ -297,6 +297,20 @@ function Terrain(p: Props) {
     })
     return { streets, bridge, over, wide, short, z, from, to }
   }, [cam, layered])
+  /** What a flyer can be behind: the towers, and Today's in the middle. */
+  const stands = useMemo((): Stand[] => {
+    if (!layered || !later) return []
+    const half = 1.75 * cam.scale
+    const [tx, ty] = project(cam, 0, 0, tower.top + 40)
+    return [
+      ...blocks.map((x) => {
+        const w = x.b.kind === 'window' ? byId(x.ws)?.windows[x.b.index] : undefined
+        const lot = lots.get(x.b.key)
+        return { near: x.near, walls: w && lot ? [...built(x.cam, w.key, { ...lot, seed: seedOf(w.key) }, high(x.b), x.b.live).walls, ...(x.sign ? [x.sign.quad] : [])] : [] }
+      }),
+      { near: 0, walls: [[[tx - half, ty], [tx + half, ty], [tx + half, cam.cy + 20], [tx - half, cam.cy + 20]] as P2[]] },
+    ]
+  }, [layered, later, blocks, lots, tower.top, cam]) // eslint-disable-line react-hooks/exhaustive-deps
   /** What the cars can be behind, in the order it is painted. */
   const veil = useMemo((): Veil[] => {
     if (!roads || !later || !fine) return []
@@ -533,8 +547,8 @@ function Terrain(p: Props) {
         </radialGradient>
         {[0, 1].map((i) => (
           <radialGradient key={i} id={`pt-haze-${i}`}>
-            <stop offset="0" stopColor={`var(--neon-${i})`} stopOpacity=".2" />
-            <stop offset="1" stopColor={`var(--neon-${i})`} stopOpacity="0" />
+            <stop offset="0" stopColor={`var(--glow-${i})`} stopOpacity=".2" />
+            <stop offset="1" stopColor={`var(--glow-${i})`} stopOpacity="0" />
           </radialGradient>
         ))}
         <mask id="pt-fade-m" maskUnits="userSpaceOnUse" x="-300" y="-100" width="1580" height="800">
@@ -584,9 +598,9 @@ function Terrain(p: Props) {
         <defs>
           {[0, 1, 2].map((i) => (
             <radialGradient key={i} id={`pt-shine-${i}`}>
-              <stop offset="0" stopColor={`var(--neon-${i})`} stopOpacity=".5" />
-              <stop offset=".45" stopColor={`var(--neon-${i})`} stopOpacity=".14" />
-              <stop offset="1" stopColor={`var(--neon-${i})`} stopOpacity="0" />
+              <stop offset="0" stopColor={`var(--glow-${i})`} stopOpacity=".5" />
+              <stop offset=".45" stopColor={`var(--glow-${i})`} stopOpacity=".14" />
+              <stop offset="1" stopColor={`var(--glow-${i})`} stopOpacity="0" />
             </radialGradient>
           ))}
         </defs>
@@ -600,7 +614,7 @@ function Terrain(p: Props) {
     )}
     {roads && veil.length > 0 && <Cars cam={cam} roads={roads} veil={veil} plates={shown.map((m) => ({ ...placeOf(m), w: phone ? 240 : PLATE.w, h: phone ? 96 : PLATE.h, up: phone ? 30 : 20 }))} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
     {alive.length > 0 && <Life list={alive} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
-    {layered && !turning && <Sky cam={cam} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
+    {layered && !turning && <Sky cam={cam} stands={stands} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
     {/* The boxes' names, over everything that moves. */}
     <svg className="pt-city pt-labels" viewBox={viewBox} data-small={phone || undefined} data-turning={turning || undefined}>
       {pin && (

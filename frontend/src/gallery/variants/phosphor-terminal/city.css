@@ -252,12 +252,15 @@
 /* Neon: letters in the sign's color over a wide, faint copy of themselves. Dark while its window is asleep. */
 [data-tone='0'] {
   --tone: var(--neon-0);
+  --tone-glow: var(--glow-0);
 }
 [data-tone='1'] {
   --tone: var(--neon-1);
+  --tone-glow: var(--glow-1);
 }
 [data-tone='2'] {
   --tone: var(--neon-2);
+  --tone-glow: var(--glow-2);
 }
 .pt-city .pt-sign {
   pointer-events: none;
@@ -519,7 +522,4 @@
   left: 0;
   top: 0;
   will-change: transform;
-}
-.pt-sky > canvas[data-paper] {
-  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.25));
 }

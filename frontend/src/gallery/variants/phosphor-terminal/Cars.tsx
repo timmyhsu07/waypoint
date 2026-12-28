@@ -7,7 +7,7 @@ import type { Draw } from '../../kit/motion'
 import { HALF } from './city'
 import { project, type Camera } from './iso'
 import { lane, onStreet, type Street } from './roads'
-import { carInk, carOf, garage, read, seenOf, wayOf, type Car, type Fit, type Sheet } from './traffic'
+import { carInk, carOf, clock, garage, read, seenOf, wayOf, type Car, type Fit, type Sheet } from './traffic'
 
 /** Something the city paints, in its order: a road of one of the two kinds, or what hides one. */
 export type Veil = { d: string; road: 'street' | 'over' | null }
@@ -56,7 +56,7 @@ export function Cars({ cam, roads, veil, plates, view }: { cam: Camera; roads: R
         if (!sheet) continue
         const run = (r: Street, from: number, to: number, z: (u: number) => number) => {
           for (const [way, side] of [[1, 0.21], [-1, -0.21]] as const)
-            for (const { u, id } of lane(r, way, 40 + t, from, to)) {
+            for (const { u, id } of lane(r, way, clock(t > 0), from, to)) {
               const at = (d: number) => project(cam, ...onStreet(r, u + d, side), z(u))
               // It comes out of the rock and goes back into it.
               const part = seenOf(at(0.4), at(-0.4), sheet, fit) * Math.min(1, (u - from) / 0.6, (to - u) / 0.6)
