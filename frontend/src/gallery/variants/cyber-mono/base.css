@@ -34,6 +34,8 @@
   --glow: color-mix(in srgb, var(--glow-c) 20%, transparent);
   --halo: color-mix(in srgb, var(--glow-c) 6%, transparent);
 }
+/* On paper black ink gives no light. */
+.cm-root[data-theme='sumi'][data-theme],
 .cm-root[data-glow='off'] {
   --glow: transparent;
   --halo: transparent;

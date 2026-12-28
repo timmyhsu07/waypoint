@@ -484,7 +484,7 @@
   stroke-width: 1.5;
 }
 .pt-city .pt-tow-seam[data-wide] {
-  stroke: var(--tone);
+  stroke: var(--tone-glow);
   stroke-width: 6;
   opacity: 0.24;
 }
@@ -492,7 +492,7 @@
   fill: var(--hot);
 }
 .pt-city .pt-tow-pool {
-  fill: var(--tone);
+  fill: var(--tone-glow);
   opacity: 0.16;
 }
 .pt-city .pt-tow:is(:hover, :focus-visible) .pt-tow-wall {

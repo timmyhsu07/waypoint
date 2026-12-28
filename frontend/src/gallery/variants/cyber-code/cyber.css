@@ -20,8 +20,11 @@
   overflow: hidden;
   isolation: isolate;
 }
-/* Sumi is paper: text casts a soft gray shadow instead of its own light. */
-.cc-root[data-theme='sumi'] { --glint: var(--now); --halo: 0 1px 4px color-mix(in srgb, var(--com) 35%, transparent); }
+/* Sumi is paper: black ink gives no light. */
+.cc-root[data-theme='sumi'] { --glint: var(--now); --halo: none; --lit: transparent; }
+.cc-root[data-theme='sumi'] :is(.cc-topnav, .cc-topnav .nv-g, .cc-ws, .cc-out, .cc-frame[data-focal]) { box-shadow: none; filter: none; }
+.cc-root[data-theme='sumi'] .cc-block[data-sel] { box-shadow: 0 0 0 1px var(--osd); }
+.cc-root[data-theme='sumi'] .cc-chip::before { box-shadow: none !important; }
 .cc-root[data-bloom='soft'] {
   --halo: none;
   --lit: transparent;

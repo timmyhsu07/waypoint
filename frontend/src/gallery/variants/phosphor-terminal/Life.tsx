@@ -93,6 +93,7 @@ export function Life({ list, view, className = 'pt-life' }: { list: Alive[]; vie
       g.scale(k, k)
       const [core, bg, mark, hot] = [of('--core'), of('--bg'), of('--mark'), of('--hot')]
       const neon = [of('--neon-0'), of('--neon-1'), of('--neon-2')]
+      const shed = [of('--glow-0'), of('--glow-1'), of('--glow-2')]
       const ink = { warm: `color-mix(in srgb, ${mark} 82%, ${core})`, cool: `color-mix(in srgb, ${neon[1]} 74%, ${core})` }
       const shape = (q: P2[]) => {
         g.beginPath()
@@ -101,7 +102,7 @@ export function Life({ list, view, className = 'pt-life' }: { list: Alive[]; vie
         g.fill()
       }
       const glow = (p: P2, r: number, color: string, a: number, flat = 1) => {
-        if (a < 0.01) return
+        if (a < 0.01 || color === 'transparent') return
         g.globalAlpha = a * come
         g.drawImage(light(color), p[0] - r, p[1] - r * flat, r * 2, r * 2 * flat)
       }
@@ -116,13 +117,14 @@ export function Life({ list, view, className = 'pt-life' }: { list: Alive[]; vie
         // The light runs up from band to band, in a color that turns slowly to the next.
         const pace = 5 + noise(n, 17) * 5
         const hue = t / 14 + n * 0.7
-        const [c0, c1, mix] = [neon[Math.floor(hue) % 3], neon[(Math.floor(hue) + 1) % 3], hue % 1]
+        const [n0, n1, mix] = [Math.floor(hue) % 3, (Math.floor(hue) + 1) % 3, hue % 1]
+        const [c0, c1] = [neon[n0], neon[n1]]
         a.bands.forEach((q, i) => {
           const wave = Math.max(0, Math.cos((t / pace - i / Math.max(3, a.bands.length)) * Math.PI * 2)) ** 3
           const m = middle(q)
           const wide = Math.max(16, Math.abs(q[1][0] - q[0][0]) * 0.8)
-          glow(m, wide, c0, (0.16 + wave * 0.5) * (1 - mix), 0.6)
-          glow(m, wide, c1, (0.16 + wave * 0.5) * mix, 0.6)
+          glow(m, wide, shed[n0], (0.16 + wave * 0.5) * (1 - mix), 0.6)
+          glow(m, wide, shed[n1], (0.16 + wave * 0.5) * mix, 0.6)
           g.globalAlpha = (0.3 + wave * 0.7) * come
           g.fillStyle = mix < 0.5 ? c0 : c1
           shape(q)

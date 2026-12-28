@@ -3,6 +3,7 @@
    key: links and keys. num: due days. hot + hotfg: urgent, always a filled block. mark: now, next and markers.
    line: frames. faint: rules. lit: the lines in a live window.
    neon-0 to 2: the city's signs, haze and light trails; they carry no meaning.
+   glow-0 to 2 and ws-glow: the same colors as light. Black gives none, so on paper only red glows.
    core: what a sign's light is mixed with (white in the dark, ink on paper); blend: how that light lies on the city.
    City: tar + lane: the roads and their border lines, a color no building has. road, plot; e = a building asleep, l = live, o = in the selected district (edge, then f for its fill). */
 :where(.pt-root) {
@@ -30,6 +31,9 @@
   --tglow: 55%;
   --tglow-r: 10px;
   --scan: 0.16;
+  --glow-0: var(--neon-0);
+  --glow-1: var(--neon-1);
+  --glow-2: var(--neon-2);
   --core: #fff;
   --blend: screen;
   --scheme: dark;
@@ -206,8 +210,10 @@
   --lit: #1c1b19;
   --faint: #c5c0b4;
   --wash: rgba(18, 18, 18, 0.07);
-  --glow: rgba(18, 18, 18, 0.22);
-  --halo: 4px;
+  --glow: transparent;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --halo: 0px;
   --dot: #bdb4a2;
   --dot-opacity: 0.4;
   --ok: #1c1b19;
@@ -216,7 +222,7 @@
   --mark: #bc102c;
   --road: #cbc5b8;
   --ef: var(--panel);
-  --tglow: 35%;
+  --tglow: 0%;
   --scan: 0.035;
   --core: #121212;
   --blend: multiply;
@@ -296,6 +302,13 @@
 /* ---- rules only some schemes need */
 
 /* Each workspace's own hue, on its frame, its name and its buildings: Orbital, Sumi, Wangan and Ghostwire. */
+/* A workspace's light is its color; on paper only the red one has any. */
+:where(.pt-root) [data-ws] {
+  --ws-glow: var(--ws, var(--mark));
+}
+:where(.pt-root[data-theme='sumi']) [data-ws]:not([data-ws='internships']) {
+  --ws-glow: transparent;
+}
 :where(.pt-root[data-theme='orbital']) [data-ws='research'] {
   --ws: #39d6c8;
 }

@@ -98,6 +98,12 @@
   box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 48%, transparent), inset 0 0 12px color-mix(in srgb, var(--tone) 24%, transparent);
   text-shadow: 0 0 5px color-mix(in srgb, var(--tone) 85%, transparent), 0 0 18px var(--tone);
 }
+/* On paper every title is red, the one color there that gives light, and its letters stay sharp. */
+.pt-root[data-theme='sumi'][data-city] :is(.pt-neon, .nv-page h1) {
+  --tone: var(--neon-0);
+  color: var(--tone);
+  text-shadow: none;
+}
 /* The struts it hangs from. */
 .pt-root[data-city] :is(.pt-neon, .nv-page h1)::before {
   content: '';
@@ -153,7 +159,7 @@
   --mark-ring: var(--tag-ring);
 }
 .pt-root[data-city][data-glow] .pt-top [aria-current='page'] {
-  box-shadow: 0 9px 14px -7px var(--neon-1), 0 2px 0 -0.5px var(--neon-1);
+  box-shadow: 0 9px 14px -7px var(--glow-1), 0 2px 0 -0.5px var(--neon-1);
 }
 
 /* ---- section heads: a lit tube at the start of each rule */
@@ -170,7 +176,7 @@
   background: color-mix(in srgb, var(--neon-1) 60%, var(--core));
 }
 .pt-root[data-city][data-glow] :is(.pt-sec > header, .pt-thisweek > header, .pt-tree > header, .pt-todos > header)::after {
-  box-shadow: 0 0 8px 1px var(--neon-1);
+  box-shadow: 0 0 8px 1px var(--glow-1);
 }
 .pt-root[data-city] :is(.pt-sec, .pt-stack > *):nth-of-type(2n) > header::after {
   background: color-mix(in srgb, var(--neon-0) 60%, var(--core));
@@ -217,7 +223,7 @@
 }
 .pt-root[data-city][data-glow] .pt-folder::before,
 .pt-root[data-city][data-glow] .pt-folder::after {
-  --c: var(--ws, var(--mark));
+  --c: var(--ws-glow, var(--mark));
   content: '';
   position: absolute;
   z-index: -1;
@@ -301,7 +307,7 @@
   background: var(--sel);
 }
 .pt-root[data-city][data-glow] .pt-ev:not([data-past]) .pt-ev-block {
-  box-shadow: 0 0 14px color-mix(in srgb, var(--ws, var(--mark)) 55%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ws-glow, var(--mark)) 55%, transparent);
 }
 .pt-beam {
   display: none;
@@ -371,7 +377,7 @@
   border-top-color: var(--neon-0);
 }
 .pt-root[data-city][data-glow] .pt-tokens > div span {
-  box-shadow: 0 -3px 9px -2px var(--neon-1);
+  box-shadow: 0 -3px 9px -2px var(--glow-1);
 }
 .pt-root[data-city][data-glow] .pt-tokens > div span:nth-child(3n + 1) {
   box-shadow: 0 -3px 9px -2px var(--neon-0);
