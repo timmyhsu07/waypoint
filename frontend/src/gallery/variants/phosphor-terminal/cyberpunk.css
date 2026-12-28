@@ -6,7 +6,7 @@
 .pt-root[data-away] *::after {
   animation-play-state: paused !important;
 }
-.pt-root:not([data-motion]) :is(.pt-shine, .pt-rain::before) {
+.pt-root:not([data-motion]) .pt-shine {
   animation: none;
 }
 
@@ -250,28 +250,6 @@
 .pt-root[data-city][data-glow] .pt-folder[data-on]::after {
   opacity: 0.9;
 }
-/* Only opacity and transform change, so the compositor glides it and nothing is drawn again. */
-@keyframes pt-pool {
-  from {
-    opacity: 0.62;
-    transform: translate(-7%, 3%) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translate(7%, -4%) scale(1.06);
-  }
-}
-.pt-root[data-city][data-glow][data-motion] .pt-folder::before {
-  animation: pt-pool 7s ease-in-out infinite alternate;
-}
-.pt-root[data-motion] .pt-folder:nth-child(2n)::before {
-  animation-duration: 9s;
-  animation-delay: -4s;
-}
-.pt-root[data-motion] .pt-folder:nth-child(3n)::before {
-  animation-duration: 8s;
-  animation-delay: -6.5s;
-}
 @media (prefers-reduced-motion: reduce) {
   .pt-root .pt-folder::after {
     transition: none;
@@ -359,7 +337,7 @@
   }
 }
 .pt-root[data-motion] .pt-hazard::before {
-  animation: pt-hazard 2.4s linear infinite;
+  animation: pt-hazard 2.4s steps(24) infinite;
 }
 .pt-root[data-city][data-glow] .pt-alert {
   box-shadow: 0 0 18px color-mix(in srgb, var(--hot) 42%, transparent), inset 0 0 22px color-mix(in srgb, var(--hot) 14%, transparent);

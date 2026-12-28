@@ -1,16 +1,19 @@
 // Gallery kit: dragging, for the board and the things on it.
 
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { hold } from './motion'
 
 export type View = { x: number; y: number; z: number }
 export const HOME: View = { x: 0, y: 0, z: 1 }
 
 /** Follows a pointer until it lifts. */
 export function track(move: (e: PointerEvent) => void, end: (e: PointerEvent) => void) {
+  hold(true)
   const stop = (e: PointerEvent) => {
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', stop)
     window.removeEventListener('pointercancel', stop)
+    hold(false)
     end(e)
   }
   window.addEventListener('pointermove', move)

@@ -21,7 +21,7 @@ const ENOUGH = 0.7
 const LONG = 14
 type Box = { x: number; y: number; w: number; h: number }
 const FIRST_MS = 3500
-const REST_MS = [13000, 24000]
+const REST_MS = [28000, 48000]
 /** How far out it starts, how many cells it does a second, and how high over its road it is. */
 const OUT = 34
 const PACE = 3.6

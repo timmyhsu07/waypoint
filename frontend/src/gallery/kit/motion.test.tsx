@@ -6,6 +6,7 @@ import { SCENES as ASCII } from '../variants/cyber-code/ascii'
 import { SCENES as PIXELS, tapePixel } from '../variants/cyber-mono/scenes'
 import { layout } from '../variants/phosphor-terminal/nightview'
 import { Moving } from './Moving'
+import { track } from './drag'
 import { beat, Moves, noise, useMotion, type Draw } from './motion'
 
 let root: Root
@@ -106,6 +107,20 @@ test('endless stepped animations are held and moved by the clock; glides and one
   await act(async () => root.render(<Root on={false} />))
   expect(step.playState).toBe('running')
   Reflect.deleteProperty(document, 'getAnimations')
+})
+
+test('pictures wait during a drag and go on when it ends, also when it is broken off', () => {
+  const job = vi.fn()
+  const stop = beat(job, 100)
+  for (const [n, end] of ['pointerup', 'pointercancel'].entries()) {
+    track(() => {}, () => {})
+    vi.advanceTimersByTime(500)
+    expect(job).toHaveBeenCalledTimes(n * 2)
+    window.dispatchEvent(new Event(end))
+    vi.advanceTimersByTime(200)
+    expect(job).toHaveBeenCalledTimes(n * 2 + 2)
+  }
+  stop()
 })
 
 test('noise is the same every time, from 0 to 1', () => {

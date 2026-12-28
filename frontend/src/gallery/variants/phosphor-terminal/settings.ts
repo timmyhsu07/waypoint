@@ -14,11 +14,10 @@ export const DEFAULTS = {
   detail: true,
   /** On trial (0.19): the Map's windows as the buildings of Workspaces, and a city that goes on around them. */
   towers: true,
-  rain: true,
   /** The Map's folders (Folders.tsx), on trial: how they look and what the line under one says. */
   folders: 'files',
   says: 'state',
-  /** Traffic, rain and pulses move. Nothing with words on it does. */
+  /** Traffic, lights and pulses move. Nothing with words on it does. */
   motion: true,
   wordmark: 'full',
   /** The name's letters, on trial: Waypoint's own (wide and cut), retro digital ones, or an open font's (kit/brandShapes.ts). */

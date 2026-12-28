@@ -29,12 +29,16 @@ export const TICK_MS = 100
 const jobs = new Map<() => void, number>()
 let clock = 0
 let count = 0
+let held = false
+/** While something is dragged the pictures wait, so the drag has the machine to itself. */
+export const hold = (on: boolean) => void (held = on)
 /** Calls `job` about every `ms`, in step with everything else that moves. Answers with its stop. */
 export function beat(job: () => void, ms: number): () => void {
   jobs.set(job, Math.max(1, Math.round(ms / TICK_MS)))
   if (!clock) {
     count = 0
     clock = window.setInterval(() => {
+      if (held) return
       count++
       for (const [f, n] of [...jobs]) if (count % n === 0) f()
     }, TICK_MS)

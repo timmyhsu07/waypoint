@@ -85,7 +85,7 @@ export function heightAt(c: Camera, s: Street, u: number, seen: Map<number, numb
 export function street(turned: boolean, a: number): Street {
   const n = a * 5 + (turned ? 31 : 0)
   const fast = (a === 0 && !turned) || noise(n, 4) > 0.55
-  return { turned, a, at: a * PITCH + 3.5, pace: fast ? 1.5 : 0.95, gap: fast ? 15 : 20, wide: fast ? 0.5 : 0.42 }
+  return { turned, a, at: a * PITCH + 3.5, pace: fast ? 1.1 : 0.7, gap: fast ? 15 : 20, wide: fast ? 0.5 : 0.42 }
 }
 /** A place on a street: `side` cells beside its middle. */
 export const onStreet = (s: Street, u: number, side = 0): P2 => (s.turned ? [u, s.at + side] : [s.at + side, u])

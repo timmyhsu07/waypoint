@@ -32,7 +32,6 @@ export const HINT: Record<string, string> = {
   texture: 'Small dots behind the page',
   todos_on_map: 'Low blocks for open to dos',
   detail: 'Signs, traffic and skylines',
-  rain: 'Over the city',
   towers: 'On trial: each window its own building, in a city without an end',
   motion: 'Moving pictures, pulses and sweeps',
   tips: 'Short lines that explain a page',

@@ -538,3 +538,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 ## 2026-12-27, 23:45: flat flyers on the roads, and no black light (build 0.19, not installed)
 - A flyer is a flat line drawing in the theme's ink over a road, not a solid model with colors of its own. Reason: my words; everything around it is drawn in lines.
 - Glow has its own color variables, and black ones are transparent. Reason: a black halo on paper looks like a smudge.
+
+## 2026-12-28: no rain, and less lag (build 0.19, not installed)
+- The rain is gone. It moved a masked layer over the whole Map 60 times a second and cost more than everything else there together (46 of 124% of one core in the test browser).
+- An endless CSS animation that glides makes the browser build the page 60 times a second. In Wireframe terminal none is left: they step on the shared clock, ten times a second, or stand still. The folders' moving light was one (28%).
+- Measure the CPU of all the browser's processes, not the main thread: scripts were 2% of the Map's cost.
+- The far city is drawn 26 blocks or roads a frame and shown when it is done. Reason: drawn at once it stopped a drag for 350 ms.

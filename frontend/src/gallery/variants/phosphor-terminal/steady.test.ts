@@ -2,9 +2,9 @@
 import { globSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
-// Tim's word, 2026-12-27: no label flickers in this design, but one sign at a time (Life.tsx). What may move here: rain,
+// Tim's word, 2026-12-27: no label flickers in this design, but one sign at a time (Life.tsx). What may move here:
 // light on the ground, the cursor, and the clock's colon.
-const MAY_MOVE = ['pt-lit', 'pt-rain', 'pt-pool', 'pt-breathe', 'pt-hazard', 'pt-scan', 'pt-pulse', 'pt-blink', 'pt-colon']
+const MAY_MOVE = ['pt-lit', 'pt-breathe', 'pt-hazard', 'pt-scan', 'pt-pulse', 'pt-blink', 'pt-colon']
 
 it('has no flickering label', () => {
   const css = globSync('src/gallery/variants/phosphor-terminal/*.css').map((f) => readFileSync(f, 'utf8')).join('\n')

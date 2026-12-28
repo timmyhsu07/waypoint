@@ -4,7 +4,7 @@
 // comes from its corner's own number, so it always looks the same. A canvas under the city, drawn when something changes, and
 // a second one over it for the cars.
 
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { View } from '../../kit/drag'
 import { Moves } from '../../kit/motion'
 import { HALF } from './city'
@@ -48,6 +48,10 @@ type Item = { near: number; z: number; front: boolean; paint: () => void }
 
 /** The last picture, so coming back to the Map shows it at once instead of drawing the city again. */
 let kept: { key: string; picture: HTMLCanvasElement; traffic: Traffic } | null = null
+/** Where the next picture is drawn; the finished one is kept on it. */
+let desk: HTMLCanvasElement | null = null
+/** How many blocks and roads one frame draws. */
+const SLICE = 26
 const DEEP = 120
 const NONE: Sheet = { w: 0, h: 0, on: new Uint8Array() }
 
@@ -71,6 +75,7 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
   const { look: theme } = useContext(Moves)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [traffic, setTraffic] = useState<Traffic | null>(null)
+  const [ready, setReady] = useState(false)
   /** What of the city the picture shows; the board may already show another part. */
   const [view, setView] = useState(now)
   const [dx, dy] = [now.x - view.x, now.y - view.y]
@@ -80,7 +85,19 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
     const id = setTimeout(() => setView(now), out ? 0 : 130)
     return () => clearTimeout(id)
   }, [now, view, dx, dy])
-  const zoom = now.z / view.z
+  // The picture on the board can be older than the one being drawn. It is put in its place here, not by React, so that it
+  // moves in the same frame as it is swapped.
+  const frame = useRef<HTMLDivElement>(null)
+  const shown = useRef(now)
+  const put = useCallback(() => {
+    const zoom = at.current.z / shown.current.z
+    if (frame.current) frame.current.style.transform = `translate(${at.current.x - shown.current.x * zoom}px, ${at.current.y - shown.current.y * zoom}px) scale(${zoom})`
+  }, [])
+  const at = useRef(now)
+  useLayoutEffect(() => {
+    at.current = now
+    put()
+  }, [now, put])
   // A side of the city keeps its shapes, so moving the Map only draws them again.
   const made = useMemo(() => ({ cam, parts: new Map<string, Part[]>(), heights: new Map<string, Map<number, number>>(), coils: new Map<string, { of: Spiral; road: Piece[] }>() }), [cam])
   useEffect(() => {
@@ -97,25 +114,37 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
     const [bw, bh] = [w - PAST * 2, h - PAST * 2]
     if (!el || !w || !h || away) return
     let again: ReturnType<typeof setTimeout> | undefined
-    const raf = requestAnimationFrame(function paint() {
+    let raf = requestAnimationFrame(function paint() {
       const css = getComputedStyle(el)
       const of = (n: string) => css.getPropertyValue(n).trim()
       // The colors can land after the first frame.
       if (!of('--bg') || !of('--neon-0')) return void (again = setTimeout(paint, 80))
-      const g = el.getContext('2d')
-      if (!g) return
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      // The city is dim and far: finer pixels than this only cost time.
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1)
       const [cw, ch] = [Math.ceil(w * dpr), Math.ceil(h * dpr)]
-      if (el.width !== cw) el.width = cw
-      if (el.height !== ch) el.height = ch
+      /** Puts a finished picture on the board. */
+      const swap = (from: HTMLCanvasElement) => {
+        const on = el.getContext('2d')
+        if (el.width !== cw) el.width = cw
+        if (el.height !== ch) el.height = ch
+        on?.clearRect(0, 0, cw, ch)
+        on?.drawImage(from, 0, 0)
+        shown.current = view
+        put()
+        setReady(true)
+      }
       const fit = Math.min(bw / box.w, bh / box.h)
       const k = fit * view.z
       const ox = PAST + view.x + ((bw - box.w * fit) / 2 - box.x * fit) * view.z
       const oy = PAST + view.y + ((bh - box.h * fit) / 2 - box.y * fit) * view.z
-      g.setTransform(1, 0, 0, 1, 0, 0)
-      g.clearRect(0, 0, cw, ch)
       const key = [cw, ch, theme, of('--bg'), of('--line'), cam.theta, cam.scale, view.x, view.y, view.z, box.y, box.h, plots].join()
-      if (kept?.key === key) return (g.drawImage(kept.picture, 0, 0), setTraffic(kept.traffic))
+      if (kept?.key === key) return (swap(kept.picture), setTraffic(kept.traffic))
+      kept = null
+      desk ??= document.createElement('canvas')
+      ;[desk.width, desk.height] = [cw, ch]
+      const picture = desk
+      const g = picture.getContext('2d')
+      if (!g) return
       g.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy)
       // Where each road can be seen, so a car goes behind what stands before its road. One sheet for the roads below the
       // workspaces and one for those above, since the upper ones cross over the lower.
@@ -355,36 +384,33 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
       }
       g.lineJoin = 'round'
       items.sort((a, b) => Number(a.front) - Number(b.front) || a.near - b.near || a.z - b.z)
-      let rock = false
-      const middle = () => {
-        rock = true
-        for (const m of rocks(cam, plots)) cliff(m.base, m.top, 0.72, m.seed, true)
+      const jobs = items.map((m) => m.paint)
+      const first = items.findIndex((m) => m.front)
+      jobs.splice(first < 0 ? jobs.length : first, 0, ...rocks(cam, plots).map((m) => () => cliff(m.base, m.top, 0.72, m.seed, true)))
+      // A few at a time, so nothing waits for the city: the old picture stays until the new one is done.
+      let done = 0
+      const slice = () => {
+        const t0 = performance.now()
+        for (let n = 0; n < SLICE && done < jobs.length && performance.now() - t0 < 6; n++) jobs[done++]()
+        if (done < jobs.length) return void (raf = requestAnimationFrame(slice))
+        g.globalAlpha = 1
+        swap(picture)
+        setTraffic(null)
+        // Its cars come a moment later.
+        again = setTimeout(() => {
+          const seen: Traffic = { cam, fine: FINE, k, ox, oy, see, lines, spirals, more, heights: made.heights, below: below.m ? read(below.m) : NONE, above: above.m ? read(above.m) : NONE, simple }
+          kept = { key, picture, traffic: seen }
+          setTraffic(seen)
+        }, 60)
       }
-      for (const m of items) {
-        if (m.front && !rock) middle()
-        m.paint()
-      }
-      if (!rock) middle()
-      g.globalAlpha = 1
-      const picture = kept?.picture ?? document.createElement('canvas')
-      picture.width = cw
-      picture.height = ch
-      picture.getContext('2d')?.drawImage(el, 0, 0)
-      // Its cars come a moment later, so the picture doesn't wait for them.
-      kept = null
-      setTraffic(null)
-      again = setTimeout(() => {
-        const seen: Traffic = { cam, fine: FINE, k, ox, oy, see, lines, spirals, more, heights: made.heights, below: below.m ? read(below.m) : NONE, above: above.m ? read(above.m) : NONE, simple }
-        kept = { key, picture, traffic: seen }
-        setTraffic(seen)
-      }, 60)
+      slice()
     })
     return () => (cancelAnimationFrame(raf), clearTimeout(again))
   }, [made, size, view.x, view.y, view.z, box.x, box.y, box.w, box.h, more, away, theme, plots]) // eslint-disable-line react-hooks/exhaustive-deps
   useCars(cars, away ? null : traffic, size)
   return (
-    <div className="pt-beyond" style={{ inset: -PAST, transformOrigin: `${PAST}px ${PAST}px`, transform: `translate(${now.x - view.x * zoom}px, ${now.y - view.y * zoom}px) scale(${zoom})` }} aria-hidden>
-      <canvas ref={ref} className="pt-sprawl" data-off={away || undefined} />
+    <div ref={frame} className="pt-beyond" style={{ inset: -PAST, transformOrigin: `${PAST}px ${PAST}px` }} aria-hidden>
+      <canvas ref={ref} className="pt-sprawl" data-off={away || !ready || undefined} />
       <canvas ref={cars} className="pt-sprawl" data-off={away || undefined} />
     </div>
   )

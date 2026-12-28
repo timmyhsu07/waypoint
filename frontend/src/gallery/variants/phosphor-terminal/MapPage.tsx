@@ -183,7 +183,6 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             onToday={() => d.go('today')}
           />
         </Board>
-        {c.values.rain && <div className="pt-rain" aria-hidden />}
         <p className="pt-point">
           {pointed ? (
             <>

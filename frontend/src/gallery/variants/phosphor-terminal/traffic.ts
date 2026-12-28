@@ -159,7 +159,7 @@ export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traff
     if (!traffic) return void g.clearRect(0, 0, el.width, el.height)
     const css = getComputedStyle(el)
     const of = (n: string) => css.getPropertyValue(n).trim()
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1)
     const draw = garage(traffic.cam, carInk(of), dpr * traffic.k)
     const [cw, ch] = [Math.ceil(w * dpr), Math.ceil(h * dpr)]
     const frame = () => {

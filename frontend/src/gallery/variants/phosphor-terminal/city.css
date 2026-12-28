@@ -313,32 +313,6 @@
   pointer-events: none;
   mix-blend-mode: var(--blend);
 }
-.pt-rain {
-  position: absolute;
-  inset: 128px 0 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0.34;
-  mask-image: linear-gradient(transparent, #000 25%, #000 70%, transparent);
-}
-.pt-rain::before {
-  content: '';
-  position: absolute;
-  inset: -240px 0 0;
-  background: var(--neon-1);
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Cpath d='M22 10l-3 26M71 60l-2 18M118 22l-3 30M160 96l-2 16M44 128l-3 28M96 150l-2 18M139 178l-3 30M14 196l-2 16M82 214l-2 14' stroke='%23fff' stroke-width='.9'/%3E%3C/svg%3E");
-  animation: pt-rain 0.9s linear infinite;
-}
-@keyframes pt-rain {
-  to {
-    transform: translateY(240px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pt-rain::before {
-    animation: none;
-  }
-}
 .pt-city :is(.pt-car, .pt-lamp, .pt-rail, .pt-train) {
   pointer-events: none;
 }
