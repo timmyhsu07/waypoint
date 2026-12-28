@@ -99,8 +99,8 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - E9 My picks from `cyber-versions.html` (2026-12-28, 15:40) and a change of course: a darker, more serious, retrofuturist look in place of pixel letters, glow and pictures. F says what holds now; E7 and E8 hold where F says nothing.
 
 ### The serious Cyber design (my words, 2026-12-28, 15:40; draft in `waypoint-serious.html`, source `proposed-designs/cyber-serious/`)
-- F1 Look: near black, hairlines, no glow, no extruded titles. B612 for text, Michroma for titles and big numbers. Data is drawn in dots. **Choice:** Lines (no boxes) or Plates; Bone, Amber or White.
-- F2 Wordmark: eight letters of one height, set as one block, after the way Arasaka's name is built; the letters are drawn for Waypoint, nothing is copied. **Choice:** Cut, Quarter circles, Wedge, Slit or One bar. Characters are typed inside the exact outline, then a line of light leaves it solid.
+- F1 Look: near black, hairlines, no glow, no extruded titles. B612 for text, Michroma for titles and big numbers. Data is drawn in dots. **Choice** (more of them after my words of 15:51): the look, one of Headquarters (solid bar, cut corners), Exchange (one seamless grid), Tower (pages at the left, large names), Dossier (thick rules), Lines or Plates; the color, one of Crimson, Midnight, Steel, Olive, Paper, Bone, Amber or White.
+- F2 Wordmark: eight letters of one height, set as one block, after the way Arasaka's name is built; the letters are drawn for Waypoint, nothing is copied. **Choice:** Cut, Vault, Blade, Wedge, Quarter circles, Slit or One bar. Characters are typed inside the exact outline, then a line of light leaves it solid.
 - F3 Map: the left side is the day only (sun over water, schedule, stats under it). Workspaces with their lines. Tokens, status and log are one bar at the bottom that opens and closes. Now playing is where the picture was.
 - F4 Today: one thin progress line, no buildings. No deadlines panel (it repeats the to dos). Week load has its place. Next is the next event of the calendar.
 - F5 Workspaces: the list and one large, no picture.

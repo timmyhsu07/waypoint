@@ -1,4 +1,4 @@
-// Five wordmarks drawn for Waypoint. In each, all eight letters are one height, stand 7 apart and share one rule for their corners.
+// Seven wordmarks drawn for Waypoint. In each, all eight letters are one height, stand 7 apart and share one rule for their corners.
 import { RING, W } from '../../frontend/src/gallery/kit/brandShapes'
 type P = number[][]
 export type Mark = { id: string; name: string; what: string; gap: number; kern?: Record<number, number>; soft: number; letters: [width: number, shapes: P[], arcs?: string][] }
@@ -65,7 +65,27 @@ const wedge: Mark = { id: 'wedge', name: 'Wedge', what: 'Blocks with triangles t
   [112, [p(0, 0, 34, 0, 80, 60, 80, 0, 112, 0, 112, 100, 78, 100, 32, 40, 32, 100, 0, 100)]],
   [108, [p(0, 0, 108, 0, 88, 30, 70, 30, 70, 100, 38, 100, 38, 30, 0, 30)]] ] }
 void arc
-export const MARKS = [cut, orbit, wedge, slit, lean]
+// 6. Vault: the widest and lowest, with single slots for counters.
+const vault: Mark = { id: 'vault', name: 'Vault', what: 'The widest and heaviest. Every opening is one thin slot, all of the same width, so the word is almost a solid plate.', gap: 5, soft: 1, letters: [
+  [176, [p(0, 0, 50, 0, 50, 70, 63, 70, 63, 0, 113, 0, 113, 70, 126, 70, 126, 0, 176, 0, 176, 74, 150, 100, 0, 100)]],
+  [138, [p(0, 100, 0, 30, 30, 0, 138, 0, 138, 100, 88, 100, 88, 74, 50, 74, 50, 100), p(44, 50, 44, 38, 88, 38, 88, 50)]],
+  [134, [p(0, 0, 50, 0, 50, 34, 84, 34, 84, 0, 134, 0, 134, 40, 108, 66, 92, 66, 92, 100, 42, 100, 42, 66, 26, 66, 0, 40)]],
+  [132, [p(0, 0, 106, 0, 132, 26, 132, 72, 50, 72, 50, 100, 0, 100), p(50, 34, 50, 46, 88, 46, 88, 34)]],
+  [138, [p(26, 0, 138, 0, 138, 74, 112, 100, 0, 100, 0, 26), p(50, 44, 50, 56, 88, 56, 88, 44)]],
+  [50, [p(0, 0, 50, 0, 50, 100, 0, 100)]],
+  [138, [p(0, 0, 112, 0, 138, 26, 138, 100, 76, 100, 76, 38, 62, 38, 62, 100, 0, 100)]],
+  [130, [p(0, 0, 130, 0, 130, 10, 104, 36, 90, 36, 90, 100, 40, 100, 40, 36, 0, 36)]] ] }
+// 7. Blade: one long diagonal in every letter.
+const blade: Mark = { id: 'blade', name: 'Blade', what: 'Each letter is a block opened by one long diagonal, all at the same angle. Fast and severe.', gap: 6, kern: { 1: -46 }, soft: 1.5, letters: [
+  [156, [p(0, 0, 34, 0, 34, 52, 64, 0, 94, 0, 94, 52, 124, 0, 156, 0, 156, 14, 106, 100, 66, 100, 66, 58, 42, 100, 0, 100)]],
+  [120, [p(0, 100, 58, 0, 120, 0, 120, 100, 86, 100, 86, 76, 50, 76, 36, 100), p(65, 50, 78, 28, 86, 28, 86, 50)]],
+  [116, [p(0, 0, 36, 0, 36, 32, 58, 32, 77, 0, 116, 0, 58, 100, 20, 100, 41, 64, 0, 64)]],
+  [112, [p(0, 0, 112, 0, 112, 26, 86, 70, 34, 70, 34, 100, 0, 100), p(34, 28, 76, 28, 68, 42, 34, 42)]],
+  [120, [p(26, 0, 120, 0, 120, 56, 94, 100, 0, 100, 0, 44), p(34, 52, 48, 28, 86, 28, 86, 48, 72, 72, 34, 72)]],
+  [34, [p(0, 0, 34, 0, 34, 100, 0, 100)]],
+  [120, [p(0, 0, 36, 0, 86, 50, 86, 0, 120, 0, 120, 100, 84, 100, 34, 50, 34, 100, 0, 100)]],
+  [114, [p(0, 0, 114, 0, 97, 30, 74, 30, 74, 100, 40, 100, 40, 30, 0, 30)]] ] }
+export const MARKS = [cut, vault, blade, wedge, orbit, slit, lean]
 const path = (s: P[], dx: number) => s.map((q) => `M${q.map(([x, y]) => `${+(x + dx).toFixed(2)} ${+y.toFixed(2)}`).join('L')}Z`).join('')
 /** Letters as one path each, already in place, and the word's width. The icon stands before them, exactly as high. */
 export function word(m: Mark) {
