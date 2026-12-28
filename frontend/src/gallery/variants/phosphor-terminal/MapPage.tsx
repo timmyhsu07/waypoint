@@ -8,6 +8,7 @@ import type { Hub, Win } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { about, aboutOpen, guessTitle, memWords } from '../../kit/memory'
 import { Moves } from '../../kit/motion'
+import { whenWords } from '../../kit/todo'
 import { useSmall } from '../../kit/useSmall'
 import type { Demo } from '../../useDemo'
 import { Board } from './Board'
@@ -268,7 +269,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
                   <p>
                     {todo.text}
                     <small>
-                      {todo.when}, {todo.length}
+                      {whenWords(todo.when)}, {todo.length}
                     </small>
                   </p>
                   <button type="button" className="pt-btn" onClick={() => hub.focusOn(todo)}>

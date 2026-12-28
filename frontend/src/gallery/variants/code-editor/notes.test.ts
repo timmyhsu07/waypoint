@@ -39,6 +39,6 @@ describe('notes', () => {
   })
 
   it("this week's to dos leave out stale ones", () => {
-    expect(weekTodos([{ when: 'Fri' }, { when: 'Stale 9d' }, { when: 'Today' }] as never[]).length).toBe(2)
+    expect(weekTodos([{ when: 'Fri' }, { when: 'Late 9d' }, { when: 'Today' }] as never[]).length).toBe(2)
   })
 })

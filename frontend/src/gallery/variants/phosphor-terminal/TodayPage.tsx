@@ -5,7 +5,7 @@ import { eventKey } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { CELLS, DAY, loadCells, tokenDates } from '../../kit/rules'
-import { isLate, type Todo } from '../../kit/todo'
+import { isLate, whenWords, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { DayRuler } from './DayRuler'
 import { clock12, readings } from './levels'
@@ -50,10 +50,10 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
           ))}
         </dl>
         {urgent.length > 0 ? (
-          <div className="pt-alert" role="region" aria-label="Urgent">
+          <div className="pt-alert" role="region" aria-label="Priority">
             <div className="pt-alert-head">
               <Icon name="alert" size={34} />
-              <h2>{urgent.length} urgent</h2>
+              <h2>Priority</h2>
             </div>
             <i className="pt-hazard" aria-hidden />
             <ul>
@@ -63,7 +63,7 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
             </ul>
           </div>
         ) : (
-          <p className="pt-calm">{todoWait ?? 'Nothing urgent.'}</p>
+          <p className="pt-calm">{todoWait ?? 'No priority to dos.'}</p>
         )}
       </section>
 
@@ -112,7 +112,7 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
               <li key={t.id} className="pt-line">
                 <span>{t.text}</span>
                 <i aria-hidden />
-                <b className="pt-hotb">{t.when}</b>
+                <b className="pt-hotb">{whenWords(t.when)}</b>
               </li>
             ))}
             {deadlines.map((e) => (
@@ -146,7 +146,7 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
           <Sec title="Review">
             <div className="pt-pair">
               <span>
-                {review.problem} <b className={isLate({ when: review.due }) ? 'pt-hotb' : 'pt-num'}>{review.due}</b>
+                {review.problem} <b className={isLate({ when: review.due }) ? 'pt-hotb' : 'pt-num'}>{whenWords(review.due)}</b>
               </span>
               <span className="pt-btns">
                 {(!d.live || review.slug) && (
@@ -180,7 +180,7 @@ function UrgentRow({ d, hub, t }: { d: Demo; hub: Hub; t: Todo }) {
       <span>
         {t.text}
         <small>
-          {t.when}, {t.length}
+          {whenWords(t.when)}, {t.length}
         </small>
       </span>
       <IconBtn icon="edit" label={`Edit ${t.text}`} onClick={() => setEdit(true)} />

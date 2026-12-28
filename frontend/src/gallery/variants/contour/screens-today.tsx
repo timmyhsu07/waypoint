@@ -52,7 +52,7 @@ export function TodayScreen({ d, o }: ScreenProps) {
   const open = v.todos.filter((t) => !t.done && !x.todoGone[t.id])
   const doneToday = v.todos.filter((t) => t.done && !x.todoGone[t.id])
   const dueList = [
-    ...open.filter((t) => t.when !== 'No date').map((t) => ({ id: t.id, title: x.todoEdit[t.id] ?? t.text, when: t.when, late: t.when.startsWith('Stale') || t.when.includes('late') })),
+    ...open.filter((t) => t.when !== 'No date').map((t) => ({ id: t.id, title: x.todoEdit[t.id] ?? t.text, when: t.when, late: /late/i.test(t.when) })),
     ...data.week.filter((e) => e.kind === 'deadline').map((e) => ({ id: e.title, title: e.title, when: `${DAYS[e.day]} ${hourLabel12(e.start)}`, late: false })),
   ]
   const review = v.reviews.find((r) => !r.reviewed)

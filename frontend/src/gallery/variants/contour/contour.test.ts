@@ -237,7 +237,7 @@ describe('frame helpers', () => {
     expect(liveGb(WORKSPACES[0].windows)).toBe(1.21)
     expect(liveGb(WORKSPACES[4].windows)).toBe(0)
     const week = dueThisWeek(TODOS)
-    expect(week.some((t) => t.when === 'Stale 9d')).toBe(false)
+    expect(week.some((t) => t.when === 'Late 9d')).toBe(false)
     expect(week.length).toBe(TODOS.length - 1)
   })
 

@@ -8,7 +8,7 @@ import { useAsk } from '../../kit/ask'
 import type { Hub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { CELLS, DAY, addDays, loadCells } from '../../kit/rules'
-import { dueText, isLate, readLine, toLine, type Todo } from '../../kit/todo'
+import { dueText, isLate, readLine, toLine, whenWords, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { hour12, orWait, span } from './helpers'
 
@@ -68,7 +68,7 @@ export function Due({ when, urgent }: { when: string; urgent: boolean }) {
   return (
     <span className="cm-due" data-urgent={urgent || undefined} data-late={(!urgent && isLate({ when })) || undefined}>
       {urgent && <span className="cm-sr">Urgent, </span>}
-      {when}
+      {whenWords(when)}
     </span>
   )
 }

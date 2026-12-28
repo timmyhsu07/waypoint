@@ -8,7 +8,7 @@ import type { Hub } from '../../kit/hub'
 import { staleOf } from '../../kit/liveMore'
 import { DAY, addDays } from '../../kit/rules'
 import { FOCUS_S, useTimer } from '../../kit/timer'
-import { dueText, isLate, readLine, toLine, type Todo } from '../../kit/todo'
+import { dueText, isLate, readLine, toLine, whenWords, type Todo } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { clock12, duration, mmss, nextEvent, type Reading } from './levels'
 import { waiting } from './live'
@@ -254,7 +254,7 @@ export function TodoRow({ d, hub, t }: { d: Demo; hub: Hub; t: Todo }) {
       </span>
       <span className="pt-todo-len">{t.length}</span>
       <span className="pt-todo-when" data-stale={isLate(t) || undefined}>
-        {t.when}
+        {whenWords(t.when)}
       </span>
       <span className="pt-todo-acts">
         {!t.done && <IconBtn icon="play" label={`Start focus on ${t.text}`} onClick={() => hub.focusOn(t)} />}

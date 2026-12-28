@@ -256,7 +256,7 @@ describe('gallery data bundle', () => {
     expect([allDay, state]).toEqual([[], 'ready'])
     // 0.17 says Hidden for a workspace with no window open, where it said Asleep.
     const json = JSON.stringify({ ...v, week }).replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
-    expect([json.length, hash(json)]).toEqual([17852, 2279327141])
+    expect([json.length, hash(json)]).toEqual([17850, 2749701591])
   })
 
   it('names the shown moment in words, across a month end too', () => {

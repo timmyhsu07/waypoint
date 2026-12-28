@@ -133,7 +133,7 @@ export const TODOS: SampleTodo[] = [
   { id: 't4', text: 'Merge Intervals review', ws: 'prep', length: '30m', when: 'Today', urgent: false, done: false },
   { id: 't5', text: 'Linear algebra pset 9', ws: 'academic', length: '3h', when: 'Thu', urgent: false, done: false },
   { id: 't6', text: 'Time series baseline write-up', ws: 'research', length: '1h', when: 'Wed', urgent: false, done: false },
-  { id: 't7', text: 'Two Sigma follow-up', ws: 'internships', length: '15m', when: 'Stale 9d', urgent: false, done: false },
+  { id: 't7', text: 'Two Sigma follow-up', ws: 'internships', length: '15m', when: 'Late 9d', urgent: false, done: false },
   { id: 't8', text: 'RealTorch onboarding doc', ws: 'realtorch', length: '45m', when: 'Wed', urgent: false, done: false },
   { id: 't9', text: 'Course Schedule, redo', ws: 'prep', length: '25m', when: 'Wed', urgent: false, done: true },
 ]

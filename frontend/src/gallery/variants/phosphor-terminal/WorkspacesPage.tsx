@@ -8,7 +8,7 @@ import type { Hub, Ws } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { useSheet } from '../../kit/liveMore'
 import { STATUS_WORD, count } from '../../kit/rules'
-import { isLate } from '../../kit/todo'
+import { isLate, whenWords } from '../../kit/todo'
 import { aboutOpen, guessTitle } from '../../kit/memory'
 import type { Demo } from '../../useDemo'
 import { openUrl } from '../../../shell'
@@ -62,7 +62,7 @@ function Card({ d, hub, ws, box, zoom, on, onPlace, addRef }: { d: Demo; hub: Hu
             <li key={t.id} data-done={t.done || undefined}>
               <Check done={t.done} label={t.text} onClick={() => d.toggleTodo(t.id)} />
               <span>{t.text}</span>
-              {(t.urgent || isLate(t)) && !t.done ? <b className="pt-hotb">{t.when}</b> : <span className="pt-num">{t.when}</span>}
+              {(t.urgent || isLate(t)) && !t.done ? <b className="pt-hotb">{whenWords(t.when)}</b> : <span className="pt-num">{t.when}</span>}
             </li>
           ))}
         </ul>

@@ -36,4 +36,9 @@ export function toLine(t: Todo): string {
 }
 
 export const isLate = (t: { when: string }) => /late|stale/i.test(t.when)
-export const dueText = (when: string) => (when === 'Today' ? 'due today' : isLate({ when }) ? when.toLowerCase() : when === 'No date' ? 'no date' : `due ${when}`)
+/** "Late 9d" or "1d late" in plain words; any other day as it is. */
+export const whenWords = (when: string) => {
+  const n = isLate({ when }) && /(\d+)d/.exec(when)?.[1]
+  return n ? `${n} ${n === '1' ? 'day' : 'days'} late` : when
+}
+export const dueText = (when: string) => (when === 'Today' ? 'due today' : isLate({ when }) ? whenWords(when).toLowerCase() : when === 'No date' ? 'no date' : `due ${when}`)

@@ -5,7 +5,7 @@ import type { Hub } from '../../kit/hub'
 import { fromMarkdown, linksOut, size, words } from '../../kit/notes'
 import type { NoteRow } from '../../kit/dates'
 import { TREE_VIEWS, useNoteTree } from '../../kit/noteTree'
-import { isLate } from '../../kit/todo'
+import { isLate, whenWords } from '../../kit/todo'
 import { DAY } from '../../kit/rules'
 import { readAutoDate } from '../../../notes/newpage'
 import { openUrl } from '../../../shell'
@@ -254,7 +254,7 @@ export function NoteSide({ d, hub, tab, setTab, create, toHeading, addRef }: {
             <li key={t.id} data-done={t.done || undefined}>
               <Check done={t.done} label={t.text} onClick={() => d.toggleTodo(t.id)} />
               <span>{t.text}</span>
-              {(t.urgent || isLate(t)) && !t.done ? <b className="pt-hotb">{t.when}</b> : <span className="pt-num">{t.when}</span>}
+              {(t.urgent || isLate(t)) && !t.done ? <b className="pt-hotb">{whenWords(t.when)}</b> : <span className="pt-num">{t.when}</span>}
             </li>
           ))}
         </ul>

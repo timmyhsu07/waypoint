@@ -90,9 +90,9 @@ describe('live Terminal', () => {
   })
 
   it('does not call data empty before it loads', async () => {
-    const empty = /Nothing urgent|Nothing open here|No mail\.|No more events|Nothing written yet|Nothing due|No windows filed/
+    const empty = /No priority to dos|Nothing open here|No mail\.|No more events|Nothing written yet|Nothing due|No windows filed/
     for (const s of SCREENS) expect((await mount(s.id, { loads: {} })).textContent, s.id).not.toMatch(empty)
-    expect((await mount('today')).textContent).toMatch(/Nothing urgent/)
+    expect((await mount('today')).textContent).toMatch(/No priority to dos/)
   })
 
   it('has no control that only pretends, and the gallery keeps them', async () => {
@@ -300,7 +300,7 @@ describe('live Terminal, build 0.12', () => {
     const failed = Object.fromEntries(GROUPS.map((g) => [g, 'failed'])) as Loads
     for (const s of SCREENS) {
       const el = await mount(s.id, { loads: failed })
-      expect(el.textContent, s.id).not.toMatch(/Nothing urgent|Nothing open here|No mail\.|No more events|Nothing due|No all-day events|No windows filed/)
+      expect(el.textContent, s.id).not.toMatch(/No priority to dos|Nothing open here|No mail\.|No more events|Nothing due|No all-day events|No windows filed/)
     }
   })
 })

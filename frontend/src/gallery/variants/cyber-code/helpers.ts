@@ -126,7 +126,7 @@ export function dayJobs(month: Days, ago: number): [string, number][] | null {
 
 // ---- words and choices several pages share
 
-export const whenText = (when: string) => (when.startsWith('Stale') ? `${when.slice(6)} late` : when)
+export const whenText = (when: string) => (/^late /i.test(when) ? `${when.slice(5)} late` : when)
 export const isUrgent = (t: Todo) => !t.done && (t.urgent || isLate(t))
 
 export const SIDE_TABS: readonly (readonly [NotesTabId, string])[] = [['links', 'websites'], ['outline', 'outline'], ['both', 'linked'], ['recent', 'recent'], ['history', 'history'], ['stats', 'stats']]

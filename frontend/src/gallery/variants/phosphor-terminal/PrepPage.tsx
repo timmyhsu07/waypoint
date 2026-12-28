@@ -7,7 +7,7 @@ import type { Hub } from '../../kit/hub'
 import { useKeys } from '../../kit/keys'
 import { daysAgo, useProblemNote } from '../../kit/liveMore'
 import { share, weakestFirst } from '../../kit/rules'
-import { dueText, isLate } from '../../kit/todo'
+import { dueText, isLate, whenWords } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { openProblem, waiting } from './live'
 import { Tower } from './art'
@@ -106,7 +106,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
               <li key={r.problem}>
                 <p>
                   <span>{r.problem}</span>
-                  <b className={isLate({ when: r.due }) ? 'pt-hotb' : 'pt-num'}>{isLate({ when: r.due }) ? r.due : dueText(r.due)}</b>
+                  <b className={isLate({ when: r.due }) ? 'pt-hotb' : 'pt-num'}>{isLate({ when: r.due }) ? whenWords(r.due) : dueText(r.due)}</b>
                 </p>
                 <div>
                   <span className="pt-dim">
