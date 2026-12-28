@@ -1,7 +1,7 @@
 // Settings (build 0.15): everything that can be set, in one list with a filter. A row that belongs to a page (a job's
 // models) opens that page; the rest works here, through the same calls and the same saved keys as before.
 
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { PageTools } from '../../styles/pageTools'
 import { Colors, Designs, Pick, Row, useTipsRow } from '../control/Dock'
 import { PageZoom, PopupZoom } from '../control/Zoom'
@@ -13,6 +13,7 @@ import { readTreeView, saveTreeView } from '../kit/noteTree'
 import { saveAutoDate, useAutoDate } from '../../notes/newpage'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
+import { toneVars } from './tones'
 import './nav.css'
 
 /** What a job is, and a model ("anthropic:claude-haiku-5-5"), in plain words. A name not known here is shown as it is. */
@@ -210,7 +211,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const jump = (id: string) => page.current?.querySelector(`#set-${id}`)?.scrollIntoView({ block: 'start' })
 
   return (
-    <div className="cx nv-page" data-skin={skin}>
+    <div className="cx nv-page" data-skin={skin} style={toneVars(m.theme) as CSSProperties}>
       <aside>
         <h1>Settings</h1>
         <input type="search" aria-label="Find a setting" placeholder="Find a setting" value={find} onChange={(e) => setFind(e.target.value)} />

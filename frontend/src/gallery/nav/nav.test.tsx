@@ -177,3 +177,21 @@ it('sets whether new pages start with the date, the one setting every Notes page
 it('names a model in plain words', () => {
   expect(['claude:haiku', 'anthropic:claude-haiku-5-5', 'chatgpt:default', 'Haiku 5.5'].map(plainModel)).toEqual(['Haiku (Claude Pro)', 'Haiku 5.5 (API)', 'ChatGPT', 'Haiku 5.5'])
 })
+
+it('gives every color of every design its own Settings colors, all readable', async () => {
+  const { TONES } = await import('./tones')
+  const { PICKS } = await import('../../styles/styles')
+  const { colorsOf } = await import('../control/model')
+  const light = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const ratio = (a: string, b: string) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05)
+  for (const s of PICKS)
+    for (const t of s.themes) {
+      const tone = TONES[t.id]
+      expect(tone, `${s.id} ${t.id}`).toBeTruthy()
+      expect(new Set([tone.head, tone.on, tone.value]).size).toBe(3)
+      for (const c of [tone.head, tone.on, tone.value]) expect(ratio(c, colorsOf(s.id, t.id)[0]), `${s.id} ${t.id} ${c}`).toBeGreaterThanOrEqual(4.5)
+    }
+})

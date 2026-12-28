@@ -103,3 +103,14 @@
 /* While a row asks something, its buttons take a line of their own and the hint stays in view. */
 .cx.nv-page .cx-row:has(.nv-ask) .nv-do { grid-area: 2 / 1 / 3 / -1; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 6px; }
 .nv-ask .nv-why { flex-basis: 100%; margin: 0; text-align: right; color: var(--x-fg); }
+
+/* Its colors (tones.ts): section names, what is on or picked, and values. The marks are the design's own, in another ink. */
+.cx.nv-page[data-skin] { --s-head: var(--x-head); --s-on: var(--x-on); --s-val: var(--x-fg); }
+.cx.nv-page[data-skin] .nv-list .cx-group > h3 { color: var(--s-head); border-bottom: 1px solid color-mix(in srgb, var(--s-head) 45%, transparent); padding-bottom: 5px; }
+.cx.nv-page[data-skin] :is(kbd, .nv-step b, .nv-do .cx-btn, .cz-steps b) { color: var(--s-val); opacity: 1; }
+.cx.nv-page[data-skin] .nv-do .cx-btn { border-color: color-mix(in srgb, var(--s-val) 50%, transparent); }
+.cx.nv-page[data-skin] .nv-do .cx-btn:hover:not(:disabled) { background: var(--s-val); color: var(--s-ground); }
+.cx.nv-page[data-skin] .cx-seg:not(.nv-step) button[aria-pressed='true'] { background: var(--s-on); color: var(--s-ground); }
+.cx.nv-page[data-skin] .cx-mark[data-on] { --br: var(--s-on); --sel: var(--s-on); --ink: var(--s-on); --osd: var(--s-on); --selfg: var(--s-ground); }
+.cx.nv-page[data-skin] :is(.cx-design, .cx-color)[aria-pressed='true'] { color: var(--s-on); }
+.cx.nv-page[data-skin] { --s-ground: var(--bg); }
