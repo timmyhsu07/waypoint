@@ -36,7 +36,7 @@ test('the pictures keep their size', () => {
 })
 
 test('every drawing has something in it and is silent for a screen reader', () => {
-  act(() => root.render(<><Mark /><MarkPixels /><MarkChars size="small" /><MarkChars size="large" /><Name face="zen" /><Name face="bruno" /><NamePixels /><NameChars /></>))
+  act(() => root.render(<><Mark /><MarkPixels /><MarkChars size="small" /><MarkChars size="large" /><Name face="zen" /><Name face="corp" /><NamePixels /><NameChars /></>))
   expect(host.children).toHaveLength(8)
   for (const el of host.children) expect(el.getAttribute('aria-hidden')).toBe('true')
   for (const p of host.querySelectorAll('path')) expect(p.getAttribute('d')?.length).toBeGreaterThan(100)

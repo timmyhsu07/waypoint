@@ -133,31 +133,38 @@
 .pt-root[data-city][data-motion] :is(.pt-neon, .nv-page h1) {
   animation: pt-strike 620ms steps(12) 1, pt-tube 9s 3s linear infinite;
 }
+/* The name tag has its own light: the theme's first neon, and teal with an amber ring in Orbital. */
 .pt-root[data-city] .pt-title {
-  border-color: var(--neon-0);
+  --tag: var(--neon-0);
+  --tag-ring: var(--neon-1);
+  border-color: var(--tag);
+}
+.pt-root[data-theme='orbital'] .pt-title {
+  --tag: #39d6c8;
+  --tag-ring: var(--ink);
 }
 .pt-root[data-city] .pt-title button {
-  color: color-mix(in srgb, var(--neon-0) 35%, var(--core));
+  color: var(--tag);
   --mark-w: currentColor;
-  --mark-ring: color-mix(in srgb, var(--neon-1) 55%, var(--core));
+  --mark-ring: var(--tag-ring);
 }
 .pt-root[data-city][data-glow] .pt-title {
-  box-shadow: 0 0 12px color-mix(in srgb, var(--neon-0) 40%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon-0) 16%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tag) 40%, transparent), inset 0 0 10px color-mix(in srgb, var(--tag) 16%, transparent);
 }
 .pt-root[data-city][data-glow] .pt-title .bw-name,
 .pt-root[data-city][data-glow] .pt-title .bw-w {
-  filter: drop-shadow(0 0 2px var(--neon-0)) drop-shadow(0 0 7px var(--neon-0));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tag) 60%, transparent));
 }
 .pt-root[data-city][data-glow] .pt-title .bw-ring {
-  filter: drop-shadow(0 0 4px var(--neon-1));
+  filter: drop-shadow(0 0 4px var(--tag-ring));
 }
 /* On paper a glow only smears the ink. */
 .pt-root[data-theme='sumi'][data-city] .pt-title :is(.bw-name, .bw-w, .bw-ring) {
   filter: none;
 }
 .pt-root[data-theme='sumi'][data-city] .pt-title button {
-  color: var(--neon-0);
-  --mark-ring: var(--neon-1);
+  color: var(--tag);
+  --mark-ring: var(--tag-ring);
 }
 .pt-root[data-city][data-glow] .pt-top [aria-current='page'] {
   box-shadow: 0 9px 14px -7px var(--neon-1), 0 2px 0 -0.5px var(--neon-1);

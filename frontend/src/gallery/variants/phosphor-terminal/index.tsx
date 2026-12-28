@@ -141,7 +141,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         <div className="pt-title">
           <button type="button" aria-label="Waypoint, open Today" title="Open Today" onClick={() => nav.go('today')}>
             <Mark />
-            {c.values.wordmark === 'full' && <Name face="bruno" />}
+            {c.values.wordmark === 'full' && <Name face="corp" />}
           </button>
           <span>
             {now.dateShort}, <b>{now.time}</b>
