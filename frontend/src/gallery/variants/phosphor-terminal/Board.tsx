@@ -1,7 +1,7 @@
 // The canvas under the Map's city and the Workspaces folders: drag to pan, Ctrl or Cmd with the wheel, + and - to
 // zoom (25% to 200%), Ctrl or Cmd 0 to fit. Buttons and anything marked data-solid keep their own drags.
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { HOME, track, type View } from '../../kit/drag'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
@@ -87,7 +87,7 @@ export function Board({ view, onView, children, label, tools, className, under }
       {under}
       {/* Moved as one finished picture; only a zoom draws it again. */}
       <div className="pt-pan" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
-        <div className="pt-world" style={{ transform: `scale(${view.z})` }}>
+        <div className="pt-world" style={{ transform: `scale(${view.z})`, '--grow': Math.min(1.6, Math.max(1, view.z ** -0.6)) } as CSSProperties}>
           {children}
         </div>
       </div>

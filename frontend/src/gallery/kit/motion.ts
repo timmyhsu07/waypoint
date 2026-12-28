@@ -40,6 +40,8 @@ let moved = 0
 let last = 0
 export const movedFor = () => moved / 1000
 const touch = () => void (busy = performance.now())
+/** Whether a hand is at work right now: what is drawn in the background takes smaller bites. */
+export const atWork = () => held || performance.now() - busy < BUSY_MS
 const HANDS = ['pointerdown', 'keydown', 'wheel'] as const
 /** Calls `job` about every `ms`, in step with everything else that moves. Answers with its stop. */
 export function beat(job: () => void, ms: number): () => void {
@@ -52,7 +54,7 @@ export function beat(job: () => void, ms: number): () => void {
       const now = performance.now()
       const gone = Math.min(TICK_MS * 2, now - last)
       last = now
-      if (held || now - busy < BUSY_MS) return
+      if (atWork()) return
       moved += gone
       count++
       for (const [f, n] of [...jobs]) if (count % n === 0) f()

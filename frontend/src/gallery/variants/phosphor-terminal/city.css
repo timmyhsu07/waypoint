@@ -490,6 +490,10 @@
 }
 .pt-labels .pt-mark {
   pointer-events: auto;
+  /* Zoomed out they shrink less than the city, so they can still be read. */
+  transform: scale(var(--grow, 1));
+  transform-box: fill-box;
+  transform-origin: 0 0;
 }
 .pt-sky {
   position: absolute;
@@ -501,4 +505,11 @@
   left: 0;
   top: 0;
   will-change: transform;
+}
+/* The city behind them is lit, so the words lie on a shade. */
+.pt-city.pt-labels .pt-mark-hit {
+  fill: color-mix(in srgb, var(--bg) 66%, transparent);
+}
+.pt-root[data-city] .pt-point {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 78%, transparent) 60%, transparent);
 }
