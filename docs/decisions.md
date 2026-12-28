@@ -500,3 +500,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 
 - Wireframe terminal's name is in letters drawn for Waypoint, in place of Bruno Ace, and Orbital's name tag is teal with an amber ring in place of pink. Tim asked for Arasaka's font. Its lettering is the game's own artwork, so the letters only take its manner: wide, square, heavy.
 - Control keeps 0.18's whole list. The short version planned the same morning is dropped on Tim's word. Design and Color open as lists and show a picture of what is pointed at. The pictures are files, not live drawings, so pointing costs nothing; `frontend/scripts/look-previews.py` makes them again when a Map changes.
+
+## 2026-12-27: Workspaces as a city street, and an All tab (build 0.19, not installed)
+
+- Wireframe terminal only, on Tim's word. The flat bars became towers, a shape per app, drawn from memory, state, to dos and saved tabs, so nothing in the picture is only decoration except the skyline behind it. His pictures set the mood; no building, sign or mark in them is copied.
+- All compares workspaces on one scale. The skyline and the table share their columns, so a block and its numbers read as one.
+- No label flickers in this design. What still moves carries no words.

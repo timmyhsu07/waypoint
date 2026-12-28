@@ -30,7 +30,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 ## N. Notes
 - N1 One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
 - N2 Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
-- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off or reduced motion. **Choice:** always, or only from 3 days before. The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
+- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W3). **Choice:** always, or only from 3 days before. The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
 - N4 **Choice:** due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
 - N5 The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
 
@@ -47,6 +47,11 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - M1 A small screen (720 px and under; 65rem in Cyber + Mono) shows the same map as the Mac in every design: the same boxes, lines, words and panels. Only the spacing differs. Code terminal draws its boxes in one column with a trunk to Today (`mapStack`); Wireframe terminal puts the city's boxes over and under it (`plates.ts`); Cyber + Mono and Cyber + code keep their wires between boxes that stand under each other. There a finger scrolls the page and boxes don't move.
 - M2 The same rule for the other pages, when they are touched for 0.19: nothing is left out or changed on a small screen, only placed.
 - M3 Opening Waypoint on a phone is not part of this. It is K5, it isn't built, and the server answers only this Mac.
+
+## W. Workspaces in Wireframe terminal (my words, 2026-12-27, 19:16 and 19:18; built in ST-G60 and ST-G61)
+- W1 The bars are towers now, one kind per app (`towers.ts`): setbacks for a browser, twin shafts for code, a sloped slab for notes, a ringed round tower for chat, a megablock with a crane for the rest. Height is memory, lights mean open, a dark tower is a hidden window. Kiosks between them are open to dos, red when urgent; parked cars are saved tabs. A click still goes to the window.
+- W2 A row of tabs: All, then each workspace. All puts every workspace on one street with one scale, and under it a table whose columns stand under each block: live memory, windows, work left, what to do first, saved tabs, where I left off. The most in a row is bright. Sort by my order, memory, work left or tabs. A name opens that workspace; All stays picked when I come back.
+- W3 No label flickers in this design: signs, headings, alerts and late dates are steady (`steady.test.ts`). Rain, the train, light on the ground and the typing cursor still move. The other three designs keep their motion.
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.

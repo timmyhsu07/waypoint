@@ -123,6 +123,20 @@ describe('live Terminal', () => {
     expect(pick).toHaveBeenCalledWith('cyber_code')
   })
 
+  it('compares every workspace on the All tab, and a name leads back to one', async () => {
+    const tab = (t: string) => [...host.querySelectorAll<HTMLElement>('.pt-wstabs button')].find((b) => b.textContent === t)
+    await mount('workspaces', { live: false, data: undefined })
+    const names = [...host.querySelectorAll('.pt-wstabs button')].slice(1).map((b) => b.textContent)
+    expect(host.querySelector('.pt-shelf')).not.toBeNull()
+    await click(tab('All'))
+    expect(host.querySelector('.pt-shelf')).toBeNull()
+    expect([...host.querySelectorAll('.pt-cmp-name b')].map((b) => b.textContent)).toEqual(names)
+    if (!names.length) return
+    await click(host.querySelector<HTMLElement>('.pt-cmp-name'))
+    expect(tab(names[0]!)?.getAttribute('aria-pressed')).toBe('true')
+    expect(host.querySelector('.pt-shelf')).not.toBeNull()
+  })
+
   it('counts a Wednesday event as today on a Wednesday', async () => {
     const event = { day: 2, start: 14, end: 15, title: 'Lab meeting', ws: '' as never, kind: 'event' as const }
     const data = { ...emptyData(WEDNESDAY), week: [event] }
