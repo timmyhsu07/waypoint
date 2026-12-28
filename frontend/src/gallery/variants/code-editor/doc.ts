@@ -8,7 +8,7 @@ import { defaultUi, lc, s, t12, wrapTo, wsCls, type Crumb, type Ctx, type Doc, t
 import { mapDoc, stats } from './map'
 import { noteFile, notePath, seedText } from './notes'
 import { board, boardHead } from './board'
-import { INTERVALS, calDoc, calSide, coverage, day, extraWsDoc, inboxDoc, mdSegs, modelsDoc, noteDoc, notesSide, prepDoc, problemNoteDoc, runsLog, threadDoc, today, wsDoc } from './pages'
+import { INTERVALS, calDoc, calSide, coverage, day, extraWsDoc, folding, inboxDoc, mdSegs, modelsDoc, noteDoc, notesSide, prepDoc, problemNoteDoc, runsLog, threadDoc, today, wsDoc } from './pages'
 
 export { Grid, lineWidth, trunc, type Crumb, type Ctx, type Doc, type Line, type Seg, type Slot, type Ui } from './lib'
 export { MAP_W, mapLayout } from './map'
@@ -92,7 +92,7 @@ function filesOf(screen: Screen, ctx: Ctx): Page {
         ratio: 1.95,
       }
     case 'today':
-      return { g1: file(today(ctx), [W, { t: f }]), g2: file(day(ctx), [T, { t: 'waypoint day' }], { fit: true }), ratio: 1.55 }
+      return { g1: file(folding(today(ctx), ctx.ui.closed), [W, { t: f }]), g2: file(folding(day(ctx), ctx.ui.closed), [T, { t: 'waypoint day' }], { fit: true }), ratio: 1.55 }
     case 'workspaces':
       return {
         g1: file(xw ? extraWsDoc(ctx, xw.id) : wsDoc(ctx), [W, { t: 'workspaces', a: 'go:workspaces' }, { t: f }]),
@@ -140,7 +140,8 @@ export function lineOf(lines: Line[], id: string): number {
 export function problems(ctx: Ctx): Problem[] {
   const out: Problem[] = []
   const at = (screen: Screen, c: Ctx = ctx) => {
-    const p = page(screen, c)
+    // As if every part of Today were open: that is how it is shown when a problem is picked.
+    const p = page(screen, { ...c, ui: { ...c.ui, closed: [] } })
     return { lines: [...p.g1.lines], g2: p.g2?.lines ?? [], file: p.g1.file, file2: p.g2?.file ?? '' }
   }
   const td = at('today')
@@ -249,6 +250,10 @@ export function describe(a: string, ctx: Ctx): Described {
     }
     case 'ws': return { label: `Open ${ctx.state.data.workspaces[Number(x)]?.name ?? ''} workspace` }
     case 'fold': return { label: `${ctx.state.data.workspaces.find((w) => w.id === x)?.name ?? ''} windows`, expanded: ctx.ui.folds.includes(x as never) }
+    case 'sec': {
+      const open = !ctx.ui.closed.includes(rest)
+      return { label: rest, hint: `${open ? 'Close' : 'Open'} ${rest}`, expanded: open }
+    }
     case 'focus': return { label: v.focus.running ? 'Stop focus' : 'Start focus' }
     case 'play': return { label: v.nowPlaying.playing ? 'Pause' : 'Play' }
     case 'prev': return { label: 'Previous track' }

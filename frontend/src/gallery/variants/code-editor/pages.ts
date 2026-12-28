@@ -85,6 +85,37 @@ const fmtMin = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m
 /** Day progress between 8 AM and 10 PM, 0 to 1: before and after those hours it stays at the ends. */
 const dayFrac = (data: DemoData) => Math.max(0, Math.min(1, (nowOf(data).hour - DAY_START) / (DAY_END - DAY_START)))
 
+/** A line that opens a part of Today: a heading in the file, a command in the terminal beside it. */
+export function headingOf(l: Line): string | null {
+  const [a, b] = l.s
+  if (a?.t === '## ' && b) return b.t
+  if (a?.t === '# ' && b) return 'the day'
+  return a?.t.startsWith('$ waypoint ') ? a.t.slice(2) : null
+}
+/** Puts an arrow before each heading, and leaves out what is under a closed one. */
+export function folding(lines: Line[], closed: string[]): Line[] {
+  const out: Line[] = []
+  for (let i = 0; i < lines.length; ) {
+    const name = headingOf(lines[i])
+    if (name === null) {
+      out.push(lines[i++])
+      continue
+    }
+    let end = i + 1
+    while (end < lines.length && headingOf(lines[end]) === null) end++
+    const act = `sec:${name}`
+    const shut = closed.includes(name)
+    // The arrow, the marks and the name are one button; a comment after them stays plain text.
+    const head = lines[i].s.map((g) => ((g.c ?? '').split(' ').includes('com') ? g : { ...g, a: act }))
+    const under = lines.slice(i + 1, end)
+    const n = under.filter((l) => !l.lens && (l.slot || l.s.some((g) => g.t.trim() && !(g.c ?? '').split(' ').includes('tip')))).length
+    out.push({ ...lines[i], id: act, s: [s(shut ? '▸ ' : '▾ ', 'dim', act), ...(shut ? head.filter((g) => g.a) : head), ...(shut ? [s(`  ⋯ ${n} ${n === 1 ? 'line' : 'lines'}`, 'dim', act)] : [])] })
+    if (!shut) out.push(...under)
+    i = end
+  }
+  return out
+}
+
 export function today(ctx: Ctx): Line[] {
   const v = ctx.view
   const n = ctx.narrow

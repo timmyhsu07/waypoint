@@ -449,3 +449,24 @@ group('tips', () => {
     expect(withoutTips([l('a'), l(''), l('// how', 'com tip'), l(''), l('b'), l(''), l('// why', 'com tip')]).map(text)).toEqual(['a', '', 'b'])
   })
 })
+
+group('Today, part by part', () => {
+  const s = demo.initialState('today')
+  const at = (closed: string[] = []) => page('today', ctxOf(s, false, { closed }))
+  const heads = (l: Line[]) => l.filter((x) => x.id?.startsWith('sec:')).map((x) => text(x))
+
+  it('puts an arrow before every heading, and closes what is under one', () => {
+    expect(heads(at().g1.lines).every((h) => h.startsWith('▾ '))).toBe(true)
+    expect(heads(at().g1.lines).length).toBe(8)
+    const shut = at(['to do']).g1.lines
+    expect(shut.some((l) => l.slot === 'addTodo')).toBe(false)
+    expect(heads(shut)[2]).toMatch(/^▸ ## to do {2}⋯ \d+ lines$/)
+    // The rest stays as it was.
+    expect(heads(shut).filter((h) => !h.includes('to do'))).toEqual(heads(at().g1.lines).filter((h) => !h.includes('to do')))
+  })
+
+  it('does the same for the commands beside it, and says what is open', () => {
+    expect(at(['waypoint day --today']).g2!.lines.length).toBeLessThan(at().g2!.lines.length - 10)
+    expect(describe('sec:to do', ctxOf(s, false, { closed: ['to do'] }))).toMatchObject({ label: 'to do', expanded: false })
+  })
+})

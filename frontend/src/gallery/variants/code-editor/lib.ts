@@ -111,6 +111,8 @@ export type Ui = {
   closing: boolean
   /** Folded folders in the notes tree, by path. */
   tree: Record<string, boolean>
+  /** The headings of Today that are closed, by name. */
+  closed: string[]
 }
 /** `live`: the live app's data: hide what it can't back (invented calendar names, places, usage numbers). `more`: the app
  * can read threads and problem notes and open things. `load` and `stale`: whether a group of data is there, and how old
@@ -388,6 +390,7 @@ export function defaultUi(): Ui {
     noteSavedAt: null,
     closing: false,
     tree: {},
+    closed: [],
     x: defaultExtra(),
   }
 }

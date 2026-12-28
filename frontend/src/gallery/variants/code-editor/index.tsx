@@ -70,7 +70,7 @@ import { THEMES, themeVars, type ThemeId } from './themes'
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
  * of the Map's panels, Stats, Tokens, Now playing and Status are on (the terminal already is the log). */
 const DEFAULTS = {
-  theme: 'orbital', size: 13, glow: true, scanlines: true, split: true, terminal: true, wordmark: 'full', timer: true,
+  theme: 'orbital', size: 13, glow: true, scanlines: true, split: true, terminal: true, wordmark: 'full', timer: true, closed: '',
   pStats: DEFAULT_PANELS.stats, pTokens: DEFAULT_PANELS.tokens, pPlaying: DEFAULT_PANELS.playing, pStatus: DEFAULT_PANELS.status, pLog: DEFAULT_PANELS.log,
 }
 const SIZES = [12, 13, 14]
@@ -387,6 +387,13 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const { split, terminal, glow, scanlines } = cz.values
   const panels: Panels = { stats: cz.values.pStats, tokens: cz.values.pTokens, playing: cz.values.pPlaying, status: cz.values.pStatus, log: cz.values.pLog }
 
+  const closed = useMemo(() => cz.values.closed.split('|').filter(Boolean), [cz.values.closed])
+  /** Opens the part of Today called `name`, or turns it over. */
+  const setPart = (name: string, open = closed.includes(name)) => {
+    if (open === !closed.includes(name)) return
+    cz.set('closed', (open ? closed.filter((x) => x !== name) : [...closed, name]).join('|'))
+  }
+
   const nav = useNav(d, hub ? hub.mail.filter((m) => hub.unread(m.id)).length : data.mail.filter((m) => m.unread !== false).length)
   const [inSettings, setInSettings] = useState(nav.settings)
   if (inSettings !== nav.settings) {
@@ -458,7 +465,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   // Live: the file's own text, or what is being typed over it.
   const liveText = onPage ? (draft && draft.id === onPage.id ? draft.text : onPage.md.replace(/\r\n/g, '\n')) : null
   const ui: Ui = {
-    folds, panels, noteMode, tree, closing, x: ex,
+    folds, panels, noteMode, tree, closing, closed, x: ex,
     noteText: liveText ?? noteTexts[note.id] ?? seed, noteSeed: liveText ?? seed, noteDirty: onPage ? draft?.id === onPage.id : dirty, noteSavedAt: onPage ? null : savedAt[note.id] ?? null,
   }
   const { tips } = usePrefs()
@@ -471,7 +478,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const share = narrow || !width ? null : splitOf(screen, width - (compact ? 210 : 250) - 1, fs, split)
   const pg = page(screen, share ? { ...ctx, cols: share.cols } : ctx)
   // Problems read every file; recompute only when the state or the ui changes.
-  const uiKey = JSON.stringify([folds, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex, draft, onPage?.id, onPage?.state, onPage?.rev])
+  const uiKey = JSON.stringify([folds, closed, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex, draft, onPage?.id, onPage?.state, onPage?.rev])
   const probs = useMemo(() => findProblems(ctx), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const go = (s: Screen) => {
     nav.leave()
@@ -606,6 +613,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         d.selectWorkspace(data.workspaces.findIndex((w) => w.id === 'prep'))
         return d.park()
       case 'fold': return setFolds((f) => (f.includes(x as WorkspaceId) ? f.filter((w) => w !== x) : [...f, x as WorkspaceId]))
+      case 'sec': return setPart(rest)
       case 'openAll': {
         const w = hubWs()
         return hub && w ? hub.openAll(w) : d.openAll()
@@ -958,11 +966,10 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       } else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && !d.state.switcherOpen && !nav.dock.open && keyedRef.current(e.key)) {
         e.preventDefault()
       } else if ((e.key === 'a' || e.key === 'A') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !d.state.switcherOpen && !nav.dock.open && aSlot) {
-        const el = slotRefs.current[aSlot]
-        if (el) {
-          e.preventDefault()
-          el.focus()
-        }
+        if (screen === 'today') setPart('to do', true)
+        e.preventDefault()
+        // A closed part opens first.
+        window.requestAnimationFrame(() => slotRefs.current[aSlot]?.focus())
       }
     }
     window.addEventListener('keydown', onKey)
@@ -1423,6 +1430,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
                 probs.length ? probs.map((p) => (
                   <div className="tl" key={`${p.file}-${p.id}`}>
                     <button type="button" className="seg prob" onClick={() => {
+                      if (p.id.startsWith('todo:')) setPart('to do', true)
                       act(p.a)
                       setReveal(p.id)
                     }}>
