@@ -68,6 +68,28 @@
 .cx .cx-btn:hover:not(:disabled) { background: var(--x-on); color: var(--x-onfg); }
 .cx .cx-btn:disabled { border-style: dashed; }
 
+/* Design and Color: a line that opens into a list, and a small picture beside the popup of the line pointed at. */
+.cx-pick { position: relative; display: grid; grid-template-columns: 5.5em minmax(0, 1fr); align-items: center; gap: 6px 10px; }
+.cx-pick + .cx-pick { margin-top: 8px; }
+.cx .cx-drop { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px 0 6px; border: 1px solid var(--x-line); border-radius: calc(var(--x-r) * 0.5); }
+.cx .cx-drop:is(:hover, [aria-expanded='true']) { border-color: var(--x-fg); }
+.cx-drop > span { flex: 1; }
+.cx-drop > i:last-child { font-style: normal; color: var(--x-dim); }
+.cx-swatch { display: flex; align-items: flex-end; flex: none; gap: 2px; width: 44px; height: 22px; padding: 4px; border: 1px solid var(--x-line); border-radius: calc(var(--x-r) * 0.35); }
+.cx-swatch b { flex: 1; height: 7px; }
+.cx-swatch b:first-child { height: 12px; }
+.cx-list { grid-column: 2; border: 1px solid var(--x-fg); border-radius: calc(var(--x-r) * 0.5); overflow: hidden; outline: 0; }
+.cx-opt { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px 0 6px; cursor: pointer; }
+.cx-opt > span { flex: 1; white-space: nowrap; }
+.cx-opt em { font-style: normal; opacity: 0.75; }
+.cx-opt[data-at] { background: var(--x-on); color: var(--x-onfg); }
+.cx-look { position: fixed; z-index: 1; top: var(--cx-top, 60px); right: 484px; width: 340px; margin: 0; padding: 8px; background: var(--x-bg); border: 1px solid var(--x-edge); border-radius: var(--x-r); box-shadow: 0 16px 50px rgb(0 0 0 / 0.45); }
+.cx-look img { display: block; width: 100%; height: auto; border: 1px solid var(--x-line); border-radius: calc(var(--x-r) * 0.5); }
+.cx-look figcaption { display: grid; gap: 2px; padding: 8px 4px 3px; color: var(--x-dim); }
+.cx-look b { color: var(--x-fg); font-weight: 600; }
+/* No room beside the popup: the picture stands over the list. */
+@media (max-width: 850px) { .cx-look { position: static; grid-column: 1 / -1; grid-row: 2; width: auto; box-shadow: none; } .cx-list { grid-row: 3; grid-column: 1 / -1; } }
+
 /* Code terminal: a settings file. Lower case, square, checkboxes typed as text, comments for the explanations. */
 .cx[data-skin='code'] { --x-bg: var(--side); --x-fg: var(--fg); --x-dim: var(--dim); --x-head: var(--dim); --x-line: var(--faint); --x-edge: var(--faint); --x-on: var(--sel); --x-onfg: var(--selFg); --x-pad: 14px; top: 30px; right: 14px; font-size: 13px; text-transform: lowercase; box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); }
 .cx[data-skin='code'] h3 { font-weight: 400; }

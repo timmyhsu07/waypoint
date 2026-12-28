@@ -21,6 +21,13 @@ export function usePopover() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
+        // A list open inside the panel closes first.
+        const list = panelRef.current?.querySelector<HTMLElement>('[aria-haspopup="listbox"][aria-expanded="true"]')
+        if (list) {
+          list.click()
+          list.focus()
+          return
+        }
         close()
       }
     }

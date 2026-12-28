@@ -1,6 +1,6 @@
 # Build 0.19: faster, a morning sync, a winter calendar, blank notes, one Sync page
 
-Branch `build-0.19`, on top of `build-0.18` (a751175). Only M (one map for every screen) is built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
+Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control) and L (the name in Wireframe terminal) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
 
 Facts from the code at a751175:
 - Google syncs every 180 s (`backend/waypoint/sync.py` `SYNC_EVERY_S`), paused while Waypoint.app is minimized.
@@ -35,9 +35,13 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - N5 The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
 
 ## K. Control, Settings, keys
-- K1 Control (popup, top right): Design and Color as dropdowns, Zoom, Motion, All settings. The Map panels, wordmark, timer, glow, scanlines, tips, Page tools and Reset are on the Settings page.
+- K1 Control (popup, top right; my words of 18:54, built in ST-G59): the list of 0.18 stays, with Zoom, the Map panels, what is on every page, All settings, Page tools and Reset look. Design and Color are lists (`control/Picker.tsx`); the line pointed at, or reached with the arrows, shows a picture of the Map in it beside the popup (`control/previews/`, 29 pictures of sample data, made again by `frontend/scripts/look-previews.py`). Only a click or Enter picks.
 - K2 Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
 - K3 Cmd + − 0 is the only zoom key. The Map and the Workspaces board zoom only by their − + Fit buttons: take out Ctrl + − 0, pinch and the wheel (`kit` boards, `contour/canvas.tsx`, `canvas/useCanvas.ts`, code-editor's `onKey`). The popup keeps its own Cmd + −. Change the Keys section and AGENTS.md.
+
+## L. The name in Wireframe terminal (my words, 2026-12-27, 18:54; built in ST-G58)
+- In Orbital the name tag is teal (#39d6c8) with an amber ring, not pink. The other colors keep their own light. The city keeps its pink.
+- The word is in letters drawn for Waypoint (`corp` in `brandShapes.ts`), wide, square and heavy with cut corners, after the look of Arasaka's lettering. That lettering is the game's own artwork and not a font to ship, so nothing of it is copied.
 
 ## M. One map for every screen (my words, 2026-12-27, 10:31; built in ST-G57)
 - M1 A small screen (720 px and under; 65rem in Cyber + Mono) shows the same map as the Mac in every design: the same boxes, lines, words and panels. Only the spacing differs. Code terminal draws its boxes in one column with a trunk to Today (`mapStack`); Wireframe terminal puts the city's boxes over and under it (`plates.ts`); Cyber + Mono and Cyber + code keep their wires between boxes that stand under each other. There a finger scrolls the page and boxes don't move.

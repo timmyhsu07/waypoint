@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { PICKS } from '../../styles/styles'
 import type { Nav } from '../nav/model'
 import { Dock } from './Dock'
+import { pictureOf } from './Picker'
 import { PLACES, SWATCH, flip, type ControlModel } from './model'
 
 const model = (over: Partial<ControlModel> = {}): ControlModel => ({
@@ -30,13 +31,43 @@ it('knows the colors of every theme and the places of every panel', () => {
 it('offers the designs, and only the colors of the one in use', async () => {
   const m = model()
   const { host, click, named } = await draw(m)
-  expect([...host.querySelectorAll('.cx-color')].map((b) => b.textContent)).toEqual(['Orbital', 'Glow', 'Mono', 'Steel', 'Sumi', 'Wangan', 'Ghostwire'])
-  await click(named('Glow'))
+  const drop = (what: string) => host.querySelector(`[aria-label^="${what}: "]`)
+  const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')]
+  const option = (t: string) => options().find((o) => o.textContent?.startsWith(t))
+  expect(options()).toEqual([])
+  await click(drop('Color'))
+  expect(options().map((b) => b.querySelector('span')?.textContent)).toEqual(['Orbital', 'Glow', 'Mono', 'Steel', 'Sumi', 'Wangan', 'Ghostwire'])
+  await click(option('Glow'))
   expect(m.pick).toHaveBeenCalledWith('cyber_code', 'glow')
-  await click(named('Cyber + code'))
+  await click(drop('Design'))
+  await click(option('Cyber + code'))
   expect(m.pick).toHaveBeenCalledTimes(1)
-  await click(named('Wireframe terminal'))
+  await click(drop('Design'))
+  await click(option('Wireframe terminal'))
   expect(m.pick).toHaveBeenLastCalledWith('wireframe')
+  expect(named('Close')).toBeTruthy()
+})
+
+it('shows a picture of the line pointed at, without picking it', async () => {
+  const m = model()
+  const { host, click } = await draw(m)
+  await click(host.querySelector('[aria-label^="Color: "]'))
+  const picture = () => host.querySelector('.cx-look img')?.getAttribute('src')
+  expect(picture()).toContain('cyber_code-orbital')
+  const list = host.querySelector('[role="listbox"]') as HTMLElement
+  const key = (k: string) => act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })))
+  await key('ArrowDown')
+  expect(picture()).toContain('cyber_code-glow')
+  await key('End')
+  expect(picture()).toContain('cyber_code-ghostwire')
+  expect(m.pick).not.toHaveBeenCalled()
+  await key('Enter')
+  expect(m.pick).toHaveBeenCalledWith('cyber_code', 'ghostwire')
+  expect(host.querySelector('.cx-look')).toBeNull()
+})
+
+it('has a picture for every design and color', () => {
+  for (const s of PICKS) for (const t of s.themes) expect(pictureOf(s.id, t.id), `${s.id} ${t.id}`).toBeTruthy()
 })
 
 it('turns a panel the other way, and leads to every other setting', async () => {

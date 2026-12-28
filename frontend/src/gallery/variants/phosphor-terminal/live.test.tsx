@@ -118,7 +118,8 @@ describe('live Terminal', () => {
     const pick = vi.fn()
     await mount('map', { pick })
     await click([...host.querySelectorAll('button')].find((b) => b.textContent === 'Control'))
-    await click([...host.querySelectorAll('button')].find((b) => b.textContent === 'Cyber + code'))
+    await click(host.querySelector<HTMLElement>('[aria-label^="Design: "]'))
+    await click([...host.querySelectorAll<HTMLElement>('[role="option"]')].find((b) => b.textContent === 'Cyber + code'))
     expect(pick).toHaveBeenCalledWith('cyber_code')
   })
 

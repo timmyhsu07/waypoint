@@ -129,7 +129,8 @@ describe('Cyber on real data', () => {
     const pick = vi.fn()
     await show('today', { style: { id: 'cyber' as never, label: 'Cyber', pick } })
     await click('Control')
-    await click('Code terminal')
+    await act(async () => host.querySelector<HTMLElement>('[aria-label^="Design: "]')!.click())
+    await act(async () => [...host.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent === 'Code terminal')!.click())
     expect(pick).toHaveBeenCalledWith('code_editor')
   })
 

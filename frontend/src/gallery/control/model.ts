@@ -56,6 +56,16 @@ export const SWATCH: Partial<Record<StyleId, Record<string, [string, string, str
   cyber_code: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], glow: ['#0c0607', '#daf2fa', '#45ff7a', '#ff5c9a'], mono: ['#0b0b0c', '#e4e4e0', '#ffffff', '#9b9b95'], steel: ['#0e1318', '#c3ced9', '#a9d6ff', '#79b0e8'], ...SHARED },
 }
 
+export const colorsOf = (style: StyleId, theme: string) => SWATCH[style]?.[theme] ?? Object.values(SWATCH[style] ?? {})[0] ?? ['#000000', '#ffffff', '#ffffff', '#888888']
+
+/** What a design looks like, in a line under its picture. */
+export const ABOUT: Partial<Record<StyleId, string>> = {
+  code_editor: 'A code editor. Your workspaces are boxes in a file, with a terminal under it.',
+  wireframe: 'A line-drawn city. Every workspace is a district, and its towers are its windows.',
+  cyber: 'Numbered cards on a board, wired to today and its sunset.',
+  cyber_code: 'Code in thin boxes around a sun of characters that is also your day.',
+}
+
 /** Where things sit on each design's Map, in tenths of a 1440 x 980 px page: x, y, w, h. Only what a click can turn on or off. */
 export const PLACES: Partial<Record<StyleId, Record<string, [number, number, number, number]>>> = {
   code_editor: { wordmark: [1, 0.6, 15, 3], stats: [100, 13, 43, 8.5], tokens: [100, 22.5, 43, 6], playing: [100, 44, 43, 8.5], status: [100, 54, 43, 13], log: [100, 68, 43, 9], terminal: [26, 80.5, 117, 14], timer: [40, 95.4, 14, 2.4] },

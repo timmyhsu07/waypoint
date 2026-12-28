@@ -223,7 +223,8 @@ describe('live behaviour', () => {
     const pick = vi.fn()
     mount('today', { data: emptyData(NOW) }, { style: { id: 'cyber_code', label: 'Cyber code', pick } })
     click(button('Control'))
-    click(button('Wireframe terminal'))
+    click(document.querySelector('[aria-label^="Design: "]') ?? undefined)
+    click([...document.querySelectorAll('[role="option"]')].find((o) => o.textContent?.startsWith('Wireframe terminal')))
     expect(pick).toHaveBeenCalledExactlyOnceWith('wireframe')
   })
 

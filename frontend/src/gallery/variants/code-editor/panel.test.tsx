@@ -20,18 +20,22 @@ async function open(props: Record<string, unknown>, live = true) {
   await act(async () => host.querySelector<HTMLButtonElement>('.hd-cp')!.click())
   return { host, done: () => act(async () => root.unmount()) }
 }
-const btn = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('.cx-pop button')].find((b) => b.textContent?.trim() === text)
 
 it('chooses a design, or a color of this one, in the dock', async () => {
   const pick = vi.fn()
   const { host, done } = await open({ theme: 'orbital', style: { id: 'code_editor', label: 'Code', pick } })
-  expect(btn(host, 'Code terminal')!.getAttribute('aria-pressed')).toBe('true')
-  expect(btn(host, 'Orbital')!.getAttribute('aria-pressed')).toBe('true')
-  await act(async () => btn(host, 'Cyber + code')!.click())
+  const list = (what: string) => act(async () => host.querySelector<HTMLElement>(`[aria-label^="${what}: "]`)!.click())
+  const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')]
+  const option = (label: string) => options().find((o) => o.textContent?.startsWith(label))
+  await list('Design')
+  expect(option('Code terminal')!.getAttribute('aria-selected')).toBe('true')
+  expect(option('Contour')).toBeUndefined()
+  await act(async () => option('Cyber + code')!.click())
   expect(pick).toHaveBeenCalledWith('cyber_code')
-  await act(async () => btn(host, 'Daylight')!.click())
+  await list('Color')
+  expect(option('Orbital')!.getAttribute('aria-selected')).toBe('true')
+  await act(async () => option('Daylight')!.click())
   expect(pick).toHaveBeenCalledWith('code_editor', 'daylight')
-  expect(btn(host, 'Contour')).toBeUndefined()
   await done()
 })
 

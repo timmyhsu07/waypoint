@@ -495,3 +495,8 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Wireframe terminal, on Tim's word: no small city views with app signs on Today, Workspaces, Inbox and Calendar, and the name at the top doesn't flicker. The Map's city and the far skylines stay.
 - Found on the Mac: while a WKWebView is zoomed, WebKit measures px in `@container` rules without the zoom, and counts the zoom twice in a font size made of cq units. So container rules are in rem, and such a font size is divided by `--pz`, which `prefs.ts` sets (`zoomCss.test.ts` guards both).
 - Zoomed in so far that the pages don't fit in one line, the top bar wraps, and the wordmark goes before a key does. Nothing changes at the usual sizes.
+
+## 2026-12-27: the name in Wireframe terminal, and Control's lists (build 0.19, not installed)
+
+- Wireframe terminal's name is in letters drawn for Waypoint, in place of Bruno Ace, and Orbital's name tag is teal with an amber ring in place of pink. Tim asked for Arasaka's font. Its lettering is the game's own artwork, so the letters only take its manner: wide, square, heavy.
+- Control keeps 0.18's whole list. The short version planned the same morning is dropped on Tim's word. Design and Color open as lists and show a picture of what is pointed at. The pictures are files, not live drawings, so pointing costs nothing; `frontend/scripts/look-previews.py` makes them again when a Map changes.

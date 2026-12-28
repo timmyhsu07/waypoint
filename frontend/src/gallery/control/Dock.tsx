@@ -3,15 +3,14 @@
 
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { setTips, usePrefs } from '../../prefs'
-import { PICKS, type StyleId } from '../../styles/styles'
+import { PICKS } from '../../styles/styles'
 import { PageTools } from '../../styles/pageTools'
 import { keepOpen, type Nav } from '../nav/model'
-import { flip, PLACES, SWATCH, type Choice, type ControlModel, type Flip, type Skin } from './model'
+import { colorsOf, flip, PLACES, type Choice, type ControlModel, type Flip, type Skin } from './model'
+import { ColorPicker, DesignPicker } from './Picker'
 import { Sketch } from './Sketch'
 import { PageZoom, ZoomBox } from './Zoom'
 import './dock.css'
-
-const colorsOf = (style: StyleId, theme: string) => SWATCH[style]?.[theme] ?? Object.values(SWATCH[style] ?? {})[0] ?? ['#000000', '#ffffff', '#ffffff', '#888888']
 
 /** On or off in the design's own mark. */
 function Mark({ skin, on }: { skin: Skin; on: boolean }) {
@@ -134,11 +133,9 @@ export function Dock({ m, skin, nav, page, top }: { m: ControlModel; skin: Skin;
   const tips = useTipsRow()
   return (
     <div {...panelProps} aria-label="Control" className="cx cx-pop" data-skin={skin} style={{ '--cx-top': `${top ?? 60}px` } as CSSProperties}>
-      <Group title="Design" aside={<button type="button" className="cx-link" onClick={close}>Close</button>}>
-        <Designs m={m} small onPick={() => keepOpen('dock')} />
-      </Group>
-      <Group title="Color">
-        <Colors m={m} />
+      <Group title="Look" aside={<button type="button" className="cx-link" onClick={close}>Close</button>}>
+        <DesignPicker m={m} onPick={() => keepOpen('dock')} />
+        <ColorPicker m={m} />
       </Group>
       <Group title="Zoom" className="cx-inline" aside={<PageZoom />}>{null}</Group>
       <Group title="Map panels" aside={<AllPanels m={m} />}>
