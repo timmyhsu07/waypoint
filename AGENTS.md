@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Waypoint: single-user personal hub on my Mac. Raycast-style switcher over windows, tabs, nodes, tasks, mail and calendar, in the Grid City HUD look. Read README.md for the docs map.
+Waypoint: single-user personal hub on my Mac. Raycast-style switcher over windows, tabs, nodes, tasks, mail and calendar, in the Grid City HUD look. Read docs/README.md for the docs map.
 
 ## Where things are
 - Feature IDs (A1, N9, ...) and scope: docs/features.md. Build schedule and prototype scope: docs/dev-plan.md.
