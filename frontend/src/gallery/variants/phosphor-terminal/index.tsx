@@ -48,7 +48,7 @@ import { City } from './nightview'
 import { NotesPage } from './NotesPage'
 import { Clock, dateWords, FocusTimer, Icon, Stale } from './parts'
 import { PrepPage } from './PrepPage'
-import { DEFAULTS, ID, THEMES, recall, remember } from './settings'
+import { DEFAULTS, ID, NAMES, THEMES, recall, remember } from './settings'
 import { TodayPage } from './TodayPage'
 import { WorkspacesPage } from './WorkspacesPage'
 
@@ -141,7 +141,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         <div className="pt-title">
           <button type="button" aria-label="Waypoint, open Today" title="Open Today" onClick={() => nav.go('today')}>
             <Mark />
-            {c.values.wordmark === 'full' && <Name face="corp" />}
+            {c.values.wordmark === 'full' && <Name face={NAMES.find((n) => n.id === c.values.letters)?.id ?? 'corp'} />}
           </button>
           <span>
             {dateWords(now.dateShort)}, <b><Clock time={now.time} /></b>
@@ -185,7 +185,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         {c.values.detail && <i className="pt-rail-gone" style={{ width: `${dayGone}%` }} />}
         {c.values.detail && <i className="pt-rail-train" style={{ left: `${dayGone}%` }} />}
       </div>
-      <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
+      <Deck {...page} c={c} only={only} setOnly={setOnly} setTheme={setTheme} />
       <footer className="pt-foot">
         <span role="status">{d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')}</span>
         {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>{d.live ? 'Google:' : 'Google synced'} {google.detail}</span>}

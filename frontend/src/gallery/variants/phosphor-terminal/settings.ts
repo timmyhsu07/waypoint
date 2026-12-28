@@ -15,9 +15,14 @@ export const DEFAULTS = {
   /** On trial (0.19): the Map's windows as the buildings of Workspaces, and a city that goes on around them. */
   towers: true,
   rain: true,
+  /** The Map's folders (Folders.tsx), on trial: how they look and what the line under one says. */
+  folders: 'files',
+  says: 'state',
   /** Traffic, rain and pulses move. Nothing with words on it does. */
   motion: true,
   wordmark: 'full',
+  /** The name's letters, on trial: Waypoint's own, or an open font's (kit/brandShapes.ts). */
+  letters: 'corp',
   timer: true,
   stats: true,
   tokens: true,
@@ -29,6 +34,26 @@ export const DEFAULTS = {
   board: '{}',
 }
 export type Settings = typeof DEFAULTS
+export const FOLDERS = [
+  { id: 'files', label: 'Files' },
+  { id: 'sheets', label: 'Sheets' },
+  { id: 'towers', label: 'Towers' },
+  { id: 'shards', label: 'Shards' },
+  { id: 'drawer', label: 'Drawer' },
+]
+export const NAMES = [
+  { id: 'corp', label: 'Own' },
+  { id: 'round', label: 'Round' },
+  { id: 'square', label: 'Square' },
+  { id: 'wide', label: 'Wide' },
+  { id: 'stencil', label: 'Stencil' },
+] as const
+export const SAYS = [
+  { id: 'state', label: 'State' },
+  { id: 'next', label: 'Next' },
+  { id: 'memory', label: 'Memory' },
+  { id: 'left', label: 'Left off' },
+]
 export type Custom = ReturnType<typeof useCustomize<Settings>>
 
 export const THEMES = [

@@ -506,3 +506,13 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Wireframe terminal only, on Tim's word. The flat bars became towers, a shape per app, drawn from memory, state, to dos and saved tabs, so nothing in the picture is only decoration except the skyline behind it. His pictures set the mood; no building, sign or mark in them is copied.
 - All compares workspaces on one scale. The skyline and the table share their columns, so a block and its numbers read as one.
 - No label flickers in this design. What still moves carries no words.
+
+## 2026-12-27, evening: buildings that rise, a living city, and trials (build 0.19, not installed)
+
+- Workspaces has its old layout again, on Tim's word, with the new buildings on it. All is a switch on the street, not a page of its own, and the comparison table of two hours before is gone.
+- A building is a kit of modules, not a picture stretched to a height, so growth shows as new modules. Designs are handed out so that no two windows look alike and none changes when others come and go.
+- What moves in the city is one canvas over the drawing. Inside the drawing each change would redraw its glow. Rooms behind another building are left out by a check of what stands in front.
+- The city past the workspaces is a canvas under the Map, made from each block's own number, kept as a picture between visits. In the test browser a change to the Map takes 44 to 62 ms, as before (37 to 50 ms).
+- One flickering sign at a time is allowed again in Wireframe terminal; no more than two dips a second.
+- Folders, the line under them, the Map's buildings and the name's letters are on trial, each with a switch in Control. Tim picks; the rest goes.
+- The Arasaka logo's lettering is not copied. Open fonts stand beside our own letters instead.

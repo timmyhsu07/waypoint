@@ -13,6 +13,13 @@
   .pt-folder svg {
     height: 67px;
   }
+  .pt-sheets-row {
+    bottom: 20px;
+    top: 8px;
+  }
+  .pt-drawer-side .pt-line {
+    display: none;
+  }
   .pt-square-box {
     width: 42px;
     height: 42px;
@@ -94,6 +101,20 @@
   }
   .pt-folder svg {
     height: 36px;
+  }
+  .pt-shard-gb,
+  .pt-shard-pins {
+    display: none;
+  }
+  .pt-root .pt-shard-main {
+    height: 62px;
+  }
+  .pt-root .pt-shard-do {
+    top: 31px;
+    height: 24px;
+  }
+  .pt-root .pt-flap {
+    height: 32px;
   }
   .pt-folder-row {
     gap: 4px;

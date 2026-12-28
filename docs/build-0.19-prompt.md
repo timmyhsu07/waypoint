@@ -1,6 +1,6 @@
 # Build 0.19: faster, a morning sync, a winter calendar, blank notes, one Sync page
 
-Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control), L (the name in Wireframe terminal) and W (Workspaces in Wireframe terminal) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
+Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control), K4 (Settings' colors), L (the name in Wireframe terminal) and W (its city) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
 
 Facts from the code at a751175:
 - Google syncs every 180 s (`backend/waypoint/sync.py` `SYNC_EVERY_S`), paused while Waypoint.app is minimized.
@@ -30,13 +30,14 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 ## N. Notes
 - N1 One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
 - N2 Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
-- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W3). **Choice:** always, or only from 3 days before. The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
+- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W4). **Choice:** always, or only from 3 days before. The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
 - N4 **Choice:** due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
 - N5 The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
 
 ## K. Control, Settings, keys
 - K1 Control (popup, top right; my words of 18:54, built in ST-G59): the list of 0.18 stays, with Zoom, the Map panels, what is on every page, All settings, Page tools and Reset look. Design and Color are lists (`control/Picker.tsx`); the line pointed at, or reached with the arrows, shows a picture of the Map in it beside the popup (`control/previews/`, 29 pictures of sample data, made again by `frontend/scripts/look-previews.py`). Only a click or Enter picks.
 - K2 Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
+- K4 Settings in three colors besides its text, in every design (my words, 21:23; built in ST-G63, `nav/tones.ts`): a section's name, what is on or picked, and a value or a button. Each color has its own three, at 4.5:1.
 - K3 Cmd + − 0 is the only zoom key. The Map and the Workspaces board zoom only by their − + Fit buttons: take out Ctrl + − 0, pinch and the wheel (`kit` boards, `contour/canvas.tsx`, `canvas/useCanvas.ts`, code-editor's `onKey`). The popup keeps its own Cmd + −. Change the Keys section and AGENTS.md.
 
 ## L. The name in Wireframe terminal (my words, 2026-12-27, 18:54; built in ST-G58)
@@ -48,10 +49,14 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - M2 The same rule for the other pages, when they are touched for 0.19: nothing is left out or changed on a small screen, only placed.
 - M3 Opening Waypoint on a phone is not part of this. It is K5, it isn't built, and the server answers only this Mac.
 
-## W. Workspaces in Wireframe terminal (my words, 2026-12-27, 19:16 and 19:18; built in ST-G60 to ST-G62)
-- W1 The bars are towers now, one kind per app (`towers.ts`): setbacks for a browser, twin shafts for code, a sloped slab for notes, a ringed round tower for chat, a megablock with a crane for the rest. Height is memory, lights mean open, a dark tower is a hidden window. Kiosks between them are open to dos, red when urgent; parked cars are saved tabs. A click still goes to the window. The street keeps at least 256 px; the board under it gives way.
-- W2 A row of tabs: All, then each workspace. All puts every workspace on one street with one scale, and under it a table whose columns stand under each block: live memory, windows, work left, what to do first, saved tabs, where I left off. The most in a row is bright. Sort by my order, memory, work left or tabs. A name opens that workspace; All stays picked when I come back.
-- W3 No label flickers in this design: signs, headings, alerts and late dates are steady (`steady.test.ts`). Rain, the train, light on the ground and the typing cursor still move. The other three designs keep their motion.
+## W. The city of Wireframe terminal (my words, 2026-12-27, 19:16 to 19:18 and 21:18 to 21:28; built in ST-G60 to ST-G65)
+- W1 Buildings (`designs.ts`): twenty designs, each a kit of modules. More memory adds modules under the crown, and the ones it has stay; a building rises from the street when it is first shown, when another workspace is picked and when its window opens again. A window gets a design of its own and keeps it, the same on the Map and on Workspaces; past twenty windows a body comes back with another crown. Height is memory, lights mean open. A click goes to the window.
+- W2 Workspaces keeps its layout from before 0.19: the tilted street, the board, the side bar. A small switch in the street's corner shows the picked workspace or All: every workspace on one street and one scale, each with its name, memory and to dos. A click on a name picks it; the board and the side bar stay. The table of ST-G61 is gone.
+- W3 The Map, on trial (Control's "New buildings", `towers`; off brings back the blocks): the same buildings, and a city that goes on for as far as the Map is moved or zoomed out (`Sprawl.tsx`), dimmer the farther it is, so the workspaces are the brightest.
+- W4 The city lives (`Life.tsx`): now and then a room's light goes on or off, bands of light run up the buildings and change color, lamps on the masts blink, and one sign at a time, picked anew by chance, flickers for two seconds, never more than twice a second. This takes back W3 of 19:18 for that one sign; every other label is steady (`steady.test.ts`). One canvas, five times a second, and none of it with Motion off or reduced motion.
+- W5 The date reads "Jan 4 Mon, 10:20 AM" and the colon blinks once a second, also in the Map's big clock.
+- W6 The Map's folders, on trial (Control, "Map folders"): Files as now; Sheets, a sheet per window that goes to it; Towers, the workspace's buildings seen through its folder; Shards, a cartridge whose Out hides and In shows its windows; Drawer, the picked folder pulled out with its windows, its next to do and Start. "Line under them": State opens the workspace, Next starts the timer on its first to do, Memory hides or shows its windows, Left off opens it. **Choice:** which one stays, and which line.
+- W7 Name letters, on trial: my own (ST-G58) or four open fonts (Audiowide, Orbitron, Goldman, Black Ops One). The lettering in my picture of 21:28 is the game's own logo, so it is not traced or copied. **Choice:** which one stays.
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
