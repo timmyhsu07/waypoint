@@ -11,11 +11,11 @@ import { PIECES, cars, lamps, panes, plaza, roof, skyline, stripes, track as rai
 import { clockSign, farNeon, signFor, trails } from './neon'
 import { HALF, TOWER_PX_PER_GB, buildCity, kindOf, todayTower, type Building, type District } from './city'
 import { along, heightAt, onPlot, onStreet, street, type Piece, type Street } from './roads'
-import { Cars, type Veil } from './Cars'
+import { Living, type Veil } from './Cars'
 import { Sky, type Stand } from './Sky'
 import { NEAR, nearPlates, nearView, type Plate } from './plates'
 import { seedOf } from './designs'
-import { Life, seen, type Alive } from './Life'
+import { seen, type Alive } from './Life'
 import { Tower, useLater, useLooks, type Lot } from './Tower'
 import { aliveOf, built, signOn } from './towers'
 import { depth, drawPrism, path, project, type Camera, type P2 } from './iso'
@@ -612,8 +612,7 @@ function Terrain(p: Props) {
         ))}
       </svg>
     )}
-    {roads && veil.length > 0 && <Cars cam={cam} roads={roads} veil={veil} plates={shown.map((m) => ({ ...placeOf(m), w: phone ? 240 : PLATE.w, h: phone ? 96 : PLATE.h, up: phone ? 30 : 20 }))} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
-    {alive.length > 0 && <Life list={alive} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
+    <Living cam={cam} roads={roads} veil={veil} list={alive} plates={shown.map((m) => ({ ...placeOf(m), w: phone ? 240 : PLATE.w, h: phone ? 96 : PLATE.h, up: phone ? 30 : 20 }))} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />
     {layered && !turning && <Sky cam={cam} stands={stands} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
     {/* The boxes' names, over everything that moves. */}
     <svg className="pt-city pt-labels" viewBox={viewBox} data-small={phone || undefined} data-turning={turning || undefined}>

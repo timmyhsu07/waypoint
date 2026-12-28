@@ -7,7 +7,7 @@ import { SCENES as PIXELS, tapePixel } from '../variants/cyber-mono/scenes'
 import { layout } from '../variants/phosphor-terminal/nightview'
 import { Moving } from './Moving'
 import { track } from './drag'
-import { beat, Moves, noise, useMotion, type Draw } from './motion'
+import { beat, movedFor, Moves, noise, useMotion, type Draw } from './motion'
 
 let root: Root
 let box: HTMLDivElement
@@ -120,6 +120,21 @@ test('pictures wait during a drag and go on when it ends, also when it is broken
     vi.advanceTimersByTime(200)
     expect(job).toHaveBeenCalledTimes(n * 2 + 2)
   }
+  stop()
+})
+
+test('pictures give way for a moment after a click, a key or a scroll, and do not jump when they go on', () => {
+  const job = vi.fn()
+  const stop = beat(job, 100)
+  vi.advanceTimersByTime(300)
+  const [n, at] = [job.mock.calls.length, movedFor()]
+  window.dispatchEvent(new Event('pointerdown'))
+  vi.advanceTimersByTime(200)
+  expect(job).toHaveBeenCalledTimes(n)
+  expect(movedFor()).toBe(at)
+  vi.advanceTimersByTime(300)
+  expect(job.mock.calls.length).toBeGreaterThan(n)
+  expect(movedFor() - at).toBeLessThan(0.45)
   stop()
 })
 

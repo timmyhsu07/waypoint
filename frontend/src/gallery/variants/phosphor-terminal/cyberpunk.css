@@ -313,7 +313,7 @@
   }
 }
 .pt-root[data-motion] .pt-beam::before {
-  animation: pt-breathe 3.2s steps(12) infinite;
+  animation: pt-breathe 3.2s steps(5) infinite;
 }
 .pt-hazard {
   display: none;
@@ -382,7 +382,7 @@
   border: 1.5px solid var(--neon-1);
   border-radius: 50%;
   pointer-events: none;
-  animation: pt-scan 4.6s linear infinite;
+  animation: pt-scan 4.6s steps(14) infinite;
 }
 @keyframes pt-scan {
   0% {

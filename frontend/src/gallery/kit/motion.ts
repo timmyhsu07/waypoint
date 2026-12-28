@@ -32,13 +32,28 @@ let count = 0
 let held = false
 /** While something is dragged the pictures wait, so the drag has the machine to itself. */
 export const hold = (on: boolean) => void (held = on)
+/** So they do for a moment after a click, a key or a scroll: what the person asked for comes first. */
+const BUSY_MS = 300
+let busy = -BUSY_MS
+/** How long the pictures have moved, in seconds: it waits when they do, so nothing jumps when they go on. */
+let moved = 0
+let last = 0
+export const movedFor = () => moved / 1000
+const touch = () => void (busy = performance.now())
+const HANDS = ['pointerdown', 'keydown', 'wheel'] as const
 /** Calls `job` about every `ms`, in step with everything else that moves. Answers with its stop. */
 export function beat(job: () => void, ms: number): () => void {
   jobs.set(job, Math.max(1, Math.round(ms / TICK_MS)))
   if (!clock) {
     count = 0
+    last = performance.now()
+    for (const n of HANDS) window.addEventListener(n, touch, { capture: true, passive: true })
     clock = window.setInterval(() => {
-      if (held) return
+      const now = performance.now()
+      const gone = Math.min(TICK_MS * 2, now - last)
+      last = now
+      if (held || now - busy < BUSY_MS) return
+      moved += gone
       count++
       for (const [f, n] of [...jobs]) if (count % n === 0) f()
     }, TICK_MS)
@@ -47,28 +62,37 @@ export function beat(job: () => void, ms: number): () => void {
     jobs.delete(job)
     if (jobs.size) return
     window.clearInterval(clock)
+    for (const n of HANDS) window.removeEventListener(n, touch, { capture: true })
     clock = 0
   }
 }
 
-const kinds = new WeakMap<Animation, boolean>()
-/** An endless CSS animation that moves in steps. Glides (opacity, transform) are left to the compositor. */
-function stepped(a: Animation): boolean {
-  let is = kinds.get(a)
-  if (is === undefined) {
+/** How long one step of an endless stepped CSS animation takes, 0 for any other. Glides are left to the compositor. */
+const kinds = new WeakMap<Animation, number>()
+function stepOf(a: Animation): number {
+  let ms = kinds.get(a)
+  if (ms === undefined) {
     const e = a.effect as KeyframeEffect | null
-    is = e?.getTiming().iterations === Infinity && e.getKeyframes().some((k) => /^step/.test(k.easing ?? ''))
-    kinds.set(a, is)
+    const frames = e?.getTiming().iterations === Infinity ? e.getKeyframes() : []
+    const n = Math.max(0, ...frames.map((k) => (/^step/.test(k.easing ?? '') ? Number(/steps\((\d+)/.exec(k.easing ?? '')?.[1] ?? 1) : 0)))
+    ms = n ? Math.max(1, Number(e?.getTiming().duration) || TICK_MS) / (n * Math.max(1, frames.length - 1)) : 0
+    kinds.set(a, ms)
   }
-  return is
+  return ms
 }
+const stepped = (a: Animation) => stepOf(a) > 0
 const steps = () => (document.getAnimations?.() ?? []).filter(stepped)
 /** WebKit wakes the whole page for every screen refresh while one stepped animation runs, though it changes a few times
-    a second. So they stand paused and the clock moves them. */
+    a second. So they stand paused and the clock moves them, and only when their next step is due. */
+const times = new WeakMap<Animation, number>()
 function drive() {
   for (const a of steps()) {
     if (a.playState !== 'paused') a.pause()
-    a.currentTime = Number(a.currentTime ?? 0) + TICK_MS
+    const was = times.get(a) ?? Number(a.currentTime ?? 0)
+    const now = was + TICK_MS
+    times.set(a, now)
+    const ms = stepOf(a)
+    if (Math.floor(now / ms) !== Math.floor(was / ms)) a.currentTime = now
   }
 }
 

@@ -407,11 +407,11 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
     })
     return () => (cancelAnimationFrame(raf), clearTimeout(again))
   }, [made, size, view.x, view.y, view.z, box.x, box.y, box.w, box.h, more, away, theme, plots]) // eslint-disable-line react-hooks/exhaustive-deps
-  useCars(cars, away ? null : traffic, size)
+  useCars(cars, away ? null : traffic, size, PAST)
   return (
     <div ref={frame} className="pt-beyond" style={{ inset: -PAST, transformOrigin: `${PAST}px ${PAST}px` }} aria-hidden>
       <canvas ref={ref} className="pt-sprawl" data-off={away || !ready || undefined} />
-      <canvas ref={cars} className="pt-sprawl" data-off={away || undefined} />
+      <canvas ref={cars} className="pt-sprawl" style={{ inset: PAST, width: `calc(100% - ${PAST * 2}px)`, height: `calc(100% - ${PAST * 2}px)` }} data-off={away || undefined} />
     </div>
   )
 }

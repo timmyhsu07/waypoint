@@ -3,7 +3,7 @@
 // Scenery: parked cars are still the saved tabs. With Motion off they stand still.
 
 import { useContext, useEffect, type RefObject } from 'react'
-import { beat, Moves, useCalm, useHidden } from '../../kit/motion'
+import { beat, movedFor, Moves, useCalm, useHidden } from '../../kit/motion'
 import { HALF } from './city'
 import { noise } from './cityDetail'
 import { depth, project, type Camera, type P2 } from './iso'
@@ -87,7 +87,7 @@ export function garage(cam: Camera, ink: Paint[], px: number) {
 /** The car a number stands for: its model and its color, always the same. */
 export const carOf = (n: number) => ({ model: [0, 1, 2, 0, 3, 4, 0, 1][Math.floor(noise(n, 61) * 8) % 8], tone: [0, 1, 0, 1, 2, 0, 1, 3, 4, 0][Math.floor(noise(n, 67) * 10) % 10] })
 /** The roads' time in seconds, the same for both canvases, so a car goes on from one to the other. */
-export const clock = (moves: boolean) => 40 + (moves ? performance.now() / 1000 : 0)
+export const clock = (moves: boolean) => 40 + (moves ? movedFor() : 0)
 /** Which quarter turn a car heads: along x or y, up or down it. */
 export const wayOf = (turned: boolean, way: number) => (turned ? (way > 0 ? 0 : 2) : way > 0 ? 1 : 3)
 
@@ -147,19 +147,19 @@ function far(t: Traffic, now: number): [Car[], Car[]] {
 }
 
 /** Keeps the cars of `traffic` moving on `ref`. */
-export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traffic | null, size: { w: number; h: number }) {
+export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traffic | null, size: { w: number; h: number }, /** How much of the picture lies past the board, on each side: no cars there. */ past: number) {
   const { on, look } = useContext(Moves)
   const calm = useCalm()
   const hidden = useHidden()
-  const { w, h } = size
+  const [w, h] = [size.w - past * 2, size.h - past * 2]
   useEffect(() => {
     const el = ref.current
     const g = el?.getContext('2d')
-    if (!el || !g || !w || !h) return
+    if (!el || !g || w <= 0 || h <= 0) return
     if (!traffic) return void g.clearRect(0, 0, el.width, el.height)
     const css = getComputedStyle(el)
     const of = (n: string) => css.getPropertyValue(n).trim()
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1)
+    const dpr = Math.min(1.25, window.devicePixelRatio || 1)
     const draw = garage(traffic.cam, carInk(of), dpr * traffic.k)
     const [cw, ch] = [Math.ceil(w * dpr), Math.ceil(h * dpr)]
     const frame = () => {
@@ -168,10 +168,10 @@ export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traff
       if (el.height !== ch) el.height = ch
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.clearRect(0, 0, cw, ch)
-      g.setTransform(dpr * traffic.k, 0, 0, dpr * traffic.k, dpr * traffic.ox, dpr * traffic.oy)
+      g.setTransform(dpr * traffic.k, 0, 0, dpr * traffic.k, dpr * (traffic.ox - past), dpr * (traffic.oy - past))
       for (const cars of far(traffic, now)) draw(g, cars)
     }
     frame()
     if (on && !calm && !hidden) return beat(frame, 100)
-  }, [ref, traffic, w, h, on, calm, hidden, look])
+  }, [ref, traffic, w, h, past, on, calm, hidden, look])
 }

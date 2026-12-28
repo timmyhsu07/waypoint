@@ -60,9 +60,13 @@ export function lit(t: number, i: number): number {
 }
 
 const REST = 1.1
-export function Life({ list, view, className = 'pt-life' }: { list: Alive[]; view: { x: number; y: number; w: number; h: number }; className?: string }) {
+/** Soft lights and small cars need no finer picture, and a canvas costs by its size. */
+export const FINE = 1.5
+type Frame = { x: number; y: number; w: number; h: number }
+export function useLights(list: Alive[], view: Frame): Draw {
   const { x, y, w: vw, h: vh } = view
-  const draw = useMemo((): Draw => {
+  return useMemo((): Draw => {
+    let inks: { of: string; core: string; bg: string; hot: string; neon: string[]; shed: string[]; warm: string; cool: string } | null = null
     const signs = list.flatMap((a) => (a.sign ? [a.sign] : []))
     /** One soft light per color, made once and stamped. */
     const lamps = new Map<string, HTMLCanvasElement>()
@@ -91,10 +95,17 @@ export function Life({ list, view, className = 'pt-life' }: { list: Alive[]; vie
       g.save()
       g.translate((w - vw * k) / 2 - x * k, (h - vh * k) / 2 - y * k)
       g.scale(k, k)
-      const [core, bg, mark, hot] = [of('--core'), of('--bg'), of('--mark'), of('--hot')]
-      const neon = [of('--neon-0'), of('--neon-1'), of('--neon-2')]
-      const shed = [of('--glow-0'), of('--glow-1'), of('--glow-2')]
-      const ink = { warm: `color-mix(in srgb, ${mark} 82%, ${core})`, cool: `color-mix(in srgb, ${neon[1]} 74%, ${core})` }
+      // The theme's colors, read and mixed once.
+      const id = [of('--bg'), of('--mark'), of('--neon-0'), of('--neon-1')].join()
+      if (inks?.of !== id) {
+        const mix = (a: string, n: number) => {
+          g.fillStyle = `color-mix(in srgb, ${of(a)} ${n}%, ${of('--core')})`
+          return String(g.fillStyle)
+        }
+        inks = { of: id, core: of('--core'), bg: of('--bg'), hot: of('--hot'), neon: ['--neon-0', '--neon-1', '--neon-2'].map(of), shed: ['--glow-0', '--glow-1', '--glow-2'].map(of), warm: mix('--mark', 82), cool: mix('--neon-1', 74) }
+      }
+      const { core, bg, hot, neon, shed } = inks
+      const tones = inks
       const shape = (q: P2[]) => {
         g.beginPath()
         q.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p)))
@@ -111,7 +122,7 @@ export function Life({ list, view, className = 'pt-life' }: { list: Alive[]; vie
           const on = lit(t, n * 61 + i)
           if (on < 0.02) return
           g.globalAlpha = on * come
-          g.fillStyle = ink[r.tone]
+          g.fillStyle = tones[r.tone]
           shape(r.q)
         })
         // The light runs up from band to band, in a color that turns slowly to the next.
@@ -143,5 +154,7 @@ export function Life({ list, view, className = 'pt-life' }: { list: Alive[]; vie
       g.restore()
     }
   }, [list, x, y, vw, vh])
-  return <Moving className={className} draw={draw} ms={200} />
+}
+export function Life({ list, view }: { list: Alive[]; view: Frame }) {
+  return <Moving className="pt-life" draw={useLights(list, view)} ms={200} fine={FINE} />
 }

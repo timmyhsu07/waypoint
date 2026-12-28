@@ -5,12 +5,14 @@ import { beat, Moves, useCalm, useHidden, type Draw } from './motion'
 
 /** A moving picture that fills its box. Keep `draw` stable (useCallback or useMemo): a new one starts over. `cell` draws
     at one device pixel per `cell` CSS pixels, for pixel art; CSS scales it up. */
-export function Moving({ draw, ms = 200, rests, cell, font, className, style, label }: {
+export function Moving({ draw, ms = 200, rests, cell, fine = 4, font, className, style, label }: {
   draw: Draw
   ms?: number
   /** Whether nothing moves at a time: such frames are drawn once. */
   rests?: (t: number) => boolean
   cell?: number
+  /** The most device pixels a CSS pixel gets: a soft or small picture needs no more, and costs by its size. */
+  fine?: number
   /** A web font the frame needs; it is drawn again once that is there. */
   font?: string
   className?: string
@@ -42,10 +44,12 @@ export function Moving({ draw, ms = 200, rests, cell, font, className, style, la
       if (!v) missing = true
       return v || 'transparent'
     }
+    let drawn = ''
     const paint = (t: number) => {
       const [w, h] = [canvas.clientWidth, canvas.clientHeight]
+      drawn = `${w} ${h}`
       if (!w || !h) return
-      const k = cell ? 1 / cell : window.devicePixelRatio || 1
+      const k = cell ? 1 / cell : Math.min(fine, window.devicePixelRatio || 1)
       const [cw, ch] = [Math.ceil(w * k), Math.ceil(h * k)]
       missing = false
       if (canvas.width !== cw) canvas.width = cw
@@ -78,10 +82,15 @@ export function Moving({ draw, ms = 200, rests, cell, font, className, style, la
     set()
     let gone = false
     if (font) void document.fonts?.load(font).then(() => !gone && paint(now()), () => {})
-    const size = new ResizeObserver(() => paint(now()))
+    const size = new ResizeObserver(() => `${canvas.clientWidth} ${canvas.clientHeight}` !== drawn && paint(now()))
     size.observe(canvas)
     // Scrolled out of its panel: nothing to draw.
-    const eye = 'IntersectionObserver' in window ? new IntersectionObserver((x) => ((seen = x[x.length - 1].isIntersecting), set())) : null
+    const eye = 'IntersectionObserver' in window ? new IntersectionObserver((x) => {
+      const is = x[x.length - 1].isIntersecting
+      if (is === seen) return
+      seen = is
+      set()
+    }) : null
     eye?.observe(canvas)
     return () => {
       gone = true
@@ -90,6 +99,6 @@ export function Moving({ draw, ms = 200, rests, cell, font, className, style, la
       size.disconnect()
       eye?.disconnect()
     }
-  }, [draw, ms, rests, cell, font, moves, look, calm, hidden])
+  }, [draw, ms, rests, cell, fine, font, moves, look, calm, hidden])
   return <canvas ref={ref} className={className} style={style} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />
 }

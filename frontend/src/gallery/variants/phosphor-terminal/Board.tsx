@@ -85,8 +85,11 @@ export function Board({ view, onView, children, label, tools, className, under }
       aria-label={label}
     >
       {under}
-      <div className="pt-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
-        {children}
+      {/* Moved as one finished picture; only a zoom draws it again. */}
+      <div className="pt-pan" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
+        <div className="pt-world" style={{ transform: `scale(${view.z})` }}>
+          {children}
+        </div>
       </div>
       <div className="pt-tools" data-solid>
         {tools}

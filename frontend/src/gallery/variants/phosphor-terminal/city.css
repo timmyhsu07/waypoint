@@ -10,10 +10,14 @@
 .pt-board[data-panning] {
   cursor: grabbing;
 }
+.pt-pan,
 .pt-world {
   position: absolute;
   inset: 0;
   transform-origin: 0 0;
+}
+.pt-pan {
+  will-change: transform;
 }
 .pt-tools {
   position: absolute;
