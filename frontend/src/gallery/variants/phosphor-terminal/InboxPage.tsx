@@ -1,4 +1,4 @@
-// Inbox: the threads, the open one to read, and the same threads as a stack of letters. Waypoint reads mail and
+// Inbox: the threads, the open one to read, and under the list the same threads as a stack of circuit boards. Waypoint reads mail and
 // never writes any: there is nothing here to reply, draft or send with.
 
 import { Fragment, useEffect, useState } from 'react'
@@ -7,7 +7,7 @@ import { useKeys } from '../../kit/keys'
 import { threadCounts, useThread } from '../../kit/liveMore'
 import { MailThread } from '../../kit/MailThread'
 import type { Demo } from '../../useDemo'
-import { Letters } from './art'
+import { Chips } from './Chips'
 import { waiting } from './live'
 import { IconBtn, Seg } from './parts'
 
@@ -91,6 +91,11 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
             </li>
           ))}
         </ul>
+        {list.length > 0 && (
+          <div className="pt-holo-at">
+            <Chips list={list} open={shown ? m.id : null} unread={hub.unread} onOpen={d.selectMail} />
+          </div>
+        )}
       </section>
 
       <div className="pt-reader">
@@ -161,12 +166,6 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
           </article>
         ) : (
           <p className="pt-quiet">{wait ?? 'No thread open.'}</p>
-        )}
-        {list.length > 0 && (
-          <div className="pt-holo-at">
-            <Letters list={list} open={shown ? m.id : null} unread={hub.unread} onOpen={d.selectMail} />
-            <i className="pt-holo-ring" aria-hidden />
-          </div>
         )}
       </div>
     </div>

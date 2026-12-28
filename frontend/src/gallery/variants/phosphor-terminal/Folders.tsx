@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import type { Hub, Win, Ws } from '../../kit/hub'
 import { aboutOpen, memWords } from '../../kit/memory'
 import { STATUS_WORD } from '../../kit/rules'
-import { isLate } from '../../kit/todo'
+import { isLate, whenWords } from '../../kit/todo'
 import type { Demo } from '../../useDemo'
 import { FolderShape, type FolderItem } from './FolderShape'
 import { raise, seedOf } from './designs'
@@ -33,7 +33,7 @@ export function lineOf(says: string, w: Ws, d: Demo, hub: Hub): Pick<FolderItem,
   const page = () => (hub.select(w.id), d.go('workspaces'))
   if (says === 'next') {
     const t = firstOf(w)
-    return t ? { tag: `${t.when}: ${t.text}`, tagHot: t.urgent || isLate(t), tagAria: `Start the focus timer on ${t.text}`, onTag: () => hub.focusOn(t) } : { tag: 'Nothing to do' }
+    return t ? { tag: `${whenWords(t.when)}: ${t.text}`, tagHot: t.urgent || isLate(t), tagAria: `Start the focus timer on ${t.text}`, onTag: () => hub.focusOn(t) } : { tag: 'Nothing to do' }
   }
   if (says === 'memory') {
     const all = flipAll(w, hub)
@@ -48,11 +48,11 @@ const wordsOf = (w: Win) => `${w.status === 'open' ? 'Go to' : w.status === 'asl
 type One = { f: FolderItem; w: Ws; hub: Hub }
 const Tag = ({ f }: { f: FolderItem }) =>
   f.onTag ? (
-    <button type="button" className="pt-line" data-hot={f.tagHot || undefined} aria-label={f.tagAria} title={f.tagAria} onClick={f.onTag}>
+    <button type="button" className="pt-fline" data-hot={f.tagHot || undefined} aria-label={f.tagAria} title={f.tagAria} onClick={f.onTag}>
       {f.tag}
     </button>
   ) : (
-    <span className="pt-line">{f.tag}</span>
+    <span className="pt-fline">{f.tag}</span>
   )
 
 /** Sheets: every window is a sheet that stands out of its folder, as high as its memory. A sheet goes to its window. */
@@ -188,7 +188,7 @@ function Drawer({ list, d, hub }: { list: FolderItem[]; d: Demo; hub: Hub }) {
           {t ? (
             <p>
               <span title={t.text}>{t.text}</span>
-              <b className="pt-num" data-hot={t.urgent || isLate(t) || undefined}>{t.when}</b>
+              <b className="pt-num" data-hot={t.urgent || isLate(t) || undefined}>{whenWords(t.when)}</b>
             </p>
           ) : (
             <p className="pt-dim">Nothing to do here.</p>

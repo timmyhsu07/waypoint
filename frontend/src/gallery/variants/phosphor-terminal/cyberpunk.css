@@ -72,7 +72,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.5;
+  opacity: 0.85;
 }
 
 /* ---- neon: page titles are tubes on a sign, the name in the corner and the page that is open glow */
@@ -110,6 +110,14 @@
 .pt-root[data-city] .nv-page h1 {
   align-self: flex-start;
   margin-top: 4px;
+}
+/* Room for that light: the list beside a page scrolls, and cut it off at its edge. */
+.pt-root[data-city] .nv-page {
+  overflow: visible;
+}
+.pt-root[data-city] .nv-page > aside {
+  margin: -16px -22px;
+  padding: 20px 25px;
 }
 /* The name tag has its own light: the theme's first neon, and teal with an amber ring in Orbital. */
 .pt-root[data-city] .pt-title {
@@ -369,15 +377,11 @@
   box-shadow: 0 -3px 9px -2px var(--neon-0);
 }
 
-/* ---- drawings: road lights, the hologram under the letters, wires that carry light */
+/* ---- drawings: road lights, the light under the inbox's boards, wires that carry light */
 .pt-city .pt-roadlight {
   stroke: var(--tone);
   stroke-width: 1.8;
   opacity: 0.9;
-}
-.pt-city .pt-holo-beam {
-  stroke: none;
-  fill: url(#pt-holo-beam);
 }
 .pt-holo ellipse {
   fill: none;
@@ -385,27 +389,12 @@
   stroke-width: 1.2;
   opacity: 0.75;
 }
-.pt-city .pt-ghost {
-  stroke: var(--tone);
-  stroke-width: 1.4;
-  opacity: 0.8;
-}
-.pt-holo-at {
-  position: relative;
-  flex: none;
-}
 .pt-holo-ring {
   display: none;
 }
 .pt-root[data-city][data-motion] .pt-holo-ring {
-  --d: min(330px, 100%);
   display: block;
   position: absolute;
-  left: 24%;
-  top: 72%;
-  width: 380px;
-  height: 104px;
-  margin: -40px 0 0 -190px;
   border: 1.5px solid var(--neon-1);
   border-radius: 50%;
   pointer-events: none;
@@ -423,7 +412,7 @@
     opacity: 0.45;
   }
   100% {
-    transform: translateY(-172px) scale(1.08);
+    transform: translateY(var(--rise)) scale(1.08);
     opacity: 0;
   }
 }

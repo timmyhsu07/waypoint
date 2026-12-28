@@ -4,6 +4,7 @@
 import type { Hub } from '../../kit/hub'
 import { inWeekOf } from '../../kit/dates'
 import { FOCUS_S, useTimer } from '../../kit/timer'
+import { aboutOpen } from '../../kit/memory'
 import type { Demo } from '../../useDemo'
 import CommandLine from './CommandLine'
 import { FolderShape, type FolderItem } from './FolderShape'
@@ -16,7 +17,10 @@ function Folder({ f }: { f: FolderItem }) {
   return (
     <div className="pt-folder" data-ws={f.id} data-on={f.on || undefined}>
       <button type="button" className="pt-folder-main" aria-pressed={f.on} aria-label={f.aria} onClick={f.pick}>
-        <FolderShape id={f.id} fill={f.fill} />
+        <span className="pt-folder-box">
+          <FolderShape id={f.id} fill={f.fill} />
+          {f.full && <i>{f.full}</i>}
+        </span>
         <span className="pt-folder-row">
           <b>{f.name}</b>
           <span className="pt-dots" aria-hidden>
@@ -69,6 +73,7 @@ function items({ d, hub, c, only, setOnly }: Props): FolderItem[] {
       name: w.name,
       dots: w.windows.slice(0, 12).map((x) => x.status === 'open'),
       fill: Math.min(1, liveGb(w.windows) / hub.v.memBudgetGb),
+      full: `${aboutOpen(w.windows)}${liveGb(w.windows)} GB`,
       // On Today the tag narrows the list above, so it says so.
       tag: !today ? `${w.word}, ${todos}` : only === w.id ? 'Show all to dos' : open ? `Show ${todos}` : todos,
       on: today ? only === w.id : hub.ws?.id === w.id,

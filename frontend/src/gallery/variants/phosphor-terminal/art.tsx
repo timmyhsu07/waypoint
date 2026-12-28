@@ -1,4 +1,4 @@
-// The drawn centerpieces of the added pages, each from that page's own data (Street.tsx has Workspaces'): a stack of letters, a week of blocks, a skyline of patterns, a line diagram of jobs to models. Same camera family as the city.
+// The drawn centerpieces of the added pages, each from that page's own data (Street.tsx has Workspaces'): a week of blocks, a skyline of patterns, a line diagram of jobs to models. Same camera family as the city.
 
 import { useContext, useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { eventKey } from '../../demo'
@@ -55,66 +55,6 @@ export function Frame({ w0, h0, label, className, style, over, children }: { w0:
       </svg>
       {over?.(size.w, size.h)}
     </>
-  )
-}
-
-/** The list as a stack of letters, newest on top; the open one is drawn out, one ruled line per paragraph. */
-export function Letters({ list: all, open, unread, onOpen }: { list: Hub['mail']; open: string | null; unread: (id: string) => boolean; onOpen: (id: string) => void }) {
-  // Ten fit; the whole list is beside them.
-  const from = Math.max(0, Math.min(all.length - 10, all.findIndex((m) => m.id === open) - 5))
-  const list = all.slice(from, from + 10)
-  const neon = useContext(City).on
-  return (
-    <Frame w0={920} h0={320} label="The threads as a stack of letters" className="pt-letters">
-      {(W, H) => {
-        const n = list.length
-        const step = Math.min(H * 0.125, (H * 0.5) / Math.max(1, n - 1))
-        const cam: Camera = { theta: 0.62, scale: H / 9.6, tilt: 0.5, cx: W * 0.24, cy: H * 0.745 }
-        const stack = list.map((m, i) => ({ m, z: (n - 1 - i) * step, at: i })).reverse()
-        const gap = Math.min(56, (H - 40) / Math.max(1, n - 1))
-        const x1 = W * 0.6
-        const [bx, by] = [W * 0.24, cam.cy + H * 0.05]
-        const r = H * 0.62
-        // The projector the stack floats over: rings on the ground and a cone of light.
-        const holo = neon && (
-          <g key="holo" className="pt-holo" aria-hidden>
-            <defs>
-              <linearGradient id="pt-holo-beam" x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0" stopColor="var(--neon-1)" stopOpacity="0.34" />
-                <stop offset="1" stopColor="var(--neon-1)" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path className="pt-holo-beam" d={`M${bx - r * 0.42} ${by + H * 0.06}L${bx - r * 1.12} ${H * 0.04}H${bx + r * 1.12}L${bx + r * 0.42} ${by + H * 0.06}Z`} />
-            {[1, 0.72, 0.42].map((k) => (
-              <ellipse key={k} cx={bx} cy={by + H * 0.06} rx={r * k} ry={r * k * 0.24} data-tone={k === 0.72 ? 0 : 1} />
-            ))}
-          </g>
-        )
-        return [holo, ...stack.map(({ m, z, at }) => {
-          const on = m.id === open
-          const x = -4.5 + (on ? 2.4 : 0)
-          const right = project(cam, x + 9, -2.8, z + 3)
-          const y = (H - gap * (n - 1)) / 2 + at * gap
-          const lift: Camera = { ...cam, cy: cam.cy - z - 5 }
-          const rule = m.body.map((b, k): [P2, P2] => [[x + 1, -1.8 + k * 0.9], [x + 1 + Math.min(7, 1 + b.length / 12), -1.8 + k * 0.9]])
-          return (
-            <g key={m.id} className="pt-letter" data-ws={m.ws} data-on={on || undefined} data-unread={unread(m.id) || undefined} role="button" tabIndex={0} aria-label={`Open ${m.subject}`} onClick={() => onOpen(m.id)} onKeyDown={press(() => onOpen(m.id))}>
-              {neon && on && [0, 1].map((k) => <path key={k} className="pt-ghost" data-tone={k} d={path(([[x, -2.8], [x + 9, -2.8], [x + 9, 2.8], [x, 2.8]] as P2[]).map(([a, b]) => project({ ...cam, cx: cam.cx + (k ? 4 : -4), cy: cam.cy - z - 5 }, a, b)))} />)}
-              <Solids cam={cam} solids={[box(x, -2.8, 9, 5.6, z, z + 5)]} />
-              <path d={lines(lift, rule)} className="pt-letter-text" />
-              {m.priority && <path d={path(([[x + 7.4, -2.8], [x + 9, -2.8], [x + 9, -1.4]] as P2[]).map(([a, b]) => project(lift, a, b)))} className="pt-letter-flag" />}
-              <path d={path([right, [x1 - 38, y - 4], [x1 - 8, y - 4]], false)} className="pt-mark-line" />
-              <text x={x1} y={y} className="pt-art-name">
-                {m.from}
-              </text>
-              <text x={W - 6} y={y} textAnchor="end" className="pt-art-sub">
-                {m.age} ago
-              </text>
-            </g>
-          )
-        })]
-      }}
-    </Frame>
   )
 }
 

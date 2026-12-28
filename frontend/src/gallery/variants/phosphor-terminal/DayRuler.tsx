@@ -1,18 +1,30 @@
-// The day, 8 AM to 10 PM: its events as hatched blocks over a ruler, the ruler filled up to now. On Today a block
+// The day, 8 AM to 10 PM: its events as rows of buildings (elevation.ts) over a ruler, the ruler filled up to now. On Today a block
 // can be picked; the Map's is for reading.
 
+import { useContext, useMemo } from 'react'
 import { eventKey } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { blockOf, nameRoom, nameStyle } from '../../kit/strip'
+import { Moving } from '../../kit/Moving'
 import type { Demo } from '../../useDemo'
+import { seedOf } from './designs'
+import { eventCity } from './elevation'
 import { StripCity } from './Night'
+import { City } from './nightview'
 import { END, START, clock12, frac } from './levels'
 
 const pct = (h: number) => `${frac(h) * 100}%`
 const HOURS = Array.from({ length: END - START + 1 }, (_, i) => START + i)
 
+/** One event's own buildings. */
+function EventCity({ id, over }: { id: string; over: boolean }) {
+  const draw = useMemo(() => eventCity(seedOf(id), over), [id, over])
+  return <Moving className="pt-ev-city" draw={draw} ms={over ? 60000 : 1000} />
+}
+
 export function DayRuler({ d, hub, pick }: { d: Demo; hub: Hub; pick?: boolean }) {
   const { now } = hub.v
+  const neon = useContext(City).on
   const events = hub.events.filter((e) => e.day === hub.v.now.day).sort((a, b) => a.start - b.start)
   // A letter is about 7 px of a strip that is at least 850 px wide.
   const names = nameRoom(events, frac, (e) => (e.title.length * 7 + 14) / 850)
@@ -48,7 +60,7 @@ export function DayRuler({ d, hub, pick }: { d: Demo; hub: Hub; pick?: boolean }
               <span className="pt-ev-name" style={nameStyle(names.get(e)!, box)}>
                 {e.title}
               </span>
-              <span className="pt-ev-block" />
+              <span className="pt-ev-block">{neon && <EventCity id={key} over={e.end <= now.hour || !!d.state.eventDone[key]} />}</span>
             </Tag>
           )
         })}

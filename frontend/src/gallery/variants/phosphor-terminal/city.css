@@ -109,7 +109,6 @@
 .pt-bld,
 .pt-tower,
 .pt-mark,
-.pt-letter,
 .pt-node[role] {
   cursor: pointer;
   outline: none;
@@ -201,7 +200,7 @@
 .pt-city .pt-mark:is([data-on], [data-over]) .pt-mark-line {
   stroke: var(--sel);
 }
-:is(.pt-mark, .pt-node, .pt-letter):focus-visible .pt-mark-hit {
+:is(.pt-mark, .pt-node):focus-visible .pt-mark-hit {
   stroke: var(--hi);
   stroke-width: 2;
 }
@@ -374,7 +373,7 @@
 }
 /* Pointed at, in every scheme: last, so it wins. */
 .pt-city :is(.pt-bld, .pt-tower)[data-hot] .pt-face,
-.pt-city :is(.pt-bld, .pt-tower, .pt-letter, .pt-node[role]):is(:hover, :focus-visible) .pt-face {
+.pt-city :is(.pt-bld, .pt-tower, .pt-node[role]):is(:hover, :focus-visible) .pt-face {
   stroke: var(--hi);
   stroke-width: 2.2;
 }

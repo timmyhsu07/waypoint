@@ -1,7 +1,7 @@
 /* ---- day ruler */
 .pt-day-strip {
   position: relative;
-  height: 70px;
+  height: 84px;
   border: 1px solid var(--line);
   background: var(--bg);
 }
@@ -35,20 +35,29 @@
 }
 .pt-ev-block {
   position: absolute;
-  inset: 24px 0 0;
-  border: 1px solid var(--ws, var(--mark));
-  border-bottom: 0;
-  background: repeating-linear-gradient(90deg, var(--ws, var(--mark)) 0 1.5px, transparent 1.5px 5px), var(--bg);
+  inset: 21px 0 0;
+  color: var(--ws, var(--mark));
+  border-bottom: 3px solid currentColor;
+}
+.pt-ev-city {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Without the neon city an event is a plain block. */
+.pt-root:not([data-city]) .pt-ev-block {
+  border: 1px solid currentColor;
+  background: repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px 5px), var(--bg);
 }
 .pt-ev[data-past] .pt-ev-name {
   color: var(--dim);
 }
 .pt-ev[data-past] .pt-ev-block {
-  border-color: var(--line);
-  background: repeating-linear-gradient(90deg, var(--faint) 0 1px, transparent 1px 7px), var(--bg);
+  color: var(--line);
 }
 button.pt-ev:hover .pt-ev-block {
-  border-color: var(--hi);
+  background: color-mix(in srgb, var(--hi) 16%, transparent);
 }
 .pt-ev[aria-pressed='true'] .pt-ev-name {
   background: var(--sel);
@@ -57,7 +66,7 @@ button.pt-ev:hover .pt-ev-block {
 }
 .pt-ev[aria-pressed='true'] .pt-ev-block {
   border-color: var(--sel);
-  border-width: 2px 2px 0;
+  background: color-mix(in srgb, var(--sel) 24%, transparent);
 }
 .pt-ev[data-done] .pt-ev-name {
   text-decoration: line-through;

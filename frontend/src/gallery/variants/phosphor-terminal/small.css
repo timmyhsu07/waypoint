@@ -17,7 +17,7 @@
     bottom: 20px;
     top: 8px;
   }
-  .pt-drawer-side .pt-line {
+  .pt-drawer-side .pt-fline {
     display: none;
   }
   .pt-square-box {
@@ -58,16 +58,16 @@
     display: none;
   }
   .pt-ahead {
-    gap: 7px;
+    gap: 6px;
+  }
+  .pt-day-strip {
+    height: 74px;
   }
   .pt-load li {
     line-height: 17px;
   }
   .pt-weekart {
     height: 200px;
-  }
-  .pt-letters {
-    height: 280px;
   }
   .pt-skyline .pt-tower16 {
     height: 196px;
@@ -178,8 +178,7 @@
     flex: none;
     height: 520px;
   }
-  .pt-weekart,
-  .pt-letters {
+  .pt-weekart {
     height: auto;
   }
   .pt-skyline > ul {

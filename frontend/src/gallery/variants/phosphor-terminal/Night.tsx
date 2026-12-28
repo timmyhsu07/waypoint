@@ -4,6 +4,7 @@
 import { useContext, useMemo } from 'react'
 import { Moving } from '../../kit/Moving'
 import type { Draw } from '../../kit/motion'
+import { backCity } from './elevation'
 import { City, drawCity, layout } from './nightview'
 
 const skyline = (seed: number): Draw => (g, w, h, _t, _ink, of) => {
@@ -15,7 +16,7 @@ const skyline = (seed: number): Draw => (g, w, h, _t, _ink, of) => {
 /** The skyline behind the day strip's events. */
 export function StripCity() {
   const { on } = useContext(City)
-  const draw = useMemo(() => skyline(11), [])
+  const draw = useMemo(() => backCity(11), [])
   return on ? <Moving className="pt-stripcity" draw={draw} ms={60000} /> : null
 }
 

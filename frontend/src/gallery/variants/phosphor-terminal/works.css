@@ -319,44 +319,94 @@
   width: 80px;
   color: var(--dim);
 }
-.pt-letters {
-  position: static;
+/* The boards under the list (Chips.tsx). */
+.pt-holo-at {
+  position: relative;
   flex: none;
-  height: 330px;
+  --tall: clamp(190px, 31vh, 300px);
+  --rise: calc(var(--tall) * -0.62);
+  height: var(--tall);
+  margin-top: auto;
 }
-.pt-city .pt-letter .pt-face {
-  stroke: var(--e);
-  fill: var(--panel);
+.pt-chips {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
 }
-.pt-city .pt-letter[data-unread] .pt-face {
-  stroke: var(--l);
+.pt-mails > ul {
+  min-height: 0;
 }
-.pt-city .pt-letter[data-on] .pt-face {
-  stroke: var(--sel);
-  fill: color-mix(in srgb, var(--sel) 16%, var(--bg));
+.pt-board {
+  cursor: pointer;
+  outline: none;
+  --c: var(--ws, var(--line));
 }
-.pt-city .pt-letter-text {
-  stroke: var(--dim);
+.pt-city .pt-board-body {
+  fill: color-mix(in srgb, var(--c) 11%, var(--bg));
+  stroke: var(--c);
 }
-.pt-city .pt-letter[data-on] .pt-letter-text {
-  stroke: var(--sel);
-  stroke-width: 1.6;
+.pt-city .pt-board-trace {
+  stroke: color-mix(in srgb, var(--c) 50%, var(--bg));
+  stroke-width: 0.9;
+}
+.pt-city .pt-board-trace[data-lit] {
+  stroke: color-mix(in srgb, var(--neon-1) 80%, var(--core));
+}
+.pt-city .pt-board-part {
+  fill: var(--bg);
+  stroke: color-mix(in srgb, var(--c) 75%, var(--bg));
+  stroke-width: 0.9;
+}
+.pt-city .pt-board-chip {
+  fill: var(--bg);
+  stroke: var(--c);
+  stroke-width: 1.3;
+}
+.pt-city .pt-board-pin {
+  stroke: var(--mark);
+  stroke-width: 1.2;
+}
+.pt-city .pt-board-die {
+  fill: color-mix(in srgb, var(--c) 38%, var(--bg));
+  stroke: color-mix(in srgb, var(--c) 70%, var(--core));
+  stroke-width: 0.9;
+}
+.pt-city .pt-board-gold {
+  fill: color-mix(in srgb, var(--mark) 80%, var(--bg));
+  stroke: none;
+}
+.pt-city .pt-board-via {
+  fill: var(--bg);
+  stroke: color-mix(in srgb, var(--c) 80%, var(--core));
+  stroke-width: 0.9;
+}
+.pt-city .pt-board-lead {
+  stroke: color-mix(in srgb, var(--c) 45%, var(--bg));
+}
+.pt-city .pt-board .pt-art-name {
+  fill: var(--c);
+  font-size: 14.5px;
+}
+.pt-board[data-unread] .pt-board-die {
+  fill: var(--hi);
+}
+.pt-board[data-on] {
+  --c: var(--sel);
+}
+.pt-city .pt-board[data-on] .pt-board-body {
+  fill: color-mix(in srgb, var(--sel) 20%, var(--bg));
+  stroke-width: 1.7;
+}
+.pt-city .pt-board:is(:hover, :focus-visible) .pt-board-body {
+  stroke: var(--hi);
+}
+/* The boards stand here, so the far skyline stays out of this page. */
+.pt-root[data-screen='inbox'] .pt-farcity {
+  display: none;
 }
 .pt-city .pt-letter-flag {
   fill: var(--mark);
   stroke: none;
-}
-.pt-city .pt-letter .pt-mark-line {
-  stroke: var(--line);
-}
-.pt-city .pt-letter .pt-art-name {
-  fill: var(--ws, var(--ink));
-}
-.pt-city .pt-letter[data-on] .pt-mark-line {
-  stroke: var(--sel);
-}
-.pt-letter:hover .pt-art-name {
-  text-decoration: underline;
 }
 
 /* Zoomed out, or a tall window: the street keeps to the top and the board follows it. */
