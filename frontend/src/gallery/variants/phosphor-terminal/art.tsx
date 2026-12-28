@@ -35,7 +35,7 @@ function Solids({ cam, solids, lit, floor }: { cam: Camera; solids: Prism[]; lit
 }
 
 /** Drawn at the size it is shown, so its text never shrinks with it. */
-export function Frame({ w0, h0, label, className, style, children }: { w0: number; h0: number; label: string; className: string; style?: CSSProperties; children: (w: number, h: number) => ReactNode }) {
+export function Frame({ w0, h0, label, className, style, over, children }: { w0: number; h0: number; label: string; className: string; style?: CSSProperties; /** A layer over the drawing, on the same scale. */ over?: (w: number, h: number) => ReactNode; children: (w: number, h: number) => ReactNode }) {
   const [el, setEl] = useState<SVGSVGElement | null>(null)
   const [size, setSize] = useState({ w: w0, h: h0 })
   useEffect(() => {
@@ -49,9 +49,12 @@ export function Frame({ w0, h0, label, className, style, children }: { w0: numbe
     return () => ro.disconnect()
   }, [el])
   return (
-    <svg ref={setEl} style={style} className={`pt-city pt-art ${className}`} viewBox={`0 0 ${size.w} ${size.h}`} role="group" aria-label={label}>
-      {children(size.w, size.h)}
-    </svg>
+    <>
+      <svg ref={setEl} style={style} className={`pt-city pt-art ${className}`} viewBox={`0 0 ${size.w} ${size.h}`} role="group" aria-label={label}>
+        {children(size.w, size.h)}
+      </svg>
+      {over?.(size.w, size.h)}
+    </>
   )
 }
 

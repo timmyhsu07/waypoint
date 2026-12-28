@@ -1,177 +1,223 @@
-// Towers of the night city, seen from the street (0.19): the Workspaces page draws one for every window. Only the height
-// and the light carry data: memory, and whether the window is open. The app picks the kind of tower, so all of an app's
-// windows look alike; its bands, pods, masts and lit panes are scenery and never move between two draws.
+// Draws a building's modules (designs.ts) as lines, from any side: which walls show, what stands in front of what, and the
+// floors, panes and lamps on them. The scenery never moves between two draws of the same building.
 
 import type { AppKind } from './city'
 import { noise } from './cityDetail'
+import { raise, type Look, type Mod, type Plan, type Skin } from './designs'
 import { path, project, type Camera, type P2, type Prism } from './iso'
-import { walls, type Wall } from './neon'
+import { inside, type Alive, type Room } from './Life'
+import { signFor, signText, type Sign } from './neon'
 
-type Skin = 'glass' | 'plain' | 'light' | 'grill' | 'shop' | 'fins'
-/** A part in the tower's own cells: centered on 0, `y` toward the viewer, `x` toward the side that shows. */
-type Part = { x: number; y: number; w: number; d: number; z0: number; z1: number; skin: Skin; tops?: [number, number]; sides?: number }
-
-const part = (x: number, y: number, w: number, d: number, z0: number, z1: number, skin: Skin, more?: Partial<Part>): Part => ({ x, y, w, d, z0, z1, skin, ...more })
-
-/** The parts of a tower `z` high on a foot `w` wide, in the order they are painted: what stands in front comes later. */
-export function parts(app: AppKind, w: number, z: number): Part[] {
-  const foot = Math.min(13, z * 0.16)
-  const small = z < 46
-  const base = part(0, 0, w, w, 0, foot, 'shop')
-  // Too low for a tower: one block on its foot.
-  if (z < 26) return [base, part(0, 0, w * 0.86, w * 0.86, foot, z, 'glass')]
-  /** A lit box hanging off the front or the side. */
-  const pod = (side: boolean, at: number, along: number, high: number) =>
-    side ? part(w * 0.5, w * along, w * 0.2, w * 0.4, z * at, z * at + high, 'light') : part(w * along, w * 0.5, w * 0.42, w * 0.18, z * at, z * at + high, 'light')
-  switch (app) {
-    case 'browser':
-      return [
-        base,
-        part(0, 0, w * 0.88, w * 0.88, foot, z * 0.52, 'glass'),
-        ...(small ? [] : [pod(true, 0.3, 0.12, z * 0.07)]),
-        part(0, 0, w * 0.96, w * 0.96, z * 0.52, z * 0.52 + 3, 'light'),
-        part(0, 0, w * 0.7, w * 0.7, z * 0.52 + 3, z * 0.84, 'glass'),
-        part(0, 0, w * 0.78, w * 0.78, z * 0.84, z * 0.84 + 3, 'plain'),
-        part(0, 0, w * 0.48, w * 0.48, z * 0.84 + 3, z, 'grill'),
-      ]
-    case 'code':
-      return [
-        base,
-        part(-w * 0.22, -w * 0.08, w * 0.42, w * 0.7, foot, z * 0.74, 'fins'),
-        part(-w * 0.22, -w * 0.08, w * 0.3, w * 0.5, z * 0.74, z * 0.8, 'plain'),
-        ...(small ? [] : [part(0, w * 0.05, w * 0.3, w * 0.3, z * 0.5, z * 0.56, 'light')]),
-        part(w * 0.22, w * 0.04, w * 0.46, w * 0.78, foot, z * 0.93, 'glass'),
-        ...(small ? [] : [pod(true, 0.62, 0.05, z * 0.06)]),
-        part(w * 0.22, w * 0.04, w * 0.34, w * 0.56, z * 0.93, z, 'grill'),
-      ]
-    case 'notes':
-      return [
-        base,
-        part(-w * 0.06, 0, w * 0.76, w * 0.62, foot, z, 'fins', { tops: [z * 0.86, z] }),
-        part(w * 0.34, w * 0.1, w * 0.3, w * 0.72, foot, z * 0.58, 'glass'),
-        ...(small ? [] : [part(w * 0.34, w * 0.1, w * 0.34, w * 0.78, z * 0.58, z * 0.58 + 3, 'light')]),
-      ]
-    case 'chat':
-      return [
-        base,
-        part(0, 0, w * 0.86, 0, foot, z * 0.4, 'glass', { sides: 10 }),
-        part(0, 0, w * 1.02, 0, z * 0.4, z * 0.4 + 4, 'light', { sides: 10 }),
-        part(0, 0, w * 0.8, 0, z * 0.4 + 4, z * 0.8, 'glass', { sides: 10 }),
-        part(0, 0, w * 0.98, 0, z * 0.8, z * 0.8 + 4, 'light', { sides: 10 }),
-        part(0, 0, w * 0.6, 0, z * 0.8 + 4, z, 'plain', { sides: 10 }),
-      ]
-    default:
-      return [
-        base,
-        part(0, 0, w * 0.86, w * 0.86, foot, z * 0.8, 'glass'),
-        ...(small ? [] : [part(w * 0.44, -w * 0.05, w * 0.18, w * 0.5, z * 0.22, z * 0.48, 'plain'), pod(false, 0.56, 0.14, z * 0.08), pod(true, 0.62, 0.1, z * 0.05)]),
-        part(0, 0, w * 0.92, w * 0.92, z * 0.8, z * 0.8 + 3, 'plain'),
-        part(-w * 0.1, -w * 0.05, w * 0.56, w * 0.56, z * 0.8 + 3, z, 'grill'),
-      ]
-  }
-}
-
-export type Shade = 'front' | 'side' | 'roof'
-export type Drawn = { faces: { d: string; shade: Shade }[]; lit: boolean; lines: string; warm: string; cool: string; hot: string; glow: string }
+export type Site = { look: Look; seed: number; at: P2; w: number; d: number; turn: number }
+export type Drawn = { front: string; side: string; roof: string; lit: boolean; lines: string; warm: string; cool: string; hot: string; glow: string }
 export type Tower = {
   parts: Drawn[]
-  /** The lines of the roof: masts, a dish, a crane. */
   masts: string
   lamps: P2[]
-  /** A lit seam up the tower and the ring near its top. */
+  /** A lit seam up the building and a mark near its top, on a flat wall if it has one. */
   seam: string
   emblem: string
-  /** For the sign (neon.ts): the tall part it hangs on, and the part that ends the roof. */
-  shaft: Prism
-  crown: Prism
+  /** Rooms whose light comes and goes (Life.tsx), drawn apart from the others. */
+  rooms: string
+  alive: Pick<Alive, 'rooms' | 'bands' | 'lamp'>
+  /** Every wall and roof, for what stands behind it. */
+  walls: P2[][]
   top: P2
   foot: P2
 }
 
 const FLOOR = 5.2
 const PANE = 0.27
+const n1 = (v: number) => Math.round(v * 10) / 10
 
-/** `at`: the tower's middle on the ground. `turn`: how far it is turned, so two of its walls show. */
-export function tower(c: Camera, app: AppKind, seed: number, at: P2, w: number, z: number, turn: number, open: boolean): Tower {
-  const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
-  const put = (x: number, y: number): P2 => [at[0] + x * cos - y * sin, at[1] + x * sin + y * cos]
-  const prism = (p: Part): Prism => {
-    if (p.sides)
-      return { base: Array.from({ length: p.sides }, (_, i) => put((p.w / 2) * Math.cos((i / p.sides!) * Math.PI * 2), (p.w / 2) * Math.sin((i / p.sides!) * Math.PI * 2))), z0: p.z0, z1: p.z1 }
-    const [a, b] = [p.w / 2, p.d / 2]
-    const base = [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, y]) => put(p.x + x, p.y + y))
-    return { base, z0: p.z0, z1: p.z1, tops: p.tops && [p.tops[0], p.tops[1], p.tops[1], p.tops[0]] }
-  }
-  const all = parts(app, w, z)
-  const drawn = all.map((p, i): Drawn => {
-    const s = prism(p)
-    const out: Drawn = { faces: [], lit: p.skin === 'light', lines: '', warm: '', cool: '', hot: '', glow: '' }
-    // The widest wall is the front; nearer walls are painted later.
-    walls(c, s).forEach((f, k) => {
-      const quad = (t0: number, t1: number, z0: number, z1: number) => path([on(c, f, t0, z0), on(c, f, t1, z0), on(c, f, t1, z1), on(c, f, t0, z1)])
-      out.faces.push({ d: path([on(c, f, 0, s.z0), on(c, f, 1, s.z0), on(c, f, 1, f.zb), on(c, f, 0, f.za)]), shade: k === 0 || (p.sides && k < 3) ? 'front' : 'side' })
-      dress(out, p.skin, f, s.z0, quad, (t0, t1, z0, z1) => path([on(c, f, t0, z0), on(c, f, t1, z1)], false), seed * 13 + i * 5 + k, open)
-    })
-    out.faces.push({ d: path(s.base.map(([x, y], j) => project(c, x, y, s.tops?.[j] ?? s.z1))), shade: 'roof' })
-    return out
-  })
-  const tall = all.filter((p) => p.skin === 'glass' || p.skin === 'fins').sort((a, b) => b.z1 - b.z0 - (a.z1 - a.z0))[0]
-  const last = all.reduce((m, p) => (p.z1 >= m.z1 ? p : m))
-  const shaft = prism(tall)
-  const f = walls(c, shaft)
-  const side = f[1] ?? f[0]
-  const roof = (x: number, y: number, up = 0) => project(c, ...put(last.x + last.w * x, last.y + (last.d || last.w) * y), last.z1 + up)
-  const mast = (x: number, y: number, up: number) => ({ d: path([roof(x, y), roof(x, y, up)], false), tip: roof(x, y, up) })
-  const high = Math.min(24, z * 0.16)
-  const list = z < 24 ? [] : app === 'chat' ? [mast(0, 0, high * 1.2)] : app === 'notes' ? [mast(0.36, 0, high * 0.8)] : [mast(-0.3, 0.1, high), mast(0.2, -0.2, high * 0.62), mast(0.34, 0.3, high * 0.36)]
-  let masts = list.map((m) => m.d).join('')
-  if (z > 60 && app === 'other') {
-    // A crane at work on the roof: no tower here is ever finished.
-    const [p, q, r, e] = [roof(0.2, -0.3), roof(0.2, -0.3, high * 1.5), roof(-1.1, -0.3, high * 1.35), roof(0.75, -0.3, high * 1.42)]
-    masts += path([p, q], false) + path([r, q, e], false) + path([r, [r[0], r[1] + high * 0.7]], false)
-  }
-  if (z > 60 && app === 'chat') {
-    const [x, y] = roof(0, 0, 3)
-    masts += `M${n1(x - 13)} ${n1(y - 9)}Q${n1(x - 4)} ${n1(y + 2)} ${n1(x + 4)} ${n1(y - 5)}Z`
-  }
-  const ringAt = tall.z1 - Math.min(16, (tall.z1 - tall.z0) * 0.2)
-  const r = Math.min(9, (side.len * c.scale) / 3.4)
-  const round = (k: number, sides = 20) => path(Array.from({ length: sides }, (_, i): P2 => {
-    const a = (i / sides) * Math.PI * 2
-    return on(c, side, 0.5 + (Math.cos(a) * r * k) / (side.len * c.scale), ringAt + Math.sin(a) * r * k)
-  }))
-  const seamAt = 0.93
-  return {
-    parts: drawn,
-    masts,
-    lamps: list.map((m) => m.tip),
-    seam: z < 40 || tall.sides ? '' : path([on(c, side, seamAt, tall.z0 + 3), on(c, side, seamAt, Math.min(side.za, side.zb) - 3)], false),
-    emblem: z < 74 || tall.sides ? '' : round(1) + round(0.42, { browser: 20, code: 4, notes: 3, chat: 20, other: 6 }[app]),
-    shaft,
-    crown: prism(last),
-    top: project(c, at[0], at[1], z),
-    foot: project(c, at[0], at[1]),
-  }
+const frame = (s: Site) => {
+  const [sin, cos] = [Math.sin(s.turn), Math.cos(s.turn)]
+  return (x: number, y: number): P2 => [s.at[0] + x * cos - y * sin, s.at[1] + x * sin + y * cos]
+}
+export const planOf = (c: Camera, s: Site, z: number): Plan => raise(s.look, s.w, s.d, z, s.w * c.scale, s.seed)
+
+/** A module's foot, corner by corner, `k` times as wide. */
+function ring(m: Mod, k = 1): P2[] {
+  const [sin, cos] = [Math.sin(m.turn), Math.cos(m.turn)]
+  const at = (x: number, y: number): P2 => [m.x + (x * cos - y * sin) * k, m.y + (x * sin + y * cos) * k]
+  if (m.n === 4) return [at(-m.w / 2, -m.d / 2), at(m.w / 2, -m.d / 2), at(m.w / 2, m.d / 2), at(-m.w / 2, m.d / 2)]
+  return Array.from({ length: m.n }, (_, i) => at((m.w / 2) * Math.cos((i / m.n) * Math.PI * 2), (m.w / 2) * Math.sin((i / m.n) * Math.PI * 2)))
+}
+type Bounds = { x0: number; x1: number; y0: number; y1: number }
+const bounds = (m: Mod): Bounds => {
+  const [sin, cos] = [Math.abs(Math.sin(m.turn)), Math.abs(Math.cos(m.turn))]
+  const [hx, hy] = m.n === 4 ? [(cos * m.w + sin * m.d) / 2, (sin * m.w + cos * m.d) / 2] : [m.w / 2, m.w / 2]
+  return { x0: m.x - hx, x1: m.x + hx, y0: m.y - hy, y1: m.y + hy }
 }
 
-const n1 = (v: number) => Math.round(v * 10) / 10
-/** A point on a wall: `t` 0 to 1 along it, `z` up. */
-const on = (c: Camera, f: Wall, t: number, z: number): P2 => project(c, f.a[0] + (f.b[0] - f.a[0]) * t, f.a[1] + (f.b[1] - f.a[1]) * t, z)
+/** The modules in the order they are painted. `gx`, `gy`: how much nearer the viewer a step along x or y brings one. */
+export function order(mods: Mod[], gx: number, gy: number): Mod[] {
+  const box = mods.map(bounds)
+  const near = mods.map((m) => m.x * gx + m.y * gy)
+  const e = 0.001
+  /** Below 0: i is painted before j. */
+  const cmp = (i: number, j: number) => {
+    const [a, b, p, q] = [mods[i], mods[j], box[i], box[j]]
+    if (a.z1 <= b.z0 + 0.01) return -1
+    if (b.z1 <= a.z0 + 0.01) return 1
+    const x = p.x1 <= q.x0 + e ? -gx : q.x1 <= p.x0 + e ? gx : 0
+    const y = p.y1 <= q.y0 + e ? -gy : q.y1 <= p.y0 + e ? gy : 0
+    if (x && y && x * y < 0) return near[i] - near[j]
+    return x || y ? x + y : near[i] - near[j]
+  }
+  const left = mods.map((_, i) => i)
+  const out: Mod[] = []
+  while (left.length) {
+    let k = left.findIndex((i) => left.every((j) => i === j || cmp(i, j) <= 0))
+    if (k < 0) k = 0
+    out.push(mods[left.splice(k, 1)[0]])
+  }
+  return out
+}
+
+/** `rough`: walls only, for the frames of a turn or a rise. */
+export function tower(c: Camera, s: Site, z: number, open: boolean, rough = false): Tower {
+  const put = frame(s)
+  const plan = planOf(c, s, z)
+  const { mods } = plan
+  const all = order(mods, Math.sin(c.theta + s.turn), Math.cos(c.theta + s.turn))
+  /** What may change its light, and the module it is on. */
+  const rooms: (Room & { i: number })[] = []
+  const bands: { q: P2[]; i: number }[] = []
+  const outline: { q: P2[]; i: number }[] = []
+  const parts = all.map((m, i): Drawn => {
+    const out: Drawn = { front: '', side: '', roof: '', lit: m.skin === 'light' || m.skin === 'led', lines: '', warm: '', cool: '', hot: '', glow: '' }
+    const foot = ring(m).map(([x, y]) => put(x, y))
+    const head = m.top === 1 ? foot : ring(m, m.top).map(([x, y]) => put(x, y))
+    const zt = foot.map((_, j) => (m.slant && (j === 0 || j === 3) ? m.z1 - m.slant : m.z1))
+    let k = 0
+    foot.forEach((_, a0) => {
+      const b0 = (a0 + 1) % foot.length
+      const q = [project(c, ...foot[a0], m.z0), project(c, ...foot[b0], m.z0), project(c, ...head[b0], zt[b0]), project(c, ...head[a0], zt[a0])]
+      const area = q.reduce((n, p, j) => n + p[0] * q[(j + 1) % 4][1] - q[(j + 1) % 4][0] * p[1], 0)
+      if (area <= 0.5) return
+      // Left to right on screen.
+      const [a, b] = q[0][0] > q[1][0] ? [b0, a0] : [a0, b0]
+      const [nx, ny] = [foot[b0][1] - foot[a0][1], foot[a0][0] - foot[b0][0]]
+      // Lit from the left: what looks right is in shade.
+      const right = (nx * Math.cos(c.theta) - ny * Math.sin(c.theta)) / Math.hypot(nx, ny)
+      out[right > 0.3 ? 'side' : 'front'] += path(q)
+      outline.push({ q, i })
+      if (rough) return
+      const on = (t: number, up: number): P2 => {
+        const v = m.top === 1 ? 0 : (up - m.z0) / (m.z1 - m.z0)
+        const at = (u: 0 | 1) => foot[a][u] + (foot[b][u] - foot[a][u]) * t + (v ? (head[a][u] + (head[b][u] - head[a][u]) * t - foot[a][u] - (foot[b][u] - foot[a][u]) * t) * v : 0)
+        return project(c, at(0), at(1), up)
+      }
+      const len = Math.hypot(foot[b][0] - foot[a][0], foot[b][1] - foot[a][1])
+      const quad = (t0: number, t1: number, u0: number, u1: number): P2[] => [on(t0, u0), on(t1, u0), on(t1, u1), on(t0, u1)]
+      if (open && m.skin === 'light' && m.z1 - m.z0 > 1.8) bands.push({ q: quad(0.02, 0.98, m.z0 + 0.3, Math.min(zt[a], zt[b]) - 0.3), i })
+      dress(out, m.skin, len, m.z0, Math.min(zt[a], zt[b]), quad, (t0, t1, u0, u1) => path([on(t0, u0), on(t1, u1)], false), s.seed * 13 + i * 5 + k++, open, (q, tone) => rooms.push({ q, tone, i }))
+    })
+    const roof = head.map(([x, y], j) => project(c, x, y, zt[j]))
+    outline.push({ q: roof, i })
+    out.roof = path(roof)
+    return out
+  })
+  const last = mods.reduce((m, p) => (p.z1 >= m.z1 ? p : m))
+  const hidden = (q: P2[], i: number) => outline.some((w) => w.i > i && q.some((p) => inside(p, w.q)))
+  const free = rough ? [] : rooms.filter((x) => !hidden(x.q, x.i))
+  const out: Tower = { parts, masts: '', lamps: [], seam: '', emblem: '', rooms: free.map((x) => path(x.q)).join(''), alive: { rooms: free, bands: rough ? [] : bands.filter((x) => !hidden(x.q, x.i)).map((x) => x.q), lamp: null }, walls: outline.map((w) => w.q), top: project(c, ...s.at, z), foot: project(c, ...s.at) }
+  if (rough) return out
+  const roof = (x: number, y: number, up = 0) => project(c, ...put(last.x + last.w * last.top * x, last.y + last.d * last.top * y), last.z1 + up)
+  const high = Math.min(24, z * 0.17)
+  const mast = (x: number, y: number, up: number) => ((out.masts += path([roof(x, y), roof(x, y, up)], false)), out.lamps.push(roof(x, y, up)))
+  if (plan.masts === 'spire') {
+    mast(0, 0, high * 1.25)
+    const [x, y] = roof(0, 0, high * 0.6)
+    out.masts += `M${n1(x - 3.5)} ${n1(y)}h7M${n1(x - 2.2)} ${n1(y - 4)}h4.400`
+  } else if (plan.masts !== 'none') {
+    mast(-0.3, 0.1, high)
+    if (noise(s.seed, 5) > 0.3) mast(0.2, -0.2, high * 0.6)
+  }
+  if (plan.masts === 'crane' && z > 50) {
+    // A crane at work on the roof: this one is never finished.
+    const [q, p, e, r] = [roof(0.2, -0.3), roof(0.2, -0.3, high * 1.5), roof(-1.1, -0.3, high * 1.35), roof(0.75, -0.3, high * 1.42)]
+    out.masts += path([q, p], false) + path([e, p, r], false) + path([e, [e[0], e[1] + high * 0.7]], false)
+  }
+  out.alive.lamp = out.lamps[0] ?? null
+  // The seam and the mark need a flat, upright wall that nothing covers: the tallest one toward the right.
+  const flat = mods.filter((m) => m.n === 4 && m.top === 1 && !m.turn && !m.slant && ['glass', 'fins', 'cells'].includes(m.skin) && m.z1 - m.z0 > 15).sort((a, b) => b.x - a.x || b.z1 - a.z1)[0]
+  if (flat && z > 60) {
+    const wall = signWall(c, put, bounds(flat), flat.z0, flat.z1)
+    if (wall) {
+      const r = Math.min(8, (wall.len * c.scale) / 3.6, (flat.z1 - flat.z0) / 3)
+      const at = (t: number, up: number) => project(c, wall.a[0] + (wall.b[0] - wall.a[0]) * t, wall.a[1] + (wall.b[1] - wall.a[1]) * t, up)
+      const shape = (k: number, sides: number) => path(Array.from({ length: sides }, (_, i): P2 => {
+        const a = (i / sides) * Math.PI * 2 + 0.5
+        return at(0.5 + (Math.cos(a) * r * k) / (wall.len * c.scale), (flat.z0 + flat.z1) / 2 + Math.sin(a) * r * k)
+      }))
+      const sides = [18, 4, 3, 6, 18][s.seed % 5]
+      if (r > 3.4 && noise(s.seed, 8) > 0.35) out.emblem = shape(1, sides) + shape(0.45, [18, 4, 3, 6, 4][s.seed % 5])
+      out.seam = path([at(0.93, flat.z0 + 3), at(0.93, flat.z1 - 3)], false)
+    }
+  }
+  return out
+}
+
+/** The right-hand wall of a box in the building's cells. */
+function signWall(c: Camera, put: (x: number, y: number) => P2, b: Bounds, z0: number, z1: number) {
+  const base = [put(b.x0, b.y0), put(b.x1, b.y0), put(b.x1, b.y1), put(b.x0, b.y1)]
+  const seen = base.flatMap((from, i) => {
+    const to = base[(i + 1) % 4]
+    if ((to[1] - from[1]) * Math.sin(c.theta) - (to[0] - from[0]) * Math.cos(c.theta) <= 0.001) return []
+    const flip = project(c, ...from)[0] > project(c, ...to)[0]
+    const [p, q] = flip ? [to, from] : [from, to]
+    return [{ a: p, b: q, z0, z1, len: Math.hypot(q[0] - p[0], q[1] - p[1]), x: project(c, ...p)[0] + project(c, ...q)[0], px: Math.abs(project(c, ...p)[0] - project(c, ...q)[0]) }]
+  })
+  return seen.filter((w) => w.px > 9).sort((m, n) => n.x - m.x)[0]
+}
+
+/** The app's name on its building: running down it where it is high enough, on its wall, or over the roof. */
+export function signOn(c: Camera, s: Site, z: number, key: string, index: number, app: AppKind, name: string, open: boolean): Sign | null {
+  if (z < 14) return null
+  const put = frame(s)
+  const { mods, body } = planOf(c, s, z)
+  const word = signText(name)
+  const tall = word.length * 7.4 + 14
+  const down = body[1] - body[0] >= tall
+  const across = down && s.w * c.scale > 50 && noise(s.seed, 14) < 0.34
+  // A sign hangs clear of every module it passes, so nothing cuts through it.
+  const [lo, hi] = down ? [across ? body[1] - 22 : body[1] - tall - 6, body[1]] : [z, z]
+  const near = down ? mods.filter((m) => m.z1 > lo && m.z0 < hi).map(bounds) : [{ x0: -s.w * 0.4, x1: s.w * 0.4, y0: -s.d * 0.4, y1: s.d * 0.4 }]
+  const b = near.reduce((m, q) => ({ x0: Math.min(m.x0, q.x0), x1: Math.max(m.x1, q.x1), y0: Math.min(m.y0, q.y0), y1: Math.max(m.y1, q.y1) }))
+  const solid: Prism = { base: [put(b.x0, b.y0), put(b.x1, b.y0), put(b.x1, b.y1), put(b.x0, b.y1)], z0: down ? Math.min(body[0], lo) : 0, z1: hi }
+  return signFor(c, { key, kind: 'window', app, index, at: s.at, solids: [solid], live: open, closed: false, urgent: false }, name, down ? (across ? 'wall' : 'blade') : 'roof')
+}
 
 type Quad = (t0: number, t1: number, z0: number, z1: number) => string
-function dress(out: Drawn, skin: Skin, f: Wall, z0: number, quad: Quad, line: Quad, seed: number, open: boolean) {
-  const top = Math.min(f.za, f.zb)
+/** `room`: takes a lit window whose light may change. */
+function dress(out: Drawn, skin: Skin, len: number, z0: number, top: number, corners: (t0: number, t1: number, z0: number, z1: number) => P2[], line: Quad, seed: number, open: boolean, room: (q: P2[], tone: Room['tone']) => void) {
+  const quad: Quad = (...a) => path(corners(...a))
   const h = top - z0
-  if (h < 3) return
-  const cols = Math.max(2, Math.round(f.len / PANE))
+  if (h < 2) return
+  const cols = Math.max(len < 0.3 ? 1 : 2, Math.round(len / PANE))
   if (skin === 'light') {
     // A band of light: the whole wall, cut by its frames.
-    if (open) out.glow += quad(0.03, 0.97, z0 + h * 0.2, top - h * 0.16)
-    for (let k = 1; k < cols; k += 2) out.lines += line(k / cols, k / cols, z0, top)
+    if (open) out.glow += quad(0.02, 0.98, z0 + h * 0.15, top - h * 0.12)
+    if (h > 5) for (let k = 1; k < cols; k += 2) out.lines += line(k / cols, k / cols, z0, top)
     return
   }
+  if (skin === 'led') {
+    // A picture wall: bars of light of every length, like an ad nobody can read.
+    if (len < 0.4) return
+    for (let z = z0 + 2; z + 2 < top; z += 3.6) {
+      const t = 0.05 + noise(seed, z) * 0.35
+      const d = quad(t, Math.min(0.95, t + 0.2 + noise(z, seed) * 0.5), z, z + 2)
+      if (!open) out.lines += d
+      else if (noise(seed + z, 3) < 0.55) out.glow += d
+      else out.cool += d
+    }
+    return
+  }
+  if (h < 4) return
   if (skin === 'plain') {
-    if (h > 14) for (let z = z0 + 5; z < top - 3; z += 6) out.lines += line(0.14, 0.86, z, z)
+    if (h > 13) for (let z = z0 + 5; z < top - 3; z += 7) out.lines += line(0.12, 0.88, z, z)
     return
   }
   if (skin === 'grill') {
@@ -179,11 +225,11 @@ function dress(out: Drawn, skin: Skin, f: Wall, z0: number, quad: Quad, line: Qu
     const n = Math.max(2, Math.round(cols / 2))
     for (let k = 1; k < n; k++) out.lines += line(k / n, k / n, z0, top)
     for (let z = z0; z + 4 < top; z += 8) for (let k = 0; k < n; k++) out.lines += line(k / n, (k + 1) / n, k % 2 ? z : Math.min(top, z + 8), k % 2 ? Math.min(top, z + 8) : z)
-    if (open) out.hot += quad(0.2, 0.36, top - 4.5, top - 2)
+    if (open && h > 6) out.hot += quad(0.2, 0.36, top - 4.5, top - 2)
     return
   }
   if (skin === 'shop') {
-    // The street floor: an awning over shutters and one lit door.
+    // The street floor: an awning over shutters and a lit door or two.
     out.lines += line(0, 1, z0 + h * 0.72, z0 + h * 0.72)
     const n = Math.max(3, Math.round(cols / 2))
     for (let k = 0; k < n; k++) {
@@ -195,21 +241,38 @@ function dress(out: Drawn, skin: Skin, f: Wall, z0: number, quad: Quad, line: Qu
     }
     return
   }
-  const rows = Math.floor((h - 2) / FLOOR)
-  const every = skin === 'fins' ? 2 : 1
-  // Floors, and heavier plates every few of them.
-  for (let r = 1; r <= rows; r++) if (skin === 'glass' ? r % 6 === 0 : r % 9 === 0) out.lines += line(0, 1, z0 + r * FLOOR, z0 + r * FLOOR) + line(0, 1, z0 + r * FLOOR + 1.6, z0 + r * FLOOR + 1.6)
+  if (skin === 'cells') {
+    // Rooms with one big round-cornered window each.
+    const [n, rows] = [Math.max(1, Math.round(cols / 2)), Math.max(1, Math.floor(h / 9))]
+    const each = h / rows
+    for (let r = 0; r < rows; r++) {
+      if (r) out.lines += line(0, 1, z0 + r * each, z0 + r * each)
+      for (let k = 0; k < n; k++) {
+        const spot = [(k + 0.2) / n, (k + 0.8) / n, z0 + (r + 0.24) * each, z0 + (r + 0.76) * each] as const
+        const d = quad(...spot)
+        const roll = noise(seed + k * 5, r + 2)
+        if (open && roll < 0.16) room(corners(...spot), roll < 0.11 ? 'warm' : 'cool')
+        else if (open && roll < 0.42) out.warm += d
+        else if (open && roll < 0.62) out.cool += d
+        else out.lines += d
+      }
+    }
+    return
+  }
+  const rows = Math.floor((h - 1) / FLOOR)
   if (skin === 'fins') for (let k = 1; k < cols; k += 1) out.lines += line(k / cols, k / cols, z0, top)
+  else for (let r = 5; r <= rows; r += 6) out.lines += line(0, 1, z0 + r * FLOOR, z0 + r * FLOOR)
   for (let r = 0; r < rows; r++) {
     // Now and then a whole floor works late, and some floors are dark.
     const late = noise(seed + r, 71)
-    const share = open ? (late > 0.9 ? 0.86 : late < 0.24 ? 0.05 : 0.4) : 0.035
-    if (r % 6 === 5 && skin === 'glass') continue
-    for (let k = 0; k < cols; k += every) {
+    const share = open ? (late > 0.9 ? 0.86 : late < 0.2 ? 0.05 : 0.42) : 0.035
+    for (let k = 0; k < cols; k += skin === 'fins' ? 2 : 1) {
       if (noise(seed * 3 + k * 7, r * 5 + seed) > share) continue
-      const d = quad((k + 0.18) / cols, (k + 0.84) / cols, z0 + r * FLOOR + 1.4, z0 + r * FLOOR + 4.3)
+      const spot = [(k + 0.18) / cols, (k + 0.84) / cols, z0 + r * FLOOR + 1.3, z0 + r * FLOOR + 4.2] as const
+      const d = quad(...spot)
       const tone = noise(seed + k * 3, r + 11)
-      if (late > 0.9) out.cool += d
+      if (open && late <= 0.9 && noise(seed + k, r * 3 + 5) < 0.3) room(corners(...spot), tone < 0.7 ? 'warm' : 'cool')
+      else if (late > 0.9) out.cool += d
       else if (tone < 0.66) out.warm += d
       else if (tone < 0.9) out.cool += d
       else out.hot += d
@@ -217,32 +280,39 @@ function dress(out: Drawn, skin: Skin, f: Wall, z0: number, quad: Quad, line: Qu
   }
 }
 
-export type Backdrop = { far: string; near: string; panes: string; edges: string[]; beam: { x: number; w: number; y: number } | null }
-/** Two rows of dim towers behind the street, `w` wide, standing at `foot` and at most `high`. Scenery, so it carries no data. */
-export function backdrop(w: number, foot: number, high: number, seed: number): Backdrop {
-  const out: Backdrop = { far: '', near: '', panes: '', edges: ['', '', ''], beam: null }
-  const row = (k: number, wide: [number, number], tall: [number, number]) => {
-    let d = ''
-    for (let x = -10, i = 0; x < w; i++) {
-      const bw = Math.round(wide[0] + noise(i, seed + k) * (wide[1] - wide[0]))
-      const bh = high * (tall[0] + noise(i + 3, seed + k + 9) ** 1.6 * (tall[1] - tall[0]))
-      const y = foot - bh
-      const cut = Math.min(bw * 0.32, 11)
-      const roll = noise(i, seed + k + 21)
-      // A stepped roof, a chamfered one, or a mast.
-      d += roll < 0.35 ? `M${x} ${n1(foot)}V${n1(y + cut * 1.4)}H${n1(x + cut)}V${n1(y)}H${n1(x + bw - cut)}V${n1(y + cut)}H${x + bw}V${n1(foot)}Z` : roll < 0.7 ? `M${x} ${n1(foot)}V${n1(y + cut)}L${n1(x + cut)} ${n1(y)}H${x + bw}V${n1(foot)}Z` : `M${x} ${n1(foot)}V${n1(y)}H${n1(x + bw / 2)}v${-Math.round(6 + roll * 9)}v${Math.round(6 + roll * 9)}H${x + bw}V${n1(foot)}Z`
-      if (k > 1) {
-        for (let py = y + cut + 5; py < foot - 8; py += 7) for (let px = x + 4; px < x + bw - 5; px += 6) if (noise(px + i, py) < 0.13) out.panes += `M${n1(px)} ${n1(py)}h2.600v2.600h-2.600z`
-        if (roll > 0.82) out.edges[i % 3] += `M${x + 2} ${n1(y + cut + 3)}V${n1(foot - 5)}`
-        if (roll > 0.4 && roll < 0.5) out.edges[i % 3] += [0, 1, 2, 3].map((n) => `M${n1(x + bw * 0.35)} ${n1(y + cut + 7 + n * 8)}h${n1(bw * 0.3)}v5h${n1(-bw * 0.3)}z`).join('')
-      }
-      x += bw + (k > 1 ? Math.round(noise(i, seed + 50) * 26) : 0)
-    }
-    return d
+/** Everything one building adds to the living city: its own changing lights, and its sign as a target for a flicker. */
+export function aliveOf(key: string, t: Tower, sign: Sign | null): Alive {
+  return { key, ...t.alive, sign: sign && { q: sign.quad, at: sign.glow, size: sign.size }, tone: sign?.tone ?? 0 }
+}
+
+/** Only the walls and roofs, in the order they are painted, for a canvas (Sprawl.tsx). */
+export function facesOf(c: Camera, s: Site, mods: Mod[]): { front: P2[][]; side: P2[][]; roof: P2[]; light: boolean }[] {
+  const put = frame(s)
+  return order(mods, Math.sin(c.theta + s.turn), Math.cos(c.theta + s.turn)).map((m) => {
+    const foot = ring(m).map(([x, y]) => put(x, y))
+    const head = m.top === 1 ? foot : ring(m, m.top).map(([x, y]) => put(x, y))
+    const zt = foot.map((_, j) => (m.slant && (j === 0 || j === 3) ? m.z1 - m.slant : m.z1))
+    const out = { front: [] as P2[][], side: [] as P2[][], roof: head.map(([x, y], j) => project(c, x, y, zt[j])), light: m.skin === 'light' }
+    foot.forEach((_, i) => {
+      const j = (i + 1) % foot.length
+      const q = [project(c, ...foot[i], m.z0), project(c, ...foot[j], m.z0), project(c, ...head[j], zt[j]), project(c, ...head[i], zt[i])]
+      if (q.reduce((n, p, k) => n + p[0] * q[(k + 1) % 4][1] - q[(k + 1) % 4][0] * p[1], 0) > 0.5) out[q[0][1] > q[1][1] ? 'side' : 'front'].push(q)
+    })
+    return out
+  })
+}
+
+const kept = new WeakMap<Camera, Map<string, Tower>>()
+/** The same drawing for the building itself and for the lights over it. */
+export function built(c: Camera, id: string, s: Site, z: number, open: boolean, rough = false): Tower {
+  let of = kept.get(c)
+  if (!of) kept.set(c, (of = new Map()))
+  const key = [id, s.look.design, s.look.copy, s.at, s.w, s.d, s.turn, z, open, rough].join()
+  let t = of.get(key)
+  if (!t) {
+    // A rise makes many heights that are never seen again.
+    if (of.size > 400) of.clear()
+    of.set(key, (t = tower(c, s, z, open, rough)))
   }
-  out.far = row(1, [18, 44], [0.35, 0.92])
-  out.near = row(2, [24, 56], [0.16, 0.6])
-  // One beam of light over the roofs, as an ad would throw it.
-  if (w > 420) out.beam = { x: Math.round(w * (0.3 + noise(seed, 4) * 0.4)), w: 26, y: foot - high }
-  return out
+  return t
 }

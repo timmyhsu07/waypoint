@@ -4,8 +4,8 @@
 import { createContext } from 'react'
 import { noise } from './cityDetail'
 
-/** Control's "Neon city": signs, traffic and skylines, or none. */
-export const City = createContext<{ on: boolean }>({ on: false })
+/** Control's "Neon city": signs, traffic and skylines, or none. `motion`: whether anything in it moves. */
+export const City = createContext<{ on: boolean; motion?: boolean }>({ on: false })
 
 export type Ink = { bg: string; line: string; lit: string; core: string; neon: [string, string, string] }
 type G = CanvasRenderingContext2D

@@ -12,6 +12,8 @@ export const DEFAULTS = {
   todos_on_map: true,
   /** The night city: neon, streets, traffic and skyline, on the Map and on every page. */
   detail: true,
+  /** On trial (0.19): the Map's windows as the buildings of Workspaces, and a city that goes on around them. */
+  towers: true,
   rain: true,
   /** Traffic, rain and pulses move. Nothing with words on it does. */
   motion: true,

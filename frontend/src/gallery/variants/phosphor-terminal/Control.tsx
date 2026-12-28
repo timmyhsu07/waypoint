@@ -15,6 +15,7 @@ export function controlModel(c: Custom, theme: string, style?: VariantProps['sty
       item('timer', 'Focus timer', v.timer, (on) => c.set('timer', on)),
       item('todos_on_map', 'To dos on map', v.todos_on_map, (on) => c.set('todos_on_map', on)),
       item('detail', 'Neon city', v.detail, (on) => c.set('detail', on)),
+      item('towers', 'New buildings', v.towers, (on) => c.set('towers', on)),
       item('rain', 'Rain', v.rain, (on) => c.set('rain', on)),
       item('motion', 'Motion', v.motion, (on) => c.set('motion', on)),
       item('glow', 'Glow', v.glow, (on) => c.set('glow', on)),

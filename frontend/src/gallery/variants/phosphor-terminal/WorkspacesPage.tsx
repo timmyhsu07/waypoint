@@ -14,7 +14,6 @@ import type { Demo } from '../../useDemo'
 import { openUrl } from '../../../shell'
 import { PageTools } from '../../../styles/pageTools'
 import { hostOf, waiting as loading, withScheme } from './live'
-import { AllWorkspaces } from './AllWorkspaces'
 import { Street } from './Street'
 import { Board } from './Board'
 import { liveGb, rising } from './levels'
@@ -274,18 +273,17 @@ function Story({ d, hub }: { d: Demo; hub: Hub }) {
   )
 }
 
-/** All stays on when this page is left and opened again, unless a workspace was picked elsewhere in between. */
-let allAt: string | null = null
+/** All stays on when this page is left and opened again. */
+let allOn = false
 
 export function WorkspacesPage({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) {
   const { ws, workspaces } = hub
   const [view, setView] = useState<View>(HOME)
   const [adding, setAdding] = useState(false)
-  const [all, setAll] = useState(() => allAt !== null && allAt === (ws?.id ?? ''))
-  const show = (id: string | null) => {
-    allAt = id === null ? (ws?.id ?? '') : null
-    setAll(id === null)
-    if (id !== null) hub.select(id)
+  const [all, setAll] = useState(allOn)
+  const show = (on: boolean) => {
+    allOn = on
+    setAll(on)
   }
   const addRef = useRef<HTMLInputElement>(null)
   useKeys(d, { a: () => addRef.current?.focus() })
@@ -294,31 +292,21 @@ export function WorkspacesPage({ d, hub, c }: { d: Demo; hub: Hub; c: Custom }) 
     const o = own[w.id]
     return { x: o?.x ?? (i % 3) * (CARD.w + CARD.gap), y: o?.y ?? Math.floor(i / 3) * (CARD.h + CARD.gap), w: o?.w ?? CARD.w, h: o?.h ?? CARD.h }
   })
-  const tabs = (
-    <div className="pt-wstabs" role="group" aria-label="Workspaces">
-      <button type="button" aria-pressed={all} onClick={() => show(null)}>
-        All
-      </button>
-      {workspaces.map((w) => (
-        <button key={w.id} type="button" data-ws={w.id} aria-pressed={!all && w.id === ws?.id} onClick={() => show(w.id)}>
-          {w.name}
-        </button>
-      ))}
-    </div>
-  )
-  if (all)
-    return (
-      <div className="pt-works" data-all>
-        {tabs}
-        <AllWorkspaces d={d} hub={hub} onPick={show} />
-      </div>
-    )
   return (
     <div className="pt-works">
       <div className="pt-works-main">
-        {tabs}
         <div className="pt-close-up">
-          {ws ? <Street ws={ws} onOpen={hub.openWindow} /> : <p className="pt-quiet">{loading(d, 'workspaces') ?? 'No workspaces yet.'}</p>}
+          {ws && (
+            <div className="pt-wstabs" role="group" aria-label="The street shows">
+              <button type="button" aria-pressed={!all} onClick={() => show(false)}>
+                {ws.name}
+              </button>
+              <button type="button" aria-pressed={all} onClick={() => show(true)}>
+                All
+              </button>
+            </div>
+          )}
+          {ws ? <Street list={workspaces} on={ws.id} all={all} onOpen={hub.openWindow} onPick={hub.select} /> : <p className="pt-quiet">{loading(d, 'workspaces') ?? 'No workspaces yet.'}</p>}
         </div>
         <Board
           view={view}

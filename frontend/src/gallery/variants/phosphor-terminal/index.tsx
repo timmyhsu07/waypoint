@@ -46,7 +46,7 @@ import { ModelsPage } from './ModelsPage'
 import { FarCity } from './Night'
 import { City } from './nightview'
 import { NotesPage } from './NotesPage'
-import { FocusTimer, Icon, Stale } from './parts'
+import { Clock, dateWords, FocusTimer, Icon, Stale } from './parts'
 import { PrepPage } from './PrepPage'
 import { DEFAULTS, ID, THEMES, recall, remember } from './settings'
 import { TodayPage } from './TodayPage'
@@ -117,7 +117,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
   // How far 8 AM to 10 PM has gone, for the train at the foot.
   const dayGone = Math.max(0, Math.min(1, (now.hour - 8) / 14)) * 100
-  const city = useMemo(() => ({ on: c.values.detail }), [c.values.detail])
+  const city = useMemo(() => ({ on: c.values.detail, motion: moves }), [c.values.detail, moves])
   const backend = status.find((s) => s.name === 'Backend')
   const google = status.find((s) => s.name === 'Google sync')
   const last = d.state.log[0]
@@ -144,7 +144,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
             {c.values.wordmark === 'full' && <Name face="corp" />}
           </button>
           <span>
-            {now.dateShort}, <b>{now.time}</b>
+            {dateWords(now.dateShort)}, <b><Clock time={now.time} /></b>
           </span>
         </div>
         <Groups nav={nav} skin="wire" />

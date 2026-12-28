@@ -6,7 +6,7 @@ import { HOME, track, type View } from '../../kit/drag'
 
 const clampZ = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100))
 
-export function Board({ view, onView, children, label, tools, className }: { view: View; onView: (v: View) => void; children: ReactNode; label: string; tools?: ReactNode; className?: string }) {
+export function Board({ view, onView, children, label, tools, className, under }: { view: View; onView: (v: View) => void; children: ReactNode; label: string; tools?: ReactNode; className?: string; /** Fills the board behind what moves on it, and draws the view itself. */ under?: ReactNode }) {
   const el = useRef<HTMLDivElement>(null)
   const panned = useRef(false)
   const [panning, setPanning] = useState(false)
@@ -84,6 +84,7 @@ export function Board({ view, onView, children, label, tools, className }: { vie
       role="group"
       aria-label={label}
     >
+      {under}
       <div className="pt-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
         {children}
       </div>

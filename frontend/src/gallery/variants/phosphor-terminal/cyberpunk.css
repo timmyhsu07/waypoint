@@ -477,7 +477,3 @@
 .pt-root[data-motion] .pt-mails li:nth-child(2n) .pt-mail-dot {
   animation-delay: -1.3s;
 }
-/* All fills the page: the skyline at its foot would run through the table's last rows. */
-.pt-root:has(.pt-works[data-all]) .pt-farcity {
-  display: none;
-}

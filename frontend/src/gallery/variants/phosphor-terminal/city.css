@@ -413,6 +413,8 @@
   fill: var(--mark);
 }
 .pt-point {
+  /* The city goes on behind these words. */
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg);
   position: absolute;
   right: 0;
   top: 128px;
@@ -452,4 +454,20 @@
 }
 .pt-root .pt-point .pt-tip-close:hover {
   color: var(--hi);
+}
+
+/* The city past the workspaces, behind everything on the Map. */
+.pt-sprawl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  /* A layer of its own: what moves over it doesn't paint it again. */
+  will-change: opacity;
+}
+.pt-sprawl[data-off] {
+  opacity: 0;
+  transition-duration: 0.08s;
 }

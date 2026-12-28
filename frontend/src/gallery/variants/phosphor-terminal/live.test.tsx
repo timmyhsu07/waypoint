@@ -123,18 +123,22 @@ describe('live Terminal', () => {
     expect(pick).toHaveBeenCalledWith('cyber_code')
   })
 
-  it('compares every workspace on the All tab, and a name leads back to one', async () => {
-    const tab = (t: string) => [...host.querySelectorAll<HTMLElement>('.pt-wstabs button')].find((b) => b.textContent === t)
+  it('shows every workspace on the All tab, in the same layout, and a name picks one', async () => {
+    const tab = (n: number) => host.querySelectorAll<HTMLElement>('.pt-wstabs button')[n]
+    const names = () => [...host.querySelectorAll<HTMLElement>('.pt-lot-name')]
     await mount('workspaces', { live: false, data: undefined })
-    const names = [...host.querySelectorAll('.pt-wstabs button')].slice(1).map((b) => b.textContent)
-    expect(host.querySelector('.pt-shelf')).not.toBeNull()
-    await click(tab('All'))
-    expect(host.querySelector('.pt-shelf')).toBeNull()
-    expect([...host.querySelectorAll('.pt-cmp-name b')].map((b) => b.textContent)).toEqual(names)
-    if (!names.length) return
-    await click(host.querySelector<HTMLElement>('.pt-cmp-name'))
-    expect(tab(names[0]!)?.getAttribute('aria-pressed')).toBe('true')
-    expect(host.querySelector('.pt-shelf')).not.toBeNull()
+    const cards = host.querySelectorAll('.pt-card').length
+    expect(cards).toBeGreaterThan(1)
+    expect(names()).toHaveLength(0)
+    await click(tab(1))
+    expect(names()).toHaveLength(cards)
+    expect(host.querySelectorAll('.pt-card')).toHaveLength(cards)
+    await act(async () => names()[1].dispatchEvent(new MouseEvent('click', { bubbles: true })) && undefined)
+    expect(names()[1].getAttribute('aria-pressed')).toBe('true')
+    // The side bar follows the pick, and All stays.
+    expect(host.querySelector('.pt-detail h1')?.textContent).toBe(tab(0).textContent)
+    await click(tab(0))
+    expect(names()).toHaveLength(0)
   })
 
   it('counts a Wednesday event as today on a Wednesday', async () => {

@@ -23,7 +23,7 @@ export function signKind(app: AppKind, index: number, z: number, letters: number
 }
 
 /** A drawn sign: its board, what holds it, and letters placed by a matrix so they lie in the wall's plane. */
-export type Sign = { board: string; legs: string; letters: { t: string; m: string }[]; size: number; tone: number; glow: P2; foot: P2 }
+export type Sign = { board: string; quad: P2[]; legs: string; letters: { t: string; m: string }[]; size: number; tone: number; glow: P2; foot: P2 }
 
 /** `za`, `zb`: how high it is at each end. */
 export type Wall = { a: P2; b: P2; top: number; za: number; zb: number; len: number }
@@ -77,7 +77,7 @@ export function signFor(c: Camera, b: Building, app: string, as?: SignKind): Sig
     const u = t / w.len
     return project(c, w.a[0] + (w.b[0] - w.a[0]) * u, w.a[1] + (w.b[1] - w.a[1]) * u, z)
   }
-  const quad = (t0: number, t1: number, z0: number, z1: number) => path([at(t0, z0), at(t1, z0), at(t1, z1), at(t0, z1)])
+  const quad = (t0: number, t1: number, z0: number, z1: number) => [at(t0, z0), at(t1, z0), at(t1, z1), at(t0, z1)]
   const foot = project(c, mid[0], mid[1])
 
   if (kind === 'blade') {
@@ -87,8 +87,10 @@ export function signFor(c: Camera, b: Building, app: string, as?: SignKind): Sig
     const right = depth(c, ...w.b) > depth(c, ...w.a)
     const t0 = right ? w.len - wide - 0.12 : 0.12
     const z1 = w.top - 4
+    const board = quad(t0, t0 + wide, z1 - size * text.length - 4, z1)
     return {
-      board: quad(t0, t0 + wide, z1 - size * text.length - 4, z1),
+      board: path(board),
+      quad: board,
       legs: '',
       letters: [...text].map((ch, i) => ({ t: ch, m: lay(c, w, t0 + wide / 2, z1 - 2 - size * (i + 0.84)) })),
       size,
@@ -104,8 +106,10 @@ export function signFor(c: Camera, b: Building, app: string, as?: SignKind): Sig
   const z0 = kind === 'roof' ? top.z1 + 6 : w.top - size * 1.35 - 5
   const z1 = z0 + size * 1.35
   const leg = (t: number) => path([at(t, top.z1), at(t, z0)], false)
+  const board = quad(t0, t0 + wide, z0, z1)
   return {
-    board: quad(t0, t0 + wide, z0, z1),
+    board: path(board),
+    quad: board,
     legs: kind === 'roof' ? leg(t0 + wide * 0.2) + leg(t0 + wide * 0.8) : '',
     letters: [{ t: text, m: lay(c, w, w.len / 2, z0 + size * 0.34) }],
     size,

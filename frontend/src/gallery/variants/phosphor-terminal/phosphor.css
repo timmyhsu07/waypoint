@@ -136,6 +136,19 @@ body:has(.pt-root) {
   text-shadow: 0 0 var(--tglow-r) color-mix(in srgb, currentColor var(--tglow), transparent);
 }
 
+/* The clock's colon: on for half a second, off for the other half. */
+.pt-colon {
+  font-style: normal;
+}
+.pt-root[data-motion] .pt-colon {
+  animation: pt-colon 1s steps(1) infinite;
+}
+@keyframes pt-colon {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* ---- top */
 .pt-top {
   display: flex;

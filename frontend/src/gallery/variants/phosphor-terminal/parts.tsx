@@ -379,3 +379,14 @@ export function Stale({ d, groups }: { d: Demo; groups: Group[] }) {
     </span>
   )
 }
+
+/** "Mon 4 Jan" as this design says it: "Jan 4 Mon". */
+export const dateWords = (short: string) => {
+  const [day, n, month] = short.split(' ')
+  return month ? `${month} ${n} ${day}` : short
+}
+/** The time, with a colon that blinks once a second, like a clock's. */
+export function Clock({ time }: { time: string }) {
+  const [hour, rest] = time.split(':')
+  return rest === undefined ? <>{time}</> : <>{hour}<i className="pt-colon">:</i>{rest}</>
+}

@@ -21,6 +21,8 @@ export type Building = {
   app: AppKind
   index: number
   at: P2
+  /** Its ground, in cells, and its height in GB: what the new buildings are drawn from. */
+  foot?: { w: number; d: number; gb: number }
   solids: Prism[]
   live: boolean
   /** Closed in Waypoint: only its footprint stays. */
@@ -32,6 +34,8 @@ export type District = { id: string; index: number; plot: P2[]; edge: P2; buildi
 /** Ground is 20 cells a side, centered on 0; blocks of 6 with streets of 1. Today has the center block. */
 export const HALF = 10
 export const PX_PER_GB = 190
+/** The new buildings are slimmer, so they stand a little higher. */
+export const TOWER_PX_PER_GB = 235
 const PX_PER_MIN = 0.26
 
 export type Plot = { x: number; y: number; w: number; h: number; outer: 'n' | 's' | 'e' | 'w' }
@@ -94,6 +98,7 @@ export function buildCity(list: Ws[], withTodos = true): District[] {
         app: kindOf(win.app),
         index: i,
         at: [r.x + r.w / 2, r.y + r.h / 2],
+        foot: { w: Math.min(r.w, 2.15), d: Math.min(r.h, 2.15), gb: win.memGb },
         solids: shape(kindOf(win.app), r.x, r.y, r.w, r.h, win.status === 'closed' ? 2 : win.memGb * PX_PER_GB),
         live: win.status === 'open',
         closed: win.status === 'closed',

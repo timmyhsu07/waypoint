@@ -1,22 +1,26 @@
 // The Map: the day over the city, every workspace a district with its box, the selected one listed beside it, and
 // the five panels as readings that open.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { setTips, usePrefs } from '../../../prefs'
 import { HOME, track, type View } from '../../kit/drag'
 import type { Hub, Win } from '../../kit/hub'
 import { STATUS_WORD, count } from '../../kit/rules'
 import { about, aboutOpen, guessTitle, memWords } from '../../kit/memory'
+import { Moves } from '../../kit/motion'
+import { useSmall } from '../../kit/useSmall'
 import type { Demo } from '../../useDemo'
 import { Board } from './Board'
 import { DayRuler } from './DayRuler'
 import { clock12, duration, frac, liveGb, nextEvent, rising } from './levels'
 import { MapPanels } from './MapPanels'
 import { waiting } from './live'
-import { Bar, Icon, IconBtn } from './parts'
+import { Bar, Clock, Icon, IconBtn } from './parts'
 import { PLOT_COUNT } from './city'
 import { readPlaces, type Custom } from './settings'
-import Terrain from './Terrain'
+import { Sprawl } from './Sprawl'
+import Terrain, { VIEW, camera, useTurn } from './Terrain'
+import { NEAR, nearView } from './plates'
 
 type Held = { key: string; title: string; x: number; y: number }
 const dropAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('.pt-mark[data-ws], .pt-folder[data-ws], .pt-plot[data-ws]')?.dataset.ws ?? null
@@ -63,15 +67,26 @@ function Row({ hub, w, hot, onHot, onHold }: { hub: Hub; w: Win; hot: boolean; o
   )
 }
 
+/** The city past the workspaces, seen from the same side as they are. */
+function Beyond({ turn: to, view, count: n }: { turn: number; view: View; count: number }) {
+  const { turning } = useTurn(to)
+  const phone = useSmall()
+  const more = n > 5
+  const cam = useMemo(() => camera(to, more), [to, more])
+  const nv = nearView(Math.min(n, PLOT_COUNT) + 1)
+  return <Sprawl cam={cam} view={view} box={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} more={more} away={turning} />
+}
+
 export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; onBox: (id: string) => void }) {
   const { tips } = usePrefs()
+  const { on: moves } = useContext(Moves)
   const { v, workspaces: list, ws: sel } = hub
   const [turn, setTurn] = useState(0)
   const [hot, setHot] = useState<string | null>(null)
   const [view, setView] = useState<View>(HOME)
   const [held, setHeld] = useState<Held | null>(null)
   const over = held ? dropAt(held.x, held.y) : null
-  const sig = JSON.stringify(list.map((w) => [w.id, w.name, w.windows.map((x) => [x.key, x.status]), w.todos.map((t) => [t.id, t.done, t.urgent, t.length])]))
+  const sig = JSON.stringify(list.map((w) => [w.id, w.name, w.windows.map((x) => [x.key, x.status, Math.round(x.memGb * 20)]), w.todos.map((t) => [t.id, t.done, t.urgent, t.length])]))
   const live = liveGb(sel?.windows ?? [])
   const guess = aboutOpen(sel?.windows ?? [])
   const next = nextEvent(hub)
@@ -115,6 +130,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
           onView={setView}
           label="Map"
           className="pt-hero"
+          under={c.values.towers && c.values.detail && <Beyond turn={turn} view={view} count={list.length} />}
           tools={
             <span className="pt-turn" role="group" aria-label="Rotate the map">
               <svg className="pt-compass" viewBox="-30 -20 60 40" width="50" height="33" aria-hidden>
@@ -145,6 +161,8 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             hot={hot}
             showTodos={c.values.todos_on_map}
             detail={c.values.detail}
+            towers={c.values.towers}
+            moves={moves}
             clock={v.now.time}
             day={Math.round(frac(now) * 200) / 200}
             places={here}
@@ -274,7 +292,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
         <p className="pt-clock">
           <span className="pt-clock-next">{next ? `${next.title} in ${duration((next.start - now) * 60)}` : (waiting(d, 'week') ?? 'Nothing more today')}</span>
           <strong>
-            {v.now.time.split(' ')[0]}
+            <Clock time={v.now.time.split(' ')[0]} />
             <em>{v.now.time.split(' ')[1]}</em>
           </strong>
         </p>
