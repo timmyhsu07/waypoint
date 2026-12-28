@@ -7,7 +7,8 @@ import type { DemoData } from '../../sample'
 import type { Demo } from '../../useDemo'
 import { fileName, type Problem } from './doc'
 import { bar, lc, nowOf, pad, spark, trunc } from './lib'
-import { HELP, pick, type Command } from './terminal'
+import { helpFor, helpText, type HelpRow } from '../../kit/help'
+import { ROWS, pick, type Command } from './terminal'
 
 export type Out = { t: string; c: string }
 export type Env = {
@@ -48,7 +49,12 @@ export function execute(c: Command, env: Env): Out[] {
   const err = (t: string): Out[] => [line(t, 'hot')]
   switch (c.kind) {
     case 'empty': return []
-    case 'help': return [line('commands (tab bar files open too: today.md, week.ics, prep.test.py)', 'com'), ...HELP.map((t) => line(t))]
+    case 'help': {
+      const rows = c.of ? helpFor(ROWS, c.of) : ROWS
+      if (!rows.length) return err(`no command called ${c.of}. help lists them all`)
+      const text = (r: HelpRow) => helpText(r, 30, !!c.of).map((t, i) => line(t, i ? 'dim' : 'str'))
+      return [line(c.of ? `help for ${c.of}` : 'every command: what it does, then what each part can be', 'com'), ...rows.flatMap(text), ...(c.of ? [] : [line('help <command> shows one with an example', 'com')])]
+    }
     case 'clear':
       env.clear()
       return []

@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { Screen } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import type { Demo } from '../../useDemo'
-import { command, type Ctx, type Effect } from './commands'
+import { helpFor } from '../../kit/help'
+import { ROWS, command, type Ctx, type Effect } from './commands'
+import { HelpPanel } from './HelpPanel'
 import { mmss } from './levels'
 
 const inField = (t: EventTarget | null) => t instanceof HTMLElement && (t.matches('input, textarea, select') || t.isContentEditable)
@@ -18,6 +20,8 @@ export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: 
   const [text, setText] = useState('')
   const [at, setAt] = useState(0)
   const [said, setSaid] = useState<{ cmd: string; say: string; error: boolean; after: unknown } | null>(null)
+  /** The word the list is narrowed to, empty for all of it; null while it is shut. */
+  const [help, setHelp] = useState<string | null>(null)
   const past = useRef<string[]>([])
   const back = useRef(0)
   const input = useRef<HTMLInputElement>(null)
@@ -76,6 +80,8 @@ export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: 
         return hub.addTodo(e.text)
       case 'sync':
         return d.syncMail()
+      case 'help':
+        return setHelp(helpFor(ROWS, e.of).length ? e.of : '')
     }
   }
 
@@ -107,9 +113,20 @@ export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: 
 
   return (
     <section className="pt-term" data-slim={slim || undefined} aria-label="Command line" onClick={() => input.current?.focus()}>
+      {help !== null && (
+        <HelpPanel
+          key={help} of={help}
+          onClose={() => (setHelp(null), input.current?.focus())}
+          onUse={(cmd) => {
+            setHelp(null)
+            put(cmd)
+            input.current?.focus()
+          }}
+        />
+      )}
       <div className="pt-term-head">
         <span>Command line</span>
-        <button type="button" onClick={() => setSaid({ cmd: 'help', say: command('help', ctx()).say, error: false, after: last })}>
+        <button type="button" aria-expanded={help !== null} onClick={() => setHelp(help === null ? '' : null)}>
           Help
         </button>
       </div>

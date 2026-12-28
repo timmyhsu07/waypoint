@@ -1,6 +1,7 @@
 // The command line's words, kept pure: a line of text and what is on screen in, effects and one answer out.
 
 import { SCREENS, isScreen, type Screen } from '../../demo'
+import { helpFor, paramsOf, type HelpRow } from '../../kit/help'
 import type { Hub } from '../../kit/hub'
 import { THEMES } from './settings'
 
@@ -19,14 +20,47 @@ export type Effect =
   | { do: 'theme'; id: string }
   | { do: 'add'; text: string }
   | { do: 'sync' }
+  | { do: 'help'; of: string }
 /** `say` is empty when the action writes its own line to the log. */
 export type Result = { effects: Effect[]; say: string; error?: boolean }
 
 /** What a command can name. */
 export type Ctx = Pick<Hub, 'workspaces' | 'ws' | 'todos' | 'pages'> & { focus: { running: boolean; left: string }; practice: boolean }
 
-export const HELP =
-  'A page name opens it. open, sleep or wake a workspace or window. done, start or add a to do. stop ends a timer. note, theme, sync.'
+/** What each part of a command can be. */
+const PARTS: Record<string, string> = {
+  '<page>': SCREENS.map((s) => s.id).join(', '),
+  '<name>': 'a workspace, window or note, or the start of its name. "slack realtorch" is an app and its window',
+  'hide <name>': 'a workspace or window, or the start of its name; "all" is the picked workspace',
+  'show <name>': 'a workspace or window, or the start of its name; "all" is the picked workspace',
+  '<to do>': 'any words of its title',
+  '<title>': 'any words of the note\'s title',
+  '<command>': 'one from this list, like add',
+  '<color>': `one of ${THEMES.map((x) => x.label).join(', ')}`,
+}
+const row = (use: string, about: string, example?: string, more: [string, string][] = []): HelpRow => ({ use, about, example, params: [...paramsOf(use, PARTS), ...more] })
+export const ROWS: HelpRow[] = [
+  row('<page>', 'Opens that page.', 'calendar'),
+  row('open <name>', 'Opens a workspace, goes to a window (a hidden one is shown, a closed one reopened) or opens a note.', 'open research'),
+  row('hide <name>', 'Hides a window, or every open window of a workspace. "sleep" is the same.', 'hide all'),
+  row('show <name>', 'Shows them again. "wake" is the same.', 'show research'),
+  row('add <what to do>', 'Adds a to do.', 'add read paper #research fri 30m !', [
+    ['<what to do>', 'a title, then in any order:'],
+    ['#workspace', 'where it goes, without spaces: #research'],
+    ['day', 'when it is due: fri, tmrw, today or 12.15'],
+    ['length', 'how long it takes: 30m, 1.5h'],
+    ['! or ~', 'priority, or low'],
+  ]),
+  row('done <to do>', 'Checks a to do off.', 'done umap'),
+  row('start [to do]', 'Starts the 25 minute focus timer, on a to do when you name one.', 'start umap', [['[to do]', 'any words of its title; nothing for the timer alone']]),
+  row('start practice', 'Starts the practice timer, which counts up.'),
+  row('pause', 'Pauses the focus timer. "start" goes on.'),
+  row('stop [practice]', 'Ends the timer that runs, or the practice timer and logs its minutes.', 'stop practice', [['[practice]', 'only needed when both run']]),
+  row('note <title>', 'Opens a note.', 'note week'),
+  row('sync', 'Syncs mail and calendar now.'),
+  row('theme <color>', 'Changes the color. Alone it lists them.', 'theme ice'),
+  row('help [command]', 'Opens this list, or one command in it.', 'help add', [['[command]', 'one from this list']]),
+]
 
 const PAGES = SCREENS.map((s) => s.id)
 const label = (id: Screen) => SCREENS.find((s) => s.id === id)?.label ?? id
@@ -74,7 +108,8 @@ const isResult = (x: unknown): x is Result => typeof x === 'object' && x !== nul
 
 export function command(text: string, c: Ctx): Result {
   const [word = '', ...rest] = text.trim().split(/\s+/)
-  const verb = word.toLowerCase()
+  // The app says hide and show; sleep and wake are the older words for them.
+  const verb = { hide: 'sleep', show: 'wake' }[word.toLowerCase()] ?? word.toLowerCase()
   const arg = rest.join(' ')
   // "prep" is a page and a workspace: alone it is the page, after open too.
   if (!arg && isScreen(verb)) return goTo(verb)
@@ -82,7 +117,7 @@ export function command(text: string, c: Ctx): Result {
     case '':
       return run([])
     case 'help':
-      return run([], HELP)
+      return run([{ do: 'help', of: arg }], arg && !helpFor(ROWS, arg).length ? `No command like "${arg}". This is all of them.` : 'Help is open.')
     case 'mail':
       return goTo('inbox')
     case 'open': {
@@ -97,11 +132,11 @@ export function command(text: string, c: Ctx): Result {
     }
     case 'sleep':
     case 'wake': {
-      if (!arg) return fail(`${verb === 'sleep' ? 'Sleep' : 'Wake'} what? A workspace or window.`)
+      if (!arg) return fail(`${verb === 'sleep' ? 'Hide' : 'Show'} what? A workspace or window.`)
       // "all" is the selected workspace, like the two buttons beside the command line.
       const p = place(arg.toLowerCase() === 'all' ? (c.ws?.name ?? arg) : arg, c, 'workspace or window')
       if (isResult(p)) return p
-      const [want, state] = verb === 'sleep' ? ['asleep', 'asleep'] : ['open', 'live']
+      const [want, state] = verb === 'sleep' ? ['asleep', 'hidden'] : ['open', 'open']
       if (p.kind === 'ws') {
         const wins = c.workspaces.find((w) => w.id === p.id)?.windows.filter((w) => w.status !== 'closed') ?? []
         if (wins.every((w) => w.status === want)) return run([], `${p.name} is already ${state}.`)

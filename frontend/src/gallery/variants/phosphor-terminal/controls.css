@@ -283,3 +283,102 @@
   align-items: center;
   gap: 5px;
 }
+
+/* ---- every command, over the command line (HelpPanel.tsx) */
+.pt-term {
+  position: relative;
+}
+.pt-help {
+  position: absolute;
+  z-index: 30;
+  right: -1px;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(820px, calc(100vw - 40px));
+  max-height: min(600px, calc(100vh - 210px));
+  padding: 12px 14px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  box-shadow: 0 0 0 6px var(--bg), 0 0 30px color-mix(in srgb, var(--ink) 22%, transparent);
+  cursor: default;
+  text-align: left;
+}
+.pt-help header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pt-root .pt-help h2 {
+  color: var(--head);
+  font-size: 18px;
+  font-weight: 600;
+}
+.pt-root .pt-help input {
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+.pt-help > p {
+  color: var(--dim);
+  font-size: 14px;
+}
+.pt-help > p b {
+  color: var(--text);
+  font-weight: 500;
+}
+.pt-help dl {
+  min-height: 0;
+  overflow-y: auto;
+}
+.pt-help dl > div {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--faint);
+}
+.pt-root .pt-help dt button {
+  color: var(--hi);
+  font: 15px/20px var(--mono);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pt-root .pt-help dt button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pt-help dd {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 20px;
+}
+.pt-help dd > span {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 3px;
+  color: var(--dim);
+  font-size: 14px;
+}
+.pt-help code {
+  color: var(--key);
+  font: 14px/19px var(--mono);
+}
+.pt-help dd i {
+  font-style: normal;
+}
+@media (max-width: 720px) {
+  .pt-help {
+    left: -1px;
+    width: auto;
+  }
+  .pt-help dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

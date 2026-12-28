@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_DATA } from '../../sample'
-import { COMMANDS, HELP, accountFor as accountForIn, parseCommand, pick } from './terminal'
+import { helpFor, helpText } from '../../kit/help'
+import { COMMANDS, HELP, ROWS, accountFor as accountForIn, parseCommand, pick } from './terminal'
 
 const parse = (x: string) => parseCommand(x, SAMPLE_DATA)
 const accountFor = (x: string) => accountForIn(x, SAMPLE_DATA)
@@ -84,6 +85,15 @@ describe('terminal', () => {
     for (const w of ['ws close', 'tab', 'mail flag', 'mail original', 'mail sync', 'prep start', 'prep stop', 'lc', 'prep sync', 'test', 'story check', 'add <n>', 'skip <n>', 'timer']) {
       expect(HELP.some((h) => h.includes(w)), w).toBe(true)
     }
+  })
+
+  it('explains every part of every command, and one command by its name', () => {
+    expect(parse('help tab')).toEqual({ kind: 'help', of: 'tab' })
+    for (const r of ROWS) for (const part of r.use.match(/<[^>]+>/g) ?? []) expect(r.params.some(([p]) => p === part), `${r.use} ${part}`).toBe(true)
+    const tab = helpFor(ROWS, 'tab')
+    expect(tab.map((r) => r.use)).toEqual(['tab <n> close|sleep|live'])
+    expect(helpText(tab[0], 30, true).join('\n')).toMatch(/close\|sleep\|live[\s\S]*example +tab 1 sleep/)
+    expect(helpFor(ROWS, 'nonsense')).toEqual([])
   })
 
   it('picks by number or by a word, and names accounts', () => {

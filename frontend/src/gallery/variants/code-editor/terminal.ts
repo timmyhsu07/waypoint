@@ -3,6 +3,7 @@
 
 import { SCREENS, type Screen } from '../../demo'
 import type { DemoData, TabMode } from '../../sample'
+import { paramsOf, type HelpRow } from '../../kit/help'
 import { THEME_IDS, themeFor } from './themes'
 
 export type WsAction = 'open' | 'close' | 'save' | 'last' | 'file' | 'park'
@@ -10,7 +11,7 @@ export type MailAction = 'flag' | 'original' | 'sync' | 'gmail' | 'all' | 'prior
 
 export type Command =
   | { kind: 'empty' }
-  | { kind: 'help' }
+  | { kind: 'help'; of?: string }
   | { kind: 'clear' }
   | { kind: 'focus' }
   | { kind: 'go'; screen: Screen }
@@ -77,8 +78,36 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'problems', about: 'open the problems panel' },
   { cmd: 'theme <name>', about: 'switch the color theme', run: 'theme mono' },
   { cmd: 'clear', about: 'clear this terminal' },
+  { cmd: 'help <command>', about: 'every command with its parts, or one command and an example', run: 'help' },
 ]
 
+/** What each part of a command can be. */
+const PARTS: Record<string, string> = {
+  '<n>': 'the number beside it on its page, from 1',
+  'done <n>': 'its number in todos or today.md, or a word of its title',
+  'timer <n>': 'its number in todos or today.md, or a word of its title',
+  'review <n>': 'its number in prep.test.py, or a word of its name',
+  'win <n>': 'its number in the list win prints',
+  'tab <n>': 'its number in the list tabs prints',
+  'add <n>': 'its number under suggested internships',
+  '<command>': 'a command from this list, like ws or mail',
+  '<name>': 'a workspace, or the start of its name',
+  'theme <name>': `one of ${THEME_IDS.join(', ')}`,
+  '"<note>"': 'one line on where you left off, in quotes or not',
+  '<note>': 'one line on where you left off, in quotes or not',
+  '<to do>': 'a title, then in any order: #workspace, a day (fri, tmrw, 12.15), a length (30m, 1.5h), ! for priority or ~ for low',
+  '<link or slug>': 'a leetcode or neetcode link, or the name in one: two-sum',
+  '<account>': 'claude, api, ollama, chatgpt or gemini',
+}
+const CHOICES: Record<string, [string, string][]> = {
+  tab: [['close|sleep|live', 'closed for good, unloaded in place, or kept open']],
+  cap: [['+10|-10', 'thousands of tokens, 10 at a time']],
+  today: [['page', 'its name, or its file: today.md, week.ics, prep.test.py']],
+}
+export const ROWS: HelpRow[] = COMMANDS.map((c) => ({
+  use: c.cmd, about: c.about, example: c.run?.trim(),
+  params: [...paramsOf(c.cmd, PARTS), ...(CHOICES[c.cmd.split(' ')[0]] ?? [])],
+}))
 export const HELP: string[] = COMMANDS.map((c) => `${c.cmd.padEnd(28)}${c.about}`)
 
 function screenFor(word: string): Screen | null {
@@ -125,7 +154,7 @@ export function parseCommand(input: string, data: DemoData): Command {
   const a1 = arg.split(/\s+/)[0]?.toLowerCase() ?? ''
   const rest = arg.slice(a1.length).trim()
   switch (cmd) {
-    case 'help': case '?': return { kind: 'help' }
+    case 'help': case '?': return arg ? { kind: 'help', of: arg } : { kind: 'help' }
     case 'clear': case 'cls': return { kind: 'clear' }
     case 'focus': return { kind: 'focus' }
     case 'todos': return { kind: 'todos' }

@@ -1,6 +1,6 @@
 # Build 0.19: faster, a morning sync, a winter calendar, blank notes, one Sync page
 
-Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control), K4 (Settings' colors), L (the name in Wireframe terminal) and W (its city) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
+Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control), K4 (Settings' colors), L (the name in Wireframe terminal), W (its city) and U (the picker, help, boards and folders) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
 
 Facts from the code at a751175:
 - Google syncs every 180 s (`backend/waypoint/sync.py` `SYNC_EVERY_S`), paused while Waypoint.app is minimized.
@@ -57,6 +57,15 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - W5 The date reads "Jan 4 Mon, 10:20 AM" and the colon blinks once a second, also in the Map's big clock.
 - W6 The Map's folders, on trial (Control, "Map folders"): Files as now; Sheets, a sheet per window that goes to it; Towers, the workspace's buildings seen through its folder; Shards, a cartridge whose Out hides and In shows its windows; Drawer, the picked folder pulled out with its windows, its next to do and Start. "Line under them": State opens the workspace, Next starts the timer on its first to do, Memory hides or shows its windows, Left off opens it. **Choice:** which one stays, and which line.
 - W7 Name letters, on trial: my own (ST-G58) or four open fonts (Audiowide, Orbitron, Goldman, Black Ops One). The lettering in my picture of 21:28 is the game's own logo, so it is not traced or copied. **Choice:** which one stays.
+
+## U. Picker, help, boards (my words, 2026-12-27, 21:58 to 21:59; built in ST-G66 to ST-G69)
+- U1 Calendar, every design: Previous, This week and Next are gone. One button says what is open (14 to 20 December) and opens a small month: a row is a week, the month's name opens the twelve months, the foot has This week and Open <month>. Left and Right still turn it. The commands take a month too: `cal 2027-01`.
+- U2 `help`, in every command line: each command, what it does, each part of it and what it can be, with an example; `help add` shows one. In Wireframe terminal it is a list over the command line with a find field, and a click puts a command on the line. `hide` and `show` work beside `sleep` and `wake`. Cyber + Mono has no command line.
+- U3 Inbox of Wireframe terminal: the stack stands under the list, out of the message's way, and each thread is a circuit board (chip, pins, traces, gold contacts); a priority thread has a filled corner.
+- U4 The day strip on Today and Map: the Map's twenty buildings seen flat from the front. An event is its own row of buildings, lit while it is ahead or on, dark once it is over.
+- U5 Folders: filled from the bottom with a teal circuit instead of bars, the memory written inside.
+- U6 Words: "Priority" instead of "Urgent" with its number; "9 days late" instead of "Stale 9d". Deadlines line up on the right again (my slip in ST-G65).
+- U7 The titles of Settings and Sync have the same light as every other page's.
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.

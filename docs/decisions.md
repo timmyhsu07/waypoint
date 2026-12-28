@@ -516,3 +516,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 - One flickering sign at a time is allowed again in Wireframe terminal; no more than two dips a second.
 - Folders, the line under them, the Map's buildings and the name's letters are on trial, each with a switch in Control. Tim picks; the rest goes.
 - The Arasaka logo's lettering is not copied. Open fonts stand beside our own letters instead.
+
+## 2026-12-27, late: one Calendar picker, help everywhere (build 0.19, not installed)
+- One picker turns the Calendar in every design (`kit/WeekPick.tsx`, U1); Previous, This week and Next are gone. Reason: my words, 21:58; a month away was many clicks.
+- `help` is made from rows that name every part of a command (`kit/help.ts`), and a test fails when a part has no explanation. Reason: help must not fall behind the commands.
+- "Stale 9d" is now "9 days late" on every page. The data keeps its short form (`Late 9d`). Reason: "stale" did not say what was wrong.
+- The day strip draws the Map's own buildings on a canvas and keeps the still parts, so opening Today draws them once. Reason: speed (S); drawing them each time cost about 20 ms a page change.

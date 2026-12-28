@@ -4,7 +4,7 @@ import { buildWorkspaces, editTodos } from '../../kit/hub'
 import { buildCity, kindOf, PLOT_COUNT, PX_PER_GB } from './city'
 import { signFor, signText } from './neon'
 import { CARS, cars, lamps, LOOP, onLoop, train } from './cityDetail'
-import { command, type Ctx } from './commands'
+import { ROWS, command, type Ctx } from './commands'
 import { drawPrism, rect, type Camera } from './iso'
 import { dueToday, duration, readings, rising, type Facts } from './levels'
 import { THEMES } from './settings'
@@ -78,9 +78,20 @@ describe('city', () => {
 })
 
 describe('commands', () => {
+  it('explains every part of every command, and opens on one of them', () => {
+    for (const r of ROWS) {
+      for (const part of r.use.match(/[<[][^>\]]+[>\]]/g) ?? []) expect(r.params.some(([p]) => p === part), `${r.use} ${part}`).toBe(true)
+      if (r.example) expect(command(r.example, ctx).say, r.example).not.toMatch(/^No command/)
+    }
+    expect(command('help', ctx)).toMatchObject({ effects: [{ do: 'help', of: '' }] })
+    expect(command('help add', ctx)).toMatchObject({ effects: [{ do: 'help', of: 'add' }] })
+    expect(command('help nonsense', ctx).say).toContain('This is all of them')
+    expect(command('hide glimpse', ctx)).toEqual(command('sleep glimpse', ctx))
+  })
+
   it('sleeps, wakes and opens windows and workspaces by name', () => {
     expect(command('sleep glimpse', ctx).effects).toEqual([{ do: 'select', id: 'research' }, { do: 'flip', key: 'research:0' }])
-    expect(command('wake glimpse', ctx)).toEqual({ effects: [], say: 'glimpse is already live.' })
+    expect(command('wake glimpse', ctx)).toEqual({ effects: [], say: 'glimpse is already open.' })
     expect(command('sleep academic', ctx).effects).toEqual([{ do: 'select', id: 'academic' }, { do: 'park' }])
     expect(command('sleep all', ctx).effects).toEqual([{ do: 'select', id: 'research' }, { do: 'park' }])
     expect(command('wake Prep', ctx).effects.at(-1)).toEqual({ do: 'openAll' })
