@@ -57,16 +57,16 @@
 .cc-root .num { color: var(--num); }
 .cc-root .hi { color: var(--hi); }
 .cc-root .hot { color: var(--hot); background: var(--hotBg); box-shadow: 0.3ch 0 0 var(--hotBg), -0.3ch 0 0 var(--hotBg); }
-.cc-root .fail { color: var(--hi); }
+.cc-root .fail { color: var(--title); }
 .cc-root .fail::before { content: '✗ '; }
-.cc-root .nx { color: var(--now); }
+.cc-root .nx { color: var(--next); }
 .cc-root .osd { color: var(--osd); text-shadow: var(--halo); }
 .cc-root .osd.flat { text-shadow: none; }
 .cc-root .off { color: var(--line); }
 .cc-root .dn { color: var(--com); text-decoration: line-through; }
 
 .cc-h1 { font: 700 30px/1.05 'Tektur', sans-serif; letter-spacing: 0.05em; color: var(--hi); text-shadow: 1px 1px 0 var(--extrude), 2px 2px 0 var(--extrude), 3px 3px 0 var(--extrude); }
-.cc-clock { font: 400 58px/0.9 var(--vhs); color: var(--hi); text-shadow: var(--halo); }
+.cc-clock { font: 400 58px/0.9 var(--vhs); color: var(--title); text-shadow: var(--halo); }
 
 .cc-tear { display: inline-block; white-space: pre; animation: cc-tear 160ms steps(4) 1; }
 @keyframes cc-tear {
@@ -142,7 +142,7 @@ span.cc-key { visibility: hidden; }
 .cc-body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 /* The focused frame's label is lit; the rest are quiet. */
 .cc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 4px; }
-.cc-body h2 { font-weight: 700; color: var(--hi); text-shadow: var(--halo); }
+.cc-body h2 { font-weight: 700; color: var(--title); text-shadow: var(--halo); }
 .cc-kv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-bar { white-space: pre; }
 .cc-osd { font: 400 22px/1 var(--vhs) !important; color: var(--osd) !important; text-shadow: var(--halo); }
@@ -182,7 +182,7 @@ span.cc-key { visibility: hidden; }
 .cc-out pre { white-space: pre-wrap; padding-left: 2ch; }
 .cc-out .cc-pill { position: absolute; right: 12px; top: 10px; background: var(--panel); }
 .cc-read { display: flex; align-items: center; gap: 24px; font: 400 20px/1 var(--vhs); letter-spacing: 0.03em; color: var(--com); white-space: nowrap; }
-.cc-read > span > span { color: var(--hi); font-size: 23px; }
+.cc-read > span > span { color: var(--title); font-size: 23px; }
 .cc-read .g { color: var(--com); }
 .cc-read small { margin-left: auto; font: 400 12px/1 var(--mono); letter-spacing: 0; }
 

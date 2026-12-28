@@ -5,6 +5,7 @@ import { sunFrame, WIDE } from './sunrise'
 import { clock12, crowded, evWhen, flipCheck, liveMem, nextFor, slug, span, sunRows } from './helpers'
 import { num, read } from './line'
 import { TEXT_ROLES, THEME_IDS, THEMES, contrast } from './themes'
+import { THEMES as MONO_THEMES } from '../cyber-mono/themes'
 
 describe('cyber-code lines', () => {
   it('reads the command, its words and its flags', () => {
@@ -78,6 +79,13 @@ describe('cyber-code themes', () => {
       expect(contrast(t.selFg, t.sel)).toBeGreaterThanOrEqual(4.5)
     })
   }
+})
+
+it('Orbital is Cyber mono\'s Orbital', () => {
+  const mono = MONO_THEMES.find((t) => t.id === 'orbital')!
+  const its = new Set([...Object.values(mono.t), ...mono.art, ...Object.values(mono.hues!), '#17112a', 'transparent', 'Orbital'])
+  expect(Object.values(THEMES.orbital).filter((c) => !its.has(c))).toEqual([])
+  expect([THEMES.orbital.sel, THEMES.orbital.now, THEMES.orbital.next]).toEqual([mono.t.ink, mono.t.now, mono.t.next])
 })
 
 it('gives labels that would collide a line each, and leaves the rest alone', () => {

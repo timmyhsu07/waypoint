@@ -18,7 +18,7 @@ const ROWS = TO - FROM
 const W = LEFT + WIDE * CW + 2
 const TALL = (ROWS + WATER) * H + 5
 const FONT = "'JetBrains Mono', monospace"
-type Colors = Pick<(typeof THEMES)[keyof typeof THEMES], 'sunTop' | 'sunLow' | 'sunOn' | 'gut' | 'now'>
+type Colors = Pick<(typeof THEMES)[keyof typeof THEMES], 'sunTop' | 'sunLow' | 'sunOn' | 'gut' | 'now' | 'corona' | 'water'>
 
 function paint(canvas: HTMLCanvasElement, f: Frame, c: Colors, cursor: boolean) {
   const g = canvas.getContext('2d')
@@ -47,11 +47,11 @@ function paint(canvas: HTMLCanvasElement, f: Frame, c: Colors, cursor: boolean) 
     g.fillStyle = color
     lines.forEach((line, i) => line.trim() && g.fillText(line, LEFT, i * H + y))
   }
-  rows(f.corona, c.sunLow, 11)
+  rows(f.corona, c.corona ?? c.sunLow, 11)
   rows(f.ahead, c.sunTop, 11)
   rows(f.past, down, 11)
   rows(f.event, c.sunOn, 11)
-  rows(f.water, c.sunLow, ROWS * H + 15)
+  rows(f.water, c.water ?? c.sunLow, ROWS * H + 15)
   if (f.now && cursor) {
     g.fillStyle = c.now
     g.fillRect(LEFT + f.now.cell * CW, f.now.row * H, 3, H)

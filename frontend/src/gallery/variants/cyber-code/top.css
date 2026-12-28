@@ -27,7 +27,7 @@
 .cc-top .cc-pill kbd { font-size: 19px; }
 
 /* ---- the icon and the name, in characters */
-.cc-word { --mark-w: var(--osd); --mark-ring: var(--hi); justify-self: center; display: flex; align-items: center; gap: 14px; color: var(--hi); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hi) 45%, transparent)); }
+.cc-word { --mark-w: var(--osd); --mark-ring: var(--title); justify-self: center; display: flex; align-items: center; gap: 14px; color: var(--hi); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hi) 45%, transparent)); }
 .cc-root[data-bloom='soft'] .cc-word { filter: none; }
 .cc-root[data-theme='sumi'] .cc-word { --mark-w: var(--hot); filter: none; }
 .cc-word .bw-chars { font-size: 4.3px; }

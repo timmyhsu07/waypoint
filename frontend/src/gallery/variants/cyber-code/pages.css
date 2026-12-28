@@ -27,7 +27,7 @@
 .cc-now .cc-body { justify-content: space-between; gap: 6px; }
 .cc-date { cursor: grab; color: var(--fg); }
 .cc-date:hover { color: var(--osd); }
-.cc-clock { font: 400 58px/0.9 var(--vhs); color: var(--hi); text-shadow: var(--halo); }
+.cc-clock { font: 400 58px/0.9 var(--vhs); color: var(--title); text-shadow: var(--halo); }
 .cc-sun { display: block; flex: 0 1 auto; min-height: 150px; width: 100%; max-width: 300px; object-fit: contain; }
 .cc-events { line-height: 20px; white-space: nowrap; }
 .cc-events .nx { text-shadow: var(--halo); }
@@ -95,11 +95,11 @@
 .cc-tape .ev:hover { color: var(--osd); }
 .cc-tape .ev[data-past] { color: var(--com); }
 .cc-tape .ev:not([data-past]) .t { color: var(--com); }
-.cc-tape .ev[data-next] .n { font-weight: 700; font-size: 16px; color: var(--now); text-shadow: var(--halo); }
+.cc-tape .ev[data-next] .n { font-weight: 700; font-size: 16px; color: var(--next); text-shadow: var(--halo); }
 .cc-tape .ev[aria-pressed='true'] .n { background: var(--sel); color: var(--selFg); text-shadow: none; }
-.cc-tape .blk { position: absolute; bottom: 0; height: 24px; background: var(--focal); }
-.cc-tape .blk[data-past] { background: color-mix(in srgb, var(--focal) 42%, var(--panel)); }
-.cc-tape .blk[data-next] { background: var(--now); box-shadow: 0 0 14px color-mix(in srgb, var(--now) 40%, transparent); }
+.cc-tape .blk { position: absolute; bottom: 0; height: 24px; background: var(--title); }
+.cc-tape .blk[data-past] { background: color-mix(in srgb, var(--title) 42%, var(--panel)); }
+.cc-tape .blk[data-next] { background: var(--next); box-shadow: 0 0 14px color-mix(in srgb, var(--next) 40%, transparent); }
 .cc-tape .head { position: absolute; top: 0; bottom: -6px; width: 2px; background: var(--now); box-shadow: 0 0 12px var(--now); }
 .cc-tape .head b { position: absolute; left: 8px; top: -4px; color: var(--now); }
 .cc-tape .head[data-late] b { left: auto; right: 8px; }
@@ -266,8 +266,8 @@
 .cc-weekrows .ev[data-past] i { background: repeating-linear-gradient(115deg, var(--line) 0 3px, transparent 3px 7px); }
 .cc-weekrows .ev .l { display: flex; flex-direction: column; white-space: nowrap; line-height: 17px; }
 .cc-weekrows .ev .l > * { align-self: flex-start; padding: 0 3px 1px 1px; background: var(--panel); }
-.cc-weekrows .ev[data-next] i { background: var(--now); }
-.cc-weekrows .ev[data-next] .l > :last-child { color: var(--now); font-weight: 700; }
+.cc-weekrows .ev[data-next] i { background: var(--next); }
+.cc-weekrows .ev[data-next] .l > :last-child { color: var(--next); font-weight: 700; }
 .cc-weekrows .ev[data-back] .l { width: calc(var(--w) * 100cqw); }
 .cc-weekrows .ev[data-back] .l > * { align-self: flex-end; }
 .cc-weekrows .ev[data-line] .l { flex-direction: row; }

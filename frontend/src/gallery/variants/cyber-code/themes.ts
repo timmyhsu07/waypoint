@@ -1,4 +1,4 @@
-// Cyber code: its seven themes. Orbital is the code editor's reference; Glow is the old HUD's pale blue; Mono is one
+// Cyber code: its seven themes. Orbital has Cyber mono's Orbital colors, role by role; Glow is the old HUD's pale blue; Mono is one
 // ink; Steel is blue, white and gray; Sumi is ink on warm paper; Wangan is a night expressway, blue with red for what
 // is selected; Ghostwire is sea-green gray on black glass. Every text role must reach 4.5:1 on the background and on a
 // panel (code.test.ts checks it).
@@ -33,16 +33,22 @@ export type Theme = Record<Role, string> & {
   sunOn: string
   sunTop: string
   sunLow: string
+  /** Only where a theme sets them apart: a panel's title and the clock (else hi), what is next (else now), the
+   * light around the sun and the water under it (else sunLow). */
+  title?: string
+  next?: string
+  corona?: string
+  water?: string
 }
 
 export const THEMES: Record<ThemeId, Theme> = {
-  // bg to selFg are the Orbital reference's own values (code-editor's themes.ts); the workspace hues are its hues, a
-  // step dimmer, and realtorch takes the amber so the Map never shows more than five.
+  // Every value is one of Cyber mono's Orbital (cyber-mono/themes.ts; themes.test there and code.test here keep them
+  // together): green is what is lit, selected or next, amber is the text and the present, and each workspace has its hue.
   orbital: {
-    label: 'Orbital', bg: '#05040a', panel: '#0a0713', hover: '#17112a', haze: '#17112a', line: '#6b5418', focal: '#f0b32a', sel: '#f0b32a', selFg: '#05040a', extrude: '#4d3c12',
-    fg: '#f0b32a', hi: '#f0b32a', com: '#9c7f30', gut: '#9a7d2e', key: '#39d6c8', str: '#47ffa9', num: '#f0b32a', hot: '#ff4747', hotBg: 'transparent', osd: '#47ffa9', now: '#47ffa9',
-    research: '#2fb0a5', academic: '#7384e6', internships: '#cb56aa', realtorch: '#c89423', prep: '#3acb88',
-    sunOn: '#f0b32a', sunTop: '#b58318', sunLow: '#6b4c10',
+    label: 'Orbital', bg: '#05040a', panel: '#0a0713', hover: '#17112a', haze: '#17112a', line: '#6b5418', focal: '#47ffa9', sel: '#47ffa9', selFg: '#05040a', extrude: '#3d2e0e',
+    fg: '#f0b32a', hi: '#47ffa9', title: '#f0b32a', com: '#a3852f', gut: '#9c7f30', key: '#39d6c8', str: '#47ffa9', num: '#f0b32a', hot: '#ff4747', hotBg: 'transparent', osd: '#47ffa9', now: '#f0b32a', next: '#47ffa9',
+    research: '#39d6c8', academic: '#7d93ff', internships: '#ff5fd2', realtorch: '#ff6a1f', prep: '#47ffa9',
+    sunOn: '#f0b32a', sunTop: '#c89420', sunLow: '#6b5418', corona: '#7d93ff', water: '#39d6c8',
   },
   glow: {
     label: 'Glow', bg: '#0c0607', panel: '#111726', hover: '#1b2740', haze: '#1d3a78', line: '#3b578c', focal: '#8fb4e6', sel: '#8fb4e6', selFg: '#0c0607', extrude: '#1d3a78',
@@ -86,7 +92,8 @@ export const THEMES: Record<ThemeId, Theme> = {
 export const themeOf = (id: string): ThemeId => THEME_IDS.find((t) => t === id) ?? 'orbital'
 
 export function themeVars(t: Theme): Record<string, string> {
-  return Object.fromEntries(Object.entries(t).filter(([k]) => k !== 'label').map(([k, v]) => [`--${k}`, v]))
+  const all = { title: t.hi, next: t.now, ...t }
+  return Object.fromEntries(Object.entries(all).filter(([k]) => k !== 'label').map(([k, v]) => [`--${k}`, v]))
 }
 
 const channel = (hex: string, i: number) => {
