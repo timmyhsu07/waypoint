@@ -123,7 +123,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
   const google = status.find((s) => s.name === 'Google sync')
   const last = d.state.log[0]
   const page = { d, hub }
-  const face = NAMES.find((n) => n.id === c.values.letters)?.id ?? 'digital'
+  const face = NAMES.find((n) => n.id === c.values.letters)?.id ?? 'corp'
 
   return (
     <Moves value={look}>

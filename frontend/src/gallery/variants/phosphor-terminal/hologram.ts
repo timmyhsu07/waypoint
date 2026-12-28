@@ -1,11 +1,11 @@
-// Waypoint's icon as a hologram (Holo.tsx): the ring and the W as one thick plate, seen from any side, over a projector.
-// The plate is a stack of thin copies. Turning a flat copy is one skew, so no 3D library is needed.
+// Waypoint's icon as a thick plate that turns, for Wireframe terminal's corner (Holo.tsx): the ring and the W, seen from any
+// side. The plate is a stack of thin copies. Turning a flat copy is one skew, so no 3D library is needed.
 
 import { RING, W } from '../../kit/brandShapes'
 
 export type Pose = { yaw: number; pitch: number }
 /** Its colors: the W, the ring, and the ground it is drawn on. */
-export type Light = { w: string; ring: string; bg: string; core: string }
+export type Light = { w: string; ring: string; bg: string }
 
 /** At rest it stands a little turned, so its thickness shows. */
 export const REST: Pose = { yaw: -0.5, pitch: 0.16 }
@@ -42,13 +42,13 @@ export function step(s: Spin, dt: number, turns: boolean) {
   s.pitch += (REST.pitch - s.pitch) * Math.min(1, dt * 1.6)
 }
 
-const THICK = 13
+const THICK = 18
 const paths = () => ({ ring: new Path2D(RING), w: new Path2D(W) })
 let shapes: ReturnType<typeof paths> | null = null
 const mix = (a: string, n: number, b: string) => `color-mix(in srgb, ${a} ${n}%, ${b})`
 
-/** Draws it with its middle at `cx`, `cy`, `size` px across. `big` adds the lines a small one has no room for; `t` in seconds. */
-export function hologram(g: CanvasRenderingContext2D, cx: number, cy: number, size: number, pose: Pose, c: Light, big: boolean, t: number) {
+/** Draws it with its middle at `cx`, `cy`, `size` px across. */
+export function hologram(g: CanvasRenderingContext2D, cx: number, cy: number, size: number, pose: Pose, c: Light) {
   shapes ??= paths()
   const base = g.getTransform()
   const k = size / 85
@@ -59,77 +59,27 @@ export function hologram(g: CanvasRenderingContext2D, cx: number, cy: number, si
     g.transform(cy1 * k, sy1 * sp * k, 0, cp * k, z * sy1 * k, -z * cy1 * sp * k)
     g.translate(-49.5, -49.5)
   }
-  const n = big ? 26 : 9
   const near = cy1 >= 0 ? 1 : -1
   // The sides, from the back: dark at the far edge.
+  const n = 10
   for (let i = 0; i < n; i++) {
     const q = i / (n - 1)
     at(near * (q - 0.5) * THICK)
-    g.globalAlpha = big ? 0.5 : 0.9
-    g.fillStyle = mix(c.ring, 22 + q * 30, c.bg)
+    g.fillStyle = mix(c.ring, 26 + q * 26, c.bg)
     g.fill(shapes.ring)
-    g.fillStyle = mix(c.w, 22 + q * 30, c.bg)
+    g.fillStyle = mix(c.w, 26 + q * 26, c.bg)
     g.fill(shapes.w)
   }
-  g.globalAlpha = 1
-  if (big) {
-    // The far edge shines through.
-    at((-near * THICK) / 2)
-    g.lineWidth = 0.9
-    g.strokeStyle = mix(c.ring, 45, c.bg)
-    g.stroke(shapes.ring)
-    g.strokeStyle = mix(c.w, 45, c.bg)
-    g.stroke(shapes.w)
-  }
   at((near * THICK) / 2)
-  g.fillStyle = big ? mix(c.ring, 72, c.bg) : c.ring
+  g.fillStyle = c.ring
   g.fill(shapes.ring)
-  g.fillStyle = big ? mix(c.w, 72, c.bg) : c.w
+  g.fillStyle = c.w
   g.fill(shapes.w)
-  g.lineWidth = big ? 1.5 : 2.4
-  g.strokeStyle = mix(c.ring, 60, c.core)
-  g.stroke(shapes.ring)
-  g.strokeStyle = mix(c.w, 60, c.core)
-  g.stroke(shapes.w)
   g.setTransform(base)
-  // It is made of lines, like a picture on a tube.
-  const [r, every, cut] = [size * 0.66, big ? 4 : 2.5, big ? 1.1 : 0.55]
-  g.globalCompositeOperation = 'destination-out'
-  g.globalAlpha = big ? 0.75 : 0.6
-  g.beginPath()
-  for (let y = Math.round(cy - r); y < cy + r; y += every) g.rect(cx - r, y, r * 2, cut)
-  g.fill()
-  g.globalCompositeOperation = 'source-atop'
-  g.globalAlpha = 1
-  if (big) {
-    // One bright line reads it from top to bottom.
-    const y = cy - r + ((t * 0.32) % 1) * r * 2
-    const band = g.createLinearGradient(0, y - 16, 0, y + 3)
-    band.addColorStop(0, 'transparent')
-    band.addColorStop(1, mix(c.core, 55, 'transparent'))
-    g.fillStyle = band
-    g.fillRect(cx - r, y - 16, r * 2, 19)
-  }
-  g.globalCompositeOperation = 'source-over'
 }
-
-/** The projector: rings of light on the floor at `y`, and its beam up to `top`. */
-export function projector(g: CanvasRenderingContext2D, cx: number, y: number, r: number, top: number, c: Light, big: boolean) {
-  const beam = g.createLinearGradient(0, y, 0, top)
-  beam.addColorStop(0, mix(c.w, big ? 34 : 50, 'transparent'))
-  beam.addColorStop(1, 'transparent')
-  g.fillStyle = beam
-  g.beginPath()
-  g.moveTo(cx - r * 0.55, y)
-  g.lineTo(cx - r * 1.08, top)
-  g.lineTo(cx + r * 1.08, top)
-  g.lineTo(cx + r * 0.55, y)
-  g.fill()
-  for (const [q, ink, line] of big ? ([[1, c.w, 1.3], [0.78, mix(c.ring, 80, c.bg), 1.2], [0.5, c.w, 1.6]] as const) : ([[0.8, c.w, 1.1]] as const)) {
-    g.strokeStyle = ink
-    g.lineWidth = line
-    g.beginPath()
-    g.ellipse(cx, y, r * q, r * q * 0.16, 0, 0, Math.PI * 2)
-    g.stroke()
-  }
+/** Hard edges: every pixel is there or it is not, as on an old screen. */
+export function pixels(g: CanvasRenderingContext2D) {
+  const img = g.getImageData(0, 0, g.canvas.width, g.canvas.height)
+  for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i] > 115 ? 255 : 0
+  g.putImageData(img, 0, 0)
 }

@@ -21,8 +21,8 @@ export const DEFAULTS = {
   /** Traffic, rain and pulses move. Nothing with words on it does. */
   motion: true,
   wordmark: 'full',
-  /** The name's letters, on trial: retro digital ones, Waypoint's own, or an open font's (kit/brandShapes.ts). */
-  letters: 'digital',
+  /** The name's letters, on trial: Waypoint's own (wide and cut), retro digital ones, or an open font's (kit/brandShapes.ts). */
+  letters: 'corp',
   timer: true,
   stats: true,
   tokens: true,
@@ -42,8 +42,8 @@ export const FOLDERS = [
   { id: 'drawer', label: 'Drawer' },
 ]
 export const NAMES = [
-  { id: 'digital', label: 'Digital' },
   { id: 'corp', label: 'Own' },
+  { id: 'digital', label: 'Digital' },
   { id: 'round', label: 'Round' },
   { id: 'square', label: 'Square' },
   { id: 'wide', label: 'Wide' },
