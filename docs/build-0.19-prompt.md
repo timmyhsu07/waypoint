@@ -85,6 +85,17 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - V15 The city at the foot of every page is made of the same buildings (my words, 01:21; ST-G82): far megabuildings, a row before them, a high road, and the street with its signs (`footCity`). In Inbox it has the foot of the page to itself: the boards and the open thread end above it (my words, 02:00; ST-G85).
 - V16 Ten more buildings, thirty in all (my words, 01:21; ST-G81): Overhang, Monolith, Helix, Triad, Reactor, Hive, Horns, Lantern, Cascade, Stilts. Windows get them too.
 
+### Code terminal is one editor (my words, 2026-12-28, 02:39 and 02:40)
+- E1 No tabs at the top: every page is a file in the explorer at the left (`today.md`, `map.wp`, `workspaces/`, `notes/`, `inbox.mbox`, `week.ics`, `prep.test.py`, `sync.yml`, `settings.json`). The arrow of `workspaces/` opens the folder there, its name opens the page. On small screens the explorer is behind a button. Built in ST-G87 and ST-G89, without Sync.
+- E2 Headings on Today close and open with the arrow before them, and stay the way I left them. A opens "to do" first. Built in ST-G86.
+- E3 Settings is `settings.json`: numbered lines, parts that close, an outline at the right. Built in ST-G88.
+- E4 Sync is `sync.yml`, with the same three parts as on the Sync page: `sources:`, `every_morning:`, `tokens:`. In the demo; build it with the Sync page.
+- E5 Notes is `notes.md`, the blank page as an editor: line numbers, the line you are on lit, colors for `#` headings, `//` comments, checklists and #workspaces beside the `->` template's own, a small map of the page at the right, line and column at the top. In the demo; build it with the blank Notes page.
+
+### The two Cyber designs (my words, 2026-12-28, 02:44)
+- E6 Cyber + code has the Orbital colors of Cyber + Mono, value by value; a test keeps them the same. Built in ST-G90 and ST-G91.
+- E7 A fixed version of the two comes next. I compare them in `cyber-compare.html` (nine parts, seven pages, a list of faults) and paste my choices in the chat. Don't start it before that.
+
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
 - T2 The cap's default becomes 30,000 (**Choice**); a cap I set myself stays.

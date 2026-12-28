@@ -547,3 +547,8 @@ Tim's choices of 04:02 on the build 0.18 page.
 - A drag on the Map painted the whole SVG city again on every frame (2.4 s of painting for 80 frames), because its box had a new transform and no layer of its own. `.pt-pan` moves, `.pt-world` inside it scales: a move paints nothing, and a zoom still paints sharp.
 - The far city is six canvases, not one: a picture of 8 million pixels held a frame up for 150 ms when it was rendered in one go.
 - Cars are off by default. Without them the Map at rest costs about half (30 to 15% of a core, test browser, before the larger far city; 21% with it).
+
+## 2026-12-28: Code terminal is one editor, Cyber + code gets Cyber + Mono's colors (build 0.19, not installed)
+- Code terminal has no tabs. Every page is a file in the explorer, so there is one place to look for a page.
+- Cyber + code's Orbital takes every value from Cyber + Mono's: green for what is lit, selected or next, amber for text and the present. A theme can set a panel's title, what is next and the sun's light and water apart.
+- A fixed version of the two Cyber designs waits for my choices from the comparison file.
