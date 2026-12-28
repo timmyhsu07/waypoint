@@ -400,9 +400,15 @@
 .pt-city .pt-board:is(:hover, :focus-visible) .pt-board-body {
   stroke: var(--hi);
 }
-/* The boards stand here, so the far skyline stays out of this page. */
+/* The city stands behind the whole foot of this page: under the boards, and through the empty end of the open thread. */
 .pt-root[data-screen='inbox'] .pt-farcity {
-  display: none;
+  height: 280px;
+}
+.pt-root[data-city] .pt-inbox .pt-window {
+  background: linear-gradient(var(--panel) calc(100% - 300px), color-mix(in srgb, var(--panel) 34%, transparent));
+}
+.pt-root[data-city] .pt-inbox .pt-window-foot {
+  background: var(--panel);
 }
 .pt-city .pt-letter-flag {
   fill: var(--mark);
