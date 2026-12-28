@@ -450,11 +450,14 @@ function Terrain(p: Props) {
     const { x, y } = placeOf(m)
     const today = m.id === 'today'
     if (!ws && !today) return null
-    const open = () => {
+    // One press picks the workspace, two open it. A finger's second tap opens it too, however late.
+    const press = () => {
       if (dragged.current) return
       if (today) p.onToday()
-      else p.onOpen(m.id)
+      else if (phone && m.id === p.selected) p.onOpen(m.id)
+      else p.onSelect(m.id)
     }
+    const open = () => !today && !dragged.current && p.onOpen(m.id)
     const shut = ws?.windows.filter((w) => w.status === 'closed').length ?? 0
     const todos = ws?.todos.filter((t) => !t.done).length ?? 0
     const lines = ws
@@ -470,11 +473,13 @@ function Terrain(p: Props) {
         data-over={p.over === m.id || undefined}
         role="button"
         tabIndex={0}
-        aria-label={today ? `Open Today: ${lines.join(', ')}` : `Look inside ${ws?.name}: ${lines.join(', ')}`}
-        onClick={open}
-        onKeyDown={(e) => enter(open)(e)}
+        aria-label={today ? `Open Today: ${lines.join(', ')}` : `${ws?.name}: ${lines.join(', ')}. ${m.id === p.selected ? 'Picked. Press again to open' : 'Press to pick, twice to open'}`}
+        onClick={press}
+        onDoubleClick={open}
+        onKeyDown={(e) => enter(!today && m.id === p.selected ? open : press)(e)}
         onPointerDown={(e) => !phone && grab(e, m.id, x, y)}
       >
+        <title>{today ? 'Click to open Today' : 'Click to pick, double-click to open'}</title>
         <rect x={x} y={phone ? y - 30 : y - 20} width={phone ? 240 : PLATE.w} height={phone ? 96 : PLATE.h} className="pt-mark-hit" />
         <rect x={x} y={phone ? y - 27 : y - 19} width={phone ? 236 : PLATE.w} height={phone ? 36 : 25} className="pt-mark-head" />
         <text x={x + 7} y={y - 1} className="pt-mark-name">
@@ -578,7 +583,7 @@ function Terrain(p: Props) {
       <path d={ground} className="pt-ground" />
       {roads && <g className="pt-roads" aria-hidden>{roads.streets.map((s, i) => <Road key={i} of={s} />)}</g>}
       {drawn.map((d) => (
-        <g key={d.id} className="pt-plot" data-on={d.id === p.selected || undefined} data-ws={d.id} onClick={() => p.onSelect(d.id)}>
+        <g key={d.id} className="pt-plot" data-on={d.id === p.selected || undefined} data-ws={d.id} onClick={() => p.onSelect(d.id)} onDoubleClick={() => p.onOpen(d.id)}>
           <path d={d.path} className="pt-plot-area" />
           {d.id === p.selected && <path d={d.fill} className="pt-plot-fill" />}
         </g>
