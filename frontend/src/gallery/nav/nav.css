@@ -41,19 +41,50 @@
 .cx .nv-step button { color: var(--x-fg); }
 
 /* Code terminal */
-.nv[data-skin='code'] { --n-fg: var(--fg); --n-dim: var(--dim); --n-line: var(--faint); --n-on: var(--sel); --n-onfg: var(--selFg); --n-bg: var(--side); --n-num: var(--br); font-size: 13px; text-transform: lowercase; }
-.v-code-editor .tabs:has(.nv) { overflow: visible; height: auto; min-height: 30px; }
-.v-code-editor.narrow .tabs:has(.nv) { min-height: 40px; }
-.nv-bar[data-skin='code'] { justify-content: flex-start; gap: 0; --n-h: 100%; align-items: stretch; }
-.nv-bar[data-skin='code'] .nv-g { border-width: 0 1px 0 0; padding: 0 9px; }
-.nv-bar[data-skin='code'].nv .nv-item { padding: 0 11px; border: 0; min-height: 27px; }
-.nv-bar[data-skin='code'].nv .nv-item[aria-current='page'] { background: var(--bg); color: var(--br); box-shadow: inset 0 2px var(--br); }
-.cx.nv-page[data-skin='code'] { max-width: none; margin: 0; padding: 18px 26px; top: auto; right: auto; grid-template-columns: 230px minmax(0, 900px); width: 100%; }
-.cx.nv-page[data-skin='code'] button.cx-row { grid-template-columns: 3ch calc(15em - 3ch - 10px) minmax(0, 1fr); }
-.cx.nv-page[data-skin='code'] h1::before { content: '# '; color: var(--dim); }
+/* Settings is a file here: numbered lines, names as keys, a comment for each, and its outline at the right. */
+.cx.nv-page[data-skin='code'] { max-width: none; margin: 0; padding: 0; top: auto; right: auto; gap: 0; grid-template-columns: minmax(0, 1fr) 250px; width: 100%; flex: 1; min-height: 0; height: auto; background: none; }
+.cx.nv-page[data-skin='code'] > aside { order: 2; padding: 10px 14px; gap: 10px; border-left: 1px solid var(--bd); }
+.cx.nv-page[data-skin='code'] > aside h1 { font-size: inherit; font-weight: 400; color: var(--dim); }
+.cx.nv-page[data-skin='code'] > aside h1::before { content: '// outline of '; }
+.cx.nv-page[data-skin='code'] > aside input { height: 26px; border: 0; border-bottom: 1px dashed var(--bd); border-radius: 0; padding: 0; }
+.cx.nv-page[data-skin='code'] > aside nav button { padding: 2px 0; border: 0; }
+.cx.nv-page[data-skin='code'] > aside nav button > span::before { content: '▸ '; color: var(--dim); }
+.cx.nv-page[data-skin='code'] > aside small { display: none; }
+.cx.nv-page[data-skin='code'] .nv-side-do .cx-btn { border: 0; padding: 0; color: var(--key); }
+.cx.nv-page[data-skin='code'] .nv-side-do .cx-btn::before { content: '▸ '; color: var(--dim); }
+.cx.nv-page[data-skin='code'] .nv-side-do .cx-btn:hover { background: none; color: var(--br); }
+.cx.nv-page[data-skin='code'] .nv-list { padding: 8px 14px 40px 0; counter-reset: line 1; font-family: var(--code); font-size: var(--fs); }
+.cx.nv-page[data-skin='code'] .nv-list::before { content: '1  {'; display: block; padding-left: calc(2.4em - 1ch); white-space: pre; color: var(--dim); }
+.cx.nv-page[data-skin='code'] .nv-list .cx-group { margin: 0; padding: 0; border: 0; }
+.cx.nv-page[data-skin='code'] .nv-list .cx-group > :is(h3, div) { position: relative; counter-increment: line; padding-left: calc(3em + 4ch); border: 0; }
+.cx.nv-page[data-skin='code'] .nv-list .cx-group > h3 { margin: 0; padding: 0 0 0 calc(3em + 0ch); font-size: inherit; line-height: 24px; border: 0; }
+.cx.nv-page[data-skin='code'] .nv-list .cx-group > :is(h3, div)::before { content: counter(line); position: absolute; left: 0; top: 0; width: 2.4em; text-align: right; color: var(--gutter); line-height: 24px; font-weight: 400; }
+.cx.nv-page[data-skin='code'] .nv-list .cx-group > div:hover { background: var(--hover); }
+.cx.nv-page[data-skin='code'] .nv-list h3 button { width: 100%; color: inherit; text-align: left; line-height: inherit; }
+.cx.nv-page[data-skin='code'] .nv-list h3 button:hover { background: var(--hover); }
+.cx.nv-page[data-skin='code'] :is(.nv-fold, .nv-shut) { color: var(--dim); }
+.cx.nv-page[data-skin='code'] .cx-row, .cx.nv-page[data-skin='code'] button.cx-row { grid-template-columns: 19ch auto minmax(0, 1fr); justify-content: start; min-height: 24px; padding: 0; gap: 0 2ch; border: 0; background: none; }
+.cx.nv-page[data-skin='code'] .cx-row .cx-name { white-space: nowrap; grid-row: 1; grid-column: 1; }
+.cx.nv-page[data-skin='code'] :is(.cx-row, .nv-wide) .cx-name::after { content: ':'; color: var(--dim); }
+.cx.nv-page[data-skin='code'] .cx-row > :is(.nv-do, .cx-mark, .cx-seg) { grid-row: 1; grid-column: 2; justify-self: start; }
+.cx.nv-page[data-skin='code'] .cx-row > .cx-hint { grid-row: 1; grid-column: 3; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx.nv-page[data-skin='code'] .nv-wide { grid-template-columns: 19ch minmax(0, 1fr); gap: 0 2ch; padding: 0 0 8px calc(3em + 4ch); }
+.cx.nv-page[data-skin='code'] .nv-do .cx-btn { border: 0; padding: 0; line-height: 24px; min-height: 0; }
+.cx.nv-page[data-skin='code'] .nv-do .cx-btn::before { content: '▸ '; color: var(--dim); }
+.cx.nv-page[data-skin='code'] .nv-do .cx-btn:hover:not(:disabled) { background: none; color: var(--br); text-decoration: underline; text-underline-offset: 3px; }
+/* What each part opens is closed on a line of its own. */
+.cx.nv-page[data-skin='code'] .nv-list .cx-group:not(:has(.nv-shut))::after { counter-increment: line; content: counter(line) '  },'; display: block; padding-left: calc(2.4em - 2ch); line-height: 24px; white-space: pre; color: var(--dim); }
+.cx.nv-page[data-skin='code'] :is(.nv-side-do, .nv-do) .cx-btn::before { white-space: pre; }
 /* A folder's name is shown as it is written. */
 .nv-page[data-skin='code'] :is(.cx-hint[title^='~'], .cx-hint[title^='/']) { text-transform: none; }
-.cx.nv-page[data-skin='code'] small::before { content: '// '; }
+.v-code-editor .grp.set { border-right: 0; }
+.v-code-editor.narrow .grp.set .cx.nv-page { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+.v-code-editor.narrow .grp.set aside { order: 0; border: 0; border-bottom: 1px solid var(--bd); }
+.v-code-editor.narrow .grp.set aside :is(h1, .nv-side-do) { display: none; }
+.v-code-editor.narrow .grp.set :is(.nv-list .cx-group > div, .nv-list .cx-group > .nv-wide) { padding-left: 3em; }
+.v-code-editor.narrow .grp.set .cx-row, .v-code-editor.narrow .grp.set button.cx-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 40px; align-items: center; }
+.v-code-editor.narrow .grp.set .cx-row .cx-hint { grid-row: 2; grid-column: 1 / -1; white-space: normal; padding-bottom: 6px; }
+.v-code-editor.narrow .grp.set .nv-wide { grid-template-columns: minmax(0, 1fr); }
 
 /* Wireframe terminal */
 .nv[data-skin='wire'] { --n-fg: var(--ink); --n-dim: var(--dim); --n-line: var(--line); --n-on: var(--sel); --n-onfg: var(--selfg); --n-bg: var(--panel); --n-num: var(--hi); font: 500 15px/1.25 var(--sans); }
@@ -114,3 +145,4 @@
 .cx.nv-page[data-skin] .cx-mark[data-on] { --br: var(--s-on); --sel: var(--s-on); --ink: var(--s-on); --osd: var(--s-on); --selfg: var(--s-ground); }
 .cx.nv-page[data-skin] :is(.cx-design, .cx-color)[aria-pressed='true'] { color: var(--s-on); }
 .cx.nv-page[data-skin] { --s-ground: var(--bg); }
+.cx.nv-page[data-skin='code'] .nv-list .cx-group > h3 { border-bottom: 0; padding-bottom: 0; }

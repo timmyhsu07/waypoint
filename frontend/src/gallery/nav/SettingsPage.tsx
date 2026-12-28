@@ -112,6 +112,9 @@ function Sure({ verb, ask, yes, onYes }: { verb: string; ask: string; yes: strin
 
 export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: Skin; d: Demo; nav: Nav; /** The design's own picture, under the sections. */ art?: ReactNode }) {
   const [find, setFind] = useState('')
+  /** Code terminal shows the page as a file, whose parts close like the ones of today.md. */
+  const [shut, setShut] = useState<string[]>([])
+  const file = skin === 'code'
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const autoDate = useAutoDate()
   const tips = useTipsRow()
@@ -208,7 +211,10 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const shown = sections.map((s) => ({ ...s, rows: s.rows.filter((r) => words.every((w) => `${s.label} ${r.name} ${r.hint}`.toLowerCase().includes(w))) })).filter((s) => s.rows.length)
   const count = useMemo(() => shown.reduce((n, s) => n + s.rows.length, 0), [shown])
-  const jump = (id: string) => page.current?.querySelector(`#set-${id}`)?.scrollIntoView({ block: 'start' })
+  const jump = (id: string) => {
+    setShut((l) => l.filter((x) => x !== id))
+    page.current?.querySelector(`#set-${id}`)?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <div className="cx nv-page" data-skin={skin} style={toneVars(m.theme) as CSSProperties}>
@@ -239,9 +245,14 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
         {shown.map((s) => (
           <section key={s.id} id={`set-${s.id}`} className="cx-group">
             <h3>
-              <span>{s.label}</span>
+              {file ? (
+                <button type="button" aria-expanded={!shut.includes(s.id) || !!words.length} onClick={() => setShut((l) => (l.includes(s.id) ? l.filter((x) => x !== s.id) : [...l, s.id]))}>
+                  <span className="nv-fold" aria-hidden="true">{shut.includes(s.id) && !words.length ? '▸ ' : '▾ '}</span>"{s.label}": {'{'}
+                  {shut.includes(s.id) && !words.length && <span className="nv-shut"> ⋯ {s.rows.length} settings {'}'}</span>}
+                </button>
+              ) : <span>{s.label}</span>}
             </h3>
-            {s.rows.map((r) => (
+            {!(file && shut.includes(s.id) && !words.length) && s.rows.map((r) => (
               r.wide ? (
                 <div key={r.name} className="nv-wide">
                   <span className="cx-name">{r.name}</span>
