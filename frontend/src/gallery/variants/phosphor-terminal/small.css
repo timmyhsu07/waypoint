@@ -140,9 +140,15 @@
     flex: none;
     aspect-ratio: 980 / 520;
   }
+  /* The street keeps its size and slides sideways. */
   .pt-close-up {
     flex: none;
-    aspect-ratio: 940 / 262;
+    height: 250px;
+    overflow-x: auto;
+  }
+  .pt-close-up .pt-street {
+    width: 620px;
+    height: 100%;
   }
   .pt-window {
     min-height: 420px;

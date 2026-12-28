@@ -301,7 +301,7 @@
   stroke: var(--tone);
   stroke-width: 1.3;
 }
-/* The light signs throw, on layers of their own: a flicker then redraws nothing. */
+/* The light signs throw, on a layer of its own. It is steady: no sign or label flickers. */
 .pt-shine {
   position: absolute;
   inset: 0;
@@ -310,18 +310,6 @@
   overflow: visible;
   pointer-events: none;
   mix-blend-mode: var(--blend);
-}
-.pt-shine[data-faulty] {
-  will-change: opacity;
-  animation: pt-faulty 7s linear infinite;
-}
-@keyframes pt-faulty {
-  0%, 61%, 63.5%, 66%, 100% {
-    opacity: 1;
-  }
-  61.5%, 63%, 64%, 65.5% {
-    opacity: 0.15;
-  }
 }
 .pt-rain {
   position: absolute;
@@ -345,7 +333,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pt-shine[data-faulty],
   .pt-rain::before {
     animation: none;
   }

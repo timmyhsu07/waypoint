@@ -477,25 +477,25 @@ function Terrain(p: Props) {
       )}
       <g className="pt-marks">{shown.map(plate)}</g>
     </svg>
-    {fine && [false, true].map((faulty) => (
-      <svg key={String(faulty)} className="pt-shine" viewBox={viewBox} data-faulty={faulty || undefined} aria-hidden>
+    {fine && (
+      <svg className="pt-shine" viewBox={viewBox} aria-hidden>
         <defs>
           {[0, 1, 2].map((i) => (
-            <radialGradient key={i} id={`pt-shine-${faulty ? 'f' : 's'}${i}`}>
+            <radialGradient key={i} id={`pt-shine-${i}`}>
               <stop offset="0" stopColor={`var(--neon-${i})`} stopOpacity=".5" />
               <stop offset=".45" stopColor={`var(--neon-${i})`} stopOpacity=".14" />
               <stop offset="1" stopColor={`var(--neon-${i})`} stopOpacity="0" />
             </radialGradient>
           ))}
         </defs>
-        {shine.filter((_, i) => (i % 5 === 2) === faulty).map((n) => (
-          <g key={n.key} fill={`url(#pt-shine-${faulty ? 'f' : 's'}${n.tone})`}>
+        {shine.map((n) => (
+          <g key={n.key} fill={`url(#pt-shine-${n.tone})`}>
             <circle cx={n.glow[0]} cy={n.glow[1]} r={26 + n.size * 1.6} />
             <ellipse cx={n.foot[0]} cy={n.foot[1] + 16} rx="58" ry="25" />
           </g>
         ))}
       </svg>
-    ))}
+    )}
     </>
   )
 }

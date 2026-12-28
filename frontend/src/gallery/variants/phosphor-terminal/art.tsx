@@ -1,21 +1,15 @@
-// The drawn centerpieces of the five added pages, each from that page's own data: a workspace's street, a stack of
-// letters, a week of blocks, a skyline of patterns, a line diagram of jobs to models. Same camera family as the city.
+// The drawn centerpieces of the added pages, each from that page's own data (Street.tsx has Workspaces'): a stack of letters, a week of blocks, a skyline of patterns, a line diagram of jobs to models. Same camera family as the city.
 
 import { useContext, useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { eventKey } from '../../demo'
-import type { Hub, Win, Ws } from '../../kit/hub'
-import { DAY, STATUS_WORD, type Pattern } from '../../kit/rules'
-import { lengthMin } from '../../kit/todo'
-import { about, memWords } from '../../kit/memory'
-import { kindOf, shape } from './city'
-import { panes } from './cityDetail'
+import type { Hub } from '../../kit/hub'
+import { DAY, type Pattern } from '../../kit/rules'
 import { City } from './nightview'
-import { signFor, type Sign } from './neon'
 import { box, depth, drawPrism, path, project, type Camera, type P2, type Prism } from './iso'
 import { END, START, clock12, duration } from './levels'
 import { modelName, wiringHeight, wiringRows, type Job } from './wiring'
 
-const press = (run: () => void) => (e: KeyboardEvent) => {
+export const press = (run: () => void) => (e: KeyboardEvent) => {
   if (e.key !== 'Enter' && e.key !== ' ') return
   e.preventDefault()
   run()
@@ -41,7 +35,7 @@ function Solids({ cam, solids, lit, floor }: { cam: Camera; solids: Prism[]; lit
 }
 
 /** Drawn at the size it is shown, so its text never shrinks with it. */
-function Frame({ w0, h0, label, className, style, children }: { w0: number; h0: number; label: string; className: string; style?: CSSProperties; children: (w: number, h: number) => ReactNode }) {
+export function Frame({ w0, h0, label, className, style, children }: { w0: number; h0: number; label: string; className: string; style?: CSSProperties; children: (w: number, h: number) => ReactNode }) {
   const [el, setEl] = useState<SVGSVGElement | null>(null)
   const [size, setSize] = useState({ w: w0, h: h0 })
   useEffect(() => {
@@ -58,102 +52,6 @@ function Frame({ w0, h0, label, className, style, children }: { w0: number; h0: 
     <svg ref={setEl} style={style} className={`pt-city pt-art ${className}`} viewBox={`0 0 ${size.w} ${size.h}`} role="group" aria-label={label}>
       {children(size.w, size.h)}
     </svg>
-  )
-}
-
-/** A sign as neon.ts places it. */
-function NeonSign({ s, lit }: { s: Sign; lit: boolean }) {
-  return (
-    <g className="pt-sign" data-tone={s.tone} data-lit={lit || undefined} style={{ fontSize: s.size }} aria-hidden>
-      {s.legs && <path d={s.legs} className="pt-sign-legs" />}
-      <path d={s.board} className="pt-sign-board" />
-      {s.letters.map((l, i) => (
-        <text key={i} transform={l.m}>
-          {l.t}
-        </text>
-      ))}
-    </g>
-  )
-}
-
-/** One workspace up close: its windows along the street as tall as their memory, its open to dos in front. */
-export function Street({ ws, onOpen }: { ws: Ws; onOpen: (w: Win) => void }) {
-  return (
-    <Frame w0={960} h0={300} label={`${ws.name} up close: height is memory`} className="pt-street">
-      {(w, h) => <StreetPlan w={w} h={h} ws={ws} onOpen={onOpen} />}
-    </Frame>
-  )
-}
-
-function StreetPlan({ w: W, h: H, ws, onOpen }: { w: number; h: number; ws: Ws; onOpen: (w: Win) => void }) {
-  const neon = useContext(City).on
-  // Past eight the names would run into each other; the rest are counted.
-  const shown = ws.windows.slice(0, 8)
-  const more = ws.windows.length - shown.length
-  const n = Math.max(shown.length, 2)
-  const long = 27
-  const lot = long / n
-  const wide = Math.min(4.8, lot - 1.6)
-  const k = W / 960
-  // Seen from lower down in a flat box, so the buildings keep their height.
-  // The ground's near corner is the lowest point; the tallest building takes what is left above, less two lines of text.
-  const low: Camera = { theta: 0.14, scale: 33 * k, tilt: Math.max(0.24, Math.min(0.52, H / 520)), cx: 58 * k, cy: 0 }
-  const cam: Camera = { ...low, cy: H - 6 - project(low, long, 5.2)[1] }
-  const tallest = Math.max(0.5, ...shown.map((w) => w.memGb))
-  const perGb = Math.min(210, ...shown.map((w, i) => (project(cam, lot * i, 0)[1] - (neon ? 66 : 42)) / w.memGb), (cam.cy + 40) / tallest)
-  const todos = ws.todos.filter((t) => !t.done).slice(0, 12)
-  const grid: [P2, P2][] = []
-  for (let x = 0; x <= long + 0.01; x += long / 27) grid.push([[x, -0.4], [x, 5.2]])
-  for (let y = -0.4; y <= 5.21; y += 0.8) grid.push([[0, y], [long, y]])
-  // Lights left on the road in front, one color each way.
-  const road = (y: number, seed: number) => Array.from({ length: 9 }, (_, i): [P2, P2] => [[i * 3 + ((i * seed) % 3) * 0.5, y], [i * 3 + 1.1 + ((i * seed * 7) % 5) * 0.3, y]])
-  const corners: P2[] = [[0, -0.4], [long, -0.4], [long, 5.2], [0, 5.2]]
-  return (
-    <g data-ws={ws.id}>
-      <path d={lines(cam, grid)} className="pt-ground" />
-      <path d={path(corners.map(([x, y]) => project(cam, x, y)))} className="pt-plot-area" />
-      {neon && (
-        <>
-          <path d={lines(cam, road(3.15, 2))} className="pt-roadlight" data-tone="0" />
-          <path d={lines(cam, road(3.45, 5))} className="pt-roadlight" data-tone="1" />
-        </>
-      )}
-      {more > 0 && (
-        <text x={W - 6} y={16} textAnchor="end" className="pt-art-sub">
-          +{more} more windows
-        </text>
-      )}
-      {shown.map((w, i) => {
-        const x = lot * i + (lot - wide) / 2
-        const z = w.status === 'closed' ? 2 : w.memGb * perGb
-        const top = project(cam, x, 0, z)
-        const solids = shape(kindOf(w.app), x, 0, wide, 2.6, z).sort((a, b) => a.z0 - b.z0)
-        const live = w.status === 'open'
-        const sign = neon ? signFor(cam, { key: `${ws.id}:${i}`, kind: 'window', app: kindOf(w.app), index: i, at: [x, 0], solids, live, closed: w.status === 'closed', urgent: false }, w.app) : null
-        // A sign on the roof lifts the name over it.
-        const up = sign?.legs ? sign.size * 1.35 + 9 : 0
-        const verb = w.status === 'open' ? 'Go to' : w.status === 'asleep' ? 'Show' : 'Reopen'
-        return (
-          <g key={w.key} className="pt-bld" data-live={w.status === 'open' || undefined} data-on role="button" tabIndex={0} aria-label={`${verb} ${w.title}, ${w.app}, ${memWords(w)}, ${STATUS_WORD[w.status]}`} onClick={() => onOpen(w)} onKeyDown={press(() => onOpen(w))}>
-            <Solids cam={cam} solids={solids} lit={live} />
-            {neon && live && <path d={solids.map((p, k) => panes(cam, p, i * 31 + k)).join('')} className="pt-pane" data-tone={sign?.tone} />}
-            {sign && <NeonSign s={sign} lit={live} />}
-            <text x={top[0]} y={top[1] - 21 - up} className="pt-art-name">
-              {w.title}
-            </text>
-            <text x={top[0]} y={top[1] - 6 - up} className="pt-art-sub">
-              {about([w])}{w.memGb.toFixed(2)} GB, {STATUS_WORD[w.status].toLowerCase()}
-            </text>
-          </g>
-        )
-      })}
-      {todos.map((t, i) => (
-        <g key={t.id} className="pt-todo" data-on data-urgent={t.urgent || undefined}>
-          <Solids cam={cam} solids={[box((long / Math.max(2, todos.length)) * i + lot * 0.3, 3.6, 1.6, 1.1, 0, Math.max(6, lengthMin(t.length) * 0.16))]} />
-          <title>{t.text}</title>
-        </g>
-      ))}
-    </g>
   )
 }
 

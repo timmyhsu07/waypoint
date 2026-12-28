@@ -13,7 +13,7 @@ export const DEFAULTS = {
   /** The night city: neon, streets, traffic and skyline, on the Map and on every page. */
   detail: true,
   rain: true,
-  /** Traffic, rain, flicker and pulses move. */
+  /** Traffic, rain and pulses move. Nothing with words on it does. */
   motion: true,
   wordmark: 'full',
   timer: true,

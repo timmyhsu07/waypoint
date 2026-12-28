@@ -9,7 +9,7 @@ import { depth, path, project, type Camera, type P2, type Prism } from './iso'
 export function signText(app: string): string {
   const words = app.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/)
   const own = words.filter((w) => !/^(google|microsoft|visual|studio|adobe|apple|vs|the)$/i.test(w))
-  return (own[0] ?? words[0] ?? '').toUpperCase().slice(0, 9)
+  return (own[0] ?? words[0] ?? '').toUpperCase().slice(0, 10)
 }
 
 export type SignKind = 'roof' | 'blade' | 'wall'
@@ -25,9 +25,10 @@ export function signKind(app: AppKind, index: number, z: number, letters: number
 /** A drawn sign: its board, what holds it, and letters placed by a matrix so they lie in the wall's plane. */
 export type Sign = { board: string; legs: string; letters: { t: string; m: string }[]; size: number; tone: number; glow: P2; foot: P2 }
 
-type Wall = { a: P2; b: P2; top: number; len: number }
+/** `za`, `zb`: how high it is at each end. */
+export type Wall = { a: P2; b: P2; top: number; za: number; zb: number; len: number }
 /** The walls turned to the viewer, each running left to right on screen, the widest one first. */
-function walls(c: Camera, p: Prism): Wall[] {
+export function walls(c: Camera, p: Prism): Wall[] {
   const out: (Wall & { px: number })[] = []
   p.base.forEach((from, i) => {
     const j = (i + 1) % p.base.length
@@ -35,7 +36,8 @@ function walls(c: Camera, p: Prism): Wall[] {
     if ((to[1] - from[1]) * Math.sin(c.theta) - (to[0] - from[0]) * Math.cos(c.theta) <= 0.001) return
     const flip = project(c, ...from)[0] > project(c, ...to)[0]
     const [a, b] = flip ? [to, from] : [from, to]
-    out.push({ a, b, top: Math.min(p.tops?.[i] ?? p.z1, p.tops?.[j] ?? p.z1), len: Math.hypot(b[0] - a[0], b[1] - a[1]), px: Math.abs(project(c, ...a)[0] - project(c, ...b)[0]) })
+    const [zi, zj] = [p.tops?.[i] ?? p.z1, p.tops?.[j] ?? p.z1]
+    out.push({ a, b, top: Math.min(zi, zj), za: flip ? zj : zi, zb: flip ? zi : zj, len: Math.hypot(b[0] - a[0], b[1] - a[1]), px: Math.abs(project(c, ...a)[0] - project(c, ...b)[0]) })
   })
   return out.sort((x, y) => y.px - x.px)
 }
@@ -50,15 +52,19 @@ function lay(c: Camera, w: Wall, t: number, z: number): string {
   return `matrix(${r2((bx - ax) * k)} ${r2((by - ay) * k)} 0 1 ${r2(ax + (bx - ax) * u)} ${r2(ay + (by - ay) * u - z)})`
 }
 
+/** How much wall a sign that runs down has. */
+const w0 = (p: Prism) => Math.min(p.z1, ...(p.tops ?? [])) - p.z0
+
 /** Letters are this wide for their size (the mono face). */
 const WIDE = 0.62
 
-export function signFor(c: Camera, b: Building, app: string): Sign | null {
+/** `as`: hang it this way, whatever the app. */
+export function signFor(c: Camera, b: Building, app: string, as?: SignKind): Sign | null {
   if (b.kind !== 'window' || b.closed) return null
   const text = signText(app)
   const top = b.solids.reduce((m, s) => (s.z1 > m.z1 ? s : m))
   if (!text || top.z1 < 14) return null
-  const kind = signKind(b.app, b.index, top.z1, text.length)
+  const kind = as ?? signKind(b.app, b.index, top.z1, text.length)
   // Neighbors never share a color, even in a row of the same app.
   const tone = (b.index + [...b.key.split(':')[0]].reduce((n, ch) => n + ch.charCodeAt(0), 0)) % 3
   // A round tower has no wide wall: its sign stands on a square over it.
@@ -75,7 +81,7 @@ export function signFor(c: Camera, b: Building, app: string): Sign | null {
   const foot = project(c, mid[0], mid[1])
 
   if (kind === 'blade') {
-    const size = Math.min(12, (top.z1 - 12) / text.length)
+    const size = Math.min(12, ((as ? w0(top) : top.z1) - 12) / text.length)
     const wide = (size * 1.15) / c.scale
     // On the edge nearest the viewer, where nothing of the building hides it.
     const right = depth(c, ...w.b) > depth(c, ...w.a)

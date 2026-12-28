@@ -35,7 +35,7 @@ describe('the city in detail', () => {
     for (let s = 0; s < LOOP; s += 0.5) expect(Math.max(...onLoop(s).at.map(Math.abs))).toBeCloseTo(3.5)
   })
   it('names each building on a neon sign, in letters that read left to right from every side', () => {
-    expect(['Google Chrome', 'VS Code', 'Visual Studio Code', 'Code', 'Microsoft Word', 'zoom.us', 'Notability'].map(signText)).toEqual(['CHROME', 'CODE', 'CODE', 'CODE', 'WORD', 'ZOOM', 'NOTABILIT'])
+    expect(['Google Chrome', 'VS Code', 'Visual Studio Code', 'Code', 'Microsoft Word', 'zoom.us', 'Notability'].map(signText)).toEqual(['CHROME', 'CODE', 'CODE', 'CODE', 'WORD', 'ZOOM', 'NOTABILITY'])
     const city = buildCity(workspaces)
     for (let turn = 0; turn < 4; turn++) {
       const cam = { theta: 0.65 + (turn * Math.PI) / 2, scale: 25, tilt: 0.5, cx: 0, cy: 0 }

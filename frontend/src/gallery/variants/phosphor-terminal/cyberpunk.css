@@ -107,31 +107,9 @@
   border: solid var(--line);
   border-width: 0 1px;
 }
-@keyframes pt-strike {
-  0%, 18%, 34% {
-    opacity: 0.12;
-  }
-  10%, 26%, 48%, 100% {
-    opacity: 1;
-  }
-  56% {
-    opacity: 0.55;
-  }
-}
-@keyframes pt-tube {
-  0%, 71%, 73%, 75.5%, 100% {
-    opacity: 1;
-  }
-  71.6%, 72.6%, 74%, 75% {
-    opacity: 0.3;
-  }
-}
 .pt-root[data-city] .nv-page h1 {
   align-self: flex-start;
   margin-top: 4px;
-}
-.pt-root[data-city][data-motion] :is(.pt-neon, .nv-page h1) {
-  animation: pt-strike 620ms steps(12) 1, pt-tube 9s 3s linear infinite;
 }
 /* The name tag has its own light: the theme's first neon, and teal with an amber ring in Orbital. */
 .pt-root[data-city] .pt-title {
@@ -372,9 +350,6 @@
 .pt-root[data-city][data-glow] .pt-alert {
   box-shadow: 0 0 18px color-mix(in srgb, var(--hot) 42%, transparent), inset 0 0 22px color-mix(in srgb, var(--hot) 14%, transparent);
 }
-.pt-root[data-motion] .pt-alert-head .pt-icon {
-  animation: pt-breathe 1.8s steps(2) infinite;
-}
 /* Token bars are towers with their lights on, a tube along each roof. */
 .pt-root[data-city] :is(.pt-tokens > div span, .pt-tbars span) {
   border-top: 2px solid var(--neon-1);
@@ -496,12 +471,13 @@
 }
 
 /* ---- live things breathe */
-.pt-root[data-motion] :is(.pt-mails li[data-unread] .pt-mail-dot, .pt-accounts .pt-ok) {
+.pt-root[data-motion] .pt-mails li[data-unread] .pt-mail-dot {
   animation: pt-breathe 3.6s steps(10) infinite;
 }
 .pt-root[data-motion] .pt-mails li:nth-child(2n) .pt-mail-dot {
   animation-delay: -1.3s;
 }
-.pt-root[data-motion] :is(.pt-num, .pt-hotb)[data-late] {
-  animation: pt-breathe 2.4s steps(6) infinite;
+/* All fills the page: the skyline at its foot would run through the table's last rows. */
+.pt-root:has(.pt-works[data-all]) .pt-farcity {
+  display: none;
 }
