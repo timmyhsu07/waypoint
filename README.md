@@ -2,11 +2,11 @@
 
 Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
 
-## Build 0.17
+## Build 0.18
 
-A new icon (a W whose last stroke leaves a broken ring) in the Dock, the menu bar and every header, clearer buttons (deleting asks first) and calmer pictures. Build 0.16 brought motion and neon to every page of Wireframe terminal, Cyber + Mono and Cyber + code; Motion in Control turns it off. Both stand on build 0.15:
+Cmd with +, - and 0 zooms the whole page (50% to 200%), like a browser. The hotkey popup has one look in every design, in the theme's color, with its own zoom; tips can be turned off; the app icon is white on black. Build 0.17 brought a new icon (a W whose last stroke leaves a broken ring) in the Dock, the menu bar and every header, clearer buttons (deleting asks first) and calmer pictures. Build 0.16 brought motion and neon to every page of Wireframe terminal, Cyber + Mono and Cyber + code; Motion in Control turns it off. Both stand on build 0.15:
 
-Waypoint has four designs over the same data: **Code terminal**, **Wireframe terminal**, **Cyber + Mono** and **Cyber + code**. The top bar groups the pages: Today and Map, Workspaces and Notes, Inbox and Calendar, Prep, then **Settings**, which lists every setting. **Control** opens a dock along the bottom to change the design, color, Map panels and size while you look at the page. Each design remembers its last color. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style". The hotkey popup keeps the Mono look.
+Waypoint has four designs over the same data: **Code terminal**, **Wireframe terminal**, **Cyber + Mono** and **Cyber + code**. The top bar groups the pages: Today and Map, Workspaces and Notes, Inbox and Calendar, Prep, then **Settings**, which lists every setting. **Control** opens the settings at the top right to change the design, color, Map panels and size while you look at the page. Each design remembers its last color. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style".
 
 In the four designs, **Page tools**, in the dock and in Settings, opens the full controls for that page. A memory number that starts with ≈ has an estimate in it. Use **Back to** in the header to return to the design. This leaves your style setting alone.
 
