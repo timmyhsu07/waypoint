@@ -399,7 +399,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     setInSettings(nav.settings)
     if (!nav.settings) px(notesSaved())
   }
-  const [open, setOpen] = useState({ workspaces: true, notes: false })
+  const [open, setOpen] = useState({ workspaces: true, notes: d.state.screen === 'notes' })
   const [drawer, setDrawer] = useState(false)
   const [termTab, setTermTab] = useState<TermTab>('terminal')
   const [hello, setHello] = useState(true) // the icon and name at the top of the transcript, until it is cleared
@@ -483,6 +483,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     nav.leave()
     setDrawer(false)
     setPeekAt(null)
+    if (s === 'notes') setOpen((o) => ({ ...o, notes: true }))
     d.go(s)
   }
   const openWs = (i: number) => {
@@ -1344,7 +1345,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           {open.workspaces && v.workspaces.map((w, i) => {
             const on = screen === 'workspaces' && d.state.wsIndex === i && !ex.extraSel
             return (
-              <button type="button" key={w.id} className={`exrow${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => openWs(i)}
+              <button type="button" key={w.id} className={`exrow${on ? ' on' : ''}`} aria-current={on || undefined} onClick={() => openWs(i)}
                 aria-label={`${w.name}, ${lc(w.state)}, ${w.windows.length} windows`}>
                 <span className="ic dot" style={{ color: `var(--w-${w.id}, var(--dim))` }}>{stateGlyph(w)}</span>
                 <span className="nm">{w.id}/</span>
@@ -1372,7 +1373,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             }
             const on = screen === 'notes' && st.noteId === r.id
             return (
-              <button type="button" key={r.path} className={`exrow${on ? ' on' : ''}`} style={pad} aria-current={on ? 'page' : undefined} onClick={() => openNote(r.id!)}>
+              <button type="button" key={r.path} className={`exrow${on ? ' on' : ''}`} style={pad} aria-current={on || undefined} onClick={() => openNote(r.id!)}>
                 <span className="ic">{on ? '▸' : ''}</span>
                 <span className="nm">{r.name}</span>
               </button>

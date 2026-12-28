@@ -67,16 +67,18 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     }
   })
 
-  const heads = (h: HTMLElement) => [...h.querySelector('nav[aria-label="Pages"]')!.querySelectorAll('button')]
+  // In Code terminal the pages are files in the explorer (today.md), among its folders.
+  const heads = (h: HTMLElement) => [...h.querySelector('nav[aria-label="Pages"]')!.querySelectorAll<HTMLButtonElement>('button.nv-item')]
+  const label = (b: HTMLElement) => (b.dataset.page ? SCREENS.find((s) => s.id === b.dataset.page)?.label ?? 'Settings' : b.textContent)
   const named = (h: HTMLElement, name: string) => [...h.querySelectorAll('button')].find((b) => b.textContent?.trim().toLowerCase().startsWith(name))
   const press = (key: string) => act(async () => void window.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey: true, bubbles: true })))
-  const lit = (h: HTMLElement) => heads(h).filter((b) => b.getAttribute('aria-current')).map((b) => b.textContent)
+  const lit = (h: HTMLElement) => heads(h).filter((b) => b.getAttribute('aria-current')).map(label)
 
   it('has seven pages and Settings in the bar, one of them lit', async () => {
-    for (const { id, label } of SCREENS) {
+    for (const { id, label: name } of SCREENS) {
       const h = await show(Design, id, data(false))
-      expect(heads(h).map((b) => b.textContent)).toEqual(['Today', 'Map', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Settings'])
-      expect(lit(h), id).toEqual([id === 'models' ? 'Settings' : label])
+      expect(heads(h).map(label)).toEqual(['Today', 'Map', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Settings'])
+      expect(lit(h), id).toEqual([id === 'models' ? 'Settings' : name])
     }
   })
 
