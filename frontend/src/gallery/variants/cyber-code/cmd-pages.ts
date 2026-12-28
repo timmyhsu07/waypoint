@@ -3,6 +3,7 @@
 import { openUrl } from '../../../shell'
 import { eventKey, problemSlug, problemTitle } from '../../demo'
 import { weekOf } from '../../kit/rules'
+import { turner } from '../../kit/WeekPick'
 import { bad, num, say, type Command } from './line'
 import type { Ctx, Verdict } from './ctx'
 import { dayValues, hasNote, mondayOf, problemSlugOf, slug } from './helpers'
@@ -65,12 +66,13 @@ export const PAGE_CMDS: Command[] = [
   // ---- calendar
   { names: ['gcal'], use: 'gcal', help: 'Google Calendar in Chrome', run: (_, { d }) => (d.live ? openUrl('https://calendar.google.com/') : d.doAct('Opened', 'Google Calendar in Chrome')) },
   {
-    names: ['cal'], use: 'cal week|month|prev|next|now|<date>', help: 'turn the Calendar; a date like 2026-12-21 opens its week',
+    names: ['cal'], use: 'cal week|month|prev|next|now|<date>', help: 'turn the Calendar to a view, a step, a week or a month',
     run: (l, { d, hub }) => {
       const w = l.args[0]
       const s = d.state
       const month = s.calView === 'month'
-      if (w === 'week' || w === 'month') d.setCalView(w)
+      const { toWeek, toMonth, view } = turner(d)
+      if (w === 'week' || w === 'month') view(w)
       else if (w === 'prev' || w === 'next') {
         const by = w === 'prev' ? -1 : 1
         if (month || l.args[1] === 'month') d.moveMiniMonth(by)
@@ -80,11 +82,14 @@ export const PAGE_CMDS: Command[] = [
         d.moveMiniMonth(-s.miniMonth)
         d.thisWeek(s.weekOffset)
       } else if (/^\d{4}-\d\d-\d\d$/.test(w ?? '') && !Number.isNaN(Date.parse(w))) {
-        d.thisWeek(s.weekOffset - weekOf(mondayOf(hub.v.now), new Date(`${w}T12:00:00`)))
-        d.setCalView('week')
-      } else return bad('cal takes week, month, prev, next, now or a date like 2026-12-21')
+        toWeek(weekOf(mondayOf(hub.v.now), new Date(`${w}T12:00:00`)))
+      } else if (/^\d{4}-(0[1-9]|1[0-2])$/.test(w ?? '')) {
+        const [y, m] = w.split('-').map(Number)
+        const at = new Date(`${hub.v.now.iso}T12:00:00`)
+        toMonth((y - at.getFullYear()) * 12 + m - 1 - at.getMonth())
+      } else return bad('cal takes week, month, prev, next, now, a date like 2026-12-21 or a month like 2027-01')
       d.go('calendar')
-      return say(w === 'prev' || w === 'next' ? `Turned to the ${w === 'prev' ? 'one before' : 'next'}` : w === 'now' ? 'Back to now' : `Showing ${w === 'week' || w === 'month' ? `the ${w}` : `the week of ${w}`}`)
+      return say(w === 'prev' || w === 'next' ? `Turned to the ${w === 'prev' ? 'one before' : 'next'}` : w === 'now' ? 'Back to now' : `Showing ${w === 'week' || w === 'month' ? `the ${w}` : w.length === 7 ? w : `the week of ${w}`}`)
     },
   },
   {

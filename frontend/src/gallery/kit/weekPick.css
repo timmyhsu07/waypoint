@@ -1,0 +1,186 @@
+/* The Calendar's picker (WeekPick.tsx). A design sets --wk-*; without them it is plain. */
+.wk-pick {
+  position: relative;
+  display: inline-flex;
+}
+.wk-pick > button > i,
+.wk-name > i {
+  font-style: normal;
+  font-size: 0.8em;
+}
+.wk-pop {
+  --a: var(--wk-accent, currentColor);
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 7px);
+  left: 0;
+  box-sizing: border-box;
+  width: 286px;
+  padding: 10px;
+  border: 1px solid var(--wk-edge, currentColor);
+  border-radius: var(--wk-r, 0);
+  background: var(--wk-bg, #000);
+  color: var(--wk-fg, #fff);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 0.45);
+  font-size: 14px;
+  line-height: 1.3;
+  text-transform: none;
+}
+.wk-pop :is(button, span) {
+  box-sizing: border-box;
+}
+.wk-pop.wk-pop button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--wk-r, 0px) * 0.5);
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.wk-pop.wk-pop button:hover {
+  background: color-mix(in srgb, var(--a) 20%, transparent);
+}
+.wk-pop.wk-pop button:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 1px;
+}
+.wk-head {
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  margin-bottom: 6px;
+}
+.wk-pop.wk-pop .wk-head button {
+  min-height: 30px;
+  text-align: center;
+  font-size: 1.12em;
+}
+.wk-pop.wk-pop .wk-name {
+  font-weight: 600;
+  color: var(--wk-head, inherit);
+}
+.wk-days,
+.wk-pop.wk-pop .wk-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  width: 100%;
+  text-align: center;
+}
+.wk-days {
+  color: var(--wk-dim, inherit);
+  font-size: 0.86em;
+  padding-bottom: 2px;
+}
+.wk-row span {
+  position: relative;
+  line-height: 31px;
+}
+.wk-row [data-out] {
+  color: var(--wk-dim, inherit);
+  opacity: 0.6;
+}
+.wk-row [data-busy]::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  background: var(--a);
+}
+.wk-row [data-today] {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--a);
+}
+.wk-pop.wk-pop :is(.wk-row, .wk-months button)[aria-current='true'] {
+  background: var(--a);
+  color: var(--wk-onaccent, #000);
+}
+.wk-row[aria-current='true'] :is([data-out], [data-today]) {
+  color: inherit;
+  box-shadow: none;
+}
+.wk-row[aria-current='true'] [data-busy]::after {
+  background: currentColor;
+}
+.wk-months {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.wk-pop.wk-pop .wk-months button {
+  min-height: 42px;
+  text-align: center;
+}
+.wk-months [data-now] {
+  font-weight: 700;
+}
+.wk-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wk-line, currentColor);
+}
+.wk-pop.wk-pop .wk-foot button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--wk-line, currentColor);
+}
+
+/* The designs. */
+.pt-root {
+  --wk-accent: var(--sel);
+  --wk-onaccent: var(--selfg);
+  --wk-bg: var(--panel);
+  --wk-fg: var(--ink);
+  --wk-dim: var(--dim);
+  --wk-head: var(--head);
+  --wk-line: var(--line);
+  --wk-edge: var(--ink);
+}
+.cm-root {
+  --wk-accent: var(--ink);
+  --wk-onaccent: var(--on-ink);
+  --wk-bg: var(--panel);
+  --wk-fg: var(--text);
+  --wk-dim: var(--soft);
+  --wk-head: var(--title);
+  --wk-line: var(--rule);
+  --wk-edge: var(--title);
+  --wk-r: 8px;
+}
+.cc-root {
+  --wk-accent: var(--sel);
+  --wk-onaccent: var(--selFg);
+  --wk-bg: var(--panel);
+  --wk-fg: var(--fg);
+  --wk-dim: var(--com);
+  --wk-head: var(--hi);
+  --wk-line: var(--line);
+  --wk-edge: var(--focal);
+  --wk-r: 10px;
+}
+.v-code-editor {
+  --wk-accent: var(--sel);
+  --wk-onaccent: var(--selFg);
+  --wk-bg: var(--side);
+  --wk-fg: var(--fg);
+  --wk-dim: var(--dim);
+  --wk-head: var(--br);
+  --wk-line: var(--faint);
+  --wk-edge: var(--dim);
+}
+.v-code-editor .wk-pop {
+  position: fixed;
+  text-transform: lowercase;
+}
+@media (max-width: 720px) {
+  .wk-pop.wk-pop .wk-row span {
+    line-height: 36px;
+  }
+}

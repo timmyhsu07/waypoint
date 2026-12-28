@@ -4,6 +4,7 @@
 import { dayEvents, eventKey } from '../../demo'
 import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
+import { WeekPick } from '../../kit/WeekPick'
 import { DAY, addDays, weekOf } from '../../kit/rules'
 import type { SampleEvent } from '../../sample'
 import { crowded, along, clock12, hourTick, mondayOf, span } from './helpers'
@@ -48,12 +49,9 @@ export function CalendarPage({ ctx }: { ctx: Ctx }) {
       <Frame tag={month ? 'MONTH' : 'WEEK'} label="Calendar" focal className="cc-calmain">
         <div className="cc-head">
           <h1 className="cc-h1">{month ? v.miniMonth.label : v.week.label}</h1>
-          <span className="com">{!month && `// ${v.week.range}`}</span>
           <Seg label="View" value={calView} of={[['week', 'week'], ['month', 'month']]} onPick={(x) => run(`cal ${x}`)} />
           <span className="cc-cmds">
-            <Cmd ctx={ctx} cmd="cal prev" text="prev" label={month ? 'Previous month' : 'Previous week'} />
-            <Cmd ctx={ctx} cmd="cal now" text={month ? 'this month' : 'this week'} />
-            <Cmd ctx={ctx} cmd="cal next" text="next" label={month ? 'Next month' : 'Next week'} />
+            <WeekPick d={d} label={month ? 'pick a month' : v.week.range} className="cc-cmd" go={(iso) => run(`cal ${iso}`)} />
             <Cmd ctx={ctx} cmd="gcal" text="google calendar ↗" />
           </span>
         </div>

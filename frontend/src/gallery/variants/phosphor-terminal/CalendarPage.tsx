@@ -5,6 +5,7 @@ import { dayEvents, eventKey, type WeekView } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
+import { WeekPick, turner } from '../../kit/WeekPick'
 import { openUrl } from '../../../shell'
 import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
 import type { SampleEvent } from '../../sample'
@@ -27,8 +28,8 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
   const { calView, weekOffset, miniMonth } = d.state
   const month = calView === 'month'
   const step = (by: number) => (month ? d.moveMiniMonth(by) : by < 0 ? d.prevWeek() : d.nextWeek())
-  const home = () => (month ? d.moveMiniMonth(-miniMonth) : d.thisWeek(weekOffset))
-  useKeys(d, { w: () => d.setCalView('week'), m: () => d.setCalView('month'), ArrowLeft: () => step(-1), ArrowRight: () => step(1) })
+  const { view } = turner(d)
+  useKeys(d, { w: () => view('week'), m: () => view('month'), ArrowLeft: () => step(-1), ArrowRight: () => step(1) })
 
   const now = v.now.hour
   const events = v.week.events
@@ -63,16 +64,9 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
       <div className="pt-cal-main">
         <header className="pt-cal-head">
           <h1 className="pt-neon">{month ? v.miniMonth.label : v.week.label}</h1>
-          {!month && <span>{v.week.range}</span>}
+          <WeekPick d={d} label={month ? 'Pick a month' : v.week.range} className="pt-btn" />
           <span className="pt-gap" />
-          <Seg label="View" value={calView} options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} onPick={d.setCalView} />
-          <span className="pt-btns">
-            <IconBtn icon="left" label={month ? 'Previous month' : 'Previous week'} onClick={() => step(-1)} />
-            <button type="button" className="pt-btn" onClick={home}>
-              This {month ? 'month' : 'week'}
-            </button>
-            <IconBtn icon="right" label={month ? 'Next month' : 'Next week'} onClick={() => step(1)} />
-          </span>
+          <Seg label="View" value={calView} options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} onPick={view} />
           {shownState === 'loading' && <span className="pt-dim">Loading…</span>}
           {shownState === 'failed' && (
             <span className="pt-dim">

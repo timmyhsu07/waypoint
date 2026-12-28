@@ -75,6 +75,13 @@ const click = async (name: string) => {
   await act(async () => b!.click())
 }
 
+/** Through the Calendar's picker: what it lists, in turn. */
+const pickWeek = async (...names: string[]) => {
+  await act(async () => (host.querySelector('[data-weekpick] > button') as HTMLButtonElement).click())
+  for (const n of names) await click(n)
+  expect(host.querySelector('.wk-pop')).toBeNull()
+}
+
 function bigData(): DemoData {
   const ids = ['research', 'academic', 'internships', 'realtorch', 'prep', 'zeta1', 'zeta2', 'zeta3', 'zeta4']
   const long = 'A very long window title that keeps going '.repeat(4)
@@ -179,26 +186,27 @@ describe('Cyber on real data, the shared parts', () => {
 
   it('shows another week and the month with their events', async () => {
     await show('calendar', { data: next('ready') })
-    await click('Next week')
+    await pickWeek('Week, December 28')
     expect(host.querySelector('.cm-wk')!.textContent).toContain('Later thing')
     expect(host.querySelector('.cm-wk-all')!.textContent).toContain('Holiday')
     await act(async () => (host.querySelector('.cm-blk') as HTMLButtonElement).click())
     expect(host.querySelector('.cm-event')!.textContent).toContain('Work calendar, Room 9')
     await click('Month')
-    await click('Next month')
-    await click('Previous month')
+    await pickWeek('Next month', 'Open January')
+    expect(host.querySelector('.cm-cal h1')!.textContent).toContain('January')
+    await pickWeek('Previous month', 'Open December')
     expect(host.querySelector('.cm-mo')!.textContent).toContain('Later thing')
     expect(host.querySelector('.cm-mo')!.textContent).toContain('Holiday')
   })
 
   it('says a week is loading or could not be loaded, with a Retry', async () => {
     await show('calendar', { data: next('loading') })
-    await click('Next week')
+    await pickWeek('Week, December 28')
     expect(host.textContent).toContain('Loading events')
     expect(host.textContent).not.toContain('No all-day events')
     const reload = vi.fn(async () => {})
     await show('calendar', { data: next('failed'), over: { reload } })
-    await click('Next week')
+    await pickWeek('Week, December 28')
     expect(host.textContent).toContain("Couldn't load this week")
     expect(host.textContent).not.toContain('No all-day events')
     await click('Retry')

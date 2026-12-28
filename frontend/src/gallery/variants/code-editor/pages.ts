@@ -3,6 +3,7 @@
 // prep.test.py (reviews as tests, CodeLens "▸ review" like "Run test"), a note's markdown, models.toml, and
 // terminal output beside them (waypoint day, waypoint ls, coverage.txt, the notes tree, runs.log).
 
+import { isLate } from '../../kit/todo'
 import { DAY_END, DAY_START, type DemoData, type SampleEvent, type SampleNote, type WorkspaceId } from '../../sample'
 import {
   ACCOUNT_USE,
@@ -118,7 +119,7 @@ export function today(ctx: Ctx): Line[] {
   L.push(blank(), ln(s('## ', 'kw'), s('deadlines', 'fn'), s(n ? '' : '   // to dos with a due day; late ones in red', 'com tip')))
   const due = v.todos.filter((t) => !t.done && t.when !== 'No date')
   for (const t of due) {
-    const late = t.when.startsWith('Stale')
+    const late = isLate(t)
     L.push(ln(s('- ', 'punc'), s(late ? '◆ ' : '◇ ', late ? 'hot' : 'num'), s(pad(lc(t.when), 9), late ? 'hot' : 'dim'), s(trunc(lc(t.text), n ? 22 : 34), late ? 'hot' : 'txt', `todo:${t.id}`)))
   }
   if (!due.length) L.push(ln(...emptySegs(ctx, 'todos', s('  []', 'punc'), s('   # nothing due', 'com'))))
@@ -548,7 +549,7 @@ export function calDoc(ctx: Ctx): Line[] {
   const L: Line[] = [
     lensRow('', [
       s('▸ week', month ? 'lens' : 'lens on', 'calview:week'), s('▸ month', month ? 'lens on' : 'lens', 'calview:month'),
-      s('▸ previous', 'lens', 'calnav:-1'), s(month ? '▸ this month' : '▸ this week', 'lens', 'calnav:0'), s('▸ next', 'lens', 'calnav:1'),
+      s(`▾ ${lc(month ? ctx.view.miniMonth.label : ctx.view.week.range)}`, 'lens', 'calpick'),
       (!ctx.live || !!ctx.more) && s('▸ google calendar', 'lens', 'gcal'),
     ]),
   ]

@@ -5,6 +5,7 @@ import { dayEvents, eventKey } from '../../demo'
 import type { SampleEvent } from '../../sample'
 import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
+import { WeekPick, turner } from '../../kit/WeekPick'
 import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
 import { flagSide } from '../../kit/strip'
 import { PlayedColumn, Spare } from './fx'
@@ -38,10 +39,11 @@ function monthState({ d, hub }: PageProps): State {
 
 export function CalendarPage({ d, hub }: PageProps) {
   const { v } = hub
-  const { calView, weekOffset, miniMonth, pickedEvent } = d.state
+  const { calView, weekOffset, pickedEvent } = d.state
   const month = calView === 'month'
+  const { view } = turner(d)
   const step = (by: number) => (month ? d.moveMiniMonth(by) : by < 0 ? d.prevWeek() : d.nextWeek())
-  useKeys(d, { w: () => d.setCalView('week'), m: () => d.setCalView('month'), ArrowLeft: () => step(-1), ArrowRight: () => step(1) })
+  useKeys(d, { w: () => view('week'), m: () => view('month'), ArrowLeft: () => step(-1), ArrowRight: () => step(1) })
   const monday = mondayOf(v.now.iso, v.now.day)
   const goTo = (date: Date) => {
     d.thisWeek(weekOffset - weekOf(monday, date))
@@ -54,26 +56,14 @@ export function CalendarPage({ d, hub }: PageProps) {
   const list = other ? dayEvents(d.state, pickedDate).events : hub.events.filter((e) => e.day === picked).sort((a, b) => a.start - b.start)
   const state = month ? monthState({ d, hub }) : weekState({ d, hub })
   const said = state === 'loading' ? 'Loading events' : "Couldn't load this week"
-  const what = month ? 'month' : 'week'
   return (
     <div className="cm-cal">
       <Frame label={month ? 'Month' : 'Week'} spine={month ? 'Month' : state === 'ready' ? `${v.week.events.length} events` : said} share={weekOffset === 0 && !month ? (v.now.day + 1) / 7 : 0} focal className="cm-cal-main">
         <header className="cm-cal-head">
           <h1 className="cm-h1">{month ? v.miniMonth.label : v.week.label}</h1>
-          {!month && <span className="cm-px">{v.week.range}</span>}
+          <WeekPick d={d} label={month ? 'Pick a month' : v.week.range} className="cm-btn cm-btn-low" />
           <span className="cm-grow" />
-          <Seg label="View" options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }] as const} value={calView} onPick={d.setCalView} />
-          <span className="cm-seg" role="group" aria-label="Move">
-            <button type="button" aria-label={`Previous ${what}`} onClick={() => step(-1)}>
-              ◀
-            </button>
-            <button type="button" onClick={() => (month ? d.moveMiniMonth(-miniMonth) : d.thisWeek(weekOffset))}>
-              This {what}
-            </button>
-            <button type="button" aria-label={`Next ${what}`} onClick={() => step(1)}>
-              ▶
-            </button>
-          </span>
+          <Seg label="View" options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }] as const} value={calView} onPick={view} />
           <button type="button" className="cm-btn" onClick={() => (d.live ? visit('https://calendar.google.com') : d.doAct('Opened', 'Google Calendar in Chrome'))}>
             Google Calendar ↗
           </button>

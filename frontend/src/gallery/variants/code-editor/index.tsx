@@ -6,6 +6,7 @@
 
 import { useBoxLine } from '../../../styles/drafts'
 import { ASK_MS } from '../../kit/ask'
+import { WeekPop, turner } from '../../kit/WeekPick'
 import { MarkChars, MarkPixels, NameChars, NamePixels } from '../../kit/Brand'
 import { GUESS_NOTE, about } from '../../kit/memory'
 import { useTodoDraft } from '../../../styles/todoDraft'
@@ -530,6 +531,19 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     go('notes')
   }
   const curWs = (): WorkspaceId => noteWs(note, data.notePaths) ?? (data.noteWs[note.folder] as WorkspaceId | undefined) ?? 'research'
+  // The Calendar's picker opens under the word that was clicked.
+  const [calPick, setCalPick] = useState<{ x: number; y: number } | null>(null)
+  const hit = useRef({ x: 200, y: 120 })
+  // The press that lands on that word again has just closed it.
+  const calShut = useRef(0)
+  useEffect(() => {
+    const on = (e: MouseEvent) => {
+      const b = (e.target as Element).closest?.('button')?.getBoundingClientRect()
+      if (b) hit.current = { x: Math.max(8, Math.min(b.left, window.innerWidth - 296)), y: b.bottom + 4 }
+    }
+    window.addEventListener('click', on, true)
+    return () => window.removeEventListener('click', on, true)
+  }, [])
   const goDate = (day: number, month: number) => {
     const clock = nowOf(data)
     const target = new Date(clock.year, clock.month + month, day)
@@ -743,7 +757,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         px({ images: true })
         return d.doAct('Loaded', 'images in this email')
       case 'maillink': return d.doAct('Opened', 'a link in the browser')
-      case 'calview': return d.setCalView(x as 'week' | 'month')
+      case 'calview': return turner(d).view(x as 'week' | 'month')
+      case 'calpick': return calPick || Date.now() - calShut.current < 300 ? setCalPick(null) : setCalPick(hit.current)
       case 'calnav':
         if (d.state.calView === 'month') return x === '0' ? d.moveMiniMonth(-d.state.miniMonth) : d.moveMiniMonth(Number(x))
         return x === '0' ? d.thisWeek(d.state.weekOffset) : x.startsWith('-') ? d.prevWeek() : d.nextWeek()
@@ -898,7 +913,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   /** Page keys: calendar W M and arrows; inbox O P and arrows; notes 1 to 6. True when the key was used. */
   const keyed = (k: string): boolean => {
     if (screen === 'calendar') {
-      if (k === 'w' || k === 'm') d.setCalView(k === 'w' ? 'week' : 'month')
+      if (k === 'w' || k === 'm') turner(d).view(k === 'w' ? 'week' : 'month')
       else if (k === 'ArrowLeft' || k === 'ArrowRight') act(`calnav:${k === 'ArrowLeft' ? -1 : 1}`)
       else return false
       return true
@@ -1475,6 +1490,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         </div>
       )}
       {d.state.switcherOpen && <Palette env={{ d, ctx, px, go, openWs, openExtra, openNote, setTheme, runText, box: palBox }} init={palBox} />}
+      {calPick && screen === 'calendar' && <WeekPop d={d} onClose={() => ((calShut.current = Date.now()), setCalPick(null))} style={{ left: calPick.x, top: calPick.y }} />}
       {narrow && drawer && <div className="ex-dim" aria-hidden="true" onClick={() => setDrawer(false)} />}
       {scanlines && <div className="crt" aria-hidden="true" />}
     </div>
