@@ -110,20 +110,27 @@
 .v-code-editor .np-bar { font-family: var(--code); white-space: pre; color: var(--fg); }
 .v-code-editor .np-ctl { display: flex; gap: 12px; color: var(--dim); align-items: center; }
 .v-code-editor .np-ctl button:hover { color: var(--br); }
-.v-code-editor .ex-foot { padding: 6px 14px 10px; display: flex; flex-direction: column; gap: 2px; flex: none; color: var(--dim); }
-.v-code-editor .ex-foot button:hover { color: var(--fg); }
+/* Every page is a file of the tree, and there is no other list of them. */
+.v-code-editor .exrow.page { padding-right: 0; }
+.v-code-editor .exrow.page > .ic { height: 100%; display: grid; place-items: center start; color: var(--dim); }
+.v-code-editor .exrow.page > button.ic:hover { color: var(--fg); }
+.v-code-editor .exrow.page > .nm { display: flex; height: 100%; align-items: center; padding-right: 10px; }
+.v-code-editor .exrow.page .xt { color: var(--dim); }
+.v-code-editor .exrow.page .cnt { margin-left: auto; color: var(--br); }
+.v-code-editor .exrow.page.on { box-shadow: inset 2px 0 var(--br); }
+.v-code-editor .exrow.page.on :is(.ic, .xt, .cnt) { color: var(--selFg); }
+/* An open folder leaves the mark to what is picked in it. */
+.v-code-editor .exrow.page.on:has(> [aria-expanded='true']) { background: none; color: var(--br); box-shadow: none; }
+.v-code-editor .exrow.page.on:has(> [aria-expanded='true']) :is(.ic, .xt) { color: var(--br); }
+.v-code-editor .ic.of-today { color: var(--br); }
+.v-code-editor .ic.of-map { color: var(--key); }
+.v-code-editor .ic.of-inbox { color: var(--num); }
+.v-code-editor .ic.of-calendar { color: var(--hot); }
+.v-code-editor .ic.of-prep { color: var(--str); }
+.v-code-editor .ex-tree .exrow:not(.page) { padding-left: 34px; }
 
-/* tabs and editor groups */
+/* editor groups */
 .v-code-editor .main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.v-code-editor .tabs {
-  display: flex; height: 30px; flex: none; background: var(--side); border-bottom: 1px solid var(--bd);
-  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
-}
-.v-code-editor .tab {
-  display: flex; align-items: center; flex: none; border-right: 1px solid var(--bd); color: var(--dim); white-space: nowrap;
-}
-.v-code-editor .tab:hover { background: var(--hover); color: var(--fg); }
-.v-code-editor .tab.on { color: var(--fg); background: var(--bg); box-shadow: inset 0 2px 0 var(--br); }
 .v-code-editor .groups { flex: 1; display: flex; min-height: 0; }
 .v-code-editor .grp {
   min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--bd); container-type: inline-size;
@@ -244,9 +251,8 @@
 .v-code-editor.narrow.drawer-open .ex { display: flex; }
 .v-code-editor .ex-dim { position: absolute; z-index: 79; inset: 44px 0 40px 0; background: color-mix(in srgb, var(--bg) 60%, transparent); }
 .v-code-editor.narrow .exrow, .v-code-editor.narrow .ex-sec { min-height: 40px; height: auto; display: flex; align-items: center; }
-.v-code-editor.narrow .np-ctl button, .v-code-editor.narrow .ex-foot button { min-height: 40px; min-width: 40px; }
+.v-code-editor.narrow .np-ctl button { min-height: 40px; min-width: 40px; }
 .v-code-editor.narrow .main { flex: 1; min-height: 0; }
-.v-code-editor.narrow .tabs { height: auto; min-height: 40px; }
 .v-code-editor.narrow .groups { flex-direction: column; overflow-y: auto; }
 .v-code-editor.narrow .grp { flex: none !important; border-right: 0; border-bottom: 1px solid var(--bd); }
 .v-code-editor.narrow .body { overflow-x: auto; overflow-y: visible; flex: none; padding-bottom: 12px; }

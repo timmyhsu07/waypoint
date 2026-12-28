@@ -1,4 +1,5 @@
-// The pages in the top bar, joined by what they are for (model.ts). Every page is one click. Four skins (nav.css).
+// The pages in the top bar, joined by what they are for (model.ts). Every page is one click. Three skins (nav.css):
+// Code terminal has its pages in the explorer instead (variants/code-editor/index.tsx).
 
 import type { Skin } from '../control/model'
 import type { Screen } from '../demo'

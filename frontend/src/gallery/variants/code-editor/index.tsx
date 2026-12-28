@@ -23,7 +23,6 @@ import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
 import { SCREENS, asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
 import { weekPage } from '../../kit/agenda'
-import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
 import { useHub, type Hub, type Win } from '../../kit/hub'
@@ -1289,6 +1288,25 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const focusName = v.focus.running && v.focus.what ? lc(v.focus.what) : null
 
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }))
+  /** A page in the explorer: a file, or a folder whose arrow opens it here and whose name opens the page. */
+  const pageRow = (id: Screen | 'settings', file: string, icon: string, isOpen?: boolean, turn?: () => void) => {
+    const on = id === 'settings' ? nav.settings || screen === 'models' : !nav.settings && screen === id
+    const n = id === 'settings' ? 0 : nav.counts[id] ?? 0
+    const [word, ext] = [file.replace(/[./].*$/, ''), file.replace(/^[^./]+/, '')]
+    return (
+      <div className={`exrow page${on ? ' on' : ''}`}>
+        {turn ? <button type="button" className="ic" aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} the ${word} folder`} onClick={turn}>{isOpen ? '▾' : '▸'}</button> : <span className={`ic of-${id}`} aria-hidden="true">{icon}</span>}
+        <button type="button" className="nm nv-item" data-page={id} aria-current={on ? 'page' : undefined} onClick={() => {
+          setDrawer(false)
+          if (id === 'settings') nav.openSettings()
+          else go(id)
+        }}>
+          {word}<span className="xt">{ext}</span>
+          {n > 0 && <span className="cnt" aria-label={`${n} waiting`}>{n}</span>}
+        </button>
+      </div>
+    )
+  }
   const showTerm = () => {
     if (!terminal) cz.set('terminal', true)
   }
@@ -1318,9 +1336,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       </header>
 
       <aside className="ex chrome" aria-label="Explorer">
-        <div className="ex-tree">
+        <nav className="ex-tree" aria-label="Pages">
           <div className="ex-root">~/waypoint</div>
-          <button type="button" className="ex-sec gap" aria-expanded={open.workspaces} onClick={() => toggle('workspaces')}>{open.workspaces ? '▾' : '▸'} workspaces</button>
+          {pageRow('today', 'today.md', '#')}
+          {pageRow('map', 'map.wp', '◇')}
+          {pageRow('workspaces', 'workspaces/', '', open.workspaces, () => toggle('workspaces'))}
           {open.workspaces && v.workspaces.map((w, i) => {
             const on = screen === 'workspaces' && d.state.wsIndex === i && !ex.extraSel
             return (
@@ -1339,9 +1359,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
               <span className="cnt">{w.tabs.length}</span>
             </button>
           ))}
-          <button type="button" className="ex-sec gap" aria-expanded={open.notes} onClick={() => toggle('notes')}>{open.notes ? '▾' : '▸'} notes</button>
+          {pageRow('notes', 'notes/', '', open.notes, () => toggle('notes'))}
           {open.notes && treeOf({ state: st, ui }).map((r) => {
-            const pad = { paddingLeft: `${14 + r.depth * 14}px` }
+            const pad = { paddingLeft: `${34 + r.depth * 14}px` }
             if (r.folder) {
               return (
                 <button type="button" key={r.path} className="exrow" style={pad} aria-expanded={r.open} onClick={() => setTree((t) => ({ ...t, [r.path]: r.open }))}>
@@ -1358,7 +1378,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
               </button>
             )
           })}
-        </div>
+          {pageRow('inbox', 'inbox.mbox', '@')}
+          {pageRow('calendar', 'week.ics', '▦')}
+          {pageRow('prep', 'prep.test.py', 'λ')}
+          {pageRow('settings', 'settings.json', '≡')}
+        </nav>
         <div className="ex-np">
           <div className="c-dim">♪ now playing</div>
           <div className="c-br">{lc(np.title)}</div>
@@ -1372,18 +1396,20 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             <button type="button" className="c-br" onClick={d.openSpotify}>open spotify</button>
           </div>
         </div>
-        <div className="ex-foot">
-          <button type="button" onClick={() => {
-            setDrawer(false)
-            nav.openSettings()
-          }}>settings</button>
-        </div>
       </aside>
 
       <main className="main">
-        <div className="tabs chrome"><Groups nav={nav} skin="code" /></div>
         <div className={`groups${share?.stack && !nav.settings ? ' stack' : ''}`}>
-          {nav.settings ? <SettingsPage m={model} skin="code" d={d} nav={nav} /> : (
+          {nav.settings ? (
+            <section className="grp set" style={{ flex: '1 1 0' }} aria-label="settings.json">
+              <nav className="crumbs chrome" aria-label="settings.json path">
+                <button type="button" onClick={() => go('map')}>waypoint</button>
+                <span className="sep" aria-hidden="true">›</span>
+                <span className="cur">settings.json</span>
+              </nav>
+              <SettingsPage m={model} skin="code" d={d} nav={nav} />
+            </section>
+          ) : (
             <>
               <Group doc={pg.g1} flex={showG2 ? `${share?.flex[0] ?? pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
                 preview={screen === 'notes' && noteMode === 'preview'} onSource={editNote} />
