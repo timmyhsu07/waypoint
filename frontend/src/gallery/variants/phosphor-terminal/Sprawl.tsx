@@ -47,7 +47,7 @@ type Part = { walls: Path2D; roof: Path2D; light: boolean; warm: Path2D | null; 
 type Item = { near: number; z: number; front: boolean; paint: () => void }
 
 /** The last picture, so coming back to the Map shows it at once instead of drawing the city again. */
-let kept: { key: string; picture: HTMLCanvasElement; traffic: Traffic } | null = null
+let kept: { key: string; picture: HTMLCanvasElement; traffic: Traffic | null } | null = null
 /** Where the next picture is drawn; the finished one is kept on it. */
 let desk: HTMLCanvasElement | null = null
 /** How many blocks and roads one frame draws. */
@@ -69,7 +69,7 @@ const PAST = 160
 /** The sheets that say where a road can be seen are coarser than the picture: nobody sees them. */
 const FINE = 0.5
 
-export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera; view: View; /** The drawing's own frame, which the SVG over it fits into the board. */ box: { x: number; y: number; w: number; h: number }; more: boolean; /** Out of sight for the frames of a turn, which would each draw all of it. */ away: boolean; /** How many workspaces have a plot. */ plots: number }) {
+export function Sprawl({ cam, view: now, box, more, away, plots, drive }: { cam: Camera; view: View; /** The drawing's own frame, which the SVG over it fits into the board. */ box: { x: number; y: number; w: number; h: number }; more: boolean; /** Out of sight for the frames of a turn, which would each draw all of it. */ away: boolean; /** How many workspaces have a plot. */ plots: number; /** Whether cars drive here. */ drive: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const cars = useRef<HTMLCanvasElement>(null)
   const { look: theme } = useContext(Moves)
@@ -137,7 +137,7 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
       const k = fit * view.z
       const ox = PAST + view.x + ((bw - box.w * fit) / 2 - box.x * fit) * view.z
       const oy = PAST + view.y + ((bh - box.h * fit) / 2 - box.y * fit) * view.z
-      const key = [cw, ch, theme, of('--bg'), of('--line'), cam.theta, cam.scale, view.x, view.y, view.z, box.y, box.h, plots].join()
+      const key = [cw, ch, theme, of('--bg'), of('--line'), cam.theta, cam.scale, view.x, view.y, view.z, box.y, box.h, plots, drive].join()
       if (kept?.key === key) return (swap(kept.picture), setTraffic(kept.traffic))
       kept = null
       desk ??= document.createElement('canvas')
@@ -150,12 +150,14 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
       // workspaces and one for those above, since the upper ones cross over the lower.
       const [below, above] = [0, 1].map(() => {
         const c = document.createElement('canvas')
-        ;[c.width, c.height] = [Math.ceil(w * FINE), Math.ceil(h * FINE)]
+        ;[c.width, c.height] = drive ? [Math.ceil(w * FINE), Math.ceil(h * FINE)] : [1, 1]
         const m = c.getContext('2d', { willReadFrequently: true })
         m?.setTransform(k * FINE, 0, 0, k * FINE, ox * FINE, oy * FINE)
         return { m }
       })
       const hide = (d: Path2D) => {
+        // Nothing drives, so nothing asks where the roads can be seen.
+        if (!drive) return
         for (const { m } of [below, above]) {
           if (!m) continue
           m.globalCompositeOperation = 'destination-out'
@@ -234,7 +236,7 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
         hide(sides)
         hide(deck)
         const { m } = high ? above : below
-        if (m) {
+        if (m && drive) {
           m.globalCompositeOperation = 'source-over'
           m.fill(deck)
         }
@@ -396,6 +398,7 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
         g.globalAlpha = 1
         swap(picture)
         setTraffic(null)
+        if (!drive) return void (kept = { key, picture, traffic: null })
         // Its cars come a moment later.
         again = setTimeout(() => {
           const seen: Traffic = { cam, fine: FINE, k, ox, oy, see, lines, spirals, more, heights: made.heights, below: below.m ? read(below.m) : NONE, above: above.m ? read(above.m) : NONE, simple }
@@ -406,12 +409,12 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
       slice()
     })
     return () => (cancelAnimationFrame(raf), clearTimeout(again))
-  }, [made, size, view.x, view.y, view.z, box.x, box.y, box.w, box.h, more, away, theme, plots]) // eslint-disable-line react-hooks/exhaustive-deps
-  useCars(cars, away ? null : traffic, size, PAST)
+  }, [made, size, view.x, view.y, view.z, box.x, box.y, box.w, box.h, more, away, theme, plots, drive]) // eslint-disable-line react-hooks/exhaustive-deps
+  useCars(cars, away || !drive ? null : traffic, size, PAST)
   return (
     <div ref={frame} className="pt-beyond" style={{ inset: -PAST, transformOrigin: `${PAST}px ${PAST}px` }} aria-hidden>
       <canvas ref={ref} className="pt-sprawl" data-off={away || !ready || undefined} />
-      <canvas ref={cars} className="pt-sprawl" style={{ inset: PAST, width: `calc(100% - ${PAST * 2}px)`, height: `calc(100% - ${PAST * 2}px)` }} data-off={away || undefined} />
+      {drive && <canvas ref={cars} className="pt-sprawl" style={{ inset: PAST, width: `calc(100% - ${PAST * 2}px)`, height: `calc(100% - ${PAST * 2}px)` }} data-off={away || undefined} />}
     </div>
   )
 }

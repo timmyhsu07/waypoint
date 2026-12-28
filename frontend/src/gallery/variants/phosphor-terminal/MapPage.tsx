@@ -69,13 +69,13 @@ function Row({ hub, w, hot, onHot, onHold }: { hub: Hub; w: Win; hot: boolean; o
 }
 
 /** The city past the workspaces, seen from the same side as they are. */
-function Beyond({ turn: to, view, count: n }: { turn: number; view: View; count: number }) {
+function Beyond({ turn: to, view, count: n, traffic }: { turn: number; view: View; count: number; traffic: boolean }) {
   const { turning } = useTurn(to)
   const phone = useSmall()
   const more = n > 5
   const cam = useMemo(() => camera(to, more), [to, more])
   const nv = nearView(Math.min(n, PLOT_COUNT) + 1)
-  return <Sprawl cam={cam} view={view} box={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} more={more} away={turning} plots={Math.min(n, PLOT_COUNT)} />
+  return <Sprawl cam={cam} view={view} box={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} more={more} away={turning} plots={Math.min(n, PLOT_COUNT)} drive={traffic} />
 }
 
 export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; onBox: (id: string) => void }) {
@@ -131,7 +131,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
           onView={setView}
           label="Map"
           className="pt-hero"
-          under={c.values.towers && c.values.detail && <Beyond turn={turn} view={view} count={list.length} />}
+          under={c.values.towers && c.values.detail && <Beyond turn={turn} view={view} count={list.length} traffic={c.values.cars} />}
           tools={
             <span className="pt-turn" role="group" aria-label="Rotate the map">
               <svg className="pt-compass" viewBox="-30 -20 60 40" width="50" height="33" aria-hidden>
@@ -163,6 +163,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             showTodos={c.values.todos_on_map}
             detail={c.values.detail}
             towers={c.values.towers}
+            traffic={c.values.cars}
             moves={moves}
             clock={v.now.time}
             day={Math.round(frac(now) * 200) / 200}

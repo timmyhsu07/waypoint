@@ -74,6 +74,8 @@ type Props = {
   detail: boolean
   /** The windows as the new buildings (designs.ts), with the city going on around them (Sprawl.tsx). */
   towers: boolean
+  /** Cars and flyers on the roads. */
+  traffic: boolean
   moves: boolean
   /** How much of the day has gone, 0 at 8 AM to 1 at 10 PM. */
   day: number
@@ -617,8 +619,8 @@ function Terrain(p: Props) {
         ))}
       </svg>
     )}
-    <Living cam={cam} roads={roads} veil={veil} list={alive} plates={shown.map((m) => ({ ...placeOf(m), w: phone ? 240 : PLATE.w, h: phone ? 96 : PLATE.h, up: phone ? 30 : 20 }))} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />
-    {layered && !turning && <Sky cam={cam} stands={stands} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
+    <Living cam={cam} roads={p.traffic ? roads : null} veil={veil} list={alive} plates={shown.map((m) => ({ ...placeOf(m), w: phone ? 240 : PLATE.w, h: phone ? 96 : PLATE.h, up: phone ? 30 : 20 }))} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />
+    {layered && p.traffic && !turning && <Sky cam={cam} stands={stands} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
     {/* The boxes' names, over everything that moves. */}
     <svg className="pt-city pt-labels" viewBox={viewBox} data-small={phone || undefined} data-turning={turning || undefined}>
       {pin && (
@@ -647,5 +649,5 @@ function mid(base: P2[]): P2 {
   return [base.reduce((n, q) => n + q[0], 0) / base.length, base.reduce((n, q) => n + q[1], 0) / base.length]
 }
 
-const KEYS = ['sig', 'done', 'total', 'selected', 'turn', 'hot', 'showTodos', 'detail', 'towers', 'moves', 'day', 'clock', 'over', 'places'] as const
+const KEYS = ['sig', 'done', 'total', 'selected', 'turn', 'hot', 'showTodos', 'detail', 'towers', 'traffic', 'moves', 'day', 'clock', 'over', 'places'] as const
 export default memo(Terrain, (a, b) => KEYS.every((k) => a[k] === b[k]) && a.next?.label === b.next?.label && a.next?.ws === b.next?.ws && Object.values(a.facts).join() === Object.values(b.facts).join())

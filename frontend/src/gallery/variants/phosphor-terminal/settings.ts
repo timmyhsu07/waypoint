@@ -14,6 +14,8 @@ export const DEFAULTS = {
   detail: true,
   /** On trial (0.19): the Map's windows as the buildings of Workspaces, and a city that goes on around them. */
   towers: true,
+  /** Cars and flyers on the Map's roads. The parked cars are saved tabs and stay. */
+  cars: false,
   /** The Map's folders (Folders.tsx), on trial: how they look and what the line under one says. */
   folders: 'files',
   says: 'state',
