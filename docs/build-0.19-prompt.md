@@ -1,6 +1,6 @@
 # Build 0.19: faster, a morning sync, a winter calendar, blank notes, one Sync page
 
-Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control) and L (the name in Wireframe terminal) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
+Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control), L (the name in Wireframe terminal) and W (Workspaces in Wireframe terminal) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
 
 Facts from the code at a751175:
 - Google syncs every 180 s (`backend/waypoint/sync.py` `SYNC_EVERY_S`), paused while Waypoint.app is minimized.
@@ -48,8 +48,8 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - M2 The same rule for the other pages, when they are touched for 0.19: nothing is left out or changed on a small screen, only placed.
 - M3 Opening Waypoint on a phone is not part of this. It is K5, it isn't built, and the server answers only this Mac.
 
-## W. Workspaces in Wireframe terminal (my words, 2026-12-27, 19:16 and 19:18; built in ST-G60 and ST-G61)
-- W1 The bars are towers now, one kind per app (`towers.ts`): setbacks for a browser, twin shafts for code, a sloped slab for notes, a ringed round tower for chat, a megablock with a crane for the rest. Height is memory, lights mean open, a dark tower is a hidden window. Kiosks between them are open to dos, red when urgent; parked cars are saved tabs. A click still goes to the window.
+## W. Workspaces in Wireframe terminal (my words, 2026-12-27, 19:16 and 19:18; built in ST-G60 to ST-G62)
+- W1 The bars are towers now, one kind per app (`towers.ts`): setbacks for a browser, twin shafts for code, a sloped slab for notes, a ringed round tower for chat, a megablock with a crane for the rest. Height is memory, lights mean open, a dark tower is a hidden window. Kiosks between them are open to dos, red when urgent; parked cars are saved tabs. A click still goes to the window. The street keeps at least 256 px; the board under it gives way.
 - W2 A row of tabs: All, then each workspace. All puts every workspace on one street with one scale, and under it a table whose columns stand under each block: live memory, windows, work left, what to do first, saved tabs, where I left off. The most in a row is bright. Sort by my order, memory, work left or tabs. A name opens that workspace; All stays picked when I come back.
 - W3 No label flickers in this design: signs, headings, alerts and late dates are steady (`steady.test.ts`). Rain, the train, light on the ground and the typing cursor still move. The other three designs keep their motion.
 

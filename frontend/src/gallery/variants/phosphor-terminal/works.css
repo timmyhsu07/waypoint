@@ -12,9 +12,10 @@
   min-width: 0;
   min-height: 0;
 }
+/* The towers keep their height in a low window; the board under them, which can be moved, gives way. */
 .pt-close-up {
   position: relative;
-  flex: 1;
+  flex: 1 0 256px;
   min-height: 0;
 }
 .pt-city .pt-art-name {
@@ -30,8 +31,8 @@
   fill: var(--hi);
 }
 .pt-shelf {
-  flex: none;
-  height: 468px;
+  flex: 0 1 468px;
+  min-height: 240px;
 }
 .pt-shelf > .pt-tools {
   right: 0;
