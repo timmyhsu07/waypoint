@@ -96,7 +96,19 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - E6 Cyber + code has the Orbital colors of Cyber + Mono, value by value; a test keeps them the same. Built in ST-G90 and ST-G91.
 - E7 One fixed Cyber design replaces both (my choices, 2026-12-28, 15:10). On every page: the logo is drawn in characters and turns into Cyber + Mono's logo; slanted tabs without gaps; panels with a small upright name tag and no strip that fills; the day as a plain bar with Wireframe terminal's buildings as markers and no blocks; a to do is its title with the workspace under it, the due day in a red box when it is late or high, and small signs for timer, edit and delete; Cyber + code's buttons and pictures, a different picture in each place (a sun, a solar system, Earth with Moon and Sun as in real life); the command line over Mono's bar with the clock; no tag at the right edge. All six faults of the comparison get fixed.
 - E8 By page: Map as in Cyber + code, workspaces apart from stats, status, log and now playing; Today with Mono's day over code's panels; Workspaces, Inbox and Calendar in Mono's layout with code's look; Notes as in Cyber + code; Prep with code's table over Mono's three panels.
-- E9 I pick a version of each page in `cyber-versions.html` (source: `proposed-designs/cyber-fixed/`; seven pages in three or four versions, three ways to draw the logo). **Choice:** the picks. Build after that.
+- E9 My picks from `cyber-versions.html` (2026-12-28, 15:40) and a change of course: a darker, more serious, retrofuturist look in place of pixel letters, glow and pictures. F says what holds now; E7 and E8 hold where F says nothing.
+
+### The serious Cyber design (my words, 2026-12-28, 15:40; draft in `waypoint-serious.html`, source `proposed-designs/cyber-serious/`)
+- F1 Look: near black, hairlines, no glow, no extruded titles. B612 for text, Michroma for titles and big numbers. Data is drawn in dots. **Choice:** Lines (no boxes) or Plates; Bone, Amber or White.
+- F2 Wordmark: eight letters of one height, set as one block, after the way Arasaka's name is built; the letters are drawn for Waypoint, nothing is copied. **Choice:** Cut, Quarter circles, Wedge, Slit or One bar. Characters are typed inside the exact outline, then a line of light leaves it solid.
+- F3 Map: the left side is the day only (sun over water, schedule, stats under it). Workspaces with their lines. Tokens, status and log are one bar at the bottom that opens and closes. Now playing is where the picture was.
+- F4 Today: one thin progress line, no buildings. No deadlines panel (it repeats the to dos). Week load has its place. Next is the next event of the calendar.
+- F5 Workspaces: the list and one large, no picture.
+- F6 Notes: the page, what is due, and the week load instead of a picture.
+- F7 Inbox: two panels, no sun, only stars that twinkle in the empty end.
+- F8 Calendar: columns and a side bar, with Earth, Moon and Sun in dots.
+- F9 Prep: the table with probability topics beside the patterns; under it the problem log (it keeps when to do a problem again), a probability question log, and one Add for both. The probability log needs a table of its own (question, topic, day, minutes, result, sure 1 to 4).
+- F10 Of the pictures only Earth with Moon and Sun stays, and the Moon tonight as a maybe. Build in the app after my answers.
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.

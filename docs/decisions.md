@@ -557,3 +557,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Cyber + Mono and Cyber + code become one design with Mono's layouts and Cyber + code's look. Reason: my picks from the comparison took layouts mostly from the first and letters, tabs, buttons and pictures from the second.
 - Pictures of the sky are computed from real elements, not drawn by hand: they stay right on any date and need no network.
 - The versions are a live page outside the app (`proposed-designs/cyber-fixed/`). The app changes once, after the picks.
+
+## 2026-12-28: the Cyber design gets serious (build 0.19, not built yet)
+- Pixel type, glow, buildings and most pictures go. Reason: they read as a cartoon, and I use this every day.
+- What is drawn shows data: the sun is the day, the ridge is the week's hours. Reason: a picture that says nothing takes room from one that does.
+- Deadlines leave Today. Reason: they were the to dos again.
+- Prep gets a probability log beside the LeetCode log.
