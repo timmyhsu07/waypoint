@@ -400,15 +400,28 @@
 .pt-city .pt-board:is(:hover, :focus-visible) .pt-board-body {
   stroke: var(--hi);
 }
-/* The city stands behind the whole foot of this page: under the boards, and through the empty end of the open thread. */
+/* The city has the foot of this page to itself: the boards and the open thread end above it. */
 .pt-root[data-screen='inbox'] .pt-farcity {
-  height: 280px;
+  display: none;
 }
-.pt-root[data-city] .pt-inbox .pt-window {
-  background: linear-gradient(var(--panel) calc(100% - 300px), color-mix(in srgb, var(--panel) 34%, transparent));
-}
-.pt-root[data-city] .pt-inbox .pt-window-foot {
-  background: var(--panel);
+@media (min-width: 721px) and (min-height: 660px) {
+  .pt-root[data-screen='inbox'] {
+    --city: clamp(88px, 12.5vh, 168px);
+  }
+  .pt-root[data-screen='inbox'] .pt-farcity {
+    display: block;
+    height: var(--city);
+  }
+  .pt-root[data-city] .pt-inbox {
+    padding-bottom: var(--city);
+  }
+  .pt-root[data-city] .pt-holo-at {
+    /* The list comes first: the boards are as high as it leaves them. */
+    --tall: clamp(150px, 24vh, 290px);
+    flex: 0 1000 var(--tall);
+    height: auto;
+    min-height: 150px;
+  }
 }
 .pt-city .pt-letter-flag {
   fill: var(--mark);

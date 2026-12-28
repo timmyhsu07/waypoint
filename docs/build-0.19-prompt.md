@@ -82,7 +82,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - V12 Cars and flyers have a switch in Control, off by default (my words, 00:52; ST-G79). Parked cars stay: they are saved tabs.
 - V13 The city around the workspaces is lit (my words, 2026-12-28, 01:20; ST-G84): neon walls, rooms and ledges, only a little dimmer than the workspaces' own (`dim`, 0.7 near to 0.5 far). The roads and the rock stay back, and names on the Map lie on a shade.
 - V14 Around 50% zoom the Map is always there (my words, 01:20; ST-G84): whole buildings down to a third of the size, and a small picture of the city, drawn while nothing else happens, that stands in while the sharp one is drawn and under its edges in a long pull. Names shrink less than the city.
-- V15 The city at the foot of every page is made of the same buildings (my words, 01:21; ST-G82): far megabuildings, a row before them, a high road, and the street with its signs (`footCity`). In Inbox it runs behind the boards and through the empty end of an open thread (ST-G83).
+- V15 The city at the foot of every page is made of the same buildings (my words, 01:21; ST-G82): far megabuildings, a row before them, a high road, and the street with its signs (`footCity`). In Inbox it has the foot of the page to itself: the boards and the open thread end above it (my words, 02:00; ST-G85).
 - V16 Ten more buildings, thirty in all (my words, 01:21; ST-G81): Overhang, Monolith, Helix, Triad, Reactor, Hive, Horns, Lantern, Cascade, Stilts. Windows get them too.
 
 ## T. Tokens
