@@ -456,6 +456,10 @@
 }
 
 /* The city past the workspaces, behind everything on the Map. */
+.pt-beyond {
+  position: absolute;
+  pointer-events: none;
+}
 .pt-sprawl {
   position: absolute;
   inset: 0;
@@ -469,4 +473,33 @@
 .pt-sprawl[data-off] {
   opacity: 0;
   transition-duration: 0.08s;
+}
+
+/* ---- roads among the workspaces, on many levels (roads.ts) */
+.pt-roads {
+  pointer-events: none;
+}
+.pt-city .pt-roads .pt-road {
+  stroke: none;
+  fill: color-mix(in srgb, var(--line) 24%, var(--bg));
+}
+.pt-city .pt-roads .pt-road-edge {
+  stroke: none;
+  fill: color-mix(in srgb, var(--line) 46%, var(--bg));
+}
+.pt-city .pt-roads .pt-road-line {
+  stroke: color-mix(in srgb, var(--mark) 60%, var(--line));
+  stroke-width: 0.9;
+}
+.pt-city .pt-over .pt-road-line {
+  stroke: var(--tone);
+  stroke-width: 1.3;
+}
+.pt-city .pt-roads .pt-post {
+  stroke: color-mix(in srgb, var(--line) 80%, var(--bg));
+  stroke-width: 3;
+}
+/* Its plots are roofs of the rock under them, so nothing shows through. */
+.pt-city[data-towers]:has(.pt-roads) .pt-plot:not([data-on]) .pt-plot-area {
+  fill: color-mix(in srgb, var(--plot) 9%, var(--bg));
 }

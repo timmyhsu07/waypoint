@@ -1,6 +1,8 @@
 // The city beyond the workspaces (0.19): it goes on for as far as the Map is moved or zoomed out, block after block, and gets
-// dimmer the farther it is, so the workspaces stay the brightest thing on the Map. Scenery only: every building comes from
-// its block's own number, so the same corner always looks the same. A canvas under the city, drawn when something changes.
+// dimmer the farther it is, so the workspaces stay the brightest thing on the Map. It has no ground: blocks stand at heights of
+// their own on walls that go down into the dark, with roads between them on many levels (roads.ts). Scenery only: everything
+// comes from its corner's own number, so it always looks the same. A canvas under the city, drawn when something changes, and
+// a second one over it for the cars.
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { View } from '../../kit/drag'
@@ -9,25 +11,18 @@ import { HALF } from './city'
 import { noise } from './cityDetail'
 import { DESIGNS, raise, type Look } from './designs'
 import { depth, project, type Camera, type P2 } from './iso'
+import { PITCH, along, coil, edgeAt, floorOf, headroom, heightAt, node, rocks, spiral, spiralAt, street, wallsOf, type Piece, type Spiral, type Street } from './roads'
 import { facesOf } from './towers'
+import { read, useCars, type Sheet, type Traffic } from './traffic'
 
-/** Blocks of 6 with streets of 1, as in the workspaces' own part of the city. */
-const PITCH = 7
 export type Far = { at: P2; w: number; z: number; look: Look; seed: number; r: number }
-
-/** How near the viewer the workspaces' part reaches, on a line that runs `l` cells beside its middle. */
-function edgeAt(l: number, sin: number, cos: number): number {
-  const ends = [sin ? [(-HALF - l * cos) / sin, (HALF - l * cos) / sin] : [-99, 99], cos ? [(-HALF + l * sin) / cos, (HALF + l * sin) / cos] : [-99, 99]].map((e) => e.sort((a, b) => a - b))
-  const [from, to] = [Math.max(ends[0][0], ends[1][0]), Math.min(ends[0][1], ends[1][1])]
-  return from < to ? to : -Infinity
-}
 
 /** One block's buildings. Empty where a workspace has its plot. */
 export function blockAt(i: number, j: number, more: boolean): Far[] {
   if (Math.abs(i) < 2 && Math.abs(j) < 2) return []
   if (more && ((i === 2 && (j === -1 || j === 0)) || (j === 2 && (i === -1 || i === 0)))) return []
   const roll = noise(i * 3 + 1, j * 5 + 2)
-  // Now and then a square with nothing on it.
+  // Now and then a square with a spiral of road, or nothing at all.
   if (roll > 0.93) return []
   const lots: [number, number, number][] = roll < 0.16 ? [[0, 0, 3.9]] : roll < 0.4 ? [[-1.45, -1.45, 2.5], [1.45, -1.3, 2.3], [0.2, 1.6, 2.5]] : [[-1.5, -1.5, 2.3], [1.5, -1.5, 2.4], [-1.5, 1.5, 2.4], [1.5, 1.5, 2.2]]
   return lots.map(([x, y, w], k) => {
@@ -39,21 +34,46 @@ export function blockAt(i: number, j: number, more: boolean): Far[] {
 /** How bright a building `r` cells from the middle is. It never quite goes out. */
 export const dim = (r: number) => 0.1 + 0.52 * Math.exp(-Math.max(0, r - HALF) / 17)
 
-type Shape = { front: P2[][]; side: P2[][]; roof: P2[]; light: boolean }
-const line = (g: CanvasRenderingContext2D, q: P2[], close = true) => {
-  q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])))
-  if (close) g.closePath()
+const shapeOf = (all: P2[][], close = true) => {
+  const d = new Path2D()
+  for (const q of all) {
+    q.forEach((p, i) => (i ? d.lineTo(p[0], p[1]) : d.moveTo(p[0], p[1])))
+    if (close) d.closePath()
+  }
+  return d
 }
+type Part = { walls: Path2D; roof: Path2D; light: boolean; warm: Path2D | null; cool: Path2D | null }
+/** One thing to paint. `front`: it stands before the workspaces' rock. */
+type Item = { near: number; z: number; front: boolean; paint: () => void }
 
 /** The last picture, so coming back to the Map shows it at once instead of drawing the city again. */
-let kept: { key: string; picture: HTMLCanvasElement } | null = null
+let kept: { key: string; picture: HTMLCanvasElement; traffic: Traffic } | null = null
+const DEEP = 120
+const NONE: Sheet = { w: 0, h: 0, on: new Uint8Array() }
 
-export function Sprawl({ cam, view, box, more, away }: { cam: Camera; view: View; /** The drawing's own frame, which the SVG over it fits into the board. */ box: { x: number; y: number; w: number; h: number }; more: boolean; /** Out of sight for the frames of a turn, which would each draw all of it. */ away: boolean }) {
+/** How far it is drawn past the board on every side: a drag moves the picture, and it is drawn again once the hand rests. */
+const PAST = 160
+/** The sheets that say where a road can be seen are coarser than the picture: nobody sees them. */
+const FINE = 0.5
+
+export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera; view: View; /** The drawing's own frame, which the SVG over it fits into the board. */ box: { x: number; y: number; w: number; h: number }; more: boolean; /** Out of sight for the frames of a turn, which would each draw all of it. */ away: boolean; /** How many workspaces have a plot. */ plots: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const cars = useRef<HTMLCanvasElement>(null)
   const { look: theme } = useContext(Moves)
   const [size, setSize] = useState({ w: 0, h: 0 })
+  const [traffic, setTraffic] = useState<Traffic | null>(null)
+  /** What of the city the picture shows; the board may already show another part. */
+  const [view, setView] = useState(now)
+  const [dx, dy] = [now.x - view.x, now.y - view.y]
+  useEffect(() => {
+    if (now === view) return
+    const out = now.z === view.z && Math.max(Math.abs(dx), Math.abs(dy)) > PAST
+    const id = setTimeout(() => setView(now), out ? 0 : 130)
+    return () => clearTimeout(id)
+  }, [now, view, dx, dy])
+  const zoom = now.z / view.z
   // A side of the city keeps its shapes, so moving the Map only draws them again.
-  const made = useMemo(() => ({ cam, shapes: new Map<string, Shape[]>() }), [cam])
+  const made = useMemo(() => ({ cam, parts: new Map<string, Part[]>(), heights: new Map<string, Map<number, number>>(), coils: new Map<string, { of: Spiral; road: Piece[] }>() }), [cam])
   useEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
@@ -64,6 +84,8 @@ export function Sprawl({ cam, view, box, more, away }: { cam: Camera; view: View
   useEffect(() => {
     const el = ref.current
     const { w, h } = size
+    // The board is the middle of the picture.
+    const [bw, bh] = [w - PAST * 2, h - PAST * 2]
     if (!el || !w || !h || away) return
     let again: ReturnType<typeof setTimeout> | undefined
     const raf = requestAnimationFrame(function paint() {
@@ -77,120 +99,285 @@ export function Sprawl({ cam, view, box, more, away }: { cam: Camera; view: View
       const [cw, ch] = [Math.ceil(w * dpr), Math.ceil(h * dpr)]
       if (el.width !== cw) el.width = cw
       if (el.height !== ch) el.height = ch
-      const fit = Math.min(w / box.w, h / box.h)
+      const fit = Math.min(bw / box.w, bh / box.h)
       const k = fit * view.z
-      const ox = view.x + ((w - box.w * fit) / 2 - box.x * fit) * view.z
-      const oy = view.y + ((h - box.h * fit) / 2 - box.y * fit) * view.z
+      const ox = PAST + view.x + ((bw - box.w * fit) / 2 - box.x * fit) * view.z
+      const oy = PAST + view.y + ((bh - box.h * fit) / 2 - box.y * fit) * view.z
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.clearRect(0, 0, cw, ch)
-      const key = [cw, ch, theme, of('--bg'), of('--line'), cam.theta, cam.scale, view.x, view.y, view.z, box.y, box.h].join()
-      if (kept?.key === key) return void g.drawImage(kept.picture, 0, 0)
+      const key = [cw, ch, theme, of('--bg'), of('--line'), cam.theta, cam.scale, view.x, view.y, view.z, box.y, box.h, plots].join()
+      if (kept?.key === key) return (g.drawImage(kept.picture, 0, 0), setTraffic(kept.traffic))
       g.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy)
+      // Where each road can be seen, so a car goes behind what stands before its road. One sheet for the roads below the
+      // workspaces and one for those above, since the upper ones cross over the lower.
+      const [below, above] = [0, 1].map(() => {
+        const c = document.createElement('canvas')
+        ;[c.width, c.height] = [Math.ceil(w * FINE), Math.ceil(h * FINE)]
+        const m = c.getContext('2d', { willReadFrequently: true })
+        m?.setTransform(k * FINE, 0, 0, k * FINE, ox * FINE, oy * FINE)
+        return { m }
+      })
+      const hide = (d: Path2D) => {
+        for (const { m } of [below, above]) {
+          if (!m) continue
+          m.globalCompositeOperation = 'destination-out'
+          m.fill(d)
+        }
+      }
       const [sin, cos] = [Math.sin(cam.theta), Math.cos(cam.theta)]
-      // The ground under the four corners of the board, and a tower's height below it.
-      const see = { x0: -ox / k, x1: (w - ox) / k, y0: -oy / k, y1: (h - oy) / k + 130 }
-      const ground = [[see.x0, see.y0], [see.x1, see.y0], [see.x1, see.y1], [see.x0, see.y1]].map(([px, py]): P2 => {
+      // The city under the four corners of the board, and what stands up into it from below.
+      const see = { x0: -ox / k, x1: (w - ox) / k, y0: -oy / k, y1: (h - oy) / k }
+      const land = [[see.x0, see.y0 - 110], [see.x1, see.y0 - 110], [see.x1, see.y1 + 130], [see.x0, see.y1 + 130]].map(([px, py]): P2 => {
         const [u, v] = [(px - cam.cx) / cam.scale, (py - cam.cy) / (cam.scale * cam.tilt)]
         return [u * cos + v * sin, v * cos - u * sin]
       })
-      const range = (n: 0 | 1) => [Math.floor(Math.min(...ground.map((p) => p[n])) / PITCH), Math.ceil(Math.max(...ground.map((p) => p[n])) / PITCH)]
+      const range = (n: 0 | 1) => [Math.floor(Math.min(...land.map((p) => p[n])) / PITCH), Math.ceil(Math.max(...land.map((p) => p[n])) / PITCH)]
       const [[i0, i1], [j0, j1]] = [range(0), range(1)]
       const [bg, edge, lit, core] = [of('--bg'), of('--line'), of('--mark'), of('--core')]
       const neon = [of('--neon-0'), of('--neon-1'), of('--neon-2')]
-      const wall = `color-mix(in srgb, ${edge} 9%, ${bg})`
-      const roofs = `color-mix(in srgb, ${edge} 20%, ${bg})`
-      const inView = ([x, y]: P2, pad: number) => x > see.x0 - pad && x < see.x1 + pad && y > see.y0 - pad && y < see.y1 + pad
-      // Streets first: a line each, and lights along them in both directions.
-      g.lineCap = 'round'
-      for (const turned of [false, true]) {
-        const [a0, a1, b0, b1] = turned ? [j0, j1, i0, i1] : [i0, i1, j0, j1]
-        for (let a = a0; a <= a1; a++) {
-          const at = a * PITCH + 3.5
-          for (let b = b0; b <= b1; b++) {
-            const [m, n] = [b * PITCH - 3.5, b * PITCH + 3.5]
-            const r = Math.max(Math.abs(at), Math.abs(b * PITCH))
-            if (r < HALF + 1) continue
-            const p = (s: number, t: number) => project(cam, turned ? t : s, turned ? s : t)
-            if (!inView(p(at, b * PITCH), 120)) continue
-            g.globalAlpha = dim(r) * 0.75
-            g.strokeStyle = edge
-            g.lineWidth = 0.7
-            g.beginPath()
-            for (const o of [-0.5, 0.5]) line(g, [p(at + o, m), p(at + o, n)], false)
-            g.stroke()
-            if (noise(a * 5, b * 3 + (turned ? 9 : 0)) > 0.5) continue
-            const from = m + noise(a, b) * 4
-            g.globalAlpha = dim(r) * 1.1
-            g.strokeStyle = neon[noise(b, a) > 0.5 ? 0 : 1]
-            g.lineWidth = 1.3
-            g.beginPath()
-            line(g, [p(at + (noise(b, a) > 0.5 ? 0.22 : -0.22), from), p(at + (noise(b, a) > 0.5 ? 0.22 : -0.22), Math.min(n, from + 1.2 + noise(a, b + 4) * 2.6))], false)
-            g.stroke()
+      const mix = (a: string, n: number, b: string) => `color-mix(in srgb, ${a} ${n}%, ${b})`
+      const [wall, roofs, slab, tar, under] = [mix(edge, 9, bg), mix(edge, 20, bg), mix(edge, 7, bg), mix(edge, 17, bg), mix(edge, 34, bg)]
+      const cool = mix(neon[1], 70, core)
+      const inView = ([x, y]: P2, pad: number, down = pad) => x > see.x0 - pad && x < see.x1 + pad && y > see.y0 - down && y < see.y1 + 130
+      const simple = k < 0.62
+      const items: Item[] = []
+      const front = (x: number, y: number) => {
+        const near = depth(cam, x, y) - edgeAt(x * cos - y * sin, sin, cos)
+        return Number.isFinite(near) ? near > -0.2 : depth(cam, x, y) > 0
+      }
+      /** Deeper is darker. */
+      const deep = (z: number) => Math.max(0.35, 1 + Math.min(0, z) / 210)
+      const cliff = (base: P2[], top: number, a: number, seed: number, rock = false) => {
+        for (const [p, q] of wallsOf(cam, base)) {
+          const [a0, b0] = [project(cam, ...p, top), project(cam, ...q, top)]
+          const face = shapeOf([[a0, b0, [b0[0], b0[1] + DEEP], [a0[0], a0[1] + DEEP]]])
+          const y = Math.min(a0[1], b0[1])
+          const dark = g.createLinearGradient(0, y, 0, y + DEEP * 1.1)
+          dark.addColorStop(0, mix(edge, rock ? 30 : 13, bg))
+          dark.addColorStop(1, bg)
+          g.globalAlpha = 1
+          g.fillStyle = dark
+          g.fill(face)
+          hide(face)
+          if (simple) continue
+          // Floors, and rooms with somebody in them, fewer the deeper.
+          const len = b0[0] - a0[0]
+          const at = (t: number, down: number): P2 => [a0[0] + len * t, a0[1] + (b0[1] - a0[1]) * t + down]
+          g.strokeStyle = edge
+          g.lineWidth = rock ? 0.9 : 0.6
+          for (let d = 9; d < DEEP * 0.7; d += 18) {
+            g.globalAlpha = a * (rock ? 1 : 0.5) * (1 - d / DEEP)
+            g.stroke(shapeOf([[at(0, d), at(1, d)]], false))
+          }
+          for (const [ink, share] of [[lit, 0.17], [cool, 0.06]] as const) {
+            g.fillStyle = ink
+            for (let r = 0; r < 9; r++) {
+              g.globalAlpha = a * 1.1 * (1 - r / 10)
+              for (let n = 0; n < len / 5 - 1; n++) {
+                if (noise(seed * 7 + n, r * 5 + (ink === lit ? 1 : 2)) > share) continue
+                const [x, y0] = at((n + 0.6) / (len / 5), 4 + r * 9)
+                g.fillRect(x, y0, 2.4, 3)
+              }
+            }
           }
         }
       }
-      const list: Far[] = []
-      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const b of blockAt(i, j, more)) if (inView(project(cam, ...b.at), 90)) list.push(b)
-      list.sort((a, b) => depth(cam, ...a.at) - depth(cam, ...b.at))
-      const simple = k < 0.62
-      g.lineJoin = 'round'
-      for (const b of list) {
-        const key = `${b.at}`
-        let shape = simple ? undefined : made.shapes.get(key)
-        if (!shape) {
+      const road = (p: Piece, a: number, tone: string, high: boolean) => {
+        const deck = shapeOf([p.deck])
+        const sides = shapeOf(p.edge)
+        g.globalAlpha = 1
+        g.fillStyle = under
+        g.fill(sides)
+        g.fillStyle = tar
+        g.fill(deck)
+        hide(sides)
+        hide(deck)
+        const { m } = high ? above : below
+        if (m) {
+          m.globalCompositeOperation = 'source-over'
+          m.fill(deck)
+        }
+        g.strokeStyle = tone
+        g.lineWidth = high ? 1.1 : 0.9
+        g.globalAlpha = Math.min(1, a * (high ? 1.5 : 1.25))
+        g.stroke(shapeOf(p.rails, false))
+        // The light it gives off.
+        g.lineWidth = 5
+        g.globalAlpha = a * 0.2
+        g.stroke(shapeOf(p.rails, false))
+      }
+      const pillar = (x: number, y: number, z: number, a: number) => {
+        const [px, py] = project(cam, x, y, z - 4)
+        const dark = g.createLinearGradient(0, py, 0, py + 84)
+        dark.addColorStop(0, mix(edge, 40, bg))
+        dark.addColorStop(1, 'transparent')
+        g.globalAlpha = Math.min(1, a * 1.4)
+        g.fillStyle = dark
+        g.fillRect(px - 1.7, py, 3.4, 84)
+      }
+
+      // ---- streets, piece by piece: between two corners, and the corner itself
+      const lines: Street[] = []
+      for (const turned of [false, true]) {
+        const [a0, a1, b0, b1] = turned ? [j0 - 1, j1, i0, i1] : [i0 - 1, i1, j0, j1]
+        for (let a = a0; a <= a1; a++) {
+          const s = street(turned, a)
+          const id = `${turned}${a}`
+          let heights = made.heights.get(id)
+          if (!heights) made.heights.set(id, (heights = new Map()))
+          const z = (u: number) => heightAt(cam, s, u, heights)
+          lines.push(s)
+          const mine = Math.abs(s.at) < HALF
+          for (let b = b0; b <= b1 + 1; b++) {
+            for (const cross of [true, false]) {
+              const [u0, u1] = cross ? [node(b) - 0.55, node(b) + 0.55] : [node(b) + 0.55, node(b + 1) - 0.55]
+              const mid = (u0 + u1) / 2
+              // Terrain.tsx draws what runs among the workspaces, and the expressway's way down in front of them.
+              if (mine && Math.abs(mid) < HALF) continue
+              const [x, y] = turned ? [mid, s.at] : [s.at, mid]
+              if (a === 0 && !turned && Math.abs(mid) < HALF + 7 && front(x, y)) continue
+              if (more && a === -1 && mid > HALF && mid < HALF + 7) continue
+              const up = z(mid)
+              if (!inView(project(cam, x, y, up), 120)) continue
+              const r = Math.max(Math.abs(x), Math.abs(y))
+              const alpha = Math.min(0.75, dim(r) * 1.25) * deep(up)
+              const high = up > 8
+              items.push({ near: depth(cam, x, y), z: up, front: front(x, y), paint: () => {
+                if (!cross && up > -24 && !simple) pillar(x, y, up, alpha)
+                road(along(cam, s, u0, u1, z), alpha, high ? neon[s.tone] : up < -30 ? lit : mix(edge, 70, lit), high)
+              } })
+            }
+          }
+        }
+      }
+      // ---- blocks: the rock they stand on, and their buildings
+      const spirals: Spiral[] = []
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const at: P2 = [i * PITCH, j * PITCH]
+        const low = floorOf(i, j)
+        if (Math.max(Math.abs(i), Math.abs(j)) < 2 || !inView(project(cam, ...at, low), 100, 190)) continue
+        const r = Math.max(Math.abs(at[0]), Math.abs(at[1]))
+        const a = (simple ? Math.min(0.7, dim(r) * 1.7) : dim(r)) * deep(low)
+        const isFront = front(...at)
+        if (spiralAt(i, j, more)) {
+          const id = `${i},${j}`
+          let c = made.coils.get(id)
+          if (!c) {
+            const of = spiral(cam, i, j)
+            made.coils.set(id, (c = { of, road: coil(cam, of) }))
+          }
+          const { of, road: all } = c
+          spirals.push(of)
+          items.push({ near: depth(cam, ...at), z: low, front: isFront, paint: () => {
+            pillar(...at, of.z0 + of.turns * 34 - 8, a * 1.3)
+            for (const p of all) road(p, Math.min(0.8, a * (simple ? 0.8 : 1.7)), neon[of.seed % 3], false)
+          } })
+          continue
+        }
+        const list = blockAt(i, j, more).sort((m, n) => depth(cam, ...m.at) - depth(cam, ...n.at))
+        if (!list.length) continue
+        items.push({ near: depth(cam, ...at), z: low, front: isFront, paint: () => {
+          const base: P2[] = [[at[0] - 3, at[1] - 3], [at[0] + 3, at[1] - 3], [at[0] + 3, at[1] + 3], [at[0] - 3, at[1] + 3]]
+          cliff(base, low, a, i * 13 + j)
+          const top = shapeOf([base.map(([x, y]) => project(cam, x, y, low))])
+          g.globalAlpha = 1
+          g.fillStyle = slab
+          g.fill(top)
+          hide(top)
+          g.globalAlpha = a * 0.8
+          g.strokeStyle = edge
+          g.lineWidth = 0.8
+          g.stroke(top)
+          for (const b of list) building(b, low)
+        } })
+      }
+      const building = (b: Far, low: number) => {
+        const id = `${b.at}`
+        let parts = simple ? undefined : made.parts.get(id)
+        if (!parts) {
           // Nothing in front may stand before a workspace: it is only as high as its distance allows.
-          const near = depth(cam, ...b.at) - edgeAt(b.at[0] * cos - b.at[1] * sin, sin, cos)
-          const z = near > -b.w && Number.isFinite(near) ? Math.min(b.z, Math.max(5, (near - b.w * 0.8) * cam.scale * cam.tilt * 0.92)) : b.z
+          const z = Math.max(5, Math.min(b.z * 1.1 - low * 0.55, headroom(cam, ...b.at, b.w * 0.8) - low))
           const site = { look: b.look, seed: b.seed, at: b.at, w: b.w, d: b.w, turn: 0 }
-          shape = facesOf(cam, site, simple ? [{ x: 0, y: 0, w: b.w * 0.8, d: b.w * 0.8, n: 4, turn: 0, z0: 0, z1: z, top: 1, slant: 0, skin: 'glass' }] : raise(b.look, b.w, b.w, z, b.w * cam.scale, b.seed).mods)
-          if (!simple) made.shapes.set(key, shape)
+          const own = { ...cam, cy: cam.cy - low }
+          parts = facesOf(own, site, simple ? [{ x: 0, y: 0, w: b.w * 0.8, d: b.w * 0.8, n: 4, turn: 0, z0: 0, z1: z, top: 1, slant: 0, skin: 'glass' }] : raise(b.look, b.w, b.w, z, b.w * cam.scale, b.seed).mods).map((m, n): Part => {
+            const part: Part = { walls: shapeOf([...m.front, ...m.side]), roof: shapeOf([m.roof]), light: m.light, warm: null, cool: null }
+            // A few rooms where somebody is up.
+            if (!simple) m.front.concat(m.side).forEach((q, f) => {
+              const [p0, p1, , p3] = q
+              const [len, high] = [Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), p0[1] - p3[1]]
+              if (len < 7 || high < 9) return
+              const to = (part[(b.seed + n + f) % 4 ? 'warm' : 'cool'] ??= new Path2D())
+              for (let c = 0; c < len / 5 - 1; c++)
+                for (let s = 0; s < high / 6 - 1; s++) {
+                  if (noise(b.seed + n * 7 + c, s * 3 + f) > 0.15) continue
+                  const t = (c + 0.7) / (len / 5)
+                  to.rect(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - s * 6 - 6, 2.4, 2.7)
+                }
+            })
+            return part
+          })
+          if (!simple) made.parts.set(id, parts)
         }
         // From far away the lines are finer, so they are drawn a little brighter.
-        const a = simple ? Math.min(0.7, dim(b.r) * 1.7) : dim(b.r)
+        const a = (simple ? Math.min(0.7, dim(b.r) * 1.7) : dim(b.r)) * deep(low)
         const tone = neon[b.seed % 3]
-        shape.forEach((m, n) => {
+        for (const m of parts) {
           g.globalAlpha = 1
-          g.beginPath()
-          m.front.forEach((q) => line(g, q))
-          m.side.forEach((q) => line(g, q))
           g.fillStyle = wall
-          g.fill()
+          g.fill(m.walls)
+          g.fillStyle = roofs
+          g.fill(m.roof)
+          hide(m.walls)
+          hide(m.roof)
           g.globalAlpha = a
           g.lineWidth = 0.75
           g.strokeStyle = (simple ? b.seed % 7 === 0 : m.light && b.seed % 2) ? tone : edge
-          g.stroke()
-          g.beginPath()
-          line(g, m.roof)
-          g.globalAlpha = 1
-          g.fillStyle = roofs
-          g.fill()
-          g.globalAlpha = a
-          g.stroke()
-          if (simple) return
-          // A few rooms where somebody is up.
-          m.front.concat(m.side).forEach((q, f) => {
-            const [p0, p1, , p3] = q
-            const [len, high] = [Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), p0[1] - p3[1]]
-            if (len < 7 || high < 9) return
-            g.fillStyle = (b.seed + n + f) % 4 ? lit : `color-mix(in srgb, ${neon[1]} 70%, ${core})`
-            g.globalAlpha = a * 0.62
-            for (let c = 0; c < len / 5 - 1; c++)
-              for (let s = 0; s < high / 6 - 1; s++) {
-                if (noise(b.seed + n * 7 + c, s * 3 + f) > 0.13) continue
-                const t = (c + 0.7) / (len / 5)
-                g.fillRect(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - s * 6 - 6, 2.4, 2.7)
-              }
-          })
-        })
+          g.stroke(m.walls)
+          g.stroke(m.roof)
+          g.globalAlpha = a * 0.66
+          if (m.warm) {
+            g.fillStyle = lit
+            g.fill(m.warm)
+          }
+          if (m.cool) {
+            g.fillStyle = cool
+            g.fill(m.cool)
+          }
+        }
       }
+      g.lineJoin = 'round'
+      items.sort((a, b) => Number(a.front) - Number(b.front) || a.near - b.near || a.z - b.z)
+      let rock = false
+      const middle = () => {
+        rock = true
+        for (const m of rocks(cam, plots)) cliff(m.base, m.top, 0.72, m.seed, true)
+      }
+      for (const m of items) {
+        if (m.front && !rock) middle()
+        m.paint()
+      }
+      if (!rock) middle()
       g.globalAlpha = 1
       const picture = kept?.picture ?? document.createElement('canvas')
       picture.width = cw
       picture.height = ch
       picture.getContext('2d')?.drawImage(el, 0, 0)
-      kept = { key, picture }
+      // Its cars come a moment later, so the picture doesn't wait for them.
+      kept = null
+      setTraffic(null)
+      again = setTimeout(() => {
+        const seen: Traffic = { cam, fine: FINE, k, ox, oy, see, lines, spirals, more, heights: made.heights, below: below.m ? read(below.m) : NONE, above: above.m ? read(above.m) : NONE, simple }
+        kept = { key, picture, traffic: seen }
+        setTraffic(seen)
+      }, 60)
     })
     return () => (cancelAnimationFrame(raf), clearTimeout(again))
-  }, [made, size, view.x, view.y, view.z, box.x, box.y, box.w, box.h, more, away, theme]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <canvas ref={ref} className="pt-sprawl" data-off={away || undefined} aria-hidden />
+  }, [made, size, view.x, view.y, view.z, box.x, box.y, box.w, box.h, more, away, theme, plots]) // eslint-disable-line react-hooks/exhaustive-deps
+  useCars(cars, away ? null : traffic, size)
+  return (
+    <div className="pt-beyond" style={{ inset: -PAST, transformOrigin: `${PAST}px ${PAST}px`, transform: `translate(${now.x - view.x * zoom}px, ${now.y - view.y * zoom}px) scale(${zoom})` }} aria-hidden>
+      <canvas ref={ref} className="pt-sprawl" data-off={away || undefined} />
+      <canvas ref={cars} className="pt-sprawl" data-off={away || undefined} />
+    </div>
+  )
 }

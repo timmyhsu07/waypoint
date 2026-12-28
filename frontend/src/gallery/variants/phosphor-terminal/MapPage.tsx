@@ -75,7 +75,7 @@ function Beyond({ turn: to, view, count: n }: { turn: number; view: View; count:
   const more = n > 5
   const cam = useMemo(() => camera(to, more), [to, more])
   const nv = nearView(Math.min(n, PLOT_COUNT) + 1)
-  return <Sprawl cam={cam} view={view} box={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} more={more} away={turning} />
+  return <Sprawl cam={cam} view={view} box={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} more={more} away={turning} plots={Math.min(n, PLOT_COUNT)} />
 }
 
 export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; onBox: (id: string) => void }) {
@@ -203,7 +203,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
                 <>
                   {c.values.detail ? 'Height is memory. A lit sign is an open window.' : 'Height is memory.'}
                   <br />
-                  {c.values.detail ? 'Low blocks are open to dos. Cars are saved tabs.' : 'Low blocks are open to dos.'}
+                  {c.values.detail ? 'Low blocks are open to dos. Parked cars are saved tabs.' : 'Low blocks are open to dos.'}
                   {c.values.detail && (
                     <>
                       <br />

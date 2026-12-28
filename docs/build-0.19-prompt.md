@@ -1,6 +1,6 @@
 # Build 0.19: faster, a morning sync, a winter calendar, blank notes, one Sync page
 
-Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control), K4 (Settings' colors), L (the name in Wireframe terminal), W (its city) and U (the picker, help, boards and folders) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
+Branch `build-0.19`, on top of `build-0.18` (a751175). M (one map for every screen), K1 (Control), K4 (Settings' colors), L (the name in Wireframe terminal), W (its city), U (the picker, help, boards and folders) and V (the hologram, and a Map without a ground) are built; the rest waits. Plan with questions: https://claude.ai/artifact/3rGNQeXyet8FbDw5DpgamV. Clickable demo in the four designs: https://claude.ai/artifact/7C7kXbhyonrrojk6qPGXRZ. My words are from 2026-12-27, 10:15. Fill in my answers where it says **Choice**, then build.
 
 Facts from the code at a751175:
 - Google syncs every 180 s (`backend/waypoint/sync.py` `SYNC_EVERY_S`), paused while Waypoint.app is minimized.
@@ -66,6 +66,13 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - U5 Folders: filled from the bottom with a teal circuit instead of bars, the memory written inside.
 - U6 Words: "Priority" instead of "Urgent" with its number; "9 days late" instead of "Stale 9d". Deadlines line up on the right again (my slip in ST-G65).
 - U7 The titles of Settings and Sync have the same light as every other page's.
+
+## V. A hologram, and a Map without a ground (my words, 2026-12-27, 23:02 and 23:04; built in ST-G70 and ST-G71)
+- V1 The icon in Wireframe terminal's corner is a hologram over a small projector: a thick plate that turns by itself, slow while the W faces me. A drag spins it, a throw runs out, and while I hold it a large one stands under the name. A click still opens Today. With Motion off it stands a little turned, and a drag still works (`hologram.ts`, `Holo.tsx`).
+- V2 The name is in lowercase pixels with depth, its bars thinner down the letters like a sun on an old screen (`digitalPath`). It is first under "Name letters"; the other five stay on trial.
+- V3 The Map has no ground (`roads.ts`): each block stands at a height of its own on walls that go down into the dark, the workspaces' plots are terraces on the highest rock, and the blocks around them are the lowest.
+- V4 Roads on many levels: deep streets, streets through the rock and between the plots, expressways over them (one crosses the workspaces beside Today) and spirals that join levels. Two streets that cross never share a height, except where the ring around the workspaces closes.
+- V5 Cars (`traffic.ts`, `Cars.tsx`): white streaks coming, red ones going, ten times a second, hidden behind what stands before their road. Scenery: saved tabs are the parked cars. Still with Motion off. "New buildings" off brings back the old Map, without any of this.
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.

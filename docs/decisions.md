@@ -522,3 +522,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 - `help` is made from rows that name every part of a command (`kit/help.ts`), and a test fails when a part has no explanation. Reason: help must not fall behind the commands.
 - "Stale 9d" is now "9 days late" on every page. The data keeps its short form (`Late 9d`). Reason: "stale" did not say what was wrong.
 - The day strip draws the Map's own buildings on a canvas and keeps the still parts, so opening Today draws them once. Reason: speed (S); drawing them each time cost about 20 ms a page change.
+
+## 2026-12-27, night: a hologram, and a Map without a ground (build 0.19, not installed)
+- The icon turns without a 3D library: a flat copy seen from the side is one skew, so a stack of copies is a solid plate. Reason: a library would be larger than the whole design.
+- Roads and heights come from each corner's own number, like the buildings, so nothing is stored and a corner always looks the same.
+- A road's visibility is read once into a small sheet, and each car asks it. Cutting the cars out of a picture on every frame kept the test browser 75% busy at rest; now it is about 13 to 18% (3% before the living city). Not measured on the Mac: part of P0.
+- Dragging the Map moves its picture, which is drawn 160 px past the board, and draws it again once the hand rests or it runs out. Reason: drawing the whole city for every step of a drag made it stutter.
