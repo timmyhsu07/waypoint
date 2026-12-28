@@ -544,3 +544,6 @@ Tim's choices of 04:02 on the build 0.18 page.
 - An endless CSS animation that glides makes the browser build the page 60 times a second. In Wireframe terminal none is left: they step on the shared clock, ten times a second, or stand still. The folders' moving light was one (28%).
 - Measure the CPU of all the browser's processes, not the main thread: scripts were 2% of the Map's cost.
 - The far city is drawn 26 blocks or roads a frame and shown when it is done. Reason: drawn at once it stopped a drag for 350 ms.
+- A drag on the Map painted the whole SVG city again on every frame (2.4 s of painting for 80 frames), because its box had a new transform and no layer of its own. `.pt-pan` moves, `.pt-world` inside it scales: a move paints nothing, and a zoom still paints sharp.
+- The far city is six canvases, not one: a picture of 8 million pixels held a frame up for 150 ms when it was rendered in one go.
+- Cars are off by default. Without them the Map at rest costs about half (30 to 15% of a core, test browser, before the larger far city; 21% with it).

@@ -147,15 +147,14 @@ function far(t: Traffic, now: number): [Car[], Car[]] {
 }
 
 /** Keeps the cars of `traffic` moving on `ref`. */
-export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traffic | null, size: { w: number; h: number }, /** How much of the picture lies past the board, on each side: no cars there. */ past: number) {
+export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traffic | null, /** The board's size. */ w: number, h: number, /** How much of the picture lies past the board, on each side: no cars there. */ past: number) {
   const { on, look } = useContext(Moves)
   const calm = useCalm()
   const hidden = useHidden()
-  const [w, h] = [size.w - past * 2, size.h - past * 2]
   useEffect(() => {
     const el = ref.current
     const g = el?.getContext('2d')
-    if (!el || !g || w <= 0 || h <= 0) return
+    if (!el || !g || !w || !h) return
     if (!traffic) return void g.clearRect(0, 0, el.width, el.height)
     const css = getComputedStyle(el)
     const of = (n: string) => css.getPropertyValue(n).trim()
