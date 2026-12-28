@@ -94,7 +94,9 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 
 ### The two Cyber designs (my words, 2026-12-28, 02:44)
 - E6 Cyber + code has the Orbital colors of Cyber + Mono, value by value; a test keeps them the same. Built in ST-G90 and ST-G91.
-- E7 A fixed version of the two comes next. I compare them in `cyber-compare.html` (nine parts, seven pages, a list of faults) and paste my choices in the chat. Don't start it before that.
+- E7 One fixed Cyber design replaces both (my choices, 2026-12-28, 15:10). On every page: the logo is drawn in characters and turns into Cyber + Mono's logo; slanted tabs without gaps; panels with a small upright name tag and no strip that fills; the day as a plain bar with Wireframe terminal's buildings as markers and no blocks; a to do is its title with the workspace under it, the due day in a red box when it is late or high, and small signs for timer, edit and delete; Cyber + code's buttons and pictures, a different picture in each place (a sun, a solar system, Earth with Moon and Sun as in real life); the command line over Mono's bar with the clock; no tag at the right edge. All six faults of the comparison get fixed.
+- E8 By page: Map as in Cyber + code, workspaces apart from stats, status, log and now playing; Today with Mono's day over code's panels; Workspaces, Inbox and Calendar in Mono's layout with code's look; Notes as in Cyber + code; Prep with code's table over Mono's three panels.
+- E9 I pick a version of each page in `cyber-versions.html` (source: `proposed-designs/cyber-fixed/`; seven pages in three or four versions, three ways to draw the logo). **Choice:** the picks. Build after that.
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.

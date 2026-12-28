@@ -552,3 +552,8 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Code terminal has no tabs. Every page is a file in the explorer, so there is one place to look for a page.
 - Cyber + code's Orbital takes every value from Cyber + Mono's: green for what is lit, selected or next, amber for text and the present. A theme can set a panel's title, what is next and the sun's light and water apart.
 - A fixed version of the two Cyber designs waits for my choices from the comparison file.
+
+## 2026-12-28: one Cyber design in place of two (build 0.19, not built yet)
+- Cyber + Mono and Cyber + code become one design with Mono's layouts and Cyber + code's look. Reason: my picks from the comparison took layouts mostly from the first and letters, tabs, buttons and pictures from the second.
+- Pictures of the sky are computed from real elements, not drawn by hand: they stay right on any date and need no network.
+- The versions are a live page outside the app (`proposed-designs/cyber-fixed/`). The app changes once, after the picks.
