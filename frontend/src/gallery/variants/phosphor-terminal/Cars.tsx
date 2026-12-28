@@ -7,7 +7,7 @@ import type { Draw } from '../../kit/motion'
 import { HALF } from './city'
 import { project, type Camera } from './iso'
 import { lane, onStreet, type Street } from './roads'
-import { add, read, shine, streaks, type Fit, type Sheet } from './traffic'
+import { carInk, carOf, garage, read, seenOf, wayOf, type Car, type Fit, type Sheet } from './traffic'
 
 /** Something the city paints, in its order: a road of one of the two kinds, or what hides one. */
 export type Veil = { d: string; road: 'street' | 'over' | null }
@@ -18,6 +18,7 @@ export function Cars({ cam, roads, veil, plates, view }: { cam: Camera; roads: R
   const { x, y, w: vw, h: vh } = view
   const held = JSON.stringify(plates)
   const draw = useMemo((): Draw => {
+    let paint: { size: string; draw: ReturnType<typeof garage> } | null = null
     let sheets: { size: string; street: Sheet | null; over: Sheet | null } | null = null
     /** Reads where the streets, and the road over them, can be seen: a sheet the size of the picture in CSS pixels. */
     const make = (w: number, h: number, fit: Fit) => {
@@ -45,18 +46,21 @@ export function Cars({ cam, roads, veil, plates, view }: { cam: Camera; roads: R
       const k = Math.min(w / vw, h / vh)
       const fit: Fit = { k, x: (w - vw * k) / 2 - x * k, y: (h - vh * k) / 2 - y * k }
       if (sheets?.size !== `${w} ${h}`) sheets = make(w, h, fit)
-      const ink = { coming: `color-mix(in srgb, ${of('--mark')} 45%, ${of('--core')})`, going: of('--hot'), core: of('--core') }
+      const size = `${w} ${h} ${of('--bg')}`
+      if (paint?.size !== size) paint = { size, draw: garage(cam, carInk(of), (k * g.canvas.width) / w) }
       g.translate(fit.x, fit.y)
       g.scale(k, k)
       for (const kind of ['street', 'over'] as const) {
-        const cars = streaks()
+        const cars: Car[] = []
         const sheet = sheets[kind]
         if (!sheet) continue
         const run = (r: Street, from: number, to: number, z: (u: number) => number) => {
-          for (const [way, side] of [[1, 0.2], [-1, -0.2]] as const)
-            for (const u of lane(r, way, 40 + t, from, to)) {
-              const back = Math.max(from, Math.min(to, u - way * (r.pace > 3 ? 0.62 : 0.4)))
-              add(cars, project(cam, ...onStreet(r, u, side), z(u)), project(cam, ...onStreet(r, back, side), z(back)), sheet, fit)
+          for (const [way, side] of [[1, 0.21], [-1, -0.21]] as const)
+            for (const { u, id } of lane(r, way, 40 + t, from, to)) {
+              const at = (d: number) => project(cam, ...onStreet(r, u + d, side), z(u))
+              // It comes out of the rock and goes back into it.
+              const part = seenOf(at(0.4), at(-0.4), sheet, fit) * Math.min(1, (u - from) / 0.6, (to - u) / 0.6)
+              if (part > 0) cars.push({ p: at(0), ...carOf(id), way: wayOf(r.turned, way), seen: part })
             }
         }
         if (kind === 'over') run(roads.over, roads.from, roads.to, roads.z)
@@ -64,7 +68,7 @@ export function Cars({ cam, roads, veil, plates, view }: { cam: Camera; roads: R
           run(roads.wide, -HALF, HALF, () => 0)
           run(roads.short, -HALF, 3, () => 0)
         }
-        shine(g, cars, ink, 1.6, 1)
+        paint.draw(g, cars)
       }
     }
   }, [cam, roads, veil, held, x, y, vw, vh])

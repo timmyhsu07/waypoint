@@ -1,6 +1,6 @@
-// The cars on the Map's roads (roads.ts): short streaks of light, white coming and red going, as from far above at night. They
-// are moved ten times a second on a canvas of their own, and drawn only where their road can be seen. Scenery: parked cars are
-// still the saved tabs. With Motion off they stand still.
+// The cars on the Map's roads (roads.ts): a few small models (vehicles.ts), slow, so the city lives without calling for
+// attention. They are moved ten times a second on a canvas of their own, and drawn only where their road can be seen.
+// Scenery: parked cars are still the saved tabs. With Motion off they stand still.
 
 import { useContext, useEffect, useRef, type RefObject } from 'react'
 import { beat, Moves, useCalm, useHidden } from '../../kit/motion'
@@ -8,6 +8,7 @@ import { HALF } from './city'
 import { noise } from './cityDetail'
 import { depth, project, type Camera, type P2 } from './iso'
 import { edgeAt, heightAt, lane, onSpiral, onStreet, type Spiral, type Street } from './roads'
+import { CARS, drawModel, type Paint } from './vehicles'
 
 export type Traffic = {
   cam: Camera
@@ -42,55 +43,55 @@ const open = (s: Sheet, f: Fit, p: P2) => {
   const [x, y] = [Math.round(p[0] * f.k + f.x), Math.round(p[1] * f.k + f.y)]
   return x >= 0 && y >= 0 && x < s.w && y < s.h && s.on[y * s.w + x] === 1
 }
-type Streaks = { coming: P2[]; going: P2[]; noses: { coming: P2[]; going: P2[] } }
-export const streaks = (): Streaks => ({ coming: [], going: [], noses: { coming: [], going: [] } })
-const PARTS = 3
-/** Adds a car between two points of the screen, only what `sheet` lets through: white if it comes nearer, red if it goes. */
-export function add(to: Streaks, nose: P2, tail: P2, sheet: Sheet, fit: Fit) {
-  const way = nose[1] >= tail[1] ? 'coming' : 'going'
-  const at = (i: number): P2 => [nose[0] + ((tail[0] - nose[0]) * i) / PARTS, nose[1] + ((tail[1] - nose[1]) * i) / PARTS]
-  let from = -1
-  for (let i = 0; i <= PARTS; i++) {
-    const free = open(sheet, fit, at(i))
-    if (free && from < 0) from = i
-    if (from >= 0 && (!free || i === PARTS)) {
-      const end = free ? i : i - 1
-      if (end > from) to[way].push(at(from), at(end))
-      if (!from) to.noses[way].push(nose)
-      from = -1
-    }
-  }
+/** One car to draw: where, which model, its color, the way it heads in quarter turns, and how much of it can be seen. */
+export type Car = { p: P2; model: number; tone: number; way: number; seen: number }
+/** How much of a car between its nose and its tail `sheet` lets through, 0 to 1. */
+export function seenOf(nose: P2, tail: P2, sheet: Sheet, fit: Fit): number {
+  let n = 0
+  for (let i = 0; i < 5; i++) n += open(sheet, fit, [nose[0] + ((tail[0] - nose[0]) * i) / 4, nose[1] + ((tail[1] - nose[1]) * i) / 4]) ? 1 : 0
+  return n / 5
 }
 
-/** Draws streaks: a glow, the light, and a bright point at its nose. */
-export function shine(g: CanvasRenderingContext2D, s: Streaks, ink: { coming: string; going: string; core: string }, wide: number, alpha: number) {
-  for (const way of ['coming', 'going'] as const) {
-    const at = s[way]
-    if (!at.length) continue
-    const d = new Path2D()
-    for (let i = 0; i < at.length; i += 2) {
-      d.moveTo(at[i][0], at[i][1])
-      d.lineTo(at[i + 1][0], at[i + 1][1])
-    }
-    g.lineCap = 'round'
-    g.strokeStyle = ink[way]
-    g.lineWidth = wide * 3.2
-    g.globalAlpha = alpha * 0.22
-    g.stroke(d)
-    g.lineWidth = wide
-    g.globalAlpha = alpha
-    g.stroke(d)
-    g.fillStyle = way === 'coming' ? ink.core : ink.going
-    const r = wide * 0.62
-    for (const p of s.noses[way]) g.fillRect(p[0] - r, p[1] - r, r * 2, r * 2)
-  }
-  g.globalAlpha = 1
+/** The theme's colors for cars: most are plain, a few are painted. */
+export function carInk(of: (name: string) => string): Paint[] {
+  const [bg, core] = [of('--bg'), of('--core')]
+  const own = (body: string, trim: string): Paint => ({ body, trim, glass: `color-mix(in srgb, ${of('--neon-1')} 34%, ${bg})`, bg, core })
+  const plain = (n: number) => `color-mix(in srgb, ${of('--text')} ${n}%, ${bg})`
+  const painted = (n: string) => `color-mix(in srgb, ${of(n)} 62%, ${bg})`
+  return [own(plain(62), of('--mark')), own(plain(40), plain(66)), own(plain(80), of('--neon-0')), own(painted('--neon-1'), plain(50)), own(painted('--neon-0'), plain(70))]
 }
+/** Draws cars from pictures of their models, each made once for a color and a heading. */
+export function garage(cam: Camera, ink: Paint[], px: number) {
+  const kept = new Map<string, HTMLCanvasElement>()
+  const half = cam.scale * 1.05
+  return (g: CanvasRenderingContext2D, cars: Car[]) => {
+    for (const c of cars) {
+      const id = `${c.model} ${c.tone} ${c.way}`
+      let pic = kept.get(id)
+      if (!pic) {
+        pic = document.createElement('canvas')
+        pic.width = pic.height = Math.ceil(half * 2 * px)
+        const s = pic.getContext('2d')
+        if (!s) continue
+        s.setTransform(px, 0, 0, px, pic.width / 2, pic.height / 2)
+        drawModel(s, cam, CARS[c.model], (c.way * Math.PI) / 2, ink[c.tone])
+        kept.set(id, pic)
+      }
+      g.globalAlpha = c.seen
+      g.drawImage(pic, c.p[0] - half, c.p[1] - half, half * 2, half * 2)
+    }
+    g.globalAlpha = 1
+  }
+}
+/** The car a number stands for: its model and its color, always the same. */
+export const carOf = (n: number) => ({ model: [0, 1, 2, 0, 3, 4, 0, 1][Math.floor(noise(n, 61) * 8) % 8], tone: [0, 1, 0, 1, 2, 0, 1, 3, 4, 0][Math.floor(noise(n, 67) * 10) % 10] })
+/** Which quarter turn a car heads: along x or y, up or down it. */
+export const wayOf = (turned: boolean, way: number) => (turned ? (way > 0 ? 0 : 2) : way > 0 ? 1 : 3)
 
 const LANES = [[1, 0.2], [-1, -0.2]] as const
-/** The cars past the workspaces, for the lower and the upper roads. */
-function far(t: Traffic, now: number): [Streaks, Streaks] {
-  const out: [Streaks, Streaks] = [streaks(), streaks()]
+/** The cars past the workspaces: those on the lower roads, then those on the upper ones. */
+function far(t: Traffic, now: number): [Car[], Car[]] {
+  const out: [Car[], Car[]] = [[], []]
   const { cam, see } = t
   const sheets = [t.below, t.above]
   const fit: Fit = { k: t.k * t.fine, x: t.ox * t.fine, y: t.oy * t.fine }
@@ -107,7 +108,7 @@ function far(t: Traffic, now: number): [Streaks, Streaks] {
     const [u0, u1] = [Math.max(a[0], b[0], -400), Math.min(a[1], b[1], 400)]
     if (u0 >= u1) continue
     for (const [way, side] of LANES)
-      for (const u of lane(s, way, now, u0, u1, t.simple ? 2.4 : 1)) {
+      for (const { u, id } of lane(s, way, now, u0, u1)) {
         if (Math.abs(s.at) < HALF) {
           if (Math.abs(u) < HALF + 0.3) continue
           if (t.more && s.a === -1 && u > HALF && u < HALF + 7) continue
@@ -117,24 +118,26 @@ function far(t: Traffic, now: number): [Streaks, Streaks] {
           }
         }
         const z = heightAt(cam, s, u, seen)
-        const nose = project(cam, ...onStreet(s, u, side * (s.wide / 0.45)), z)
-        if (!inside(nose)) continue
-        const back = u - way * (s.pace > 3 ? 0.62 : 0.4)
+        const out0 = side * (s.wide / 0.45)
+        const p = project(cam, ...onStreet(s, u, out0), z)
+        if (!inside(p)) continue
+        const end = (d: number) => project(cam, ...onStreet(s, u + d, out0), z)
         const high = z > 8 ? 1 : 0
-        add(out[high], nose, project(cam, ...onStreet(s, back, side * (s.wide / 0.45)), heightAt(cam, s, back, seen)), sheets[high], fit)
+        const part = seenOf(end(0.4), end(-0.4), sheets[high], fit)
+        if (part) out[high].push({ p, ...carOf(id), way: wayOf(s.turned, way), seen: part })
       }
   }
   for (const s of t.spirals) {
     if (!inside(project(cam, ...s.at, s.z0 + 40))) continue
     const end = s.turns * Math.PI * 2
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 2; i++) {
       const way = i % 2 ? 1 : -1
-      const p = (((now * 0.62 * way + i * 1.9 + noise(i, s.seed)) % end) + end) % end
-      const at = (a: number) => {
-        const q = onSpiral(s, Math.max(0, Math.min(end, a)), s.r + (way > 0 ? 0.16 : -0.16))
-        return project(cam, ...q.p, q.z)
-      }
-      add(out[0], at(p), at(p - way * 0.2), t.below, fit)
+      const a = (((now * 0.3 * way + i * 5.9 + noise(i, s.seed) * 4) % end) + end) % end
+      const q = onSpiral(s, a, s.r + (way > 0 ? 0.16 : -0.16))
+      const p = project(cam, ...q.p, q.z)
+      const part = seenOf([p[0] - 5, p[1]], [p[0] + 5, p[1]], t.below, fit)
+      // It heads along the bend, to the nearest eighth of a turn.
+      if (part) out[0].push({ p, ...carOf(s.seed + i), way: (Math.round((a / (Math.PI / 2) + way) * 2) / 2) % 4, seen: part })
     }
   }
   return out
@@ -154,9 +157,8 @@ export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traff
     if (!traffic) return void g.clearRect(0, 0, el.width, el.height)
     const css = getComputedStyle(el)
     const of = (n: string) => css.getPropertyValue(n).trim()
-    const ink = { coming: `color-mix(in srgb, ${of('--mark')} 45%, ${of('--core')})`, going: of('--hot'), core: of('--core') }
-    // Soft streaks need no finer pixels than this.
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1)
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const draw = garage(traffic.cam, carInk(of), dpr * traffic.k)
     const [cw, ch] = [Math.ceil(w * dpr), Math.ceil(h * dpr)]
     start.current ||= performance.now()
     const frame = () => {
@@ -166,7 +168,7 @@ export function useCars(ref: RefObject<HTMLCanvasElement | null>, traffic: Traff
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.clearRect(0, 0, cw, ch)
       g.setTransform(dpr * traffic.k, 0, 0, dpr * traffic.k, dpr * traffic.ox, dpr * traffic.oy)
-      far(traffic, now).forEach((cars, i) => shine(g, cars, ink, traffic.simple ? 1.9 : 1.5, i ? 0.95 : 0.8))
+      for (const cars of far(traffic, now)) draw(g, cars)
     }
     frame()
     if (on && !calm && !hidden) return beat(frame, 100)

@@ -44,7 +44,7 @@ export function floorOf(i: number, j: number): number {
 export const spiralAt = (i: number, j: number, more: boolean) => Math.max(Math.abs(i), Math.abs(j)) > 1 && !(more && ((i === 2 && (j === -1 || j === 0)) || (j === 2 && (i === -1 || i === 0)))) && noise(i * 3 + 1, j * 5 + 2) > 0.93
 
 // ---- streets, a line each: `turned` runs along x at one y, the others along y at one x
-export type Street = { turned: boolean; /** Which line of streets: it stands at `a` * 7 + 3.5. */ a: number; at: number; /** Cells a second, and cells from car to car. */ pace: number; gap: number; tone: number; wide: number }
+export type Street = { turned: boolean; /** Which line of streets: it stands at `a` * 7 + 3.5. */ a: number; at: number; /** Cells a second, and cells from car to car. */ pace: number; gap: number; wide: number }
 const HIGH = [[-88, -30, 26, 58], [-60, -8, 42, 76]]
 export const node = (b: number) => b * PITCH - 3.5
 
@@ -85,7 +85,7 @@ export function heightAt(c: Camera, s: Street, u: number, seen: Map<number, numb
 export function street(turned: boolean, a: number): Street {
   const n = a * 5 + (turned ? 31 : 0)
   const fast = (a === 0 && !turned) || noise(n, 4) > 0.55
-  return { turned, a, at: a * PITCH + 3.5, pace: fast ? 3.4 : 1.9, gap: fast ? 2.6 : 3.7, tone: Math.floor(noise(n, 9) * 3) % 3, wide: fast ? 0.5 : 0.4 }
+  return { turned, a, at: a * PITCH + 3.5, pace: fast ? 1.5 : 0.95, gap: fast ? 15 : 20, wide: fast ? 0.5 : 0.42 }
 }
 /** A place on a street: `side` cells beside its middle. */
 export const onStreet = (s: Street, u: number, side = 0): P2 => (s.turned ? [u, s.at + side] : [s.at + side, u])
@@ -148,16 +148,16 @@ export function wallsOf(c: Camera, base: P2[]): [P2, P2][] {
 }
 
 // ---- cars
-/** Where the cars of one lane are at `t`, from `u0` to `u1`: endless, evenly spread but never in step. `way` is 1 or -1. */
-export function lane(s: Street, way: 1 | -1, t: number, u0: number, u1: number, thin = 1): number[] {
-  const gap = s.gap * thin
+/** Where the cars of one lane are at `t`, from `u0` to `u1`: endless, few and never in step, each with a number of its own. `way` is 1 or -1. */
+export function lane(s: Street, way: 1 | -1, t: number, u0: number, u1: number): { u: number; id: number }[] {
+  const { gap } = s
   const run = t * s.pace * way
-  const out: number[] = []
+  const out: { u: number; id: number }[] = []
   for (let k = Math.floor((u0 - run) / gap) - 1; k <= Math.ceil((u1 - run) / gap); k++) {
     const luck = noise(k * 3 + s.a, way * 7 + (s.turned ? 2 : 0))
     if (luck < 0.2) continue
     const u = k * gap + run + luck * gap * 0.7
-    if (u >= u0 && u <= u1) out.push(u)
+    if (u >= u0 && u <= u1) out.push({ u, id: k * 13 + s.a * 101 + way * 7 + (s.turned ? 50 : 0) })
   }
   return out
 }

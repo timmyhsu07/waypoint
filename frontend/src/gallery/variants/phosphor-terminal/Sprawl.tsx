@@ -136,7 +136,8 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
       const [bg, edge, lit, core] = [of('--bg'), of('--line'), of('--mark'), of('--core')]
       const neon = [of('--neon-0'), of('--neon-1'), of('--neon-2')]
       const mix = (a: string, n: number, b: string) => `color-mix(in srgb, ${a} ${n}%, ${b})`
-      const [wall, roofs, slab, tar, under] = [mix(edge, 9, bg), mix(edge, 20, bg), mix(edge, 7, bg), mix(edge, 17, bg), mix(edge, 34, bg)]
+      const [wall, roofs, slab] = [mix(edge, 9, bg), mix(edge, 20, bg), mix(edge, 7, bg)]
+      const [tar, laneInk] = [of('--tar'), of('--lane')]
       const cool = mix(neon[1], 70, core)
       const inView = ([x, y]: P2, pad: number, down = pad) => x > see.x0 - pad && x < see.x1 + pad && y > see.y0 - down && y < see.y1 + 130
       const simple = k < 0.62
@@ -182,13 +183,15 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
           }
         }
       }
-      const road = (p: Piece, a: number, tone: string, high: boolean) => {
+      const road = (p: Piece, a: number, high: boolean) => {
         const deck = shapeOf([p.deck])
         const sides = shapeOf(p.edge)
         g.globalAlpha = 1
-        g.fillStyle = under
+        // Its own color, so a road never reads as a building; paler the farther it is.
+        const share = Math.min(1, 0.3 + a * 0.95)
+        g.fillStyle = mix(laneInk, Math.round(42 * share), bg)
         g.fill(sides)
-        g.fillStyle = tar
+        g.fillStyle = mix(tar, Math.round(100 * share), bg)
         g.fill(deck)
         hide(sides)
         hide(deck)
@@ -197,19 +200,15 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
           m.globalCompositeOperation = 'source-over'
           m.fill(deck)
         }
-        g.strokeStyle = tone
+        g.strokeStyle = laneInk
         g.lineWidth = high ? 1.1 : 0.9
         g.globalAlpha = Math.min(1, a * (high ? 1.5 : 1.25))
-        g.stroke(shapeOf(p.rails, false))
-        // The light it gives off.
-        g.lineWidth = 5
-        g.globalAlpha = a * 0.2
         g.stroke(shapeOf(p.rails, false))
       }
       const pillar = (x: number, y: number, z: number, a: number) => {
         const [px, py] = project(cam, x, y, z - 4)
         const dark = g.createLinearGradient(0, py, 0, py + 84)
-        dark.addColorStop(0, mix(edge, 40, bg))
+        dark.addColorStop(0, mix(laneInk, 34, bg))
         dark.addColorStop(1, 'transparent')
         g.globalAlpha = Math.min(1, a * 1.4)
         g.fillStyle = dark
@@ -244,7 +243,7 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
               const high = up > 8
               items.push({ near: depth(cam, x, y), z: up, front: front(x, y), paint: () => {
                 if (!cross && up > -24 && !simple) pillar(x, y, up, alpha)
-                road(along(cam, s, u0, u1, z), alpha, high ? neon[s.tone] : up < -30 ? lit : mix(edge, 70, lit), high)
+                road(along(cam, s, u0, u1, z), alpha, high)
               } })
             }
           }
@@ -270,7 +269,7 @@ export function Sprawl({ cam, view: now, box, more, away, plots }: { cam: Camera
           spirals.push(of)
           items.push({ near: depth(cam, ...at), z: low, front: isFront, paint: () => {
             pillar(...at, of.z0 + of.turns * 34 - 8, a * 1.3)
-            for (const p of all) road(p, Math.min(0.8, a * (simple ? 0.8 : 1.7)), neon[of.seed % 3], false)
+            for (const p of all) road(p, Math.min(0.8, a * (simple ? 0.8 : 1.5)), false)
           } })
           continue
         }

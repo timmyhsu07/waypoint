@@ -4,7 +4,7 @@
    line: frames. faint: rules. lit: the lines in a live window.
    neon-0 to 2: the city's signs, haze and light trails; they carry no meaning.
    core: what a sign's light is mixed with (white in the dark, ink on paper); blend: how that light lies on the city.
-   City: road, plot; e = a building asleep, l = live, o = in the selected district (edge, then f for its fill). */
+   City: tar + lane: the roads and their border lines, a color no building has. road, plot; e = a building asleep, l = live, o = in the selected district (edge, then f for its fill). */
 :where(.pt-root) {
   --dim: var(--ink);
   --sel: var(--fill);
@@ -37,6 +37,8 @@
 /* Orbital: the code editor's own, value for value: near-black violet ground, amber as the working text, teal for
    keys and links, green for live and bright, an amber block for what is selected, red only for urgent. */
 .pt-root[data-theme='orbital'] {
+  --tar: #0e3034;
+  --lane: #2c908d;
   --neon-0: #ff4fc8;
   --neon-1: #37dcff;
   --neon-2: #b06cff;
@@ -74,6 +76,8 @@
 /* Night map: the city at night on a red-black ground. Red line work, cyan for what is live or selected, yellow for
    now, next and markers; urgent is solid white, since red is the ground here. */
 .pt-root[data-theme='night'] {
+  --tar: #123238;
+  --lane: #3f9aa3;
   --neon-0: #5df2ff;
   --neon-1: #ff4f9e;
   --neon-2: #ffe34a;
@@ -118,6 +122,8 @@
 }
 /* Mono blue: gray line art, and one ink for what is live, selected or now. */
 .pt-root[data-theme='mono-blue'] {
+  --tar: #1a2542;
+  --lane: #5474c4;
   --neon-0: #5b8cff;
   --neon-1: #d9d9d6;
   --neon-2: #8fb0ff;
@@ -148,6 +154,8 @@
 }
 /* Ice: one cold hue, told apart by brightness; what is selected is solid light. */
 .pt-root[data-theme='ice'] {
+  --tar: #33414b;
+  --lane: #b7cad6;
   --neon-0: #eaf8ff;
   --neon-1: #8fd4ff;
   --neon-2: #b9d3df;
@@ -178,6 +186,8 @@
 /* Sumi: ink on warm paper. Black does the work; one red marks the time and what is urgent. Light here is a soft
    smudge of ink or red. */
 .pt-root[data-theme='sumi'] {
+  --tar: #f0c4be;
+  --lane: #cf5863;
   --neon-0: #bc102c;
   --neon-1: #121212;
   --neon-2: #6b655a;
@@ -214,6 +224,8 @@
 }
 /* Wangan: the night expressway. Charcoal and electric blue, red for what is selected; urgent is cream, never red. */
 .pt-root[data-theme='wangan'] {
+  --tar: #3b1519;
+  --lane: #b93a43;
   --neon-0: #f2353e;
   --neon-1: #4fb4ff;
   --neon-2: #f5eaa8;
@@ -247,6 +259,8 @@
 }
 /* Ghostwire: black glass, sea-green gray and one cold cyan; urgent is the only warm color. */
 .pt-root[data-theme='ghostwire'] {
+  --tar: #3b1626;
+  --lane: #b04a70;
   --neon-0: #17e5c8;
   --neon-1: #8fb5ae;
   --neon-2: #ff4a82;

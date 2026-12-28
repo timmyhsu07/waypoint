@@ -12,6 +12,7 @@ import { clockSign, farNeon, signFor, trails } from './neon'
 import { HALF, TOWER_PX_PER_GB, buildCity, kindOf, todayTower, type Building, type District } from './city'
 import { along, heightAt, onPlot, onStreet, street, type Piece, type Street } from './roads'
 import { Cars, type Veil } from './Cars'
+import { Sky } from './Sky'
 import { NEAR, nearPlates, nearView, type Plate } from './plates'
 import { seedOf } from './designs'
 import { Life, seen, type Alive } from './Life'
@@ -514,7 +515,7 @@ function Terrain(p: Props) {
     </g>
   )
   // Nearest last, so what stands in front covers what is behind it.
-  const standing = [...blocks.map((x) => ({ near: x.near, el: block(x) })), ...small, ...(roads?.bridge.map((b, i) => ({ near: b.near, el: <g key={`over:${i}`} className="pt-roads pt-over" data-tone={roads.over.tone}>{b.post && <path d={b.post} className="pt-post" />}<Road of={b.d} /></g> })) ?? []), { near: 0, el: today }].sort((x, y) => x.near - y.near).map((x) => x.el)
+  const standing = [...blocks.map((x) => ({ near: x.near, el: block(x) })), ...small, ...(roads?.bridge.map((b, i) => ({ near: b.near, el: <g key={`over:${i}`} className="pt-roads pt-over">{b.post && <path d={b.post} className="pt-post" />}<Road of={b.d} /></g> })) ?? []), { near: 0, el: today }].sort((x, y) => x.near - y.near).map((x) => x.el)
 
   const shine = blocks.flatMap((x) => (x.sign && x.b.live ? [{ ...x.sign, key: x.b.key }] : []))
   return (
@@ -577,16 +578,6 @@ function Terrain(p: Props) {
       )}
       <g className="pt-marks">{shown.map(lead)}</g>
       {standing}
-      {pin && (
-        <g className="pt-pin" aria-hidden>
-          <path d={path([pin[0], pin[1]], false)} />
-          <path d={phone ? `M${pin[1][0] + 5} ${pin[1][1]}h-165v-29h165z` : `M${pin[1][0] + 5} ${pin[1][1]}h-110v-20h110z`} className="pt-pin-head" />
-          <text x={pin[1][0] - 2} y={pin[1][1] - (phone ? 7 : 5)} textAnchor="end">
-            {p.next?.label}
-          </text>
-        </g>
-      )}
-      <g className="pt-marks">{shown.map(plate)}</g>
     </svg>
     {fine && (
       <svg className="pt-shine" viewBox={viewBox} aria-hidden>
@@ -609,6 +600,20 @@ function Terrain(p: Props) {
     )}
     {roads && veil.length > 0 && <Cars cam={cam} roads={roads} veil={veil} plates={shown.map((m) => ({ ...placeOf(m), w: phone ? 240 : PLATE.w, h: phone ? 96 : PLATE.h, up: phone ? 30 : 20 }))} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
     {alive.length > 0 && <Life list={alive} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
+    {layered && !turning && <Sky cam={cam} view={phone ? { x: NEAR.x, y: nv.y, w: NEAR.w, h: nv.h } : { x: 0, y: 0, w: VIEW.w, h: VIEW.h }} />}
+    {/* The boxes' names, over everything that moves. */}
+    <svg className="pt-city pt-labels" viewBox={viewBox} data-small={phone || undefined} data-turning={turning || undefined}>
+      {pin && (
+        <g className="pt-pin" aria-hidden>
+          <path d={path([pin[0], pin[1]], false)} />
+          <path d={phone ? `M${pin[1][0] + 5} ${pin[1][1]}h-165v-29h165z` : `M${pin[1][0] + 5} ${pin[1][1]}h-110v-20h110z`} className="pt-pin-head" />
+          <text x={pin[1][0] - 2} y={pin[1][1] - (phone ? 7 : 5)} textAnchor="end">
+            {p.next?.label}
+          </text>
+        </g>
+      )}
+      <g className="pt-marks">{shown.map(plate)}</g>
+    </svg>
     </>
   )
 }

@@ -481,25 +481,45 @@
 }
 .pt-city .pt-roads .pt-road {
   stroke: none;
-  fill: color-mix(in srgb, var(--line) 24%, var(--bg));
+  fill: var(--tar);
 }
 .pt-city .pt-roads .pt-road-edge {
   stroke: none;
-  fill: color-mix(in srgb, var(--line) 46%, var(--bg));
+  fill: color-mix(in srgb, var(--lane) 42%, var(--bg));
 }
 .pt-city .pt-roads .pt-road-line {
-  stroke: color-mix(in srgb, var(--mark) 60%, var(--line));
+  stroke: var(--lane);
   stroke-width: 0.9;
 }
 .pt-city .pt-over .pt-road-line {
-  stroke: var(--tone);
   stroke-width: 1.3;
 }
 .pt-city .pt-roads .pt-post {
-  stroke: color-mix(in srgb, var(--line) 80%, var(--bg));
+  stroke: color-mix(in srgb, var(--lane) 40%, var(--bg));
   stroke-width: 3;
 }
 /* Its plots are roofs of the rock under them, so nothing shows through. */
 .pt-city[data-towers]:has(.pt-roads) .pt-plot:not([data-on]) .pt-plot-area {
   fill: color-mix(in srgb, var(--plot) 9%, var(--bg));
+}
+/* The boxes' names lie over the cars and the sky (Terrain.tsx). */
+.pt-labels {
+  pointer-events: none;
+}
+.pt-labels .pt-mark {
+  pointer-events: auto;
+}
+.pt-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pt-sky > canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.pt-sky > canvas[data-paper] {
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.25));
 }

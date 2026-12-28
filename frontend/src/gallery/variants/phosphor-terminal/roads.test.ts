@@ -3,7 +3,9 @@ import { HALF, plotAt } from './city'
 import { along, coil, corner, floorOf, headroom, heightAt, lane, liftOf, node, rocks, spiral, street } from './roads'
 import { project } from './iso'
 import { camera } from './Terrain'
-import { add, streaks, type Sheet } from './traffic'
+import { flight } from './Sky'
+import { seenOf, type Sheet } from './traffic'
+import { FLYERS } from './vehicles'
 
 const sides = [0, 1, 2, 3].map((t) => camera(t, false))
 
@@ -44,22 +46,27 @@ describe('roads on many levels', () => {
     expect(plotAt(0).w).toBe(13)
   })
 
-  it('keeps a car on its lane, and shows only what can be seen of it', () => {
+  it('keeps a car on its lane, the same car, and shows how much of it can be seen', () => {
     const s = street(false, 3)
-    const [now, then] = [lane(s, 1, 50, -20, 20), lane(s, 1, 50.1, -20, 20)]
-    expect(now.length).toBeGreaterThan(3)
-    for (const u of now.filter((x) => x < 19)) expect(then.some((v) => Math.abs(v - u - s.pace * 0.1) < 1e-6)).toBe(true)
+    const [now, then] = [lane(s, 1, 50, -60, 60), lane(s, 1, 50.1, -60, 60)]
+    expect(now.length).toBeGreaterThan(2)
+    // Few enough that the city stays calm.
+    expect(now.length).toBeLessThan(12)
+    for (const c of now.filter((x) => x.u < 59)) expect(then.find((v) => v.id === c.id)!.u - c.u).toBeCloseTo(s.pace * 0.1, 6)
     const half: Sheet = { w: 10, h: 10, on: new Uint8Array(100).map((_, i) => (i % 10 < 5 ? 1 : 0)) }
     const fit = { k: 1, x: 0, y: 0 }
-    const [free, hidden, cut] = [streaks(), streaks(), streaks()]
-    add(free, [1, 4], [3, 2], half, fit)
-    add(hidden, [8, 4], [7, 2], half, fit)
-    add(cut, [1, 4], [9, 2], half, fit)
-    expect(free.coming).toEqual([[1, 4], [3, 2]])
-    expect(hidden.coming).toEqual([])
-    expect(cut.coming[1][0]).toBeLessThan(5)
-    const away = streaks()
-    add(away, [1, 2], [3, 4], half, fit)
-    expect(away.going).toHaveLength(2)
+    expect(seenOf([1, 4], [3, 2], half, fit)).toBe(1)
+    expect(seenOf([8, 4], [7, 2], half, fit)).toBe(0)
+    expect(seenOf([1, 4], [9, 2], half, fit)).toBeCloseTo(0.4)
+  })
+
+  it('sends one flyer at a time from one side to the other, never the same twice', () => {
+    for (let i = 0; i < 40; i++) {
+      const luck = [i / 40, (i * 0.37) % 1, (i * 0.61) % 1, (i * 0.13) % 1]
+      const f = flight(sides[i % 4], 'guard', luck)
+      expect(f.who).not.toBe('guard')
+      expect(FLYERS[f.who].pods).toHaveLength(4)
+      expect(Math.hypot(f.to[0] - f.from[0], f.to[1] - f.from[1])).toBeGreaterThan(700)
+    }
   })
 })

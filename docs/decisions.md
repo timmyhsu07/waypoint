@@ -528,3 +528,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Roads and heights come from each corner's own number, like the buildings, so nothing is stored and a corner always looks the same.
 - A road's visibility is read once into a small sheet, and each car asks it. Cutting the cars out of a picture on every frame kept the test browser 75% busy at rest; now it is about 13 to 18% (3% before the living city). Not measured on the Mac: part of P0.
 - Dragging the Map moves its picture, which is drawn 160 px past the board, and draws it again once the hand rests or it runs out. Reason: drawing the whole city for every step of a drag made it stutter.
+
+## 2026-12-27, 23:28: calmer cars, roads with a color, flyers (build 0.19, not installed)
+- Streaks of light became a few slow car models. Reason: my words, they pulled the eye away from the workspaces.
+- A model is a list of blocks, drawn once for each heading and then only moved. A flyer is one small picture the browser moves itself, so it glides without being drawn again.
+- The boxes' names are a drawing of their own over the cars and the sky, so nothing passes over a name.
+- Squad and ambulance flyers are my own shapes. Reason: the game's vehicles, names and badges are not mine to copy into a public repo.
