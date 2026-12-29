@@ -1,5 +1,7 @@
 // Backend calls. Relative URLs: the backend serves this page on 8787, and Vite proxies them in dev.
 
+import type { LiveAnswer } from './live/read'
+
 export type Health = { ok: boolean; version: string }
 
 /** On bar (open), Stored (minimized or app hidden), or Closed (kept for its category or lock). */
@@ -402,6 +404,15 @@ export type Today = {
 
 export async function getToday(): Promise<Today> {
   return (await ok(await fetch('/api/today'))).json()
+}
+
+/** S1 (0.19): every group of the pages in one read (backend/waypoint/live.py). `have` is "group:version" of what is loaded. */
+export async function getLive(q: { groups: string[]; have: string[]; start: string; note?: string }): Promise<LiveAnswer> {
+  const p = new URLSearchParams({ start: q.start })
+  for (const g of q.groups) p.append('group', g)
+  for (const h of q.have) p.append('have', h)
+  if (q.note) p.set('note', q.note)
+  return (await ok(await fetch(`/api/live?${p}`))).json()
 }
 
 // K8: the model accounts, jobs, run log, cap and cooldowns (GET /api/models).

@@ -19,6 +19,7 @@ from waypoint import (
     calendar,
     google_auth,
     links,
+    live,
     mail,
     nodes,
     notes,
@@ -227,6 +228,7 @@ def create_app(
     app.include_router(status.router)
     app.include_router(spotify.router)
     app.include_router(notes.router)
+    app.include_router(live.router)
 
     if (s.ui_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=s.ui_dist, html=True), name="ui")

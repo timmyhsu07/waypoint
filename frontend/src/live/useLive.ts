@@ -13,6 +13,8 @@ import { makeLiveActions, mondayKey, weekEvents } from './actions'
 import { loadedNow, loadFailed, type Fresh } from './freshness'
 import { createHubMore } from './hubMore'
 import { createNotesStore } from './hubNotes'
+import { notePreviewPages } from './notePages'
+import { readerOf, type Parts, type Reader } from './read'
 import { makeHubWork } from './hubWork'
 import { flusher } from '../flush'
 import { leftS, timerFrom } from '../timer'
@@ -27,14 +29,9 @@ import {
 } from './toData'
 
 const REFRESH_MS = 60_000
+/** S1: coming back to the window reads again only when the last read is older than this. */
+const FOCUS_MS = 10_000
 const CLOCK_MS = 30_000
-const NOTES_READ = 12
-
-/** Include the open note even if it is older than the recent preview list. */
-export function notePreviewPages(index: api.NotesIndex, selected?: string) {
-  const rank = (path: string) => path === index.week ? 0 : path === selected ? 1 : 2
-  return [...index.pages].sort((a, b) => rank(a.path) - rank(b.path) || b.mtime_ms - a.mtime_ms).slice(0, NOTES_READ)
-}
 
 type Part = Partial<DemoData>
 
@@ -45,9 +42,9 @@ import type { Ids } from './toData'
 
 type Loaded = Part & { eventDone?: Record<string, boolean>; server?: ServerState; ids?: Partial<Ids>; notesIndex?: { index: api.NotesIndex; nodes: api.NodeRow[] } }
 
-/** One loader per group of fields. Each is independent: a failing route rejects only its own group. */
-const LOADERS: Record<Group, (now: number, selectedNote?: string) => Promise<Loaded>> = {
-  workspaces: async () => {
+/** One loader per group of fields, from what one read brought. A route that failed rejects only its own group. */
+const LOADERS: Record<Group, (api: Reader, now: number, selectedNote?: string) => Promise<Loaded>> = {
+  workspaces: async (api) => {
     const [workspaces, nodes, windows] = await Promise.all([api.getWorkspaces(), api.getNodes(), api.getWindows()])
     const items: Record<number, api.WorkspaceItem[]> = {}
     const links: Record<number, api.LinkRow[]> = {}
@@ -58,45 +55,47 @@ const LOADERS: Record<Group, (now: number, selectedNote?: string) => Promise<Loa
     return { ...toWorkspaceData({ workspaces, nodes, windows, items, links }), ids: workspaceIds({ workspaces, nodes, windows, items, links }) }
   },
   // Today's done ones too, so a mistaken tick can be undone; without them the open ones still show.
-  todos: async (now) => {
+  todos: async (api, now) => {
     const [open, done] = await Promise.all([api.getTasks('open'), api.getToday().then((t) => t.done_today, () => [])])
     return toTodos([...open, ...done.filter((t) => !open.some((o) => o.id === t.id))], now)
   },
-  mail: async (now) => toMail(await api.getMail('all'), now),
-  week: async (now) => {
+  mail: async (api, now) => toMail(await api.getMail('all'), now),
+  week: async (api, now) => {
     const week = await api.getWeek(mondayKey(now), 7)
     const { done, ids } = calCache(week, now)
     return { ...toWeekData(week, now), eventDone: done, ids: { events: ids } }
   },
-  notes: async (now, selectedNote) => {
+  notes: async (api, now, selectedNote) => {
     const [index, nodes] = await Promise.all([api.getNotes(), api.getNodes()])
     const pages = notePreviewPages(index, selectedNote)
     const docs = await settled(pages.map((p) => api.getNote(p.path)))
     const history = docs[0] ? await api.getNoteHistory(docs[0].path).catch(() => null) : null
     return { ...toNotes({ index, docs, history, nodes, now }), notesIndex: { index, nodes } }
   },
-  prep: async (now) => {
+  prep: async (api, now) => {
     const [prep, practice] = await Promise.all([api.getPrep(), api.getPractice()])
     const preview = await api.getPrepSyncPreview().catch(() => null)
     const startedS = practice.running && practice.started_ms !== null ? Math.max(0, Math.round((now - practice.started_ms) / 1000)) : null
     return { ...toPrep(prep, practice, now), prepSync: toPrepSync(preview), server: { practice: { running: practice.running, startedS }, ...(preview ? { writeBack: preview.write } : {}) } }
   },
-  models: async (now) => {
+  models: async (api, now) => {
     const [models, usage] = await Promise.all([api.getModels(), api.getUsage(30)])
     return { ...toModels(models, usage, now), server: { keySaved: models.providers.some((p) => p.id === 'anthropic' && p.connected) } }
   },
-  status: async () => ({ status: toStatus(await api.getStatus()) }),
-  internships: async (now) => {
+  status: async (api) => ({ status: toStatus(await api.getStatus()) }),
+  internships: async (api, now) => {
     const [check, suggestions] = await Promise.all([api.getStoryCheck(), api.getSuggestions()])
     return { ...toInternships(check, suggestions, now), ids: { suggestions: suggestions.map((x) => x.id) } }
   },
-  tracks: async () => toTracks(await api.getSpotify()),
-  timer: async (now) => {
+  tracks: async (api) => toTracks(await api.getSpotify()),
+  timer: async (api, now) => {
     const t = timerFrom((await api.getSettings()).timer, now)
     return { server: { focus: { running: t.state === 'running', paused: t.state === 'paused', leftS: leftS(t, now), what: t.task?.title ?? null } } }
   },
 }
 const ALL = Object.keys(LOADERS) as Group[]
+/** Models asks each account's CLI whether it is signed in: the first load doesn't wait for it. */
+const SLOW: Group[] = ['models']
 
 /** The Monday `days` days on from `now`'s date. */
 const mondayAfter = (now: number, days: number) => {
@@ -233,37 +232,82 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
     void askWeeks(shown, wanted)
   }, [weekOffset, calView, miniMonth, thisMonday, putWeeks, askWeeks])
 
-  /** Loads the groups (all by default). A load is fresh: what the reducer kept on top of the data is dropped. */
+  /** The last bodies of each group with the server's version of them, the read they came with, and what they gave. */
+  const seen = useRef<Partial<Record<Group, { version: string; parts: Parts; read: number; gave: string }>>>({})
+  const reads = useRef(0)
+  const lastRead = useRef(0)
+  const freshRef = useRef<Fresh>({})
+  const loadsRef = useRef<Loads>({})
+  /**
+   * Loads the groups (all by default) in one read and one redraw. A load is fresh: what the reducer kept on top of the
+   * data is dropped. A `quiet` one (the minute's, or coming back to the window) redraws only what changed.
+   */
   const load = useCallback(
-    async (groups: Group[] = ALL) => {
+    async (groups: Group[] = ALL, quiet = false) => {
       const now = Date.now()
-      acc.current = { ...acc.current, now }
-      act({ type: 'data', data: { now } })
-      await Promise.allSettled([
-        ...(groups.includes('week') ? [refreshWeeks()] : []),
-        ...groups.map(async (group) => {
-          const got = await LOADERS[group](now, selections?.values.notes).catch((e) => {
-            // Only a group that never loaded is shown as failed; later failures keep the last good data.
-            if (alive.current) {
-              setLoads((x) => (x[group] ? x : { ...x, [group]: 'failed' }))
-              setFresh((x) => loadFailed(x, group))
-            }
-            throw e
-          })
-          if (!alive.current) return
-          const { eventDone, server, ids, notesIndex, ...part } = got
-          setLoads((x) => (x[group] === 'ready' ? x : { ...x, [group]: 'ready' }))
-          setFresh((x) => loadedNow(x, group, now))
-          if (notesIndex) notesRef.current?.setIndex(notesIndex.index, notesIndex.nodes)
-          if (ids) idsRef.current = { ...idsRef.current, ...ids }
-          // This week's done events and ids replace only its own; the other weeks' stay.
-          if (group === 'week') thisCal.current = { done: eventDone ?? {}, ids: ids?.events ?? {} }
-          const cal = group === 'week' ? allCal() : null
-          if (cal) idsRef.current = { ...idsRef.current, events: cal.ids }
-          acc.current = { ...acc.current, ...part }
-          act({ type: 'data', data: { ...part, stats: toStats(acc.current) }, fresh: true, eventDone: cal?.done ?? eventDone, server })
-        }),
-      ])
+      const read = ++reads.current
+      const note = selections?.values.notes
+      if (groups === ALL) lastRead.current = now
+      const weeks = groups.includes('week') ? refreshWeeks() : null
+      // Whatever this one was asked to undo must go, even if a quiet read brings the same data first.
+      if (!quiet) for (const g of groups) if (seen.current[g]) seen.current[g].gave = ''
+      const have = groups.flatMap((g) => (seen.current[g] ? [`${g}:${seen.current[g].version}`] : []))
+      const answer = await api.getLive({ groups, have, start: mondayKey(now), note }).catch(() => null)
+      const loaded = await Promise.all(groups.map(async (group) => {
+        const a = answer?.groups[group]
+        const was = seen.current[group]
+        const parts = a?.parts ?? (a && was?.version === a.version ? was.parts : null)
+        const got = a && parts ? await LOADERS[group](readerOf(parts), now, note).catch(() => null) : null
+        return got && a && parts ? { group, got, version: a.version, parts } : { group, got: null }
+      }))
+      if (!alive.current) return
+      const failed: Group[] = []
+      const ready: Group[] = []
+      let part: Part = {}
+      let server: ServerState | undefined
+      let eventDone: Record<string, boolean> | undefined
+      let changed = false
+      for (const x of loaded) {
+        const { group } = x
+        if (!x.got) {
+          failed.push(group)
+          continue
+        }
+        ready.push(group)
+        const was = seen.current[group]
+        if (was && was.read > read) continue // a later read was faster
+        const gave = JSON.stringify(x.got)
+        seen.current[group] = { version: x.version, parts: x.parts, read, gave }
+        if (quiet && was?.gave === gave) continue
+        changed = true
+        const { eventDone: done, server: said, ids, notesIndex, ...fields } = x.got
+        if (notesIndex) notesRef.current?.setIndex(notesIndex.index, notesIndex.nodes)
+        if (ids) idsRef.current = { ...idsRef.current, ...ids }
+        // This week's done events and ids replace only its own; the other weeks' stay.
+        if (group === 'week') {
+          thisCal.current = { done: done ?? {}, ids: ids?.events ?? {} }
+          const cal = allCal()
+          idsRef.current = { ...idsRef.current, events: cal.ids }
+          eventDone = cal.done
+        }
+        if (said) server = { ...server, ...said }
+        part = { ...part, ...fields }
+      }
+      const was = freshRef.current
+      freshRef.current = failed.reduce(loadFailed, ready.reduce((f, g) => loadedNow(f, g, now), was))
+      const flipped = groups.some((g) => !!was[g]?.failed !== !!freshRef.current[g]?.failed)
+      if (changed || flipped) setFresh(freshRef.current)
+      // Only a group that never loaded is shown as failed; later failures keep the last good data.
+      const x = loadsRef.current
+      const next: Loads = { ...x }
+      for (const g of failed) next[g] ??= 'failed'
+      for (const g of ready) next[g] = 'ready'
+      if (groups.some((g) => next[g] !== x[g])) setLoads((loadsRef.current = next))
+      if (changed) {
+        acc.current = { ...acc.current, ...part, now }
+        act({ type: 'data', data: { ...part, now, stats: toStats(acc.current) }, fresh: true, eventDone, server })
+      }
+      await weeks
     },
     [act, selections, allCal, refreshWeeks],
   )
@@ -291,16 +335,22 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
 
   useEffect(() => {
     alive.current = true
-    const first = window.setTimeout(() => void load(), 0)
+    const first = window.setTimeout(() => {
+      lastRead.current = Date.now()
+      void load(ALL.filter((g) => !SLOW.includes(g)))
+      void load(SLOW)
+    }, 0)
     const clock = window.setInterval(() => {
       const now = Date.now()
       acc.current = { ...acc.current, now }
       act({ type: 'data', data: { now } })
     }, CLOCK_MS)
     const tick = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load()
+      if (document.visibilityState === 'visible') void load(ALL, true)
     }, REFRESH_MS)
-    const onFocus = () => void load()
+    const onFocus = () => {
+      if (Date.now() - lastRead.current >= FOCUS_MS) void load(ALL, true)
+    }
     window.addEventListener('focus', onFocus)
     return () => {
       alive.current = false
