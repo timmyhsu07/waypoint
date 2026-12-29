@@ -1332,7 +1332,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
 
       <aside className="ex chrome" aria-label="Explorer">
         <nav className="ex-tree" aria-label="Pages">
-          <div className="ex-root">~/waypoint</div>
+          <div className="ex-home">~/waypoint</div>
           {pageRow('today', 'today.md', '#')}
           {pageRow('map', 'map.wp', '◇')}
           {pageRow('workspaces', 'workspaces/', '', open.workspaces, () => toggle('workspaces'))}
