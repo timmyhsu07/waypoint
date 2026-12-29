@@ -572,3 +572,8 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Reset look leaves the note colors and the template. Reason: they are mine, not a look.
 - A probability question counts once, by its last try. Reason: doing one again should move its topic.
 - At rest its Map takes 3% of a core in the test browser, all processes; Wireframe terminal's takes 23%.
+
+## 2026-12-28, night: shorter names and more colors (build 0.20, not installed)
+- Wireframe terminal is Night City, Cyber is Terminal, Code terminal is Code. Only the names: the ids stay, so nothing saved is lost.
+- Each design gets six colors that fit what it is (a city, a terminal, an editor), one of them light. The old ones stay until I pick.
+- Terminal's new colors don't glow, also not Phosphor and Plasma. Reason: I asked for that design to be serious and easy on the eyes.
