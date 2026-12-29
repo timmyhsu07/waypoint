@@ -122,4 +122,4 @@ Mail, events and notes stay on your Mac. The server listens only on 127.0.0.1, s
 
 ## License
 
-No license has been chosen yet, so all rights are reserved.
+[MIT](LICENSE): anyone may use, change and share this code, as long as the license text stays with it.
