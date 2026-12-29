@@ -244,10 +244,11 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Not seen by eye: the Dock, Cmd-Tab and the menu bar on the screen (this session may not take screen pictures; macOS hands out the new icon and the app finds MenuBar.png). "Delete?" on a real to do, because there was none.
 - Undo: `git switch installed-0.16`, then make build, restart-agent, install-app, `killall Dock`.
 
-# Build 0.18 (checked on the Mac 2026-12-27, not installed)
+# Build 0.18 (installed and on main 2026-12-28)
 
 - Branch build-0.18, worktree `~/Programming/waypoint-018`. Plan and Ship steps: docs/build-0.18-prompt.md.
 - Checked: Swift compiles; the zoom by real key presses in WebKit (four designs, 50% to 200%), drags, the popup in eight color sets, Tips, every page on real data with writes refused. Review T-083: one finding, fixed (ST-G55).
 - Fixed here: ST-G54 (container rules in rem, --pz, bars that wrap), ST-G55 (the old size is kept once).
-- Not seen by eye: Waypoint.app itself with 0.18, the popup over other windows. They come with the install.
-- Next: Tim's yes, then Ship; merge and push only after a second yes.
+- 2026-12-28: installed at a751175 on Tim's yes (branch installed-0.18, database copy `waypoint.pre-0.18.db`), merge and push in the same yes. /health says 0.18.0; row counts and look settings as before, plus `page_zoom` = 100, which the app wrote itself (so it runs the new page). The first sync after a pause added 22 events, none lost or moved. The hidden popup loaded the new build.
+- Not seen by eye: Waypoint.app's window and the popup over other windows (no screen pictures of them here).
+- Undo: `git switch installed-0.17`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.

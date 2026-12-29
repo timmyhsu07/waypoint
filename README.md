@@ -1,53 +1,125 @@
 # Waypoint
 
-Personal hub for workspaces (saved groups of windows and tabs), calendar, email, tasks, academics, research, internships and interview prep. Single user, runs locally on my Mac.
+A personal hub for the Mac: jump to any window or tab, and keep workspaces, to dos, mail, calendar and notes in one place. It runs locally, for one person.
 
-## Build 0.17
+![Waypoint's Map in the Wireframe terminal design, with sample data](docs/images/wireframe-terminal.png)
 
-A new icon (a W whose last stroke leaves a broken ring) in the Dock, the menu bar and every header, clearer buttons (deleting asks first) and calmer pictures. Build 0.16 brought motion and neon to every page of Wireframe terminal, Cyber + Mono and Cyber + code; Motion in Control turns it off. Both stand on build 0.15:
+## Features
 
-Waypoint has three designs over the same data: **Code terminal**, **Wireframe terminal** and **Cyber** (new in 0.19, in the place of Cyber + Mono and Cyber + code). The top bar groups the pages: Today and Map, Workspaces and Notes, Inbox and Calendar, Prep, then **Settings**, which lists every setting. **Control** opens a dock along the bottom to change the design, color, Map panels and size while you look at the page. Each design remembers its last color. A fresh install opens in Code terminal. The two older looks, Mono (the original) and Contour, are still there: search for "Style". The hotkey popup keeps the Mono look.
+- **Switcher:** Ctrl-Option-Space opens a popup over any app to jump to a window, a Chrome tab or a workspace.
+- **Workspaces:** save a group of windows and tabs, close it to free memory, and open it again later.
+- **Today and Calendar:** to dos, events and free time on one page. Google Calendar is read-only.
+- **Inbox:** read your Gmail and flag what matters. Waypoint never sends or changes email.
+- **Notes:** markdown pages with links between them, kept in a local git repository.
+- **Interview prep:** a practice log with spaced reviews, and sync with NeetCode notes in Obsidian.
+- **Four designs, many colors:** switch the whole look at any time. Your data stays the same.
 
-In the four designs, **Page tools**, in the dock and in Settings, opens the full controls for that page. A memory number that starts with ≈ has an estimate in it. Use **Back to** in the header to return to the design. This leaves your style setting alone.
+## Screenshots
 
-See [the build brief](docs/build-0.15-ui.md) and [verification notes](.agents/PROGRESS.md).
+All pictures use sample data.
 
-## Docs
-- `docs/features.md`: full feature list with IDs. Add, cut or move features there.
-- `docs/token-budget.md`: LLM backend choice, cost estimates and the rules for keeping token use low.
-- `docs/design.md`: visual design and navigation ("Grid City").
-- `docs/design-brief.md`: self-contained design brief to hand to external design tools (current direction G · Code hub, themes, components, rules, history).
-- `proposed-designs/proposed-designs.md`: design drafts, colorways and open design choices, with the canvas source files.
-- `docs/plan-email-calendar.md`: Gmail HUD reader/composer with Original toggle, Calendar tab and voice add.
-- `docs/stack.md`: stack, data model, repo layout, and how pages are kept without reloading.
-- `docs/plan-windows-switcher.md`: how window tracking, the hotkey switcher and the app shell work, and how to build experimental apps like this.
-- `docs/raycast-notes.md`: how Raycast works and which of its ideas Waypoint borrows.
-- `docs/dev-plan.md`: day-by-day build plan to a working prototype by Sunday Dec 6.
-- `docs/setup.md`: tools, Google Cloud and macOS setup checklist.
-- `docs/spikes.md`: five spike tests for Thursday, with results.
-- `docs/sessions.md`: copy-paste Claude Code prompts for each build block.
-- `docs/friction.md`: annoyances log that drives the next week.
-- `docs/switcher-spec.md`: one-page switcher key map and behavior (copy of the Claude project doc).
-- `docs/token-budget-plan.md`: token budget summary (copy of the Claude project doc; docs/token-budget.md is the source of truth).
-- `docs/packaging.md`: running Waypoint 24/7 as a private Mac app (login items, launchd, the Swift Waypoint.app, signing).
-- `docs/hardening.md`: final milestone MF. Threat model; no weekly re-verification; local tokens; Keychain; logs, retention and backups; resource and cost limits; the 8-day soak.
-- `docs/plan-prep.md`: LeetCode log (H1): extension watcher, public sync, manual add, review schedule.
-- `docs/model-routing.md`: connected accounts, model per job, fallbacks and cooldowns (modeled on Roamies).
-- `docs/decisions.md`: dated log of every decision. Add to it whenever something changes.
+| Code terminal | Wireframe terminal |
+| --- | --- |
+| ![Code terminal](docs/images/code-terminal.png) | ![Wireframe terminal](docs/images/wireframe-terminal.png) |
+| **Cyber + Mono** | **Cyber + code** |
+| ![Cyber + Mono](docs/images/cyber-mono.png) | ![Cyber + code](docs/images/cyber-code.png) |
 
-## Prototype scope (this weekend)
-K7, N3, N10, N5, N9, P1, P2, P3, N1, N4, L2, L3, K1, B1, B4, C5, C6, D1, D4, A1, O4, O1, K2, K6, K8, K9 (cut lines in docs/dev-plan.md)
+## Tech stack
 
-## v1 scope
-A1, B1, C1, D1, D4, G1, G2, G3, H1, K1, K2, K3, K4, K6, K8, K9, L1, L2, L3, L4, L10, N1, N3, N4, N5, N9, N10, N11, K7, O1, O4, O12, P1, P2
+- **Backend:** Python, FastAPI, SQLite
+- **Frontend:** React, TypeScript, Vite
+- **Mac app:** Swift (WKWebView)
+- **Hotkey and windows:** Hammerspoon (Lua)
+- **Browser tabs:** Chrome extension (Manifest V3)
 
-## Layout
-- `docs/` plans and decisions
-- `spikes/` throwaway tests (S1-S5)
-- `proposed-designs/` design drafts and canvas source
-- `backend/`, `frontend/`, `extension/`, `hammerspoon/` created by the Friday scaffold
+## Getting started
 
-## Principles
-- Deterministic work happens in code. The model is only used for judgment or writing.
-- Read-only by default. Email is limited to drafts and is never sent.
-- Every model call and scheduled job is logged (K2).
+### Requirements
+
+- macOS 14 or later, with the Xcode command line tools (`xcode-select --install`)
+- [uv](https://docs.astral.sh/uv/) and Node.js 22 or later
+- [Hammerspoon](https://www.hammerspoon.org/) and Google Chrome, for windows and tabs
+
+### Install
+
+```sh
+git clone https://github.com/timmyhsu07/waypoint.git
+cd waypoint
+(cd backend && uv sync)
+(cd frontend && npm ci)
+make build
+```
+
+### Try it with sample data
+
+This needs no Google account and no Hammerspoon. Open http://127.0.0.1:8797 after it starts.
+
+```sh
+cd backend
+WAYPOINT_SYNC=0 uv run python -m waypoint.demo /tmp/waypoint-demo
+```
+
+### Set it up for real
+
+1. Start the backend with `make run`, or let it start at login with `make install-agent`. It serves http://127.0.0.1:8787.
+2. Build the Mac app and put it in Applications: `make install-app`.
+3. Load the Hammerspoon part: add `dofile("/path/to/waypoint/hammerspoon/init.lua")` to `~/.hammerspoon/init.lua`, reload Hammerspoon and give it Accessibility access.
+4. In Chrome, open `chrome://extensions`, turn on Developer mode and load the `extension/` folder unpacked.
+5. For Gmail and Calendar, create a Google client as described in [docs/setup.md](docs/setup.md), then run **Connect Google** from Search.
+
+## Usage
+
+| Keys | What they do |
+| --- | --- |
+| Ctrl-Option-Space | Show or hide the switcher, from any app |
+| Cmd-K | Search inside Waypoint |
+| Cmd-1 to Cmd-4 | Go to a group of pages; press again for its other page |
+| Cmd-, | Settings |
+| Cmd with +, - or 0 | Zoom the page in, out, or back to 100% |
+
+**Control**, at the top right, changes the design, colors and size.
+
+## Development
+
+```sh
+make dev      # backend with auto-reload
+make ui-dev   # UI on http://localhost:5173
+make test     # backend, UI and Mac app tests
+make lint     # ruff and oxlint
+make hooks    # turn on the commit message check
+```
+
+Commit titles start with a code, such as `N10` or `ST-G54`. [docs/commits.md](docs/commits.md) explains them.
+
+## Project structure
+
+```
+app/               Mac app (Swift)
+backend/           API, sync and database (FastAPI, SQLite)
+docs/              plans, decisions and guides
+extension/         Chrome extension that reports tabs
+frontend/          UI (React)
+hammerspoon/       hotkey, popup and window control
+packaging/         runs the backend at login
+proposed-designs/  design drafts
+site/              public page and privacy policy
+spikes/            early experiments
+```
+
+## Documentation
+
+- [Setup](docs/setup.md): tools, Google sign-in and macOS settings
+- [Features](docs/features.md): every feature and its code
+- [Stack](docs/stack.md): architecture and data model
+- [Design](docs/design.md): look and navigation
+- [Security](docs/hardening.md): threat model and safeguards
+- [Decisions](docs/decisions.md): what changed and why, by date
+- [All documents](docs/README.md)
+
+## Privacy
+
+Mail, events and notes stay on your Mac. The server listens only on 127.0.0.1, sign-in tokens live in the macOS Keychain, and Gmail and Calendar access is read-only. The one thing Waypoint can write to Google is a row in an internships Sheet you link, when you click Add. Some optional features send text to the AI model you choose; Settings, Models lists them.
+
+## License
+
+No license has been chosen yet, so all rights are reserved.
