@@ -68,7 +68,7 @@ import { parseCommand } from './terminal'
 import { usePrefs } from '../../../prefs'
 import { Quick } from '../../control/Dock'
 import { ZoomNow } from '../../control/Zoom'
-import { Moves, useMotion, usePageIn } from '../../kit/motion'
+import { hold, Moves, useMotion, usePageIn } from '../../kit/motion'
 import { flip as item, type ControlModel } from '../../control/model'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
@@ -259,7 +259,9 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
     const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
-      if (mode === 'win' && moved.current) {
+      window.removeEventListener('pointercancel', up)
+      hold(false)
+      if (ev.type !== 'pointercancel' && mode === 'win' && moved.current) {
         const origin = el.querySelector<HTMLElement>('.ln:not([data-id="stale"]) .lc')?.getBoundingClientRect()
         const row0 = first?.getBoundingClientRect()
         if (origin && row0) {
@@ -269,8 +271,10 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
       }
       window.setTimeout(() => (moved.current = false), 0)
     }
+    hold(true)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
   }
   const onClickCapture = (e: React.MouseEvent) => {
     if (moved.current) {

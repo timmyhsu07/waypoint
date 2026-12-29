@@ -591,3 +591,13 @@ Tim's choices of 04:02 on the build 0.18 page.
 - The Map keeps its newest look. The other tries and their settings are gone.
 - Waypoint is under the MIT license: anyone may use, change and share it.
 - Later: the winter schedule's times and RealTorch's hours. No pick yet: the name's letters in Wireframe terminal, so that choice stays in Control.
+
+## 2026-12-28, night: Notes, Settings and speed finished (build 0.19, not installed)
+- Notes is one blank page, the file `notes.md`. The page with folders is "Old notes", behind Settings › Dev settings; its files don't move.
+- Test looks at the sign-in and calls no model; "Make one model call" is a button of its own. Reason: a button that costs tokens says so.
+- A change shows before it is saved. A failed save takes that one thing back and says so; Notes and settings keep it on screen with Retry instead. Reason: what I typed must not vanish.
+- No page is kept hidden for speed. Going back to one already takes under 50 ms; what cost was the Mono layout, made unseen under every design. It is made the first time it is shown (47 requests a load, now 9).
+- Pages come in over 120 ms, popups over 90 ms, by opacity and place only, from one file. Code terminal has a Motion switch too.
+- Settings has Calendar (put a removed event back) and a frame counter under Dev settings.
+- P0, 0.18 then 0.19, test browser on this Mac, sample data, 1440 x 900, ms. Going back to a page, median and worst: Code terminal 24 and 34, then 16 and 20; Wireframe 16 and 32, then 16 and 24; Cyber + Mono 19 and 31 and Cyber + code 17 and 32, then Cyber 16 and 21. Worst first visit: 35, 29, 41 and 37, then 24 to 35, 43 to 49 and 26 to 33. A drag on the Map: 17 a frame in both, no frame over 25 but one in Code terminal. A key in Notes: 7, 7 and 4, then 2 to 7, 5 and 5. Map at rest, share of a core: 7, 46, 22 and 16%, then 5 to 12, 29 and 6 to 14%.
+- Those are not Waypoint.app's own numbers: in its engine only script and layout were timed (9 to 41 ms a page), as a window out of sight draws no frames.
