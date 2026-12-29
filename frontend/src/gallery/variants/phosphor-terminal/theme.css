@@ -77,6 +77,53 @@
   --tglow-r: 6px;
   --scan: 0.22;
 }
+/* Night map: the city at night on a red-black ground. Red line work, cyan for what is live or selected, yellow for
+   now, next and markers; urgent is solid white, since red is the ground here. */
+.pt-root[data-theme='night'] {
+  --tar: #123238;
+  --lane: #3f9aa3;
+  --neon-0: #5df2ff;
+  --neon-1: #ff4f9e;
+  --neon-2: #ffe34a;
+  --bg: #0a0204;
+  --panel: #120407;
+  --ink: #ff6b62;
+  --text: #ffd3cc;
+  --head: #5df2ff;
+  --dim: #d1625c;
+  --hi: #5df2ff;
+  --fill: #5df2ff;
+  --sel: #5df2ff;
+  --selfg: #0a0204;
+  --key: #5df2ff;
+  --num: #ffe34a;
+  --line: #a3242c;
+  --lit: #5df2ff;
+  --faint: #4b1118;
+  --wash: rgba(255, 60, 60, 0.12);
+  --glow: rgba(255, 40, 50, 0.5);
+  --halo: 3px;
+  --dot: #4b1118;
+  --dot-opacity: 0.45;
+  --ok: #5df2ff;
+  --warn: #ffe34a;
+  --bad: #ffffff;
+  --hotfg: #0a0204;
+  --mark: #ffe34a;
+  --road: #6a1a22;
+  --plot: #c22f38;
+  --plot-f: rgba(200, 30, 40, 0.08);
+  --plot-on: #5df2ff;
+  --plot-lines: #2f8b95;
+  --e: #d23640;
+  --ef: rgba(110, 12, 22, 0.52);
+  --l: #ff5a55;
+  --lf: rgba(150, 18, 30, 0.56);
+  --o: #ff8a80;
+  --ol: #5df2ff;
+  --olf: rgba(24, 78, 92, 0.62);
+  --lit-on: #5df2ff;
+}
 /* Ice: one cold hue, told apart by brightness; what is selected is solid light. */
 .pt-root[data-theme='ice'] {
   --tar: #33414b;
@@ -220,37 +267,37 @@
   --scan: 0.2;
 }
 /* From 0.20: the same city on two other nights. */
-/* Taxi: signal yellow on black, cyan for what is live, red only for urgent. */
-.pt-root[data-theme='taxi'] {
-  --tar: #2b2a1c;
-  --lane: #c7b41c;
-  --neon-0: #f7e11e;
-  --neon-1: #35e0f0;
-  --neon-2: #ff3b4e;
-  --bg: #090906;
-  --panel: #10100a;
-  --ink: #f2dc24;
-  --text: #f5efbd;
-  --head: #ffffff;
-  --dim: #a89c3a;
-  --hi: #3fe2f0;
-  --fill: #f7e11e;
-  --selfg: #090906;
-  --key: #3fe2f0;
-  --num: #ff9a4d;
-  --line: #857712;
-  --lit: #3fe2f0;
-  --faint: #322e0c;
-  --wash: rgba(247, 225, 30, 0.1);
-  --glow: rgba(247, 225, 30, 0.34);
+/* Sodium: old street lamps on wet asphalt. Orange light, and headlights as the one cold color. */
+.pt-root[data-theme='sodium'] {
+  --tar: #33251a;
+  --lane: #d08a45;
+  --neon-0: #ff9a3c;
+  --neon-1: #ffdca8;
+  --neon-2: #9fe3ff;
+  --bg: #0c0806;
+  --panel: #130d09;
+  --ink: #ffa14a;
+  --text: #f5d6b6;
+  --head: #fff1de;
+  --dim: #b57f55;
+  --hi: #a8e6ff;
+  --fill: #ffa14a;
+  --selfg: #0c0806;
+  --key: #a8e6ff;
+  --num: #ffd98c;
+  --line: #7f4a22;
+  --lit: #ffd98c;
+  --faint: #33200f;
+  --wash: rgba(255, 154, 60, 0.12);
+  --glow: rgba(255, 154, 60, 0.4);
   --halo: 3px;
-  --dot: #322e0c;
+  --dot: #33200f;
   --dot-opacity: 0.45;
-  --ok: #3fe2f0;
-  --warn: #ff9a4d;
-  --bad: #ff5260;
-  --mark: #3fe2f0;
-  --road: #3a350f;
+  --ok: #a8e6ff;
+  --warn: #ffd98c;
+  --bad: #ff5c48;
+  --mark: #a8e6ff;
+  --road: #3d2613;
   --tglow: 80%;
   --tglow-r: 7px;
   --scan: 0.18;
@@ -302,7 +349,7 @@
 
 /* ---- rules only some schemes need */
 
-/* Each workspace's own hue, on its frame, its name and its buildings: every scheme but Ice and Blackout. */
+/* Each workspace's own hue, on its frame, its name and its buildings: every scheme but Night map, Ice and Blackout. */
 /* A workspace's light is its color; on paper only the red one has any. */
 :where(.pt-root) [data-ws] {
   --ws-glow: var(--ws, var(--mark));
@@ -370,22 +417,22 @@
 :where(.pt-root[data-theme='ghostwire']) [data-ws='prep'] {
   --ws: #78c796;
 }
-:where(.pt-root[data-theme='taxi']) [data-ws='research'] {
-  --ws: #3fe2f0;
+:where(.pt-root[data-theme='sodium']) [data-ws='research'] {
+  --ws: #a8e6ff;
 }
-:where(.pt-root[data-theme='taxi']) [data-ws='academic'] {
-  --ws: #aebcff;
+:where(.pt-root[data-theme='sodium']) [data-ws='academic'] {
+  --ws: #cdbcff;
 }
-:where(.pt-root[data-theme='taxi']) [data-ws='internships'] {
-  --ws: #ff8aa2;
+:where(.pt-root[data-theme='sodium']) [data-ws='internships'] {
+  --ws: #ff8d7c;
 }
-:where(.pt-root[data-theme='taxi']) [data-ws='realtorch'] {
-  --ws: #ff9f50;
+:where(.pt-root[data-theme='sodium']) [data-ws='realtorch'] {
+  --ws: #ffa14a;
 }
-:where(.pt-root[data-theme='taxi']) [data-ws='prep'] {
-  --ws: #f2dc24;
+:where(.pt-root[data-theme='sodium']) [data-ws='prep'] {
+  --ws: #ffd98c;
 }
-.pt-root:is([data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire'], [data-theme='taxi']) [data-ws] {
+.pt-root:is([data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire'], [data-theme='sodium']) [data-ws] {
   --plot: var(--ws, var(--line));
   --plot-f: color-mix(in srgb, var(--ws, var(--line)) 7%, transparent);
   --e: color-mix(in srgb, var(--ws, var(--dim)) 66%, var(--bg));
@@ -397,8 +444,17 @@
   --lit-on: var(--hi);
 }
 /* The streets run out past the city where the city is the picture. */
-.pt-root:is([data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire'], [data-theme='blackout'], [data-theme='taxi']) .pt-far {
+.pt-root:is([data-theme='night'], [data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire'], [data-theme='blackout'], [data-theme='sodium']) .pt-far {
   display: block;
+}
+/* Where one ink already means live, high is told by form: a solid block. */
+.pt-root[data-theme='night'] .pt-read[data-level='bad'] .pt-read-v {
+  background: var(--bad);
+  color: var(--bg);
+  padding: 0 7px;
+  line-height: 1.25;
+  align-self: center;
+  text-shadow: none;
 }
 /* Paper runs to the window's edge too. */
 body:has(.pt-root[data-theme='sumi']) {

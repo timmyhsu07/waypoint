@@ -91,7 +91,7 @@ it('the wordmark is eight letters of one height', () => {
 
 describe('exchange themes', () => {
   it('lists them in the order they are offered', () => {
-    expect(THEME_IDS).toEqual(['amber', 'crimson', 'midnight', 'steel', 'paper', 'bone', 'white', 'ledger'])
+    expect(THEME_IDS).toEqual(['amber', 'crimson', 'midnight', 'steel', 'paper', 'bone', 'white', 'cobalt', 'ledger'])
     expect(Object.keys(THEMES)).toEqual([...THEME_IDS])
   })
   for (const [id, t] of Object.entries(THEMES)) {

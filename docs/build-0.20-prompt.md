@@ -11,14 +11,14 @@ Branch `build-0.20`, on top of `build-0.19` (merged up to cd224ca9). My words ar
 
 The ids stay, so a saved design and color open as before. The hidden original look keeps its id `terminal` and its name Mono: id and name differ here, so go by the id in code.
 
-## C. Colors (built, ST-T1 and ST-T4; my picks, 2026-12-28, 20:04)
+## C. Colors (built, ST-T1, ST-T4 and ST-T5; my picks, 2026-12-28, 20:23)
 | Design | Opens in | Also | New in 0.20 | Gone |
 | --- | --- | --- | --- | --- |
-| Night City | Orbital | Ice, Sumi, Wangan, Ghostwire | Taxi, Blackout | Night map, Mono blue |
-| Terminal | Amber | Crimson, Midnight, Steel, Paper, Bone, White | Ledger (light) | Olive |
+| Night City | Orbital | Night map, Ice, Sumi, Wangan, Ghostwire | Sodium, Blackout | Mono blue |
+| Terminal | Amber | Crimson, Midnight, Steel, Paper, Bone, White | Cobalt, Ledger (light) | Olive |
 | Code | Orbital | Tokyo, Mono red, Sumi, Wangan, Ghostwire | Solarized (light), Merge | Mono, Mono blue, Daylight |
 
-- Thirteen more were tried and dropped: Kabukicho, Sodium, Harbor, Daybreak; Phosphor, Mainframe, Plasma, Cobalt, Vault; Gruvbox, Nord, Rosé Pine, Blueprint. Their values are in ST-T1.
+- Twelve more were tried and dropped: Kabukicho, Taxi, Harbor, Daybreak; Phosphor, Mainframe, Plasma, Vault; Gruvbox, Nord, Rosé Pine, Blueprint. Their values are in ST-T1.
 - Dropped colors are deleted, not hidden. A setting that still names one opens the design's first color.
 - The popup borrowed Code's Mono for the two hidden old looks; it now borrows Terminal's White.
 - Every text color reaches 4.5:1 on its ground (tests in the three designs).
@@ -31,7 +31,7 @@ The ids stay, so a saved design and color open as before. The hidden original lo
 
 ## Checks
 - `make test`, `make lint`, `make build`.
-- The popup (Ctrl-Option-Space) in the five new colors, in WebKit.
+- The popup (Ctrl-Option-Space) in the six new colors, in WebKit.
 - Each new color on every page at 1440 x 900, on the Mac's own screen, above all Blackout, Ledger and Solarized.
 
 ## Ship, only after I say yes

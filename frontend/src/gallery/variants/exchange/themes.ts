@@ -1,7 +1,8 @@
-// Terminal: its eight colorways, picked for being serious. None glows. Amber is the first: the Orbital colors without
-// the light around them. Ledger, from 0.20, is green-bar printer paper. Every text role must reach 4.5:1 on the ground (code.test.ts checks it).
+// Terminal: its nine colorways, picked for being serious. None glows. Amber is the first: the Orbital colors without
+// the light around them. From 0.20: Cobalt, a blue text screen, and Ledger, green-bar printer paper. Every text role
+// must reach 4.5:1 on the ground (code.test.ts checks it).
 
-export const THEME_IDS = ['amber', 'crimson', 'midnight', 'steel', 'paper', 'bone', 'white', 'ledger'] as const
+export const THEME_IDS = ['amber', 'crimson', 'midnight', 'steel', 'paper', 'bone', 'white', 'cobalt', 'ledger'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 
 /** Text roles: fg body, dim what matters less, hi names, am the present, go what is next or can be done, key links and the
@@ -40,6 +41,10 @@ export const THEMES: Record<ThemeId, Theme> = {
   white: {
     label: 'White', bg: '#050506', fg: '#c6c9cc', dim: '#868b90', hi: '#ffffff', line: '#222528', line2: '#565b60', am: '#eef0f2', go: '#ffffff', sel: '#ffffff', selFg: '#050506', key: '#9aa1a7', hot: '#ff4236',
     research: '#e6e8ea', academic: '#e6e8ea', internships: '#e6e8ea', realtorch: '#e6e8ea', prep: '#e6e8ea',
+  },
+  cobalt: {
+    label: 'Cobalt', bg: '#0b1a5c', fg: '#ccd8ff', dim: '#97a9ea', hi: '#ffffff', line: '#23368a', line2: '#526bcf', am: '#ffe45c', go: '#86f7ff', sel: '#ffe45c', selFg: '#0b1a5c', key: '#86f7ff', hot: '#ff9d8f',
+    research: '#86f7ff', academic: '#c0caff', internships: '#ffb3e2', realtorch: '#ffc480', prep: '#aaf5a4',
   },
   ledger: {
     label: 'Ledger', bg: '#dbeadb', fg: '#1f3326', dim: '#47604e', hi: '#08180e', line: '#bad2bd', line2: '#7a9a81', am: '#0d6438', go: '#08180e', sel: '#14532d', selFg: '#eef7ee', key: '#28557f', hot: '#b0231b',

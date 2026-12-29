@@ -60,11 +60,12 @@ export type Custom = ReturnType<typeof useCustomize<Settings>>
 
 export const THEMES = [
   { id: 'orbital', label: 'Orbital' },
+  { id: 'night', label: 'Night map' },
   { id: 'ice', label: 'Ice' },
   { id: 'sumi', label: 'Sumi' },
   { id: 'wangan', label: 'Wangan' },
   { id: 'ghostwire', label: 'Ghostwire' },
-  { id: 'taxi', label: 'Taxi' },
+  { id: 'sodium', label: 'Sodium' },
   { id: 'blackout', label: 'Blackout' },
 ]
 

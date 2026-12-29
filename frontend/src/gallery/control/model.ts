@@ -53,11 +53,11 @@ export const SWATCH: Partial<Record<StyleId, Record<string, [string, string, str
     'mono-red': ['#0b0b0c', '#e4e4e0', '#ff4a52', '#8b8b86'], ...SHARED,
     solarized: ['#fdf6e3', '#3f5259', '#1a659c', '#a83c0c'], merge: ['#0c0f13', '#c3ccd6', '#7cb7ff', '#d9b8ff'],
   },
-  wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'], ...SHARED,
-    taxi: ['#090906', '#f2dc24', '#f7e11e', '#35e0f0'], blackout: ['#060607', '#a3a6ac', '#ffd98a', '#a6a9b0'] },
+  wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], night: ['#0c0405', '#e23b46', '#5ef0f5', '#f5e63d'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'], ...SHARED,
+    sodium: ['#0c0806', '#ffa14a', '#ff9a3c', '#ffdca8'], blackout: ['#060607', '#a3a6ac', '#ffd98a', '#a6a9b0'] },
   exchange: { amber: ['#050506', '#dba23c', '#47ffa9', '#f0b32a'], crimson: ['#060404', '#cdc4bb', '#f6efe4', '#e2352a'], midnight: ['#05070c', '#bfc7d4', '#9fc2ff', '#e4483a'], steel: ['#0a0c0e', '#b9c1c7', '#8fd0d8', '#e2b04a'],
     paper: ['#e6e1d6', '#2b2824', '#0d0c0b', '#b3231a'], bone: ['#050506', '#cfcabd', '#4fd796', '#e0a63a'], white: ['#050506', '#c6c9cc', '#ffffff', '#eef0f2'],
-    ledger: ['#dbeadb', '#1f3326', '#08180e', '#0d6438'] },
+    cobalt: ['#0b1a5c', '#ccd8ff', '#86f7ff', '#ffe45c'], ledger: ['#dbeadb', '#1f3326', '#08180e', '#0d6438'] },
 }
 
 export const colorsOf = (style: StyleId, theme: string) => SWATCH[style]?.[theme] ?? Object.values(SWATCH[style] ?? {})[0] ?? ['#000000', '#ffffff', '#ffffff', '#888888']

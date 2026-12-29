@@ -123,7 +123,7 @@ describe('commands', () => {
     expect(command('theme steel', ctx).error).toBe(true)
     expect(command('theme black', ctx).effects).toEqual([{ do: 'theme', id: 'blackout' }])
     for (const x of THEMES) for (const n of [x.label, x.id]) expect(command(`theme ${n}`, ctx).effects).toEqual([{ do: 'theme', id: x.id }])
-    expect(command('theme', ctx).say).toBe('Themes: Orbital, Ice, Sumi, Wangan, Ghostwire, Taxi, Blackout.')
+    expect(command('theme', ctx).say).toBe('Themes: Orbital, Night map, Ice, Sumi, Wangan, Ghostwire, Sodium, Blackout.')
     expect(command('fly', ctx).error).toBe(true)
     expect(command('start review', ctx).say).toMatch(/match/)
   })
