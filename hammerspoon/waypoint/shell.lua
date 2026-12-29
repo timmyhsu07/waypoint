@@ -174,6 +174,7 @@ end
 
 function M.start()
   if M.wv then
+    M.wv:windowCallback(nil) -- its last focusChange must not hide the new one
     M.wv:delete()
     M.wv = nil
   end
@@ -217,6 +218,26 @@ function M.visible()
   return M.wv ~= nil and M.wv:isVisible()
 end
 
+-- After weeks in one Hammerspoon process macOS once called the popup's window covered while it was up: WebKit then
+-- draws nothing, and the hotkey seemed dead (2026-12-28). A drawn page says "visible" within 40 ms of a show. One
+-- that still says "hidden" after 0.25 s gets a new window, once per show.
+local CHECK_AFTER_S = 0.25
+local function checkDrawn()
+  local wv = M.wv
+  M.check = hs.timer.doAfter(CHECK_AFTER_S, function()
+    if M.wv ~= wv or not M.visible() then return end
+    wv:evaluateJavaScript("document.visibilityState", function(state)
+      if state ~= "hidden" or M.wv ~= wv or not M.visible() then return end
+      note("not drawn, new window")
+      log.w("the popup was up but not drawn: made its window again")
+      local prev = M.prevApp
+      M.start()
+      M.show({ again = true })
+      M.prevApp = prev
+    end)
+  end)
+end
+
 -- Show on the Space and screen I'm on and take keyboard focus. Measured: 6-13 ms.
 -- The webview is a non-activating panel (like Spotlight): it becomes the key window without
 -- activating Hammerspoon, so macOS never switches Spaces to "go to" Hammerspoon. Activating
@@ -225,7 +246,7 @@ end
 -- hs.window.focusedWindow() (Accessibility, up to 15 ms against Electron apps), and
 -- bringToFront(true), which lifts the window to screen-saver level, above menus and
 -- input-method candidate windows. Returns the elapsed milliseconds.
-function M.show()
+function M.show(opts)
   local t0 = hs.timer.absoluteTime()
   if M.loadFailed then M.reload() end
   if not M.visible() then M.prevApp = hs.application.frontmostApplication() end
@@ -233,6 +254,7 @@ function M.show()
   note("show")
   M.wv:show()
   M.wv:evaluateJavaScript("window.waypointShown && window.waypointShown()")
+  if not (opts and opts.again) then checkDrawn() end
   return (hs.timer.absoluteTime() - t0) / 1e6
 end
 
