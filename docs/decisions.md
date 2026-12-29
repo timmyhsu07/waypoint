@@ -573,6 +573,14 @@ Tim's choices of 04:02 on the build 0.18 page.
 - A probability question counts once, by its last try. Reason: doing one again should move its topic.
 - At rest its Map takes 3% of a core in the test browser, all processes; Wireframe terminal's takes 23%.
 
+## 2026-12-28, night: the first parts of the speed work (build 0.19, not installed)
+- Refresh is one request, `GET /api/live`. It asks the app's own GET routes inside the process, 8 at once, 8 seconds each, and answers all of them together. Reason: coming back to the window sent 38 requests and redrew after many of them.
+- A route that fails or is too slow is left out of the answer, and only that part reads "Updated 8 min ago". Reason: one slow part must not hold the page.
+- Coming back within 10 seconds of a full read asks nothing. A reload of one part does not count as a full read.
+- The first load asks for Models by itself. Reason: it takes about 0.3 s, because it looks for the accounts, and the other pages don't need it.
+- A quiet reload redraws only when something changed.
+- A story frame is never sent to a model twice: its fingerprint is kept in `story_frames`, never the picture.
+
 ## 2026-12-28, night: shorter names and more colors (build 0.20, not installed)
 - Wireframe terminal is Night City, Cyber is Terminal, Code terminal is Code. Only the names: the ids stay, so nothing saved is lost.
 - Each design gets six colors that fit what it is (a city, a terminal, an editor), one of them light. The old ones stay until I pick.

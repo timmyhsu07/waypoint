@@ -4,11 +4,15 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as f from './fixtures'
 import type { Demo } from '../gallery/useDemo'
+import type { LiveQuery } from './fakeLive'
 
 const saves = vi.hoisted(() => [] as unknown[][])
 /** getWeek and setEventDone, replaced by the calendar tests. */
 const cal = vi.hoisted(() => ({ week: null as null | ((start: string, days: number) => unknown), marked: [] as unknown[][] }))
-vi.mock('../api', () => ({
+/** Every read of GET /api/live. */
+const live = vi.hoisted(() => ({ asked: [] as LiveQuery[], down: false }))
+vi.mock('../api', async () => {
+  const routes = {
   NoteChanged: class extends Error {},
   saveNote: async (...a: unknown[]) => {
     saves.push(a)
@@ -40,12 +44,16 @@ vi.mock('../api', () => ({
   getSpotify: async () => f.SPOTIFY,
   getSettings: async () => ({}),
   getPrepSyncPreview: async () => ({ changes: [], write: true }),
-}))
+  }
+  const { answerOf } = await import('./fakeLive')
+  return { ...routes, getLive: async (q: LiveQuery) => (live.asked.push(q), live.down ? Promise.reject(new Error('down')) : answerOf(routes, q)) }
+})
 
 import { useHub, type Hub } from '../gallery/kit/hub'
 import { loadOf } from '../gallery/kit/hubLive'
 import { staleOf } from '../gallery/kit/liveMore'
-import { notePreviewPages, shownWeeks, useLive } from './useLive'
+import { notePreviewPages } from './notePages'
+import { shownWeeks, useLive } from './useLive'
 import { mondayKey } from './actions'
 import { eventKey } from '../gallery/demo'
 
@@ -130,6 +138,96 @@ it('includes a selected older note without increasing the number of reads', () =
   expect(pages[0].path).toBe('0')
 })
 
+/** Back to the window, 11 s after the last read: within 10 s nothing is read. */
+let ahead = 0
+const realNow = Date.now.bind(Date)
+const comeBack = () => {
+  ahead += 11_000
+  vi.spyOn(Date, 'now').mockImplementation(() => realNow() + ahead)
+  window.dispatchEvent(new Event('focus'))
+}
+afterEach(() => void (ahead = 0))
+
+describe('useLive: one read (S1)', () => {
+  const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))))
+  const mount = async () => {
+    live.asked.length = 0
+    let shown: Demo | null = null
+    let renders = 0
+    const Probe = () => {
+      shown = useLive('today')
+      renders++
+      return null
+    }
+    const root = createRoot(document.createElement('div'))
+    await act(async () => root.render(createElement(Probe)))
+    await settle()
+    return { d: () => shown as unknown as Demo, renders: () => renders, stop: () => act(async () => root.unmount()) }
+  }
+  const run = async (what: () => unknown) => {
+    await act(async () => void (await what()))
+    await settle()
+  }
+  afterEach(() => void (live.down = false))
+
+  it('reads every group once, and again only what the page does not have', async () => {
+    const t = await mount()
+    // Models asks the accounts' CLIs, so the first time it comes by itself.
+    expect(live.asked.map((q) => [q.groups.length, q.have.length])).toEqual([[10, 0], [1, 0]])
+    await run(() => window.dispatchEvent(new Event('focus')))
+    expect(live.asked).toHaveLength(2)
+    await run(comeBack)
+    expect(live.asked).toHaveLength(3)
+    expect([live.asked[2].groups.length, live.asked[2].have.length]).toEqual([11, 10]) // mail's route fails
+    // A small reload is not a full read: coming back later still reads.
+    await run(() => t.d().reload?.(['todos']))
+    await run(comeBack)
+    expect(live.asked).toHaveLength(5)
+    await t.stop()
+  })
+
+  it('redraws nothing when nothing changed, and once when something did', async () => {
+    const t = await mount()
+    // Settings carry the timer: a running one moves by itself, a stopped one doesn't.
+    const before = t.renders()
+    await run(comeBack)
+    expect(t.renders()).toBe(before)
+    const title = f.TASKS[0].title
+    f.TASKS[0].title = 'Another title'
+    try {
+      await run(comeBack)
+      expect(t.d().view.todos[0].text).toBe('Another title')
+      expect(t.renders()).toBe(before + 1)
+    } finally {
+      f.TASKS[0].title = title
+    }
+    await t.stop()
+  })
+
+  it('keeps what it has when the backend is down, says how old it is, and catches up', async () => {
+    const t = await mount()
+    live.down = true
+    await run(comeBack)
+    expect(t.d().view.todos.length).toBeGreaterThan(0)
+    expect(staleOf(t.d(), 'todos')?.text).toBe('Updated just now')
+    live.down = false
+    await run(comeBack)
+    expect(staleOf(t.d(), 'todos')).toBeNull()
+    await t.stop()
+  })
+
+  it('a reload after an action redraws even when the server says the same', async () => {
+    const t = await mount()
+    const id = t.d().view.todos[0].id
+    await run(() => t.d().act({ type: 'toggleTodo', id }))
+    expect(t.d().state.done[id]).toBe(true)
+    await run(() => t.d().reload?.(['todos']))
+    expect(live.asked.at(-1)?.groups).toEqual(['todos'])
+    expect(t.d().state.done[id]).toBe(false)
+    await t.stop()
+  })
+})
+
 describe('useLive: other weeks', () => {
   const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const plus = (date: string, n: number) => {
@@ -192,15 +290,15 @@ describe('useLive: other weeks', () => {
     await t.run(() => t.d().nextWeek())
     expect(others()).toHaveLength(1)
     // Refreshed on focus only while it is on screen.
-    await t.run(() => window.dispatchEvent(new Event('focus')))
+    await t.run(comeBack)
     expect(others()).toHaveLength(2)
     fail = true
-    await t.run(() => window.dispatchEvent(new Event('focus')))
+    await t.run(comeBack)
     expect(t.d().view.week).toMatchObject({ state: 'ready', events: [{ title: 'Weekly' }] })
     fail = false
     await t.run(() => t.d().prevWeek())
     calls.length = 0
-    await t.run(() => window.dispatchEvent(new Event('focus')))
+    await t.run(comeBack)
     expect(others()).toEqual([])
     await t.stop()
   })
@@ -266,7 +364,7 @@ describe('useLive: other weeks', () => {
     await t.run(() => t.d().toggleEventDone(theirs))
     expect(cal.marked).toEqual([[id, true]])
     done.add(id)
-    await t.run(() => window.dispatchEvent(new Event('focus')))
+    await t.run(comeBack)
     expect([t.d().state.eventDone[theirs], t.d().state.eventDone[mine]]).toEqual([true, false])
     await t.stop()
   })

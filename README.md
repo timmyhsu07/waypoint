@@ -12,7 +12,7 @@ A personal hub for the Mac: jump to any window or tab, and keep workspaces, to d
 - **Inbox:** read your Gmail and flag what matters. Waypoint never sends or changes email.
 - **Notes:** markdown pages with links between them, kept in a local git repository.
 - **Interview prep:** a practice log with spaced reviews, and sync with NeetCode notes in Obsidian.
-- **Four designs, many colors:** switch the whole look at any time. Your data stays the same.
+- **Three designs, many colors:** switch the whole look at any time. Your data stays the same.
 
 ## Screenshots
 
@@ -21,8 +21,8 @@ All pictures use sample data.
 | Code terminal | Wireframe terminal |
 | --- | --- |
 | ![Code terminal](docs/images/code-terminal.png) | ![Wireframe terminal](docs/images/wireframe-terminal.png) |
-| **Cyber + Mono** | **Cyber + code** |
-| ![Cyber + Mono](docs/images/cyber-mono.png) | ![Cyber + code](docs/images/cyber-code.png) |
+| **Cyber** | |
+| ![Cyber](docs/images/cyber.png) | |
 
 ## Tech stack
 
@@ -75,7 +75,7 @@ WAYPOINT_SYNC=0 uv run python -m waypoint.demo /tmp/waypoint-demo
 | Cmd-K | Search inside Waypoint |
 | Cmd-1 to Cmd-4 | Go to a group of pages; press again for its other page |
 | Cmd-, | Settings |
-| Cmd with +, - or 0 | Zoom the page in, out, or back to 100% |
+| Cmd with +, - or 0 | Zoom the page in, out, or back to 100%. The Map has its own + and - buttons |
 
 **Control**, at the top right, changes the design, colors and size.
 
