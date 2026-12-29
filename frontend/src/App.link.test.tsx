@@ -4,9 +4,17 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ style: 'exchange', page: 'prep', events: [] as unknown[] }))
+const h = vi.hoisted(() => ({ style: 'exchange', page: 'prep', events: [] as unknown[], heard: [] as unknown[], made: 0 }))
 vi.mock('./shell', async (real) => ({ ...(await real<typeof import('./shell')>()), shellMode: () => 'app', post: () => {} }))
-vi.mock('./Frame', () => ({ default: ({ page }: { page: string }) => <div>frame {page}</div> }))
+vi.mock('./Frame', async () => {
+  const { useEffect } = await import('react')
+  const { onUi } = await import('./ui')
+  // Hears events as a page of the frame does, and counts how often it is made.
+  return { default: ({ page }: { page: string }) => {
+    useEffect(() => (h.made++, onUi((e) => h.heard.push(e))), [])
+    return <div>frame {page}</div>
+  } }
+})
 vi.mock('./styles/StyleHost', async () => {
   const { useContext } = await import('react')
   const { ToolsContext } = await import('./styles/selections')
@@ -38,6 +46,8 @@ async function open(style: string) {
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   h.events = []
+  h.heard = []
+  h.made = 0
   off = onUi((e) => h.events.push(e))
   host = document.createElement('div')
   root = createRoot(host, { onCaughtError: () => {} })
@@ -120,4 +130,15 @@ it.each(['terminal', 'contour'])('opens the Map in %s, which has no Settings', a
   await link('settings')
   expect(visible()).toContain('map')
   expect(asked()).toEqual([])
+})
+
+it('makes the frame only when it is shown, once, and a link to a thread still reaches its page', async () => {
+  await open('exchange')
+  await link('today')
+  expect(h.made).toBe(0)
+  await act(async () => window.waypointShown!({ page: 'inbox', id: 't1' }))
+  expect(visible()).toContain('frame inbox')
+  expect(h.heard.filter((e) => (e as { type: string }).type === 'page')).toEqual([expect.objectContaining({ page: 'inbox', thread: 't1' })])
+  await link('today')
+  expect(h.made).toBe(1)
 })

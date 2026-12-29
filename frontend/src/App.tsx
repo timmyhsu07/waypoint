@@ -23,7 +23,7 @@ import { THEMES, isThemeId } from './themes'
 import { showOver } from './gallery/nav/model'
 import { ZoomBox } from './gallery/control/Zoom'
 import { canZoom, connectPrefs, loadPrefs, zoomBy, zoomKey } from './prefs'
-import { emit, onUi } from './ui'
+import { emit, onUi, type UiEvent } from './ui'
 import { useLook } from './useLook'
 import { PICKS, STYLES, type StyleId, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
@@ -50,7 +50,7 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
-  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle, saves } = useStyle()
+  const { style, known, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle, saves } = useStyle()
   useEffect(() => {
     const id = window.setTimeout(() => PICKS.forEach(s => { if (s.id !== style) warmDesign(s.id) }), 120)
     return () => window.clearTimeout(id)
@@ -61,6 +61,13 @@ export default function App() {
   // A link to Settings or Sync waits here for the design it opens in.
   const [overIn, setOverIn] = useState<{ style: StyleId; what: 'settings' | 'sync' } | null>(null)
   const fullPage = style === 'terminal' || tools
+  // S2: the frame and its pages (Mono, Page tools) are made the first time they are shown, and stay. Under another
+  // design they would only ask for what nobody sees: 42 requests at each load.
+  const [framed, setFramed] = useState(false)
+  if (known && fullPage && !framed) setFramed(true)
+  const waits = useRef<UiEvent[]>([])
+  /** An event for one of the frame's pages; it waits until they are there to hear it. */
+  const tell = useCallback((ev: UiEvent) => void (framed ? emit(ev) : waits.current.push(ev)), [framed])
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -110,9 +117,9 @@ export default function App() {
   const openTools = useCallback(() => {
     setTools(true)
     setPaletteOpen(false)
-    emit(pageTarget(pageNow.current, selections.values))
+    tell(pageTarget(pageNow.current, selections.values))
     setShown(n => n + 1)
-  }, [selections])
+  }, [selections, tell])
 
   const backToDesign = useCallback(() => {
     setPaletteOpen(false)
@@ -122,12 +129,12 @@ export default function App() {
   const changeStyle = useCallback((id: StyleId, theme?: string) => {
     setOverIn(null)
     if (id === 'terminal') {
-      if (style !== 'terminal' && !tools) emit(pageTarget(pageNow.current, selections.values))
+      if (style !== 'terminal' && !tools) tell(pageTarget(pageNow.current, selections.values))
       if (isThemeId(theme)) changeLook({ theme })
     }
     backToDesign()
     setStyle(id, id === 'terminal' ? undefined : theme)
-  }, [backToDesign, changeLook, selections, setStyle, style, tools])
+  }, [backToDesign, changeLook, selections, setStyle, style, tell, tools])
 
   /** Y2: the design's own Sync; Mono, Contour and Page tools have it as a page. */
   const openSync = useCallback(() => {
@@ -200,6 +207,11 @@ export default function App() {
     [changeStyle, changeLook, flash, goPage, openSync, refreshGoogle, startTimer],
   )
 
+  // After the listener above: this same change can make that listener anew, and it must hear these.
+  useEffect(() => {
+    if (framed) waits.current.splice(0).forEach(emit)
+  }, [framed])
+
   // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
   useEffect(() => {
     window.waypointShown = (target) => {
@@ -237,8 +249,9 @@ export default function App() {
         } else if (link?.type === 'page') {
           setOverIn(null)
           showOver(null)
-          if (link.thread || link.box !== undefined || link.prefill) setTools(style !== 'terminal')
-          emit(link)
+          const forFrame = !!link.thread || link.box !== undefined || !!link.prefill
+          if (forFrame) setTools(style !== 'terminal')
+          ;(forFrame ? tell : emit)(link)
         }
         else if (page !== pageNow.current) goPage(page)
         setShown((n) => n + 1)
@@ -257,7 +270,7 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [backToDesign, goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
+  }, [backToDesign, goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale, tell])
 
   // A design the popup picked is on screen a moment after the link: the one it replaces would take the event with it.
   useEffect(() => {
@@ -343,8 +356,8 @@ export default function App() {
           />
         </ToolsContext.Provider>
       )}
-      <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
-        {/* The frame stays mounted under every design, so its failure must not take the design down with it. */}
+      {framed && <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
+        {/* Once made, the frame stays mounted under every design, so its failure must not take the design down with it. */}
         <StyleBoundary style={styleChoice} theme={frameTheme} back={style === 'terminal' ? undefined : backToDesign}>
           <Frame
             onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
@@ -403,7 +416,7 @@ export default function App() {
             <Palette open={fullPage && paletteOpen} onClose={closePalette} />
           </Frame>
         </StyleBoundary>
-      </div>
+      </div>}
       {(fullPage || style === 'contour') && <ZoomBox />}
       <SaveNotice saves={saves} />
     </SelectionContext.Provider>
