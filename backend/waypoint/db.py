@@ -266,6 +266,8 @@ MIGRATIONS: list[str] = [
       minutes INTEGER, result TEXT NOT NULL, confidence INTEGER);
     CREATE INDEX prob_log_at ON prob_log(at_ms);
     """,
+    # 22: fingerprints (SHA-256) of the story frames a model has read, so none is sent twice (0.19 T1).
+    "CREATE TABLE story_frames (hash TEXT PRIMARY KEY, read_ms INTEGER NOT NULL);",
 ]
 
 

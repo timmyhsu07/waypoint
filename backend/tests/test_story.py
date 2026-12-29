@@ -1,6 +1,8 @@
 """G7: check zero2sudo's Instagram story for internships. A fake hub stands in for the Chrome extension, a
 fake download for Instagram's image hosts and a fake router for ChatGPT: no browser, network or model."""
 
+import struct
+import zlib
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,6 +14,7 @@ from sheet_fakes import LINK, FakeSheets
 
 from waypoint.llm.router import NoModelAvailable
 from waypoint.sheets import ALREADY, NOT_LINKED
+from waypoint.story import KEEP_FRAMES_MS, SIPS, mark_read, shrink
 
 CDN = "https://scontent-lga3-1.cdninstagram.com/v/t51/{}.jpg?stp=x&oh=1"
 FB = "https://video.xx.fbcdn.net/v/t42/poster.jpg"
@@ -118,8 +121,11 @@ def test_story_check_suggests_only_new_internships(client, fakes):
         ("Two Sigma", "QR Intern", "quant", None, None),
     ]
     # Tomorrow's story repeats them, written differently or with the role left out: nothing new.
-    fakes(router=FakeRouter([*found, {**TWO_SIGMA, "company": "TWO SIGMA", "role": ""}]))
-    assert check(client)["new"] == 0
+    again = FakeFetch({CDN.format(1): JPEG + b"1", CDN.format(2): JPEG + b"2"})
+    _, router, _ = fakes(
+        router=FakeRouter([*found, {**TWO_SIGMA, "company": "TWO SIGMA", "role": ""}]), fetch=again
+    )
+    assert check(client)["new"] == 0 and len(router.calls) == 1
     assert len(suggestions(client)) == 2
 
 
@@ -272,4 +278,52 @@ def test_get_story_check_changes_nothing(client, fakes, conn):
     client.get("/api/applications/suggestions")
     assert list(conn.iterdump()) == before
     assert client.get("/api/applications/story-check").json() == state
-    assert set(state) == {"running", "last_ms", "last_error", "frames", "found", "new"}
+    assert set(state) == {"running", "last_ms", "last_error", "frames", "read", "found", "new"}
+
+
+def test_a_frame_is_sent_to_the_model_once(client, fakes, conn):
+    """T1: only frames no model has read are sent; none new, no call. A failed call marks nothing."""
+    one, two, three = (JPEG + bytes([n]) for n in (1, 2, 3))
+    fetch = FakeFetch({CDN.format(1): one, CDN.format(2): two})
+    fakes(router=FakeRouter(error=NoModelAvailable("ChatGPT at its limit until 15:00")), fetch=fetch)
+    assert (check(client)["read"], conn.execute("SELECT count(*) FROM story_frames").fetchone()[0]) == (2, 0)
+
+    _, router, _ = fakes(router=FakeRouter([AKUNA]), fetch=fetch)
+    s = check(client)
+    assert (s["frames"], s["read"], s["new"], len(router.calls)) == (2, 2, 1, 1)
+    s = check(client)
+    assert (s["frames"], s["read"], s["last_error"], len(router.calls)) == (2, 0, None, 1)
+
+    urls = [CDN.format(n) for n in (1, 2, 3)]
+    fetch = FakeFetch({CDN.format(1): one, CDN.format(2): two, CDN.format(3): three})
+    _, router, _ = fakes(hub=FakeHub({"ok": True, "frames": urls}), fetch=fetch)
+    s = check(client)
+    assert (s["frames"], s["read"], router.calls[0]["bytes"]) == (3, 1, [three])
+    assert router.calls[0]["input"].startswith("1 frames")
+
+
+def test_old_fingerprints_go(conn):
+    mark_read(conn, {"old"}, 1)
+    mark_read(conn, {"new"}, KEEP_FRAMES_MS + 2)
+    assert [r[0] for r in conn.execute("SELECT hash FROM story_frames")] == ["new"]
+
+
+@pytest.mark.skipif(not Path(SIPS).exists(), reason="macOS only")
+def test_big_frames_shrink_and_small_ones_stay(tmp_path):
+    def png(w, h):
+        def part(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+        head = part(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+        body = part(b"IDAT", zlib.compress((b"\0" + b"\x80" * w) * h))
+        return b"\x89PNG\r\n\x1a\n" + head + body + part(b"IEND", b"")
+
+    big, small, bad = (tmp_path / n for n in ("big.png", "small.png", "bad.jpg"))
+    big.write_bytes(png(1080, 1920))
+    small.write_bytes(png(90, 160))
+    bad.write_bytes(JPEG)
+    before = small.read_bytes()
+    for p in (big, small, bad):
+        shrink(p)
+    assert struct.unpack(">II", big.read_bytes()[16:24]) == (576, 1024)
+    assert small.read_bytes() == before and bad.read_bytes() == JPEG

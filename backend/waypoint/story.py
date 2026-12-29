@@ -1,17 +1,20 @@
-"""G7: check zero2sudo's Instagram story for internships, one click, one model call.
+"""G7: check zero2sudo's Instagram story for internships, one click, at most one model call.
 
 The Chrome extension opens the story in a background tab of my Chrome (where I'm signed in to Instagram),
 collects each frame's image URL and closes the tab. This module downloads the frames from Instagram's
-image hosts only, into a temporary folder removed afterwards, and sends them through the router to ChatGPT
-(`story_internships`, K12). What comes back is data: each internship not already tracked or suggested waits
-as a suggestion until I click Add (a row in my Sheet, G2) or Skip. Never on a timer. Frame URLs, images,
-companies and roles are never logged.
+image hosts only and sends the ones no model has read yet (T1: known by their fingerprint, `story_frames`)
+through the router to ChatGPT (`story_internships`, K12), at most 1024 px on the long side, from a temporary
+folder removed afterwards. Nothing new to read means no model call. What comes back is data: each internship
+not already tracked or suggested waits as a suggestion until I click Add (a row in my Sheet, G2) or Skip.
+Never on a timer. Frame URLs, images, companies and roles are never logged.
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import sqlite3
+import subprocess
 import tempfile
 import time
 from dataclasses import asdict, dataclass
@@ -37,6 +40,10 @@ FETCH_TIMEOUT_S = 15
 MAX_FRAMES = 30
 MAX_BYTES = 5 * 1024 * 1024
 MAX_FOUND = 30
+MAX_SIDE = 1024
+SIPS = "/usr/bin/sips"
+SIPS_TIMEOUT_S = 10
+KEEP_FRAMES_MS = 30 * 86_400_000  # a story lasts a day
 FRAME_HOSTS = (".cdninstagram.com", ".fbcdn.net")
 TRACKS = {"quant", "swe", "ml", "other"}
 RUNNING = "A story check is running"
@@ -73,11 +80,14 @@ class StoryCheck:
     last_ms: int | None = None
     last_error: str | None = None
     frames: int = 0
+    read: int = 0  # the frames sent to the model: only those it had not read before
     found: int = 0
     new: int = 0
 
-    def finish(self, *, frames: int = 0, found: int = 0, new: int = 0, error: str | None = None) -> None:
-        self.frames, self.found, self.new, self.last_error = frames, found, new, error
+    def finish(
+        self, *, frames: int = 0, read: int = 0, found: int = 0, new: int = 0, error: str | None = None
+    ) -> None:
+        self.frames, self.read, self.found, self.new, self.last_error = frames, read, found, new, error
         self.last_ms = int(time.time() * 1000)
 
 
@@ -112,6 +122,36 @@ def fetch_frame(url: str) -> bytes:
             if len(body) > MAX_BYTES:
                 break
         return body
+
+
+def shrink(path: Path) -> None:
+    """At most MAX_SIDE px on the long side, in place, with macOS's own sips. One it can't read stays."""
+
+    def sips(*args: str) -> str:
+        done = subprocess.run(
+            [SIPS, *args, str(path)], capture_output=True, text=True, timeout=SIPS_TIMEOUT_S, check=True
+        )
+        return done.stdout
+
+    try:
+        sizes = [
+            int(line.split()[-1]) for line in sips("-g", "pixelWidth", "-g", "pixelHeight").split("\n")[1:3]
+        ]
+        if max(sizes) > MAX_SIDE:  # -Z would make a small one bigger
+            sips("-Z", str(MAX_SIDE))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+
+
+def unread(conn: sqlite3.Connection, hashes: list[str]) -> set[str]:
+    known = {r[0] for r in conn.execute("SELECT hash FROM story_frames")}
+    return set(hashes) - known
+
+
+def mark_read(conn: sqlite3.Connection, hashes: set[str], now_ms: int) -> None:
+    with conn:
+        conn.execute("DELETE FROM story_frames WHERE read_ms < ?", (now_ms - KEEP_FRAMES_MS,))
+        conn.executemany("INSERT OR IGNORE INTO story_frames VALUES (?, ?)", [(h, now_ms) for h in hashes])
 
 
 def _squash(s: str | None) -> str:
@@ -174,39 +214,49 @@ def store(conn: sqlite3.Connection, found: list[dict[str, Any]], now_ms: int) ->
 
 
 def read_frames(app: Any, urls: list[str]) -> dict[str, Any]:
-    """Downloads the frames, asks the model once, stores what's new. Runs in a worker thread."""
+    """Downloads the frames, asks the model once about the unread ones, stores what's new. In a thread."""
     fetch = app.state.story_fetch
-    with tempfile.TemporaryDirectory(prefix="waypoint-story-") as tmp:
-        images: list[Path] = []
-        for url in urls[:MAX_FRAMES]:
-            if not isinstance(url, str) or not frame_ok(url):
-                continue
-            try:
-                body = fetch(url)
-            except Exception:  # a frame that doesn't download is left out; never str(e), which holds the URL
-                continue
-            kind = image_kind(body)
-            if kind is None or len(body) > MAX_BYTES:
-                continue
-            path = Path(tmp) / f"frame-{len(images) + 1:02d}.{kind}"
-            path.write_bytes(body)
-            images.append(path)
-        if not images:
-            return {"frames": 0}
-        prompt = (
-            f"{len(images)} frames from @{HANDLE}'s Instagram story. Today is {date.today().isoformat()}."
-        )
+    frames: list[tuple[str, str, bytes]] = []  # fingerprint, kind, body
+    for url in urls[:MAX_FRAMES]:
+        if not isinstance(url, str) or not frame_ok(url):
+            continue
         try:
-            reply = app.state.llm.call(JOB, prompt, StoryAnswer, system=SYSTEM, images=tuple(images))
-        except RouterError as e:
-            return {"frames": len(images), "error": e.message}
-    found = clean(reply.data.internships if reply.data is not None else [])
+            body = fetch(url)
+        except Exception:  # a frame that doesn't download is left out; never str(e), which holds the URL
+            continue
+        kind = image_kind(body)
+        if kind is None or len(body) > MAX_BYTES:
+            continue
+        frames.append((hashlib.sha256(body).hexdigest(), kind, body))
     conn = connect(app.state.settings.db_path)
     try:
-        new = store(conn, found, int(time.time() * 1000))
+        todo = unread(conn, [h for h, _, _ in frames])
+        if not todo:
+            return {"frames": len(frames)}
+        with tempfile.TemporaryDirectory(prefix="waypoint-story-") as tmp:
+            images: list[Path] = []
+            for h, kind, body in frames:
+                if h not in todo:
+                    continue
+                path = Path(tmp) / f"frame-{len(images) + 1:02d}.{kind}"
+                path.write_bytes(body)
+                shrink(path)
+                images.append(path)
+            today = date.today().isoformat()
+            prompt = f"{len(images)} frames from @{HANDLE}'s Instagram story. Today is {today}."
+            counts = {"frames": len(frames), "read": len(images)}
+            try:
+                reply = app.state.llm.call(JOB, prompt, StoryAnswer, system=SYSTEM, images=tuple(images))
+            except RouterError as e:
+                return {**counts, "error": e.message}
+        now_ms = int(time.time() * 1000)
+        found = clean(reply.data.internships if reply.data is not None else [])
+        new = store(conn, found, now_ms)
+        if reply.data is not None:  # an answer that can't be read: the next check asks again
+            mark_read(conn, todo, now_ms)
     finally:
         conn.close()
-    return {"frames": len(images), "found": len(found), "new": new}
+    return {**counts, "found": len(found), "new": new}
 
 
 async def run_check(app: Any) -> None:

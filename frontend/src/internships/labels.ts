@@ -2,13 +2,14 @@
 
 import type { SheetState, StoryCheck } from '../api'
 
-/** G7: the line beside Check zero2sudo: Checking…, the error, no story, or "3 new from 12 frames". */
+/** G7: the line beside Check zero2sudo: Checking…, the error, no story, nothing new, or "3 new from 12 frames". */
 export function storyLine(s: StoryCheck): string {
   if (s.running) return 'Checking…'
   if (s.last_error) return s.last_error
   if (s.last_ms === null) return ''
   if (s.frames === 0) return 'No story up right now'
-  return `${s.new} new from ${s.frames} frame${s.frames === 1 ? '' : 's'}`
+  if (s.read === 0) return 'Nothing new since the last check'
+  return `${s.new} new from ${s.read} frame${s.read === 1 ? '' : 's'}`
 }
 
 /** G2: what Add waits for before it can write a role into my Sheet; null once it can. */

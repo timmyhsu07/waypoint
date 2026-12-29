@@ -845,6 +845,8 @@ export type StoryCheck = {
   last_ms: number | null
   last_error: string | null
   frames: number
+  /** The frames sent to the model: only those it had not read before (0.19 T1). */
+  read: number
   found: number
   new: number
 }

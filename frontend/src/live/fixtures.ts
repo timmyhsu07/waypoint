@@ -155,7 +155,7 @@ export const STATUS: Status = {
   extension: { connected: false },
   model: { ok: true, text: 'Last call fine' },
 }
-export const STORY: StoryCheck = { running: false, last_ms: NOW - 3_600_000, last_error: null, frames: 12, found: 3, new: 1 }
+export const STORY: StoryCheck = { running: false, last_ms: NOW - 3_600_000, last_error: null, frames: 12, read: 12, found: 3, new: 1 }
 export const SUGGESTIONS: Suggestion[] = [{ id: 1, company: 'Acme Trading', role: 'Dev Intern', track: 'swe', deadline: 'Jan 15', link: null, seen_ms: NOW }]
 export const SPOTIFY: SpotifyState = {
   installed: true, state: 'playing', title: 'Low Orbit', artist: 'Kaito Mori', album: 'Signal Fade', position_s: 105.4, duration_s: 238, at_ms: NOW,

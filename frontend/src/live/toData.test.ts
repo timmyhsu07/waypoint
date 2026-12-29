@@ -114,6 +114,7 @@ describe('toPrep, toModels and the rest', () => {
     const i = toInternships(f.STORY, f.SUGGESTIONS, f.NOW)
     expect(i.suggested[0]).toEqual({ company: 'Acme Trading', role: 'Dev Intern', place: '', deadline: 'Jan 15' })
     expect(i.storyCheck).toEqual({ last: '4:20 PM', frames: 12, found: 3 })
+    expect(toInternships({ ...f.STORY, read: 0, found: 0 }, [], f.NOW).storyCheck.last).toBe('4:20 PM, nothing new')
     expect(toTracks(f.SPOTIFY)).toEqual({ tracks: [{ title: 'Low Orbit', artist: 'Kaito Mori', album: 'Signal Fade', lengthS: 238 }], trackStartS: 105 })
     expect(toTracks({ state: 'unknown' })).toEqual({ tracks: [], trackStartS: 0 })
     expect(emptyData(1).switchRows).toEqual([])

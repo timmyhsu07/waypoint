@@ -421,7 +421,7 @@ export function toStatus(s: Status, notesGit?: NotesIndex['git']): DemoData['sta
 
 export function toInternships(check: StoryCheck, suggestions: Suggestion[], now: number): Pick<DemoData, 'storyCheck' | 'suggested'> {
   return {
-    storyCheck: { last: check.last_ms ? whenText(check.last_ms, now) : '', frames: check.frames, found: check.found },
+    storyCheck: { last: check.last_ms ? `${whenText(check.last_ms, now)}${check.frames > 0 && check.read === 0 ? ', nothing new' : ''}` : '', frames: check.frames, found: check.found },
     suggested: suggestions.map((s) => ({ company: s.company, role: s.role, place: '', deadline: s.deadline ?? '' })),
   }
 }
