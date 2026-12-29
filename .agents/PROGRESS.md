@@ -252,3 +252,12 @@ A2, what each design hides live against its gallery version (scout, then checked
 - 2026-12-28: installed at a751175 on Tim's yes (branch installed-0.18, database copy `waypoint.pre-0.18.db`), merge and push in the same yes. /health says 0.18.0; row counts and look settings as before, plus `page_zoom` = 100, which the app wrote itself (so it runs the new page). The first sync after a pause added 22 events, none lost or moved. The hidden popup loaded the new build.
 - Not seen by eye: Waypoint.app's window and the popup over other windows (no screen pictures of them here).
 - Undo: `git switch installed-0.17`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
+
+# Build 0.19 (started 2026-12-28, branch build-0.19 in ~/Programming/waypoint-019, not installed, not on main)
+
+- Plan: docs/build-0.19-prompt.md. Decisions: docs/decisions.md.
+- Done before: the pictures, the calendar button, Code terminal as one editor, one Cyber design (up to ST-G99).
+- Done 2026-12-28, night: merged build-0.18 (README, docs/commits.md); ST-G100 zoom keys, ST-G101 story frames, ST-G102 unused jobs, ST-G103 one refresh request (S1). README here names three designs; main's README describes 0.18 (562b575).
+- Next: P0 (time page change, drag, typing and rest on the real Mac), S2 (hidden Mono pages ask about 44 times at the first load), S3, S4, N, the Sync page; then Y, C and T3, which wait on Tim's answers. The next ST number is ST-G104, the next brief T-084. The version is still 0.18.0.
+- Small: the sample data still shows the jobs that ST-G102 removed (parse event, draft reply, shutdown note).
+- Tim's yes is needed to install, and again to merge into main.
