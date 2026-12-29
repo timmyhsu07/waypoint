@@ -10,7 +10,7 @@ export type LiveAnswer = { groups: Partial<Record<Group, LiveGroup>> }
 
 type Names =
   | 'getWorkspaces' | 'getNodes' | 'getWindows' | 'getWorkspaceItems' | 'getLinks' | 'getTasks' | 'getToday' | 'getMail' | 'getWeek' | 'getHiddenEvents' | 'getNoteDues' | 'getNotes'
-  | 'getNote' | 'getNoteHistory' | 'getPrep' | 'getPractice' | 'getPrepSyncPreview' | 'getModels' | 'getUsage' | 'getStatus' | 'getStoryCheck'
+  | 'getNote' | 'getNoteHistory' | 'getPrep' | 'getPractice' | 'getPrepSyncPreview' | 'getModels' | 'getUsage' | 'getStatus' | 'getSync' | 'getStoryCheck'
   | 'getSuggestions' | 'getSpotify' | 'getSettings'
 export type Reader = Pick<typeof api, Names>
 
@@ -42,6 +42,7 @@ export function readerOf(parts: Parts): Reader {
     getModels: () => at('/api/models'),
     getUsage: (days) => at(`/api/models/usage?days=${days}`),
     getStatus: () => at('/api/status'),
+    getSync: () => at('/api/sync'),
     getStoryCheck: () => at('/api/applications/story-check'),
     getSuggestions: async () => (await at<{ suggestions: api.Suggestion[] }>('/api/applications/suggestions')).suggestions,
     getSpotify: () => at('/api/spotify'),

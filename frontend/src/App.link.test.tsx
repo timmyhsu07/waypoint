@@ -21,7 +21,7 @@ vi.mock('./api', async (real) => ({
   syncGoogle: async () => false,
 }))
 import App from './App'
-import { onUi } from './ui'
+import { emit, onUi } from './ui'
 
 let host: HTMLDivElement
 let root: Root
@@ -93,6 +93,26 @@ it('comes back from Page tools to show Settings', async () => {
   await link('settings')
   expect(visible()).toContain('design exchange')
   expect(asked()).toEqual([{ type: 'settings', open: true }])
+})
+
+it('opens Sync in a design over its page, and as a page in the older layouts', async () => {
+  await open('exchange')
+  await link('sync')
+  expect(visible()).toContain('design exchange prep')
+  expect(asked()).toEqual([{ type: 'settings', open: true, sync: true }])
+})
+
+it.each(['terminal', 'contour'])('has Sync as a page in %s', async (style) => {
+  await open(style)
+  await link('sync')
+  expect(visible()).toContain('frame sync')
+  expect(asked()).toEqual([])
+})
+
+it('a sync asked for in Search shows how it goes', async () => {
+  await open('exchange')
+  await act(async () => emit({ type: 'sync' }))
+  expect(asked()).toEqual([{ type: 'settings', open: true, sync: true }])
 })
 
 it.each(['terminal', 'contour'])('opens the Map in %s, which has no Settings', async (style) => {

@@ -8,6 +8,7 @@ import { Choice, Gauge, Label } from './parts'
 import { INTERVAL_DAYS, stepInterval, strata } from './profile'
 import { Strata } from './profiles'
 import type { ScreenProps } from './screens'
+import { emit } from '../../../ui'
 
 const LEVEL: Record<string, string> = { 'Merge Intervals': 'Medium', 'Coin Change': 'Medium', 'Course Schedule': 'Medium', 'LRU Cache': 'Medium', 'Top K Frequent': 'Medium' }
 const NOTE_TEXT: Record<string, string[]> = {
@@ -199,8 +200,8 @@ export function PrepScreen({ d, o }: ScreenProps) {
         </dl>
         <p className="ct-hint">{sync ? `Synced: ${PREP_SYNC.wouldMarkDone.length} marked done.` : `A sync would mark ${PREP_SYNC.wouldMarkDone.length} done: ${PREP_SYNC.wouldMarkDone.join(', ')}.`}</p>
         <div className="ct-actions">
-          <button type="button" className="ct-btn is-small" onClick={d.prepSync}>
-            [SYNC]
+          <button type="button" className="ct-btn is-small" onClick={() => emit({ type: 'page', page: 'sync' })}>
+            Sync
           </button>
           <button
             type="button"

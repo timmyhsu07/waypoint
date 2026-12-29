@@ -8,6 +8,7 @@ import { turner } from '../../kit/WeekPick'
 import { bad, num, say, type Command } from './line'
 import type { Ctx, Verdict } from './ctx'
 import { dayValues, hasNote, mondayOf, problemSlugOf, slug } from './helpers'
+import { openSync } from '../../kit/sync'
 
 const VERDICT: Record<Verdict, string> = { ok: 'accepted', no: 'not accepted', hint: 'with a hint' }
 
@@ -80,7 +81,7 @@ export const PAGE_CMDS: Command[] = [
     },
   },
   { names: ['gmail'], use: 'gmail', help: 'open the thread in Gmail', run: (_, { d }) => d.openInGmail() },
-  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar; sign in to Google', run: (_, { d }) => d.syncMail() },
+  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar, and open Sync; sign in to Google', run: (_, { d }) => (openSync(), d.syncMail()) },
   { names: ['connect'], use: '', help: '', run: (_, { d }) => (d.live ? void d.hub?.more?.connectGoogle() : d.doAct('Opened', 'the Google sign-in in Chrome')) },
   { names: ['sweep'], use: 'sweep', help: 'refresh the window list on every Space', run: (_, { d }) => (d.live ? d.hub?.more?.sweep() : d.doAct('Swept', 'every Space for windows')) },
   { names: ['waypoint'], live: null, use: 'waypoint', help: 'open the full window', run: (_, { d }) => d.doAct('Opened', 'Waypoint') },
@@ -144,7 +145,7 @@ export const PAGE_CMDS: Command[] = [
     run: (l, x) => {
       const { d, hub } = x
       const [how, ref, ...more] = l.args.map((a) => a.toLowerCase())
-      if (how === 'sync') return d.prepSync()
+      if (how === 'sync') return (openSync(), d.prepSync())
       if (how === 'write') {
         if (ref !== 'on' && ref !== 'off') return bad('lc write on --yes, or lc write off')
         if (ref === 'on' && !l.flags.includes('yes')) return bad('this lets Waypoint change your Obsidian notes. To do it: lc write on --yes')

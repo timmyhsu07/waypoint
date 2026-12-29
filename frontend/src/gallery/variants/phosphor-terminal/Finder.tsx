@@ -13,6 +13,7 @@ import { DAY, STATUS_WORD } from '../../kit/rules'
 import { clock12 } from './levels'
 import { THEMES, type Custom } from './settings'
 import { dueText } from '../../kit/todo'
+import { openSync } from '../../kit/sync'
 
 const TABS = ['Workspaces', 'Windows', 'Chrome tabs', 'To dos', 'Inbox', 'Calendar', 'Notes', 'Prep', 'Commands'] as const
 type Tab = (typeof TABS)[number]
@@ -151,7 +152,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
     const cmd = (label: string, meta: string, run: () => void) => out.push({ id: `cmd:${label}`, tab: 'Commands', label, meta, actions: [{ key: 'Enter', label: 'Run', run }] })
     for (const s of SCREENS) cmd(`Go to ${s.label}`, 'Page', go(s.id))
     for (const t of THEMES) cmd(`Theme ${t.label}`, 'Theme', () => c.set('theme', t.id))
-    cmd('Sync mail and calendar', 'Google', d.syncMail)
+    cmd('Sync mail and calendar', 'Google', () => (openSync(), d.syncMail()))
     const more = d.hub?.more
     if (!d.live || more) cmd('Connect Google', 'Opens the sign-in', () => (more ? void more.connectGoogle() : d.doAct('Opened', 'the Google sign-in in Chrome')))
     cmd('Google Calendar', 'Opens Chrome', () => (d.live ? openUrl(GOOGLE_CALENDAR) : d.doAct('Opened', 'Google Calendar in Chrome')))

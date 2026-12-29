@@ -16,7 +16,7 @@ it('reads each part under the path api.ts asks for, and gives the same answer', 
     return new Response(JSON.stringify(body))
   })
   const names = Object.keys(readerOf({})) as (keyof Reader)[]
-  expect(names).toHaveLength(24)
+  expect(names).toHaveLength(25)
   for (const name of names) {
     const args = ARGS[name] ?? []
     asked.length = 0

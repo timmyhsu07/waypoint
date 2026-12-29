@@ -49,8 +49,10 @@ export async function answerOf(routes: Getters, q: LiveQuery): Promise<LiveAnswe
     } else if (group === 'models') {
       await put('/api/models', ask.getModels)
       await put('/api/models/usage?days=30', () => ask.getUsage(30))
-    } else if (group === 'status') await put('/api/status', ask.getStatus)
-    else if (group === 'internships') {
+    } else if (group === 'status') {
+      await put('/api/status', ask.getStatus)
+      await put('/api/sync', ask.getSync)
+    } else if (group === 'internships') {
       await put('/api/applications/story-check', ask.getStoryCheck)
       await put('/api/applications/suggestions', ask.getSuggestions, (suggestions) => ({ suggestions }))
     } else if (group === 'tracks') await put('/api/spotify', ask.getSpotify)

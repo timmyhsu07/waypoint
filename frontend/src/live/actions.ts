@@ -9,6 +9,7 @@ import { clockOf, eventKey } from '../gallery/demo'
 import type { DemoAction, DemoState, ReviewResult } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
 import type { ShellMessage } from '../shell'
+import { SOURCES, type SyncId } from '../gallery/kit/sync'
 import { slugFrom } from '../prep/labels'
 import { parseTask } from '../tasks/parse'
 import { CAP_MAX, CAP_MIN } from '../models/labels'
@@ -129,6 +130,14 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     const hit = [...prep.due, ...prep.recent].find((p) => p.title === title)
     if (!hit) throw new Error('no problem')
     return hit.slug
+  }
+  /** Y2: one row of the Sync page. The Sheet's check reads its header row only; the windows' one flips through the Spaces. */
+  const syncOne = (id: SyncId) => {
+    if (id === 'prep') return run('Prep sync', ['prep', 'todos', 'status'], () => api.syncPrep(), (r) => ['Synced', `Obsidian notes, ${r.done_from_vault} marked done`])
+    if (id === 'story') return run('story check', ['internships', 'status'], () => api.startStoryCheck(), () => ['Started', 'zero2sudo story check'])
+    if (id === 'sheet') return run('Sheet check', ['status'], () => api.getSheetColumns(), (r) => ['Found', `${plural(Object.keys(r.columns).length, 'column')} of the Sheet to fill`])
+    if (id === 'windows') return run('sweep', [], async () => shell.post({ type: 'sweep' }), () => ['Started', 'a sweep of all Spaces'])
+    return run(`${SOURCES[id].name} sync`, ['status'], () => api.syncGoogle(undefined, id === 'mail' ? 'gmail' : 'calendar'), () => ['Started', `${SOURCES[id].name} sync`])
   }
   const setOrder = (job: string, order: string[]) =>
     run('models', ['models'], () => api.setJobOrder(job, order), () => ['Changed', 'models for 1 job'])
@@ -277,7 +286,11 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       const on = !(env.get().priority[id] ?? env.get().data.mail.find((m) => m.id === id)?.needsReply ?? false)
       return run('priority', ['mail'], () => api.setPriority(id, on), () => [on ? 'Flagged' : 'Unflagged', '1 thread'])
     },
-    syncMail: () => run('mail sync', ['mail', 'week'], () => api.syncGoogle(), () => ['Started', 'mail and calendar sync']),
+    // What it brings is read when it is done (useLive.ts asks how it stands).
+    syncMail: () => run('mail sync', ['status'], () => api.syncGoogle(), () => ['Started', 'mail and calendar sync']),
+    syncOne,
+    syncAll: () => (syncOne('prep'), run('mail sync', ['status'], () => api.syncGoogle(), () => ['Started', 'a sync of mail, calendar and Prep notes'])),
+    setDaily: (patch) => run('daily sync', ['status'], () => api.putDaily(patch), () => ['Saved', 'the daily sync']),
     openInGmail: () => run('mail', [], () => api.openOriginal(env.get().mailId), () => ['Opened', '1 thread in Gmail']),
     setDraft: () => {},
     saveDraft: () => {},
@@ -353,7 +366,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     addQuestion: ({ question, topic, result, minutes, sure }) =>
       run('question', ['prep'], () => api.addQuestion({ question, topic, result, ...(minutes ? { minutes } : {}), ...(sure ? { confidence: sure } : {}) }), () => ['Added', '1 probability question']),
     removeQuestion: (id) => run('question', ['prep'], () => api.removeQuestion(Number(id)), () => ['Deleted', '1 probability question']),
-    prepSync: () => run('Prep sync', ['prep', 'todos'], () => api.syncPrep(), (r) => ['Synced', `Obsidian notes, ${r.done_from_vault} marked done`]),
+    prepSync: () => syncOne('prep'),
     setWriteBack: (on) =>
       run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian']),
     editPatterns: (problem, pattern) =>
@@ -406,7 +419,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     },
     removeKey: () => run('API key', ['models'], () => api.removeApiKey(), () => ['Removed', 'API key']),
     // ---- internships (the check is the user's click)
-    checkStory: () => run('story check', ['internships'], () => api.startStoryCheck(), () => ['Started', 'zero2sudo story check']),
+    checkStory: () => syncOne('story'),
     addSuggestion: (index) =>
       run('suggestion', ['internships'], async () => api.addSuggestion(await suggestionId(index)), () => ['Added', '1 internship to the Sheet']),
     skipSuggestion: (index) =>

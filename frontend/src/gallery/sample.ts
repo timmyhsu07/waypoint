@@ -1,6 +1,8 @@
 // Design gallery: the one set of sample content every variant shows (build 0.7 workspaces, Mon 14 Dec 2026,
 // 5:20 PM), so the directions can be compared on the same day. Nothing here comes from the API.
 
+import type { SyncData } from './kit/sync'
+
 export type FixedWorkspaceId = 'research' | 'academic' | 'internships' | 'realtorch' | 'prep'
 /** A workspace's id: a node's slug, so the five fixed ids plus any workspace added later. */
 export type WorkspaceId = FixedWorkspaceId | (string & {})
@@ -471,6 +473,21 @@ export const COOLDOWNS: { via: string; until: string; why: string }[] = [
 ]
 
 /** The Map's Status panel: what the backend already knows, no probes. */
+/** The Sync page (Y2), as the sample day finds it. */
+export const SYNC: SyncData = {
+  rows: [
+    { id: 'mail', when: '5:18 PM', said: '3 threads changed', ok: true, busy: false },
+    { id: 'calendar', when: '5:18 PM', said: '4 calendars, 31 events', ok: true, busy: false },
+    { id: 'prep', when: '8:00 AM', said: '150 notes read, 1 marked done', ok: true, busy: false },
+    { id: 'sheet', when: '', said: 'Linked', ok: true, busy: false },
+    { id: 'story', when: '3:40 PM', said: '3 found, 2 new', ok: true, busy: false },
+    { id: 'windows', when: '', said: '14 windows, 23 tabs', ok: true, busy: false },
+  ],
+  connected: true,
+  sheet: 'linked',
+  daily: { on: true, at: '00:00', started: false, from: '2027-01-01' },
+}
+
 export const STATUS: { name: string; ok: boolean; detail: string }[] = [
   { name: 'Backend', ok: true, detail: 'Up 2 days' },
   { name: 'Hammerspoon', ok: true, detail: 'Hotkey on, 14 windows' },
@@ -597,6 +614,7 @@ export type DemoData = {
   tokenCapK: number
   stats: { freeHours: number; repliesWaiting: number; tokensToday: string; memoryGb: number }
   status: { name: string; ok: boolean; detail: string }[]
+  sync: SyncData
   storyCheck: { last: string; frames: number; found: number }
   suggested: { company: string; role: string; place: string; deadline: string }[]
   log: LogEntry[]
@@ -646,6 +664,7 @@ export const SAMPLE_DATA: DemoData = {
   tokenCapK: TOKEN_CAP_K,
   stats: STATS,
   status: STATUS,
+  sync: SYNC,
   storyCheck: STORY_CHECK,
   suggested: SUGGESTED,
   log: LOG,

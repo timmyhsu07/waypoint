@@ -1,0 +1,13 @@
+/* Y2: the Sync page of the older layouts. */
+.pg .sync { max-width: 1100px; overflow: auto; }
+.pg .sync-row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 0.9fr) 100px 76px; gap: 12px; align-items: center; min-height: 34px; }
+.pg .sync-row-all { display: flex; align-items: center; gap: 12px; padding: 10px 4px 16px; }
+.pg .sync-bad { color: var(--hot); }
+.pg .sync select { padding: 3px 6px; border: 1px solid var(--line-hi); background: var(--bg, #000); color: var(--bright); font: 400 12px/1.4 'IBM Plex Mono', monospace; }
+.pg .sync-row .chip { text-align: center; }
+/* A phone: a source is a few lines with its button at the right. */
+@media (max-width: 700px) {
+  .pg .sync-row { grid-template-columns: minmax(0, 1fr) 76px; gap: 2px 12px; padding-block: 8px; }
+  .pg .sync-row > span { grid-column: 1; }
+  .pg .sync-row > .chip { grid-column: 2; grid-row: 1; }
+}

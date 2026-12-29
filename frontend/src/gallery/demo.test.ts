@@ -183,6 +183,8 @@ describe('gallery requirement state', () => {
     expect(s.prepAdded).toEqual(['two-sum'])
     s = st(s, { type: 'prepSync' }, { type: 'writeBack', on: true }, { type: 'editPatterns', problem: 'Coin Change', pattern: 'DP 2D' })
     expect(s).toMatchObject({ prepSynced: true, writeBack: true })
+    expect(demo.viewOf(s).sync.rows.find((r) => r.id === 'prep')).toMatchObject({ when: '5:20 PM', said: 'no change' })
+    expect(demo.viewOf(st(s, { type: 'daily', patch: { at: '06:30' } })).sync.daily).toMatchObject({ on: true, at: '06:30' })
     expect(demo.reviews(s)[1].pattern).toBe('DP 2D')
   })
   it('handles model order and key', () => {
@@ -272,6 +274,8 @@ describe('gallery data bundle', () => {
     for (const k of ['now', 'accounts', 'runs', 'cooldowns', 'patterns', 'status', 'prepSync', 'storyCheck', 'notePaths', 'notes', 'tokensTodayK', 'tokens14d', 'memBudgetGb']) delete v[k]
     // 0.19 added the probability questions the same way.
     for (const k of ['questions', 'topics']) delete v[k]
+    // The Sync page (Y2) reads its rows the same way.
+    delete v.sync
     // 0.12 added the week's all-day events and load state; without them the view is byte for byte the old one.
     const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
     // 0.19 puts what Notes says is due above the hours.

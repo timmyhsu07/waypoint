@@ -9,6 +9,7 @@ import { helpFor } from '../../kit/help'
 import { ROWS, command, type Ctx, type Effect } from './commands'
 import { HelpPanel } from './HelpPanel'
 import { mmss } from './levels'
+import { openSync } from '../../kit/sync'
 
 const inField = (t: EventTarget | null) => t instanceof HTMLElement && (t.matches('input, textarea, select') || t.isContentEditable)
 
@@ -79,6 +80,7 @@ export default function CommandLine({ d, hub, setTheme, slim }: { d: Demo; hub: 
       case 'add':
         return hub.addTodo(e.text)
       case 'sync':
+        openSync()
         return d.syncMail()
       case 'help':
         return setHelp(helpFor(ROWS, e.of).length ? e.of : '')

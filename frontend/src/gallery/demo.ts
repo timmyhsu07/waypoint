@@ -4,6 +4,7 @@
 
 import { parseTask } from '../tasks/parse'
 import { duesInWeek } from './kit/dues'
+import { atText, SOURCES, syncedNow, type SyncId } from './kit/sync'
 import type { ThemeId } from '../themes'
 import {
   SAMPLE_DATA,
@@ -274,6 +275,8 @@ export type DemoAction =
   /** `text` defaults to the Prep link field (`prepUrl`). */
   | { type: 'addProblem'; text?: string }
   | { type: 'prepSync' }
+  | { type: 'syncOne'; id: SyncId }
+  | { type: 'daily'; patch: { on?: boolean; at?: string } }
   | { type: 'writeBack'; on: boolean }
   | { type: 'editPatterns'; problem: string; pattern: string }
   | { type: 'saveKey'; saved: boolean }
@@ -330,6 +333,8 @@ export function nowView(now: number) {
   // `day` counts like an event's day: Monday is 0.
   return { ...c, day: (d.getDay() + 6) % 7, weekday, dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`, dateLong: `${weekday}, ${c.date} ${month}`, weekRange: rangeText(c.monday, c.sunday) }
 }
+
+const synced = (s: DemoState, ids: SyncId[]) => ({ ...s.data, sync: syncedNow(s.data.sync, ids, clockNow(s)) })
 
 function logged(s: DemoState, verb: string, what: string, patch: Partial<DemoState> = {}): DemoState {
   return { ...s, ...patch, log: [{ time: clockNow(s), verb, what }, ...s.log].slice(0, 8), status: `${verb} ${what}` }
@@ -592,7 +597,13 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'removeQuestion':
       return logged(s, 'Deleted', '1 probability question', { goneQuestions: [...s.goneQuestions, a.id] })
     case 'prepSync':
-      return logged(s, 'Synced', `Obsidian NeetCode notes, ${PREP_SYNC_COUNT} marked done${s.writeBack ? ', wrote done back' : ''}`, { prepSynced: true })
+      return logged(s, 'Synced', `Obsidian NeetCode notes, ${PREP_SYNC_COUNT} marked done${s.writeBack ? ', wrote done back' : ''}`, { prepSynced: true, data: synced(s, ['prep']) })
+    case 'syncOne':
+      return logged(s, 'Synced', SOURCES[a.id].name, { data: synced(s, [a.id]) })
+    case 'daily': {
+      const daily = { ...s.data.sync.daily, ...a.patch }
+      return logged(s, 'Set', daily.on ? `the daily sync to ${atText(daily.at)}` : 'the daily sync off', { data: { ...s.data, sync: { ...s.data.sync, daily } } })
+    }
     case 'writeBack':
       return logged(s, a.on ? 'Turned on' : 'Turned off', 'write done to Obsidian', { writeBack: a.on })
     case 'editPatterns':
@@ -622,7 +633,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'original':
       return { ...s, original: !s.original }
     case 'syncMail':
-      return logged(s, 'Synced', 'Gmail Primary, nothing new')
+      return logged(s, 'Synced', 'mail and calendar, nothing new', { data: synced(s, ['mail', 'calendar']) })
     case 'openInGmail': {
       const m = s.data.mail.find((x) => x.id === s.mailId)
       return logged(s, 'Opened', `${m?.subject ?? 'thread'} in Gmail, classwork tab group`)
@@ -1224,6 +1235,7 @@ export function viewOf(s: DemoState) {
     cooldowns: s.data.cooldowns,
     patterns: s.data.patterns,
     status: s.data.status,
+    sync: s.data.sync,
     prepSync: s.data.prepSync,
     storyCheck: s.data.storyCheck,
     notePaths: s.data.notePaths,

@@ -25,6 +25,7 @@ import type { Group as DataGroup } from '../../../live/actions'
 import { SCREENS, asciiBar, eventKey, problemTitle, refOf, type MailFilter, type Screen } from '../../demo'
 import { weekPage } from '../../kit/agenda'
 import { SettingsPage } from '../../nav/SettingsPage'
+import { SyncPage } from '../../nav/SyncPage'
 import { useNav } from '../../nav/model'
 import { useHub, type Hub, type Win } from '../../kit/hub'
 import { readTreeView, saveTreeView } from '../../kit/noteTree'
@@ -393,10 +394,10 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   }
 
   const nav = useNav(d, hub ? hub.mail.filter((m) => hub.unread(m.id)).length : data.mail.filter((m) => m.unread !== false).length)
-  const [inSettings, setInSettings] = useState(nav.settings)
-  if (inSettings !== nav.settings) {
-    setInSettings(nav.settings)
-    if (!nav.settings) px(notesSaved())
+  const [wasOver, setWasOver] = useState(nav.over)
+  if (wasOver !== nav.over) {
+    setWasOver(nav.over)
+    if (!nav.over) px(notesSaved())
   }
   const [open, setOpen] = useState({ workspaces: true, notes: d.state.screen === 'notes' })
   const [drawer, setDrawer] = useState(false)
@@ -624,7 +625,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       case 'closeWs': return setClosing((c) => !c)
       case 'flip': return d.flipWindow(x as WorkspaceId, Number(y))
       case 'tab': return d.setTabMode(x as WorkspaceId, Number(y), z as TabMode)
-      case 'story': return d.checkStory()
       case 'sugAdd': return d.addSuggestion(Number(x))
       case 'sugSkip': return d.skipSuggestion(Number(x))
       case 'mail': return d.selectMail(x)
@@ -636,12 +636,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       case 'original': return d.toggleOriginal()
       case 'gmail': return d.openInGmail()
       case 'retry': return void d.reload?.([rest as DataGroup])
-      case 'syncMail': return d.syncMail()
+      case 'openSync': return nav.openSync()
       case 'filter': return d.setMailFilter(x as MailFilter)
       case 'week': return x === '0' ? d.thisWeek(d.state.weekOffset) : x.startsWith('-') ? d.prevWeek() : d.nextWeek()
       case 'review': return d.review(rest)
       case 'prepTimer': return d.togglePrepTimer()
-      case 'prepSync': return d.prepSync()
       case 'note': return openNote(x)
       case 'mode': return setNoteMode(x as Ui['noteMode'])
       case 'chk':
@@ -1298,9 +1297,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
 
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }))
   /** A page in the explorer: a file, or a folder whose arrow opens it here and whose name opens the page. */
-  const pageRow = (id: Screen | 'settings', file: string, icon: string, isOpen?: boolean, turn?: () => void) => {
-    const on = id === 'settings' ? nav.settings || screen === 'models' : !nav.settings && screen === id
-    const n = id === 'settings' ? 0 : nav.counts[id] ?? 0
+  const pageRow = (id: Screen | 'settings' | 'sync', file: string, icon: string, isOpen?: boolean, turn?: () => void) => {
+    const on = id === 'settings' ? nav.settings || (!nav.sync && screen === 'models') : id === 'sync' ? nav.sync : !nav.over && screen === id
+    const n = id === 'settings' || id === 'sync' ? 0 : nav.counts[id] ?? 0
     const [word, ext] = [file.replace(/[./].*$/, ''), file.replace(/^[^./]+/, '')]
     return (
       <div className={`exrow page${on ? ' on' : ''}`}>
@@ -1308,6 +1307,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         <button type="button" className="nm nv-item" data-page={id} aria-current={on ? 'page' : undefined} onClick={() => {
           setDrawer(false)
           if (id === 'settings') nav.openSettings()
+          else if (id === 'sync') nav.openSync()
           else go(id)
         }}>
           {word}<span className="xt">{ext}</span>
@@ -1390,6 +1390,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           {pageRow('inbox', 'inbox.mbox', '@')}
           {pageRow('calendar', 'week.ics', '▦')}
           {pageRow('prep', 'prep.test.py', 'λ')}
+          {pageRow('sync', 'sync.yml', '⟳')}
           {pageRow('settings', 'settings.json', '≡')}
         </nav>
         <div className="ex-np">
@@ -1408,15 +1409,15 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       </aside>
 
       <main className="main">
-        <div className={`groups${share?.stack && !nav.settings ? ' stack' : ''}`}>
-          {nav.settings ? (
-            <section className="grp set" style={{ flex: '1 1 0' }} aria-label="settings.json">
-              <nav className="crumbs chrome" aria-label="settings.json path">
+        <div className={`groups${share?.stack && !nav.over ? ' stack' : ''}`}>
+          {nav.over ? (
+            <section className="grp set" style={{ flex: '1 1 0' }} aria-label={nav.sync ? 'sync.yml' : 'settings.json'}>
+              <nav className="crumbs chrome" aria-label={nav.sync ? 'sync.yml path' : 'settings.json path'}>
                 <button type="button" onClick={() => go('map')}>waypoint</button>
                 <span className="sep" aria-hidden="true">›</span>
-                <span className="cur">settings.json</span>
+                <span className="cur">{nav.sync ? 'sync.yml' : 'settings.json'}</span>
               </nav>
-              <SettingsPage m={model} skin="code" d={d} nav={nav} />
+              {nav.sync ? <SyncPage skin="code" theme={model.theme} d={d} nav={nav} /> : <SettingsPage m={model} skin="code" d={d} nav={nav} />}
             </section>
           ) : (
             <>

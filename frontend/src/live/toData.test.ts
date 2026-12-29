@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as f from './fixtures'
 import {
-  dayText, emptyData, noteBlocks, slugOf, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toStats, toStatus, toTodos, toTracks, toWeekData, toWorkspaceData, whenText,
+  dayText, emptyData, noteBlocks, slugOf, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toStats, toStatus, toTodos, toTracks, toWeekData, toWorkspaceData, whenText, toSync,
 } from './toData'
 
 const wsData = () => toWorkspaceData({ workspaces: f.WORKSPACES, nodes: f.NODES, windows: f.WINDOWS, items: f.ITEMS, links: f.LINKS })
@@ -177,4 +177,17 @@ describe('build 0.12 data', () => {
     expect(w.wsTimes?.[id]).toEqual({ chrome: false, opened: expect.stringMatching(/^\d+\.\d+$/) })
     expect(w.hubWindows?.[id].map((x) => [x.status, x.space])).toEqual([['open', 1], ['asleep', 1], ['closed', undefined]])
   })
+})
+
+it('makes the Sync page rows: a time and a count, a failure in its own words, and nothing to sync while signed out', () => {
+  const s = toSync(f.SYNC, f.NOW)
+  const row = (id: string, x = s) => x.rows.find((r) => r.id === id)!
+  expect(row('mail')).toMatchObject({ said: '3 threads changed', ok: true, busy: false })
+  expect(row('mail').when).toMatch(/^\d{1,2}:\d\d [AP]M$/)
+  expect(row('prep')).toMatchObject({ when: '', said: '', ok: true })
+  expect(row('windows')).toMatchObject({ said: '5 windows, Chrome not connected', ok: false })
+  const out = toSync({ ...f.SYNC, google: { connected: false, error: null }, prep: { at_ms: f.NOW, text: null, error: 'No vault at the set path', busy: false }, sheet: { linked: true, allowed: false } }, f.NOW)
+  expect(row('mail', out)).toMatchObject({ ok: false, when: '', said: 'Google not connected' })
+  expect(row('prep', out)).toMatchObject({ ok: false, said: 'No vault at the set path' })
+  expect(out.sheet).toBe('refused')
 })

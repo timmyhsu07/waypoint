@@ -61,6 +61,7 @@ import { share, weakestFirst } from '../../kit/rules'
 import { about } from '../../kit/memory'
 import { emptySegs, emptyWord, loadState, slugOf } from './lib'
 import { changedLines, linkedTodos, noteFile, noteTree, noteWs, parseMd, weekTodos, wikiParts } from './notes'
+import { syncedText, type SyncId } from '../../kit/sync'
 
 const anchor = (l: Line, id: string): Line => ({ ...l, id })
 
@@ -446,8 +447,8 @@ function internships(ctx: Ctx): Line[] {
     ...ctx.hub?.canSheet ? [
     ln(s('sheet', 'key'), s(': ', 'punc'), s(ctx.sheetLinked == null ? 'null' : ctx.sheetLinked ? '"linked"' : '"not linked"', ctx.sheetLinked ? 'str' : 'dim'), s('   # the google sheet add writes to', 'com tip')),
     { s: [s('  link ', 'dim')], slot: 'sheet' } as Line] : [],
-    ln(s('story', 'key'), s(':', 'punc'), s(n ? '' : "   # zero2sudo's instagram story, read only on a click", 'com')),
-    lensRow('  ', [s('▸ check zero2sudo', 'lens', 'story'), s(n ? 'opens a background tab' : 'opens it in a background chrome tab, asks chatgpt once', 'dim')]),
+    ln(s('story', 'key'), s(':', 'punc'), s(n ? '' : "   # zero2sudo's instagram story, checked from sync.yml", 'com')),
+    syncRow(ctx, 'story', '  '),
     marked(ln(s('  last_check', 'key'), s(': ', 'punc'), s(checked ? `"today, ${lc(checked.time)}"` : `"${lc(ctx.state.data.storyCheck.last)}"`, 'str'), s(checked ? '   # nothing new' : '', 'com')), checked ? 'mod' : undefined),
     ln(s('  frames', 'key'), s(': ', 'punc'), s(pad(String(ctx.state.data.storyCheck.frames), 5), 'num'), s('found', 'key'), s(': ', 'punc'), s(String(ctx.state.data.storyCheck.found), 'num')),
     blank(),
@@ -471,11 +472,8 @@ function internships(ctx: Ctx): Line[] {
 
 // ---- inbox.mbox and <id>.eml
 
-export function lastSync(ctx: Ctx): string {
-  if (ctx.live) return ctx.state.data.status.find((r) => r.name === 'Google sync')?.detail ?? ''
-  const e = ctx.state.log.find((x) => x.verb === 'Synced' && x.what.startsWith('Gmail'))
-  return e ? `synced ${lc(e.time)}: ${lc(e.what)}` : 'not synced yet'
-}
+/** Where syncing is (Y3), and when this page's data last came. */
+const syncRow = (ctx: Ctx, id: SyncId, pad = '') => lensRow(pad, [s('▸ sync.yml', 'lens', 'openSync'), s(lc(syncedText(ctx.view.sync.rows.find((r) => r.id === id))), 'dim')])
 
 export function inboxDoc(ctx: Ctx): Line[] {
   const v = ctx.view
@@ -483,7 +481,7 @@ export function inboxDoc(ctx: Ctx): Line[] {
   const n = ctx.narrow
   const tab = (id: 'all' | 'priority', label: string) => s(f === id ? `[${label}]` : ` ${label} `, f === id ? 'br' : 'dim', `filter:${id}`)
   const L: Line[] = [
-    lensRow('', [s('▸ sync now', 'lens', 'syncMail'), s(ctx.ui.x.down ? 'backend down' : lastSync(ctx), ctx.ui.x.down ? 'hot' : 'dim')]),
+    ctx.ui.x.down ? lensRow('', [s('backend down', 'hot')]) : syncRow(ctx, 'mail'),
     ln(s('$ waypoint mail --primary', 'fn')),
     ln(tab('all', `all ${v.mailCounts.all}`), s(' '), tab('priority', `${n ? 'reply / priority' : 'needs reply / priority'} ${v.mailCounts.priority}`)),
     blank(),
@@ -866,9 +864,9 @@ export function prepDoc(ctx: Ctx): Line[] {
   const wb = ctx.state.writeBack
   L.push(
     blank(),
-    lensRow('', [s('▸ sync with obsidian', 'lens', 'prepSync'), s(ctx.live ? (ctx.state.writeBack ? `write-back would mark ${ps.wouldMarkDone.length}` : 'write-back is off') : sync ? `synced ${lc(sync.time)}: ${ps.wouldMarkDone.length} marked done` : `would mark done: ${ps.wouldMarkDone.map(lc).join(', ')}`, 'dim')]),
+    syncRow(ctx, 'prep'),
     ...(ctx.live && !ps.vault ? [] : [marked({ s: [s('prep', 'txt'), s('.', 'punc'), s('sync', 'fn'), s('(', 'punc'), s('vault', 'key'), s('=', 'punc'), s(`"${ps.vault}"`, 'str'), s(', ', 'punc'), s('folder', 'key'), s('=', 'punc'), s(`"${ps.folder}"`, 'str'), s(')', 'punc')], wrap: n }, sync ? 'mod' : undefined)]),
-    lensRow('', [s(`▸ write done to obsidian: ${wb ? 'on' : 'off'}`, wb ? 'lens on' : 'lens', 'wb'), s(wb ? 'a sync writes status: done into the notes' : 'a sync only reads', 'dim')]),
+    lensRow('', [s(`▸ write done to obsidian: ${wb ? 'on' : 'off'}`, wb ? 'lens on' : 'lens', 'wb'), s(`${wb ? 'a sync writes status: done into the notes' : 'write-back is off: a sync only reads'}${wb && ps.wouldMarkDone.length ? `. it would mark ${ps.wouldMarkDone.length}` : ''}`, 'dim')]),
   )
   if (x.writeAsk) L.push(lensRow('', [s('turn it on? it edits files in your vault', 'hot'), s('▸ yes, write', 'lens', 'wb:yes'), s('▸ keep off', 'lens', 'wb:no')]))
   L.push(

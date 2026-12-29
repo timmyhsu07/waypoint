@@ -9,7 +9,7 @@ import './nav.css'
 function Item({ nav, page }: { nav: Nav; page: { id: Screen; label: string } }) {
   const n = nav.counts[page.id]
   return (
-    <button type="button" className="nv-item" aria-current={!nav.settings && nav.screen === page.id ? 'page' : undefined} onClick={() => nav.go(page.id)}>
+    <button type="button" className="nv-item" aria-current={!nav.over && nav.screen === page.id ? 'page' : undefined} onClick={() => nav.go(page.id)}>
       {page.label}
       {n ? <span className="nv-n" aria-label={`${n} waiting`}>{n}</span> : null}
     </button>
@@ -25,7 +25,10 @@ export function Groups({ nav, skin }: { nav: Nav; skin: Skin }) {
         </span>
       ))}
       <span className="nv-g">
-        <button type="button" className="nv-item nv-set" title="Settings: Cmd ," aria-current={nav.settings || nav.screen === 'models' ? 'page' : undefined} onClick={nav.openSettings}>
+        <button type="button" className="nv-item" title="Sync: Cmd 5" aria-current={nav.sync ? 'page' : undefined} onClick={nav.openSync}>
+          Sync
+        </button>
+        <button type="button" className="nv-item nv-set" title="Settings: Cmd ," aria-current={nav.settings || (!nav.sync && nav.screen === 'models') ? 'page' : undefined} onClick={nav.openSettings}>
           Settings
         </button>
       </span>

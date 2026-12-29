@@ -3,9 +3,10 @@
 
 import type {
   CalEvent, Coverage, DueReview, HiddenEvent, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep, ProbLog,
-  PrepAttempt, PrepSyncPreview, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, Task, Usage, Week,
+  PrepAttempt, PrepSyncPreview, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, SyncPart, SyncSummary, Task, Usage, Week,
   Workspace, WorkspaceItem, WindowRow, MailThread, LinkRow,
 } from '../api'
+import type { SyncData, SyncId, SyncRow } from '../gallery/kit/sync'
 import { hourLabel12 } from '../gallery/sample'
 import type {
   DemoData, HubWindow, NoteBlock, RemovedEvent, SampleAccount, SampleAllDay, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
@@ -63,6 +64,7 @@ export function emptyData(now: number = Date.now()): DemoData {
     prepSync: { vault: '', folder: '', wouldMarkDone: [] }, practiceSeed: [], practiceTarget: { min: 0, max: 0 },
     accounts: [], jobs: [], modelChoices: [], runs: [], cooldowns: [], tokens14d: [], tokensTodayK: 0, tokenCapK: 0,
     stats: { freeHours: 0, repliesWaiting: 0, tokensToday: '', memoryGb: 0 }, status: [],
+    sync: { rows: [], connected: true, sheet: 'none', daily: { on: true, at: '00:00', started: false, from: '2027-01-01' } },
     storyCheck: { last: '', frames: 0, found: 0 }, suggested: [], log: [], tracks: [], trackStartS: 0, switchRows: [],
   }
 }
@@ -431,6 +433,30 @@ export function toStatus(s: Status, notesGit?: NotesIndex['git']): DemoData['sta
   ]
   if (notesGit) out.push({ name: 'Notes git', ok: notesGit.ok, detail: notesGit.ok ? 'Working' : 'Not working' })
   return out
+}
+
+/** Y2: the Sync page. Windows count as live while Hammerspoon pushes them, which it does at every change. */
+export function toSync(s: SyncSummary, now: number): SyncData {
+  const row = (id: SyncId, p: SyncPart): SyncRow => ({ id, when: p.at_ms ? dayText(p.at_ms, now) : '', said: p.error ?? p.text ?? '', ok: !p.error, busy: p.busy })
+  const google = (id: SyncId, p: SyncPart): SyncRow => (s.google.connected ? row(id, p) : { ...row(id, p), ok: false, when: '', said: s.google.error ?? 'Google not connected' })
+  const sheet = !s.sheet.linked ? 'none' : s.sheet.allowed ? 'linked' : 'refused'
+  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+  return {
+    rows: [
+      google('mail', s.gmail),
+      google('calendar', s.calendar),
+      row('prep', s.prep),
+      { id: 'sheet', when: '', said: { linked: 'Linked', none: 'Not linked', refused: 'Google has to allow Sheets first' }[sheet], ok: sheet === 'linked', busy: false },
+      row('story', s.story),
+      {
+        id: 'windows', when: '', busy: false, ok: s.windows.at_ms !== null && s.tabs.connected,
+        said: `${s.windows.at_ms === null ? 'No window list yet' : count(s.windows.count, 'window')}, ${s.tabs.connected ? count(s.tabs.count, 'tab') : 'Chrome not connected'}`,
+      },
+    ],
+    connected: s.google.connected,
+    sheet,
+    daily: { on: s.daily.on, at: s.daily.at, started: s.daily.started, from: s.daily.from },
+  }
 }
 
 export function toInternships(check: StoryCheck, suggestions: Suggestion[], now: number): Pick<DemoData, 'storyCheck' | 'suggested'> {

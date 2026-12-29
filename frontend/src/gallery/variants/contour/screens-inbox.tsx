@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { wsName } from '../../demo'
 import type { ScreenProps } from './screens'
 import { useX } from './xstate'
+import { syncedText } from '../../kit/sync'
+import { emit } from '../../../ui'
 
 /** Sample thread details the shared mail does not carry. */
 const MAIL_X: Record<string, { unread: boolean; count: number; time: string; attach: string[]; link?: string; earlier?: { from: string; time: string; text: string } }> = {
@@ -38,8 +40,9 @@ export function InboxScreen({ d }: ScreenProps) {
               Needs reply / Priority <span className="ct-num">{v.mailCounts.priority}</span>
             </button>
           </div>
-          <button type="button" className="ct-btn is-small" onClick={d.syncMail}>
-            Sync now
+          <span className="ct-hint">{syncedText(d.view.sync.rows[0])}</span>
+          <button type="button" className="ct-btn is-small" onClick={() => emit({ type: 'page', page: 'sync' })}>
+            Sync
           </button>
         </div>
         {down ? (

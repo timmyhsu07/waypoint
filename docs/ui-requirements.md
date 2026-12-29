@@ -16,7 +16,7 @@ Rules for all IDs:
 |---|---|---|
 | UR-SH-01 | Wordmark that switches between Full and W | click the wordmark |
 | UR-SH-02 | Build number and signed-in user (or —) | labels |
-| UR-SH-03 | Navigation to all eight pages, the current page marked, the last page remembered. The four designs: seven pages in four groups (Home, Work, Plan, Prep) and Settings, which leads to Models; Cmd 1 to 4 and Cmd , | one control per page; keys |
+| UR-SH-03 | Navigation to all nine pages, the current page marked, the last page remembered. The four designs: seven pages in four groups (Home, Work, Plan, Prep), then Sync and Settings, which leads to Models; Cmd 1 to 5 and Cmd , | one control per page; keys |
 | UR-SH-04 | Clock and date | labels |
 | UR-SH-05 | Search opens the guided palette | a Search control; Cmd-K |
 | UR-SH-06 | Status line: the last action's result, the Google sync state, and backend down in the warning color | text |
@@ -46,7 +46,7 @@ Rules for all IDs:
 | UR-SW-07 | Chrome tab actions: Focus, Close, Copy link | Enter, C, U |
 | UR-SW-08 | To do actions: Done, Today, Start timer; Add to do from the typed line | Enter, T, S |
 | UR-SW-09 | Mail, event, note and Prep rows: Read, Original; Show in Calendar; Open in Notes; Log an attempt, Open | Enter, O, L |
-| UR-SW-10 | Commands: each page, each theme, Sync mail and calendar, Connect Google, Google Calendar, Sweep all Spaces, Open Waypoint (popup) | rows |
+| UR-SW-10 | Commands: each page, each theme, Sync mail and calendar (opens Sync), Connect Google, Google Calendar, Sweep all Spaces, Open Waypoint (popup) | rows |
 | UR-SW-11 | Breadcrumb of where you are (box, Move, Rename) and a footer of keys; Esc steps back one level at a time | Esc |
 | UR-SW-12 | Footer count and time per search, or BACKEND DOWN | text |
 
@@ -103,7 +103,7 @@ Rules for all IDs:
 | UR-WS-12 | Saved tabs: open one, cycle its park mode (Close, Sleep, Live), forget it | rows |
 | UR-WS-13 | The selected workspace's to dos and notes; + New note by title | lists, field |
 | UR-WS-14 | Last opened, last closed, Chrome window open or not | text |
-| UR-WS-15 | Internships: Check zero2sudo, its status, suggested internships with Add (to the Sheet) and Skip, and the Sheet link field | buttons, field |
+| UR-WS-15 | Internships: when the zero2sudo story was last checked with a link to Sync, suggested internships with Add (to the Sheet) and Skip, and the Sheet link field | text, link, buttons, field |
 
 ## Inbox
 
@@ -111,7 +111,7 @@ Rules for all IDs:
 |---|---|---|
 | UR-INB-01 | Two tabs, ALL and NEEDS REPLY / PRIORITY, each with its count | tabs |
 | UR-INB-02 | Thread list: unread mark, subject, sender, message count, priority flag, time; one selected | rows; ↑ ↓ |
-| UR-INB-03 | Sync now | button |
+| UR-INB-03 | When mail last synced, with a link to the Sync page | text, link |
 | UR-INB-04 | Reader: subject, each message's sender, time and text, attachments named | panel |
 | UR-INB-05 | HUD or ORIGINAL view; Load images only on request | toggle, button |
 | UR-INB-06 | OPEN IN GMAIL | button; O |
@@ -143,7 +143,7 @@ No design may offer sending, replying or drafting mail: Waypoint never sends ema
 | UR-PRP-02 | Review form: Accepted, Not accepted or Hint; confidence 1 to 4; Save | chips |
 | UR-PRP-03 | Add a problem by LeetCode or NeetCode URL, with verdict, confidence, Add and a preview | field; A focuses, Enter adds |
 | UR-PRP-04 | This week: hours against 12 to 15 h, the practice timer START / STOP and its running clock | button |
-| UR-PRP-05 | Obsidian: [SYNC] with its counts, and Write done to Obsidian ON / OFF with a confirm | buttons |
+| UR-PRP-05 | Obsidian: when its notes were last read with a link to Sync, and Write done to Obsidian ON / OFF with a confirm | buttons |
 | UR-PRP-06 | LeetCode log: when, problem, level, result, confidence, patterns; [NOTE], Mark done; click patterns to change them | rows, field |
 | UR-PRP-07 | Note view: a problem's note read only, with [CLOSE] | panel; Esc |
 | UR-PRP-08 | Pattern coverage, weakest first, with solved, confidence and last practiced | rows |
@@ -168,6 +168,13 @@ No design may offer sending, replying or drafting mail: Waypoint never sends ema
 | UR-NOT-14 | HISTORY: last commit, number of commits, the last 5 commit times | text |
 | UR-NOT-15 | STATS: words, open and done checklist lines, last saved | text |
 | UR-NOT-16 | A line with a date (`Class -> work -> December 15`) has a due sign with the days left, flashing from 2 days before; the date shows on Today and on the Calendar, and a click opens its page | sign, rows |
+
+## Sync
+
+| ID | Requirement | Controls and keys |
+|---|---|---|
+| UR-SYN-01 | Sync page: for Gmail, Google Calendar, Prep notes, the internships Sheet and story, and windows and tabs, when each last came and what of it, when it comes next, whether it calls a model, and one button each; Sync everything (Gmail, Calendar and Prep notes) | rows, buttons; Cmd 5 |
+| UR-SYN-02 | The daily sync on or off and its hour, when it starts, and today's tokens against the daily limit | toggle, list, buttons |
 
 ## Models
 

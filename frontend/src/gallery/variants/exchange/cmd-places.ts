@@ -7,6 +7,7 @@ import type { Win, Ws } from '../../kit/hub'
 import { bad, num, say, type Command, type Line } from './line'
 import type { Ctx } from './ctx'
 import { slug, webUrl } from './helpers'
+import { openSync } from '../../kit/sync'
 
 export function findWs(x: Ctx, w: string | undefined): Ws | undefined {
   const t = w?.toLowerCase()
@@ -87,7 +88,7 @@ export const PLACE_CMDS: Command[] = [
       x.d.doAct('Copied', `link to ${t.title}`)
     }),
   },
-  { names: ['check'], use: 'check', help: 'look at the zero2sudo story for internships', run: (_, { d }) => d.checkStory() },
+  { names: ['check'], use: 'check', help: 'look at the zero2sudo story for internships (one model call)', run: (_, { d }) => (openSync(), d.checkStory()) },
   { names: ['suggest'], use: 'suggest <n> add, suggest <n> skip', help: 'a suggested internship: to the Sheet, or not', run: (l, { d }) => {
     const s = d.view.suggestions[(num(l.args[0]) ?? 0) - 1]
     if (!s) return bad(`there are ${d.view.suggestions.length} suggestions`)

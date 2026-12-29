@@ -473,7 +473,7 @@ export default function Prep({ active, shown }: Props) {
             {week ? hoursBar(week.minutes, week.target) : ''}
           </div>
           <div className="k">{week ? `${week.week} · from your practice timer` : ''}</div>
-          <PrepSync onSynced={() => setVersion((v) => v + 1)} />
+          <PrepSync />
         </div>
         <div className="note" style={{ padding: '8px 12px 10px', marginTop: 'auto' }}>
           Built by code from your practice log · 0 tokens

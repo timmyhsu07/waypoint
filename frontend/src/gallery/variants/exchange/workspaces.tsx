@@ -12,6 +12,7 @@ import { wait } from './ctx'
 import { evWhen, hostOf, inOrder, liveMem, nextLines, noteCmd, webUrl, wsColor } from './helpers'
 import { WinLine } from './map'
 import { AddTodo, Cmd, Field, Meter, Panel, Seg, Sure, TodoRow, type Ctx } from './parts'
+import { LastSync } from '../../kit/LastSync'
 
 const MODES = [['close', 'Close'], ['sleep', 'Sleep'], ['live', 'Keep open']] as const
 
@@ -181,7 +182,7 @@ function Story({ ctx }: { ctx: Ctx }) {
   return (
     <div className="ex-story">
       <h3>
-        Suggested internships <Cmd ctx={ctx} cmd="check" text="Check zero2sudo" />
+        Suggested internships <LastSync d={ctx.d} id="story" className="ex-lk" />
       </h3>
       <p className="dim">{loading ?? (ctx.d.live && !v.storyCheck.last ? 'Not checked yet' : `${v.storyCheck.last}: ${v.storyCheck.found} found in ${v.storyCheck.frames} frames`)}</p>
       {v.suggestions.map((s) => (

@@ -39,6 +39,7 @@ vi.mock('../api', async () => {
   getModels: async () => f.MODELS,
   getUsage: async () => f.USAGE,
   getStatus: async () => f.STATUS,
+  getSync: async () => f.SYNC,
   getStoryCheck: async () => f.STORY,
   getSuggestions: async () => f.SUGGESTIONS,
   getSpotify: async () => f.SPOTIFY,

@@ -5,7 +5,8 @@ import type { GoogleStatus } from './api'
 import { clock } from './time'
 import type { UiEvent } from './ui'
 
-export type PageId = 'map' | 'today' | 'workspaces' | 'inbox' | 'calendar' | 'prep' | 'notes' | 'models'
+/** `sync` (Y2) is a page of the older layouts; the designs open their own Sync over the page. */
+export type PageId = 'map' | 'today' | 'workspaces' | 'inbox' | 'calendar' | 'prep' | 'notes' | 'models' | 'sync'
 
 /** Built pages only: every control drawn works (design-brief hard rule 2). */
 export const PAGES: { id: PageId; label: string }[] = [
@@ -16,6 +17,7 @@ export const PAGES: { id: PageId; label: string }[] = [
   { id: 'inbox', label: 'Inbox' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'prep', label: 'Prep' },
+  { id: 'sync', label: 'Sync' },
   { id: 'models', label: 'Models' },
 ]
 

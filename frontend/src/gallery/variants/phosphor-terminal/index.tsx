@@ -28,6 +28,7 @@ import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
+import { SyncPage } from '../../nav/SyncPage'
 import { useNav } from '../../nav/model'
 import { Name, NameDigital } from '../../kit/Brand'
 import { useHub } from '../../kit/hub'
@@ -137,7 +138,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       data-embed={embed || undefined}
       data-city={c.values.detail || undefined}
       {...attrs}
-      data-screen={nav.settings ? 'settings' : screen}
+      data-screen={nav.over ?? screen}
     >
       <header className="pt-top">
         <div className="pt-title">
@@ -161,7 +162,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       </header>
 
       <main className="pt-main">
-        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} /> : <>
+        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} /> : nav.sync ? <SyncPage skin="wire" theme={theme} d={d} nav={nav} /> : <>
         {screen === 'map' && (
           <MapPage
             {...page}

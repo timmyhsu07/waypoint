@@ -9,6 +9,7 @@ import { count } from '../../kit/rules'
 import { wait } from './ctx'
 import { stars } from './dots'
 import { Cmd, Icon, Panel, Pic, Row, Seg, type Ctx } from './parts'
+import { LastSync } from '../../kit/LastSync'
 
 /** Web addresses in a line of mail become links that open in the browser. */
 function Text({ text }: { text: string }) {
@@ -53,7 +54,7 @@ export function InboxPage({ ctx }: { ctx: Ctx }) {
   const attached = !files || files === 'no attachments' ? 'none' : files
   return (
     <div className="ex-inbox">
-      <Panel name="Inbox" label="Threads" className="ex-threads" right={<button type="button" className="ex-lk" title="sync" onClick={() => run('sync')}>Sync now</button>}>
+      <Panel name="Inbox" label="Threads" className="ex-threads" right={<LastSync d={d} id="mail" className="ex-lk" />}>
         <Seg label="Show" value={d.state.mailFilter} of={[['all', `All ${loading ? '' : v.mailCounts.all}`], ['priority', `Needs reply / priority ${loading ? '' : v.mailCounts.priority}`]]} onPick={(f) => run(`mail ${f}`)} />
         {google && !google.ok && (
           <p className="ex-file">

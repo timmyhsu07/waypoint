@@ -12,6 +12,7 @@ import type { Demo } from '../../useDemo'
 import { openProblem, waiting } from './live'
 import { Tower } from './art'
 import { Icon, Leader, PracticeTimer, Sec, Seg } from './parts'
+import { LastSync } from '../../kit/LastSync'
 
 /** Days between reviews, by step; then every 60. */
 const STEPS = [1, 3, 7, 14, 30, 60]
@@ -152,9 +153,7 @@ export function PrepPage({ d, hub }: { d: Demo; hub: Hub }) {
                   : `Reading now would mark ${marks.length} done: ${marks.join(', ')}.`}
             </p>
             <div className="pt-btns pt-below">
-              <button type="button" className="pt-btn" onClick={d.prepSync}>
-                Read from Obsidian
-              </button>
+              <LastSync d={d} id="prep" className="pt-btn" />
               <WriteBack d={d} />
             </div>
           </Sec>

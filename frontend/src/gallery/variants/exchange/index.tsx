@@ -17,6 +17,7 @@ import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
+import { SyncPage } from '../../nav/SyncPage'
 import { useNav } from '../../nav/model'
 import { useHub } from '../../kit/hub'
 import { Moves, useMotion } from '../../kit/motion'
@@ -210,8 +211,8 @@ export default function Exchange({ initialScreen, embed, useData, theme: styleTh
           </span>
         </header>
 
-        <main className="ex-main" data-page={nav.settings ? 'settings' : screen}>
-          {nav.settings ? <SettingsPage m={model} skin="grid" d={d} nav={nav} /> : <Page ctx={ctx} />}
+        <main className="ex-main" data-page={nav.over ?? screen}>
+          {nav.settings ? <SettingsPage m={model} skin="grid" d={d} nav={nav} /> : nav.sync ? <SyncPage skin="grid" theme={theme} d={d} nav={nav} /> : <Page ctx={ctx} />}
         </main>
 
         <footer className="ex-foot">

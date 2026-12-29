@@ -8,6 +8,7 @@ import type { DemoAction, DemoState, Screen } from './demo'
 import type { Group } from '../live/actions'
 import type { Fresh } from '../live/freshness'
 import type { LiveHub, Loads } from './kit/hubLive'
+import type { SyncId } from './kit/sync'
 import type { DemoData, SampleQuestion } from './sample'
 
 export type Demo = ReturnType<typeof useDemo>
@@ -124,6 +125,10 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       removeQuestion: (id: string) => act({ type: 'removeQuestion', id }),
       removeKey: () => act({ type: 'saveKey', saved: false }),
       prepSync: () => act({ type: 'prepSync' }),
+      /** Y2: one row of the Sync page; and everything on it that needs no model. */
+      syncOne: (id: SyncId) => act(id === 'story' ? { type: 'checkStory' } : id === 'prep' ? { type: 'prepSync' } : { type: 'syncOne', id }),
+      syncAll: () => (act({ type: 'syncMail' }), act({ type: 'prepSync' })),
+      setDaily: (patch: { on?: boolean; at?: string }) => act({ type: 'daily', patch }),
       setWriteBack: (on: boolean) => act({ type: 'writeBack', on }),
       editPatterns: (problem: string, pattern: string) => act({ type: 'editPatterns', problem, pattern }),
       /** The demo only flips the flag; the live app takes the key's text (never stored or shown). */

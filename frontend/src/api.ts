@@ -185,8 +185,8 @@ export async function getGoogleStatus(): Promise<GoogleStatus> {
 }
 
 /** Starts a sync; with ifOlderThan (seconds) only if the last one is older. Resolves to whether it started. */
-export async function syncGoogle(ifOlderThan?: number): Promise<boolean> {
-  const q = ifOlderThan === undefined ? '' : `?if_older_than=${ifOlderThan}`
+export async function syncGoogle(ifOlderThan?: number, only?: 'gmail' | 'calendar'): Promise<boolean> {
+  const q = only ? `?only=${only}` : ifOlderThan === undefined ? '' : `?if_older_than=${ifOlderThan}`
   return (await (await send('POST', `/api/google/sync${q}`)).json()).started
 }
 
@@ -743,6 +743,30 @@ export async function syncPrep(): Promise<PrepSyncResult> {
   return (await send('POST', '/api/prep/sync')).json()
 }
 
+/** Y2: the Sync page. When each thing last came, what came of it, and what the daily sync does. Counts only. */
+export type SyncPart = { at_ms: number | null; text: string | null; error: string | null; busy: boolean }
+export type SyncDaily = { started: boolean; from: string; on: boolean; at: string }
+export type SyncSummary = {
+  google: { connected: boolean; error: string | null }
+  gmail: SyncPart
+  calendar: SyncPart
+  prep: SyncPart
+  story: SyncPart
+  sheet: { linked: boolean; allowed: boolean }
+  windows: { at_ms: number | null; count: number }
+  tabs: { connected: boolean; count: number }
+  daily: SyncDaily
+}
+
+export async function getSync(): Promise<SyncSummary> {
+  return (await ok(await fetch('/api/sync'))).json()
+}
+
+/** The daily sync's switch and its time ("00:00" to "23:59"). */
+export async function putDaily(body: { on?: boolean; at?: string }): Promise<void> {
+  await send('PUT', '/api/google/daily', body)
+}
+
 export async function getPrepSyncPreview(): Promise<PrepSyncPreview> {
   return (await ok(await fetch('/api/prep/sync/preview'))).json()
 }
@@ -928,6 +952,11 @@ export async function getSheet(): Promise<SheetState> {
 }
 
 /** Keeps the Sheet's ID and the tab its link points at (gid); nothing is read from the Sheet. */
+/** Reads the tab titles and header rows only: which of our fields Add would write, and where. */
+export async function getSheetColumns(): Promise<{ columns: Record<string, string> }> {
+  return (await ok(await fetch('/api/sheet/columns'))).json()
+}
+
 export async function linkSheet(url: string): Promise<SheetState> {
   return (await send('PUT', '/api/sheet', { url })).json()
 }

@@ -22,6 +22,7 @@ test('the nav lists the built pages, Map first, Notes after Workspaces; Today st
     { id: 'inbox', label: 'Inbox' },
     { id: 'calendar', label: 'Calendar' },
     { id: 'prep', label: 'Prep' },
+    { id: 'sync', label: 'Sync' },
     { id: 'models', label: 'Models' },
   ])
   expect(DEFAULT_PAGE).toBe('today')

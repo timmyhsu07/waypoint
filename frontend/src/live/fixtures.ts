@@ -8,7 +8,7 @@ import type { Group } from './actions'
 import { makeHubWork } from './hubWork'
 import { emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toPrep, toTodos, toWeekData, toWorkspaceData } from './toData'
 import type {
-  LinkRow, MailThread, ModelsStatus, NodeRow, NoteDoc, NotesIndex, Practice, Prep, SpotifyState, Status, StoryCheck,
+  LinkRow, MailThread, ModelsStatus, NodeRow, NoteDoc, NotesIndex, Practice, Prep, SpotifyState, Status, StoryCheck, SyncSummary,
   Suggestion, Task, Usage, Week, WindowRow, Workspace, WorkspaceItem,
 } from '../api'
 
@@ -154,6 +154,17 @@ export const STATUS: Status = {
   windows: { count: 5, pushed_ms: NOW },
   extension: { connected: false },
   model: { ok: true, text: 'Last call fine' },
+}
+export const SYNC: SyncSummary = {
+  google: { connected: true, error: null },
+  gmail: { at_ms: NOW, text: '3 threads changed', error: null, busy: false },
+  calendar: { at_ms: NOW, text: '2 calendars, 9 events', error: null, busy: false },
+  prep: { at_ms: null, text: null, error: null, busy: false },
+  story: { at_ms: NOW - 3_600_000, text: '3 found, 1 new', error: null, busy: false },
+  sheet: { linked: true, allowed: true },
+  windows: { at_ms: NOW, count: 5 },
+  tabs: { connected: false, count: 0 },
+  daily: { started: false, from: '2027-01-01', on: true, at: '00:00' },
 }
 export const STORY: StoryCheck = { running: false, last_ms: NOW - 3_600_000, last_error: null, frames: 12, read: 12, found: 3, new: 1 }
 export const SUGGESTIONS: Suggestion[] = [{ id: 1, company: 'Acme Trading', role: 'Dev Intern', track: 'swe', deadline: 'Jan 15', link: null, seen_ms: NOW }]

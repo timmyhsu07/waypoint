@@ -1,0 +1,68 @@
+/* The Sync page (SyncPage.tsx): one table, and two short lists under it. Shares Settings' rows and colors (nav.css). */
+.cx.nv-page.sy { display: flex; flex-direction: column; gap: 14px; }
+.sy-top { display: flex; align-items: baseline; gap: 16px; padding: 4px 16px 0 3px; }
+.sy-top p { flex: 1; min-width: 0; color: var(--x-dim); }
+.cx .cx-btn.sy-all:not(:disabled) { background: var(--s-on); border-color: var(--s-on); color: var(--s-ground); }
+.cx .cx-btn.sy-all:hover:not(:disabled) { background: var(--x-fg); border-color: var(--x-fg); }
+.sy .nv-list { flex: 1; }
+.sy-wrap { overflow-x: auto; container-type: inline-size; }
+.sy-t { width: 100%; border-collapse: collapse; }
+.sy-t :is(th, td) { padding: 8px 14px 8px 6px; text-align: left; font-weight: 400; vertical-align: middle; border-bottom: 1px solid color-mix(in srgb, var(--x-line) 55%, transparent); }
+.sy-t thead th { padding-block: 4px; color: var(--x-dim); }
+.sy-t tbody th { font-weight: 600; white-space: nowrap; }
+.sy-t small { display: block; font-size: 0.94em; font-weight: 400; color: var(--x-dim); }
+.sy-t td { color: var(--x-dim); }
+.sy-t td.sy-last { min-width: 13em; color: var(--x-fg); }
+.sy-t [data-busy] .sy-last { color: var(--s-on); }
+.sy-t [data-bad] .sy-last { color: var(--s-val); }
+.sy-t .sy-uses { white-space: nowrap; }
+.sy-t [data-model] { color: var(--s-val); }
+.sy-t td.nv-do { display: table-cell; width: 1%; padding-right: 6px; text-align: right; }
+.sy-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; margin-top: 10px; }
+/* Side by side, so no line and no space above the second one. */
+.sy .sy-two .cx-group.cx-group { margin-top: 0; padding-top: 0; border-top: 0; }
+.cx.nv-page.sy .sy-two .cx-row { grid-template: 'n h m' auto / 8em minmax(0, 1fr) auto; min-height: 40px; gap: 10px; }
+.sy .sy-two .cx-row .cx-hint { white-space: normal; }
+.sy select { height: 28px; padding: 0 8px; font: inherit; color: var(--s-val); background: var(--s-ground); border: 1px solid color-mix(in srgb, var(--s-val) 50%, transparent); border-radius: calc(var(--x-r) * 0.5); }
+.sy select:focus-visible { outline: 2px solid var(--x-on); outline-offset: 2px; }
+
+/* Code terminal: sync.yml. The same three parts as keys, the table as aligned columns, comments after the values. */
+.cx.nv-page.sy[data-skin='code'] { display: flex; gap: 0; }
+.sy[data-skin='code'] .sy-top { padding: 10px 14px 4px calc(2.4em + 2ch); font-family: var(--code); font-size: var(--fs); }
+.sy[data-skin='code'] .sy-top h1 { display: none; }
+.cx.nv-page.sy[data-skin='code'] .nv-list { counter-reset: line; }
+.cx.nv-page.sy[data-skin='code'] .nv-list::before, .cx.nv-page.sy[data-skin='code'] .nv-list .cx-group::after { content: none !important; }
+.cx.nv-page.sy[data-skin='code'] .nv-list .cx-group > .sy-wrap { padding-left: calc(3em + 2ch); }
+.cx.nv-page.sy[data-skin='code'] .nv-list .cx-group > .sy-wrap:hover { background: none; }
+.sy[data-skin='code'] .sy-two { display: block; margin: 0; }
+.sy[data-skin='code'] .sy-t { width: auto; }
+.sy[data-skin='code'] .sy-t :is(th, td) { padding: 0 3ch 0 0; border: 0; line-height: 24px; font-weight: 400; }
+.sy[data-skin='code'] .sy-t tbody th { color: var(--key); }
+.sy[data-skin='code'] .sy-t small { display: none; }
+.sy[data-skin='code'] .sy-t thead th:first-child::before { content: '# '; }
+.sy[data-skin='code'] .sy-t tr:hover { background: var(--hover); }
+.cx.nv-page.sy[data-skin='code'] .sy-t .cx-btn { border: 0; padding: 0; min-height: 0; line-height: 24px; }
+.cx.nv-page.sy[data-skin='code'] .sy-t .cx-btn::before { content: '▸ '; white-space: pre; color: var(--dim); }
+.cx.nv-page.sy[data-skin='code'] .sy-t .cx-btn:hover:not(:disabled) { background: none; color: var(--br); text-decoration: underline; text-underline-offset: 3px; }
+.cx.nv-page.sy[data-skin='code'] .sy-two .cx-row { grid-template: auto / 14ch auto minmax(0, 1fr); min-height: 24px; gap: 0 2ch; }
+.cx.nv-page.sy[data-skin='code'] .sy-two .cx-row .cx-hint { white-space: nowrap; }
+.sy[data-skin='code'] select { height: 22px; padding: 0 4px; }
+
+@media (max-width: 1000px) {
+  .sy-two { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+@media (max-width: 700px) {
+  .sy-top { flex-wrap: wrap; }
+  .sy-top p { flex-basis: 100%; order: 3; }
+  .sy-top .sy-all { margin-left: auto; }
+}
+/* Little room (a phone, or Code terminal beside its files zoomed in): each source is a small card, its button beside its name. */
+@container (max-width: 43.75rem) {
+  .sy-t thead { display: none; }
+  .sy-t, .sy-t tbody { display: block; width: 100%; }
+  .sy-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; border-bottom: 1px solid var(--x-line); }
+  .sy-t :is(th, td) { padding: 1px 4px; border: 0; }
+  .sy[data-skin='code'] .sy-t tr { padding: 0 0 10px; border: 0; }
+  .sy-t td { grid-column: 1; }
+  .cx.nv-page.sy .sy-t td.nv-do { display: flex; grid-area: 1 / 2 / 3 / 3; align-self: start; width: auto; }
+}

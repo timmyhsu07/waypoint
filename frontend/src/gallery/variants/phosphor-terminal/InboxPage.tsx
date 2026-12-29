@@ -10,6 +10,7 @@ import type { Demo } from '../../useDemo'
 import { Chips } from './Chips'
 import { waiting } from './live'
 import { IconBtn, Seg } from './parts'
+import { LastSync } from '../../kit/LastSync'
 
 /** Web addresses in a line of mail become links that open in the browser. */
 function Text({ text }: { text: string }) {
@@ -59,9 +60,7 @@ export function InboxPage({ d, hub }: { d: Demo; hub: Hub }) {
       <section className="pt-mails" aria-label="Threads">
         <header>
           <h1 className="pt-neon">Inbox</h1>
-          <button type="button" className="pt-btn" onClick={d.syncMail}>
-            Sync now
-          </button>
+          <LastSync d={d} id="mail" className="pt-btn" />
         </header>
         <Seg
           label="Show"

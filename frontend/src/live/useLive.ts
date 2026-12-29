@@ -24,7 +24,7 @@ import { useDemo } from '../gallery/useDemo'
 import type { Screen } from '../gallery/demo'
 import type { DemoData } from '../gallery/sample'
 import {
-  emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toRemoved, toStats, toStatus, toTodos, toTracks, toWeekData,
+  emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toRemoved, toStats, toStatus, toSync, toTodos, toTracks, toWeekData,
   toWorkspaceData,
 } from './toData'
 
@@ -32,6 +32,9 @@ const REFRESH_MS = 60_000
 /** S1: coming back to the window reads again only when the last read is older than this. */
 const FOCUS_MS = 10_000
 const CLOCK_MS = 30_000
+const SYNC_POLL_MS = 1_500
+/** The groups a sync or a story check can change. */
+const AFTER_SYNC: Group[] = ['mail', 'week', 'internships']
 
 type Part = Partial<DemoData>
 
@@ -82,7 +85,10 @@ const LOADERS: Record<Group, (api: Reader, now: number, selectedNote?: string) =
     const [models, usage] = await Promise.all([api.getModels(), api.getUsage(30)])
     return { ...toModels(models, usage, now), server: { keySaved: models.providers.some((p) => p.id === 'anthropic' && p.connected) } }
   },
-  status: async (api) => ({ status: toStatus(await api.getStatus()) }),
+  status: async (api, now) => {
+    const [status, sync] = await Promise.all([api.getStatus(), api.getSync().then((s) => toSync(s, now), () => undefined)])
+    return { status: toStatus(status), ...(sync && { sync }) }
+  },
   internships: async (api, now) => {
     const [check, suggestions] = await Promise.all([api.getStoryCheck(), api.getSuggestions()])
     return { ...toInternships(check, suggestions, now), ids: { suggestions: suggestions.map((x) => x.id) } }
@@ -365,6 +371,17 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       window.removeEventListener('focus', onFocus)
     }
   }, [load, act])
+
+  // Y2: while something syncs, ask how it stands; when it is done, what it brought is read at once.
+  const syncing = state.data.sync.rows.some((r) => r.busy)
+  useEffect(() => {
+    if (!syncing) return
+    const t = window.setInterval(() => void load(['status'], true), SYNC_POLL_MS)
+    return () => {
+      window.clearInterval(t)
+      if (alive.current) void load(AFTER_SYNC, true)
+    }
+  }, [syncing, load])
 
   return useMemo(() => ({ ...demo, ...overrides, state, setPrepUrl, live: true as boolean, hub, loads, fresh, reload: load }), [demo, overrides, state, setPrepUrl, hub, loads, fresh, load])
 }

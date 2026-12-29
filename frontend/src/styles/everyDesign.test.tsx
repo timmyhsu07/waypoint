@@ -10,9 +10,10 @@ import { useDemo } from '../gallery/useDemo'
 import CodeEditor from '../gallery/variants/code-editor'
 import Exchange from '../gallery/variants/exchange'
 import Phosphor from '../gallery/variants/phosphor-terminal'
-import { showSettings } from '../gallery/nav/model'
+import { openSync } from '../gallery/kit/sync'
+import { showOver } from '../gallery/nav/model'
 import * as f from '../live/fixtures'
-import { emptyData, toWorkspaceData } from '../live/toData'
+import { emptyData, toSync, toWorkspaceData } from '../live/toData'
 import { ToolsContext } from './selections'
 
 const DESIGNS: [string, ComponentType<VariantProps>][] = [
@@ -68,15 +69,15 @@ describe.each(DESIGNS)('%s', (_, Design) => {
 
   // In Code terminal the pages are files in the explorer (today.md), among its folders.
   const heads = (h: HTMLElement) => [...h.querySelector('nav[aria-label="Pages"]')!.querySelectorAll<HTMLButtonElement>('button.nv-item')]
-  const label = (b: HTMLElement) => (b.dataset.page ? SCREENS.find((s) => s.id === b.dataset.page)?.label ?? 'Settings' : b.textContent)
+  const label = (b: HTMLElement) => (b.dataset.page ? SCREENS.find((s) => s.id === b.dataset.page)?.label ?? (b.dataset.page === 'sync' ? 'Sync' : 'Settings') : b.textContent)
   const named = (h: HTMLElement, name: string) => [...h.querySelectorAll('button')].find((b) => b.textContent?.trim().toLowerCase().startsWith(name))
   const press = (key: string) => act(async () => void window.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey: true, bubbles: true })))
   const lit = (h: HTMLElement) => heads(h).filter((b) => b.getAttribute('aria-current')).map(label)
 
-  it('has seven pages and Settings in the bar, one of them lit', async () => {
+  it('has seven pages, Sync and Settings in the bar, one of them lit', async () => {
     for (const { id, label: name } of SCREENS) {
       const h = await show(Design, id, data(false))
-      expect(heads(h).map(label)).toEqual(['Today', 'Map', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Settings'])
+      expect(heads(h).map(label)).toEqual(['Today', 'Map', 'Workspaces', 'Notes', 'Inbox', 'Calendar', 'Prep', 'Sync', 'Settings'])
       expect(lit(h), id).toEqual([id === 'models' ? 'Settings' : name])
     }
   })
@@ -93,17 +94,37 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     await act(async () => heads(h)[3].click())
     expect(lit(h)).toEqual(['Notes'])
     expect(h.querySelector('[aria-label="Find a setting"]')).toBeNull()
+    await press('5')
+    expect(lit(h)).toEqual(['Sync'])
+    await press(',')
+    expect(lit(h)).toEqual(['Settings'])
+  })
+
+  it('has its Sync buttons on the Sync page only; the pages say when they last synced and lead there', async () => {
+    const at = new Date(2026, 11, 23, 8).getTime()
+    const part = { at_ms: at, text: 'x', error: null, busy: false }
+    const d = { ...data(false), sync: toSync({ ...f.SYNC, gmail: part, prep: part }, at) }
+    for (const screen of ['inbox', 'prep'] as const) {
+      const h = await show(Design, screen, d)
+      expect(h.textContent!.toLowerCase(), screen).toMatch(/synced 8:00 am/)
+      const old = [...h.querySelectorAll('button')].map((b) => b.textContent!.toLowerCase()).filter((t) => /sync now|read from obsidian|sync with obsidian/.test(t))
+      expect(old, screen).toEqual([])
+    }
+    const h = await show(Design, 'inbox', d)
+    await act(async () => openSync())
+    expect(lit(h)).toEqual(['Sync'])
+    expect(named(h, 'sync everything')).toBeDefined()
   })
 
   it('opens Settings when a link asks, before or after the design is up, and leaves it for the page under it', async () => {
     const h = await show(Design, 'calendar', data(false))
-    await act(async () => showSettings(true))
+    await act(async () => showOver('settings'))
     expect(lit(h)).toEqual(['Settings'])
-    await act(async () => showSettings(false))
+    await act(async () => showOver(null))
     expect(lit(h)).toEqual(['Calendar'])
     await act(async () => root.unmount())
     root = createRoot(host)
-    showSettings(true)
+    showOver('settings')
     expect(lit(await show(Design, 'calendar', data(false)))).toEqual(['Settings'])
     // It was asked for once: the next design to open shows its page.
     expect(lit(await show(Design, 'calendar', data(false)))).toEqual(['Calendar'])

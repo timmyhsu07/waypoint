@@ -117,6 +117,20 @@ describe('live actions call their routes and reload their group', () => {
     expect(h.reloaded.at(-1)).toEqual(['prep'])
   })
 
+  it('syncs one source by its own route, and everything without a model call or a sweep', async () => {
+    const h = harness()
+    await h.actions.syncOne?.('mail')
+    await h.actions.syncOne?.('calendar')
+    expect(named(h, 'syncGoogle')).toEqual([[undefined, 'gmail'], [undefined, 'calendar']])
+    await h.actions.syncAll?.()
+    expect(named(h, 'syncGoogle').length).toBe(3)
+    expect(named(h, 'syncPrep').length).toBe(1)
+    expect(named(h, 'startStoryCheck').length).toBe(0)
+    await h.actions.setDaily?.({ at: '06:00' })
+    expect(named(h, 'putDaily')).toEqual([[{ at: '06:00' }]])
+    expect(h.reloaded.every((g) => g.includes('status'))).toBe(true)
+  })
+
   it('practice follows the server: no start while it runs, no stop while it does not', async () => {
     const h = harness()
     await h.actions.practiceStop?.()
