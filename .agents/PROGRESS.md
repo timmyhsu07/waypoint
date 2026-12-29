@@ -253,7 +253,15 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Not seen by eye: Waypoint.app's window and the popup over other windows (no screen pictures of them here).
 - Undo: `git switch installed-0.17`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
 
-# Build 0.19 (installed 2026-12-28, branch build-0.19 in ~/Programming/waypoint-019, not on main yet)
+# Build 0.20 (installed 2026-12-28, branch build-0.20 in ~/Programming/waypoint-020, goes to main together with 0.19)
+
+- Names: Code (was Code terminal), Night City (was Wireframe terminal), Terminal (was Cyber); the ids stay. Colors: Sodium, Blackout, Cobalt, Ledger, Solarized and Merge are new, five are gone. Plan: docs/build-0.20-prompt.md.
+- ST-T6: the four new colors in Code and Night City had no word colors for the blank Notes page. ST-T7: version, names in the docs. ST-T8: README pictures.
+- Checks: vitest 1066, backend in three parts, 116 app rules, lint and build clean; every page in the six new colors and the popup looked at; on real data with every write held back every page opens.
+- Installed at 0fefe6d2 (branch installed-0.20, database copy `waypoint.pre-0.20.db`); settings and row counts as before. Undo: `git switch installed-0.19`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
+- Not seen: Waypoint.app's own window. Next: the winter schedule and RealTorch's hours from Tim; on 2027-01-01 look at the Sync page for the first midnight sync.
+
+# Build 0.19 (installed 2026-12-28, branch build-0.19 in ~/Programming/waypoint-019, on main with 0.20)
 
 - Plan: docs/build-0.19-prompt.md. Decisions: docs/decisions.md.
 - Done before: the pictures, the calendar button, Code terminal as one editor, one Cyber design (up to ST-G99).
@@ -265,4 +273,4 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Small, known: a due sign is cut at 390 px when its line fills the width.
 - 2026-12-28: installed at d3893666 on Tim's yes (branch installed-0.19, database copy `waypoint.pre-0.19.db`). /health says 0.19.0; row counts and look settings as before, three new empty tables. On real data with every write held back, every page opens in the three designs, Mono and Contour, at 1440 and 960 px.
 - Undo: `git switch installed-0.18`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
-- Next: Tim's yes to merge into main and push. The daily sync first runs on 2027-01-01 at midnight: look at the Sync page that morning.
+- The daily sync first runs on 2027-01-01 at midnight: look at the Sync page that morning.

@@ -24,7 +24,7 @@ The ids stay, so a saved design and color open as before. The hidden original lo
 - Every text color reaches 4.5:1 on its ground (tests in the three designs).
 - A color needs: its entry in `styles.ts`, its values in the design's own themes, a swatch in `control/model.ts`, Settings tones in `nav/tones.ts`, a swatch in `StylePicker.css`, and its picture (`python3 scripts/look-previews.py`). Tests fail when the first, second, fourth or last is missing.
 
-## D. After 0.19 is installed
+## D. After 0.19 is installed (done, ST-T6 to ST-T8, 2026-12-28)
 1. Merge what `build-0.19` got after cd224ca9 into this branch.
 2. Old names that are left: README.md, AGENTS.md, docs/features.md, docs/ui-requirements.md, docs/images/ and its pictures, the comments at the top of each design's files. Not changed yet because the 0.19 session is editing the same files. Dated notes (decisions, PROGRESS, older prompts) keep the old names.
 3. Whatever is left in docs/build-0.19-prompt.md when 0.19 ships moves here. Check each item against the branch, not against this list.
