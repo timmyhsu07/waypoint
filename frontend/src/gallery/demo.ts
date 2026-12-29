@@ -3,6 +3,8 @@
 // sleep and wake, mail saves drafts and never sends, the switcher filters and runs a row.
 
 import { parseTask } from '../tasks/parse'
+import { duesInWeek } from './kit/dues'
+import { atText, SOURCES, syncedNow, type SyncId } from './kit/sync'
 import type { ThemeId } from '../themes'
 import {
   SAMPLE_DATA,
@@ -25,6 +27,7 @@ import {
   type WorkspaceId,
   type OtherWeek,
   type SampleAllDay,
+  type RemovedEvent,
 } from './sample'
 
 export type Screen = 'map' | 'today' | 'workspaces' | 'notes' | 'inbox' | 'calendar' | 'prep' | 'models'
@@ -70,7 +73,11 @@ export type ServerState = {
   focus?: { running: boolean; paused?: boolean; leftS: number; what: string | null }
 }
 
+/** Where an account's test stands: its sign-in first, then one call if asked for (kit/TestAccount.tsx). */
+export type AccountTest = { stage: 'checking' | 'ready' | 'no' | 'calling' | 'passed' | 'failed'; says: string; time: string }
+
 export type DemoState = {
+  tested: Record<string, AccountTest>
   /** Everything the screens show; the live app swaps this for real data (action `data`). */
   data: DemoData
   screen: Screen
@@ -98,6 +105,12 @@ export type DemoState = {
   practice: Practice
   calView: CalView
   eventDone: Record<string, boolean>
+  /** A repeating event that is asked about: only this one, or every one. */
+  removing: AnyEvent | null
+  /** The event just removed, for Undo. */
+  removedNow: RemovedEvent | null
+  /** The gallery's own copy of what was removed, to put back. Live, the server has it. */
+  removedKept: Record<string, Pick<DemoData, 'week' | 'events' | 'allDay'>>
   miniMonth: number
   pickedEvent: string | null
   notesTab: NotesTabId
@@ -138,6 +151,7 @@ export type DemoState = {
 export function initialState(screen: Screen = 'map', data: DemoData = SAMPLE_DATA): DemoState {
   return {
     data,
+    tested: {},
     screen,
     switcherOpen: false,
     query: '',
@@ -168,6 +182,9 @@ export function initialState(screen: Screen = 'map', data: DemoData = SAMPLE_DAT
     },
     calView: 'week',
     eventDone: {},
+    removing: null,
+    removedNow: null,
+    removedKept: {},
     miniMonth: 0,
     pickedEvent: null,
     notesTab: 'links',
@@ -238,6 +255,13 @@ export type DemoAction =
   | { type: 'practiceStop' }
   | { type: 'calView'; view: CalView }
   | { type: 'eventDone'; key: string }
+  | { type: 'askRemove'; event: AnyEvent | null }
+  | { type: 'removeEvent'; event: AnyEvent; every?: boolean }
+  | { type: 'dropEvent'; event: AnyEvent }
+  /** S3, the live app: a change shown before it is saved, or taken back. Nothing goes in the log. */
+  | { type: 'atOnce'; patch: (s: DemoState) => Partial<DemoState> }
+  | { type: 'removedNow'; event: RemovedEvent | null }
+  | { type: 'putBackEvent'; id: string }
   | { type: 'miniMonth'; by: number }
   | { type: 'pickEvent'; key: string | null }
   | { type: 'notesTab'; tab: NotesTabId }
@@ -258,6 +282,8 @@ export type DemoAction =
   /** `text` defaults to the Prep link field (`prepUrl`). */
   | { type: 'addProblem'; text?: string }
   | { type: 'prepSync' }
+  | { type: 'syncOne'; id: SyncId }
+  | { type: 'daily'; patch: { on?: boolean; at?: string } }
   | { type: 'writeBack'; on: boolean }
   | { type: 'editPatterns'; problem: string; pattern: string }
   | { type: 'saveKey'; saved: boolean }
@@ -274,6 +300,8 @@ export type DemoAction =
   | { type: 'addLastWindow' }
   | { type: 'prepTimer' }
   | { type: 'testAccount'; name: string }
+  | { type: 'callAccount'; name: string }
+  | { type: 'accountTest'; name: string; stage: AccountTest['stage']; says: string }
   | { type: 'startTodo'; id: string }
   | { type: 'suggestion'; index: number; verdict: 'added' | 'skipped' }
   | { type: 'checkStory' }
@@ -314,6 +342,8 @@ export function nowView(now: number) {
   // `day` counts like an event's day: Monday is 0.
   return { ...c, day: (d.getDay() + 6) % 7, weekday, dateShort: `${weekday.slice(0, 3)} ${c.date} ${month.slice(0, 3)}`, dateLong: `${weekday}, ${c.date} ${month}`, weekRange: rangeText(c.monday, c.sunday) }
 }
+
+const synced = (s: DemoState, ids: SyncId[]) => ({ ...s.data, sync: syncedNow(s.data.sync, ids, clockNow(s)) })
 
 function logged(s: DemoState, verb: string, what: string, patch: Partial<DemoState> = {}): DemoState {
   return { ...s, ...patch, log: [{ time: clockNow(s), verb, what }, ...s.log].slice(0, 8), status: `${verb} ${what}` }
@@ -465,10 +495,39 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       const was = !!s.eventDone[a.key]
       return logged(s, was ? 'Reopened' : 'Done', 'event', { eventDone: { ...s.eventDone, [a.key]: !was } })
     }
+    case 'askRemove':
+      return asked(s, a.event)
+    case 'atOnce':
+      return { ...s, ...a.patch(s) }
+    case 'dropEvent':
+      return { ...s, ...dropEvent(s, (e) => refOf(e) === refOf(a.event)), removing: null }
+    case 'removeEvent': {
+      if (a.event.repeats && a.every === undefined) return asked(s, a.event)
+      const gone = (e: AnyEvent) => refOf(e) === refOf(a.event) || (!!a.every && !!e.repeats && e.title === a.event.title)
+      const id = `r${Object.keys(s.removedKept).length + 1}:${refOf(a.event)}`
+      const removed: RemovedEvent = { id, title: a.event.title, when: s.data.weekDays[a.event.day] ?? '', every: !!a.every }
+      const kept = { week: s.data.week.filter(gone), events: s.data.events.filter(gone), allDay: (s.data.allDay ?? []).filter(gone) }
+      const next = dropEvent(s, gone)
+      return logged(s, 'Removed', a.event.title, {
+        ...next, data: { ...next.data, removed: [removed, ...(s.data.removed ?? [])] }, removing: null, removedNow: removed, removedKept: { ...s.removedKept, [id]: kept },
+      })
+    }
+    case 'removedNow':
+      return { ...s, removedNow: a.event }
+    case 'putBackEvent': {
+      const kept = s.removedKept[a.id]
+      if (!kept) return s
+      const byTime = (list: SampleEvent[]) => [...list].sort((x, y) => x.day - y.day || x.start - y.start)
+      const data = {
+        ...s.data, week: byTime([...s.data.week, ...kept.week]), events: byTime([...s.data.events, ...kept.events]), allDay: [...(s.data.allDay ?? []), ...(kept.allDay ?? [])],
+        removed: (s.data.removed ?? []).filter((x) => x.id !== a.id),
+      }
+      return logged(s, 'Put back', 'event', { data, removedNow: null })
+    }
     case 'miniMonth':
       return { ...s, miniMonth: s.miniMonth + a.by }
     case 'pickEvent':
-      return { ...s, pickedEvent: a.key }
+      return { ...s, pickedEvent: a.key, removing: null, removedNow: null }
     case 'notesTab':
       return { ...s, notesTab: a.tab }
     case 'noteMode':
@@ -549,7 +608,13 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'removeQuestion':
       return logged(s, 'Deleted', '1 probability question', { goneQuestions: [...s.goneQuestions, a.id] })
     case 'prepSync':
-      return logged(s, 'Synced', `Obsidian NeetCode notes, ${PREP_SYNC_COUNT} marked done${s.writeBack ? ', wrote done back' : ''}`, { prepSynced: true })
+      return logged(s, 'Synced', `Obsidian NeetCode notes, ${PREP_SYNC_COUNT} marked done${s.writeBack ? ', wrote done back' : ''}`, { prepSynced: true, data: synced(s, ['prep']) })
+    case 'syncOne':
+      return logged(s, 'Synced', SOURCES[a.id].name, { data: synced(s, [a.id]) })
+    case 'daily': {
+      const daily = { ...s.data.sync.daily, ...a.patch }
+      return logged(s, 'Set', daily.on ? `the daily sync to ${atText(daily.at)}` : 'the daily sync off', { data: { ...s.data, sync: { ...s.data.sync, daily } } })
+    }
     case 'writeBack':
       return logged(s, a.on ? 'Turned on' : 'Turned off', 'write done to Obsidian', { writeBack: a.on })
     case 'editPatterns':
@@ -579,7 +644,7 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'original':
       return { ...s, original: !s.original }
     case 'syncMail':
-      return logged(s, 'Synced', 'Gmail Primary, nothing new')
+      return logged(s, 'Synced', 'mail and calendar, nothing new', { data: synced(s, ['mail', 'calendar']) })
     case 'openInGmail': {
       const m = s.data.mail.find((x) => x.id === s.mailId)
       return logged(s, 'Opened', `${m?.subject ?? 'thread'} in Gmail, classwork tab group`)
@@ -602,9 +667,15 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'prepTimer':
       return reduce(s, { type: s.practice.running ? 'practiceStop' : 'practiceStart' })
     case 'testAccount': {
-      const r = ACCOUNT_TEST[a.name]
-      return r ? logged(s, 'Tested', `${a.name}: ${r}`) : s
+      const off = ACCOUNT_OFF[a.name]
+      return logged(s, 'Checked', `${a.name}: ${off ?? 'signed in'}`, tested(s, a.name, off ? 'no' : 'ready', off ? `${a.name}: ${off}` : 'Signed in'))
     }
+    case 'callAccount': {
+      const r = ACCOUNT_CALL[a.name]
+      return r ? logged(s, 'Tested', `${a.name}: ${r}`, tested(s, a.name, r.startsWith('passed') ? 'passed' : 'failed', `${r[0].toUpperCase()}${r.slice(1)}`)) : s
+    }
+    case 'accountTest':
+      return { ...s, ...tested(s, a.name, a.stage, a.says) }
     case 'startTodo': {
       const t = allTodos(s).find((x) => x.id === a.id)
       if (!t) return s
@@ -670,10 +741,11 @@ function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDo
 
 const TAB_MODE_WORD: Record<TabMode, string> = { close: 'close', sleep: 'sleep', live: 'keep live' }
 const PREP_SYNC_COUNT = 2
-const ACCOUNT_TEST: Record<string, string> = {
+const tested = (s: DemoState, name: string, stage: AccountTest['stage'], says: string) => ({ tested: { ...s.tested, [name]: { stage, says, time: clockNow(s) } } })
+const ACCOUNT_OFF: Record<string, string> = { Ollama: 'not running' }
+const ACCOUNT_CALL: Record<string, string> = {
   'Claude Pro': 'passed in 2.4 s',
   'Anthropic API': 'passed in 1.1 s',
-  Ollama: 'not running on 127.0.0.1:11434',
   ChatGPT: 'cooling down until 6:05 PM',
   Gemini: 'passed in 3.1 s',
 }
@@ -817,6 +889,9 @@ function dayName(d: number) {
   return DAY_NAMES[d].slice(0, 3)
 }
 
+/** This week's rows above the hours: what Notes says is due, then the all-day events. */
+export const wholeDays = (data: DemoData): SampleAllDay[] => [...duesInWeek(data.dues, clockOf(clockOf(data.now).monday.getTime()).iso), ...(data.allDay ?? [])]
+
 export type WeekView = { label: string; range: string; events: SampleEvent[]; allDay: SampleAllDay[]; state: OtherWeek['state']; sample: boolean }
 
 /**
@@ -825,13 +900,13 @@ export type WeekView = { label: string; range: string; events: SampleEvent[]; al
  */
 export function week(s: DemoState): WeekView {
   const c = clockOf(s.data.now)
-  if (s.weekOffset === 0) return { label: c.weekLabel, range: rangeText(c.monday, c.sunday), events: [...s.data.week, ...s.addedEvents], allDay: s.data.allDay ?? [], state: 'ready', sample: true }
+  if (s.weekOffset === 0) return { label: c.weekLabel, range: rangeText(c.monday, c.sunday), events: [...s.data.week, ...s.addedEvents], allDay: wholeDays(s.data), state: 'ready', sample: true }
   const start = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 7 * s.weekOffset)
   const end = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 6 + 7 * s.weekOffset)
   const fmt = (d: Date) => `${d.getDate()} ${monthName(d)}`
   const other = s.data.otherWeeks?.[clockOf(start.getTime()).iso]
   const state = other?.state ?? (s.data.otherWeeks ? 'loading' : 'ready')
-  return { label: `Week ${s.data.otherWeeks ? isoWeek(start) : c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: other?.events ?? [], allDay: other?.allDay ?? [], state, sample: false }
+  return { label: `Week ${s.data.otherWeeks ? isoWeek(start) : c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: other?.events ?? [], allDay: [...duesInWeek(s.data.dues, clockOf(start.getTime()).iso), ...(other?.allDay ?? [])], state, sample: false }
 }
 
 /** "Lunch with lab Friday 12:30" -> Friday 12:30 PM for 1 hour. A bare hour under 8 means PM. */
@@ -872,6 +947,41 @@ export function jobs(s: DemoState) {
 // ---- calendar extras, notes tabs, practice, free time, workspace words
 
 /** An event of another week carries `week`, so the same weekly event has its own key there. */
+export type AnyEvent = SampleEvent | SampleAllDay
+/** Which event it is: the real one's reference, or in the gallery its place in the week. */
+export const refOf = (e: AnyEvent) => e.ref ?? ('start' in e ? eventKey(e) : `all:${e.day}:${e.title}`)
+/** The event that is asked about is picked too, so the page shows which one it is. */
+const asked = (s: DemoState, event: AnyEvent | null): DemoState => ({ ...s, removing: event, removedNow: null, ...(event && 'start' in event && { pickedEvent: eventKey(event) }) })
+/** Takes events off every list at once; the picked one is let go when it was among them. */
+function dropEvent(s: DemoState, gone: (e: AnyEvent) => boolean): Pick<DemoState, 'data' | 'pickedEvent'> {
+  const stay = <T extends AnyEvent>(list: T[]) => list.filter((e) => !gone(e))
+  const d = s.data
+  const otherWeeks = d.otherWeeks && Object.fromEntries(Object.entries(d.otherWeeks).map(([k, w]) => [k, { ...w, events: stay(w.events), allDay: stay(w.allDay) }]))
+  const data = { ...d, week: stay(d.week), events: stay(d.events), ...(d.allDay && { allDay: stay(d.allDay) }), ...(otherWeeks && { otherWeeks }) }
+  return { data, pickedEvent: pickedEvent({ ...s, data }) ? s.pickedEvent : null }
+}
+
+/** Puts one event back on each list it stood on in `before`, at its old place; a list that has it already stays. */
+export function bringBack(now: DemoData, before: DemoData, event: AnyEvent): DemoData {
+  const ref = refOf(event)
+  const back = <T extends AnyEvent>(list: T[], old: T[]): T[] => {
+    const at = old.findIndex((e) => refOf(e) === ref)
+    if (at < 0 || list.some((e) => refOf(e) === ref)) return list
+    // After the nearest one before it that is still there.
+    const prev = old.slice(0, at).reverse().find((e) => list.some((x) => refOf(x) === refOf(e)))
+    const i = prev ? list.findIndex((x) => refOf(x) === refOf(prev)) + 1 : 0
+    return [...list.slice(0, i), old[at], ...list.slice(i)]
+  }
+  const otherWeeks = now.otherWeeks && Object.fromEntries(Object.entries(now.otherWeeks).map(([k, w]) => {
+    const old = before.otherWeeks?.[k]
+    return [k, old ? { ...w, events: back(w.events, old.events), allDay: back(w.allDay, old.allDay) } : w]
+  }))
+  return {
+    ...now, week: back(now.week, before.week), events: back(now.events, before.events),
+    ...(now.allDay && { allDay: back(now.allDay, before.allDay ?? []) }), ...(otherWeeks && { otherWeeks }),
+  }
+}
+
 export const eventKey = (e: SampleEvent) => `${e.week ? `${e.week}:` : ''}${e.day}:${e.start}:${e.title}`
 
 /** What is on one date, for a month grid. `state` is that date's week: live, 'loading' until it was read. */
@@ -886,7 +996,7 @@ export function dayEvents(s: DemoState, date: Date): Pick<WeekView, 'events' | '
 /** The dates (YYYY-MM-DD) with an event, all-day ones too, in any week the live app has loaded. */
 function eventDates(s: DemoState): Set<string> {
   const { monday } = clockOf(s.data.now)
-  const dates = new Set<string>()
+  const dates = new Set((s.data.dues ?? []).map((x) => x.date))
   const add = (from: Date, list: { day: number }[]) =>
     list.forEach((e) => dates.add(clockOf(new Date(from.getFullYear(), from.getMonth(), from.getDate() + e.day).getTime()).iso))
   add(monday, [...s.data.week, ...(s.data.allDay ?? [])])
@@ -1164,6 +1274,7 @@ export function viewOf(s: DemoState) {
     cooldowns: s.data.cooldowns,
     patterns: s.data.patterns,
     status: s.data.status,
+    sync: s.data.sync,
     prepSync: s.data.prepSync,
     storyCheck: s.data.storyCheck,
     notePaths: s.data.notePaths,

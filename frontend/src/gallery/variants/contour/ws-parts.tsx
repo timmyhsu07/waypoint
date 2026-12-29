@@ -9,6 +9,7 @@ import type { Demo } from '../../useDemo'
 import { FOLDER_WS } from './helpers'
 import { Label } from './parts'
 import { useX } from './xstate'
+import { emit } from '../../../ui'
 
 const MODE_WORD: Record<TabMode, string> = { close: 'Close', sleep: 'Sleep', live: 'Live' }
 
@@ -212,8 +213,8 @@ export function Internships({ d }: { d: Demo }) {
       <p className="ct-hint">
         Last check {STORY_CHECK.last}: {STORY_CHECK.frames} frames, {STORY_CHECK.found} internships found.
       </p>
-      <button type="button" className="ct-btn is-small" onClick={d.checkStory}>
-        Check zero2sudo
+      <button type="button" className="ct-btn is-small" onClick={() => emit({ type: 'page', page: 'sync' })}>
+        Sync
       </button>
       <Label as="h3" aside={`${d.view.suggestions.filter((s) => !s.state).length} waiting`}>
         Suggested

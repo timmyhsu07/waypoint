@@ -73,6 +73,20 @@ describe('live actions call their routes and reload their group', () => {
     expect(h.reloaded.length).toBe(reloads)
   })
 
+  it('removes an event from Waypoint only, asks about one that repeats, and says nothing about it in the log', async () => {
+    const h = harness()
+    const lab = () => h.s().data.week.find((e) => e.title === 'Lab sync')
+    const e = lab()!
+    await h.actions.removeEvent?.({ ...e, repeats: true })
+    expect([h.s().removing?.title, named(h, 'hideEvent').length, !!lab()]).toEqual(['Lab sync', 0, true])
+    await h.actions.removeEvent?.({ ...e, repeats: true }, true)
+    expect(named(h, 'hideEvent')).toEqual([[{ calendar_id: 'c', id: 'e1' }, true]])
+    expect([h.s().removing, h.s().removedNow?.title, h.s().status, !!lab()]).toEqual([null, 'Lab sync', 'Removed 1 repeating event', false])
+    await h.actions.putBackEvent?.('7')
+    expect([named(h, 'putBackEvent'), h.s().removedNow]).toEqual([[[7]], null])
+    expect(h.reloaded.at(-1)).toContain('week')
+  })
+
   it('prep: results come from the design, never invented', async () => {
     const h = harness()
     await h.actions.review?.('Merge Intervals')
@@ -101,6 +115,20 @@ describe('live actions call their routes and reload their group', () => {
     expect(named(h, 'setPrepWrite')).toEqual([[true]])
     expect(named(h, 'setPatterns')).toEqual([['merge-intervals', ['Intervals']]])
     expect(h.reloaded.at(-1)).toEqual(['prep'])
+  })
+
+  it('syncs one source by its own route, and everything without a model call or a sweep', async () => {
+    const h = harness()
+    await h.actions.syncOne?.('mail')
+    await h.actions.syncOne?.('calendar')
+    expect(named(h, 'syncGoogle')).toEqual([[undefined, 'gmail'], [undefined, 'calendar']])
+    await h.actions.syncAll?.()
+    expect(named(h, 'syncGoogle').length).toBe(3)
+    expect(named(h, 'syncPrep').length).toBe(1)
+    expect(named(h, 'startStoryCheck').length).toBe(0)
+    await h.actions.setDaily?.({ at: '06:00' })
+    expect(named(h, 'putDaily')).toEqual([[{ at: '06:00' }]])
+    expect(h.reloaded.every((g) => g.includes('status'))).toBe(true)
   })
 
   it('practice follows the server: no start while it runs, no stop while it does not', async () => {
@@ -160,14 +188,18 @@ describe('live actions call their routes and reload their group', () => {
     const h = harness()
     await h.actions.capUp?.()
     await h.actions.capDown?.()
-    expect(named(h, 'setDailyCap')).toEqual([[60_000], [40_000]])
+    expect(named(h, 'setDailyCap')).toEqual([[60_000], [50_000]])
     // The app's limits, not a lower one: a cap over 200K moves by 10K.
     expect(CAP_MAX_K).toBe(1000)
-    await h.actions.jobBackup?.('Draft reply')
-    await h.actions.jobReset?.('Draft reply')
-    expect(named(h, 'setJobOrder')).toEqual([['Draft reply', ['Haiku 5.5', 'Sonnet 5.5']]])
-    expect(named(h, 'resetJobOrder')).toEqual([['Draft reply']])
+    await h.actions.jobBackup?.('Reply drafts')
+    await h.actions.jobReset?.('Reply drafts')
+    expect(named(h, 'setJobOrder')).toEqual([['draft_reply', ['Haiku 5.5', 'Sonnet 5.5']]])
+    expect(named(h, 'resetJobOrder')).toEqual([['draft_reply']])
+    // T3: Test asks for the sign-in and calls no model; the call is its own button.
     await h.actions.testAccount?.('Claude Pro')
+    expect(named(h, 'checkModel')).toEqual([['claude']])
+    expect(named(h, 'testModel')).toEqual([])
+    await h.actions.callAccount?.('Claude Pro')
     expect(named(h, 'testModel')).toEqual([['claude']])
     await h.actions.saveKey?.('sk-test-key')
     await h.actions.saveKey?.('')
@@ -214,11 +246,64 @@ describe('live actions call their routes and reload their group', () => {
   it('a rejected call says Couldn\'t save and still reloads', async () => {
     const h = harness(undefined, ['updateTask', 'setPriority'])
     await h.actions.toggleTodo?.('11')
-    expect(h.s().status).toBe("Couldn't save to do")
+    expect(h.s().status).toBe("Couldn't save to do, changed back")
     expect(h.reloaded.length).toBe(1)
     await h.actions.togglePriority?.('th2')
-    expect(h.s().status).toBe("Couldn't save priority")
+    expect(h.s().status).toBe("Couldn't save priority, changed back")
     expect(h.reloaded.length).toBe(2)
+  })
+})
+
+describe('S3: a change shows at once, and is taken back when the save fails', () => {
+  const cases: [string, string, (h: ReturnType<typeof harness>) => unknown, (h: ReturnType<typeof harness>) => unknown][] = [
+    ['a to do', 'updateTask', (h) => h.actions.toggleTodo?.('11'), (h) => !!h.s().done['11']],
+    ['a priority', 'setPriority', (h) => h.actions.togglePriority?.('th2'), (h) => !!h.s().priority.th2],
+    ['an event done', 'setEventDone', (h) => h.actions.toggleEventDone?.('0:13:Lab sync'), (h) => !!h.s().eventDone['0:13:Lab sync']],
+    ['an event removed', 'hideEvent', (h) => h.actions.removeEvent?.(h.s().data.week.find((e) => e.title === 'Lab sync')!), (h) => [h.s().data.week.map((e) => e.title), h.s().data.events.map((e) => e.title)]],
+    ['the daily sync', 'putDaily', (h) => h.actions.setDaily?.({ at: '06:30' }), (h) => h.s().data.sync.daily],
+    ['the cap', 'setDailyCap', (h) => h.actions.capUp?.(), (h) => h.s().capK],
+    ['write done to Obsidian', 'setPrepWrite', (h) => h.actions.setWriteBack?.(!h.s().writeBack), (h) => h.s().writeBack],
+  ]
+  it.each(cases)('%s', async (_name, route, click, shown) => {
+    // The harness's reload reads nothing, as when the backend is away.
+    const bad = harness(undefined, [route])
+    const before = shown(bad)
+    const saving = click(bad)
+    const during = shown(bad)
+    expect(during).not.toEqual(before)
+    await saving
+    expect(shown(bad)).toEqual(before)
+    expect(bad.s().status).toMatch(/^Couldn't save .*, changed back$/)
+    const good = harness()
+    await click(good)
+    expect(shown(good)).toEqual(during)
+  })
+
+  it('two failed clicks go back to what the server has, and an old failure does not undo a newer click', async () => {
+    const bad = harness(undefined, ['updateTask', 'setDailyCap'])
+    const [done, cap] = [!!bad.s().done['11'], bad.s().capK]
+    await Promise.all([bad.actions.toggleTodo?.('11'), bad.actions.toggleTodo?.('11'), bad.actions.capUp?.(), bad.actions.capUp?.()])
+    expect([!!bad.s().done['11'], bad.s().capK]).toEqual([done, cap])
+    // The first save fails, the second one holds.
+    const h = harness()
+    let n = 0
+    const real = h.api.setDailyCap
+    h.api.setDailyCap = async (...a) => (n++ ? real(...a) : Promise.reject(new Error('away')))
+    await Promise.all([h.actions.capUp?.(), h.actions.capUp?.()])
+    expect(h.s().capK).toBe(cap + 20)
+  })
+
+  it('a sync that the server did not start is not called started', async () => {
+    const h = harness()
+    h.api.syncGoogle = async () => false
+    await h.actions.syncOne?.('mail')
+    expect(h.s().status).toMatch(/^Not started: a sync is still running/)
+  })
+
+  it('a second click on the way sends the other way round, not the same again', async () => {
+    const h = harness()
+    await Promise.all([h.actions.toggleTodo?.('11'), h.actions.toggleTodo?.('11')])
+    expect(named(h, 'updateTask')).toEqual([[11, { status: 'done' }], [11, { status: 'open' }]])
   })
 })
 

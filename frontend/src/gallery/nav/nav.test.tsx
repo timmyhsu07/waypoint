@@ -7,10 +7,13 @@ import type { ControlModel } from '../control/model'
 import { AUTO_DATE_KEY, readAutoDate } from '../../notes/newpage'
 import { useDemo, type Demo } from '../useDemo'
 import { GROUPS, nextIn, type Nav } from './model'
+import { connectPrefs, resetPrefs } from '../../prefs'
+import { counter, Frames } from '../control/Frames'
 import { Groups } from './Nav'
 import { plainModel, SettingsPage } from './SettingsPage'
+import { SyncPage } from './SyncPage'
 
-const nav = (over: Partial<Nav> = {}) => ({ settings: false, screen: 'today', go: vi.fn(), counts: { inbox: 5, prep: 0 }, openSettings: vi.fn(), openLook: vi.fn(), ...over }) as unknown as Nav
+const nav = (over: Partial<Nav> = {}) => ({ over: null, settings: false, sync: false, screen: 'today', go: vi.fn(), counts: { inbox: 5, prep: 0 }, openSettings: vi.fn(), openSync: vi.fn(), openLook: vi.fn(), ...over }) as unknown as Nav
 const model = (over: Partial<ControlModel> = {}): ControlModel => ({
   style: 'exchange', theme: 'amber', pick: vi.fn(), panels: [], allPanels: vi.fn(), screen: [], choices: [], moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
 })
@@ -65,7 +68,7 @@ it('finds a setting by its name, hint or section, and says when there is none', 
   const { host } = await settings()
   const field = host.querySelector<HTMLInputElement>('[aria-label="Find a setting"]')!
   await type(field, 'obsidian')
-  expect([...host.querySelectorAll('.nv-list .cx-name')].map((x) => x.textContent)).toEqual(['Obsidian notes', 'Mark done in Obsidian', 'Prep notes'])
+  expect([...host.querySelectorAll('.nv-list .cx-name')].map((x) => x.textContent)).toEqual(['Obsidian notes', 'Mark done in Obsidian'])
   await type(field, 'nothing like it')
   expect(host.querySelector('.nv-list')!.textContent).toContain('No setting matches')
 })
@@ -116,7 +119,6 @@ it('disconnects Google only after a second click, and only when it is connected'
   const out = await settings((d) => ({ live: true, hub: more(), view: googleIs(d, false, 'Not connected') }))
   expect(out.row('Google').textContent).toContain('Not connected')
   expect(out.named('Disconnect', out.row('Google'))).toBeUndefined()
-  expect(out.named('Sync now', out.row('Google'))).toBeUndefined()
   expect(out.named('Connect', out.row('Google'))).toBeDefined()
 })
 
@@ -124,7 +126,6 @@ it('keeps Disconnect when Google is connected but the last sync failed', async (
   const { named, row } = await settings((d) => ({ live: true, hub: more(), view: googleIs(d, false, 'Connected') }))
   expect(row('Google').textContent).toContain('The last sync failed')
   expect(named('Disconnect', row('Google'))).toBeDefined()
-  expect(named('Sync now', row('Google'))).toBeDefined()
 })
 
 it('shows where the Obsidian notes are, and keeps the field open with the server’s words when it refuses', async () => {
@@ -194,4 +195,98 @@ it('gives every color of every design its own Settings colors, all readable', as
       expect(new Set([tone.head, tone.on, tone.value]).size).toBe(3)
       for (const c of [tone.head, tone.on, tone.value]) expect(ratio(c, colorsOf(s.id, t.id)[0]), `${s.id} ${t.id} ${c}`).toBeGreaterThanOrEqual(4.5)
     }
+})
+
+/** The Sync page on the sample day, with what it calls watched. */
+async function syncing(over: (d: Demo) => Partial<Demo> = () => ({}), n = nav(), skin: 'grid' | 'code' = 'grid') {
+  const Page = () => {
+    const d = useDemo('today')
+    return createElement(SyncPage, { skin, theme: 'amber', d: { ...d, ...over(d) } as Demo, nav: n })
+  }
+  const got = await draw(createElement(Page))
+  const src = (name: string) => [...got.host.querySelectorAll('tbody tr')].find((r) => r.querySelector('th')?.firstChild?.textContent === name)!
+  return { ...got, src }
+}
+
+it('Sync has a row for each source: last, next, what it uses and one button; only the story uses a model', async () => {
+  const { host, src } = await syncing()
+  expect([...host.querySelectorAll('tbody tr')].map((r) => r.querySelectorAll('button').length)).toEqual([1, 1, 1, 1, 1, 1])
+  expect(src('Gmail').textContent).toContain('5:18 PM, 3 threads changed')
+  expect([...host.querySelectorAll('tbody tr')].filter((r) => r.textContent!.includes('One model call'))).toEqual([src('Internship story')])
+})
+
+it('Sync everything leaves out what calls a model and what flips through the Spaces', async () => {
+  const syncOne = vi.fn()
+  const seen: string[] = []
+  const { named, click, src } = await syncing((d) => ({ syncOne, syncAll: () => (seen.push('all'), d.syncAll()) }))
+  await click(named('Sync everything'))
+  expect(seen).toEqual(['all'])
+  expect(syncOne).not.toHaveBeenCalled()
+  expect(src('Prep notes').textContent).toContain('5:20 PM, no change')
+  expect(src('Internship story').textContent).toContain('3:40 PM')
+  await click(named('Check', src('Internship story')))
+  expect(syncOne).toHaveBeenCalledExactlyOnceWith('story')
+})
+
+it('sets the daily sync and says when it comes next', async () => {
+  const { host, src, click } = await syncing()
+  expect(src('Prep notes').textContent).toContain('January 1, 12:00 AM')
+  const at = host.querySelector('select')!
+  await act(async () => {
+    at.value = '06:00'
+    at.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(src('Prep notes').textContent).toContain('January 1, 6:00 AM')
+  await click(host.querySelector('[role="switch"]'))
+  expect(src('Prep notes').textContent).toContain('Only when you press Sync')
+  expect(src('Gmail').textContent).toContain('Every 3 minutes until January 1')
+})
+
+it('a busy row waits, a failed one says why, and what is not connected leads to Settings', async () => {
+  const n = nav()
+  const { src, named, click } = await syncing((d) => {
+    const sync = { ...d.view.sync, connected: false, sheet: 'none' as const, rows: d.view.sync.rows.map((r) => (r.id === 'story' ? { ...r, busy: true } : r.id === 'prep' ? { ...r, ok: false, said: 'No vault at the set path' } : r)) }
+    return { view: { ...d.view, sync } }
+  }, n, 'code')
+  expect(src('Internship story').querySelector('button')!.disabled).toBe(true)
+  expect(src('Internship story').textContent).toContain('Checking')
+  expect(src('Prep notes').textContent).toContain('Failed, 8:00 AM, No vault at the set path')
+  await click(named('Connect', src('Gmail')))
+  await click(named('Link', src('Internships sheet')))
+  expect(n.openSettings).toHaveBeenCalledTimes(2)
+  await click(named('▾ tokens:') ?? named('▾ Tokens:'))
+  expect(named('10K')).toBeUndefined()
+})
+
+it('Calendar in Settings lists what was removed, and puts one back', async () => {
+  const putBackEvent = vi.fn()
+  const none = await settings()
+  expect(none.row('Removed events').textContent).toContain('None.')
+  const removed = [{ id: '4', title: 'Yoga', when: 'Mon Jan 4', every: true }, { id: '5', title: 'Yoga', when: 'Tue Jan 5', every: false }]
+  const p = await settings((d) => ({ putBackEvent, state: { ...d.state, data: { ...d.state.data, removed } } }))
+  expect(p.row('Removed events').textContent).toContain('2 hidden in Waypoint')
+  const rows = [...p.host.querySelectorAll('#set-calendar .cx-row')].slice(1)
+  expect(rows.map((r) => r.querySelector('.cx-hint')?.textContent)).toEqual(['Every one of a repeating event', 'Only the one on Tue Jan 5'])
+  await p.click(rows[1].querySelector('button'))
+  expect(putBackEvent).toHaveBeenCalledWith('5')
+})
+
+it('Dev settings turn the frame counter on, and it is saved', async () => {
+  const save = vi.fn()
+  connectPrefs(save)
+  const p = await settings()
+  const f = await draw(createElement(Frames, { skin: 'grid' }))
+  expect(f.host.textContent).toBe('')
+  await p.click(p.row('Frame counter'))
+  expect(save).toHaveBeenCalledWith('dev_frames', true)
+  expect(f.host.textContent).toBe('Counting frames')
+  await p.click(p.row('Frame counter'))
+  expect(f.host.textContent).toBe('')
+  resetPrefs()
+})
+
+it('the frame counter says how many a second, and the longest wait', () => {
+  const count = counter()
+  const times = [0, ...Array.from({ length: 50 }, (_, i) => (i + 1) * 16), 900, 1000]
+  expect(times.map(count).filter(Boolean)).toEqual([{ fps: 52, worst: 100 }])
 })

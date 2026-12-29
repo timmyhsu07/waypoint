@@ -28,8 +28,12 @@ export async function answerOf(routes: Getters, q: LiveQuery): Promise<LiveAnswe
     } else if (group === 'todos') {
       await put('/api/tasks?status=open', ask.getTasks, (tasks) => ({ tasks }))
       await put('/api/today', ask.getToday)
+      await put('/api/notes/dues', async () => ({ dues: await ask.getNoteDues() }))
     } else if (group === 'mail') await put('/api/mail?filter=all', ask.getMail, (threads) => ({ threads }))
-    else if (group === 'week') await put(`/api/calendar/week?start=${q.start}&days=7`, () => ask.getWeek(q.start, 7))
+    else if (group === 'week') {
+      await put(`/api/calendar/week?start=${q.start}&days=7`, () => ask.getWeek(q.start, 7))
+      await put('/api/calendar/hidden', async () => ({ hidden: await ask.getHiddenEvents() }))
+    }
     else if (group === 'notes') {
       await put('/api/notes', ask.getNotes)
       await put('/api/nodes', ask.getNodes)
@@ -45,8 +49,10 @@ export async function answerOf(routes: Getters, q: LiveQuery): Promise<LiveAnswe
     } else if (group === 'models') {
       await put('/api/models', ask.getModels)
       await put('/api/models/usage?days=30', () => ask.getUsage(30))
-    } else if (group === 'status') await put('/api/status', ask.getStatus)
-    else if (group === 'internships') {
+    } else if (group === 'status') {
+      await put('/api/status', ask.getStatus)
+      await put('/api/sync', ask.getSync)
+    } else if (group === 'internships') {
       await put('/api/applications/story-check', ask.getStoryCheck)
       await put('/api/applications/suggestions', ask.getSuggestions, (suggestions) => ({ suggestions }))
     } else if (group === 'tracks') await put('/api/spotify', ask.getSpotify)

@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { addTemplate, daysText, daysTo, duesOf, INKS_DEFAULT, lineBits, nextPart, partsOf, readInks, TEMPLATE } from './inks'
+import { contrast, THEMES } from '../variants/code-editor/themes'
+import { addTemplate, INKS_DEFAULT, itemsOf, lineBits, nextPart, painter, PARTS, partsOf, readInks, TEMPLATE } from './inks'
 
 const inks = { ...readInks(INKS_DEFAULT), words: [['seed 2', 'hot'], ['past papers', 'go']] as [string, 'hot' | 'go'][] }
 const shown = (l: string) => lineBits(l, inks)
@@ -22,32 +24,36 @@ describe('the colors of a page', () => {
   })
 })
 
-describe('what is due', () => {
-  it('reads a month by its name or its start, over the turn of the year', () => {
-    const on = (t: string, today = '2026-12-14') => daysTo(t, today)
-    expect([on('December 15'), on('Dec 15'), on('Dec. 15th'), on('Sept 1'), on('January 5'), on('December 1')]).toEqual([1, 1, 1, 261, 22, -13])
-    expect([on('Feb 30'), on('Smarch 3'), on('December'), on('De 5'), on('12.15')]).toEqual([null, null, null, null, null])
-    expect(on('February 29', '2027-12-30')).toBe(61)
-    expect([-1, -3, 0, 1, 9].map(daysText)).toEqual(['1 day late', '3 days late', 'today', 'tomorrow', 'in 9 days'])
-  })
-  it('lists the lines with a date, soonest first, and not one that is only the template or done', () => {
-    const text = ['Winter -> demo -> January 14', `${TEMPLATE}`, 'Physics -> [task] -> January 3', 'Algorithms -> DP, papers -> December 15 -> Room 12', '- [x] Old -> thing -> December 15', 'no date -> here'].join('\n')
-    expect(duesOf(text, '2026-12-14')).toEqual([
-      { line: 3, what: 'DP, papers, Room 12', from: 'Algorithms', when: 'December 15', days: 1 },
-      { line: 0, what: 'demo', from: 'Winter', when: 'January 14', days: 31 },
-    ])
-  })
-})
-
 it('puts the template on its own line and goes from part to part', () => {
   expect(partsOf(TEMPLATE)).toEqual(['Class/Topic', 'specific name of assignment', 'Month Date'])
-  const a = addTemplate('one\n\n', TEMPLATE)
+  const a = addTemplate('one\n\n', TEMPLATE, null)
   expect(a.text).toBe(`one\n${TEMPLATE}`)
   expect(a.text.slice(a.from, a.to)).toBe('[Class/Topic]')
-  expect(addTemplate('', 'x -> y')).toEqual({ text: 'x -> y', from: 0, to: 6 })
+  expect(addTemplate('', 'x -> y', null)).toMatchObject({ text: 'x -> y', from: 0, to: 6 })
+  // Where the caret is: an empty line is used, a written one stays above it.
+  expect(addTemplate('one\n\ntwo', 'x -> y', 4).text).toBe('one\nx -> y\ntwo')
+  expect(addTemplate('one\ntwo', 'x -> y', 1).text).toBe('one\nx -> y\ntwo')
+  for (const [t, c] of [['one\n\ntwo', 4], ['one\ntwo', 1], ['a\n\n\n', null], ['', 0]] as const) {
+    const x = addTemplate(t, TEMPLATE, c)
+    expect(x.text).toBe(t.slice(0, x.at) + x.put + t.slice(x.end))
+    expect(x.text.slice(x.from, x.to)).toBe('[Class/Topic]')
+  }
+  expect(itemsOf(`${a.text}\nplain\nA -> b`)).toBe(2)
   const next = nextPart(a.text, a.to, false)!
   expect(a.text.slice(next.from, next.to)).toBe('[specific name of assignment]')
   const back = nextPart(a.text, next.from, true)!
   expect(a.text.slice(back.from, back.to)).toBe('[Class/Topic]')
   expect(nextPart('a [b] c', 0, false)).toBeNull()
+})
+
+describe('the three parts in the terminals', () => {
+  const css = readFileSync('src/gallery/variants/phosphor-terminal/theme.css', 'utf8')
+  const wire = [...css.matchAll(/\.pt-root\[data-theme='([\w-]+)'\] \{([^}]*)\}/g)].map((m): [string, string[]] => [m[1], [/--bg: (#\w+)/, /--panel: (#\w+)/].map((r) => r.exec(m[2])![1])])
+  const code = Object.values(THEMES).map((t): [string, string[]] => [t.id, [t.bg, t.hover]])
+  it.each([...code, ...wire])('%s: each readable on its page, and no two alike', (id, on) => {
+    expect(PARTS).toHaveProperty(id)
+    for (const c of PARTS[id]) for (const bg of on) expect(contrast(c, bg), `${c} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+    expect(new Set(PARTS[id]).size).toBe(3)
+    expect(painter(id, { go: '#fff' })('hi')).toBe(PARTS[id][1])
+  })
 })

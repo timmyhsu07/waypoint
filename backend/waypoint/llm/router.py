@@ -41,6 +41,14 @@ NOT_CONNECTED = {
     "chatgpt": "ChatGPT: not signed in",
     "gemini": "Gemini: CLI not found or not signed in to Google",
 }
+# What Test's sign-in check says: signed in, or not.
+CHECKED = {
+    "claude": ("Signed in", "Claude Pro: not signed in"),
+    "anthropic": ("The key works", "Anthropic API: the key was refused"),
+    "ollama": ("Running", NOT_CONNECTED["ollama"]),
+    "chatgpt": ("Signed in", NOT_CONNECTED["chatgpt"]),
+    "gemini": ("Signed in", NOT_CONNECTED["gemini"]),
+}
 PHRASES = {
     "limit": "at its limit",
     "credit": "out of credit",
@@ -157,6 +165,21 @@ class Router:
             )
         finally:
             conn.close()
+
+    def check(self, provider: str) -> tuple[bool, str]:
+        """Test's first step (T3): whether the account can be used now, and in words. Calls no model."""
+        if provider not in PROVIDERS:
+            raise ValueError("No such account")
+        b = self.backends.get(provider)
+        if b is None or not b.connected():
+            return False, NOT_CONNECTED[provider]
+        try:
+            ok = b.signed_in()
+        except BackendError as e:
+            return False, e.message
+        if ok and provider == "ollama" and not b.models():
+            return False, "Ollama: no models pulled"
+        return ok, CHECKED[provider][0 if ok else 1]
 
     def test(self, provider: str) -> Reply:
         """One tiny call on the account's first test model, even during a cooldown; a pass clears them."""

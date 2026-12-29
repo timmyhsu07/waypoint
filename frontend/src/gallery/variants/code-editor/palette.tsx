@@ -5,6 +5,7 @@
 
 import { eventKey } from '../../demo'
 import { matching } from '../../kit/rank'
+import { usePopupIn } from '../../kit/motion'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import type { Screen } from '../../demo'
@@ -14,6 +15,7 @@ import { boxesOf } from './commands'
 import { lc, nowOf, winRows, winWord, type Ctx, type Extra } from './lib'
 import { COMMANDS, parseCommand } from './terminal'
 import { THEME_IDS } from './themes'
+import { openSync } from '../../kit/sync'
 
 export type Act = { key: string; label: string; run: () => void; off?: string }
 export type Row = { id: string; tab: string; glyph: string; label: string; meta: string; acts: Act[]; sub?: () => void }
@@ -181,7 +183,7 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
   const cmd = (label: string, meta: string, f: () => void) => out.push({ id: `cmd:${label}`, tab: 'commands', glyph: GLYPH.commands, label, meta, acts: [{ key: '↵', label, run: run(f) }] })
   for (const p of ['map', 'today', 'workspaces', 'notes', 'inbox', 'calendar', 'prep', 'models'] as Screen[]) cmd(`Open ${p[0].toUpperCase()}${p.slice(1)}`, 'page', () => env.go(p))
   for (const t of THEME_IDS) cmd(`Theme ${t[0].toUpperCase()}${t.slice(1).replace('-', ' ')}`, 'theme', () => env.setTheme(t))
-  cmd('Sync mail and calendar', 'now', () => d.syncMail())
+  cmd('Sync mail and calendar', 'now', () => (openSync(), d.syncMail()))
   const more = ctx.hub ? d.hub?.more : undefined
   if (more) {
     cmd('Connect Google', 'sign in, read only', () => void more.connectGoogle())
@@ -199,6 +201,8 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
 export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null }) {
   const { d } = env
   const input = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  usePopupIn(box)
   const list = useRef<HTMLDivElement>(null)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<number | null>(null)
@@ -383,7 +387,7 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
   return (
     <>
       <div className="pal-dim" aria-hidden="true" onClick={close} />
-      <div className="pal chrome" role="dialog" aria-modal="true" aria-label="Search" onKeyDown={onKey}>
+      <div ref={box} className="pal chrome" role="dialog" aria-modal="true" aria-label="Search" onKeyDown={onKey}>
         <div className="pal-crumb" aria-label="Where you are">
           {crumbs.map((c, i) => <Fragment key={i}>{i > 0 && <span className="sep"> › </span>}<span className={i === crumbs.length - 1 ? 'cur' : ''}>{c}</span></Fragment>)}
         </div>

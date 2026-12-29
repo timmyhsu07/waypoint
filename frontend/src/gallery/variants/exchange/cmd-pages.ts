@@ -8,6 +8,7 @@ import { turner } from '../../kit/WeekPick'
 import { bad, num, say, type Command } from './line'
 import type { Ctx, Verdict } from './ctx'
 import { dayValues, hasNote, mondayOf, problemSlugOf, slug } from './helpers'
+import { openSync } from '../../kit/sync'
 
 const VERDICT: Record<Verdict, string> = { ok: 'accepted', no: 'not accepted', hint: 'with a hint' }
 
@@ -80,7 +81,7 @@ export const PAGE_CMDS: Command[] = [
     },
   },
   { names: ['gmail'], use: 'gmail', help: 'open the thread in Gmail', run: (_, { d }) => d.openInGmail() },
-  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar; sign in to Google', run: (_, { d }) => d.syncMail() },
+  { names: ['sync'], use: 'sync, connect', help: 'sync mail and calendar, and open Sync; sign in to Google', run: (_, { d }) => (openSync(), d.syncMail()) },
   { names: ['connect'], use: '', help: '', run: (_, { d }) => (d.live ? void d.hub?.more?.connectGoogle() : d.doAct('Opened', 'the Google sign-in in Chrome')) },
   { names: ['sweep'], use: 'sweep', help: 'refresh the window list on every Space', run: (_, { d }) => (d.live ? d.hub?.more?.sweep() : d.doAct('Swept', 'every Space for windows')) },
   { names: ['waypoint'], live: null, use: 'waypoint', help: 'open the full window', run: (_, { d }) => d.doAct('Opened', 'Waypoint') },
@@ -115,11 +116,17 @@ export const PAGE_CMDS: Command[] = [
     },
   },
   {
-    names: ['event'], use: 'event <n>, event done, event off', help: 'pick event n of this week, mark it done, let it go',
+    names: ['event'], use: 'event <n>, event done, event remove [one|all], event off', help: 'pick event n of this week, mark it done, remove it from Waypoint, let it go',
     run: (l, { d, hub }) => {
       const p = d.view.pickedEvent
       if (l.args[0] === 'off') return d.pickEvent(null), say('Back to the next event')
       if (l.args[0] === 'done') return p ? d.toggleEventDone(p.key) : bad('pick one first, like: event 4')
+      if (l.args[0] === 'remove') {
+        if (!p) return bad('pick one first, like: event 4')
+        const which = l.args[1]
+        if (which && which !== 'one' && which !== 'all') return bad('event remove takes one or all')
+        return d.removeEvent(p, which ? which === 'all' : undefined), p.repeats && !which ? say('It repeats: event remove one, or event remove all') : undefined
+      }
       const e = hub.events[(num(l.args[0]) ?? 0) - 1]
       if (!e) return bad(`there are ${hub.events.length} events this week`)
       d.pickEvent(eventKey(e))
@@ -138,7 +145,7 @@ export const PAGE_CMDS: Command[] = [
     run: (l, x) => {
       const { d, hub } = x
       const [how, ref, ...more] = l.args.map((a) => a.toLowerCase())
-      if (how === 'sync') return d.prepSync()
+      if (how === 'sync') return (openSync(), d.prepSync())
       if (how === 'write') {
         if (ref !== 'on' && ref !== 'off') return bad('lc write on --yes, or lc write off')
         if (ref === 'on' && !l.flags.includes('yes')) return bad('this lets Waypoint change your Obsidian notes. To do it: lc write on --yes')
@@ -221,13 +228,13 @@ export const PAGE_CMDS: Command[] = [
     },
   },
   {
-    names: ['test'], use: 'test <account>', help: 'try an account: claude-pro, ollama, chatgpt ...',
+    names: ['test'], use: 'test <account> [call]', help: 'ask an account if it is signed in; `call` makes one short model call, which uses tokens',
     run: (l, x) => {
-      const a = x.hub.v.accounts.find((k) => slug(k.name) === l.args.join('-').toLowerCase())
+      const call = l.args.length > 1 && l.args.at(-1)!.toLowerCase() === 'call'
+      const a = x.hub.v.accounts.find((k) => slug(k.name) === (call ? l.args.slice(0, -1) : l.args).join('-').toLowerCase())
       if (!a) return bad(`accounts: ${x.hub.v.accounts.map((k) => slug(k.name)).join(', ')}`)
-      x.d.testAccount(a.name)
-      // Live, the status line says whether it passed.
-      if (!x.d.live) x.setUi({ tests: [{ time: x.hub.v.now.time, name: a.name }, ...x.ui.tests.filter((t) => t.name !== a.name)] })
+      if (call) x.d.callAccount(a.name)
+      else x.d.testAccount(a.name)
     },
   },
   {

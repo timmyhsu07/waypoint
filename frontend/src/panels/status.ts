@@ -5,7 +5,7 @@ import type { Status } from '../api'
 export type StatusId = 'gmail' | 'calendar' | 'windows' | 'chrome' | 'model'
 export type StatusRow = { id: StatusId; label: string; val: string; down: boolean }
 
-/** The sync runs every 3 minutes: one older than this means it has stopped. */
+/** For a backend that doesn't say `stale_ms`: the sync runs every 3 minutes, one older than this has stopped. */
 const SYNC_STALE_MS = 15 * 60_000
 
 function age(ms: number, now: number): string {
@@ -16,12 +16,17 @@ function age(ms: number, now: number): string {
   return h < 48 ? `${h}H` : `${Math.floor(h / 24)}D`
 }
 
+function tooOld(g: Status['google'], now: number): boolean {
+  const most = g.stale_ms === undefined ? SYNC_STALE_MS : g.stale_ms
+  return most !== null && g.last_sync !== null && now - g.last_sync > most
+}
+
 function syncRow(id: 'gmail' | 'calendar', label: string, g: Status['google'], now: number): StatusRow {
   if (!g.connected) return { id, label, val: 'NOT CONNECTED', down: true }
   if (g.syncing) return { id, label, val: 'SYNCING', down: false }
   if (g.last_error) return { id, label, val: g.last_error, down: true }
   if (g.last_sync === null) return { id, label, val: 'NEVER SYNCED', down: true }
-  return { id, label, val: `SYNC ${age(g.last_sync, now)}`, down: now - g.last_sync > SYNC_STALE_MS }
+  return { id, label, val: `SYNC ${age(g.last_sync, now)}`, down: tooOld(g, now) }
 }
 
 export function statusRows(s: Status, now: number): StatusRow[] {

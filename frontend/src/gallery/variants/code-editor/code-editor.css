@@ -89,7 +89,7 @@
   display: flex; flex-direction: column; overflow: hidden; min-height: 0;
 }
 .v-code-editor .ex-tree { flex: 1; min-height: 0; overflow: auto; padding-bottom: 8px; }
-.v-code-editor .ex-root { padding: 8px 14px 4px; color: var(--hot); }
+.v-code-editor .ex-home { padding: 8px 14px 4px; color: var(--hot); }
 .v-code-editor .ex-sec { display: block; width: 100%; padding: 4px 14px; color: var(--dim); }
 .v-code-editor .ex-sec.gap { padding-top: 10px; }
 .v-code-editor .ex-sec:hover { color: var(--fg); }
@@ -408,3 +408,13 @@
 .v-code-editor.narrow .body.canvas .seg { min-height: 0; min-width: 0; align-items: baseline; }
 .v-code-editor.narrow .body.canvas button.seg { position: relative; }
 .v-code-editor.narrow .body.canvas button.seg::after { content: ''; position: absolute; inset: -9px 0; }
+
+/* notes.md (BlankNotes.tsx) */
+.v-code-editor .groups .grp.blank { flex: 1 1 0 !important; min-height: 240px; border-bottom: 0; }
+.v-code-editor .blank .crumbs { gap: 0; height: 28px; }
+.v-code-editor .blank .crumbs .say { margin-left: 2.5ch; color: var(--dim); }
+.v-code-editor .blank .crumbs .pos { margin: 0 2.5ch; }
+.v-code-editor .blank .crumbs .tpl { color: var(--br); }
+.v-code-editor .blank .outside { display: flex; gap: 2ch; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--bd2); }
+.v-code-editor .blank .kit-pad { --pad-l: 52px; --pad-r: 20px; --pad-y: 8px; --pad-font: 400 14px/23px var(--code); --pad-dim: var(--dim); --pad-caret: var(--br); --pad-line: var(--bd2); }
+@container (max-width: 40rem) { .v-code-editor .blank .crumbs :is(.pos, .say + .say, button:first-child, .sep) { display: none; } }

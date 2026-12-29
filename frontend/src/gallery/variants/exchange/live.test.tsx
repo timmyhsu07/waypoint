@@ -11,6 +11,7 @@ import { ToolsContext } from '../../../styles/selections'
 import { SCREENS, type Screen } from '../../demo'
 import type { NotesStore } from '../../../live/hubNotes'
 import type { DemoData } from '../../sample'
+import { BLANK, openOld } from '../../kit/blank'
 import { useDemo } from '../../useDemo'
 import { helpLines } from './commands'
 import { tagsOf } from './ctx'
@@ -100,6 +101,7 @@ afterEach(() => {
   act(() => root?.unmount())
   root = null
   document.body.innerHTML = ''
+  openOld(false)
 })
 
 type Extra = { style?: Parameters<typeof Exchange>[0]['style'] }
@@ -154,6 +156,7 @@ describe('every page renders live', () => {
   it('shows the big lists whole', () => {
     const setup = { data: big(), pages: Array.from({ length: PAGES }, (_, i) => page(i)) }
     expect(mount('today', setup).querySelectorAll('.ex-todos .ex-todo')).toHaveLength(60)
+    openOld(true)
     mount('notes', setup)
     click(button('Pages'))
     expect(box.querySelectorAll('.ex-lib .ex-row')).toHaveLength(PAGES)
@@ -255,6 +258,7 @@ describe('live behaviour', () => {
   })
 
   it('offers both ways out of a conflict at once, and says a failed save is not saved', () => {
+    openOld(true)
     mount('notes', { data: emptyData(NOW), pages: [page(1, { state: 'conflict' })] })
     expect(button('Reload')).toBeDefined()
     expect(button('Keep mine')).toBeDefined()
@@ -262,6 +266,7 @@ describe('live behaviour', () => {
   })
 
   it('shows a loading line, not an editor, until the page is read', () => {
+    openOld(true)
     const el = mount('notes', { data: emptyData(NOW), pages: [page(1, { loaded: false, md: '' })] })
     expect(el.querySelector('textarea')).toBeNull()
     expect(el.textContent).toContain('Loading page')
@@ -398,6 +403,7 @@ describe('the shared data, shown', () => {
 
   it('shows the last commit, connects Google and sweeps', () => {
     const more = fakeMore({ commits: { 'p1.md': NOW - 864e5 } })
+    openOld(true)
     mount('notes', { data: emptyData(NOW), pages: [page(1)], more })
     click(button('Pages'))
     expect(text()).toContain('committed yesterday')
@@ -408,8 +414,8 @@ describe('the shared data, shown', () => {
   })
 
   it('keeps a word of mine in its color, and the template I set', () => {
-    mount('notes', { data: emptyData(NOW), pages: [page(1, { md: 'Lab -> seed 2 drifts -> December 24' })] })
-    const colored = (t: string) => [...box.querySelectorAll<HTMLElement>('.ex-pad .under span')].find((x) => x.textContent?.trim() === t)?.style.color
+    mount('notes', { data: emptyData(NOW), pages: [page(1, { id: BLANK, path: BLANK, md: 'Lab -> seed 2 drifts -> December 24' })] })
+    const colored = (t: string) => [...box.querySelectorAll<HTMLElement>('.kit-pad .under span')].find((x) => x.textContent?.trim() === t)?.style.color
     expect(colored('Lab')).toBe('var(--key)')
     expect(box.querySelector('.ex-due')!.textContent).toContain('tomorrow')
     click(button('Colors'))
@@ -432,7 +438,7 @@ describe('the shared data, shown', () => {
     type('reset look')
     expect(colored('seed 2')).toBe('var(--hot)')
     click(button('Add template'))
-    expect(box.querySelector<HTMLTextAreaElement>('.ex-pad textarea')!.value).toContain('\n[Class] -> [task] -> [Month Date] -> [Room]')
+    expect(box.querySelector<HTMLTextAreaElement>('.kit-pad textarea')!.value).toContain('\n[Class] -> [task] -> [Month Date] -> [Room]')
   })
 
   it('lists probability questions and asks before one is deleted', () => {

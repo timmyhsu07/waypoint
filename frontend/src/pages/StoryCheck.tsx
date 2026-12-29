@@ -6,7 +6,6 @@ import {
   getSuggestions,
   linkSheet,
   skipSuggestion,
-  startStoryCheck,
   type SheetState,
   type StoryCheck as Check,
   type Suggestion,
@@ -29,7 +28,7 @@ function say(text: string): void {
 }
 
 /**
- * G7: the Internships workspace's story check. Check zero2sudo reads zero2sudo's Instagram story in a background
+ * G7: the Internships workspace's story check, started from the Sync page (Y3). It reads zero2sudo's Instagram story in a background
  * Chrome tab and asks ChatGPT once for the internships in it; new ones wait under Suggested. Only on a click.
  * G2: Add writes a role into the next empty row of my Google Sheet, on the tab its link points at; it stays off
  * until the Sheet is linked and the Google sign-in allows Sheets. Skip drops one.
@@ -65,14 +64,6 @@ export function StoryCheck({ ix, shown }: { ix: string; shown: number }) {
     return () => clearTimeout(t)
   }, [story])
 
-  const check = () => {
-    startStoryCheck()
-      .then(() => {
-        wasRunning.current = true
-        setTick((n) => n + 1)
-      })
-      .catch((e: unknown) => say(errorText(e)))
-  }
   const add = (g: Suggestion) => {
     addSuggestion(g.id)
       .then((r) => {
@@ -105,8 +96,8 @@ export function StoryCheck({ ix, shown }: { ix: string; shown: number }) {
       <SectionHead ix={ix} title="Story check" meta={suggested.length ? `${suggested.length} suggested` : undefined} />
       <div className="sb">
         <div className="pl-story">
-          <button className="chip on" onClick={check} disabled={story?.running === true}>
-            Check zero2sudo
+          <button className="chip" onClick={() => emit({ type: 'page', page: 'sync' })}>
+            Sync
           </button>
           <span className="k" role="status">
             {story ? storyLine(story) : ''}

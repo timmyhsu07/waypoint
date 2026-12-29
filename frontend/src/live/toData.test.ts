@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as f from './fixtures'
 import {
-  dayText, emptyData, noteBlocks, slugOf, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toStats, toStatus, toTodos, toTracks, toWeekData, toWorkspaceData, whenText,
+  dayText, emptyData, noteBlocks, slugOf, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toStats, toStatus, toTodos, toTracks, toWeekData, toWorkspaceData, whenText, toSync,
 } from './toData'
 
 const wsData = () => toWorkspaceData({ workspaces: f.WORKSPACES, nodes: f.NODES, windows: f.WINDOWS, items: f.ITEMS, links: f.LINKS })
@@ -102,7 +102,7 @@ describe('toPrep, toModels and the rest', () => {
   it('maps models with 12-hour times', () => {
     const m = toModels(f.MODELS, f.USAGE, f.NOW)
     expect(m.accounts.map((a) => a.note)).toEqual(['', 'Cooling down until 6:05 PM', 'Not connected'])
-    expect(m.runs[0]).toEqual({ time: '5:02 PM', job: 'Draft reply', via: 'claude', tokens: '1.1K' })
+    expect(m.runs[0]).toEqual({ time: '5:02 PM', job: 'Reply drafts', via: 'claude', tokens: '1.1K' })
     expect(m.cooldowns[0]).toEqual({ via: 'chatgpt', until: '6:05 PM', why: 'Rate limited' })
     expect([m.tokens14d, m.tokensTodayK, m.tokenCapK]).toEqual([[2.1, 3.1], 3.1, 50])
   })
@@ -141,8 +141,8 @@ describe('toWeekData: all-day, declined, place and calendar', () => {
   const w = toWeekData({ ...f.WEEK, days: [day] }, f.NOW)
 
   it('keeps all-day events apart, drops declined ones, and leaves out empty words', () => {
-    expect(w.allDay).toEqual([{ day: 0, title: 'Trip' }])
-    expect(w.week).toEqual([{ day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: '', kind: 'event', place: 'Room 1', calendar: 'Main' }])
+    expect(w.allDay).toEqual([{ day: 0, title: 'Trip', ref: '["c","a"]' }])
+    expect(w.week).toEqual([{ day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: '', kind: 'event', place: 'Room 1', calendar: 'Main', ref: JSON.stringify([lab.calendar_id, lab.id]) }])
   })
 
   it('makes no free block from an all-day event', () => {
@@ -158,10 +158,10 @@ describe('build 0.12 data', () => {
     expect(dayText(f.NOW - 7 * day, f.NOW)).toBe('12.7')
   })
   it('keeps 14 days for the charts and 30 with their jobs', () => {
-    const days = Array.from({ length: 30 }, (_, i) => ({ date: 'd', tokens: i * 1000, api_usd: 0, jobs: { Ask: 400, 'Draft reply': 600 } }))
+    const days = Array.from({ length: 30 }, (_, i) => ({ date: 'd', tokens: i * 1000, api_usd: 0, jobs: { Ask: 400, draft_reply: 600 } }))
     const m = toModels(f.MODELS, { ...f.USAGE, days }, f.NOW)
     expect(m.tokens14d).toHaveLength(14)
-    expect(m.tokens30d?.at(-1)).toEqual({ k: 29, jobs: [{ job: 'Draft reply', k: 0.6 }, { job: 'Ask', k: 0.4 }] })
+    expect(m.tokens30d?.at(-1)).toEqual({ k: 29, jobs: [{ job: 'Reply drafts', k: 0.6 }, { job: 'Ask', k: 0.4 }] })
     expect(m.accounts[0].today).toEqual({ calls: 1, tokensK: 0.3, usd: 0 })
   })
   it('lists what write-back would mark only while it is on', () => {
@@ -177,4 +177,17 @@ describe('build 0.12 data', () => {
     expect(w.wsTimes?.[id]).toEqual({ chrome: false, opened: expect.stringMatching(/^\d+\.\d+$/) })
     expect(w.hubWindows?.[id].map((x) => [x.status, x.space])).toEqual([['open', 1], ['asleep', 1], ['closed', undefined]])
   })
+})
+
+it('makes the Sync page rows: a time and a count, a failure in its own words, and nothing to sync while signed out', () => {
+  const s = toSync(f.SYNC, f.NOW)
+  const row = (id: string, x = s) => x.rows.find((r) => r.id === id)!
+  expect(row('mail')).toMatchObject({ said: '3 threads changed', ok: true, busy: false })
+  expect(row('mail').when).toMatch(/^\d{1,2}:\d\d [AP]M$/)
+  expect(row('prep')).toMatchObject({ when: '', said: '', ok: true })
+  expect(row('windows')).toMatchObject({ said: '5 windows, Chrome not connected', ok: false })
+  const out = toSync({ ...f.SYNC, google: { connected: false, error: null }, prep: { at_ms: f.NOW, text: null, error: 'No vault at the set path', busy: false }, sheet: { linked: true, allowed: false } }, f.NOW)
+  expect(row('mail', out)).toMatchObject({ ok: false, when: '', said: 'Google not connected' })
+  expect(row('prep', out)).toMatchObject({ ok: false, said: 'No vault at the set path' })
+  expect(out.sheet).toBe('refused')
 })

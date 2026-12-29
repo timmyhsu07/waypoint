@@ -62,7 +62,7 @@ async def _workspaces(read: Read, parts: Parts, **_: Any) -> None:
 
 
 async def _week(read: Read, start: date | None, **_: Any) -> None:
-    await read(f"/api/calendar/week?{f'start={start}&' if start else ''}days=7")
+    await read(f"/api/calendar/week?{f'start={start}&' if start else ''}days=7", "/api/calendar/hidden")
 
 
 def note_paths(index: dict, open_note: str | None) -> list[str]:
@@ -95,13 +95,13 @@ def _just(*paths: str) -> Callable[..., Awaitable[None]]:
 
 GROUPS: dict[str, Callable[..., Awaitable[None]]] = {
     "workspaces": _workspaces,
-    "todos": _just("/api/tasks?status=open", "/api/today"),
+    "todos": _just("/api/tasks?status=open", "/api/today", "/api/notes/dues"),
     "mail": _just("/api/mail?filter=all"),
     "week": _week,
     "notes": _notes,
     "prep": _just("/api/prep", "/api/practice", "/api/prep/sync/preview"),
     "models": _just("/api/models", "/api/models/usage?days=30"),
-    "status": _just("/api/status"),
+    "status": _just("/api/status", "/api/sync"),
     "internships": _just("/api/applications/story-check", "/api/applications/suggestions"),
     "tracks": _just("/api/spotify"),
     "timer": _just("/api/settings"),

@@ -12,13 +12,8 @@ export const DEFAULTS = {
   todos_on_map: true,
   /** The night city: neon, streets, traffic and skyline, on the Map and on every page. */
   detail: true,
-  /** On trial (0.19): the Map's windows as the buildings of Workspaces, and a city that goes on around them. */
-  towers: true,
   /** Cars and flyers on the Map's roads. The parked cars are saved tabs and stay. */
   cars: false,
-  /** The Map's folders (Folders.tsx), on trial: how they look and what the line under one says. */
-  folders: 'files',
-  says: 'state',
   /** Traffic, lights and pulses move. Nothing with words on it does. */
   motion: true,
   wordmark: 'full',
@@ -35,13 +30,6 @@ export const DEFAULTS = {
   board: '{}',
 }
 export type Settings = typeof DEFAULTS
-export const FOLDERS = [
-  { id: 'files', label: 'Files' },
-  { id: 'sheets', label: 'Sheets' },
-  { id: 'towers', label: 'Towers' },
-  { id: 'shards', label: 'Shards' },
-  { id: 'drawer', label: 'Drawer' },
-]
 export const NAMES = [
   { id: 'corp', label: 'Own' },
   { id: 'digital', label: 'Digital' },
@@ -50,12 +38,6 @@ export const NAMES = [
   { id: 'wide', label: 'Wide' },
   { id: 'stencil', label: 'Stencil' },
 ] as const
-export const SAYS = [
-  { id: 'state', label: 'State' },
-  { id: 'next', label: 'Next' },
-  { id: 'memory', label: 'Memory' },
-  { id: 'left', label: 'Left off' },
-]
 export type Custom = ReturnType<typeof useCustomize<Settings>>
 
 export const THEMES = [

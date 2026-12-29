@@ -4,10 +4,12 @@
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { setTips, usePrefs } from '../../prefs'
 import { PICKS } from '../../styles/styles'
+import { usePopupIn } from '../kit/motion'
 import { PageTools } from '../../styles/pageTools'
 import { keepOpen, type Nav } from '../nav/model'
 import { colorsOf, flip, PLACES, type Choice, type ControlModel, type Flip, type Skin } from './model'
 import { ColorPicker, DesignPicker } from './Picker'
+import { Frames } from './Frames'
 import { Sketch } from './Sketch'
 import { PageZoom, ZoomBox } from './Zoom'
 import './dock.css'
@@ -130,6 +132,7 @@ function usePlace(trigger: RefObject<HTMLElement | null>, open: unknown) {
 
 export function Dock({ m, skin, nav, page, top }: { m: ControlModel; skin: Skin; nav: Nav; page?: string; top?: number }) {
   const { panelProps, close } = nav.dock
+  usePopupIn(panelProps.ref)
   const tips = useTipsRow()
   return (
     <div {...panelProps} aria-label="Control" className="cx cx-pop" data-skin={skin} style={{ '--cx-top': `${top ?? 60}px` } as CSSProperties}>
@@ -163,6 +166,7 @@ export function Quick(p: { m: ControlModel; skin: Skin; nav: Nav; page?: string 
     <>
       {open && <Dock {...p} top={top} />}
       {!open && <ZoomBox skin={p.skin} top={top} />}
+      <Frames skin={p.skin} />
     </>
   )
 }

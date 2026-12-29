@@ -34,7 +34,7 @@
 .cx-design:hover svg { border-color: var(--x-fg); }
 .cx-design[aria-pressed='true'] span { color: var(--x-on); font-weight: 600; }
 .cx-design[aria-pressed='true'] svg { border-color: var(--x-on); outline: 1px solid var(--x-on); }
-.cx-designs[data-small] { grid-template-columns: repeat(4, 1fr); }
+.cx-designs[data-small] { grid-template-columns: repeat(3, 1fr); }
 .cx-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; }
 .cx-designs + .cx-colors { margin-top: 12px; }
 .cx-color { display: block; white-space: nowrap; }
@@ -118,3 +118,6 @@
 .cx[data-skin='grid'] h3 { font-weight: 700; }
 .cx[data-skin='grid'] .cx-mark { width: 13px; height: 13px; border: 1px solid var(--line2); }
 .cx[data-skin='grid'] .cx-mark[data-on] { border-color: var(--go); background: var(--go); box-shadow: inset 0 0 0 2px var(--bg); }
+
+/* Dev settings › Frame counter: over the page, never in the way of a click. */
+.cx.cx-frames { position: fixed; inset: auto 14px 64px auto; z-index: 130; width: auto; max-height: none; overflow: visible; padding: 5px 9px; font-variant-numeric: tabular-nums; pointer-events: none; }

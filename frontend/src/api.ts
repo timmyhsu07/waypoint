@@ -185,8 +185,8 @@ export async function getGoogleStatus(): Promise<GoogleStatus> {
 }
 
 /** Starts a sync; with ifOlderThan (seconds) only if the last one is older. Resolves to whether it started. */
-export async function syncGoogle(ifOlderThan?: number): Promise<boolean> {
-  const q = ifOlderThan === undefined ? '' : `?if_older_than=${ifOlderThan}`
+export async function syncGoogle(ifOlderThan?: number, only?: 'gmail' | 'calendar'): Promise<boolean> {
+  const q = only ? `?only=${only}` : ifOlderThan === undefined ? '' : `?if_older_than=${ifOlderThan}`
   return (await (await send('POST', `/api/google/sync${q}`)).json()).started
 }
 
@@ -317,6 +317,29 @@ export type CalEvent = {
   declined: boolean
   /** C3: marked done in Waypoint (Google is never written). */
   done?: boolean
+  /** C2: one of a repeating event, so removing it asks: only this one, or every one. */
+  repeats?: boolean
+}
+
+/** C2: an event I removed from Waypoint. Google keeps it. */
+export type HiddenEvent = { id: number; summary: string; start: string; every: boolean }
+
+/** A due date written in Notes (`date` is yyyy-mm-dd), with its page and line. */
+export type NoteDue = { path: string; line: number; what: string; from: string; when: string; date: string }
+export async function getNoteDues(): Promise<NoteDue[]> {
+  return (await (await ok(await fetch('/api/notes/dues'))).json()).dues
+}
+
+export async function getHiddenEvents(): Promise<HiddenEvent[]> {
+  return (await (await ok(await fetch('/api/calendar/hidden'))).json()).hidden
+}
+
+export async function hideEvent(e: Pick<CalEvent, 'calendar_id' | 'id'>, every: boolean): Promise<number> {
+  return (await (await send('POST', '/api/calendar/hidden', { calendar_id: e.calendar_id, event_id: e.id, every })).json()).id
+}
+
+export async function putBackEvent(id: number): Promise<void> {
+  await send('DELETE', `/api/calendar/hidden/${id}`)
 }
 
 /** C3: marks an event done or not done. */
@@ -470,7 +493,14 @@ export async function getRuns(limit = 6): Promise<RunLogRow[]> {
 
 /** O6: what the Status panel shows (GET /api/status). */
 export type Status = {
-  google: { connected: boolean; last_sync: number | null; last_error: string | null; syncing: boolean }
+  google: {
+    connected: boolean
+    last_sync: number | null
+    last_error: string | null
+    syncing: boolean
+    /** How old the last sync may be before something is wrong; null when nothing syncs by itself. */
+    stale_ms?: number | null
+  }
   windows: { count: number; pushed_ms: number | null }
   extension: { connected: boolean }
   model: { ok: boolean; text: string }
@@ -523,6 +553,11 @@ export type TestResult = { ok: true; model: string; ms: number; tokens: number }
 
 export async function getModels(): Promise<ModelsStatus> {
   return (await ok(await fetch('/api/models'))).json()
+}
+
+/** Whether the account is signed in now. No model is called. */
+export async function checkModel(provider: ProviderId): Promise<{ ok: boolean; message: string }> {
+  return (await send('POST', `/api/models/${provider}/check`)).json()
 }
 
 /** One tiny call on the account (a few seconds on Claude Pro). */
@@ -713,6 +748,30 @@ export async function syncPrep(): Promise<PrepSyncResult> {
   return (await send('POST', '/api/prep/sync')).json()
 }
 
+/** Y2: the Sync page. When each thing last came, what came of it, and what the daily sync does. Counts only. */
+export type SyncPart = { at_ms: number | null; text: string | null; error: string | null; busy: boolean }
+export type SyncDaily = { started: boolean; from: string; on: boolean; at: string }
+export type SyncSummary = {
+  google: { connected: boolean; error: string | null }
+  gmail: SyncPart
+  calendar: SyncPart
+  prep: SyncPart
+  story: SyncPart
+  sheet: { linked: boolean; allowed: boolean }
+  windows: { at_ms: number | null; count: number }
+  tabs: { connected: boolean; count: number }
+  daily: SyncDaily
+}
+
+export async function getSync(): Promise<SyncSummary> {
+  return (await ok(await fetch('/api/sync'))).json()
+}
+
+/** The daily sync's switch and its time ("00:00" to "23:59"). */
+export async function putDaily(body: { on?: boolean; at?: string }): Promise<void> {
+  await send('PUT', '/api/google/daily', body)
+}
+
 export async function getPrepSyncPreview(): Promise<PrepSyncPreview> {
   return (await ok(await fetch('/api/prep/sync/preview'))).json()
 }
@@ -898,6 +957,11 @@ export async function getSheet(): Promise<SheetState> {
 }
 
 /** Keeps the Sheet's ID and the tab its link points at (gid); nothing is read from the Sheet. */
+/** Reads the tab titles and header rows only: which of our fields Add would write, and where. */
+export async function getSheetColumns(): Promise<{ columns: Record<string, string> }> {
+  return (await ok(await fetch('/api/sheet/columns'))).json()
+}
+
 export async function linkSheet(url: string): Promise<SheetState> {
   return (await send('PUT', '/api/sheet', { url })).json()
 }

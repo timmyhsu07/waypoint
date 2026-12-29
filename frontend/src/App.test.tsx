@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 
-// The original Mono frame is mounted under every design. When it fails, Mono shows a way out and a design stays up.
+// Once shown, the original Mono frame stays mounted under every design. When it fails, Mono shows a way out and a design stays up.
 const h = vi.hoisted(() => ({ broken: true, style: 'terminal', saved: [] as [string, unknown][] }))
 vi.mock('./Frame', () => ({
   default: () => {

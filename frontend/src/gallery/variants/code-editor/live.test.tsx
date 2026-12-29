@@ -2,10 +2,11 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { initialState, viewOf, type Screen } from '../../demo'
 import { SAMPLE_DATA, type DemoData } from '../../sample'
 import type { LivePage } from '../../../live/hubNotes'
+import { openOld } from '../../kit/blank'
 import { useDemo } from '../../useDemo'
 import CodeEditor from './index'
 import { BW, addedPlace, mapLayout } from './map'
@@ -44,7 +45,9 @@ describe('live app', () => {
   it('keeps demo actions, simulated saves and placeholder status out of live pages', () => {
     const map = run({})
     expect(map).not.toMatch(/tim@gmail|google synced|by job|sweep all spaces|park prep, sleep/)
+    openOld(true)
     expect(run({}, true, 'notes')).not.toMatch(/<textarea|delete page|New page title|data-act="chk:/)
+    openOld(false)
     expect(run({}, true, 'today')).not.toMatch(/data-act="(edit|del):/)
     expect(run({}, true, 'workspaces')).not.toMatch(/last_opened|last_closed|data-act="tabopen:/)
     expect(run({}, true, 'inbox')).not.toContain('data-act="original"')
@@ -235,7 +238,9 @@ describe('live actions', () => {
     await t.done()
   })
 
+  afterEach(() => openOld(false))
   const edit = async (pages: Partial<LivePage>[]) => {
+    openOld(true)
     const t = await open('notes', pages)
     await t.click('mode:edit')
     return t
@@ -286,6 +291,7 @@ describe('live actions', () => {
   })
 
   it('ticks a check by editing that line only', async () => {
+    openOld(true)
     const t = await open('notes', [{ path: A, md: '# a\r\n\r\n- [ ] one\r\n-  [ ]  two  ', rev: 3 }])
     await t.click('chk:2')
     expect(t.notes.store.save.mock.calls).toEqual([[A, '# a\n\n- [x] one\n-  [ ]  two  ', 3]])

@@ -10,7 +10,8 @@ const saves = vi.hoisted(() => [] as unknown[][])
 /** getWeek and setEventDone, replaced by the calendar tests. */
 const cal = vi.hoisted(() => ({ week: null as null | ((start: string, days: number) => unknown), marked: [] as unknown[][] }))
 /** Every read of GET /api/live. */
-const live = vi.hoisted(() => ({ asked: [] as LiveQuery[], down: false }))
+/** `hold` keeps the next answer back until it settles. */
+const live = vi.hoisted(() => ({ asked: [] as LiveQuery[], down: false, hold: null as Promise<void> | null }))
 vi.mock('../api', async () => {
   const routes = {
   NoteChanged: class extends Error {},
@@ -39,16 +40,28 @@ vi.mock('../api', async () => {
   getModels: async () => f.MODELS,
   getUsage: async () => f.USAGE,
   getStatus: async () => f.STATUS,
+  getSync: async () => f.SYNC,
   getStoryCheck: async () => f.STORY,
   getSuggestions: async () => f.SUGGESTIONS,
   getSpotify: async () => f.SPOTIFY,
   getSettings: async () => ({}),
+  getHiddenEvents: async () => [],
+  getNoteDues: async () => [],
   getPrepSyncPreview: async () => ({ changes: [], write: true }),
   }
   const { answerOf } = await import('./fakeLive')
-  return { ...routes, getLive: async (q: LiveQuery) => (live.asked.push(q), live.down ? Promise.reject(new Error('down')) : answerOf(routes, q)) }
+  return { ...routes, getLive: async (q: LiveQuery) => {
+    live.asked.push(q)
+    if (live.down) throw new Error('down')
+    const { hold } = live
+    live.hold = null
+    const answer = await answerOf(routes, q)
+    await hold
+    return answer
+  } }
 })
 
+import { openOld } from '../gallery/kit/blank'
 import { useHub, type Hub } from '../gallery/kit/hub'
 import { loadOf } from '../gallery/kit/hubLive'
 import { staleOf } from '../gallery/kit/liveMore'
@@ -60,9 +73,10 @@ import { eventKey } from '../gallery/demo'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('useLive', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => (openOld(false), void vi.restoreAllMocks()))
 
   it('gives the round 5 hub real windows, closed ones too, and saves a note as the file text it loaded', async () => {
+    openOld(true)
     let hub: Hub | null = null
     const Probe = () => {
       hub = useHub(useLive('notes'))
@@ -198,6 +212,25 @@ describe('useLive: one read (S1)', () => {
       await run(comeBack)
       expect(t.d().view.todos[0].text).toBe('Another title')
       expect(t.renders()).toBe(before + 1)
+    } finally {
+      f.TASKS[0].title = title
+    }
+    await t.stop()
+  })
+
+  it('does not call a group failed when a later read of it was faster', async () => {
+    const t = await mount()
+    const title = f.TASKS[0].title
+    let free = () => {}
+    live.hold = new Promise<void>((r) => (free = r))
+    try {
+      // The slow read finds nothing new and sends no parts; meanwhile the to dos change and a fast one brings them.
+      await run(() => void t.d().reload?.(['todos']))
+      f.TASKS[0].title = 'Another title'
+      await run(() => t.d().reload?.(['todos']))
+      await run(free)
+      expect(t.d().view.todos[0].text).toBe('Another title')
+      expect(staleOf(t.d(), 'todos')).toBeNull()
     } finally {
       f.TASKS[0].title = title
     }

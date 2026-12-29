@@ -2,7 +2,7 @@
 
 import type { VariantProps } from '../../types'
 import { flip as item, type ControlModel } from '../../control/model'
-import { FOLDERS, NAMES, PANELS, SAYS, readPlaces, type Custom } from './settings'
+import { NAMES, PANELS, readPlaces, type Custom } from './settings'
 
 export function controlModel(c: Custom, theme: string, style?: VariantProps['style']): ControlModel {
   const v = c.values
@@ -15,7 +15,6 @@ export function controlModel(c: Custom, theme: string, style?: VariantProps['sty
       item('timer', 'Focus timer', v.timer, (on) => c.set('timer', on)),
       item('todos_on_map', 'To dos on map', v.todos_on_map, (on) => c.set('todos_on_map', on)),
       item('detail', 'Neon city', v.detail, (on) => c.set('detail', on)),
-      item('towers', 'New buildings', v.towers, (on) => c.set('towers', on)),
       item('cars', 'Cars', v.cars, (on) => c.set('cars', on)),
       item('motion', 'Motion', v.motion, (on) => c.set('motion', on)),
       item('glow', 'Glow', v.glow, (on) => c.set('glow', on)),
@@ -24,8 +23,6 @@ export function controlModel(c: Custom, theme: string, style?: VariantProps['sty
     ],
     choices: [
       { id: 'letters', label: 'Name letters', hint: 'The letters of Waypoint’s name, on trial', value: v.letters, of: [...NAMES], pick: (id) => c.set('letters', id) },
-      { id: 'folders', label: 'Map folders', hint: 'How they look, on trial', value: v.folders, of: FOLDERS, pick: (id) => c.set('folders', id) },
-      { id: 'says', label: 'Line under them', hint: 'What it says, and does when clicked', value: v.says, of: SAYS, pick: (id) => c.set('says', id) },
     ], isDefault: c.isDefault,
     moved: [v.places, v.board].some((x) => Object.keys(readPlaces(x)).length > 0), putBack: () => (c.set('places', '{}'), c.set('board', '{}')),
     reset: c.reset,

@@ -28,10 +28,11 @@ import { useCustomize, useThemed } from '../../customize'
 import { SCREENS, isScreen, type Screen } from '../../demo'
 import { Groups } from '../../nav/Nav'
 import { SettingsPage } from '../../nav/SettingsPage'
+import { SyncPage } from '../../nav/SyncPage'
 import { useNav } from '../../nav/model'
 import { Name, NameDigital } from '../../kit/Brand'
 import { useHub } from '../../kit/hub'
-import { Moves, useMotion } from '../../kit/motion'
+import { Moves, useMotion, usePageIn } from '../../kit/motion'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './CalendarPage'
@@ -45,6 +46,7 @@ import { MapPage } from './MapPage'
 import { ModelsPage } from './ModelsPage'
 import { FarCity } from './Night'
 import { City } from './nightview'
+import { BlankNotes } from './BlankNotes'
 import { NotesPage } from './NotesPage'
 import { Clock, dateWords, FocusTimer, Icon, Stale } from './parts'
 import { Holo } from './Holo'
@@ -115,6 +117,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
 
   const { status, now } = d.view
   const { moves, attrs } = useMotion(c.values.motion)
+  const main = usePageIn<HTMLElement>(nav.over ?? screen, moves)
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
   // How far 8 AM to 10 PM has gone, for the train at the foot.
   const dayGone = Math.max(0, Math.min(1, (now.hour - 8) / 14)) * 100
@@ -137,7 +140,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
       data-embed={embed || undefined}
       data-city={c.values.detail || undefined}
       {...attrs}
-      data-screen={nav.settings ? 'settings' : screen}
+      data-screen={nav.over ?? screen}
     >
       <header className="pt-top">
         <div className="pt-title">
@@ -160,8 +163,8 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         </Control>
       </header>
 
-      <main className="pt-main">
-        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} /> : <>
+      <main ref={main} className="pt-main">
+        {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} /> : nav.sync ? <SyncPage skin="wire" theme={theme} d={d} nav={nav} /> : <>
         {screen === 'map' && (
           <MapPage
             {...page}
@@ -174,7 +177,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         )}
         {screen === 'today' && <TodayPage {...page} only={only} />}
         {screen === 'workspaces' && <WorkspacesPage {...page} c={c} />}
-        {screen === 'notes' && <NotesPage {...page} />}
+        {screen === 'notes' && (nav.oldOpen ? <NotesPage {...page} /> : <BlankNotes {...page} theme={theme} />)}
         {screen === 'inbox' && <InboxPage {...page} />}
         {screen === 'calendar' && <CalendarPage {...page} />}
         {screen === 'prep' && <PrepPage {...page} />}
@@ -187,7 +190,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         {c.values.detail && <i className="pt-rail-gone" style={{ width: `${dayGone}%` }} />}
         {c.values.detail && <i className="pt-rail-train" style={{ left: `${dayGone}%` }} />}
       </div>
-      <Deck {...page} c={c} only={only} setOnly={setOnly} setTheme={setTheme} />
+      <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
       <footer className="pt-foot">
         <span role="status">{d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')}</span>
         {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>{d.live ? 'Google:' : 'Google synced'} {google.detail}</span>}

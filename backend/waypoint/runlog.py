@@ -135,13 +135,15 @@ def job_run(conn: sqlite3.Connection, job: str, feature_id: str) -> Iterator[Job
     try:
         yield rec
     except Exception as e:
+        # A route's refusal reads as its own words, not as "409: ...".
+        why = getattr(e, "detail", None) or e
         log_run(
             conn,
             job=job,
             feature_id=feature_id,
             duration_ms=elapsed_ms(),
             result=rec.result,
-            error=f"{type(e).__name__}: {e}",
+            error=f"{type(e).__name__}: {why}",
         )
         raise
     log_run(conn, job=job, feature_id=feature_id, duration_ms=elapsed_ms(), result=rec.result)

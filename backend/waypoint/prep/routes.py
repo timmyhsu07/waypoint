@@ -16,6 +16,8 @@ from waypoint.deps import Conn
 from waypoint.prep import obsidian, probability, stats, store, timer
 from waypoint.prep.leetcode import fill_details
 from waypoint.prep.vault_settings import folder_in_vault, valid_vault, vault_settings
+from waypoint.runlog import job_run
+from waypoint.sync import SyncFailed
 
 router = APIRouter(prefix="/api/prep")
 
@@ -84,9 +86,9 @@ def _done_slugs(conn) -> set[str]:
     return {r["slug"] for r in conn.execute("SELECT slug FROM problems WHERE done_ms IS NOT NULL")}
 
 
-def _vault(conn, request: Request):
+def _vault(conn, data_dir):
     vs = vault_settings(conn)
-    if not valid_vault(vs.vault, request.app.state.settings.data_dir):
+    if not valid_vault(vs.vault, data_dir):
         raise HTTPException(409, "Not an Obsidian vault at the set path")
     if not folder_in_vault(vs.vault, vs.folder) or not (vs.vault / vs.folder).is_dir():
         raise HTTPException(404, "No vault at the set path")
@@ -96,8 +98,27 @@ def _vault(conn, request: Request):
 @router.post("/sync")
 def sync(conn: Conn, request: Request) -> dict:
     """Read the vault's problem notes and take its done state; with write-back on, set status: done in
-    the notes whose problem is done here (P3b)."""
-    vs = _vault(conn, request)
+    the notes whose problem is done here (P3b). One run in the log, so the Sync page knows when (Y2)."""
+    with job_run(conn, "sync_prep", "P3b") as rec:
+        try:
+            got = sync_notes(conn, request.app.state.settings.data_dir)
+        except HTTPException:
+            raise
+        except Exception as e:  # a path in its text can name a note
+            raise SyncFailed(type(e).__name__) from None
+        rec.result = sync_said(got)
+    return got
+
+
+def sync_said(got: dict) -> str:
+    """Counts only: a note's name stays out of the run log."""
+    wrote = f", {got['written']} written" if got["written"] else ""
+    return f"{got['read']} notes read, {got['done_from_vault']} marked done{wrote}"
+
+
+def sync_notes(conn, data_dir) -> dict:
+    """The same, for the button and for the daily sync (Y1)."""
+    vs = _vault(conn, data_dir)
     notes, counts = obsidian.read_vault(vs.vault, vs.folder)
     result = obsidian.import_notes(conn, notes, int(time.time() * 1000))
     changes = obsidian.plan_done(vs.vault, vs.folder, notes, _done_slugs(conn))
@@ -116,7 +137,7 @@ def sync(conn: Conn, request: Request) -> dict:
             vs.folder,
             changes,
             obsidian.read_versions(notes),
-            request.app.state.settings.data_dir,
+            data_dir,
         )
     else:
         out["would_write"] = len(changes)
@@ -125,7 +146,7 @@ def sync(conn: Conn, request: Request) -> dict:
 
 @router.get("/sync/preview")
 def sync_preview(conn: Conn, request: Request) -> dict:
-    vs = _vault(conn, request)
+    vs = _vault(conn, request.app.state.settings.data_dir)
     notes, _ = obsidian.read_vault(vs.vault, vs.folder)
     return {
         # As a sync would see it: Waypoint's done plus what the vault itself marks done (imported first).

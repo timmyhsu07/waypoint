@@ -8,7 +8,7 @@ import type { Group } from './actions'
 import { makeHubWork } from './hubWork'
 import { emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toPrep, toTodos, toWeekData, toWorkspaceData } from './toData'
 import type {
-  LinkRow, MailThread, ModelsStatus, NodeRow, NoteDoc, NotesIndex, Practice, Prep, SpotifyState, Status, StoryCheck,
+  LinkRow, MailThread, ModelsStatus, NodeRow, NoteDoc, NotesIndex, Practice, Prep, SpotifyState, Status, StoryCheck, SyncSummary,
   Suggestion, Task, Usage, Week, WindowRow, Workspace, WorkspaceItem,
 } from '../api'
 
@@ -138,9 +138,9 @@ export const MODELS: ModelsStatus = {
     { id: 'chatgpt', name: 'ChatGPT', kind: 'codex exec', connected: true, cooldown: { key: 'chatgpt', kind: 'rate', until: new Date(2026, 11, 14, 18, 5).toISOString(), reason: 'Rate limited', text: '' }, today: { calls: 0, tokens: 0, est_cost_usd: 0 } },
     { id: 'ollama', name: 'Ollama', kind: '127.0.0.1:11434', connected: false, cooldown: null, today: { calls: 0, tokens: 0, est_cost_usd: 0 } },
   ],
-  jobs: [{ job: 'Draft reply', feature_id: 'x', order: [{ spec: 'Haiku 5.5', provider: 'claude', model: 'haiku', blocked: null }], default: true, editable: true, tokens_today: 0 }],
+  jobs: [{ job: 'draft_reply', feature_id: 'x', order: [{ spec: 'Haiku 5.5', provider: 'claude', model: 'haiku', blocked: null }], default: true, editable: true, tokens_today: 0 }],
   choices: ['Haiku 5.5', 'Sonnet 5.5'],
-  runs: [{ ts: new Date(2026, 11, 14, 17, 2).toISOString(), job: 'Draft reply', provider: 'claude', model: 'haiku', tokens: 1100, error_kind: null, fell_back: false }],
+  runs: [{ ts: new Date(2026, 11, 14, 17, 2).toISOString(), job: 'draft_reply', provider: 'claude', model: 'haiku', tokens: 1100, error_kind: null, fell_back: false }],
   cap: { tokens_today: 3100, daily_token_cap: 50_000, api_usd_today: 0, api_daily_usd_cap: 0 },
   cooldowns: [{ key: 'chatgpt', kind: 'rate', until: new Date(2026, 11, 14, 18, 5).toISOString(), reason: 'Rate limited', text: '' }],
 }
@@ -154,6 +154,17 @@ export const STATUS: Status = {
   windows: { count: 5, pushed_ms: NOW },
   extension: { connected: false },
   model: { ok: true, text: 'Last call fine' },
+}
+export const SYNC: SyncSummary = {
+  google: { connected: true, error: null },
+  gmail: { at_ms: NOW, text: '3 threads changed', error: null, busy: false },
+  calendar: { at_ms: NOW, text: '2 calendars, 9 events', error: null, busy: false },
+  prep: { at_ms: null, text: null, error: null, busy: false },
+  story: { at_ms: NOW - 3_600_000, text: '3 found, 1 new', error: null, busy: false },
+  sheet: { linked: true, allowed: true },
+  windows: { at_ms: NOW, count: 5 },
+  tabs: { connected: false, count: 0 },
+  daily: { started: false, from: '2027-01-01', on: true, at: '00:00' },
 }
 export const STORY: StoryCheck = { running: false, last_ms: NOW - 3_600_000, last_error: null, frames: 12, read: 12, found: 3, new: 1 }
 export const SUGGESTIONS: Suggestion[] = [{ id: 1, company: 'Acme Trading', role: 'Dev Intern', track: 'swe', deadline: 'Jan 15', link: null, seen_ms: NOW }]
@@ -186,6 +197,8 @@ export function fakeApi(calls: Call[], src: Source = SOURCE, failing: string[] =
     getWorkspaceItems: (id: number) => src.items[id] ?? [],
     getPrep: () => src.prep,
     getWeek: () => src.week,
+    getHiddenEvents: () => [],
+    getNoteDues: () => [],
     getModels: () => src.models,
     getSuggestions: () => src.suggestions,
     getPractice: () => src.practice,
@@ -196,6 +209,7 @@ export function fakeApi(calls: Call[], src: Source = SOURCE, failing: string[] =
     saveWorkspaceTabs: () => ({ saved: 3, skipped: 0 }),
     deleteNode: () => ({ moved: 0 }),
     syncPrep: () => ({ done_from_vault: 2 }),
+    checkModel: () => ({ ok: true, message: 'Signed in' }),
     testModel: () => ({ ok: true, model: 'm', ms: 1, tokens: 1 }),
   }
   return new Proxy({}, {

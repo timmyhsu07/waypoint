@@ -19,6 +19,7 @@ import { Board } from './Board'
 import { liveGb, rising } from './levels'
 import { AddTodo, AskBtn, Bar, Check, Confirm, Field, Sec, Seg } from './parts'
 import { readPlaces, type Box, type Custom } from './settings'
+import { LastSync } from '../../kit/LastSync'
 
 const CARD = { w: 306, h: 226, gap: 14 }
 const snap = (n: number) => Math.round(n / 5) * 5
@@ -240,9 +241,7 @@ function Story({ d, hub }: { d: Demo; hub: Hub }) {
         <span className="pt-dim">
           {wait ?? (v.storyCheck.last ? `${v.storyCheck.last}: ${v.storyCheck.found} found in ${v.storyCheck.frames} frames` : 'Not checked yet.')}
         </span>
-        <button type="button" className="pt-btn" onClick={d.checkStory}>
-          Check zero2sudo
-        </button>
+        <LastSync d={d} id="story" className="pt-btn" />
       </div>
       <ul className="pt-sugg">
         {v.suggestions.map((s) => (

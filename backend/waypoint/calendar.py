@@ -8,6 +8,7 @@ bound, so the window is replaced whole in one transaction. Times are the Mac's l
 
 # No `from __future__ import annotations` here: FastAPI resolves route annotations at runtime.
 
+import re
 import sqlite3
 import time as clock
 from datetime import date, datetime, time, timedelta, tzinfo
@@ -15,13 +16,21 @@ from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 from waypoint.deps import Conn
 from waypoint.google_api import GoogleApi
 from waypoint.google_auth import NOT_CONNECTED
 
 BACK_DAYS, AHEAD_DAYS = 7, 35
+
+# C2: what I removed from Waypoint, one event or its whole series, is left out of every read of `events`.
+NOT_HIDDEN = (
+    "NOT EXISTS (SELECT 1 FROM event_hidden h WHERE h.calendar_id = events.calendar_id"
+    " AND (h.event_id = events.id OR h.series = events.series))"
+)
+# Google splits a series when "this and following" is edited; the later part's ID ends like this.
+_SPLIT = re.compile(r"_R\d{8}(T\d{6}Z?)?$")
 
 
 def local_at(day: date, hour: int = 0, tz: tzinfo | None = None, minute: int = 0) -> datetime:
@@ -87,6 +96,7 @@ def _event_row(calendar_id: str, e: dict, tz: tzinfo | None) -> dict:
         "transparent": int(e.get("transparency") == "transparent"),
         "declined": int(any(a.get("responseStatus") == "declined" for a in me)),
         "html_link": e.get("htmlLink"),
+        "series": _SPLIT.sub("", e["recurringEventId"]) if e.get("recurringEventId") else None,
     }
 
 
@@ -128,9 +138,9 @@ def sync_calendar(
         conn.execute("DELETE FROM events")
         conn.executemany(
             "INSERT OR REPLACE INTO events (calendar_id, id, summary, location, start, end, start_ms, end_ms,"
-            " all_day, status, transparent, declined, html_link) VALUES (:calendar_id, :id, :summary,"
+            " all_day, status, transparent, declined, html_link, series) VALUES (:calendar_id, :id, :summary,"
             " :location, :start, :end, :start_ms, :end_ms, :all_day, :status, :transparent, :declined,"
-            " :html_link)",
+            " :html_link, :series)",
             rows,
         )
     return len(shown), len(rows)
@@ -153,6 +163,7 @@ def _event_out(e: sqlite3.Row, cals: dict, tz: tzinfo | None, done: bool = False
         "transparent": bool(e["transparent"]),
         "declined": bool(e["declined"]),
         "done": done,
+        "repeats": e["series"] is not None,
     }
 
 
@@ -168,7 +179,8 @@ def day_view(conn: sqlite3.Connection, day: date, cals: dict, tz: tzinfo | None 
     """One day: its events, all-day first."""
     lo, hi = _ms(local_at(day, 0, tz)), _ms(local_at(day + timedelta(days=1), 0, tz))
     rows = conn.execute(
-        "SELECT * FROM events WHERE start_ms < ? AND end_ms > ? ORDER BY all_day DESC, start_ms, id",
+        f"SELECT * FROM events WHERE start_ms < ? AND end_ms > ? AND {NOT_HIDDEN}"
+        " ORDER BY all_day DESC, start_ms, id",
         (hi, lo),
     ).fetchall()
     done = _done_keys(conn)
@@ -182,7 +194,7 @@ def next_event(conn: sqlite3.Connection, now: datetime, cals: dict, tz: tzinfo |
     """The first timed event from now that I haven't declined."""
     nxt = conn.execute(
         "SELECT * FROM events WHERE all_day = 0 AND status != 'cancelled' AND declined = 0 AND start_ms >= ?"
-        " ORDER BY start_ms, id LIMIT 1",
+        f" AND {NOT_HIDDEN} ORDER BY start_ms, id LIMIT 1",
         (_ms(now),),
     ).fetchone()
     if nxt is None:
@@ -251,6 +263,57 @@ def set_done(body: DoneBody, conn: Conn) -> dict:
                 (body.calendar_id, body.event_id),
             )
     return {"calendar_id": body.calendar_id, "event_id": body.event_id, "done": body.done}
+
+
+class HideBody(BaseModel):
+    calendar_id: str
+    event_id: str
+    every: StrictBool = False
+
+
+def hidden(conn: sqlite3.Connection) -> list[dict]:
+    """What I removed, newest first, to put back."""
+    rows = conn.execute("SELECT * FROM event_hidden ORDER BY hidden_ms DESC, id DESC")
+    return [
+        {"id": r["id"], "summary": r["summary"], "start": r["start"], "every": r["series"] is not None}
+        for r in rows
+    ]
+
+
+@router.get("/hidden")
+def get_hidden(conn: Conn) -> dict:
+    return {"hidden": hidden(conn)}
+
+
+@router.post("/hidden", status_code=201)
+def hide_event(body: HideBody, conn: Conn) -> dict:
+    """C2: removes an event from Waypoint, or every one of a repeating event. Google keeps it."""
+    row = conn.execute(
+        "SELECT * FROM events WHERE calendar_id = ? AND id = ?", (body.calendar_id, body.event_id)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "No such event")
+    if body.every and row["series"] is None:
+        raise HTTPException(409, "This event does not repeat")
+    event_id, series = (None, row["series"]) if body.every else (row["id"], None)
+    with conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO event_hidden (calendar_id, event_id, series, summary, start, hidden_ms)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (row["calendar_id"], event_id, series, row["summary"], row["start"], int(clock.time() * 1000)),
+        )
+    kept = conn.execute(
+        "SELECT id FROM event_hidden WHERE calendar_id = ? AND event_id IS ? AND series IS ?",
+        (row["calendar_id"], event_id, series),
+    ).fetchone()
+    return {"id": kept["id"]}
+
+
+@router.delete("/hidden/{row_id}", status_code=204)
+def put_back(row_id: int, conn: Conn) -> None:
+    with conn:
+        if conn.execute("DELETE FROM event_hidden WHERE id = ?", (row_id,)).rowcount == 0:
+            raise HTTPException(404, "Not removed")
 
 
 @router.post("/open")

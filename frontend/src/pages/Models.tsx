@@ -7,6 +7,7 @@ import {
   saveApiKey,
   setDailyCap,
   setJobOrder,
+  checkModel,
   testModel,
   type JobStatus,
   type ModelsStatus,
@@ -15,6 +16,7 @@ import {
   type ProviderStatus,
   type TestResult,
 } from '../api'
+import { CALL, CALL_HINT } from '../gallery/kit/TestAccount'
 import { isComposing } from '../keys'
 import {
   accountSummary,
@@ -82,6 +84,7 @@ export default function Models({ active, shown }: Props) {
   const [openSec, setOpenSec] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
   const [testing, setTesting] = useState<ProviderId | null>(null)
+  const [ready, setReady] = useState<Partial<Record<ProviderId, boolean>>>({})
   const [results, setResults] = useState<Partial<Record<ProviderId, string>>>({})
   // Password text stays in the field until submission, outside shared drafts.
   const keyField = useRef<HTMLInputElement>(null)
@@ -132,9 +135,23 @@ export default function Models({ active, shown }: Props) {
     if (active) load()
   }, [active, shown, load])
 
+  // T3: Test asks for the sign-in only; the call is a button of its own, once signed in.
+  const runCheck = (p: ProviderId) => {
+    setTesting(p)
+    setReady((r) => ({ ...r, [p]: false }))
+    setResults((r) => ({ ...r, [p]: 'Checking the sign-in…' }))
+    checkModel(p)
+      .then((r) => {
+        setReady((x) => ({ ...x, [p]: r.ok }))
+        setResults((x) => ({ ...x, [p]: r.message }))
+      })
+      .catch((e: unknown) => setResults((x) => ({ ...x, [p]: errorText(e) })))
+      .finally(() => setTesting(null))
+  }
+
   const runTest = (p: ProviderId) => {
     setTesting(p)
-    setResults((r) => ({ ...r, [p]: 'Testing…' }))
+    setResults((r) => ({ ...r, [p]: 'Calling…' }))
     testModel(p)
       .then((r) => setResults((x) => ({ ...x, [p]: testLine(r) })))
       .catch((e: unknown) => setResults((x) => ({ ...x, [p]: errorText(e) })))
@@ -190,11 +207,20 @@ export default function Models({ active, shown }: Props) {
         <span className="k">
           {p.kind} · {p.today.calls} · {tokens(p.today.tokens)} · {spend(p)}
         </span>
-        <button className="chip" disabled={testing !== null} onClick={() => runTest(p.id)}>
-          {testing === p.id ? 'Testing' : 'Test'}
+        <button className="chip" title="Checks the sign-in. No tokens" disabled={testing !== null} onClick={() => runCheck(p.id)}>
+          Test
         </button>
       </div>
-      {results[p.id] ? <div className="note models-result">{results[p.id]}</div> : null}
+      {results[p.id] ? (
+        <div className="note models-result">
+          {results[p.id]}{' '}
+          {ready[p.id] ? (
+            <button className="chip" title={CALL_HINT} disabled={testing !== null} onClick={() => runTest(p.id)}>
+              {CALL}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {p.id === 'anthropic' ? (
         <div className="models-key">
           <input

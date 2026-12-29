@@ -11,6 +11,8 @@ import type { Demo } from '../../useDemo'
 import { usePopover } from '../../usePopover'
 import { Choice } from './parts'
 import { useX } from './xstate'
+import { syncedText } from '../../kit/sync'
+import { emit } from '../../../ui'
 
 export const PANEL_NAMES: Record<PanelKey, string> = { stats: 'Stats', tokens: 'Tokens', playing: 'Now playing', status: 'Status', log: 'Log' }
 const PANEL_KEYS: PanelKey[] = ['stats', 'tokens', 'playing', 'status', 'log']
@@ -134,8 +136,8 @@ export function StatusLine({ d }: { d: Demo }) {
         {d.state.status ?? 'Nothing yet'}
       </span>
       <span className="ct-status-sys">
-        <button type="button" className="ct-link ct-sys" onClick={() => { set({ googleSynced: 'just now' }); d.syncMail() }}>
-          {d.live ? 'Sync Google' : `Google synced ${x.googleSynced || 'never'}`}
+        <button type="button" className="ct-link ct-sys" onClick={() => emit({ type: 'page', page: 'sync' })}>
+          {d.live ? syncedText(d.view.sync.rows[0]) || 'Sync' : `Google synced ${x.googleSynced || 'never'}`}
         </button>
         {!d.live && <button
           type="button"

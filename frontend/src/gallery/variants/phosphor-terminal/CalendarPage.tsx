@@ -1,10 +1,13 @@
 // Calendar: the week as blocks on the ground, over the same week as a flat grid of hours. Read only: Google
 // Calendar opens in Chrome.
 
+import { Fragment } from 'react'
 import { dayEvents, eventKey, type WeekView } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
+import { wholeText, wholeWord } from '../../kit/dues'
 import { useKeys } from '../../kit/keys'
+import { RemoveCorner } from '../../kit/EventRemoval'
 import { WeekPick, turner } from '../../kit/WeekPick'
 import { openUrl } from '../../../shell'
 import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
@@ -105,7 +108,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                     <span key={name} title={name}>
                       {allDay
                         .filter((e) => e.day === i)
-                        .map((e) => e.title)
+                        .map(wholeText)
                         .join(', ')}
                     </span>
                   ))
@@ -127,13 +130,15 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                     const { col, cols } = at.get(e)!
                     return cols > 1 ? { left: `calc(3px + (100% - 17px) * ${col / cols})`, right: 'auto', width: `calc((100% - 17px) / ${cols} - 2px)` } : {}
                   }
+                  /** The block's right corner, 28 px in. */
+                  const cornerOf = (e: SampleEvent) => ({ top: `${frac(e.start) * 100}%`, left: `calc((100% - 17px) * ${(at.get(e)!.col + 1) / at.get(e)!.cols} - 27px)` })
                   return (
                   <div key={name} className="pt-weekday" data-today={(here && i === today) || undefined}>
                     {events
                       .filter((e) => e.day === i)
                       .map((e) => (
+                        <Fragment key={eventKey(e)}>
                         <button
-                          key={eventKey(e)}
                           type="button"
                           className="pt-block2"
                           data-ws={e.ws}
@@ -148,6 +153,8 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                             {e.title} <em>{short(e.start)}</em>
                           </span>
                         </button>
+                        <RemoveCorner d={d} e={e} className="on-block" style={cornerOf(e)} />
+                        </Fragment>
                       ))}
                     {here &&
                       sessions
@@ -175,7 +182,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
 
       <aside className="pt-cal-side pt-scroll">
         <Sec title={v.pickedEvent ? 'Event' : 'Next event'}>
-          <EventPanel d={d} hub={hub} />
+          <EventPanel d={d} hub={hub} list />
         </Sec>
         <Sec title={isToday ? 'Today' : `${DAY[pickedDay]} ${sideDate.getDate()}`}>
           <ul className="pt-lines">
@@ -184,7 +191,8 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
               <li key={`all${i}`} className="pt-line">
                 <span>{e.title}</span>
                 <i aria-hidden />
-                <span>All day</span>
+                <span>{e.due ? 'Due' : 'All day'}</span>
+                <RemoveCorner d={d} e={e} />
               </li>
             ))}
             {side.events.map((e) => (
@@ -276,8 +284,8 @@ function Month({ d, hub, goTo, dayOn }: { d: Demo; hub: Hub; goTo: (x: Date) => 
                 {x.day}
               </button>
               {whole.map((e, k) => (
-                <span key={`all${k}`} className="pt-mchip" title={`${e.title}, all day`}>
-                  {e.title}
+                <span key={`all${k}`} className="pt-mchip" title={`${e.title}, ${wholeWord(e)}`}>
+                  {wholeText(e)}
                 </span>
               ))}
               {list.slice(0, 3 - whole.length).map((e) => (

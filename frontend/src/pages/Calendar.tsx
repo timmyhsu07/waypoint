@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getWeek, openGoogleCalendar, setEventDone, type CalEvent, type Week } from '../api'
+import { getWeek, hideEvent, openGoogleCalendar, putBackEvent, setEventDone, type CalEvent, type Week } from '../api'
 import { doneState } from '../calendar/done'
 import { layout } from '../calendar/layout'
 import { chips, monthGrid, monthLabel, monthStart } from '../calendar/month'
@@ -119,6 +119,27 @@ export default function Calendar({ active, lastSync }: Props) {
         emit({ type: 'status', text: errorText(err) })
       })
   }, [setData, setPicked, setVersion])
+
+  /** C2: the event just removed from Waypoint, for Undo. The designs' Calendar has the whole list. */
+  const [gone, setGone] = useState<{ id: number; title: string } | null>(null)
+  const remove = useCallback((e: CalEvent, every: boolean) => {
+    hideEvent(e, every)
+      .then((id) => {
+        setGone({ id, title: e.summary })
+        setPicked(null)
+        setVersion((v) => v + 1)
+      })
+      .catch((err: unknown) => emit({ type: 'status', text: errorText(err) }))
+  }, [setPicked, setVersion])
+  const undo = () => {
+    if (!gone) return
+    putBackEvent(gone.id)
+      .then(() => {
+        setGone(null)
+        setVersion((v) => v + 1)
+      })
+      .catch((err: unknown) => emit({ type: 'status', text: errorText(err) }))
+  }
 
   const googleCalendar = useCallback(() => {
     handOff(openGoogleCalendar, 'Google Calendar is open').catch((e: unknown) =>
@@ -274,6 +295,14 @@ export default function Calendar({ active, lastSync }: Props) {
         <SectionHead ix="02" title="Next event" />
         <div className="sb">
           {next ? <EventInfo e={next} onDone={markDone} /> : <div className="k">Nothing coming up</div>}
+          {gone ? (
+            <div className="k" role="status">
+              Removed {gone.title}{' '}
+              <button className="tbtn cal-done-btn" style={{ borderRadius: 0 }} onClick={undo}>
+                [UNDO]
+              </button>
+            </div>
+          ) : null}
         </div>
         {dayList ? (
           <>
@@ -315,7 +344,7 @@ export default function Calendar({ active, lastSync }: Props) {
           <>
             <SectionHead ix={dayList ? '06' : '05'} title="Event" />
             <div className="sb">
-              <EventInfo e={picked} onDone={markDone} />
+              <EventInfo e={picked} onDone={markDone} onRemove={remove} />
             </div>
           </>
         ) : null}

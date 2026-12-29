@@ -7,6 +7,7 @@ import { THEMES } from '../../../themes'
 import { eventKey } from '../../demo'
 import type { Demo } from '../../useDemo'
 import { allWindows, boxName, windowsByBox, winKey, jumpTo, useX, type TabId, type WinRow, type XApi } from './xstate'
+import { emit } from '../../../ui'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'workspaces', label: 'Workspaces' },
@@ -186,7 +187,7 @@ function Palette({ d }: { d: Demo }) {
       label: 'Run',
       run: () => {
         if (c.startsWith('page:')) d.go(c.slice(5) as Parameters<Demo['go']>[0])
-        else if (d.live && c === 'sync') { d.syncMail(); finish() }
+        else if (d.live && c === 'sync') { d.syncMail(); finish(); emit({ type: 'page', page: 'sync' }) }
         else if (c.startsWith('theme:')) { d.setLook({ theme: c.slice(6) as never }); finish() }
         else {
           const word: Record<string, [string, string]> = { sync: ['Synced', 'mail and calendar'], connect: ['Opened', 'Google sign-in'], gcal: ['Opened', 'Google Calendar in Chrome'], sweep: ['Swept', 'all Spaces'], popup: ['Opened', 'the popup'] }

@@ -12,6 +12,7 @@ import type { Rating, Verdict } from './ctx'
 import { wait } from './ctx'
 import { hasNote, problemSlugOf, slug } from './helpers'
 import { Cmd, Field, Icon, Panel, PracticeButton, PracticeLine, Row, Seg, Sure, type Ctx } from './parts'
+import { LastSync } from '../../kit/LastSync'
 
 /** Days between reviews, by step; then every 60. */
 const STEPS = [1, 3, 7, 14, 30, 60]
@@ -340,7 +341,7 @@ function Add({ ctx, input }: { ctx: Ctx; input: RefObject<HTMLInputElement | nul
           : `${sync.vault}/${sync.folder}: ${d.state.prepSynced ? `${sync.wouldMarkDone.length} marked done` : `reading now marks ${count(sync.wouldMarkDone.length, 'problem')} done`}`}
       </p>
       <div className="ex-bs">
-        <Cmd ctx={ctx} cmd="lc sync" text="Read from Obsidian" />
+        <LastSync d={d} id="prep" className="ex-lk" />
         {d.state.writeBack ? <Cmd ctx={ctx} cmd="lc write off" text="Stop writing done to it" /> : <Sure ctx={ctx} cmd="lc write on" text="Write done to it" />}
       </div>
     </Panel>

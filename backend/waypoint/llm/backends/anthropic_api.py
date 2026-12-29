@@ -21,6 +21,7 @@ from waypoint.llm.models import Model, estimate_cost
 
 BASE_URL = "https://api.anthropic.com"
 TIMEOUT_S = 60
+CHECK_S = 10
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_ERROR = 300
 
@@ -36,6 +37,22 @@ class AnthropicApi:
 
     def connected(self) -> bool:
         return self.key() is not None
+
+    def signed_in(self) -> bool:
+        """Whether the API takes the key: the list of models, which costs nothing."""
+        key = self.key()
+        if key is None:
+            return False
+        try:
+            client = self.client_factory(api_key=key, base_url=BASE_URL, max_retries=1, timeout=CHECK_S)
+            client.models.list(limit=1)
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
+            return False
+        except anthropic.APIError as e:
+            raise BackendError(
+                "Couldn't reach the Anthropic API", status=getattr(e, "status_code", None)
+            ) from None
+        return True
 
     def run(
         self,

@@ -134,14 +134,7 @@
 /* ---- Notes. The colored text and the field lie on each other: same type, same padding. */
 .ex-notes { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 1px; height: 100%; }
 .ex-page > header { flex-wrap: wrap; }
-.ex-pad { position: relative; flex: 1; min-height: 200px; margin: 0 -8px; }
-.ex-root .ex-pad > * { position: absolute; inset: 0; width: 100%; height: 100%; padding: 2px 8px 40px 46px; overflow: auto; font: 400 13px/23px var(--mono); overflow-wrap: anywhere; scrollbar-width: none; tab-size: 4; white-space: pre-wrap; }
-.ex-pad .under { counter-reset: l; pointer-events: none; }
-.ex-pad .under > div { position: relative; counter-increment: l; }
-.ex-pad .under > div::before { content: counter(l); position: absolute; right: calc(100% + 18px); color: var(--dim); white-space: nowrap; }
-.ex-pad [data-bold] { font-weight: 700; }
-.ex-pad textarea { color: transparent; caret-color: var(--go); outline: none; resize: none; }
-.ex-pad textarea::selection { background: color-mix(in srgb, var(--fg) 34%, transparent); color: transparent; }
+.ex-page .kit-pad { --pad-l: 46px; --pad-r: 8px; --pad-y: 2px; --pad-font: 400 13px/23px var(--mono); --pad-dim: var(--dim); --pad-caret: var(--go); margin: 0 -8px; }
 .ex-saved { flex: none; padding-top: 6px !important; font-size: 12px; }
 .ex-prose { flex: 1; max-width: 78ch; min-height: 0; overflow: auto; line-height: 23px; }
 .ex-prose h3 { margin-top: 14px; font: 700 18px/24px var(--disp); }
@@ -222,7 +215,8 @@
 .ex-weekgrid .name span { font-size: 12px; color: var(--dim); }
 .ex-weekgrid li[data-today] .name { background: var(--sel); }
 .ex-root .ex-weekgrid li[data-today] .name * { color: var(--selFg); }
-.ex-weekgrid .whole { position: absolute; z-index: 2; top: 33px; right: 5px; left: 5px; overflow: hidden; padding: 0 7px; border: 1px solid var(--line2); background: var(--bg); font-size: 12px; line-height: 17px; color: var(--dim); text-overflow: ellipsis; white-space: nowrap; }
+.ex-weekgrid .whole { position: absolute; z-index: 2; top: 33px; right: 5px; left: 5px; padding: 0 7px; border: 1px solid var(--line2); background: var(--bg); font-size: 12px; line-height: 17px; color: var(--dim); }
+.ex-weekgrid .whole span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ex-weekgrid .track { position: relative; flex: 1; border-left: 1px solid var(--line); background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% calc(100% / 7); }
 .ex-weekgrid li:last-child .track { border-right: 1px solid var(--line); }
 .ex-weekgrid .now { position: absolute; z-index: 3; right: 0; left: 0; height: 1px; background: var(--am); pointer-events: none; }
@@ -237,6 +231,7 @@
 .ex-root .ex-weekgrid .ev[data-next] { border-color: var(--go); background: var(--go); }
 .ex-weekgrid .ev[data-next] :is(b, span) { color: var(--bg); }
 .ex-root .ex-weekgrid .ev[data-due]:not([data-past]) { border: 1px solid var(--c); border-left-width: 2px; background: var(--bg); }
+.ex-root .ex-weekgrid .kit-rmx.on-block { left: calc(5px + (var(--col) + 1) * (100% - 10px) / var(--of) - 30px); color: var(--hi); background: var(--bg); }
 .ex-weekgrid .ev:hover, .ex-weekgrid .ev[aria-pressed='true'] { z-index: 4; outline: 1px solid var(--hi); }
 .ex-weekgrid .lane { position: absolute; right: 0; width: 3px; background: var(--prep); }
 .ex-month { display: grid; flex: 1; grid-template: auto minmax(0, 1fr) / repeat(7, minmax(0, 1fr)); min-height: 420px; }
@@ -354,7 +349,7 @@ button.ex-pattern:is(:hover, [aria-pressed='true']) .cells i:not([data-on]) { ba
   .ex-box { grid-column: span 3; }
   .ex-prep > .under, .ex-cover .cols, .ex-one .cols, .ex-one .top3, .ex-sys .parts { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .ex-one .cols > div + div { padding-top: 14px; border: 0; }
-  .ex-pad { min-height: 60vh; }
+  .ex-page .kit-pad { min-height: 60vh; }
   .ex-weekgrid, .ex-month { min-height: 560px; }
   .ex-panel { overflow: visible !important; }
 }

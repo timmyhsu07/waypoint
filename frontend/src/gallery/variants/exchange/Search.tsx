@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SCREENS } from '../../demo'
 import { matching } from '../../kit/rank'
+import { usePopupIn } from '../../kit/motion'
 import type { Win } from '../../kit/hub'
 import { STATUS_WORD } from '../../kit/rules'
 import { dueText } from '../../kit/todo'
@@ -27,6 +28,8 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const { v, workspaces } = hub
   const live = ctx.d.live
   const input = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  usePopupIn(box)
   const list = useRef<HTMLUListElement>(null)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<Tab | null>(null)
@@ -248,7 +251,7 @@ export function Search({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const up = v.status.find((s) => s.name === 'Backend')?.ok ?? true
   return (
     <div className="ex-scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKey}>
-      <div className="ex-switch" role="dialog" aria-modal="true" aria-label="Search">
+      <div ref={box} className="ex-switch" role="dialog" aria-modal="true" aria-label="Search">
         <label>
           <span>{['find', tab?.toLowerCase(), where].filter(Boolean).join(' / ')}</span>
           <input

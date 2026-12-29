@@ -8,6 +8,7 @@ import type { DemoAction, DemoState, Screen } from './demo'
 import type { Group } from '../live/actions'
 import type { Fresh } from '../live/freshness'
 import type { LiveHub, Loads } from './kit/hubLive'
+import type { SyncId } from './kit/sync'
 import type { DemoData, SampleQuestion } from './sample'
 
 export type Demo = ReturnType<typeof useDemo>
@@ -94,6 +95,10 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       practiceStop: () => act({ type: 'practiceStop' }),
       setCalView: (view: demo.CalView) => act({ type: 'calView', view }),
       toggleEventDone: (key: string) => act({ type: 'eventDone', key }),
+      /** Removes an event from Waypoint (never from Google). A repeating one is asked about first, unless `every` is given. */
+      removeEvent: (event: demo.AnyEvent, every?: boolean) => act({ type: 'removeEvent', event, every }),
+      keepEvent: () => act({ type: 'askRemove', event: null }),
+      putBackEvent: (id: string) => act({ type: 'putBackEvent', id }),
       moveMiniMonth: (by: number) => act({ type: 'miniMonth', by }),
       pickEvent: (key: string | null) => act({ type: 'pickEvent', key }),
       setNotesTab: (tab: demo.NotesTabId) => act({ type: 'notesTab', tab }),
@@ -120,6 +125,10 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       removeQuestion: (id: string) => act({ type: 'removeQuestion', id }),
       removeKey: () => act({ type: 'saveKey', saved: false }),
       prepSync: () => act({ type: 'prepSync' }),
+      /** Y2: one row of the Sync page; and everything on it that needs no model. */
+      syncOne: (id: SyncId) => act(id === 'story' ? { type: 'checkStory' } : id === 'prep' ? { type: 'prepSync' } : { type: 'syncOne', id }),
+      syncAll: () => (act({ type: 'syncMail' }), act({ type: 'prepSync' })),
+      setDaily: (patch: { on?: boolean; at?: string }) => act({ type: 'daily', patch }),
       setWriteBack: (on: boolean) => act({ type: 'writeBack', on }),
       editPatterns: (problem: string, pattern: string) => act({ type: 'editPatterns', problem, pattern }),
       /** The demo only flips the flag; the live app takes the key's text (never stored or shown). */
@@ -137,6 +146,7 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       addLastWindow: () => act({ type: 'addLastWindow' }),
       togglePrepTimer: () => act({ type: 'prepTimer' }),
       testAccount: (name: string) => act({ type: 'testAccount', name }),
+      callAccount: (name: string) => act({ type: 'callAccount', name }),
       startTodo: (id: string) => act({ type: 'startTodo', id }),
       addSuggestion: (index: number) => act({ type: 'suggestion', index, verdict: 'added' }),
       skipSuggestion: (index: number) => act({ type: 'suggestion', index, verdict: 'skipped' }),

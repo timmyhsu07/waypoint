@@ -104,3 +104,20 @@ def test_migration_14_drops_sender_rules(tmp_path):
     # A thread a rule labeled waits for triage again; my own label stays.
     rows = conn.execute("SELECT thread_id, triage, triage_by, triage_id FROM mail_threads ORDER BY 1")
     assert [tuple(r) for r in rows] == [("t1", None, None, None), ("t2", "reply", "me", "m2")]
+
+
+def test_events_stored_before_23_learn_their_series(tmp_path):
+    c = connect(tmp_path / "old.db")
+    for n, sql in enumerate(MIGRATIONS[:22], start=1):
+        c.executescript(f"BEGIN;\n{sql}\nPRAGMA user_version = {n};\nCOMMIT;")
+    ids = ["abc_20270119T140000Z", "abc_20270119", "plain", "under_score", "x_2027011"]
+    c.executemany(
+        "INSERT INTO events (calendar_id, id, summary, location, start, end, start_ms, end_ms, all_day,"
+        " status, transparent, declined) VALUES ('c', ?, '', '', '', '', 0, 0, 0, 'confirmed', 0, 0)",
+        [(i,) for i in ids],
+    )
+    c.commit()
+    migrate(c)
+    got = dict(c.execute("SELECT id, series FROM events").fetchall())
+    assert got == {ids[0]: "abc", ids[1]: "abc", "plain": None, "under_score": None, "x_2027011": None}
+    c.close()

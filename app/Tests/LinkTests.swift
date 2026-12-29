@@ -24,6 +24,7 @@ struct LinkTests {
         check(Link.target(url("waypoint://open?page=prep&id=two-sum")) == T(page: "prep", id: "two-sum"), "prep slug")
         check(Link.target(url("waypoint://open?page=notes")) == T(page: "notes", id: nil), "notes link")
         check(Link.target(url("waypoint://open?page=settings")) == T(page: "settings", id: nil), "settings link")
+        check(Link.target(url("waypoint://open?page=sync")) == T(page: "sync", id: nil), "sync link")
         check(Link.target(url("waypoint://open?page=inbox&id=\(String(repeating: "a", count: 101))"))?.id == nil, "long id")
         check(Link.target(url("waypoint://open?page=inbox&id=%C3%A9")) == T(page: "inbox", id: nil), "non-ASCII id")
         check(Link.target(url("https://open?page=inbox")) == nil, "other scheme")

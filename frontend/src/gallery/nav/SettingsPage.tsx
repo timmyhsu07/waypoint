@@ -10,14 +10,16 @@ import { SCREENS } from '../demo'
 import { DEFAULT_VAULT } from '../../live/hubMore'
 import { useSheet, useVault } from '../kit/liveMore'
 import { readTreeView, saveTreeView } from '../kit/noteTree'
+import { setFrames, setOldNotes, usePrefs } from '../../prefs'
 import { saveAutoDate, useAutoDate } from '../../notes/newpage'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
+import { CallAccount, testOf, TestAccount } from '../kit/TestAccount'
+import { Ask, Btn, Cap, Change, Line, Sure } from './parts'
 import { toneVars } from './tones'
 import './nav.css'
 
-/** What a job is, and a model ("anthropic:claude-haiku-5-5"), in plain words. A name not known here is shown as it is. */
-const JOBS: Record<string, string> = { triage: 'Email labels', parse_event: 'Read an event line', shutdown: 'Shutdown note', draft_reply: 'Draft a reply', chat: 'Chat', story_internships: 'zero2sudo check', test: 'Account test' }
+/** A model ("anthropic:claude-haiku-5-5"), in plain words. A name not known here is shown as it is. */
 const FROM: Record<string, string> = { claude: 'Claude Pro', anthropic: 'API', chatgpt: 'ChatGPT', gemini: 'Gemini', ollama: 'Ollama' }
 export function plainModel(id: string): string {
   const [from, name] = id.split(':')
@@ -33,83 +35,6 @@ const ON_MAP = ['todos_on_map']
 type Entry = { name: string; hint: string; node: ReactNode; wide?: boolean }
 type Section = { id: string; label: string; about: string; rows: Entry[] }
 
-const Btn = ({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) => (
-  <button type="button" className="cx-btn" disabled={disabled} onClick={onClick}>
-    {children}
-  </button>
-)
-
-/** A button that opens one text field. A secret is typed hidden, and the field empties once it is handed over. */
-function Ask({ verb, label, secret, onSave }: { verb: string; label: string; secret?: boolean; onSave: (text: string) => unknown }) {
-  const [open, setOpen] = useState(false)
-  const field = useRef<HTMLInputElement>(null)
-  if (!open) return <Btn onClick={() => setOpen(true)}>{verb}</Btn>
-  return (
-    <form
-      className="nv-ask"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const text = field.current?.value.trim()
-        if (!text) return
-        if (field.current) field.current.value = ''
-        setOpen(false)
-        onSave(text)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') setOpen(false)
-      }}
-    >
-      <input ref={field} type={secret ? 'password' : 'text'} aria-label={label} placeholder={label} autoComplete="off" spellCheck={false} autoFocus />
-      <button type="submit" className="cx-btn">Save</button>
-      <Btn onClick={() => setOpen(false)}>Cancel</Btn>
-    </form>
-  )
-}
-
-/** A button that opens fields holding what is set now. A refusal keeps them open, with the reason under them. */
-function Change({ fields, onSave }: { fields: { label: string; value: string; max: number }[]; onSave: (texts: string[]) => Promise<string | null> }) {
-  const [open, setOpen] = useState(false)
-  const [why, setWhy] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const form = useRef<HTMLFormElement>(null)
-  const shut = () => (setOpen(false), setWhy(null))
-  if (!open) return <Btn onClick={() => setOpen(true)}>Change</Btn>
-  return (
-    <form
-      ref={form}
-      className="nv-ask"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const texts = [...(form.current?.querySelectorAll('input') ?? [])].map((i) => i.value.trim())
-        if (busy || texts.some((t) => !t)) return
-        setBusy(true)
-        void onSave(texts).then((no) => (setBusy(false), no ? setWhy(no) : shut()))
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') shut()
-      }}
-    >
-      {fields.map((f, i) => <input key={f.label} type="text" aria-label={f.label} title={f.label} defaultValue={f.value} maxLength={f.max} autoComplete="off" spellCheck={false} autoFocus={i === 0} />)}
-      <button type="submit" className="cx-btn" disabled={busy}>Save</button>
-      <Btn onClick={shut}>Cancel</Btn>
-      {why && <p className="nv-why" role="alert">{why}</p>}
-    </form>
-  )
-}
-
-/** A button that asks once more before it does anything. */
-function Sure({ verb, ask, yes, onYes }: { verb: string; ask: string; yes: string; onYes: () => void }) {
-  const [open, setOpen] = useState(false)
-  if (!open) return <Btn onClick={() => setOpen(true)}>{verb}</Btn>
-  return (
-    <span className="nv-ask">
-      <span>{ask}</span>
-      <Btn onClick={() => (setOpen(false), onYes())}>{yes}</Btn>
-      <Btn onClick={() => setOpen(false)}>Cancel</Btn>
-    </span>
-  )
-}
-
 export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: Skin; d: Demo; nav: Nav; /** The design's own picture, under the sections. */ art?: ReactNode }) {
   const [find, setFind] = useState('')
   /** Code terminal shows the page as a file, whose parts close like the ones of today.md. */
@@ -118,6 +43,8 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const autoDate = useAutoDate()
   const tips = useTipsRow()
+  const { frames, oldNotes } = usePrefs()
+  const removed = d.state.data.removed ?? []
   const page = useRef<HTMLDivElement>(null)
   const v = d.view
   const key = v.accounts.some((a) => /api/i.test(a.name) && a.connected)
@@ -131,15 +58,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const linked = !d.live || !!sheet?.linked
 
   const flips = (fs: Flip[]): Entry[] => fs.map((f) => ({ name: f.label, hint: f.hint, node: <Row f={f} skin={skin} /> }))
-  const line = (name: string, hint: string, node: ReactNode): Entry => ({
-    name, hint, node: (
-      <div className="cx-row nv-line">
-        <span className="cx-name">{name}</span>
-        <span className="cx-hint" title={hint}>{hint}</span>
-        <span className="nv-do">{node}</span>
-      </div>
-    ),
-  })
+  const line = (name: string, hint: string, node: ReactNode): Entry => ({ name, hint, node: <Line name={name} hint={hint}>{node}</Line> })
 
   const sections: Section[] = [
     {
@@ -160,29 +79,23 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
       rows: [
         line('Google', googleHint, (
           <>
-            {signedIn && <Btn onClick={d.syncMail}>Sync now</Btn>}
             {signedIn && (!d.live || more) && <Sure verb="Disconnect" ask="Mail and calendar stop syncing. Disconnect?" yes="Disconnect it" onYes={() => void (more ? more.disconnectGoogle() : d.doAct('Disconnected', 'Google'))} />}
             {signedIn === false && (!d.live || more) && <Btn onClick={() => void (more ? more.connectGoogle() : d.doAct('Opened', 'the Google sign-in'))}>Connect</Btn>}
           </>
         )),
+        line('Sync', 'Mail, calendar, Prep notes and the rest, on a page of their own', <Btn onClick={nav.openSync}>Open Sync</Btn>),
         ...(!d.live || more ? [line('Internships sheet', linked ? 'Linked. Add writes a new internship here' : 'Not linked. Add needs it', (
           <Ask verb={linked ? 'Change link' : 'Link'} label="Google Sheet link" onSave={(url) => (more ? more.linkSheet(url) : d.doAct('Linked', 'the internship Sheet'))} />
         ))] : []),
-        ...v.accounts.map((a) => line(a.name, a.connected ? a.note || 'Connected' : a.note || 'Not connected', <Btn onClick={() => d.testAccount(a.name)}>Test</Btn>)),
+        ...v.accounts.map((a) => line(a.name, testOf(d, a.name)?.says ?? (a.note || (a.connected ? 'Connected' : 'Not connected')), <><CallAccount d={d} name={a.name} className="cx-btn" /><TestAccount d={d} name={a.name} className="cx-btn" /></>)),
         line('Anthropic API key', key ? 'Saved in the Keychain, never shown' : 'Not saved. Kept in the Keychain', key ? <Sure verb="Remove" ask="Remove the key?" yes="Remove it" onYes={d.removeKey} /> : <Ask verb="Paste key" label="Anthropic API key" secret onSave={(k) => d.saveKey(d.live ? k : true)} />),
       ],
     },
     {
       id: 'models', label: 'Models', about: 'Which model does which job',
       rows: [
-        line('Daily token cap', `${v.tokensTodayK}K used today`, (
-          <span className="cx-seg nv-step">
-            <button type="button" aria-label="10K less" onClick={d.capDown}>−</button>
-            <b>{d.state.capK}K</b>
-            <button type="button" aria-label="10K more" onClick={d.capUp}>+</button>
-          </span>
-        )),
-        ...v.jobs.map((j) => line(JOBS[j.job] ?? j.job, [...j.models, ...(j.fallback ? [j.fallback] : [])].map(plainModel).join(', then '), <Btn onClick={() => nav.go('models')}>Open</Btn>)),
+        line('Daily token cap', `${v.tokensTodayK}K used today`, <Cap d={d} />),
+        ...v.jobs.map((j) => line(j.job, [...j.models, ...(j.fallback ? [j.fallback] : [])].map(plainModel).join(', then '), <Btn onClick={() => nav.go('models')}>Open</Btn>)),
         line('Runs and cooldowns', 'What each model did today', <Btn onClick={() => nav.go('models')}>Open Models</Btn>),
       ],
     },
@@ -200,12 +113,23 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
         line('Mark done in Obsidian', d.state.writeBack ? 'On. A sync writes status: done in solved notes' : 'Off. Waypoint only reads the notes', d.state.writeBack
           ? <Btn onClick={() => d.setWriteBack(false)}>Turn off</Btn>
           : <Sure verb="Turn on" ask="Let a sync change your notes?" yes="Turn it on" onYes={() => d.setWriteBack(true)} />),
-        line('Prep notes', 'Reads which problems are done in Obsidian', <Btn onClick={d.prepSync}>Sync now</Btn>),
+      ],
+    },
+    {
+      id: 'calendar', label: 'Calendar', about: 'Events you removed',
+      rows: [
+        line('Removed events', removed.length ? `${removed.length} hidden in Waypoint. Google keeps every one` : 'None. A removed event is hidden here, and Google keeps it', <Btn onClick={() => nav.go('calendar')}>Open Calendar</Btn>),
+        ...removed.map((x) => line(x.title, x.every ? 'Every one of a repeating event' : `Only the one on ${x.when}`, <Btn onClick={() => void d.putBackEvent(x.id)}>Put back</Btn>)),
       ],
     },
     {
       id: 'keys', label: 'Keys', about: 'Shortcuts worth knowing',
       rows: ([['Switcher', 'Jump to any window, from any app', 'Ctrl Option Space'], ['Search', 'Find a page, to do, mail or note', 'Cmd K'], ['Pages', 'Home, Work, Plan, Prep. Again: its other page', 'Cmd 1 to 4'], ['Settings', 'This page', 'Cmd ,'], ['Zoom', 'The whole page, in any design. Cmd 0 goes back', 'Cmd + and −'], ['Add', 'The page’s add field', 'A']] as const).map(([a, b, k]) => line(a, b, <kbd>{k}</kbd>)),
+    },
+    {
+      id: 'dev', label: 'Dev settings', about: 'Old pages and tests',
+      rows: flips([{ id: 'oldNotes', label: 'Old notes', hint: 'The page with folders and links, beside Notes', on: oldNotes, flip: () => setOldNotes(!oldNotes) },
+        { id: 'frames', label: 'Frame counter', hint: 'Drawings a second, at the bottom right', on: frames, flip: () => setFrames(!frames) }]),
     },
   ]
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -252,13 +176,13 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
                 </button>
               ) : <span>{s.label}</span>}
             </h3>
-            {!(file && shut.includes(s.id) && !words.length) && s.rows.map((r) => (
+            {!(file && shut.includes(s.id) && !words.length) && s.rows.map((r, i) => (
               r.wide ? (
-                <div key={r.name} className="nv-wide">
+                <div key={`${r.name} ${i}`} className="nv-wide">
                   <span className="cx-name">{r.name}</span>
                   {r.node}
                 </div>
-              ) : <div key={r.name}>{r.node}</div>
+              ) : <div key={`${r.name} ${i}`}>{r.node}</div>
             ))}
           </section>
         ))}

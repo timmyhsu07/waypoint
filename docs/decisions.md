@@ -581,6 +581,27 @@ Tim's choices of 04:02 on the build 0.18 page.
 - A quiet reload redraws only when something changed.
 - A story frame is never sent to a model twice: its fingerprint is kept in `story_frames`, never the picture.
 
+## 2026-12-28, late: my answers for build 0.19 (built, not installed)
+- From 2027-01-01 mail, calendar and the Prep notes sync once a day, at midnight, and nothing else syncs by itself. Asleep at midnight, it runs at wake, once. The Sync buttons still work at any time.
+- Removing a repeating event asks: only this one, or every one. Google is never written; the removal is mine, in Waypoint.
+- A date written in Notes flashes from 2 days before, once a second. A late one stands still in red. Reason: a sign that always flashes stops meaning anything.
+- Due dates from Notes show on Today (a week late to two weeks ahead) and on the Calendar. Cyber's Today gets them in a panel of their own; the to dos' deadlines stay out of it, because they are the to dos again.
+- They are read from the files, never copied into the database. Reason: a line has one home, and an edit outside Waypoint counts too.
+- The daily token limit starts at 30,000. A story check costs about 9,000.
+- The Map keeps its newest look. The other tries and their settings are gone.
+- Waypoint is under the MIT license: anyone may use, change and share it.
+- Later: the winter schedule's times and RealTorch's hours. No pick yet: the name's letters in Wireframe terminal, so that choice stays in Control.
+
+## 2026-12-28, night: Notes, Settings and speed finished (build 0.19, not installed)
+- Notes is one blank page, the file `notes.md`. The page with folders is "Old notes", behind Settings › Dev settings; its files don't move.
+- Test looks at the sign-in and calls no model; "Make one model call" is a button of its own. Reason: a button that costs tokens says so.
+- A change shows before it is saved. A failed save takes that one thing back and says so; Notes and settings keep it on screen with Retry instead. Reason: what I typed must not vanish.
+- No page is kept hidden for speed. Going back to one already takes under 50 ms; what cost was the Mono layout, made unseen under every design. It is made the first time it is shown (47 requests a load, now 9).
+- Pages come in over 120 ms, popups over 90 ms, by opacity and place only, from one file. Code terminal has a Motion switch too.
+- Settings has Calendar (put a removed event back) and a frame counter under Dev settings.
+- P0, 0.18 then 0.19, test browser on this Mac, sample data, 1440 x 900, ms. Going back to a page, median and worst: Code terminal 24 and 34, then 16 and 20; Wireframe 16 and 32, then 16 and 24; Cyber + Mono 19 and 31 and Cyber + code 17 and 32, then Cyber 16 and 21. Worst first visit: 35, 29, 41 and 37, then 24 to 35, 43 to 49 and 26 to 33. A drag on the Map: 17 a frame in both, no frame over 25 but one in Code terminal. A key in Notes: 7, 7 and 4, then 2 to 7, 5 and 5. Map at rest, share of a core: 7, 46, 22 and 16%, then 5 to 12, 29 and 6 to 14%.
+- Those are not Waypoint.app's own numbers: in its engine only script and layout were timed (9 to 41 ms a page), as a window out of sight draws no frames.
+
 ## 2026-12-28, night: shorter names and more colors (build 0.20, not installed)
 - Wireframe terminal is Night City, Cyber is Terminal, Code terminal is Code. Only the names: the ids stay, so nothing saved is lost.
 - Each design got six colors to try that fit what it is (a city, a terminal, an editor), one of them light.

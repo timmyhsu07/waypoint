@@ -1,0 +1,26 @@
+/* The field lies exactly over the colored lines: same box, font and wrapping (Pad.tsx). `> div >` so a design's own rule
+   for text fields never wins: with another font the caret would stand beside its letter. A design sets --pad-* and the font. */
+.kit-pad { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 200px; }
+.kit-pad > div:first-child { position: relative; min-width: 0; min-height: 0; }
+.kit-pad .under, .kit-pad > div > textarea { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: var(--pad-y, 8px) var(--pad-r, 20px) 40px var(--pad-l, 52px); border: 0; border-radius: 0; box-sizing: border-box; overflow: auto; font: var(--pad-font, 400 14px/23px monospace); letter-spacing: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: none; }
+.kit-pad .under { counter-reset: l; pointer-events: none; color: var(--pad-ink, inherit); }
+.kit-pad .under > div { position: relative; counter-increment: l; }
+.kit-pad .under > div::before { content: counter(l); position: absolute; right: calc(100% + 18px); color: var(--pad-dim, inherit); white-space: nowrap; }
+.kit-pad [data-bold] { font-weight: 700; }
+.kit-pad [data-strike] { text-decoration: line-through; }
+.kit-pad > div > textarea { display: block; background: none; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--pad-caret, currentColor); outline: none; resize: none; }
+.kit-pad > div > textarea:focus-visible { outline: none; }
+.kit-pad > div > textarea::placeholder { color: var(--pad-dim); -webkit-text-fill-color: var(--pad-dim); opacity: 1; }
+.kit-pad > div > textarea::selection { background: color-mix(in srgb, var(--pad-caret) 32%, transparent); color: transparent; }
+/* Code terminal: the line you are on, and the small map */
+.kit-pad[data-editor] { grid-template-columns: minmax(0, 1fr) 92px; }
+.kit-pad[data-editor] .under > [data-cur] { background: var(--hover); box-shadow: calc(-1 * var(--pad-l)) 0 0 var(--hover), var(--pad-r) 0 0 var(--hover); }
+.kit-pad[data-editor] .under > [data-cur]::before { color: var(--pad-caret); }
+.kit-pad .small { padding: 8px; border-left: 1px solid var(--pad-line, currentColor); overflow: hidden; }
+.kit-pad .small p { display: flex; gap: 2px; height: 6px; margin: 0; padding: 1px 0 3px; }
+.kit-pad .small p[data-cur] { background: var(--hover); }
+.kit-pad .small i { height: 2px; background: var(--pad-dim); opacity: 0.75; }
+@media (max-width: 1000px) {
+  .kit-pad[data-editor] { grid-template-columns: minmax(0, 1fr); }
+  .kit-pad .small { display: none; }
+}

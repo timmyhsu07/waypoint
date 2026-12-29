@@ -9,8 +9,8 @@ export type LiveGroup = { version: string; parts?: Parts }
 export type LiveAnswer = { groups: Partial<Record<Group, LiveGroup>> }
 
 type Names =
-  | 'getWorkspaces' | 'getNodes' | 'getWindows' | 'getWorkspaceItems' | 'getLinks' | 'getTasks' | 'getToday' | 'getMail' | 'getWeek' | 'getNotes'
-  | 'getNote' | 'getNoteHistory' | 'getPrep' | 'getPractice' | 'getPrepSyncPreview' | 'getModels' | 'getUsage' | 'getStatus' | 'getStoryCheck'
+  | 'getWorkspaces' | 'getNodes' | 'getWindows' | 'getWorkspaceItems' | 'getLinks' | 'getTasks' | 'getToday' | 'getMail' | 'getWeek' | 'getHiddenEvents' | 'getNoteDues' | 'getNotes'
+  | 'getNote' | 'getNoteHistory' | 'getPrep' | 'getPractice' | 'getPrepSyncPreview' | 'getModels' | 'getUsage' | 'getStatus' | 'getSync' | 'getStoryCheck'
   | 'getSuggestions' | 'getSpotify' | 'getSettings'
 export type Reader = Pick<typeof api, Names>
 
@@ -30,6 +30,8 @@ export function readerOf(parts: Parts): Reader {
     getTasks: async (status = 'open') => (await at<{ tasks: api.Task[] }>(`/api/tasks?status=${status}`)).tasks,
     getToday: () => at('/api/today'),
     getMail: async (filter = 'all') => (await at<{ threads: api.MailThread[] }>(`/api/mail?filter=${filter}`)).threads,
+    getHiddenEvents: async () => (await at<{ hidden: api.HiddenEvent[] }>('/api/calendar/hidden')).hidden,
+    getNoteDues: async () => (await at<{ dues: api.NoteDue[] }>('/api/notes/dues')).dues,
     getWeek: (start, days) => at(`/api/calendar/week?start=${start}&days=${days}`),
     getNotes: () => at('/api/notes'),
     getNote: (path) => at(`/api/notes/page?path=${page(path)}`),
@@ -40,6 +42,7 @@ export function readerOf(parts: Parts): Reader {
     getModels: () => at('/api/models'),
     getUsage: (days) => at(`/api/models/usage?days=${days}`),
     getStatus: () => at('/api/status'),
+    getSync: () => at('/api/sync'),
     getStoryCheck: () => at('/api/applications/story-check'),
     getSuggestions: async () => (await at<{ suggestions: api.Suggestion[] }>('/api/applications/suggestions')).suggestions,
     getSpotify: () => at('/api/spotify'),

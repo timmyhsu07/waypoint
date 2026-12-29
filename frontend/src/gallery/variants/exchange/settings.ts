@@ -1,7 +1,7 @@
 // Cyber: what is saved for it (Control, the Colors panel in Notes), per browser in the gallery and as settings live.
 
 import type { useCustomize } from '../../customize'
-import { INKS_DEFAULT, TEMPLATE } from './inks'
+import { INKS_DEFAULT, TEMPLATE } from '../../kit/inks'
 
 export const ID = 'exchange'
 export const DEFAULTS = {

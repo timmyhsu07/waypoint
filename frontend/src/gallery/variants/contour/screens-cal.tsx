@@ -3,6 +3,8 @@
 
 import { useState } from 'react'
 import { clockOf, eventKey, wsName } from '../../demo'
+import { wholeText } from '../../kit/dues'
+import { EventRemoval } from '../../kit/EventRemoval'
 import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
 import { nowOf } from './now'
 import { Choice, Label } from './parts'
@@ -126,7 +128,7 @@ export function CalendarScreen({ d, o }: ScreenProps) {
               <span className="ct-meta">All day</span>
               {WEEK_DAYS.map((_, i) => (
                 <span key={i} className="ct-meta">
-                  {allDay ? ALL_DAY[i] ?? '' : ''}
+                  {[allDay && ALL_DAY[i], ...wk.allDay.filter((e) => e.day === i).map(wholeText)].filter(Boolean).join(', ')}
                 </span>
               ))}
             </div>
@@ -264,11 +266,15 @@ export function CalendarScreen({ d, o }: ScreenProps) {
             </p>
             <button type="button" className="ct-btn is-small" aria-pressed={sel.done} onClick={() => d.toggleEventDone(sel.key)}>
               {sel.done ? '[NOT DONE]' : '[DONE]'}
+            </button>{' '}
+            <button type="button" className="ct-btn is-small" onClick={() => d.removeEvent(sel)}>
+              Remove
             </button>
           </div>
         ) : (
           <p className="ct-quiet">Pick an event.</p>
         )}
+        <EventRemoval d={d} btn="ct-btn is-small" quiet="ct-meta" list />
       </aside>
     </div>
   )

@@ -10,6 +10,7 @@ import { ToolsContext } from '../../../styles/selections'
 import { SCREENS, initialState, viewOf, type DemoState, type Screen } from '../../demo'
 import type { Loads } from '../../kit/hubLive'
 import { SAMPLE_DATA, type DemoData } from '../../sample'
+import { openOld } from '../../kit/blank'
 import { useDemo } from '../../useDemo'
 import PhosphorTerminal from './index'
 
@@ -53,6 +54,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  openOld(false)
   vi.unstubAllGlobals()
 })
 
@@ -102,11 +104,13 @@ describe('live Terminal', () => {
       ['notes', /^Check the file$/],
     ]
     for (const [screen, label] of gone) {
+      openOld(screen === 'notes')
       await mount(screen, { data, pages: [page(1)] })
       expect(buttons().filter((b) => label.test(b)), screen).toEqual([])
       await mount(screen, { live: false })
       expect(buttons().filter((b) => label.test(b)).length, screen).toBeGreaterThan(0)
     }
+    openOld(false)
     expect((await mount('workspaces', { data })).textContent).not.toMatch(/Not opened here today/)
     expect((await mount('map', { data })).textContent).not.toMatch(/signed in as/)
     await mount('map', { data, state: { switcherOpen: true } })
@@ -152,6 +156,7 @@ describe('live Terminal', () => {
   })
 
   it('shows both choices for a conflict and never calls an unsaved page saved', async () => {
+    openOld(true)
     for (const state of ['conflict', 'failed'] as const) {
       await mount('notes', { pages: [page(1, { state })] })
       expect(host.querySelector('.pt-window-foot [role="status"]')?.textContent).not.toMatch(/^(Last saved|Saved)/)
@@ -275,6 +280,7 @@ describe('live Terminal, build 0.12', () => {
     expect(el.textContent).toContain('2 calls, 1.5K, $0.25')
     expect(el.textContent).toContain('API spend today $0.25')
     const p = page(1)
+    openOld(true)
     expect((await mount('notes', { pages: [p], more: fakeMore({ commits: { [p.path]: WEDNESDAY - 3 * 864e5 } }) })).textContent).toContain('Committed 3 days ago')
   })
 

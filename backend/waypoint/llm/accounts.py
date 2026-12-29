@@ -62,6 +62,15 @@ def remove_key(request: Request) -> dict:
     return {"connected": False}
 
 
+@router.post("/{provider}/check")
+def check_account(provider: str, llm: Llm) -> dict:
+    """T3: Test's first step: whether the account is signed in. No model is called, nothing is logged."""
+    if provider not in PROVIDERS:
+        raise HTTPException(404, "No such account")
+    ok, message = llm.check(provider)
+    return {"ok": ok, "message": message}
+
+
 @router.post("/{provider}/test")
 def test_account(provider: str, llm: Llm) -> dict:
     # A plain def: FastAPI runs it in its thread pool, since `claude -p` takes seconds.

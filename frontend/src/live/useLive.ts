@@ -24,7 +24,7 @@ import { useDemo } from '../gallery/useDemo'
 import type { Screen } from '../gallery/demo'
 import type { DemoData } from '../gallery/sample'
 import {
-  emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toStats, toStatus, toTodos, toTracks, toWeekData,
+  emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toRemoved, toStats, toStatus, toSync, toTodos, toTracks, toWeekData,
   toWorkspaceData,
 } from './toData'
 
@@ -32,6 +32,9 @@ const REFRESH_MS = 60_000
 /** S1: coming back to the window reads again only when the last read is older than this. */
 const FOCUS_MS = 10_000
 const CLOCK_MS = 30_000
+const SYNC_POLL_MS = 1_500
+/** The groups a sync or a story check can change. */
+const AFTER_SYNC: Group[] = ['mail', 'week', 'internships']
 
 type Part = Partial<DemoData>
 
@@ -56,14 +59,14 @@ const LOADERS: Record<Group, (api: Reader, now: number, selectedNote?: string) =
   },
   // Today's done ones too, so a mistaken tick can be undone; without them the open ones still show.
   todos: async (api, now) => {
-    const [open, done] = await Promise.all([api.getTasks('open'), api.getToday().then((t) => t.done_today, () => [])])
-    return toTodos([...open, ...done.filter((t) => !open.some((o) => o.id === t.id))], now)
+    const [open, done, dues] = await Promise.all([api.getTasks('open'), api.getToday().then((t) => t.done_today, () => []), api.getNoteDues().catch(() => undefined)])
+    return { ...toTodos([...open, ...done.filter((t) => !open.some((o) => o.id === t.id))], now), ...(dues && { dues }) }
   },
   mail: async (api, now) => toMail(await api.getMail('all'), now),
   week: async (api, now) => {
-    const week = await api.getWeek(mondayKey(now), 7)
+    const [week, removed] = await Promise.all([api.getWeek(mondayKey(now), 7), api.getHiddenEvents().then(toRemoved, () => undefined)])
     const { done, ids } = calCache(week, now)
-    return { ...toWeekData(week, now), eventDone: done, ids: { events: ids } }
+    return { ...toWeekData(week, now), ...(removed && { removed }), eventDone: done, ids: { events: ids } }
   },
   notes: async (api, now, selectedNote) => {
     const [index, nodes] = await Promise.all([api.getNotes(), api.getNodes()])
@@ -82,7 +85,10 @@ const LOADERS: Record<Group, (api: Reader, now: number, selectedNote?: string) =
     const [models, usage] = await Promise.all([api.getModels(), api.getUsage(30)])
     return { ...toModels(models, usage, now), server: { keySaved: models.providers.some((p) => p.id === 'anthropic' && p.connected) } }
   },
-  status: async (api) => ({ status: toStatus(await api.getStatus()) }),
+  status: async (api, now) => {
+    const [status, sync] = await Promise.all([api.getStatus(), api.getSync().then((s) => toSync(s, now), () => undefined)])
+    return { status: toStatus(status), ...(sync && { sync }) }
+  },
   internships: async (api, now) => {
     const [check, suggestions] = await Promise.all([api.getStoryCheck(), api.getSuggestions()])
     return { ...toInternships(check, suggestions, now), ids: { suggestions: suggestions.map((x) => x.id) } }
@@ -269,13 +275,14 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       let changed = false
       for (const x of loaded) {
         const { group } = x
+        const was = seen.current[group]
+        // A later read was faster. This one may even lack its parts: they came with the version that one replaced.
+        if (was && was.read > read) continue
         if (!x.got) {
           failed.push(group)
           continue
         }
         ready.push(group)
-        const was = seen.current[group]
-        if (was && was.read > read) continue // a later read was faster
         const gave = JSON.stringify(x.got)
         seen.current[group] = { version: x.version, parts: x.parts, read, gave }
         if (quiet && was?.gave === gave) continue
@@ -289,6 +296,11 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
           const cal = allCal()
           idsRef.current = { ...idsRef.current, events: cal.ids }
           eventDone = cal.done
+          // An event was removed or put back: a week kept from before and not on screen is asked for again when opened.
+          if (fields.removed && JSON.stringify(fields.removed) !== JSON.stringify(acc.current.removed ?? [])) {
+            const shown = shownWeeks(latest.current, now)
+            part.otherWeeks = Object.fromEntries(Object.entries(acc.current.otherWeeks ?? {}).filter(([k]) => shown.includes(k)))
+          }
         }
         if (said) server = { ...server, ...said }
         part = { ...part, ...fields }
@@ -360,6 +372,17 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       window.removeEventListener('focus', onFocus)
     }
   }, [load, act])
+
+  // Y2: while something syncs, ask how it stands; when it is done, what it brought is read at once.
+  const syncing = state.data.sync.rows.some((r) => r.busy)
+  useEffect(() => {
+    if (!syncing) return
+    const t = window.setInterval(() => void load(['status'], true), SYNC_POLL_MS)
+    return () => {
+      window.clearInterval(t)
+      if (alive.current) void load(AFTER_SYNC, true)
+    }
+  }, [syncing, load])
 
   return useMemo(() => ({ ...demo, ...overrides, state, setPrepUrl, live: true as boolean, hub, loads, fresh, reload: load }), [demo, overrides, state, setPrepUrl, hub, loads, fresh, load])
 }

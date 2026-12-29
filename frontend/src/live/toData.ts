@@ -2,13 +2,15 @@
 // DEC3). Nothing here fetches, logs or keeps state; useLive.ts calls the API and hands the answers to these.
 
 import type {
-  CalEvent, Coverage, DueReview, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep, ProbLog,
-  PrepAttempt, PrepSyncPreview, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, Task, Usage, Week,
+  CalEvent, Coverage, DueReview, HiddenEvent, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep, ProbLog,
+  PrepAttempt, PrepSyncPreview, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, SyncPart, SyncSummary, Task, Usage, Week,
   Workspace, WorkspaceItem, WindowRow, MailThread, LinkRow,
 } from '../api'
+import type { SyncData, SyncId, SyncRow } from '../gallery/kit/sync'
 import { hourLabel12 } from '../gallery/sample'
+import { jobName } from '../panels/tokens'
 import type {
-  DemoData, HubWindow, NoteBlock, SampleAccount, SampleAllDay, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
+  DemoData, HubWindow, NoteBlock, RemovedEvent, SampleAccount, SampleAllDay, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
   SampleReview, SampleRun, SampleTab, SampleTodo, SampleTrack, SampleWindow, SampleWorkspace,
 } from '../gallery/sample'
 
@@ -63,6 +65,7 @@ export function emptyData(now: number = Date.now()): DemoData {
     prepSync: { vault: '', folder: '', wouldMarkDone: [] }, practiceSeed: [], practiceTarget: { min: 0, max: 0 },
     accounts: [], jobs: [], modelChoices: [], runs: [], cooldowns: [], tokens14d: [], tokensTodayK: 0, tokenCapK: 0,
     stats: { freeHours: 0, repliesWaiting: 0, tokensToday: '', memoryGb: 0 }, status: [],
+    sync: { rows: [], connected: true, sheet: 'none', daily: { on: true, at: '00:00', started: false, from: '2027-01-01' } },
     storyCheck: { last: '', frames: 0, found: 0 }, suggested: [], log: [], tracks: [], trackStartS: 0, switchRows: [],
   }
 }
@@ -191,6 +194,20 @@ export function toMail(threads: MailThread[], now: number): Pick<DemoData, 'mail
 const DAY_FROM = 8
 const DAY_TO = 22
 
+const refTo = (e: CalEvent) => ({ ref: JSON.stringify([e.calendar_id, e.id]), ...(e.repeats ? { repeats: true } : {}) })
+/** The real event behind a shown one, or null for one that has none. */
+export function eventOf(ref: string | undefined): { calendar_id: string; id: string } | null {
+  if (!ref) return null
+  const [calendar_id, id] = JSON.parse(ref) as [string, string]
+  return { calendar_id, id }
+}
+export function toRemoved(list: HiddenEvent[]): RemovedEvent[] {
+  return list.map((h) => {
+    const at = new Date(h.start.length === 10 ? `${h.start}T12:00:00` : h.start)
+    return { id: String(h.id), title: h.summary, when: `${DAY3[at.getDay()]} ${at.toLocaleString('en-US', { month: 'short' })} ${at.getDate()}`, every: h.every }
+  })
+}
+
 /** `monday` is given for a week other than this one; its events carry it as `week`. */
 export function toWeekData(week: Week, now: number, monday?: string): Pick<DemoData, 'events' | 'free' | 'weekDays' | 'week' | 'allDay'> {
   const events: SampleEvent[] = []
@@ -200,14 +217,14 @@ export function toWeekData(week: Week, now: number, monday?: string): Pick<DemoD
     const date = new Date(`${d.date}T12:00:00`)
     weekDays.push(`${DAY3[date.getDay()]} ${date.getDate()}`)
     for (const e of d.events as CalEvent[]) {
-      if (e.all_day && !e.declined) allDay.push({ day, title: e.summary, ...(e.calendar ? { calendar: e.calendar } : {}) })
+      if (e.all_day && !e.declined) allDay.push({ day, title: e.summary, ...(e.calendar ? { calendar: e.calendar } : {}), ...refTo(e) })
       if (e.all_day || e.declined) continue
       const s = new Date(e.start).getTime()
       const f = new Date(e.end).getTime()
       const sameDay = dateKey(new Date(f)) === dateKey(new Date(s))
       events.push({
         day, start: hourOf(s), end: sameDay ? hourOf(f) || 24 : 24, title: e.summary, ws: '', kind: 'event',
-        ...(e.location ? { place: e.location } : {}), ...(e.calendar ? { calendar: e.calendar } : {}), ...(monday ? { week: monday } : {}),
+        ...(e.location ? { place: e.location } : {}), ...(e.calendar ? { calendar: e.calendar } : {}), ...(monday ? { week: monday } : {}), ...refTo(e),
       })
     }
   })
@@ -370,8 +387,9 @@ const accountNote = (p: ProviderStatus) => {
 
 export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoData, 'accounts' | 'jobs' | 'modelChoices' | 'runs' | 'cooldowns' | 'tokens14d' | 'tokens30d' | 'apiUsdToday' | 'tokensTodayK' | 'tokenCapK'> {
   const accounts = m.providers.map((p): SampleAccount => ({ name: p.name, via: p.kind, connected: p.connected, note: accountNote(p), today: { calls: p.today.calls, tokensK: round1(p.today.tokens / 1000), usd: p.today.est_cost_usd } }))
-  const jobs = m.jobs.map((j: JobStatus): SampleJob => ({ job: j.job, models: j.order.map((o) => o.spec), fallback: '' }))
-  const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: r.job, via: r.provider ?? '—', tokens: kText(r.tokens) }))
+  // The Test job's models can't be changed, so it has no row to change them in.
+  const jobs = m.jobs.filter((j) => j.editable).map((j: JobStatus): SampleJob => ({ job: jobName(j.job), models: j.order.map((o) => o.spec), fallback: '' }))
+  const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: jobName(r.job), via: r.provider ?? '—', tokens: kText(r.tokens) }))
   const cooldowns = m.cooldowns.map((c) => {
     const t = Date.parse(c.until)
     return { via: c.key, until: Number.isNaN(t) ? c.until : hourLabel12(hourOf(t)), why: c.reason }
@@ -385,7 +403,7 @@ export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoD
     tokens14d: usage.days.slice(-14).map((d) => round1(d.tokens / 1000)),
     tokens30d: usage.days.map((d) => ({
       k: round1(d.tokens / 1000),
-      jobs: Object.entries(d.jobs).map(([job, n]) => ({ job, k: round1(n / 1000) })).sort((a, b) => b.k - a.k),
+      jobs: Object.entries(d.jobs).map(([job, n]) => ({ job: jobName(job), k: round1(n / 1000) })).sort((a, b) => b.k - a.k),
     })),
     apiUsdToday: m.cap.api_usd_today,
     tokensTodayK: round1(m.cap.tokens_today / 1000),
@@ -417,6 +435,30 @@ export function toStatus(s: Status, notesGit?: NotesIndex['git']): DemoData['sta
   ]
   if (notesGit) out.push({ name: 'Notes git', ok: notesGit.ok, detail: notesGit.ok ? 'Working' : 'Not working' })
   return out
+}
+
+/** Y2: the Sync page. Windows count as live while Hammerspoon pushes them, which it does at every change. */
+export function toSync(s: SyncSummary, now: number): SyncData {
+  const row = (id: SyncId, p: SyncPart): SyncRow => ({ id, when: p.at_ms ? dayText(p.at_ms, now) : '', said: p.error ?? p.text ?? '', ok: !p.error, busy: p.busy })
+  const google = (id: SyncId, p: SyncPart): SyncRow => (s.google.connected ? row(id, p) : { ...row(id, p), ok: false, when: '', said: s.google.error ?? 'Google not connected' })
+  const sheet = !s.sheet.linked ? 'none' : s.sheet.allowed ? 'linked' : 'refused'
+  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+  return {
+    rows: [
+      google('mail', s.gmail),
+      google('calendar', s.calendar),
+      row('prep', s.prep),
+      { id: 'sheet', when: '', said: { linked: 'Linked', none: 'Not linked', refused: 'Google has to allow Sheets first' }[sheet], ok: sheet === 'linked', busy: false },
+      row('story', s.story),
+      {
+        id: 'windows', when: '', busy: false, ok: s.windows.at_ms !== null && s.tabs.connected,
+        said: `${s.windows.at_ms === null ? 'No window list yet' : count(s.windows.count, 'window')}, ${s.tabs.connected ? count(s.tabs.count, 'tab') : 'Chrome not connected'}`,
+      },
+    ],
+    connected: s.google.connected,
+    sheet,
+    daily: { on: s.daily.on, at: s.daily.at, started: s.daily.started, from: s.daily.from },
+  }
 }
 
 export function toInternships(check: StoryCheck, suggestions: Suggestion[], now: number): Pick<DemoData, 'storyCheck' | 'suggested'> {

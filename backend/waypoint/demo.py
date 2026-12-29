@@ -26,8 +26,9 @@ from waypoint.llm import cooldowns
 from waypoint.llm.backends.base import Raw
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, MemoryKeychain
 from waypoint.llm.models import Model, estimate_cost
-from waypoint.notes import Exists, Notes, week_path, week_template
+from waypoint.notes import Exists, Notes, _md, week_path, week_template
 from waypoint.runlog import log_run
+from waypoint.sync import daily_plan
 from waypoint.tabs import GroupIn, TabHub, TabIn
 from waypoint.todo_pages import sync_all
 
@@ -260,15 +261,24 @@ class _NoSync:
 
     running = False
     paused = False
+    part = None
 
-    def __init__(self, auth: GoogleAuth) -> None:
+    def __init__(self, auth: GoogleAuth, db_path: Path) -> None:
         self.auth = auth
+        self.db_path = db_path
 
-    def trigger(self, if_older_than: float | None = None) -> bool:
+    def trigger(self, if_older_than: float | None = None, only: str | None = None) -> bool:
         return False
 
     def pause(self, paused: bool) -> bool:
         return False
+
+    def daily(self) -> dict:
+        conn = connect(self.db_path)
+        try:
+            return daily_plan(conn, datetime.now())
+        finally:
+            conn.close()
 
 
 class DemoBackend:
@@ -281,6 +291,9 @@ class DemoBackend:
 
     def connected(self) -> bool:
         return self._connected()
+
+    def signed_in(self) -> bool:
+        return self.connected()
 
     def models(self) -> list[str]:
         return []
@@ -335,6 +348,14 @@ HISTORY_JOBS = [
 ]
 
 
+# Y2: what the Sync page says of each part.
+SYNC_RUNS = [
+    ("sync_prep", "150 notes read, 1 marked done"),
+    ("sync_gmail", "3 threads changed"),
+    ("sync_calendar", "4 calendars, 31 events"),
+]
+
+
 def seed_runs(conn, now: datetime) -> None:
     """Replaces the run log and cooldowns with two weeks of earlier calls (no call id, so the Models page
     lists only the last six), six synthetic model calls and a Claude Pro limit."""
@@ -383,6 +404,8 @@ def seed_runs(conn, now: datetime) -> None:
             now=now - timedelta(minutes=ago),
         )
     cooldowns.put(conn, "claude", "limit", until, reason)
+    for job, said in SYNC_RUNS:
+        log_run(conn, job=job, feature_id="O1", duration_ms=900, result=said, now=now - timedelta(minutes=3))
 
 
 # I1: three made-up pages; this week's links to the glimpse page and has two open lines.
@@ -404,7 +427,19 @@ def seed_notes(notes_dir: Path, today: date) -> None:
     notes = Notes(notes_dir)
     pages = dict(NOTE_PAGES)
     lines = "- [ ] Rerun [[glimpse]] batch 3\n- [ ] Email the lab about figures\n- [x] Pset 8\n"
+    # N4: one due date that flashes (from 2 days before) and one that does not yet.
+    lines += "".join(
+        f"{what} -> {_md(today + timedelta(days=days))}\n"
+        for what, days in (("Algorithms -> DP review", 1), ("Research -> UMAP figures", 6))
+    )
     pages[week_path(today)] = week_template(today) + lines
+    # N1: the blank Notes page.
+    pages["notes.md"] = (
+        f"# This week\nExample Co -> online assessment -> {_md(today + timedelta(days=2))}\n"
+        f"Intro to ML -> pset 9 -> {_md(today + timedelta(days=9))}\n\n"
+        "// nothing here needs a title or a folder\n"
+        "- [ ] ask the lab about the figures #research\n- [x] pset 8 #academic\n"
+    )
     for path, text in pages.items():
         try:
             notes.create(path, text)
@@ -814,9 +849,9 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                     s_txt, e_txt, all_day = s_dt.isoformat(), e_dt.isoformat(), 0
                 conn.execute(
                     "INSERT INTO events (calendar_id, id, summary, location, start, end, start_ms, end_ms,"
-                    " all_day, status, transparent, declined, html_link)"
+                    " all_day, status, transparent, declined, html_link, series)"
                     " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed',"
-                    " ?, ?, NULL)",
+                    " ?, ?, NULL, ?)",
                     (
                         cal,
                         f"demo-event-{n}",
@@ -829,6 +864,7 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                         all_day,
                         flags.get("transparent", 0),
                         flags.get("declined", 0),
+                        f"demo-series-{(n - 1) % len(WEEK)}",  # each one is there every week
                     ),
                 )
         conn.execute("DELETE FROM tasks")
@@ -979,7 +1015,7 @@ def demo_app(data_dir: Path) -> FastAPI:
         "gemini": DemoBackend("gemini", lambda: True),
     }
     app = create_app(settings, google=auth, llm_backends=backends, keychain=keychain)
-    app.state.syncer = _NoSync(auth)
+    app.state.syncer = _NoSync(auth, settings.db_path)
     app.state.tabs = DemoTabs()
     app.state.story_fetch = lambda url: DEMO_JPEG
     # O14: a made-up track, so Now playing has something to show.

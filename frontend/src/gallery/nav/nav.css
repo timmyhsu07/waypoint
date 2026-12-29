@@ -91,12 +91,14 @@
 .pt-top > .nv { margin-left: auto; margin-right: 8px; --n-h: 34px; }
 .nv-bar[data-skin='wire'] { gap: 10px; }
 .nv-bar[data-skin='wire'].nv .nv-item { padding: 0 12px; }
+.nv-bar[data-skin='wire'].nv:has(.nv-g > :nth-child(3)) { gap: 7px; }
+.nv-bar[data-skin='wire'].nv:has(.nv-g > :nth-child(3)) .nv-item { padding: 0 8px; }
 .nv[data-skin='wire'] .nv-n { font-family: var(--mono); }
 .pt-root:has(> .pt-main > .nv-page) .pt-main { min-height: 0; }
 .cx.nv-page[data-skin='wire'] .cx-row { grid-template: 'n h m' auto / 15em minmax(0, 1fr) auto; padding-block: 5px; min-height: 40px; gap: 10px; }
 .cx.nv-page[data-skin='wire'] .cx-row::before { display: none; }
 .cx.nv-page[data-skin='wire'] .nv-wide .cx-name { grid-area: auto; }
-.pt-root[data-screen='settings'] :is(.pt-deck, .pt-rule) { display: none; }
+.pt-root:is([data-screen='settings'], [data-screen='sync']) :is(.pt-deck, .pt-rule) { display: none; }
 .cx.nv-page[data-skin='wire'] .nv-do { grid-area: m; }
 
 /* Cyber: cells of the top bar itself (variants/exchange/frame.css). */
@@ -109,7 +111,7 @@
 }
 
 /* Below this the wide rows stack: name first, then the control under it. */
-.nv-page .cx-designs[data-small] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nv-page .cx-designs[data-small] { grid-template-columns: repeat(3, minmax(0, 158px)); }
 .nv-page .cx-design > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 @media (max-width: 1100px) {
   .nv-wide { grid-template-columns: minmax(0, 1fr); gap: 6px; }

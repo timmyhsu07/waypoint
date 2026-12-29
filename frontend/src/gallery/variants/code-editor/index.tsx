@@ -6,6 +6,7 @@
 
 import { useBoxLine } from '../../../styles/drafts'
 import { ASK_MS } from '../../kit/ask'
+import { DueSign } from '../../kit/DueSign'
 import { WeekPop, turner } from '../../kit/WeekPick'
 import { MarkChars, MarkPixels, NameChars, NamePixels } from '../../kit/Brand'
 import { GUESS_NOTE, about } from '../../kit/memory'
@@ -21,9 +22,10 @@ import { readAutoDate } from '../../../notes/newpage'
 import { parseTask } from '../../../tasks/parse'
 import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
-import { SCREENS, asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
+import { SCREENS, asciiBar, eventKey, problemTitle, refOf, type MailFilter, type Screen } from '../../demo'
 import { weekPage } from '../../kit/agenda'
 import { SettingsPage } from '../../nav/SettingsPage'
+import { SyncPage } from '../../nav/SyncPage'
 import { useNav } from '../../nav/model'
 import { useHub, type Hub, type Win } from '../../kit/hub'
 import { readTreeView, saveTreeView } from '../../kit/noteTree'
@@ -56,6 +58,9 @@ import {
 import { ATTEMPT_META, patternChoices } from './extras'
 import { DEFAULT_PANELS, defaultExtra, nowOf, slugOf, winRows, type Extra, type Panels, type Place } from './lib'
 import { mapLayout, winCounts } from './map'
+import { BLANK, openOld } from '../../kit/blank'
+import { BlankNotes } from './BlankNotes'
+import type { BlankFrom } from '../../kit/useBlank'
 import { setPages } from './notes'
 import { noteWs, seedText, toggleCheck } from './notes'
 import { treeOf } from './pages'
@@ -63,13 +68,14 @@ import { parseCommand } from './terminal'
 import { usePrefs } from '../../../prefs'
 import { Quick } from '../../control/Dock'
 import { ZoomNow } from '../../control/Zoom'
+import { hold, Moves, useMotion, usePageIn } from '../../kit/motion'
 import { flip as item, type ControlModel } from '../../control/model'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
  * of the Map's panels, Stats, Tokens, Now playing and Status are on (the terminal already is the log). */
 const DEFAULTS = {
-  theme: 'orbital', size: 13, glow: true, scanlines: true, split: true, terminal: true, wordmark: 'full', timer: true, closed: '',
+  theme: 'orbital', size: 13, glow: true, scanlines: true, motion: true, split: true, terminal: true, wordmark: 'full', timer: true, closed: '',
   pStats: DEFAULT_PANELS.stats, pTokens: DEFAULT_PANELS.tokens, pPlaying: DEFAULT_PANELS.playing, pStatus: DEFAULT_PANELS.status, pLog: DEFAULT_PANELS.log,
 }
 const SIZES = [12, 13, 14]
@@ -195,6 +201,7 @@ function CodeLine({ line, n, ctx, act, slot, onPeek }: LineProps) {
             </button>
           )
         })}
+        {line.due !== undefined && <DueSign days={line.due} typed over={line.wrap} />}
         {slot}
       </span>
     </div>
@@ -252,7 +259,9 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
     const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
-      if (mode === 'win' && moved.current) {
+      window.removeEventListener('pointercancel', up)
+      hold(false)
+      if (ev.type !== 'pointercancel' && mode === 'win' && moved.current) {
         const origin = el.querySelector<HTMLElement>('.ln:not([data-id="stale"]) .lc')?.getBoundingClientRect()
         const row0 = first?.getBoundingClientRect()
         if (origin && row0) {
@@ -262,8 +271,10 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
       }
       window.setTimeout(() => (moved.current = false), 0)
     }
+    hold(true)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
   }
   const onClickCapture = (e: React.MouseEvent) => {
     if (moved.current) {
@@ -391,10 +402,10 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   }
 
   const nav = useNav(d, hub ? hub.mail.filter((m) => hub.unread(m.id)).length : data.mail.filter((m) => m.unread !== false).length)
-  const [inSettings, setInSettings] = useState(nav.settings)
-  if (inSettings !== nav.settings) {
-    setInSettings(nav.settings)
-    if (!nav.settings) px(notesSaved())
+  const [wasOver, setWasOver] = useState(nav.over)
+  if (wasOver !== nav.over) {
+    setWasOver(nav.over)
+    if (!nav.over) px(notesSaved())
   }
   const [open, setOpen] = useState({ workspaces: true, notes: d.state.screen === 'notes' })
   const [drawer, setDrawer] = useState(false)
@@ -476,6 +487,17 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   // Problems read every file; recompute only when the state or the ui changes.
   const uiKey = JSON.stringify([folds, closed, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex, draft, onPage?.id, onPage?.state, onPage?.rev])
   const probs = useMemo(() => findProblems(ctx), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // notes.md: the hub's page, or the sample's own text in the gallery.
+  const blankOn = screen === 'notes' && !nav.oldOpen
+  const blankNow = nowOf(data)
+  const blankText = noteTexts[BLANK] ?? data.blank ?? ''
+  const blank: BlankFrom = hub
+    ? { page: hub.blank, now: hub.v.now, save: hub.savePage, flush: hub.flushNotes, reload: () => hub.reloadPage(BLANK), keep: () => hub.keepMine(BLANK) }
+    : {
+        page: { id: BLANK, path: BLANK, title: BLANK, folder: '', edited: savedAt[BLANK] ?? '', blocks: [], md: blankText, rev: 0, loaded: true, state: 'saved' },
+        now: blankNow, flush: async () => {}, reload: () => {}, keep: () => {},
+        save: (_id, md) => (setNoteTexts((m) => ({ ...m, [BLANK]: md })), setSavedAt((m) => ({ ...m, [BLANK]: blankNow.time }))),
+      }
   const go = (s: Screen) => {
     nav.leave()
     setDrawer(false)
@@ -500,7 +522,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     if (hub) {
       hub.openPage(id)
       px({ noteDelete: false })
-    } else if (data.notes.some((n) => n.id === id)) {
+    } else if (openOld(true), data.notes.some((n) => n.id === id)) {
       d.selectNote(id)
       px({ openPage: null, noteDelete: false })
     } else px({ openPage: id, noteDelete: false })
@@ -520,6 +542,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     }
     const id = `p${ex.pages.length + 1}`
     const path = `${dir ? `${dir}/` : ''}${dated ? `${nowOf(data).iso} ` : ''}${slug}.md`
+    openOld(true)
     px({ pages: [...ex.pages, { id, title: t, path }], openPage: id })
     d.doAct('Made', 'a page')
     go('notes')
@@ -529,6 +552,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     if (hub) hub.addPage(title, '', path)
     else {
       const id = `p${ex.pages.length + 1}`
+      openOld(true)
       px({ pages: [...ex.pages, { id, title, path }], openPage: id })
       d.doAct('Made', 'a page')
     }
@@ -622,7 +646,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       case 'closeWs': return setClosing((c) => !c)
       case 'flip': return d.flipWindow(x as WorkspaceId, Number(y))
       case 'tab': return d.setTabMode(x as WorkspaceId, Number(y), z as TabMode)
-      case 'story': return d.checkStory()
       case 'sugAdd': return d.addSuggestion(Number(x))
       case 'sugSkip': return d.skipSuggestion(Number(x))
       case 'mail': return d.selectMail(x)
@@ -634,12 +657,11 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       case 'original': return d.toggleOriginal()
       case 'gmail': return d.openInGmail()
       case 'retry': return void d.reload?.([rest as DataGroup])
-      case 'syncMail': return d.syncMail()
+      case 'openSync': return nav.openSync()
       case 'filter': return d.setMailFilter(x as MailFilter)
       case 'week': return x === '0' ? d.thisWeek(d.state.weekOffset) : x.startsWith('-') ? d.prevWeek() : d.nextWeek()
       case 'review': return d.review(rest)
       case 'prepTimer': return d.togglePrepTimer()
-      case 'prepSync': return d.prepSync()
       case 'note': return openNote(x)
       case 'mode': return setNoteMode(x as Ui['noteMode'])
       case 'chk':
@@ -658,6 +680,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         px({ modelPick: null })
         return data.modelChoices[Number(x)] ? d.pickModel(y, data.modelChoices[Number(x)]) : undefined
       case 'test': return d.testAccount(rest)
+      case 'testcall': return d.callAccount(rest)
       case 'capDown': return d.capDown()
       case 'capUp': return d.capUp()
       case 'box':
@@ -733,6 +756,18 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         return found ? px({ pickDay: found.day }) : undefined
       }
       case 'evdone': return d.toggleEventDone(rest)
+      case 'due': {
+        const page = hub ? rest : Object.keys(data.notePaths).find((k) => data.notePaths[k] === rest)
+        return page && openNote(page)
+      }
+      case 'evrm': {
+        const weeks = Object.values(data.otherWeeks ?? {})
+        const e = [...data.week, ...(data.allDay ?? []), ...weeks.flatMap((w) => [...w.events, ...w.allDay])].find((q) => refOf(q) === rest)
+        return e && d.removeEvent(e)
+      }
+      case 'evrmgo': return d.state.removing ? d.removeEvent(d.state.removing, rest === 'all') : undefined
+      case 'evkeep': return d.keepEvent()
+      case 'evback': return d.putBackEvent(rest)
       case 'wx': return openExtra(rest)
       case 'tabopen': return d.live ? d.hub?.more?.openLink(d.state.wsTabs[x]?.[Number(y)]?.url) : d.doAct('Opened', 'a saved tab')
       case 'tabforget': return sure(`tab:${rest}`, () => d.forgetTab(x, Number(y)))
@@ -913,7 +948,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
 
   // ---- keys: Ctrl ` opens the terminal; A focuses the page's add field; Esc closes the drawer and the peek
 
-  const slotFor: Partial<Record<Screen, Slot>> = { today: 'addTodo', prep: 'addProblem', workspaces: ex.extraSel ? 'newWs' : 'addWsTodo', notes: note.id === data.notes[0]?.id ? 'weekTodo' : undefined }
+  const slotFor: Partial<Record<Screen, Slot>> = { today: 'addTodo', prep: 'addProblem', workspaces: ex.extraSel ? 'newWs' : 'addWsTodo', notes: nav.oldOpen && note.id === data.notes[0]?.id ? 'weekTodo' : undefined }
   const aSlot = slotFor[screen]
   /** Page keys: calendar W M and arrows; inbox O P and arrows; notes 1 to 6. True when the key was used. */
   const keyed = (k: string): boolean => {
@@ -931,7 +966,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       else return false
       return true
     }
-    if (screen === 'notes' && /^[1-6]$/.test(k)) {
+    if (screen === 'notes' && nav.oldOpen && /^[1-6]$/.test(k)) {
       d.setNotesTab((['links', 'outline', 'both', 'recent', 'history', 'stats'] as const)[Number(k) - 1])
       return true
     }
@@ -1019,6 +1054,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       item('terminal', 'terminal', terminal, (on) => cz.set('terminal', on)),
       item('glow', 'glow', glow, (on) => cz.set('glow', on)),
       item('scanlines', 'scanlines', scanlines, (on) => cz.set('scanlines', on)),
+      item('motion', 'motion', cz.values.motion, (on) => cz.set('motion', on)),
     ],
     choices: [{ id: 'size', label: 'text size', hint: 'letters only, in px', value: String(size), of: SIZES.map((n) => ({ id: String(n), label: String(n) })), pick: (n: string) => cz.set('size', Number(n)) }],
     isDefault: cz.isDefault, reset: cz.reset,
@@ -1274,6 +1310,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const rootCls = [
     'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', tight && 'tight', drawer && 'drawer-open',
   ].filter(Boolean).join(' ')
+  const { moves, attrs } = useMotion(cz.values.motion)
+  const look = useMemo(() => ({ on: moves, look: theme.id }), [moves, theme.id])
+  const groups = usePageIn<HTMLDivElement>(nav.over ?? screen, moves)
   const rootStyle = { ...themeVars(theme), '--fs': `${fs}px` } as CSSProperties
   const showG2 = !!pg.g2 && split
   const status = d.state.status
@@ -1284,9 +1323,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
 
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }))
   /** A page in the explorer: a file, or a folder whose arrow opens it here and whose name opens the page. */
-  const pageRow = (id: Screen | 'settings', file: string, icon: string, isOpen?: boolean, turn?: () => void) => {
-    const on = id === 'settings' ? nav.settings || screen === 'models' : !nav.settings && screen === id
-    const n = id === 'settings' ? 0 : nav.counts[id] ?? 0
+  const pageRow = (id: Screen | 'settings' | 'sync' | 'oldnotes', file: string, icon: string, isOpen?: boolean, turn?: () => void) => {
+    const on = id === 'settings' ? nav.settings || (!nav.sync && screen === 'models') : id === 'sync' ? nav.sync : !nav.over && screen === (id === 'oldnotes' ? 'notes' : id) && (screen !== 'notes' || nav.oldOpen === (id === 'oldnotes'))
+    const n = id === 'settings' || id === 'sync' || id === 'oldnotes' ? 0 : nav.counts[id] ?? 0
     const [word, ext] = [file.replace(/[./].*$/, ''), file.replace(/^[^./]+/, '')]
     return (
       <div className={`exrow page${on ? ' on' : ''}`}>
@@ -1294,6 +1333,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         <button type="button" className="nm nv-item" data-page={id} aria-current={on ? 'page' : undefined} onClick={() => {
           setDrawer(false)
           if (id === 'settings') nav.openSettings()
+          else if (id === 'sync') nav.openSync()
+          else if (id === 'oldnotes') nav.openOldNotes()
+          else if (id === 'notes') nav.go('notes')
           else go(id)
         }}>
           {word}<span className="xt">{ext}</span>
@@ -1307,7 +1349,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   }
 
   return (
-    <div ref={rootRef} className={rootCls} style={rootStyle}>
+    <Moves value={look}>
+    <div ref={rootRef} className={rootCls} style={rootStyle} {...attrs}>
       <header className="hd chrome">
         {narrow && (
           <button type="button" className="hd-menu" aria-expanded={drawer} aria-label="Explorer" onClick={() => setDrawer((o) => !o)}>☰</button>
@@ -1332,7 +1375,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
 
       <aside className="ex chrome" aria-label="Explorer">
         <nav className="ex-tree" aria-label="Pages">
-          <div className="ex-root">~/waypoint</div>
+          <div className="ex-home">~/waypoint</div>
           {pageRow('today', 'today.md', '#')}
           {pageRow('map', 'map.wp', '◇')}
           {pageRow('workspaces', 'workspaces/', '', open.workspaces, () => toggle('workspaces'))}
@@ -1354,8 +1397,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
               <span className="cnt">{w.tabs.length}</span>
             </button>
           ))}
-          {pageRow('notes', 'notes/', '', open.notes, () => toggle('notes'))}
-          {open.notes && treeOf({ state: st, ui }).map((r) => {
+          {pageRow('notes', 'notes.md', '¶')}
+          {nav.hasOld && pageRow('oldnotes', 'old-notes/', '', open.notes, () => toggle('notes'))}
+          {nav.hasOld && open.notes && treeOf({ state: st, ui }).map((r) => {
             const pad = { paddingLeft: `${34 + r.depth * 14}px` }
             if (r.folder) {
               return (
@@ -1365,7 +1409,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
                 </button>
               )
             }
-            const on = screen === 'notes' && st.noteId === r.id
+            const on = screen === 'notes' && nav.oldOpen && st.noteId === r.id
             return (
               <button type="button" key={r.path} className={`exrow${on ? ' on' : ''}`} style={pad} aria-current={on || undefined} onClick={() => openNote(r.id!)}>
                 <span className="ic">{on ? '▸' : ''}</span>
@@ -1376,6 +1420,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           {pageRow('inbox', 'inbox.mbox', '@')}
           {pageRow('calendar', 'week.ics', '▦')}
           {pageRow('prep', 'prep.test.py', 'λ')}
+          {pageRow('sync', 'sync.yml', '⟳')}
           {pageRow('settings', 'settings.json', '≡')}
         </nav>
         <div className="ex-np">
@@ -1394,21 +1439,21 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       </aside>
 
       <main className="main">
-        <div className={`groups${share?.stack && !nav.settings ? ' stack' : ''}`}>
-          {nav.settings ? (
-            <section className="grp set" style={{ flex: '1 1 0' }} aria-label="settings.json">
-              <nav className="crumbs chrome" aria-label="settings.json path">
+        <div ref={groups} className={`groups${share?.stack && !nav.over ? ' stack' : ''}`}>
+          {nav.over ? (
+            <section className="grp set" style={{ flex: '1 1 0' }} aria-label={nav.sync ? 'sync.yml' : 'settings.json'}>
+              <nav className="crumbs chrome" aria-label={nav.sync ? 'sync.yml path' : 'settings.json path'}>
                 <button type="button" onClick={() => go('map')}>waypoint</button>
                 <span className="sep" aria-hidden="true">›</span>
-                <span className="cur">settings.json</span>
+                <span className="cur">{nav.sync ? 'sync.yml' : 'settings.json'}</span>
               </nav>
-              <SettingsPage m={model} skin="code" d={d} nav={nav} />
+              {nav.sync ? <SyncPage skin="code" theme={model.theme} d={d} nav={nav} /> : <SettingsPage m={model} skin="code" d={d} nav={nav} />}
             </section>
           ) : (
             <>
-              <Group doc={pg.g1} flex={showG2 ? `${share?.flex[0] ?? pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
-                preview={screen === 'notes' && noteMode === 'preview'} onSource={editNote} />
-              {showG2 && pg.g2 && <Group doc={pg.g2} flex={`${share?.flex[1] ?? 1} 1 0`} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g2.canvas)} />}
+              {blankOn ? <BlankNotes from={blank} theme={theme.id} wait={loadOf(d, 'notes') === 'failed' ? '// could not load it' : '// loading'} onHome={() => go('map')} /> : <Group doc={pg.g1} flex={showG2 ? `${share?.flex[0] ?? pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
+                preview={screen === 'notes' && noteMode === 'preview'} onSource={editNote} />}
+              {!blankOn && showG2 && pg.g2 && <Group doc={pg.g2} flex={`${share?.flex[1] ?? 1} 1 0`} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g2.canvas)} />}
             </>
           )}
         </div>
@@ -1523,6 +1568,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       {narrow && drawer && <div className="ex-dim" aria-hidden="true" onClick={() => setDrawer(false)} />}
       {scanlines && <div className="crt" aria-hidden="true" />}
     </div>
+    </Moves>
   )
 }
 

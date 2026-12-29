@@ -2,7 +2,7 @@
 // WebKit pays per drawing, so many small moving elements cost far more than one. Nothing is drawn while the window is
 // hidden or the picture is scrolled away; with reduced motion, or the design's own switch off, it is one still frame. The canvas itself is Moving.tsx.
 
-import { createContext, useEffect, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react'
 
 /** Whether this design's moving parts move (its own switch), and its theme, so a new one redraws the still ones.
     A design's root provides it. */
@@ -15,13 +15,13 @@ const watchCalm = (f: () => void) => {
   return () => q?.removeEventListener?.('change', f)
 }
 /** The person asked the system for less motion. */
-export const useCalm = () => useSyncExternalStore(watchCalm, () => !!calmQuery()?.matches)
+export const useCalm = () => useSyncExternalStore(watchCalm, () => !!calmQuery()?.matches, () => true)
 
 const watchHidden = (f: () => void) => {
   document.addEventListener('visibilitychange', f)
   return () => document.removeEventListener('visibilitychange', f)
 }
-export const useHidden = () => useSyncExternalStore(watchHidden, () => document.hidden)
+export const useHidden = () => useSyncExternalStore(watchHidden, () => document.hidden, () => false)
 
 // ---- one clock for everything that moves: what changes together is drawn in one frame
 
@@ -42,7 +42,7 @@ export const movedFor = () => moved / 1000
 const touch = () => void (busy = performance.now())
 /** Whether a hand is at work right now: what is drawn in the background takes smaller bites. */
 export const atWork = () => held || performance.now() - busy < BUSY_MS
-const HANDS = ['pointerdown', 'keydown', 'wheel'] as const
+const HANDS = ['pointerdown', 'keydown', 'wheel', 'scroll'] as const
 /** Calls `job` about every `ms`, in step with everything else that moves. Answers with its stop. */
 export function beat(job: () => void, ms: number): () => void {
   jobs.set(job, Math.max(1, Math.round(ms / TICK_MS)))
@@ -109,6 +109,37 @@ export function useMotion(on: boolean) {
     if (!moves) steps().forEach((a) => a.playState === 'paused' && a.play())
   }, [moves, away])
   return { moves, attrs: { 'data-motion': moves || undefined, 'data-away': away || undefined } }
+}
+
+// ---- how a page and a popup come in (S4): these two times, and only opacity and place, so nothing is laid out again
+
+export const PAGE_MS = 120
+export const POPUP_MS = 90
+/** `translate` is apart from `transform`, which some popups are placed with. A page starts part lit: it is there at once. */
+const COMES = {
+  page: { frames: { opacity: [0.35, 1] }, ms: PAGE_MS },
+  popup: { frames: { opacity: [0, 1], translate: ['0 -5px', '0 0'] }, ms: POPUP_MS },
+}
+const come = (el: Element | null, kind: keyof typeof COMES) => {
+  if (!calmQuery()?.matches) el?.animate?.(COMES[kind].frames, { duration: COMES[kind].ms, easing: 'ease-out' })
+}
+/** For what holds the page: it comes in when `key` changes, not on the first one. `on` is the design's Motion switch. */
+export function usePageIn<T extends HTMLElement>(key: string, on: boolean): RefObject<T | null> {
+  const ref = useRef<T>(null)
+  const last = useRef(key)
+  useLayoutEffect(() => {
+    if (last.current === key) return
+    last.current = key
+    if (on) come(ref.current, 'page')
+  }, [key, on])
+  return ref
+}
+/** For a popup: it comes in when it is first drawn. */
+export function usePopupIn(ref: RefObject<HTMLElement | null> | undefined) {
+  const { on } = useContext(Moves)
+  useLayoutEffect(() => {
+    if (on) come(ref?.current ?? null, 'popup')
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Draws one frame: `w` x `h` in CSS pixels, `t` in seconds (0 in the still frame). `ink` is the canvas's CSS color,

@@ -67,6 +67,8 @@ export type Saves = ReturnType<typeof createSaves>
 /** The style and its theme, read from the settings once and saved as they change. */
 export function useStyle() {
   const [style, setStyleState] = useState<StyleId>(FRAME)
+  /** The settings were read, or could not be: until then `style` is only the first guess. */
+  const [known, setKnown] = useState(false)
   const [customRows, setCustomRows] = useState<Record<string, unknown>>({})
   const [themes, setThemes] = useState<Record<StyleId, string>>(
     () => Object.fromEntries(STYLES.map((s) => [s.id, defaultTheme(s.id)])) as Record<StyleId, string>,
@@ -85,10 +87,11 @@ export function useStyle() {
           setCustomRows(s)
           setStyleState(r.style)
           setThemes(r.themes)
+          setKnown(true)
         })
         return r.style
       })
-      .catch(() => null)
+      .catch(() => (setKnown(true), null))
   }, [saves])
 
   useEffect(() => void reload(), [reload])
@@ -104,5 +107,5 @@ export function useStyle() {
   }, [saves, style])
 
   const setTheme = useCallback((theme: string) => setStyle(style, theme), [setStyle, style])
-  return { style, theme: themes[style], customRows, reload, setStyle, setTheme, saves }
+  return { style, known, theme: themes[style], customRows, reload, setStyle, setTheme, saves }
 }

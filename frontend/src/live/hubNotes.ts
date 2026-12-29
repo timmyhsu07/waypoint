@@ -4,6 +4,8 @@
 
 import { NoteChanged } from '../api'
 import type { NoteDoc, NotesIndex, NodeRow } from '../api'
+import { BLANK } from '../gallery/kit/blank'
+import { ARROW } from '../gallery/kit/dues'
 import { STALE_LINE } from './actions'
 import type { ApiLike, Reload } from './actions'
 import { noteBlocks, slugOf, whenText } from './toData'
@@ -92,6 +94,9 @@ function withEndings(original: string, md: string): string {
     .join('')
 }
 
+/** The lines of a page that can hold a due date (`Class -> work -> December 15`). */
+const arrows = (md: string | null) => (md ?? '').split('\n').filter((l) => l.includes(ARROW)).join('\n')
+
 export function createNotesStore({ api, say, now, reload }: Env) {
   const entries = new Map<string, Entry>()
   /** Outlives a dropped or deleted page, so an old editor's rev never matches again. */
@@ -156,8 +161,11 @@ export function createNotesStore({ api, say, now, reload }: Env) {
       e.seq++
       emit()
       try {
+        const before = arrows(e.saved)
         const r = await api.saveNote(e.path, body, e.version)
         e.saved = body
+        // A line that can hold a due date changed: Today and the Calendar show those.
+        if (arrows(body) !== before) void reload(['todos'])
         e.version = r.version
         e.mtime = now()
       } catch (err) {
@@ -194,6 +202,11 @@ export function createNotesStore({ api, say, now, reload }: Env) {
   async function open(path: string): Promise<void> {
     const e = entry(path)
     if (e.removing || unsaved(e)) return
+    // The blank page is there before its file is: the first save makes it.
+    if (path === BLANK && e.mtime === null && !e.version) {
+      if (!e.loaded) load(e, '', '', [], true)
+      return emit()
+    }
     const seq = ++e.seq
     const doc = await read(path)
     if (!doc || entries.get(path) !== e || e.seq !== seq || e.removing || unsaved(e)) return
@@ -215,7 +228,8 @@ export function createNotesStore({ api, say, now, reload }: Env) {
     setIndex(index: NotesIndex, nodes: NodeRow[]) {
       nameOfSlug = new Map(nodes.map((n) => [slugOf(n.name), n.name]))
       const listed = new Set(index.pages.map((p) => p.path))
-      for (const [path, e] of entries) if (!listed.has(path) && !unsaved(e)) entries.delete(path)
+      for (const [path, e] of entries) if (!listed.has(path) && path !== BLANK && !unsaved(e)) entries.delete(path)
+      entry(BLANK)
       for (const p of index.pages) entry(p.path).mtime = p.mtime_ms
       for (const e of entries.values()) e.folder = folderOf(e.path, nameOfSlug)
       ready = true
@@ -310,7 +324,7 @@ export function createNotesStore({ api, say, now, reload }: Env) {
           say("Couldn't delete", 'note')
         }
         emit()
-        await reload(['notes'])
+        await reload(arrows(e.saved) ? ['notes', 'todos'] : ['notes'])
       })()
       return e.removing
     },

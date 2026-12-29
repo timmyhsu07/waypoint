@@ -57,7 +57,7 @@ export const ROWS: HelpRow[] = [
   row('pause', 'Pauses the focus timer. "start" goes on.'),
   row('stop [practice]', 'Ends the timer that runs, or the practice timer and logs its minutes.', 'stop practice', [['[practice]', 'only needed when both run']]),
   row('note <title>', 'Opens a note.', 'note week'),
-  row('sync', 'Syncs mail and calendar now.'),
+  row('sync', 'Syncs mail and calendar now, and opens Sync.'),
   row('theme <color>', 'Changes the color. Alone it lists them.', 'theme ice'),
   row('help [command]', 'Opens this list, or one command in it.', 'help add', [['[command]', 'one from this list']]),
 ]

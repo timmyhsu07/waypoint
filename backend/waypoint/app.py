@@ -22,6 +22,7 @@ from waypoint import (
     live,
     mail,
     nodes,
+    note_dues,
     notes,
     practice,
     sheets,
@@ -29,6 +30,7 @@ from waypoint import (
     status,
     story,
     sync,
+    sync_page,
     tabs,
     tasks,
     today,
@@ -137,8 +139,15 @@ def create_app(
     # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
     # C1 triage is off since 0.7 (Tim, 2026-12-12): a sync labels nothing and calls no model.
     app.state.triage = triage.Triager(lambda: app.state.llm)
+
+    def daily_prep(conn) -> str:  # Y1: counts only, a note's name stays out of the run log
+        return prep.sync_said(prep.sync_notes(conn, s.data_dir))
+
     app.state.syncer = sync.Syncer(
-        s.db_path, lambda: app.state.google, lambda creds: app.state.api_factory(creds)
+        s.db_path,
+        lambda: app.state.google,
+        lambda creds: app.state.api_factory(creds),
+        daily=daily_prep,
     )
     # H1: a new problem's details come from LeetCode's public API; off with the sync (tests, the demo).
     app.state.leetcode = LeetCode() if s.sync else None
@@ -226,8 +235,10 @@ def create_app(
     app.include_router(story.router)
     app.include_router(sheets.router)
     app.include_router(status.router)
+    app.include_router(sync_page.router)
     app.include_router(spotify.router)
     app.include_router(notes.router)
+    app.include_router(note_dues.router)
     app.include_router(live.router)
 
     if (s.ui_dist / "index.html").is_file():

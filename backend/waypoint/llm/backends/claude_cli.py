@@ -21,6 +21,7 @@ from waypoint.llm.backends.base import BackendError, Raw, no_images
 from waypoint.llm.models import Model
 
 TIMEOUT_S = 120
+STATUS_TIMEOUT_S = 15
 MAX_ERROR = 300
 # claude -p wraps a structured answer in a tool call, which costs output tokens of its own (52 to 131 for
 # {"ok": true}, Dec 5). The job's cap is for the answer, so a schema call gets this much more room.
@@ -44,8 +45,9 @@ Runner = Callable[[list[str], str, dict[str, str], str], subprocess.CompletedPro
 def run_subprocess(
     cmd: list[str], input_text: str, env: dict[str, str], cwd: str
 ) -> subprocess.CompletedProcess:
+    timeout = STATUS_TIMEOUT_S if cmd[1:2] == ["auth"] else TIMEOUT_S
     return subprocess.run(
-        cmd, input=input_text, env=env, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT_S
+        cmd, input=input_text, env=env, cwd=cwd, capture_output=True, text=True, timeout=timeout
     )
 
 
@@ -71,6 +73,19 @@ class ClaudeCli:
 
     def connected(self) -> bool:
         return self.resolve() is not None
+
+    def signed_in(self) -> bool:
+        """`claude auth status`, no model call. It names the account: only the yes or no leaves here."""
+        claude = self.resolve() if self.runner is None else self.claude_bin
+        if claude is None:
+            return False
+        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+        try:
+            with tempfile.TemporaryDirectory(prefix="waypoint-llm-") as cwd:
+                proc = (self.runner or run_subprocess)([claude, "auth", "status"], "", env, cwd)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return (_parse(proc.stdout) or {}).get("loggedIn") is True
 
     def run(
         self,

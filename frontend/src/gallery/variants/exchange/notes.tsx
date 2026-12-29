@@ -1,156 +1,35 @@
-// Cyber: Notes. The page is one plain editor whose words are colored by the template: a color for each part, one for
-// headings and any words of my own (inks.ts). Beside it stands what is due on the page, the pages, or the colors.
+// Cyber: Notes. One blank page (kit/blank.ts), or one of the old notes. The page is one plain editor whose words are colored by the template: a color for each part, one for
+// headings and any words of my own (kit/inks.ts). Beside it stands what is due on the page, the pages, or the colors.
 // The text saves 1 s after the last key.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
-import { flusher } from '../../../flush'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { readAutoDate } from '../../../notes/newpage'
 import { crumbs, type NoteRow } from '../../kit/dates'
 import { useKeys } from '../../kit/keys'
 import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { fromMarkdown, linksOut, size, type Page } from '../../kit/notes'
 import { useNoteTree } from '../../kit/noteTree'
+import { BLANK } from '../../kit/blank'
+import { Pad, savedWord, type PadApi, type Typed } from '../../kit/Pad'
+import { duesOf } from '../../kit/dues'
+import { DueSign } from '../../kit/DueSign'
 import { DAY } from '../../kit/rules'
 import { wait } from './ctx'
 import { SIDE_TABS, flipCheck, noteCmd, parseLine } from './helpers'
-import { addTemplate, daysText, duesOf, INKS, inkOf, lineBits, nextPart, partsOf, readInks, type Ink, type Inks } from './inks'
+import { INKS, inkOf, partsOf, readInks, type Ink, type Inks } from '../../kit/inks'
 import { NoteSide, Wiki } from './notes-side'
 import { DEFAULTS } from './settings'
 import { AddTodo, Cmd, Field, Panel, Seg, Sure, TodoRow, WeekPanel, type Ctx } from './parts'
 
 const inkStyle = (ink?: string) => (ink ? { color: `var(--${ink})` } : undefined)
 
-/** The page's text as it is typed, read by the panels beside it before it is saved. */
-type Draft = { id: string; text: string } | null
-type Editor = { insert: (template: string) => void; jump: (line: number) => void }
-
-/** Typing stays in here; the hub gets it 1 s after the last key, or at once on Cmd S or `page save`. */
-function Source({ ctx, page, inks, onText, editorRef }: { ctx: Ctx; page: Page; inks: Inks; onText: (d: Draft) => void; editorRef: RefObject<Editor | null> }) {
-  const { hub, saver } = ctx
-  const [text, setText] = useState(page.md)
-  const [state, setState] = useState<'saved' | 'typing' | null>(null)
-  const latest = useRef({ text, dirty: false, save: hub.savePage })
-  const area = useRef<HTMLTextAreaElement>(null)
-  const under = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    latest.current.save = hub.savePage
-  })
-  useEffect(() => {
-    const now = latest.current
-    const flush = () => {
-      if (!now.dirty) return
-      now.dirty = false
-      now.save(page.id, now.text, page.rev)
-    }
-    saver.set(() => {
-      flush()
-      setState('saved')
-    })
-    // Leaving the page or the editor saves what was typed.
-    return () => {
-      saver.set(null)
-      flush()
-    }
-  }, [page.id, page.rev, saver])
-  // Nothing typed here since the last save: show what the page holds now (its file reloaded, or text saved as the editor redrew).
-  useEffect(() => {
-    if (!latest.current.dirty) setText(page.md)
-  }, [page.md])
-  // Typed a moment before the window hides: saved at once.
-  const { flushNotes } = hub
-  useEffect(() => flusher.on(() => (saver.get()?.(), flushNotes())), [flushNotes, saver])
-  useEffect(() => {
-    if (state !== 'typing') return
-    const t = window.setTimeout(() => saver.get()?.(), 1000)
-    return () => window.clearTimeout(t)
-  }, [text, state, saver])
-
-  const put = (next: string) => {
-    latest.current.text = next
-    latest.current.dirty = true
-    setText(next)
-    setState('typing')
-    onText({ id: page.id, text: next })
-  }
-  const scrolled = () => {
-    if (under.current && area.current) under.current.scrollTop = area.current.scrollTop
-  }
-  /** A selection made after the text on screen has changed. */
-  const [select, setSelect] = useState<{ from: number; to: number; end: boolean } | null>(null)
-  useEffect(() => {
-    const a = area.current
-    if (!select || !a) return
-    a.focus()
-    a.setSelectionRange(select.from, select.to)
-    if (select.end) a.scrollTop = a.scrollHeight
-    scrolled()
-  }, [select])
-  useEffect(() => {
-    editorRef.current = {
-      insert: (template) => {
-        const a = addTemplate(latest.current.text, template)
-        put(a.text)
-        setSelect({ from: a.from, to: a.to, end: true })
-      },
-      jump: (line) => {
-        const lines = latest.current.text.split('\n')
-        const from = lines.slice(0, line).reduce((k, l) => k + l.length + 1, 0)
-        setSelect({ from, to: from + (lines[line]?.length ?? 0), end: false })
-      },
-    }
-    return () => void (editorRef.current = null)
-  })
-  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-      e.preventDefault()
-      ctx.run('page save')
-    } else if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      // On a line of the template Tab goes to its next [part]; anywhere else it leaves the field, as it always does.
-      const a = e.currentTarget
-      const to = nextPart(a.value, e.shiftKey ? a.selectionStart : a.selectionEnd, e.shiftKey)
-      if (!to) return
-      e.preventDefault()
-      a.setSelectionRange(to.from, to.to)
-    }
-  }
-  const lines = useMemo(() => text.split('\n').map((l) => lineBits(l, inks)), [text, inks])
-  return (
-    <>
-      <div className="ex-pad">
-        <div className="under" ref={under} aria-hidden>
-          {lines.map((bits, i) => (
-            <div key={i}>
-              {bits.map((b, k) => (
-                <span key={k} style={inkStyle(b.ink)} data-bold={b.bold} data-strike={b.strike}>
-                  {b.text}
-                </span>
-              ))}
-              {'\u200b'}
-            </div>
-          ))}
-        </div>
-        <textarea ref={area} aria-label={`Edit ${page.title}`} readOnly={!page.loaded} spellCheck={false} value={text} onScroll={scrolled} onChange={(e) => put(e.target.value)} onKeyDown={onKey} />
-      </div>
-      <p className="ex-saved dim" role="status">
-        {savedWord(page, state, hub.v.now.time)}
-      </p>
-    </>
-  )
-}
+const paint = (ink: string) => `var(--${ink})`
 
 /** A commit's time today, else how long ago. */
 const commitWord = (ms: number, now: number) => (daysAgo(ms, now) === 'today' ? new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : daysAgo(ms, now))
 
-/** What the line under the editor says. "Saved" only once the page's own state says so. */
-function savedWord(page: Page, typed: 'saved' | 'typing' | null, now: string): string {
-  if (typed === 'typing') return 'not saved yet'
-  if (page.state === 'conflict') return 'not saved: changed outside Waypoint'
-  if (page.state === 'saving') return 'saving…'
-  if (page.state !== 'saved') return 'not saved yet'
-  return typed === 'saved' ? `saved ${now}` : page.edited ? `last saved ${page.edited}` : 'no changes'
-}
-
 function Preview({ ctx, page }: { ctx: Ctx; page: Page }) {
+  const dues = new Map(duesOf(page.md, ctx.hub.v.now.iso).map((x) => [x.line, <> <DueSign days={x.days} /></>]))
   return (
     <div className="ex-prose">
       {!page.md.trim() && <p className="dim">Nothing written yet</p>}
@@ -161,10 +40,13 @@ function Preview({ ctx, page }: { ctx: Ctx; page: Page }) {
         if (m.kind === 'check')
           return (
             <button key={i} type="button" className="check" role="checkbox" aria-checked={m.done} onClick={() => ctx.hub.savePage(page.id, flipCheck(page.md, i), page.rev)}>
-              {m.text}
+              <span>
+                {m.text}
+                {dues.get(i)}
+              </span>
             </button>
           )
-        return <p key={i} data-item={m.kind === 'item' || undefined}><Wiki ctx={ctx} text={m.text} /></p>
+        return <p key={i} data-item={m.kind === 'item' || undefined}><Wiki ctx={ctx} text={m.text} />{dues.get(i)}</p>
       })}
     </div>
   )
@@ -189,9 +71,7 @@ function Due({ ctx, text, input, jump }: { ctx: Ctx; text: string; input: RefObj
                   {x.from}, {x.when}
                 </span>
               </span>
-              <span className="ex-when" data-hot={x.days <= 3 || undefined}>
-                {daysText(x.days)}
-              </span>
+              <DueSign days={x.days} />
             </button>
           ))
         : (
@@ -318,19 +198,29 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
   const { page, v } = hub
   const mode = d.state.noteMode
   const add = useRef<HTMLInputElement>(null)
-  const editor = useRef<Editor | null>(null)
-  const [draft, setDraft] = useState<Draft>(null)
-  useKeys(d, { a: () => add.current?.focus(), ...Object.fromEntries(SIDE_TABS.map(([id], i) => [String(i + 1), () => (setUi({ side: 'pages' }), run(`side ${id}`))])) })
+  const editor = useRef<PadApi | null>(null)
+  /** The page's text as it is typed, read by the panels beside it before it is saved. */
+  const [draft, setDraft] = useState<{ of: string; text: string } | null>(null)
+  const [typed, setTyped] = useState<{ of: string; is: Typed } | null>(null)
+  const isBlank = page.id === BLANK || !page.id
+  const { saver } = ctx
+  useEffect(() => {
+    saver.set(() => editor.current?.save())
+    return () => saver.set(null)
+  }, [saver])
+  useKeys(d, { a: () => add.current?.focus(), ...(isBlank ? {} : Object.fromEntries(SIDE_TABS.map(([id], i) => [String(i + 1), () => (setUi({ side: 'pages' }), run(`side ${id}`))]))) })
   const file = ui.file?.id === page.id ? ui.file.is : null
   const here = hub.linksHere(page).length
   const checks = useMemo(() => fromMarkdown(page.md).filter((b) => b.kind === 'check'), [page.md])
   const inks = useMemo(() => readInks(ctx.c.values.inks), [ctx.c.values.inks])
   const conflict = page.state === 'conflict'
+  // The text an editor started from; a page reloaded from its file is another one.
+  const open = `${page.id}:${page.rev}:${conflict}${file ?? ''}`
   // Live, the open page's own last commit.
   const committedMs = useCommitTime(d, page.path, page.edited)
   const committed = d.live ? committedMs && commitWord(committedMs, d.state.data.now) : v.notePanels.history[0]?.time
   const ready = !!page.id && page.loaded
-  const text = draft?.id === page.id ? draft.text : page.md
+  const text = draft?.of === open ? draft.text : page.md
 
   /** Goes to a line, in the source or the preview. */
   const jump = (line: number) => {
@@ -339,6 +229,8 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
     h?.scrollIntoView({ block: 'nearest' })
     h?.focus()
   }
+  // The blank page has no pages beside it.
+  const beside = isBlank && ui.side === 'pages' ? 'due' : ui.side
   const side = (to: typeof ui.side) => (
     <button key={to} type="button" className="ex-b" aria-pressed={ui.side === to} onClick={() => setUi({ side: ui.side === to ? 'due' : to })}>
       {to === 'pages' ? 'Pages' : 'Colors'}
@@ -347,22 +239,29 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
   return (
     <div className="ex-notes">
       <Panel
-        name={page.title || 'Notes'}
-        label={page.title || 'Page'}
+        name={isBlank ? 'Notes' : page.title}
+        label={isBlank ? 'Notes' : page.title || 'Page'}
         focal
         className="ex-page"
         head={
           <span className="ex-bs">
-            <button type="button" className="ex-b" data-main disabled={!ready || mode !== 'edit'} onClick={() => editor.current?.insert(ctx.c.values.template)}>
+            <button type="button" className="ex-b" data-main disabled={!ready || (!isBlank && mode !== 'edit')} onClick={() => editor.current?.insert(ctx.c.values.template)}>
               Add template
             </button>
             {side('colors')}
-            {side('pages')}
+            {!isBlank && side('pages')}
           </span>
         }
-        right={<Seg label="Show the note as" value={mode} of={[['edit', 'Edit'], ['preview', 'Preview']]} onPick={(m) => run(m)} />}
+        right={!isBlank && <Seg label="Show the note as" value={mode} of={[['edit', 'Edit'], ['preview', 'Preview']]} onPick={(m) => run(m)} />}
       >
-        {page.state === 'failed' && <p className="ex-file">Not saved yet: the last save failed</p>}
+        {page.state === 'failed' && (
+          <div className="ex-file">
+            <span>Not saved yet: the last save failed</span>
+            <button type="button" className="ex-b" onClick={() => void hub.flushNotes()}>
+              Retry
+            </button>
+          </div>
+        )}
         {(conflict || file) && (
           <div className="ex-file">
             <span>{conflict ? 'The file changed outside Waypoint' : file === 'same' ? 'The file matches this page' : 'The file is different from this page'}</span>
@@ -375,18 +274,23 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
           </div>
         )}
         {!page.id ? (
-          <p className="dim">{wait(ctx, 'notes') ?? 'No pages yet. Pages, then New page'}</p>
+          <p className="dim">{wait(ctx, 'notes') ?? 'Loading…'}</p>
         ) : !page.loaded ? (
           <p className="dim">Loading page…</p>
-        ) : mode === 'edit' ? (
-          <Source key={`${page.id}:${page.rev}:${conflict}${file ?? ''}`} ctx={ctx} page={page} inks={inks} onText={setDraft} editorRef={editor} />
+        ) : isBlank || mode === 'edit' ? (
+          <>
+            <Pad key={open} page={page} inks={inks} paint={paint} iso={v.now.iso} save={hub.savePage} flush={hub.flushNotes} onTyped={(is) => setTyped({ of: open, is })} onText={(t) => setDraft({ of: open, text: t })} apiRef={editor} onSave={() => run('page save')} />
+            <p className="ex-saved dim" role="status">
+              {savedWord(page, typed?.of === open ? typed.is : null, v.now.time)}
+            </p>
+          </>
         ) : (
           <Preview ctx={ctx} page={page} />
         )}
       </Panel>
       <div className="ex-col">
-        {ui.side === 'colors' && <Colors ctx={ctx} inks={inks} />}
-        {ui.side === 'pages' && (
+        {beside === 'colors' && <Colors ctx={ctx} inks={inks} />}
+        {beside === 'pages' && (
           <>
             <Library ctx={ctx} />
             <NoteSide ctx={ctx} jump={jump} out={linksOut(page.md)} open={checks.filter((b) => b.kind === 'check' && !b.done).length} done={checks.filter((b) => b.kind === 'check' && b.done).length}>
@@ -407,7 +311,7 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
             </NoteSide>
           </>
         )}
-        {ui.side === 'due' && (
+        {beside === 'due' && (
           <>
             <Due ctx={ctx} text={text} input={add} jump={jump} />
             <WeekPanel ctx={ctx} className="grow" />

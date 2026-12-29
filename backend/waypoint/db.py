@@ -268,6 +268,23 @@ MIGRATIONS: list[str] = [
     """,
     # 22: fingerprints (SHA-256) of the story frames a model has read, so none is sent twice (0.19 T1).
     "CREATE TABLE story_frames (hash TEXT PRIMARY KEY, read_ms INTEGER NOT NULL);",
+    # 23: events I removed from Waypoint (0.19 C2): one event (event_id), or every one of a repeating event
+    # (series). Its own table, so a sync, which replaces events, keeps it. Google is never written.
+    """
+    ALTER TABLE events ADD COLUMN series TEXT;
+    UPDATE events SET series = substr(id, 1, length(id) - 17)
+      WHERE id GLOB '?*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z';
+    UPDATE events SET series = substr(id, 1, length(id) - 9)
+      WHERE id GLOB '?*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]';
+    CREATE TABLE event_hidden (
+      id INTEGER PRIMARY KEY, calendar_id TEXT NOT NULL, event_id TEXT, series TEXT,
+      summary TEXT NOT NULL, start TEXT NOT NULL, hidden_ms INTEGER NOT NULL,
+      CHECK ((event_id IS NULL) != (series IS NULL)));
+    CREATE UNIQUE INDEX event_hidden_one ON event_hidden(calendar_id, event_id) WHERE event_id IS NOT NULL;
+    CREATE UNIQUE INDEX event_hidden_all ON event_hidden(calendar_id, series) WHERE series IS NOT NULL;
+    """,
+    # 24: each sync job's last run, asked for with every read of Status (0.19 Y2).
+    "CREATE INDEX runs_job ON runs(job, id);",
 ]
 
 

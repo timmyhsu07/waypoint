@@ -17,6 +17,25 @@ describe('gallery demo state', () => {
     expect(demo.todos(s).at(-1)?.done).toBe(true)
   })
 
+  it('removes an event at once, asks about one that repeats, and puts events back', () => {
+    const find = (s: demo.DemoState, title: string) => s.data.week.filter((e) => e.title === title)
+    let s = start()
+    const [meeting] = find(s, 'Imaging lab meeting')
+    s = run(s, { type: 'pickEvent', key: demo.eventKey(meeting) }, { type: 'removeEvent', event: meeting })
+    expect([find(s, 'Imaging lab meeting').length, s.pickedEvent, s.removedNow?.title]).toEqual([0, null, 'Imaging lab meeting'])
+    s = run(s, { type: 'putBackEvent', id: s.removedNow!.id })
+    expect([s.data.week, s.data.removed]).toEqual([start().data.week, []])
+    const [standup] = find(s, 'RealTorch standup')
+    s = run(s, { type: 'removeEvent', event: standup })
+    expect([s.removing?.title, find(s, 'RealTorch standup').length]).toEqual(['RealTorch standup', 1])
+    expect(run(s, { type: 'askRemove', event: null }).removing).toBeNull()
+    s = run(s, { type: 'removeEvent', event: standup, every: true })
+    expect([s.removing, find(s, 'RealTorch standup').length, s.data.removed?.[0].every]).toEqual([null, 0, true])
+    // Today's own list and its free time follow.
+    const [lab] = s.data.events.filter((e) => e.title === 'Lab sync')
+    expect(run(s, { type: 'removeEvent', event: lab, every: false }).data.events.some((e) => e.title === 'Lab sync')).toBe(false)
+  })
+
   it('adds a to do with the app parser', () => {
     const s = run(start(), { type: 'addTodo', text: 'Read GLIMPSE draft #research fri 45m !' })
     const t = demo.todos(s).find((x) => x.text === 'Read GLIMPSE draft')
@@ -76,11 +95,11 @@ describe('gallery demo state', () => {
   })
 
   it('cycles models and keeps the cap in range', () => {
-    const picked = run(start(), { type: 'pickModel', job: 'Parse event', model: 'ChatGPT' })
-    expect(picked.jobOrder['Parse event'][0]).toBe('ChatGPT')
-    expect(picked.jobOrder['Parse event'].filter((m) => m === 'ChatGPT')).toHaveLength(1)
-    let s = run(start(), { type: 'cycleModel', job: 'Parse event' })
-    expect(demo.jobs(s)[0].model).toBe('Sonnet 5.5')
+    const picked = run(start(), { type: 'pickModel', job: 'Story check', model: 'Haiku 5.5' })
+    expect(picked.jobOrder['Story check'][0]).toBe('Haiku 5.5')
+    expect(picked.jobOrder['Story check'].filter((m) => m === 'Haiku 5.5')).toHaveLength(1)
+    let s = run(start(), { type: 'cycleModel', job: 'Story check' })
+    expect(demo.jobs(s)[0].model).toBe('Gemini')
     for (let i = 0; i < 10; i++) s = run(s, { type: 'cap', byK: -10 })
     expect(s.capK).toBe(10)
   })
@@ -164,16 +183,24 @@ describe('gallery requirement state', () => {
     expect(s.prepAdded).toEqual(['two-sum'])
     s = st(s, { type: 'prepSync' }, { type: 'writeBack', on: true }, { type: 'editPatterns', problem: 'Coin Change', pattern: 'DP 2D' })
     expect(s).toMatchObject({ prepSynced: true, writeBack: true })
+    expect(demo.viewOf(s).sync.rows.find((r) => r.id === 'prep')).toMatchObject({ when: '5:20 PM', said: 'no change' })
+    expect(demo.viewOf(st(s, { type: 'daily', patch: { at: '06:30' } })).sync.daily).toMatchObject({ on: true, at: '06:30' })
     expect(demo.reviews(s)[1].pattern).toBe('DP 2D')
   })
   it('handles model order and key', () => {
-    let s = st(start(), { type: 'saveKey', saved: false }, { type: 'jobUp', job: 'Parse event', index: 1 })
+    let s = st(start(), { type: 'saveKey', saved: false }, { type: 'jobUp', job: 'Story check', index: 1 })
     expect(s.keySaved).toBe(false)
-    expect(demo.jobs(s)[0].models).toEqual(['Sonnet 5.5', 'Haiku 5.5'])
-    s = st(s, { type: 'jobBackup', job: 'Parse event' }, { type: 'jobRemove', job: 'Parse event', index: 0 })
-    expect(demo.jobs(s)[0].models).toEqual(['Haiku 5.5', 'Opus 5.5'])
-    s = st(s, { type: 'jobReset', job: 'Parse event' })
-    expect(demo.jobs(s)[0].model).toBe('Haiku 5.5')
+    expect(demo.jobs(s)[0].models).toEqual(['Haiku 5.5', 'ChatGPT'])
+    s = st(s, { type: 'jobBackup', job: 'Story check' }, { type: 'jobRemove', job: 'Story check', index: 0 })
+    expect(demo.jobs(s)[0].models).toEqual(['ChatGPT', 'Sonnet 5.5'])
+    s = st(s, { type: 'jobReset', job: 'Story check' })
+    expect(demo.jobs(s)[0].model).toBe('ChatGPT')
+  })
+  it('asks an account for its sign-in first, and only then makes a call', () => {
+    let s = st(start(), { type: 'testAccount', name: 'Ollama' }, { type: 'testAccount', name: 'Gemini' })
+    expect(s.tested).toMatchObject({ Ollama: { stage: 'no', says: 'Ollama: not running' }, Gemini: { stage: 'ready', says: 'Signed in' } })
+    s = st(s, { type: 'callAccount', name: 'Gemini' })
+    expect(s.tested.Gemini).toMatchObject({ stage: 'passed', says: 'Passed in 3.1 s' })
   })
   it('computes free time and week load', () => {
     const s = start()
@@ -253,12 +280,18 @@ describe('gallery data bundle', () => {
     for (const k of ['now', 'accounts', 'runs', 'cooldowns', 'patterns', 'status', 'prepSync', 'storyCheck', 'notePaths', 'notes', 'tokensTodayK', 'tokens14d', 'memBudgetGb']) delete v[k]
     // 0.19 added the probability questions the same way.
     for (const k of ['questions', 'topics']) delete v[k]
+    // The Sync page (Y2) reads its rows the same way.
+    delete v.sync
     // 0.12 added the week's all-day events and load state; without them the view is byte for byte the old one.
     const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
-    expect([allDay, state]).toEqual([[], 'ready'])
+    // 0.19 puts what Notes says is due above the hours.
+    expect([allDay, state]).toEqual([[{ day: 1, title: 'cheat sheet, Algorithms', due: 'week/2026-w51.md' }], 'ready'])
     // 0.17 says Hidden for a workspace with no window open, where it said Asleep.
-    const json = JSON.stringify({ ...v, week }).replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
-    expect([json.length, hash(json)]).toEqual([17850, 2749701591])
+    // 0.19 marks the events that repeat, and has a line with a due date in the week's note; its word count is
+    // all that moved then (2749701591 before, checked without the line). T4 took the unused jobs out of `jobs` and
+    // `runs`, the only two parts that changed (17850, 3143124467 before).
+    const json = JSON.stringify({ ...v, week }).replaceAll(',"repeats":true', '').replace('{"kind":"p","text":"Algorithms -> cheat sheet -> December 15"},', '').replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
+    expect([json.length, hash(json)]).toEqual([17646, 623996008])
   })
 
   it('names the shown moment in words, across a month end too', () => {

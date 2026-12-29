@@ -9,6 +9,7 @@ import { fileName, type Problem } from './doc'
 import { bar, lc, nowOf, pad, spark, trunc } from './lib'
 import { helpFor, helpText, type HelpRow } from '../../kit/help'
 import { ROWS, pick, type Command } from './terminal'
+import { openSync } from '../../kit/sync'
 
 export type Out = { t: string; c: string }
 export type Env = {
@@ -135,7 +136,7 @@ export function execute(c: Command, env: Env): Out[] {
           if (d.live) return err('open in gmail to see the original')
           d.toggleOriginal()
           return [line(v.mail.original ? `${v.mail.id}.eml: cleaned view` : `${v.mail.id}.eml: as sent`, 'str')]
-        case 'sync': d.syncMail(); break
+        case 'sync': openSync(); d.syncMail(); break
         case 'gmail': d.openInGmail(); break
         case 'all':
         case 'priority':
@@ -153,7 +154,7 @@ export function execute(c: Command, env: Env): Out[] {
     }
     case 'prep':
       if (c.action === 'sync') {
-        env.go('prep')
+        openSync()
         d.prepSync()
         return []
       }
@@ -178,8 +179,9 @@ export function execute(c: Command, env: Env): Out[] {
       return []
     }
     case 'test':
-      d.testAccount(c.account)
-      return [line(`testing ${lc(c.account)}, one short call`, 'com')]
+      if (c.call) d.callAccount(c.account)
+      else d.testAccount(c.account)
+      return [line(c.call ? `calling ${lc(c.account)} once, it uses tokens` : `asking ${lc(c.account)} for its sign-in, no tokens`, 'com')]
     case 'cap': {
       env.go('models')
       const times = Math.max(1, Math.round(Math.abs(c.by) / 10))
@@ -187,7 +189,7 @@ export function execute(c: Command, env: Env): Out[] {
       return []
     }
     case 'story':
-      env.openWs(SCREEN_FOR_SUGGEST)
+      openSync()
       d.checkStory()
       return []
     case 'suggest': {

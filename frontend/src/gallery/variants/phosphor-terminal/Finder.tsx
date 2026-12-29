@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SCREENS, eventKey } from '../../demo'
 import { matching } from '../../kit/rank'
+import { usePopupIn } from '../../kit/motion'
 import type { Demo } from '../../useDemo'
 import { openUrl, post } from '../../../shell'
 import { GOOGLE_CALENDAR, openProblem, waiting } from './live'
@@ -13,6 +14,7 @@ import { DAY, STATUS_WORD } from '../../kit/rules'
 import { clock12 } from './levels'
 import { THEMES, type Custom } from './settings'
 import { dueText } from '../../kit/todo'
+import { openSync } from '../../kit/sync'
 
 const TABS = ['Workspaces', 'Windows', 'Chrome tabs', 'To dos', 'Inbox', 'Calendar', 'Notes', 'Prep', 'Commands'] as const
 type Tab = (typeof TABS)[number]
@@ -24,6 +26,8 @@ type Level = { kind: 'box'; id: string } | { kind: 'move'; key: string; title: s
 export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Custom; box: string | null; onClose: () => void }) {
   const { v, workspaces } = hub
   const input = useRef<HTMLInputElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  usePopupIn(panel)
   const list = useRef<HTMLUListElement>(null)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<Tab | null>(null)
@@ -151,7 +155,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
     const cmd = (label: string, meta: string, run: () => void) => out.push({ id: `cmd:${label}`, tab: 'Commands', label, meta, actions: [{ key: 'Enter', label: 'Run', run }] })
     for (const s of SCREENS) cmd(`Go to ${s.label}`, 'Page', go(s.id))
     for (const t of THEMES) cmd(`Theme ${t.label}`, 'Theme', () => c.set('theme', t.id))
-    cmd('Sync mail and calendar', 'Google', d.syncMail)
+    cmd('Sync mail and calendar', 'Google', () => (openSync(), d.syncMail()))
     const more = d.hub?.more
     if (!d.live || more) cmd('Connect Google', 'Opens the sign-in', () => (more ? void more.connectGoogle() : d.doAct('Opened', 'the Google sign-in in Chrome')))
     cmd('Google Calendar', 'Opens Chrome', () => (d.live ? openUrl(GOOGLE_CALENDAR) : d.doAct('Opened', 'Google Calendar in Chrome')))
@@ -258,7 +262,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
   const up = v.status.find((s) => s.name === 'Backend')?.ok ?? true
   return (
     <div className="pt-scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKey}>
-      <div className="pt-switcher" role="dialog" aria-modal="true" aria-label="Search">
+      <div ref={panel} className="pt-switcher" role="dialog" aria-modal="true" aria-label="Search">
         <label className="pt-crumbs" htmlFor="pt-q">
           {crumbs.join(' > ')}
         </label>

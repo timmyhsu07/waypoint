@@ -14,29 +14,29 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 
 ## S. Speed
 - S1 One read: `GET /api/live?have=<versions>` answers only the groups whose version changed; the page applies them in one dispatch. A focus within 10 s of the last read reads nothing. The old routes stay.
-- S2 The last three pages stay mounted and hidden (`content-visibility`, `inert`), their timers and pictures stopped. Goal: every page change under 50 ms.
-- S3 Changes show at once and are taken back with a message if the save fails: event removal, notes, settings.
-- S4 Motion: pages 120 ms, popups 90 ms, opacity and transform only, in one place (`kit/motion.ts`). Pictures pause while typing, scrolling or dragging. `look_<design>_motion` still turns it all off.
+- S2 The last three pages stay mounted and hidden (`content-visibility`, `inert`), their timers and pictures stopped. Goal: every page change under 50 ms. **Measured (Dec 28, night), so built another way (ST-G114):** going back to a page already takes 6 to 38 ms (Chromium, painted) and 12 to 46 ms (WebKit, script and layout) in the three designs, so no page is kept hidden. What did cost was the Mono layout, made unseen under every design: it is now made the first time it is shown, and a load asks 9 times instead of 47.
+- S3 (built) Changes show at once and are taken back with a message if the save fails: event removal, notes, settings. Also to dos, priority, event done, the daily sync, the token cap and the Obsidian switch (`atOnce` in `live/actions.ts`). Notes and settings keep the change on screen instead and say "Not saved" with Retry, so nothing typed is lost.
+- S4 (built) Motion: pages 120 ms, popups 90 ms, opacity and place only, in one place (`usePageIn`, `usePopupIn` in `kit/motion.ts`). Code terminal has the Motion switch too. Pictures pause while typing, scrolling or dragging. `look_<design>_motion` still turns it all off.
 
 ## Y. Sync
-- Y1 From 2027-01-01 a daily job syncs Gmail, Google Calendar and the Prep notes. **Choice:** the time (8:00 AM in the demo), and whether anything else syncs on its own (nothing, hourly, or every 3 minutes). Until that date the 3-minute sync stays. Missed while asleep: it runs at wake, once. The last run's day is saved, so a restart doesn't run it twice. No model call.
+- Y1 From 2027-01-01 a daily job syncs Gmail, Google Calendar and the Prep notes. **Picked (Dec 28, night):** at midnight, starting when January 1 begins; nothing else syncs by itself. Built (ST-G105). Until that date the 3-minute sync stays. Missed while asleep: it runs at wake, once. The last run's day is saved, so a restart doesn't run it twice. No model call.
 - Y2 The Sync page (`sync`, its own place in the bar before Settings): Gmail, Google Calendar, Prep notes, internships sheet, internship story, windows and tabs. Each row: last, next, what it uses, one button. Sync everything leaves out the story (it calls a model) and the sheet. Morning switch and time, tokens and the daily limit.
 - Y3 The Sync buttons leave Inbox, Prep, Settings and the Internships workspace, in all four designs, the older layouts and Search's commands ("Sync mail and calendar" opens the page and syncs). Those pages say when the last sync was, with a link.
 
 ## C. Calendar
-- C1 Winter schedule, 2027-01-01 to 2027-01-18: rows in a new table `plan_blocks` (title, workspace, days, start, end, from, to). Shown on the Calendar, Today, Next, Free time and Week load, solid, while Google's events are dashed. Edited beside the week. Never sent to Google. **Choice:** the times. The draft, from the vault's break plan: NeetCode daily 10 to 11; Order Book Jan 2 to 5 and Realtime Chatbot Jan 6 to 18, 12 to 4:30; Applications Mon, Wed, Fri 5 to 6; Kara Lab Tue, Thu, Sat 5 to 7 from Jan 6; RealTorch not set.
-- C2 Remove from Waypoint: a corner button on each event (a full 28 px target), Undo, and a list to put events back. New table `event_hidden (calendar_id, event_id, series, hidden_ms)`, beside `event_done`; a sync keeps it. Hidden events leave every page. Google scopes stay read-only; nothing is written to Google. Store `recurringEventId` with each event for "every one". **Choice:** ask for a repeating event, or always only that one.
+- C1 Winter schedule, 2027-01-01 to 2027-01-18: rows in a new table `plan_blocks` (title, workspace, days, start, end, from, to). Shown on the Calendar, Today, Next, Free time and Week load, solid, while Google's events are dashed. Edited beside the week. Never sent to Google. **Picked:** the times, RealTorch's too, are added later. The draft, from the vault's break plan: NeetCode daily 10 to 11; Order Book Jan 2 to 5 and Realtime Chatbot Jan 6 to 18, 12 to 4:30; Applications Mon, Wed, Fri 5 to 6; Kara Lab Tue, Thu, Sat 5 to 7 from Jan 6; RealTorch not set.
+- C2 Remove from Waypoint: a corner button on each event (a full 28 px target), Undo, and a list to put events back. New table `event_hidden (calendar_id, event_id, series, hidden_ms)`, beside `event_done`; a sync keeps it. Hidden events leave every page. Google scopes stay read-only; nothing is written to Google. Store `recurringEventId` with each event for "every one". **Picked:** a repeating event asks: only this one, or every one. Built (ST-G108).
 
 ## N. Notes
-- N1 One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
-- N2 Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
-- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W4). **Choice:** always, or only from 3 days before. The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
-- N4 **Choice:** due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
-- N5 The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
+- N1 (built) One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
+- N2 (built) Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
+- N3 (built) Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W4). **Picked:** it flashes from 2 days before, through the day; a late one stands still in red. Built (ST-G109). The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
+- N4 **Picked:** yes. Built (ST-G109, `/api/notes/dues`). Due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
+- N5 (built) The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
 
 ## K. Control, Settings, keys
 - K1 Control (popup, top right; my words of 18:54, built in ST-G59): the list of 0.18 stays, with Zoom, the Map panels, what is on every page, All settings, Page tools and Reset look. Design and Color are lists (`control/Picker.tsx`); the line pointed at, or reached with the arrows, shows a picture of the Map in it beside the popup (`control/previews/`, 29 pictures of sample data, made again by `frontend/scripts/look-previews.py`). Only a click or Enter picks.
-- K2 Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
+- K2 (built) Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
 - K4 Settings in three colors besides its text, in every design (my words, 21:23; built in ST-G63, `nav/tones.ts`): a section's name, what is on or picked, and a value or a button. Each color has its own three, at 4.5:1.
 - K3 Cmd + − 0 is the only zoom key. The Map and the Workspaces board zoom only by their − + Fit buttons: take out Ctrl + − 0, pinch and the wheel (`kit` boards, `contour/canvas.tsx`, `canvas/useCanvas.ts`, code-editor's `onKey`). The popup keeps its own Cmd + −. Change the Keys section and AGENTS.md.
 
@@ -55,7 +55,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - W3 The Map, on trial (Control's "New buildings", `towers`; off brings back the blocks): the same buildings, and a city that goes on for as far as the Map is moved or zoomed out (`Sprawl.tsx`), dimmer the farther it is, so the workspaces are the brightest.
 - W4 The city lives (`Life.tsx`): now and then a room's light goes on or off, bands of light run up the buildings and change color, lamps on the masts blink, and one sign at a time, picked anew by chance, flickers for two seconds, never more than twice a second. This takes back W3 of 19:18 for that one sign; every other label is steady (`steady.test.ts`). One canvas, five times a second, and none of it with Motion off or reduced motion.
 - W5 The date reads "Jan 4 Mon, 10:20 AM" and the colon blinks once a second, also in the Map's big clock.
-- W6 The Map's folders, on trial (Control, "Map folders"): Files as now; Sheets, a sheet per window that goes to it; Towers, the workspace's buildings seen through its folder; Shards, a cartridge whose Out hides and In shows its windows; Drawer, the picked folder pulled out with its windows, its next to do and Start. "Line under them": State opens the workspace, Next starts the timer on its first to do, Memory hides or shows its windows, Left off opens it. **Choice:** which one stays, and which line.
+- W6 The Map's folders, on trial (Control, "Map folders"): Files as now; Sheets, a sheet per window that goes to it; Towers, the workspace's buildings seen through its folder; Shards, a cartridge whose Out hides and In shows its windows; Drawer, the picked folder pulled out with its windows, its next to do and Start. "Line under them": State opens the workspace, Next starts the timer on its first to do, Memory hides or shows its windows, Left off opens it. **Picked:** the newest look; the others and their settings are gone (ST-G106).
 - W7 Name letters, on trial: my own (ST-G58) or four open fonts (Audiowide, Orbitron, Goldman, Black Ops One). The lettering in my picture of 21:28 is the game's own logo, so it is not traced or copied. **Choice:** which one stays.
 
 ## U. Picker, help, boards (my words, 2026-12-27, 21:58 to 21:59; built in ST-G66 to ST-G69)
@@ -90,7 +90,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - E2 Headings on Today close and open with the arrow before them, and stay the way I left them. A opens "to do" first. Built in ST-G86.
 - E3 Settings is `settings.json`: numbered lines, parts that close, an outline at the right. Built in ST-G88.
 - E4 Sync is `sync.yml`, with the same three parts as on the Sync page: `sources:`, `every_morning:`, `tokens:`. In the demo; build it with the Sync page.
-- E5 Notes is `notes.md`, the blank page as an editor: line numbers, the line you are on lit, colors for `#` headings, `//` comments, checklists and #workspaces beside the `->` template's own, a small map of the page at the right, line and column at the top. In the demo; build it with the blank Notes page.
+- E5 (built) Notes is `notes.md`, the blank page as an editor: line numbers, the line you are on lit, colors for `#` headings, `//` comments, checklists and #workspaces beside the `->` template's own, a small map of the page at the right, line and column at the top. In the demo; build it with the blank Notes page.
 
 ### The two Cyber designs (my words, 2026-12-28, 02:44)
 - E6 Cyber + code has the Orbital colors of Cyber + Mono, value by value; a test keeps them the same. Built in ST-G90 and ST-G91.
@@ -113,10 +113,10 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - F12 Until the blank Notes page (N1) is built, Notes in Cyber shows the open page; Pages beside it has the tree, the links and the rest. N2 (the template, Tab from part to part) and reading a date in a line are built there already (`inks.ts`).
 
 ## T. Tokens
-- T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
-- T2 The cap's default becomes 30,000 (**Choice**); a cap I set myself stays.
-- T3 A button that calls a model says so. Test checks the sign-in first; the call is a second click.
-- T4 Jobs without a caller leave the Models page and the job list. Their code goes too.
+- T1 (built) The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
+- T2 (built) The cap's default becomes 30,000 (**Picked**, ST-G104); a cap I set myself stays.
+- T3 (built, ST-G113) A button that calls a model says so. Test checks the sign-in first; the call is a second click.
+- T4 (built) Jobs without a caller leave the Models page and the job list. Their code goes too.
 
 ## Checks
 `make test`, `make lint`, `make build`, `make app` under `caffeinate -i`. New tests: the daily job (date, time, sleep, restart, clock change), hidden events after a sync and for a series, plan blocks in Free time, the template and date reading (every month, short names, Feb 29, "late"), no zoom from keys, pinch or wheel on the canvases, `/api/live` versions, and the same words and actions on the map at 390 and 1440 px. Then look at every page in the four designs at 67, 100 and 150%, in Orbital, Sumi and Wangan. One reviewer, one fix round. Stop, show me P0's numbers before and after, and ask before Ship.

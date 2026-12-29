@@ -59,6 +59,8 @@ const JOB_NAMES: Record<string, string> = {
 export function jobName(job: string): string {
   return JOB_NAMES[job] ?? job.split('_').join(' ')
 }
+/** The other way: the job behind a name on screen. */
+export const jobId = (name: string): string => Object.keys(JOB_NAMES).find((k) => JOB_NAMES[k] === name) ?? name.split(' ').join('_')
 
 /** Each job's tokens over the range and its share of them, as a bar: biggest first. */
 export function jobBars(days: UsageDay[], width = 14): { name: string; bar: string; v: string; pct: string }[] {

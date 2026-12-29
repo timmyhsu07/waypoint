@@ -9,14 +9,14 @@ const ARGS: Partial<Record<keyof Reader, unknown[]>> = {
 }
 
 it('reads each part under the path api.ts asks for, and gives the same answer', async () => {
-  const body = { tasks: [1], threads: [2], suggestions: [3] }
+  const body = { tasks: [1], threads: [2], suggestions: [3], hidden: [4], dues: [5] }
   const asked: string[] = []
   vi.stubGlobal('fetch', async (path: string) => {
     asked.push(path)
     return new Response(JSON.stringify(body))
   })
   const names = Object.keys(readerOf({})) as (keyof Reader)[]
-  expect(names).toHaveLength(22)
+  expect(names).toHaveLength(25)
   for (const name of names) {
     const args = ARGS[name] ?? []
     asked.length = 0

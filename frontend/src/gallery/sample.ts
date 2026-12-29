@@ -1,6 +1,8 @@
 // Design gallery: the one set of sample content every variant shows (build 0.7 workspaces, Mon 14 Dec 2026,
 // 5:20 PM), so the directions can be compared on the same day. Nothing here comes from the API.
 
+import type { SyncData } from './kit/sync'
+
 export type FixedWorkspaceId = 'research' | 'academic' | 'internships' | 'realtorch' | 'prep'
 /** A workspace's id: a node's slug, so the five fixed ids plus any workspace added later. */
 export type WorkspaceId = FixedWorkspaceId | (string & {})
@@ -28,9 +30,16 @@ export type SampleTodo = {
 /** Hours as decimals (17.5 = 5:30 PM). `day` 0 is Monday 14 Dec. */
 /** Live data only: `place` and `calendar` as Google has them (left out when empty), and `week`, the Monday (YYYY-MM-DD)
  * of an event outside the current week, so its key never matches this week's. */
-export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline'; place?: string; calendar?: string; week?: string }
+export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline'; place?: string; calendar?: string; week?: string } & EventRef
 /** An event without a time, by weekday (0 is Monday); one row per day it covers. */
-export type SampleAllDay = { day: number; title: string; calendar?: string }
+/** `due` is a date written in Notes, with the page it is on: no event, so there is nothing to remove. */
+export type SampleAllDay = { day: number; title: string; calendar?: string; due?: string } & EventRef
+/** A line of a page with a date: `from -> what -> when`; `date` is yyyy-mm-dd. */
+export type NoteDue = { path: string; line: number; what: string; from: string; when: string; date: string }
+/** `ref` is the real event behind a shown one (live only); one that repeats is asked about before it is removed. */
+export type EventRef = { ref?: string; repeats?: boolean }
+/** An event removed from Waypoint: `every` when all of a repeating one went. */
+export type RemovedEvent = { id: string; title: string; when: string; every: boolean }
 /** Live data only: another week the user opened. `failed` means it never loaded. */
 export type OtherWeek = { state: 'loading' | 'ready' | 'failed'; events: SampleEvent[]; allDay: SampleAllDay[] }
 export type SampleMail = {
@@ -144,8 +153,8 @@ export const TODOS: SampleTodo[] = [
 
 /** Today's events (Monday). */
 export const EVENTS: SampleEvent[] = [
-  { day: 0, start: 9.5, end: 10.75, title: 'CS 344 lecture', ws: 'academic', kind: 'event' },
-  { day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: 'research', kind: 'event' },
+  { day: 0, start: 9.5, end: 10.75, title: 'CS 344 lecture', ws: 'academic', kind: 'event', repeats: true },
+  { day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: 'research', kind: 'event', repeats: true },
   { day: 0, start: 15, end: 16.5, title: 'Algorithms review session', ws: 'academic', kind: 'event' },
   { day: 0, start: 19, end: 19.75, title: 'Mock interview', ws: 'prep', kind: 'event' },
 ]
@@ -163,7 +172,7 @@ export const WEEK: SampleEvent[] = [
   ...EVENTS,
   { day: 1, start: 8.5, end: 11.5, title: 'Algorithms final', ws: 'academic', kind: 'deadline' },
   { day: 1, start: 14, end: 15, title: 'Imaging lab meeting', ws: 'research', kind: 'event' },
-  { day: 2, start: 10, end: 10.5, title: 'RealTorch standup', ws: 'realtorch', kind: 'event' },
+  { day: 2, start: 10, end: 10.5, title: 'RealTorch standup', ws: 'realtorch', kind: 'event', repeats: true },
   { day: 2, start: 16, end: 17, title: 'Time series check-in', ws: 'research', kind: 'event' },
   { day: 3, start: 18, end: 19, title: 'CSO e-board', ws: 'academic', kind: 'event' },
   { day: 3, start: 21, end: 22, title: 'Pset 9 due', ws: 'academic', kind: 'deadline' },
@@ -241,6 +250,7 @@ export const NOTES: SampleNote[] = [
       { kind: 'h', text: 'Notes' },
       { kind: 'p', text: 'Ablation: seed 2 drifts after epoch 40. Try a lower learning rate before adding seeds.' },
       { kind: 'p', text: 'RealTorch wants a start date. Ask about Dec 28 so finals are done.' },
+      { kind: 'p', text: 'Algorithms -> cheat sheet -> December 15' },
       { kind: 'h', text: 'Links' },
       { kind: 'p', text: 'See [[GLIMPSE log]] and [[Winter plan]] for the longer picture.' },
     ],
@@ -372,18 +382,16 @@ export const ACCOUNTS: SampleAccount[] = [
 
 /** Each job's models in the order they are tried; clicking cycles the first one. */
 export const JOBS: SampleJob[] = [
-  { job: 'Parse event', models: ['Haiku 5.5', 'Sonnet 5.5'], fallback: 'Pro, then API' },
-  { job: 'Draft reply', models: ['Sonnet 5.5', 'Haiku 5.5'], fallback: 'Pro, then API' },
   { job: 'Story check', models: ['ChatGPT', 'Haiku 5.5'], fallback: 'ChatGPT login' },
-  { job: 'Shutdown note', models: ['Haiku 5.5', 'Sonnet 5.5'], fallback: 'Pro' },
+  { job: 'Test', models: ['Haiku 5.5', 'ChatGPT', 'Gemini'], fallback: 'Pro, then API' },
 ]
 export const MODEL_CHOICES = ['Haiku 5.5', 'Sonnet 5.5', 'Opus 5.5', 'ChatGPT', 'Gemini']
 
 export const RUNS: SampleRun[] = [
-  { time: '5:02 PM', job: 'Parse event', via: 'Pro', tokens: '0.3K' },
+  { time: '5:02 PM', job: 'Test', via: 'Pro', tokens: '0.3K' },
   { time: '3:40 PM', job: 'Story check', via: 'ChatGPT', tokens: '1.1K' },
-  { time: '11:18 AM', job: 'Draft reply', via: 'Pro', tokens: '1.4K' },
-  { time: '9:01 AM', job: 'Shutdown note', via: 'Pro', tokens: '0.3K' },
+  { time: '11:18 AM', job: 'Story check', via: 'ChatGPT', tokens: '1.4K' },
+  { time: '9:01 AM', job: 'Test', via: 'Pro', tokens: '0.3K' },
 ]
 
 /** Token cap in thousands; tokens used today. */
@@ -403,7 +411,7 @@ export type LogEntry = { time: string; verb: string; what: string }
 export const LOG: LogEntry[] = [
   { time: '5:14 PM', verb: 'Filed', what: 'Chrome to Research' },
   { time: '5:02 PM', verb: 'Synced', what: 'Gmail, 2 new' },
-  { time: '4:48 PM', verb: 'Parsed', what: 'Lunch with lab' },
+  { time: '4:48 PM', verb: 'Added', what: 'Lunch with lab' },
   { time: '4:30 PM', verb: 'Done', what: 'Merge Intervals review' },
   { time: '4:05 PM', verb: 'Slept', what: 'Prep, freed 0.7 GB' },
 ]
@@ -463,6 +471,21 @@ export const COOLDOWNS: { via: string; until: string; why: string }[] = [
 ]
 
 /** The Map's Status panel: what the backend already knows, no probes. */
+/** The Sync page (Y2), as the sample day finds it. */
+export const SYNC: SyncData = {
+  rows: [
+    { id: 'mail', when: '5:18 PM', said: '3 threads changed', ok: true, busy: false },
+    { id: 'calendar', when: '5:18 PM', said: '4 calendars, 31 events', ok: true, busy: false },
+    { id: 'prep', when: '8:00 AM', said: '150 notes read, 1 marked done', ok: true, busy: false },
+    { id: 'sheet', when: '', said: 'Linked', ok: true, busy: false },
+    { id: 'story', when: '3:40 PM', said: '3 found, 2 new', ok: true, busy: false },
+    { id: 'windows', when: '', said: '14 windows, 23 tabs', ok: true, busy: false },
+  ],
+  connected: true,
+  sheet: 'linked',
+  daily: { on: true, at: '00:00', started: false, from: '2027-01-01' },
+}
+
 export const STATUS: { name: string; ok: boolean; detail: string }[] = [
   { name: 'Backend', ok: true, detail: 'Up 2 days' },
   { name: 'Hammerspoon', ok: true, detail: 'Hotkey on, 14 windows' },
@@ -485,6 +508,18 @@ export const MAIL_SENT: Record<string, { to: string; date: string }> = {
 export const PREP_SYNC = { vault: '~/Technicals', folder: 'NeetCode 150', wouldMarkDone: ['Valid Anagram', 'Group Anagrams'] }
 
 /** Notes kept as files: the page's path, shown as the note's location. */
+export const NOTE_DUES: NoteDue[] = [{ path: 'week/2026-w51.md', line: 8, what: 'cheat sheet', from: 'Algorithms', when: 'December 15', date: '2026-12-15' }]
+
+export const BLANK_TEXT = `# This week
+Algorithms -> cheat sheet -> December 15
+GLIMPSE -> batch 3 figures -> December 18
+Example Co -> online assessment -> December 13
+
+// nothing here needs a title or a folder
+- [ ] ask the lab about the figures #research
+- [x] pset 8 #academic
+`
+
 export const NOTE_PATHS: Record<string, string> = {
   'week-51': 'week/2026-w51.md',
   'glimpse-log': 'workspaces/research/glimpse-log.md',
@@ -550,12 +585,18 @@ export type DemoData = {
   week: SampleEvent[]
   /** Live data only: this week's all-day events, and the other weeks opened so far, by Monday (YYYY-MM-DD). */
   allDay?: SampleAllDay[]
+  /** Events removed from Waypoint, newest first, to put back. */
+  removed?: RemovedEvent[]
   otherWeeks?: Record<string, OtherWeek>
   notes: SampleNote[]
+  /** The blank Notes page's text (sample only; live it is read from notes.md). */
+  blank?: string
   notePaths: Record<string, string>
   noteWs: Record<string, WorkspaceId>
   backlinks: string[]
   noteCommits: { time: string; note: string; files: number }[]
+  /** The due dates written in Notes, soonest first. */
+  dues?: NoteDue[]
   reviews: SampleReview[]
   attempts: SampleAttempt[]
   patterns: SamplePattern[]
@@ -583,6 +624,7 @@ export type DemoData = {
   tokenCapK: number
   stats: { freeHours: number; repliesWaiting: number; tokensToday: string; memoryGb: number }
   status: { name: string; ok: boolean; detail: string }[]
+  sync: SyncData
   storyCheck: { last: string; frames: number; found: number }
   suggested: { company: string; role: string; place: string; deadline: string }[]
   log: LogEntry[]
@@ -611,6 +653,8 @@ export const SAMPLE_DATA: DemoData = {
   noteWs: NOTE_WS,
   backlinks: BACKLINKS,
   noteCommits: NOTE_COMMITS,
+  dues: NOTE_DUES,
+  blank: BLANK_TEXT,
   reviews: REVIEWS,
   attempts: ATTEMPTS,
   questions: QUESTIONS,
@@ -631,6 +675,7 @@ export const SAMPLE_DATA: DemoData = {
   tokenCapK: TOKEN_CAP_K,
   stats: STATS,
   status: STATUS,
+  sync: SYNC,
   storyCheck: STORY_CHECK,
   suggested: SUGGESTED,
   log: LOG,

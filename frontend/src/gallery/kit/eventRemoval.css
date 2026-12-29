@@ -1,0 +1,14 @@
+/* Removing an event (EventRemoval.tsx). Colors and buttons are each design's own. */
+.kit-rm { display: grid; justify-items: start; gap: 8px; margin-top: 10px; }
+.kit-rm p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.kit-rm-btns { display: flex; flex-wrap: wrap; gap: 7px; }
+.kit-rm ul { display: grid; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.kit-rm li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kit-rm li > span { min-width: 0; overflow-wrap: anywhere; }
+.kit-rm li > button { flex: none; }
+.kit-rm em { font-style: normal; }
+button.kit-rmx { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.kit-rmx path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+button.kit-rmx.on-block { position: absolute; z-index: 5; opacity: 0; }
+button:hover + .kit-rmx.on-block, button[aria-pressed='true'] + .kit-rmx.on-block, .kit-rmx.on-block:is(:hover, :focus-visible) { opacity: 1; }
+@media (hover: none) { button.kit-rmx.on-block { opacity: 1; } }

@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 from google_fixtures import FakeApi, calendar_item, event
 
-from waypoint.calendar import sync_calendar, week
+from waypoint.calendar import next_event, sync_calendar, week
 
 NY = ZoneInfo("America/New_York")
 DAY = date(2026, 12, 7)  # a Monday
@@ -206,3 +206,70 @@ def test_done_flag_survives_a_sync_and_unknown_is_404(client, settings):
     assert [e["done"] for d in week_["days"] for e in d["events"]] == [False]
     body["event_id"] = "nope"
     assert client.put("/api/calendar/done", json=body).status_code == 404
+
+
+def lecture(day: str, rid: str = "lec") -> dict:
+    stamp = day.replace("-", "")
+    start, end = f"{day}T10:00:00-05:00", f"{day}T11:00:00-05:00"
+    return event(f"{rid}_{stamp}T150000Z", start, end, summary="Lecture", recurringEventId=rid)
+
+
+def seen(client, start: str = "2026-12-07", days: int = 14) -> list[str]:
+    body = client.get("/api/calendar/week", params={"start": start, "days": days}).json()
+    return [e["id"] for d in body["days"] for e in d["events"]]
+
+
+ONE_OFF = event("e1", "2026-12-07T13:00:00-05:00", "2026-12-07T14:00:00-05:00")
+SERIES = [lecture("2026-12-07"), lecture("2026-12-09"), lecture("2026-12-14", "lec_R20261214T150000")]
+
+
+def test_a_removed_event_stays_away_after_a_sync_and_comes_back(client, conn):
+    api = FakeApi(routes([ONE_OFF, *SERIES]))
+    sync_calendar(conn, api, date(2026, 12, 7), tz=NY)
+    body = {"calendar_id": "me@example.com", "event_id": "e1"}
+    r = client.post("/api/calendar/hidden", json=body)
+    assert r.status_code == 201
+    assert client.post("/api/calendar/hidden", json=body).json() == r.json()  # twice is once
+    sync_calendar(conn, api, date(2026, 12, 7), tz=NY)
+    assert "e1" not in seen(client) and len(seen(client)) == 3
+    assert next_event(conn, at(12), {}, NY)["id"] != "e1"
+    listed = client.get("/api/calendar/hidden").json()["hidden"]
+    assert [(h["summary"], h["every"]) for h in listed] == [("Lab sync", False)]
+    assert client.delete(f"/api/calendar/hidden/{listed[0]['id']}").status_code == 204
+    assert "e1" in seen(client)
+    assert client.delete(f"/api/calendar/hidden/{listed[0]['id']}").status_code == 404
+
+
+def test_one_of_a_repeating_event_or_every_one(client, conn):
+    api = FakeApi(routes([ONE_OFF, *SERIES]))
+    sync_calendar(conn, api, date(2026, 12, 7), tz=NY)
+    first = {"calendar_id": "me@example.com", "event_id": SERIES[0]["id"]}
+    client.post("/api/calendar/hidden", json=first)
+    assert seen(client) == ["e1", SERIES[1]["id"], SERIES[2]["id"]]
+    every = {**first, "event_id": SERIES[1]["id"], "every": True}
+    kept = client.post("/api/calendar/hidden", json=every).json()["id"]
+    assert seen(client) == ["e1"]  # also the part Google split off
+    # A later week, synced for the first time, stays empty too.
+    later = lecture("2026-12-21")
+    sync_calendar(conn, FakeApi(routes([ONE_OFF, *SERIES, later])), date(2026, 12, 14), tz=NY)
+    assert seen(client, "2026-12-21", 7) == []
+    client.delete(f"/api/calendar/hidden/{kept}")
+    assert seen(client) == ["e1", SERIES[1]["id"], SERIES[2]["id"]]  # the one removed by itself stays removed
+    once = {"calendar_id": "me@example.com", "event_id": "e1", "every": True}
+    assert client.post("/api/calendar/hidden", json=once).status_code == 409
+    assert client.post("/api/calendar/hidden", json={**once, "event_id": "gone"}).status_code == 404
+
+
+def test_the_same_id_in_another_calendar_stays(client, conn):
+    api = FakeApi(routes([ONE_OFF], [ONE_OFF]))
+    sync_calendar(conn, api, date(2026, 12, 7), tz=NY)
+    client.post("/api/calendar/hidden", json={"calendar_id": "me@example.com", "event_id": "e1"})
+    assert seen(client) == ["e1"]
+
+
+def test_removing_never_writes_to_google(client, conn):
+    api = FakeApi(routes([ONE_OFF]))
+    sync_calendar(conn, api, date(2026, 12, 7), tz=NY)
+    calls = len(api.calls)
+    client.post("/api/calendar/hidden", json={"calendar_id": "me@example.com", "event_id": "e1"})
+    assert len(api.calls) == calls

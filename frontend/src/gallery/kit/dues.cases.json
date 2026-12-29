@@ -1,0 +1,40 @@
+{
+  "today": "2026-12-14",
+  "dates": [
+    ["December 15", "2026-12-15"],
+    ["Dec 15", "2026-12-15"],
+    [" Dec. 15th ", "2026-12-15"],
+    ["Sept 1", "2027-09-01"],
+    ["January 5", "2027-01-05"],
+    ["december 1", "2026-12-01"],
+    ["October 30", "2026-10-30"],
+    ["October 29", "2027-10-29"],
+    ["Feb 30", null],
+    ["February 29", null],
+    ["December 0", null],
+    ["Smarch 3", null],
+    ["December", null],
+    ["De 5", null],
+    ["12.15", null]
+  ],
+  "page": [
+    "Winter -> demo -> January 14",
+    "[Class/Topic] -> [specific name of assignment] -> [Month Date]",
+    "Physics -> [task] -> January 3",
+    "Algorithms -> DP, papers -> December 15 -> Room 12",
+    "- [x] Old -> thing -> December 15",
+    "- [ ] Research -> figures -> December 13",
+    "Essay -> December 16",
+    "no date -> here",
+    "December 15 -> a date first is a topic",
+    "<!-- waypoint:todos -->",
+    "Mine -> already a to do -> December 15",
+    "<!-- /waypoint:todos -->"
+  ],
+  "dues": [
+    { "line": 0, "what": "demo", "from": "Winter", "when": "January 14", "date": "2027-01-14" },
+    { "line": 3, "what": "DP, papers, Room 12", "from": "Algorithms", "when": "December 15", "date": "2026-12-15" },
+    { "line": 5, "what": "figures", "from": "Research", "when": "December 13", "date": "2026-12-13" },
+    { "line": 6, "what": "Essay", "from": "Essay", "when": "December 16", "date": "2026-12-16" }
+  ]
+}

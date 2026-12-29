@@ -25,7 +25,8 @@ export type UiEvent =
   | { type: 'theme'; id: ThemeId }
   | { type: 'style'; id: StyleId }
   | { type: 'page'; page: PageId; thread?: string; prefill?: string; box?: number; event?: CalEvent; path?: string }
-  | { type: 'settings'; open: boolean }
+  /** `sync`: the Sync page, which opens the same way. */
+  | { type: 'settings'; open: boolean; sync?: boolean }
   | { type: 'palette' }
   | { type: 'sync' }
   | { type: 'connect' }

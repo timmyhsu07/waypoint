@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useAddLine } from '../../../styles/drafts'
+import { EventRemoval } from '../../kit/EventRemoval'
 import { useAsk } from '../../kit/ask'
 import { Moving } from '../../kit/Moving'
 import type { Draw } from '../../kit/motion'
@@ -246,7 +247,7 @@ export function TodoRow({ ctx, t, brief, place = true }: { ctx: Ctx; t: Todo; br
 }
 
 /** The next event, or the one picked. */
-export function NextPanel({ ctx, className }: { ctx: Ctx; className?: string }) {
+export function NextPanel({ ctx, className, list }: { ctx: Ctx; className?: string; list?: boolean }) {
   const { v, events } = ctx.hub
   const { hour: now, day: today } = v.now
   const picked = v.pickedEvent
@@ -268,11 +269,13 @@ export function NextPanel({ ctx, className }: { ctx: Ctx; className?: string }) 
           {picked && (
             <div className="ex-bs">
               <Cmd ctx={ctx} cmd="event done" text={picked.done ? 'Not done' : 'Done'} on={picked.done} />
+              <Cmd ctx={ctx} cmd="event remove" text="Remove" />
               <Cmd ctx={ctx} cmd="event off" text="Back to next" />
             </div>
           )}
         </>
       )}
+      <EventRemoval d={ctx.d} btn="ex-b" quiet="dim" list={list} />
     </Panel>
   )
 }

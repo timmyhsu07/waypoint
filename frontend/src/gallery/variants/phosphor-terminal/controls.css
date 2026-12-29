@@ -253,7 +253,6 @@
   display: block;
   height: 100%;
   background: repeating-linear-gradient(-62deg, var(--c, var(--ok)) 0 4px, transparent 4px 7px);
-  transition: width 0.35s;
 }
 .pt-bar i {
   position: absolute;

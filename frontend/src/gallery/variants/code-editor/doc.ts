@@ -240,6 +240,7 @@ export function describe(a: string, ctx: Ctx): Described {
   const [x, y, z] = rest.split(':')
   const v = ctx.view
   switch (k) {
+    case 'due': return { label: `Due, from ${rest}: open the page` }
     case 'todo': {
       const t = v.todos.find((t) => t.id === x)
       return t ? { label: `To do: ${t.text}`, pressed: t.done } : {}
@@ -295,7 +296,8 @@ export function describe(a: string, ctx: Ctx): Described {
     case 'pat': return { hint: 'Change the pattern' }
     case 'mode': return { pressed: ctx.ui.noteMode === x }
     case 'pickm': return { label: `${rest} starts with ${v.jobs.find((j) => j.job === rest)?.model}, pick another`, hint: 'Pick another model', expanded: ctx.ui.x.modelPick === rest }
-    case 'test': return { label: `Test ${rest}` }
+    case 'test': return { label: `Test ${rest}: asks for the sign-in, no tokens` }
+    case 'testcall': return { label: `Make one model call to ${rest}. It uses tokens` }
     case 'capDown': return { label: 'Lower the daily cap by 10K' }
     case 'capUp': return { label: 'Raise the daily cap by 10K' }
     case 'sugAdd': return { label: `Add ${v.suggestions[Number(x)]?.company} to the Sheet` }

@@ -13,16 +13,17 @@ import { MapPage } from './pages/Map'
 import Models from './pages/Models'
 import Notes from './pages/Notes'
 import Prep from './pages/Prep'
+import Sync from './pages/Sync'
 import Today from './pages/Today'
 import Workspaces from './pages/Workspaces'
 import Palette from './Palette'
 import { post, shellMode } from './shell'
 import { rootClass } from './control'
 import { THEMES, isThemeId } from './themes'
-import { showSettings } from './gallery/nav/model'
+import { showOver } from './gallery/nav/model'
 import { ZoomBox } from './gallery/control/Zoom'
 import { canZoom, connectPrefs, loadPrefs, zoomBy, zoomKey } from './prefs'
-import { emit, onUi } from './ui'
+import { emit, onUi, type UiEvent } from './ui'
 import { useLook } from './useLook'
 import { PICKS, STYLES, type StyleId, styleRootClass } from './styles/styles'
 import { useStyle } from './styles/useStyle'
@@ -49,7 +50,7 @@ const IN_APP = shellMode() === 'app'
  */
 export default function App() {
   const { look, change: changeLook, reset: resetLook, reload: reloadLook } = useLook()
-  const { style, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle, saves } = useStyle()
+  const { style, known, customRows, theme: styleTheme, setTheme: setStyleTheme, setStyle, reload: reloadStyle, saves } = useStyle()
   useEffect(() => {
     const id = window.setTimeout(() => PICKS.forEach(s => { if (s.id !== style) warmDesign(s.id) }), 120)
     return () => window.clearTimeout(id)
@@ -57,9 +58,16 @@ export default function App() {
   const [page, setPage] = useState<PageId>(DEFAULT_PAGE)
   const [selections] = useState(createSelections)
   const [tools, setTools] = useState(false)
-  // The settings link waits here for the design it opens in.
-  const [settingsIn, setSettingsIn] = useState<StyleId | null>(null)
+  // A link to Settings or Sync waits here for the design it opens in.
+  const [overIn, setOverIn] = useState<{ style: StyleId; what: 'settings' | 'sync' } | null>(null)
   const fullPage = style === 'terminal' || tools
+  // S2: the frame and its pages (Mono, Page tools) are made the first time they are shown, and stay. Under another
+  // design they would only ask for what nobody sees: 42 requests at each load.
+  const [framed, setFramed] = useState(false)
+  if (known && fullPage && !framed) setFramed(true)
+  const waits = useRef<UiEvent[]>([])
+  /** An event for one of the frame's pages; it waits until they are there to hear it. */
+  const tell = useCallback((ev: UiEvent) => void (framed ? emit(ev) : waits.current.push(ev)), [framed])
   const [paletteOpen, setPaletteOpen] = useState(!IN_APP)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -109,9 +117,9 @@ export default function App() {
   const openTools = useCallback(() => {
     setTools(true)
     setPaletteOpen(false)
-    emit(pageTarget(pageNow.current, selections.values))
+    tell(pageTarget(pageNow.current, selections.values))
     setShown(n => n + 1)
-  }, [selections])
+  }, [selections, tell])
 
   const backToDesign = useCallback(() => {
     setPaletteOpen(false)
@@ -119,14 +127,21 @@ export default function App() {
   }, [])
 
   const changeStyle = useCallback((id: StyleId, theme?: string) => {
-    setSettingsIn(null)
+    setOverIn(null)
     if (id === 'terminal') {
-      if (style !== 'terminal' && !tools) emit(pageTarget(pageNow.current, selections.values))
+      if (style !== 'terminal' && !tools) tell(pageTarget(pageNow.current, selections.values))
       if (isThemeId(theme)) changeLook({ theme })
     }
     backToDesign()
     setStyle(id, id === 'terminal' ? undefined : theme)
-  }, [backToDesign, changeLook, selections, setStyle, style, tools])
+  }, [backToDesign, changeLook, selections, setStyle, style, tell, tools])
+
+  /** Y2: the design's own Sync; Mono, Contour and Page tools have it as a page. */
+  const openSync = useCallback(() => {
+    if (!tools && PICKS.some((s) => s.id === style)) return showOver('sync')
+    setTools(style !== 'terminal')
+    goPage('sync')
+  }, [goPage, style, tools])
 
   const refreshGoogle = useCallback(() => {
     getGoogleStatus()
@@ -166,9 +181,10 @@ export default function App() {
           changeStyle(ev.id)
           flash(`Style: ${STYLES.find((s) => s.id === ev.id)?.label ?? ev.id}`)
         } else if (ev.type === 'page') {
-          goPage(ev.page)
+          if (ev.page === 'sync') openSync()
+          else goPage(ev.page)
         } else if (ev.type === 'sync') {
-          setPaletteOpen(false)
+          openSync()
           syncGoogle()
             .catch((e: unknown) => flash(e instanceof Error ? e.message : String(e)))
             .finally(refreshGoogle)
@@ -188,8 +204,13 @@ export default function App() {
             .finally(refreshGoogle)
         }
       }),
-    [changeStyle, changeLook, flash, goPage, refreshGoogle, startTimer],
+    [changeStyle, changeLook, flash, goPage, openSync, refreshGoogle, startTimer],
   )
+
+  // After the listener above: this same change can make that listener anew, and it must hear these.
+  useEffect(() => {
+    if (framed) waits.current.splice(0).forEach(emit)
+  }, [framed])
 
   // The shell calls waypointShown after each show; Waypoint.app on each activation, with a deep link's page.
   useEffect(() => {
@@ -208,23 +229,29 @@ export default function App() {
         reloadLook()
         const saved = reloadStyle()
         const link = targetEvent(target)
-        const page = onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
+        const over = link?.type === 'settings' ? 'settings' : link?.page === 'sync' ? 'sync' : null
+        const page = over ? pageNow.current : onAppShow({ page: pageNow.current, lastDay: lastDay.current, today, target: link })
         lastDay.current = today
         // A link's event also tells its page what to open (a thread, a Prep slug, a box).
-        if (link?.type === 'settings') {
-          // Which design is saved decides: the older layouts have no Settings, so they open the Map.
+        if (over) {
+          // Which design is saved decides: the older layouts have no Settings, so they open the Map, and Sync is a page there.
           void saved.then(async (id) => {
             const to = id ?? style
-            if (!PICKS.some((s) => s.id === to)) return goPage('map')
+            if (!PICKS.some((s) => s.id === to)) {
+              if (over === 'settings') return goPage('map')
+              setTools(to !== 'terminal')
+              return goPage('sync')
+            }
             await flusher.all()
             backToDesign()
-            setSettingsIn(to)
+            setOverIn({ style: to, what: over })
           })
-        } else if (link) {
-          setSettingsIn(null)
-          showSettings(false)
-          if (link.thread || link.box !== undefined || link.prefill) setTools(style !== 'terminal')
-          emit(link)
+        } else if (link?.type === 'page') {
+          setOverIn(null)
+          showOver(null)
+          const forFrame = !!link.thread || link.box !== undefined || !!link.prefill
+          if (forFrame) setTools(style !== 'terminal')
+          ;(forFrame ? tell : emit)(link)
         }
         else if (page !== pageNow.current) goPage(page)
         setShown((n) => n + 1)
@@ -243,14 +270,14 @@ export default function App() {
     return () => {
       delete window.waypointShown
     }
-  }, [backToDesign, goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale])
+  }, [backToDesign, goPage, openPalette, reloadLook, reloadStyle, style, syncIfStale, tell])
 
   // A design the popup picked is on screen a moment after the link: the one it replaces would take the event with it.
   useEffect(() => {
-    if (settingsIn !== style) return
-    setSettingsIn(null)
-    showSettings(true)
-  }, [settingsIn, style])
+    if (overIn?.style !== style) return
+    setOverIn(null)
+    showOver(overIn.what)
+  }, [overIn, style])
 
   // While a sync or a sign-in runs, look again until it is done.
   useEffect(() => {
@@ -322,15 +349,15 @@ export default function App() {
             save={saves.save}
             style={style}
             theme={styleTheme}
-            page={page}
+            page={page === 'sync' ? 'today' : page}
             onTheme={setStyleTheme}
             onStyle={changeStyle}
             onPage={goPage}
           />
         </ToolsContext.Provider>
       )}
-      <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
-        {/* The frame stays mounted under every design, so its failure must not take the design down with it. */}
+      {framed && <div hidden={!fullPage} className={style === 'terminal' ? undefined : rootClass(look)}>
+        {/* Once made, the frame stays mounted under every design, so its failure must not take the design down with it. */}
         <StyleBoundary style={styleChoice} theme={frameTheme} back={style === 'terminal' ? undefined : backToDesign}>
           <Frame
             onBack={style === 'terminal' ? undefined : () => void flusher.all().then(backToDesign)}
@@ -380,13 +407,16 @@ export default function App() {
             <div className="pg" hidden={page !== 'notes'}>
               <Notes active={fullPage && page === 'notes' && !paletteOpen} shown={shown} />
             </div>
+            <div className="pg" hidden={page !== 'sync'}>
+              <Sync active={fullPage && page === 'sync'} shown={shown} onAsked={refreshGoogle} />
+            </div>
             <div className="pg" hidden={page !== 'models'}>
               <Models key={String(fullPage)} active={fullPage && page === 'models' && !paletteOpen} shown={shown} />
             </div>
             <Palette open={fullPage && paletteOpen} onClose={closePalette} />
           </Frame>
         </StyleBoundary>
-      </div>
+      </div>}
       {(fullPage || style === 'contour') && <ZoomBox />}
       <SaveNotice saves={saves} />
     </SelectionContext.Provider>

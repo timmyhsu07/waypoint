@@ -131,7 +131,7 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
           onView={setView}
           label="Map"
           className="pt-hero"
-          under={c.values.towers && c.values.detail && <Beyond turn={turn} view={view} count={list.length} traffic={c.values.cars} />}
+          under={c.values.detail && <Beyond turn={turn} view={view} count={list.length} traffic={c.values.cars} />}
           tools={
             <span className="pt-turn" role="group" aria-label="Rotate the map">
               <svg className="pt-compass" viewBox="-30 -20 60 40" width="50" height="33" aria-hidden>
@@ -162,7 +162,6 @@ export function MapPage({ d, hub, c, onBox }: { d: Demo; hub: Hub; c: Custom; on
             hot={hot}
             showTodos={c.values.todos_on_map}
             detail={c.values.detail}
-            towers={c.values.towers}
             traffic={c.values.cars}
             moves={moves}
             clock={v.now.time}

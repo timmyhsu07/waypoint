@@ -25,6 +25,10 @@ test('statusRows says how old each sync is', () => {
 test('statusRows marks a stale, failed or missing sync down', () => {
   const stale = statusRows({ ...healthy, google: { ...healthy.google, last_sync: NOW - 20 * MIN } }, NOW)
   expect(stale[0]).toEqual({ id: 'gmail', label: 'Gmail', val: 'SYNC 20M', down: true })
+  const daily = { ...healthy.google, last_sync: NOW - 23 * 60 * MIN }
+  expect(statusRows({ ...healthy, google: { ...daily, stale_ms: 26 * 60 * MIN } }, NOW)[0].down).toBe(false)
+  expect(statusRows({ ...healthy, google: { ...daily, last_sync: NOW - 27 * 60 * MIN, stale_ms: 26 * 60 * MIN } }, NOW)[0].down).toBe(true)
+  expect(statusRows({ ...healthy, google: { ...daily, stale_ms: null } }, NOW)[0].down).toBe(false)
   const failed = statusRows({ ...healthy, google: { ...healthy.google, last_error: 'Sync failed: quota' } }, NOW)
   expect(failed[0]).toEqual({ id: 'gmail', label: 'Gmail', val: 'Sync failed: quota', down: true })
   const out = statusRows({ ...healthy, google: { ...healthy.google, connected: false } }, NOW)

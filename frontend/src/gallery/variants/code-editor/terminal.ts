@@ -29,7 +29,7 @@ export type Command =
   | { kind: 'prep'; action: 'start' | 'stop' | 'sync' }
   | { kind: 'lc'; text: string }
   | { kind: 'review'; ref: string }
-  | { kind: 'test'; account: string }
+  | { kind: 'test'; account: string; /** One short model call, not only the sign-in. */ call?: true }
   | { kind: 'story' }
   | { kind: 'suggest'; verdict: 'added' | 'skipped'; n: number }
   | { kind: 'cap'; by: number }
@@ -70,7 +70,8 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'prep sync', about: 'read the neetcode notes in obsidian and take their done state' },
   { cmd: 'lc <link or slug>', about: 'add a problem: lc two-sum, or a leetcode or neetcode link', run: 'lc ' },
   { cmd: 'review <n>', about: 'review problem n of prep.test.py (or a word of its name)', run: 'review 1' },
-  { cmd: 'test <account>', about: 'test an account: claude, api, ollama, chatgpt, gemini', run: 'test chatgpt' },
+  { cmd: 'test <account>', about: 'ask an account for its sign-in: claude, api, ollama, chatgpt, gemini', run: 'test chatgpt' },
+  { cmd: 'test <account> call', about: 'one short model call; it uses tokens' },
   { cmd: 'cap +10 | cap -10', about: 'raise or lower the daily token cap by 10K', run: 'cap +10' },
   { cmd: 'story check', about: "read zero2sudo's story for internships (on a click only)" },
   { cmd: 'add <n> | skip <n>', about: 'add suggested internship n to the sheet, or skip it', run: 'add 1' },
@@ -201,8 +202,9 @@ export function parseCommand(input: string, data: DemoData): Command {
     case 'lc': return arg ? { kind: 'lc', text: arg } : { kind: 'error', message: 'lc needs a problem, like: lc two-sum' }
     case 'review': return arg ? { kind: 'review', ref: arg } : { kind: 'go', screen: 'prep' }
     case 'test': {
-      const name = accountFor(arg, data)
-      return name ? { kind: 'test', account: name } : { kind: 'error', message: 'test what? claude, api, ollama, chatgpt or gemini' }
+      const call = /\s+call$/i.test(arg)
+      const name = accountFor(arg.replace(/\s+call$/i, ''), data)
+      return name ? { kind: 'test', account: name, ...(call && { call }) } : { kind: 'error', message: 'test what? claude, api, ollama, chatgpt or gemini' }
     }
     case 'cap': {
       const m = /^([+-−])\s*(\d+)\s*k?$/i.exec(arg)

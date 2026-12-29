@@ -3,7 +3,9 @@
 // to its box. A window dragged onto another box is filed there.
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
+import { wholeDays } from '../../demo'
 import { track } from '../../kit/drag'
+import { wholeWord } from '../../kit/dues'
 import type { Win, Ws } from '../../kit/hub'
 import { aboutOpen } from '../../kit/memory'
 import { Clock } from './Clock'
@@ -202,7 +204,7 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
 
   const boxes = workspaces.map((ws, i) => <Box key={ws.id} ctx={ctx} ws={ws} drop={drag?.over === ws.id} grab={grab} dragged={dragged} style={{ '--span': spanOf(i, workspaces.length) } as CSSProperties} />)
   const loading = wait(ctx, 'week')
-  const allDay = (ctx.d.state.data.allDay ?? []).filter((e) => e.day === day)
+  const allDay = wholeDays(ctx.d.state.data).filter((e) => e.day === day)
   return (
     <div className="ex-map" ref={root}>
       <Panel name="Today" focal className="ex-day">
@@ -215,7 +217,7 @@ export function MapPage({ ctx }: { ctx: Ctx }) {
         <ul className="ex-plan">
           {allDay.map((e, i) => (
             <li key={`${i}${e.title}`}>
-              <span>all day</span>
+              <span>{wholeWord(e)}</span>
               <b>{e.title}</b>
             </li>
           ))}

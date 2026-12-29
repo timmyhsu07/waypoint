@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type ReactNode, type RefObject } from 'reac
 import { useAddLine } from '../../../styles/drafts'
 import type { Group } from '../../../live/actions'
 import { useAsk } from '../../kit/ask'
+import { EventRemoval } from '../../kit/EventRemoval'
 import type { Hub } from '../../kit/hub'
 import { staleOf } from '../../kit/liveMore'
 import { DAY, addDays } from '../../kit/rules'
@@ -266,12 +267,19 @@ export function TodoRow({ d, hub, t }: { d: Demo; hub: Hub; t: Todo }) {
 }
 
 /** The next event, or the one picked. */
-export function EventPanel({ d, hub }: { d: Demo; hub: Hub }) {
+export function EventPanel({ d, hub, list }: { d: Demo; hub: Hub; list?: boolean }) {
   const { v } = hub
   const now = v.now.hour
   const picked = v.pickedEvent
   const e = picked ?? nextEvent(hub)
-  if (!e) return <p className="pt-quiet">{waiting(d, 'week') ?? 'No more events today.'}</p>
+  const removal = <EventRemoval d={d} btn="pt-btn" quiet="pt-dim" list={list} />
+  if (!e)
+    return (
+      <>
+        <p className="pt-quiet">{waiting(d, 'week') ?? 'No more events today.'}</p>
+        {removal}
+      </>
+    )
   // An event of another week says its date: its weekday alone would read as this week's.
   const wait = e.week ? `${DAY[e.day]} ${addDays(e.week, e.day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : e.day !== v.now.day ? DAY[e.day] : e.start > now ? `in ${duration((e.start - now) * 60)}` : e.end > now ? 'on now' : 'over'
   const about = [e.calendar && `${e.calendar} calendar`, e.place].filter(Boolean).join(', ')
@@ -290,11 +298,15 @@ export function EventPanel({ d, hub }: { d: Demo; hub: Hub }) {
           <button type="button" className="pt-btn" onClick={() => d.toggleEventDone(picked.key)}>
             {picked.done ? 'Mark not done' : 'Mark done'}
           </button>
+          <button type="button" className="pt-btn" onClick={() => d.removeEvent(picked)}>
+            Remove
+          </button>
           <button type="button" className="pt-btn" onClick={() => d.pickEvent(null)}>
             Back to next
           </button>
         </div>
       )}
+      {removal}
     </div>
   )
 }
