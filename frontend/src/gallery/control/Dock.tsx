@@ -4,6 +4,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { setTips, usePrefs } from '../../prefs'
 import { PICKS } from '../../styles/styles'
+import { usePopupIn } from '../kit/motion'
 import { PageTools } from '../../styles/pageTools'
 import { keepOpen, type Nav } from '../nav/model'
 import { colorsOf, flip, PLACES, type Choice, type ControlModel, type Flip, type Skin } from './model'
@@ -130,6 +131,7 @@ function usePlace(trigger: RefObject<HTMLElement | null>, open: unknown) {
 
 export function Dock({ m, skin, nav, page, top }: { m: ControlModel; skin: Skin; nav: Nav; page?: string; top?: number }) {
   const { panelProps, close } = nav.dock
+  usePopupIn(panelProps.ref)
   const tips = useTipsRow()
   return (
     <div {...panelProps} aria-label="Control" className="cx cx-pop" data-skin={skin} style={{ '--cx-top': `${top ?? 60}px` } as CSSProperties}>

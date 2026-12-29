@@ -6,6 +6,7 @@ import { dayEvents } from '../demo'
 import type { Demo } from '../useDemo'
 import { januaryOf, mondayIso, monthName, monthOfWeek, weekOfMonth, weeksOf, yearOf } from './turn'
 import { addDays } from './rules'
+import { usePopupIn } from './motion'
 import './weekPick.css'
 
 /** The Calendar's own moves, for its buttons, its keys and the command lines. */
@@ -38,6 +39,7 @@ export function WeekPop({ d, go, onClose, style, className = '' }: PopProps) {
   const [month, setMonth] = useState(calView === 'month' ? miniMonth : monthOfWeek(iso, day, weekOffset))
   const [year, setYear] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  usePopupIn(box)
   // Near the right edge it moves left, so all of it can be read.
   useLayoutEffect(() => {
     const el = box.current

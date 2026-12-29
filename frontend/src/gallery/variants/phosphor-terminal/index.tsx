@@ -32,7 +32,7 @@ import { SyncPage } from '../../nav/SyncPage'
 import { useNav } from '../../nav/model'
 import { Name, NameDigital } from '../../kit/Brand'
 import { useHub } from '../../kit/hub'
-import { Moves, useMotion } from '../../kit/motion'
+import { Moves, useMotion, usePageIn } from '../../kit/motion'
 import type { VariantProps } from '../../types'
 import { useDemo } from '../../useDemo'
 import { CalendarPage } from './CalendarPage'
@@ -117,6 +117,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
 
   const { status, now } = d.view
   const { moves, attrs } = useMotion(c.values.motion)
+  const main = usePageIn<HTMLElement>(nav.over ?? screen, moves)
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
   // How far 8 AM to 10 PM has gone, for the train at the foot.
   const dayGone = Math.max(0, Math.min(1, (now.hour - 8) / 14)) * 100
@@ -162,7 +163,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         </Control>
       </header>
 
-      <main className="pt-main">
+      <main ref={main} className="pt-main">
         {nav.settings ? <SettingsPage m={model} skin="wire" d={d} nav={nav} /> : nav.sync ? <SyncPage skin="wire" theme={theme} d={d} nav={nav} /> : <>
         {screen === 'map' && (
           <MapPage

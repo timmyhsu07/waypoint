@@ -12,7 +12,7 @@ const coverage: Coverage = {
   'UR-CT-01': 'Header › Control opens the dock; Esc, Close or a click outside closes',
   'UR-CT-02': 'Dock › Map panels: five switches, Show all / Hide all; also Settings › Map',
   'UR-CT-03': 'Dock › Color: this design’s own; Design picks another one; also Settings › Look',
-  'UR-CT-04': 'Dock › On every page: full wordmark, focus timer, scanlines, glow and this design’s own; also Settings › Look',
+  'UR-CT-04': 'Dock › On every page: full wordmark, focus timer, scanlines, glow, motion and this design’s own; also Settings › Look',
   'UR-CT-05': 'Dock › Size: seven steps, 70 to 130; Reset beside it; also Settings › Look',
   'UR-SW-01': 'Search palette › one input; typing before a kind searches all kinds',
   'UR-SW-02': 'Search palette › kind tabs (Tab picks; Esc or Backspace leaves), prep rows answer lc',

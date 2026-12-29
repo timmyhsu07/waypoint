@@ -68,13 +68,14 @@ import { parseCommand } from './terminal'
 import { usePrefs } from '../../../prefs'
 import { Quick } from '../../control/Dock'
 import { ZoomNow } from '../../control/Zoom'
+import { Moves, useMotion, usePageIn } from '../../kit/motion'
 import { flip as item, type ControlModel } from '../../control/model'
 import { THEMES, themeVars, type ThemeId } from './themes'
 
 /** Defaults reproduce the Style 1 screenshot: Orbital, 13 px, glow and scanlines on, split editor, terminal;
  * of the Map's panels, Stats, Tokens, Now playing and Status are on (the terminal already is the log). */
 const DEFAULTS = {
-  theme: 'orbital', size: 13, glow: true, scanlines: true, split: true, terminal: true, wordmark: 'full', timer: true, closed: '',
+  theme: 'orbital', size: 13, glow: true, scanlines: true, motion: true, split: true, terminal: true, wordmark: 'full', timer: true, closed: '',
   pStats: DEFAULT_PANELS.stats, pTokens: DEFAULT_PANELS.tokens, pPlaying: DEFAULT_PANELS.playing, pStatus: DEFAULT_PANELS.status, pLog: DEFAULT_PANELS.log,
 }
 const SIZES = [12, 13, 14]
@@ -1049,6 +1050,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       item('terminal', 'terminal', terminal, (on) => cz.set('terminal', on)),
       item('glow', 'glow', glow, (on) => cz.set('glow', on)),
       item('scanlines', 'scanlines', scanlines, (on) => cz.set('scanlines', on)),
+      item('motion', 'motion', cz.values.motion, (on) => cz.set('motion', on)),
     ],
     choices: [{ id: 'size', label: 'text size', hint: 'letters only, in px', value: String(size), of: SIZES.map((n) => ({ id: String(n), label: String(n) })), pick: (n: string) => cz.set('size', Number(n)) }],
     isDefault: cz.isDefault, reset: cz.reset,
@@ -1304,6 +1306,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const rootCls = [
     'v-code-editor', `theme-${theme.id}`, theme.hotFill && 'hotfill', glow && 'glow', narrow && 'narrow', compact && 'compact', tight && 'tight', drawer && 'drawer-open',
   ].filter(Boolean).join(' ')
+  const { moves, attrs } = useMotion(cz.values.motion)
+  const look = useMemo(() => ({ on: moves, look: theme.id }), [moves, theme.id])
+  const groups = usePageIn<HTMLDivElement>(nav.over ?? screen, moves)
   const rootStyle = { ...themeVars(theme), '--fs': `${fs}px` } as CSSProperties
   const showG2 = !!pg.g2 && split
   const status = d.state.status
@@ -1340,7 +1345,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   }
 
   return (
-    <div ref={rootRef} className={rootCls} style={rootStyle}>
+    <Moves value={look}>
+    <div ref={rootRef} className={rootCls} style={rootStyle} {...attrs}>
       <header className="hd chrome">
         {narrow && (
           <button type="button" className="hd-menu" aria-expanded={drawer} aria-label="Explorer" onClick={() => setDrawer((o) => !o)}>☰</button>
@@ -1429,7 +1435,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       </aside>
 
       <main className="main">
-        <div className={`groups${share?.stack && !nav.over ? ' stack' : ''}`}>
+        <div ref={groups} className={`groups${share?.stack && !nav.over ? ' stack' : ''}`}>
           {nav.over ? (
             <section className="grp set" style={{ flex: '1 1 0' }} aria-label={nav.sync ? 'sync.yml' : 'settings.json'}>
               <nav className="crumbs chrome" aria-label={nav.sync ? 'sync.yml path' : 'settings.json path'}>
@@ -1558,6 +1564,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       {narrow && drawer && <div className="ex-dim" aria-hidden="true" onClick={() => setDrawer(false)} />}
       {scanlines && <div className="crt" aria-hidden="true" />}
     </div>
+    </Moves>
   )
 }
 

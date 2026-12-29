@@ -20,7 +20,7 @@ import { SettingsPage } from '../../nav/SettingsPage'
 import { SyncPage } from '../../nav/SyncPage'
 import { useNav } from '../../nav/model'
 import { useHub } from '../../kit/hub'
-import { Moves, useMotion } from '../../kit/motion'
+import { Moves, useMotion, usePageIn } from '../../kit/motion'
 import { staleOf } from '../../kit/liveMore'
 import { FOCUS_S, useTimer } from '../../kit/timer'
 import { aboutOpen, guessTitle } from '../../kit/memory'
@@ -190,6 +190,7 @@ export default function Exchange({ initialScreen, embed, useData, theme: styleTh
   const own = said && (said.log === d.state.log || said.bad) && said.text
   const Page = PAGES[screen]
   const { moves, attrs } = useMotion(c.values.motion)
+  const main = usePageIn<HTMLElement>(nav.over ?? screen, moves)
   const look = useMemo(() => ({ on: moves, look: theme }), [moves, theme])
   const style = themeVars(THEMES[theme]) as CSSProperties
   return (
@@ -211,7 +212,7 @@ export default function Exchange({ initialScreen, embed, useData, theme: styleTh
           </span>
         </header>
 
-        <main className="ex-main" data-page={nav.over ?? screen}>
+        <main ref={main} className="ex-main" data-page={nav.over ?? screen}>
           {nav.settings ? <SettingsPage m={model} skin="grid" d={d} nav={nav} /> : nav.sync ? <SyncPage skin="grid" theme={theme} d={d} nav={nav} /> : <Page ctx={ctx} />}
         </main>
 

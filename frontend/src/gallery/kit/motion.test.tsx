@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Moving } from './Moving'
 import { track } from './drag'
-import { beat, movedFor, Moves, noise, useMotion, type Draw } from './motion'
+import { atWork, beat, movedFor, Moves, noise, PAGE_MS, POPUP_MS, useMotion, usePageIn, usePopupIn, type Draw } from './motion'
 
 let root: Root
 let box: HTMLDivElement
@@ -140,4 +140,44 @@ test('noise is the same every time, from 0 to 1', () => {
   expect(a).toEqual(Array.from({ length: 200 }, (_, i) => noise(i, 3, 1)))
   expect(Math.min(...a)).toBeGreaterThanOrEqual(0)
   expect(Math.max(...a)).toBeLessThan(1)
+})
+
+test('a page comes in when it changes and a popup when it opens, by opacity and place only; Motion off shows both at once', async () => {
+  const animate = vi.fn()
+  Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: animate })
+  function Popup() {
+    const ref = useRef<HTMLDivElement>(null)
+    usePopupIn(ref)
+    return <div ref={ref} />
+  }
+  function Page({ id, on, pop }: { id: string; on: boolean; pop?: boolean }) {
+    const ref = usePageIn<HTMLDivElement>(id, on)
+    return <Moves value={{ on, look: 'a' }}><div ref={ref}>{pop && <Popup />}</div></Moves>
+  }
+  const render = (p: Parameters<typeof Page>[0]) => act(async () => root.render(<Page {...p} />))
+  await render({ id: 'map', on: true })
+  expect(animate).not.toHaveBeenCalled()
+  await render({ id: 'today', on: true })
+  await render({ id: 'today', on: true, pop: true })
+  expect(animate.mock.calls.map((c) => c[1].duration)).toEqual([PAGE_MS, POPUP_MS])
+  expect([PAGE_MS, POPUP_MS]).toEqual([120, 90])
+  expect([...new Set(animate.mock.calls.flatMap((c) => Object.keys(c[0])))].sort()).toEqual(['opacity', 'translate'])
+  await render({ id: 'today', on: false })
+  await render({ id: 'map', on: false, pop: true })
+  // Asked of the system instead: the same.
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+  await render({ id: 'notes', on: true })
+  expect(animate).toHaveBeenCalledTimes(2)
+  Reflect.deleteProperty(Element.prototype, 'animate')
+})
+
+test('the pictures wait while a page scrolls', async () => {
+  const stop = beat(() => {}, 100)
+  await act(async () => void vi.advanceTimersByTime(1000))
+  expect(atWork()).toBe(false)
+  box.dispatchEvent(new Event('scroll'))
+  expect(atWork()).toBe(true)
+  await act(async () => void vi.advanceTimersByTime(400))
+  expect(atWork()).toBe(false)
+  stop()
 })

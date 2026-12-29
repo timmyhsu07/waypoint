@@ -3,11 +3,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { helpFor } from '../../kit/help'
+import { usePopupIn } from '../../kit/motion'
 import { ROWS } from './commands'
 
 export function HelpPanel({ of, onClose, onUse }: { of: string; onClose: () => void; onUse: (cmd: string) => void }) {
   const [find, setFind] = useState(of)
   const box = useRef<HTMLDivElement>(null)
+  usePopupIn(box)
   const rows = useMemo(() => (find.trim() ? helpFor(ROWS, find) : ROWS), [find])
   useEffect(() => {
     box.current?.querySelector('input')?.focus()

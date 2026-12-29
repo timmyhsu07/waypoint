@@ -108,7 +108,6 @@
 }
 .pt-city .pt-face {
   fill: var(--bg);
-  transition: stroke 0.25s, fill 0.25s;
 }
 .pt-bld,
 .pt-tower,

@@ -5,6 +5,7 @@
 
 import { eventKey } from '../../demo'
 import { matching } from '../../kit/rank'
+import { usePopupIn } from '../../kit/motion'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { parseTask } from '../../../tasks/parse'
 import type { Screen } from '../../demo'
@@ -200,6 +201,8 @@ export function buildRows(env: PalEnv, close: () => void, setLevel: (l: Level) =
 export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null }) {
   const { d } = env
   const input = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  usePopupIn(box)
   const list = useRef<HTMLDivElement>(null)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<number | null>(null)
@@ -384,7 +387,7 @@ export function Palette({ env, init }: { env: PalEnv; init?: WorkspaceId | null 
   return (
     <>
       <div className="pal-dim" aria-hidden="true" onClick={close} />
-      <div className="pal chrome" role="dialog" aria-modal="true" aria-label="Search" onKeyDown={onKey}>
+      <div ref={box} className="pal chrome" role="dialog" aria-modal="true" aria-label="Search" onKeyDown={onKey}>
         <div className="pal-crumb" aria-label="Where you are">
           {crumbs.map((c, i) => <Fragment key={i}>{i > 0 && <span className="sep"> › </span>}<span className={i === crumbs.length - 1 ? 'cur' : ''}>{c}</span></Fragment>)}
         </div>

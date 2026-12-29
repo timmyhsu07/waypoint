@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { SCREENS, eventKey } from '../../demo'
 import { matching } from '../../kit/rank'
+import { usePopupIn } from '../../kit/motion'
 import type { Demo } from '../../useDemo'
 import { openUrl, post } from '../../../shell'
 import { GOOGLE_CALENDAR, openProblem, waiting } from './live'
@@ -25,6 +26,8 @@ type Level = { kind: 'box'; id: string } | { kind: 'move'; key: string; title: s
 export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Custom; box: string | null; onClose: () => void }) {
   const { v, workspaces } = hub
   const input = useRef<HTMLInputElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  usePopupIn(panel)
   const list = useRef<HTMLUListElement>(null)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<Tab | null>(null)
@@ -259,7 +262,7 @@ export function Finder({ d, hub, c, box, onClose }: { d: Demo; hub: Hub; c: Cust
   const up = v.status.find((s) => s.name === 'Backend')?.ok ?? true
   return (
     <div className="pt-scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKey}>
-      <div className="pt-switcher" role="dialog" aria-modal="true" aria-label="Search">
+      <div ref={panel} className="pt-switcher" role="dialog" aria-modal="true" aria-label="Search">
         <label className="pt-crumbs" htmlFor="pt-q">
           {crumbs.join(' > ')}
         </label>
