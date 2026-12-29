@@ -16,6 +16,8 @@ from waypoint.deps import Conn
 from waypoint.prep import obsidian, probability, stats, store, timer
 from waypoint.prep.leetcode import fill_details
 from waypoint.prep.vault_settings import folder_in_vault, valid_vault, vault_settings
+from waypoint.runlog import job_run
+from waypoint.sync import SyncFailed
 
 router = APIRouter(prefix="/api/prep")
 
@@ -96,8 +98,22 @@ def _vault(conn, data_dir):
 @router.post("/sync")
 def sync(conn: Conn, request: Request) -> dict:
     """Read the vault's problem notes and take its done state; with write-back on, set status: done in
-    the notes whose problem is done here (P3b)."""
-    return sync_notes(conn, request.app.state.settings.data_dir)
+    the notes whose problem is done here (P3b). One run in the log, so the Sync page knows when (Y2)."""
+    with job_run(conn, "sync_prep", "P3b") as rec:
+        try:
+            got = sync_notes(conn, request.app.state.settings.data_dir)
+        except HTTPException:
+            raise
+        except Exception as e:  # a path in its text can name a note
+            raise SyncFailed(type(e).__name__) from None
+        rec.result = sync_said(got)
+    return got
+
+
+def sync_said(got: dict) -> str:
+    """Counts only: a note's name stays out of the run log."""
+    wrote = f", {got['written']} written" if got["written"] else ""
+    return f"{got['read']} notes read, {got['done_from_vault']} marked done{wrote}"
 
 
 def sync_notes(conn, data_dir) -> dict:

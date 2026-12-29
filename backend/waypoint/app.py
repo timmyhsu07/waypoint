@@ -30,6 +30,7 @@ from waypoint import (
     status,
     story,
     sync,
+    sync_page,
     tabs,
     tasks,
     today,
@@ -140,8 +141,7 @@ def create_app(
     app.state.triage = triage.Triager(lambda: app.state.llm)
 
     def daily_prep(conn) -> str:  # Y1: counts only, a note's name stays out of the run log
-        got = prep.sync_notes(conn, s.data_dir)
-        return f"{got['read']} notes read, {got['written']} written"
+        return prep.sync_said(prep.sync_notes(conn, s.data_dir))
 
     app.state.syncer = sync.Syncer(
         s.db_path,
@@ -235,6 +235,7 @@ def create_app(
     app.include_router(story.router)
     app.include_router(sheets.router)
     app.include_router(status.router)
+    app.include_router(sync_page.router)
     app.include_router(spotify.router)
     app.include_router(notes.router)
     app.include_router(note_dues.router)

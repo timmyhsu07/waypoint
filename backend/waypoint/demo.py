@@ -261,12 +261,13 @@ class _NoSync:
 
     running = False
     paused = False
+    part = None
 
     def __init__(self, auth: GoogleAuth, db_path: Path) -> None:
         self.auth = auth
         self.db_path = db_path
 
-    def trigger(self, if_older_than: float | None = None) -> bool:
+    def trigger(self, if_older_than: float | None = None, only: str | None = None) -> bool:
         return False
 
     def pause(self, paused: bool) -> bool:
@@ -344,6 +345,14 @@ HISTORY_JOBS = [
 ]
 
 
+# Y2: what the Sync page says of each part.
+SYNC_RUNS = [
+    ("sync_prep", "150 notes read, 1 marked done"),
+    ("sync_gmail", "3 threads changed"),
+    ("sync_calendar", "4 calendars, 31 events"),
+]
+
+
 def seed_runs(conn, now: datetime) -> None:
     """Replaces the run log and cooldowns with two weeks of earlier calls (no call id, so the Models page
     lists only the last six), six synthetic model calls and a Claude Pro limit."""
@@ -392,6 +401,8 @@ def seed_runs(conn, now: datetime) -> None:
             now=now - timedelta(minutes=ago),
         )
     cooldowns.put(conn, "claude", "limit", until, reason)
+    for job, said in SYNC_RUNS:
+        log_run(conn, job=job, feature_id="O1", duration_ms=900, result=said, now=now - timedelta(minutes=3))
 
 
 # I1: three made-up pages; this week's links to the glimpse page and has two open lines.

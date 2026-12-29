@@ -27,7 +27,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from datetime import time as day_time
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from google.auth.exceptions import RefreshError, TransportError
@@ -50,6 +50,7 @@ DAILY_STEP_S = 20  # how late after its time the daily sync can start
 RETRY_S = 900
 ON_KEY, AT_KEY = "sync_daily_on", "sync_daily_at"
 FEATURE = "O1"
+Part = Literal["gmail", "calendar"]
 
 
 class SyncFailed(Exception):
@@ -127,6 +128,7 @@ class Syncer:
         self._after = after  # C1: triage, once the mail is stored and before last_sync moves
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
+        self.part: Part | None = None  # what the running sync is of; None: both
         self._clock = clock
         self._paused_until = 0.0
         self._now = now
@@ -149,15 +151,17 @@ class Syncer:
             conn.close()
         return last is not None and now_ms() - int(last) < seconds * 1000
 
-    def trigger(self, if_older_than: float | None = None) -> bool:
-        """Starts a sync on its own thread; False if one is running or the last is fresher than asked. A sync
-        that depends on an age is one nobody clicked for: from DAILY_FROM on it never starts."""
+    def trigger(self, if_older_than: float | None = None, only: Part | None = None) -> bool:
+        """Starts a sync on its own thread, of both services or `only` one (Y2); False if one is running or
+        the last is fresher than asked. A sync that depends on an age is one nobody clicked for: from
+        DAILY_FROM on it never starts."""
         if if_older_than is not None and self._now().date() >= DAILY_FROM:
             return False
         with self._lock:
             if self.running or (if_older_than is not None and self._fresh(if_older_than)):
                 return False
-            self._start(self.run_once)
+            self.part = only
+            self._start(lambda: self.run_once(only))
         return True
 
     def _start(self, target: Callable[[], None]) -> None:
@@ -216,6 +220,7 @@ class Syncer:
             if self.running:
                 return False
             self._tried = (day, self._clock())
+            self.part = None
             self._start(self.run_daily)
         return True
 
@@ -227,14 +232,14 @@ class Syncer:
         left = (datetime.combine(DAILY_FROM, day_time(0, 0)) - now).total_seconds()
         return min(SYNC_EVERY_S, max(1.0, left))
 
-    def run_once(self) -> None:
+    def run_once(self, only: Part | None = None) -> None:
         conn = connect(self.db_path)
         try:
-            self._run(conn)
+            self._run(conn, only)
         finally:
             conn.close()
 
-    def _run(self, conn: sqlite3.Connection) -> None:
+    def _run(self, conn: sqlite3.Connection, only: Part | None = None) -> None:
         try:
             api = self._api_factory(self.auth.credentials())
         except NotConnected:
@@ -244,7 +249,13 @@ class Syncer:
             set_state(conn, "last_error", "Sync failed: Google did not answer")
             return
         errors = []
-        for job, step in (("sync_gmail", self._gmail), ("sync_calendar", self._calendar)):
+        steps = {"sync_gmail": self._gmail, "sync_calendar": self._calendar}
+        for job, step in steps.items():
+            if only is not None and job != f"sync_{only}":
+                # A sync of one service must not hide that the other one's last sync failed.
+                if (was := last_run(conn, job)) and was["error"]:
+                    errors.append(was["error"])
+                continue
             try:
                 with job_run(conn, job, FEATURE) as rec:
                     rec.result = _safely(step, conn, api)
@@ -261,22 +272,38 @@ class Syncer:
                 self._after(conn)
             except Exception:  # triage keeps its own error state; it never fails the sync
                 pass
-        set_state(conn, "last_sync", str(now_ms()), commit=False)
+        if only is None:
+            set_state(conn, "last_sync", str(now_ms()), commit=False)
         set_state(conn, "last_error", f"Sync failed: {errors[0]}" if errors else None)
 
     @staticmethod
     def _gmail(conn: sqlite3.Connection, api: GoogleApi) -> str:
-        return f"{sync_gmail(conn, api)} threads changed"
+        n = sync_gmail(conn, api)
+        return f"{n} thread{'' if n == 1 else 's'} changed"
 
     def _calendar(self, conn: sqlite3.Connection, api: GoogleApi) -> str:
         cals, events = sync_calendar(conn, api, self._today())
-        return f"{cals} calendars, {events} events"
+        return f"{cals} calendar{'' if cals == 1 else 's'}, {events} event{'' if events == 1 else 's'}"
+
+
+def last_run(conn: sqlite3.Connection, job: str) -> dict | None:
+    """The job's last run: when it ended, what it said, or why it failed, without the exception's class."""
+    row = conn.execute(
+        "SELECT ts, result, error FROM runs WHERE job = ? ORDER BY id DESC LIMIT 1", (job,)
+    ).fetchone()
+    if row is None:
+        return None
+    at = datetime.fromisoformat(row["ts"].replace("Z", "+00:00"))
+    why = row["error"].split(": ", 1)[-1] if row["error"] else None
+    return {"at_ms": int(at.timestamp() * 1000), "text": row["result"], "error": why}
 
 
 def _named(step: Callable, conn: sqlite3.Connection) -> str | None:
-    """A failure by its class name only: a path in its text can name a note."""
+    """A failure by its class name only: a path in its text can name a note. A route's own words are fixed."""
     try:
         return step(conn)
+    except HTTPException as e:
+        raise SyncFailed(str(e.detail)) from e
     except Exception as e:
         raise SyncFailed(type(e).__name__) from None
 
@@ -341,9 +368,11 @@ def put_daily(request: Request, body: DailyIn, conn: Conn) -> dict:
 
 @router.post("/sync", status_code=202)
 def google_sync(
-    request: Request, if_older_than: Annotated[float | None, Query(ge=0, le=86_400)] = None
+    request: Request,
+    if_older_than: Annotated[float | None, Query(ge=0, le=86_400)] = None,
+    only: Part | None = None,
 ) -> dict:
-    return {"started": request.app.state.syncer.trigger(if_older_than)}
+    return {"started": request.app.state.syncer.trigger(if_older_than, only)}
 
 
 class PauseIn(BaseModel):

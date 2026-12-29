@@ -17,6 +17,7 @@ from google_fixtures import (
 
 from waypoint.db import connect
 from waypoint.google_api import GoogleError, get_state, set_state
+from waypoint.runlog import log_run
 from waypoint.sync import DAILY_STEP_S, PAUSE_S, RETRY_S, SYNC_EVERY_S, Syncer, daily_plan, stale_ms
 
 T1 = thread("t1", message("m1", "t1", subject="Secret subject line"))
@@ -58,7 +59,7 @@ def test_each_sync_is_a_run(conn, settings, tmp_path):
         settings.db_path, connected(tmp_path), lambda creds: api, today=lambda: date(2026, 12, 5)
     ).run_once()
     assert runs(conn) == [
-        {"job": "sync_gmail", "feature_id": "O1", "result": "1 threads changed", "error": None},
+        {"job": "sync_gmail", "feature_id": "O1", "result": "1 thread changed", "error": None},
         {"job": "sync_calendar", "feature_id": "O1", "result": "2 calendars, 0 events", "error": None},
     ]
     dump = " ".join(str(v) for r in conn.execute("SELECT * FROM runs") for v in tuple(r))
@@ -411,3 +412,22 @@ def test_the_daily_time_and_switch(client, conn):
     assert daily_plan(conn, datetime(2027, 1, 4, 7, 30))["due"] is True
     assert client.put("/api/google/daily", json={"on": False}).json()["next"] is None
     assert daily_plan(conn, datetime(2027, 1, 4, 7, 30))["due"] is False
+
+
+def test_one_service_syncs_alone(conn, settings, tmp_path):
+    syncer = Syncer(
+        settings.db_path,
+        connected(tmp_path),
+        lambda creds: FakeApi({**gmail_routes(T1), **CAL}),
+        now=in_2026,
+    )
+    assert syncer.trigger(only="calendar") is True
+    assert syncer.part == "calendar"
+    wait_idle(syncer)
+    assert jobs(conn) == ["sync_calendar"]
+    assert get_state(conn, "last_sync") is None  # that says when both were synced
+    log_run(conn, job="sync_gmail", feature_id="O1", error="GoogleError: Google is busy")
+    syncer.run_once("calendar")
+    assert get_state(conn, "last_error") == "Sync failed: Google is busy"  # the other one still waits
+    syncer.run_once()
+    assert get_state(conn, "last_error") is None and get_state(conn, "last_sync") is not None

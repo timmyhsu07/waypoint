@@ -101,7 +101,7 @@ GROUPS: dict[str, Callable[..., Awaitable[None]]] = {
     "notes": _notes,
     "prep": _just("/api/prep", "/api/practice", "/api/prep/sync/preview"),
     "models": _just("/api/models", "/api/models/usage?days=30"),
-    "status": _just("/api/status"),
+    "status": _just("/api/status", "/api/sync"),
     "internships": _just("/api/applications/story-check", "/api/applications/suggestions"),
     "tracks": _just("/api/spotify"),
     "timer": _just("/api/settings"),

@@ -283,6 +283,8 @@ MIGRATIONS: list[str] = [
     CREATE UNIQUE INDEX event_hidden_one ON event_hidden(calendar_id, event_id) WHERE event_id IS NOT NULL;
     CREATE UNIQUE INDEX event_hidden_all ON event_hidden(calendar_id, series) WHERE series IS NOT NULL;
     """,
+    # 24: each sync job's last run, asked for with every read of Status (0.19 Y2).
+    "CREATE INDEX runs_job ON runs(job, id);",
 ]
 
 
