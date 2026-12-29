@@ -28,9 +28,13 @@ export type SampleTodo = {
 /** Hours as decimals (17.5 = 5:30 PM). `day` 0 is Monday 14 Dec. */
 /** Live data only: `place` and `calendar` as Google has them (left out when empty), and `week`, the Monday (YYYY-MM-DD)
  * of an event outside the current week, so its key never matches this week's. */
-export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline'; place?: string; calendar?: string; week?: string }
+export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline'; place?: string; calendar?: string; week?: string } & EventRef
 /** An event without a time, by weekday (0 is Monday); one row per day it covers. */
-export type SampleAllDay = { day: number; title: string; calendar?: string }
+export type SampleAllDay = { day: number; title: string; calendar?: string } & EventRef
+/** `ref` is the real event behind a shown one (live only); one that repeats is asked about before it is removed. */
+export type EventRef = { ref?: string; repeats?: boolean }
+/** An event removed from Waypoint: `every` when all of a repeating one went. */
+export type RemovedEvent = { id: string; title: string; when: string; every: boolean }
 /** Live data only: another week the user opened. `failed` means it never loaded. */
 export type OtherWeek = { state: 'loading' | 'ready' | 'failed'; events: SampleEvent[]; allDay: SampleAllDay[] }
 export type SampleMail = {
@@ -144,8 +148,8 @@ export const TODOS: SampleTodo[] = [
 
 /** Today's events (Monday). */
 export const EVENTS: SampleEvent[] = [
-  { day: 0, start: 9.5, end: 10.75, title: 'CS 344 lecture', ws: 'academic', kind: 'event' },
-  { day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: 'research', kind: 'event' },
+  { day: 0, start: 9.5, end: 10.75, title: 'CS 344 lecture', ws: 'academic', kind: 'event', repeats: true },
+  { day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: 'research', kind: 'event', repeats: true },
   { day: 0, start: 15, end: 16.5, title: 'Algorithms review session', ws: 'academic', kind: 'event' },
   { day: 0, start: 19, end: 19.75, title: 'Mock interview', ws: 'prep', kind: 'event' },
 ]
@@ -163,7 +167,7 @@ export const WEEK: SampleEvent[] = [
   ...EVENTS,
   { day: 1, start: 8.5, end: 11.5, title: 'Algorithms final', ws: 'academic', kind: 'deadline' },
   { day: 1, start: 14, end: 15, title: 'Imaging lab meeting', ws: 'research', kind: 'event' },
-  { day: 2, start: 10, end: 10.5, title: 'RealTorch standup', ws: 'realtorch', kind: 'event' },
+  { day: 2, start: 10, end: 10.5, title: 'RealTorch standup', ws: 'realtorch', kind: 'event', repeats: true },
   { day: 2, start: 16, end: 17, title: 'Time series check-in', ws: 'research', kind: 'event' },
   { day: 3, start: 18, end: 19, title: 'CSO e-board', ws: 'academic', kind: 'event' },
   { day: 3, start: 21, end: 22, title: 'Pset 9 due', ws: 'academic', kind: 'deadline' },
@@ -550,6 +554,8 @@ export type DemoData = {
   week: SampleEvent[]
   /** Live data only: this week's all-day events, and the other weeks opened so far, by Monday (YYYY-MM-DD). */
   allDay?: SampleAllDay[]
+  /** Events removed from Waypoint, newest first, to put back. */
+  removed?: RemovedEvent[]
   otherWeeks?: Record<string, OtherWeek>
   notes: SampleNote[]
   notePaths: Record<string, string>

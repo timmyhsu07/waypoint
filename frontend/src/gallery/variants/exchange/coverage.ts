@@ -87,6 +87,7 @@ const coverage: Coverage = {
   'UR-CAL-06': 'Calendar › the event’s panel › Done, Not done, once one is picked',
   'UR-CAL-07': 'Calendar › right side › small month: today filled, busy days brighter, Back, Next; a day opens its week',
   'UR-CAL-08': 'Calendar › the thin bar at the right of each day (a running one grows); right side › Practice with the total',
+  'UR-CAL-09': 'Calendar › the cross on an event’s corner, or the event’s panel › Remove; Undo and the removed list in that panel',
   'UR-PRP-01': 'Prep › Problem log › a row opens: Open, Log a review, Note, Pattern, Finish; it says when to do the problem again and shows the review step',
   'UR-PRP-02': 'Prep › Problem log › Log a review: Accepted, Not accepted, Needed a hint; how sure, 1 to 4; Save the review',
   'UR-PRP-03': 'Prep › Add: link, result, how sure, what it will add; A focuses. Probability questions are added there too',

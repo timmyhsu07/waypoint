@@ -823,9 +823,9 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                     s_txt, e_txt, all_day = s_dt.isoformat(), e_dt.isoformat(), 0
                 conn.execute(
                     "INSERT INTO events (calendar_id, id, summary, location, start, end, start_ms, end_ms,"
-                    " all_day, status, transparent, declined, html_link)"
+                    " all_day, status, transparent, declined, html_link, series)"
                     " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed',"
-                    " ?, ?, NULL)",
+                    " ?, ?, NULL, ?)",
                     (
                         cal,
                         f"demo-event-{n}",
@@ -838,6 +838,7 @@ def seed(conn, today: date, now: datetime | None = None) -> None:
                         all_day,
                         flags.get("transparent", 0),
                         flags.get("declined", 0),
+                        f"demo-series-{(n - 1) % len(WEEK)}",  # each one is there every week
                     ),
                 )
         conn.execute("DELETE FROM tasks")

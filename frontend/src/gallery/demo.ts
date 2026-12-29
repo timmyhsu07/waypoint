@@ -25,6 +25,7 @@ import {
   type WorkspaceId,
   type OtherWeek,
   type SampleAllDay,
+  type RemovedEvent,
 } from './sample'
 
 export type Screen = 'map' | 'today' | 'workspaces' | 'notes' | 'inbox' | 'calendar' | 'prep' | 'models'
@@ -98,6 +99,12 @@ export type DemoState = {
   practice: Practice
   calView: CalView
   eventDone: Record<string, boolean>
+  /** A repeating event that is asked about: only this one, or every one. */
+  removing: AnyEvent | null
+  /** The event just removed, for Undo. */
+  removedNow: RemovedEvent | null
+  /** The gallery's own copy of what was removed, to put back. Live, the server has it. */
+  removedKept: Record<string, Pick<DemoData, 'week' | 'events' | 'allDay'>>
   miniMonth: number
   pickedEvent: string | null
   notesTab: NotesTabId
@@ -168,6 +175,9 @@ export function initialState(screen: Screen = 'map', data: DemoData = SAMPLE_DAT
     },
     calView: 'week',
     eventDone: {},
+    removing: null,
+    removedNow: null,
+    removedKept: {},
     miniMonth: 0,
     pickedEvent: null,
     notesTab: 'links',
@@ -238,6 +248,11 @@ export type DemoAction =
   | { type: 'practiceStop' }
   | { type: 'calView'; view: CalView }
   | { type: 'eventDone'; key: string }
+  | { type: 'askRemove'; event: AnyEvent | null }
+  | { type: 'removeEvent'; event: AnyEvent; every?: boolean }
+  | { type: 'dropEvent'; event: AnyEvent }
+  | { type: 'removedNow'; event: RemovedEvent | null }
+  | { type: 'putBackEvent'; id: string }
   | { type: 'miniMonth'; by: number }
   | { type: 'pickEvent'; key: string | null }
   | { type: 'notesTab'; tab: NotesTabId }
@@ -465,10 +480,37 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
       const was = !!s.eventDone[a.key]
       return logged(s, was ? 'Reopened' : 'Done', 'event', { eventDone: { ...s.eventDone, [a.key]: !was } })
     }
+    case 'askRemove':
+      return asked(s, a.event)
+    case 'dropEvent':
+      return { ...s, ...dropEvent(s, (e) => refOf(e) === refOf(a.event)), removing: null }
+    case 'removeEvent': {
+      if (a.event.repeats && a.every === undefined) return asked(s, a.event)
+      const gone = (e: AnyEvent) => refOf(e) === refOf(a.event) || (!!a.every && !!e.repeats && e.title === a.event.title)
+      const id = `r${Object.keys(s.removedKept).length + 1}:${refOf(a.event)}`
+      const removed: RemovedEvent = { id, title: a.event.title, when: s.data.weekDays[a.event.day] ?? '', every: !!a.every }
+      const kept = { week: s.data.week.filter(gone), events: s.data.events.filter(gone), allDay: (s.data.allDay ?? []).filter(gone) }
+      const next = dropEvent(s, gone)
+      return logged(s, 'Removed', a.event.title, {
+        ...next, data: { ...next.data, removed: [removed, ...(s.data.removed ?? [])] }, removing: null, removedNow: removed, removedKept: { ...s.removedKept, [id]: kept },
+      })
+    }
+    case 'removedNow':
+      return { ...s, removedNow: a.event }
+    case 'putBackEvent': {
+      const kept = s.removedKept[a.id]
+      if (!kept) return s
+      const byTime = (list: SampleEvent[]) => [...list].sort((x, y) => x.day - y.day || x.start - y.start)
+      const data = {
+        ...s.data, week: byTime([...s.data.week, ...kept.week]), events: byTime([...s.data.events, ...kept.events]), allDay: [...(s.data.allDay ?? []), ...(kept.allDay ?? [])],
+        removed: (s.data.removed ?? []).filter((x) => x.id !== a.id),
+      }
+      return logged(s, 'Put back', 'event', { data, removedNow: null })
+    }
     case 'miniMonth':
       return { ...s, miniMonth: s.miniMonth + a.by }
     case 'pickEvent':
-      return { ...s, pickedEvent: a.key }
+      return { ...s, pickedEvent: a.key, removing: null, removedNow: null }
     case 'notesTab':
       return { ...s, notesTab: a.tab }
     case 'noteMode':
@@ -872,6 +914,20 @@ export function jobs(s: DemoState) {
 // ---- calendar extras, notes tabs, practice, free time, workspace words
 
 /** An event of another week carries `week`, so the same weekly event has its own key there. */
+export type AnyEvent = SampleEvent | SampleAllDay
+/** Which event it is: the real one's reference, or in the gallery its place in the week. */
+export const refOf = (e: AnyEvent) => e.ref ?? ('start' in e ? eventKey(e) : `all:${e.day}:${e.title}`)
+/** The event that is asked about is picked too, so the page shows which one it is. */
+const asked = (s: DemoState, event: AnyEvent | null): DemoState => ({ ...s, removing: event, removedNow: null, ...(event && 'start' in event && { pickedEvent: eventKey(event) }) })
+/** Takes events off every list at once; the picked one is let go when it was among them. */
+function dropEvent(s: DemoState, gone: (e: AnyEvent) => boolean): Pick<DemoState, 'data' | 'pickedEvent'> {
+  const stay = <T extends AnyEvent>(list: T[]) => list.filter((e) => !gone(e))
+  const d = s.data
+  const otherWeeks = d.otherWeeks && Object.fromEntries(Object.entries(d.otherWeeks).map(([k, w]) => [k, { ...w, events: stay(w.events), allDay: stay(w.allDay) }]))
+  const data = { ...d, week: stay(d.week), events: stay(d.events), ...(d.allDay && { allDay: stay(d.allDay) }), ...(otherWeeks && { otherWeeks }) }
+  return { data, pickedEvent: pickedEvent({ ...s, data }) ? s.pickedEvent : null }
+}
+
 export const eventKey = (e: SampleEvent) => `${e.week ? `${e.week}:` : ''}${e.day}:${e.start}:${e.title}`
 
 /** What is on one date, for a month grid. `state` is that date's week: live, 'loading' until it was read. */

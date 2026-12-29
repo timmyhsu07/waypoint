@@ -24,7 +24,7 @@ import { useDemo } from '../gallery/useDemo'
 import type { Screen } from '../gallery/demo'
 import type { DemoData } from '../gallery/sample'
 import {
-  emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toStats, toStatus, toTodos, toTracks, toWeekData,
+  emptyData, emptyIds, workspaceIds, toInternships, toMail, toModels, toNotes, toPrep, toPrepSync, toRemoved, toStats, toStatus, toTodos, toTracks, toWeekData,
   toWorkspaceData,
 } from './toData'
 
@@ -61,9 +61,9 @@ const LOADERS: Record<Group, (api: Reader, now: number, selectedNote?: string) =
   },
   mail: async (api, now) => toMail(await api.getMail('all'), now),
   week: async (api, now) => {
-    const week = await api.getWeek(mondayKey(now), 7)
+    const [week, removed] = await Promise.all([api.getWeek(mondayKey(now), 7), api.getHiddenEvents().then(toRemoved, () => undefined)])
     const { done, ids } = calCache(week, now)
-    return { ...toWeekData(week, now), eventDone: done, ids: { events: ids } }
+    return { ...toWeekData(week, now), ...(removed && { removed }), eventDone: done, ids: { events: ids } }
   },
   notes: async (api, now, selectedNote) => {
     const [index, nodes] = await Promise.all([api.getNotes(), api.getNodes()])
@@ -289,6 +289,11 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
           const cal = allCal()
           idsRef.current = { ...idsRef.current, events: cal.ids }
           eventDone = cal.done
+          // An event was removed or put back: a week kept from before and not on screen is asked for again when opened.
+          if (fields.removed && JSON.stringify(fields.removed) !== JSON.stringify(acc.current.removed ?? [])) {
+            const shown = shownWeeks(latest.current, now)
+            part.otherWeeks = Object.fromEntries(Object.entries(acc.current.otherWeeks ?? {}).filter(([k]) => shown.includes(k)))
+          }
         }
         if (said) server = { ...server, ...said }
         part = { ...part, ...fields }

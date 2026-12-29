@@ -84,6 +84,7 @@ export const REQUIREMENTS = [
   { id: 'UR-CAL-06', title: 'Event details with [DONE] / [NOT DONE] (Waypoint only)' },
   { id: 'UR-CAL-07', title: 'Mini month: Monday first, today inverted, a dot on busy days and ▪ on days over 8 h, previous and next month; a day moves the week view there' },
   { id: 'UR-CAL-08', title: 'Practice: sessions in their own lane under the events (a running one grows), and a list with the week\'s total against 12 h' },
+  { id: 'UR-CAL-09', title: 'Remove an event from Waypoint only: a repeating one asks for only this one or every one; Undo, and a list to put events back' },
   { id: 'UR-PRP-01', title: 'Review queue: problems due with difficulty, Open ↗, Review, [NOTE] and Mark done' },
   { id: 'UR-PRP-02', title: 'Review form: Accepted, Not accepted or Hint; confidence 1 to 4; Save' },
   { id: 'UR-PRP-03', title: 'Add a problem by LeetCode or NeetCode URL, with verdict, confidence, Add and a preview' },

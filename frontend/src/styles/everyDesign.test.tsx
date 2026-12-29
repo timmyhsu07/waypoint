@@ -109,6 +109,27 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     expect(lit(await show(Design, 'calendar', data(false)))).toEqual(['Calendar'])
   })
 
+  it('removes an event on Calendar: a repeating one asks first, Undo brings it back', async () => {
+    const h = host
+    await act(async () => root.render(<Design initialScreen="calendar" embed={false} />))
+    const all = () => [...h.querySelectorAll<HTMLElement>('button, [role=button]')].filter((b) => !b.closest('svg'))
+    const by = (re: RegExp) => all().find((b) => re.test(`${b.getAttribute('aria-label') ?? ''} ${b.textContent ?? ''}`))
+    const click = async (re: RegExp) => {
+      const b = by(re)
+      expect(b, String(re)).toBeDefined()
+      await act(async () => b!.click())
+    }
+    const has = () => all().some((b) => /lab sync/i.test(b.textContent ?? ''))
+    expect(has()).toBe(true)
+    await act(async () => all().find((b) => /lab sync/i.test(b.textContent ?? '') && 'click' in b)!.click())
+    await click(/(^|\W)remove$/i)
+    expect(has()).toBe(true)
+    await click(/only this one/i)
+    expect(has()).toBe(false)
+    await click(/undo/i)
+    expect(has()).toBe(true)
+  })
+
   it('starts Auto-date the way Settings has it, and takes a change made there', async () => {
     window.localStorage.setItem('waypoint.notes.tree', 'workspaces')
     // The switch shows once a new page is asked for in a workspace's folder (or, in Code terminal, a page there is open).

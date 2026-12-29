@@ -94,6 +94,10 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       practiceStop: () => act({ type: 'practiceStop' }),
       setCalView: (view: demo.CalView) => act({ type: 'calView', view }),
       toggleEventDone: (key: string) => act({ type: 'eventDone', key }),
+      /** Removes an event from Waypoint (never from Google). A repeating one is asked about first, unless `every` is given. */
+      removeEvent: (event: demo.AnyEvent, every?: boolean) => act({ type: 'removeEvent', event, every }),
+      keepEvent: () => act({ type: 'askRemove', event: null }),
+      putBackEvent: (id: string) => act({ type: 'putBackEvent', id }),
       moveMiniMonth: (by: number) => act({ type: 'miniMonth', by }),
       pickEvent: (key: string | null) => act({ type: 'pickEvent', key }),
       setNotesTab: (tab: demo.NotesTabId) => act({ type: 'notesTab', tab }),

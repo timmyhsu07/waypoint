@@ -86,6 +86,7 @@ const coverage: Coverage = {
   'UR-CAL-06': 'Calendar › right side › Event: Mark done, Mark not done',
   'UR-CAL-07': 'Calendar › right side › small month: dot when busy, square over 8 h (no sample day is)',
   'UR-CAL-08': 'Calendar › the narrow lane at the right of each day and the low slabs in the drawn week; right side › Practice list and total',
+  'UR-CAL-09': 'Calendar › the cross on an event’s corner, or right side › Event: Remove; Undo and the removed list there',
   'UR-PRP-01': 'Prep › Reviews due: Log review, Open ↗, Note, Finish problem; shows the review step, as the sample has no difficulty',
   'UR-PRP-02': 'Prep › Reviews due › Review: result, confidence 1 to 4, Save',
   'UR-PRP-03': 'Prep › Add a problem: link, result, confidence, what it will add; A focuses',

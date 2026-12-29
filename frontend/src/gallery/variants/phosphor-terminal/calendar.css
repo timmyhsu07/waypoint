@@ -289,3 +289,9 @@
 .pt-mchip[data-over] {
   text-decoration: line-through;
 }
+
+/* The cross on an event's corner (kit/EventRemoval.tsx). */
+.pt-root .kit-rmx.on-block {
+  color: var(--hi);
+  background: var(--bg);
+}

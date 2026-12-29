@@ -115,11 +115,17 @@ export const PAGE_CMDS: Command[] = [
     },
   },
   {
-    names: ['event'], use: 'event <n>, event done, event off', help: 'pick event n of this week, mark it done, let it go',
+    names: ['event'], use: 'event <n>, event done, event remove [one|all], event off', help: 'pick event n of this week, mark it done, remove it from Waypoint, let it go',
     run: (l, { d, hub }) => {
       const p = d.view.pickedEvent
       if (l.args[0] === 'off') return d.pickEvent(null), say('Back to the next event')
       if (l.args[0] === 'done') return p ? d.toggleEventDone(p.key) : bad('pick one first, like: event 4')
+      if (l.args[0] === 'remove') {
+        if (!p) return bad('pick one first, like: event 4')
+        const which = l.args[1]
+        if (which && which !== 'one' && which !== 'all') return bad('event remove takes one or all')
+        return d.removeEvent(p, which ? which === 'all' : undefined), p.repeats && !which ? say('It repeats: event remove one, or event remove all') : undefined
+      }
       const e = hub.events[(num(l.args[0]) ?? 0) - 1]
       if (!e) return bad(`there are ${hub.events.length} events this week`)
       d.pickEvent(eventKey(e))

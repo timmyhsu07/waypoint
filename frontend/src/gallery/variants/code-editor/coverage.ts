@@ -83,6 +83,7 @@ const coverage: Coverage = {
   'UR-CAL-06': 'week.side pane › event details with [done] / [not done]',
   'UR-CAL-07': 'week.side pane › mini month: today in [ ], · busy, ▪ over 8 h, ◂ ▸ months, a day moves the week',
   'UR-CAL-08': 'week.ics › prac lane under the events; week.side practice list against 12 h',
+  'UR-CAL-09': 'week.side pane › event: remove, only this one, every one; undo, and ## removed › put back',
   'UR-PRP-01': 'prep.test.py › per review: level, ▸ open ↗, ▸ review, ▸ note, ▸ mark done',
   'UR-PRP-02': 'prep.test.py › review form: accepted / not accepted / hint, confidence 1 to 4, ▸ save',
   'UR-PRP-03': 'prep.test.py › prep.add( field with verdict, confidence chips and preview; A focuses',

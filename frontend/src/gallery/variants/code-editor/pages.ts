@@ -55,7 +55,7 @@ import { lens,
   
   type Seg,
 } from './lib'
-import { dayEvents, eventKey, type NotesTabId } from '../../demo'
+import { dayEvents, eventKey, refOf, type NotesTabId } from '../../demo'
 import { share, weakestFirst } from '../../kit/rules'
 import { about } from '../../kit/memory'
 import { emptySegs, emptyWord, loadState, slugOf } from './lib'
@@ -257,8 +257,9 @@ export function day(ctx: Ctx): Line[] {
     L.push(blank(), ln(s('$ waypoint event', 'fn')), ln(s('◆ ', 'key'), s(lc(pk.title), 'br b')))
     const at = [whereOf(ctx, pk).cal, whereOf(ctx, pk).place].filter(Boolean).join('  ')
     L.push(ln(s('  ', ''), s(`${t12(pk.start)} to ${t12(pk.end)}`, 'num'), ...(at ? [s(`  ${at}`, 'dim')] : [])))
-    L.push(lensRow('  ', [s(pk.done ? '[done]' : '[not done]', pk.done ? 'lens on' : 'lens', `evdone:${pk.key}`), s('waypoint only', 'dim')]))
+    L.push(lensRow('  ', [s(pk.done ? '[done]' : '[not done]', pk.done ? 'lens on' : 'lens', `evdone:${pk.key}`), s('remove', 'lens', `evrm:${refOf(pk)}`), s('waypoint only', 'dim')]))
   }
+  L.push(...removalLines(ctx))
   return L
 }
 
@@ -595,6 +596,26 @@ export function practiceByDay(ctx: Ctx): number[] {
   return out
 }
 
+/** Removing an event: the question for one that repeats, and Undo. */
+function removalLines(ctx: Ctx): Line[] {
+  const { removing, removedNow } = ctx.state
+  const L: Line[] = []
+  if (removing) {
+    L.push(ln(s(`remove ${trunc(lc(removing.title), 24)}? it repeats`, 'hot')))
+    L.push(lensRow('', [s('only this one', 'lens', 'evrmgo:one'), s('every one', 'lens', 'evrmgo:all'), s('keep', 'lens', 'evkeep')]))
+  }
+  if (removedNow) L.push(lensRow('', [s(`removed ${trunc(lc(removedNow.title), 20)}${removedNow.every ? ', every one' : ''}`, 'txt'), s('undo', 'lens', `evback:${removedNow.id}`)]))
+  return L
+}
+/** Everything that was removed, to put back. */
+function removedList(ctx: Ctx): Line[] {
+  const removed = ctx.state.data.removed ?? []
+  if (!removed.length) return []
+  const L = [blank(), ln(s('## ', 'kw'), s('removed', 'fn'), s(`  ${removed.length}, still in google`, 'com'))]
+  for (const x of removed) L.push(ln(s(trunc(lc(x.title), 18), 'txt'), s(`  ${x.every ? 'every one' : lc(x.when)}  `, 'dim'), s('put back', 'lens', `evback:${x.id}`)))
+  return L
+}
+
 function weekGrid(ctx: Ctx): Line[] {
   const wk = ctx.view.week
   const off = ctx.state.weekOffset
@@ -603,7 +624,7 @@ function weekGrid(ctx: Ctx): Line[] {
   const days = weekDays(data, off)
   const CW = Math.max(10, Math.min(DAY_W, Math.floor(((ctx.cols?.main ?? 999) - LEFT) / 7)))
   const slim = CW < 15
-  const L: Line[] = [{ ...ln(s(`// week.ics: ${lc(wk.range)} · ${lc(wk.label)}`, 'com'), s(' · read only, changes are made in google calendar', 'com tip')), wrap: true }, blank()]
+  const L: Line[] = [{ ...ln(s(`// week.ics: ${lc(wk.range)} · ${lc(wk.label)}`, 'com'), s(' · read only, changes are made in google calendar', 'com tip')), wrap: true }, ...removalLines(ctx), blank()]
   const nowH = Math.floor(now.hour)
   const done = ctx.state.eventDone
   const picked = ctx.state.pickedEvent
@@ -750,7 +771,7 @@ export function calSide(ctx: Ctx): Line[] {
   L.push(blank(), ln(s('## ', 'kw'), s(labels[pd] ?? 'day', 'fn'), s('  events', 'com')))
   const evs = wk.events.filter((e) => e.day === pd).sort((a, b) => a.start - b.start)
   const whole = wk.allDay.filter((e) => e.day === pd)
-  for (const e of whole) L.push(ln(s('▌ ', 'dim'), s(pad('all day', 9), 'num'), s(trunc(lc(e.title), n ? 20 : 26), 'txt')))
+  for (const e of whole) L.push(ln(s('▌ ', 'dim'), s(pad('all day', 9), 'num'), s(trunc(lc(e.title), n ? 16 : 20), 'txt'), s('  '), s('remove', 'lens', `evrm:${refOf(e)}`)))
   for (const e of evs) {
     const d = st.eventDone[eventKey(e)]
     L.push(ln(s(e.kind === 'deadline' ? '◆ ' : '▌ ', e.kind === 'deadline' ? 'hot' : wsCls(e.ws), `ev:${eventKey(e)}`), s(pad(t12(e.start), 9), 'num', `ev:${eventKey(e)}`), s(trunc(lc(e.title), n ? 20 : 26), d ? 'txt done' : 'txt', `ev:${eventKey(e)}`)))
@@ -768,8 +789,10 @@ export function calSide(ctx: Ctx): Line[] {
     const where = whereOf(ctx, pk)
     const at = [where.cal, where.place].filter(Boolean).join(' · ')
     L.push(ln(s(lc(pk.title), 'br b')), ln(s(`${day}  ${t12(pk.start)} to ${t12(pk.end)}`, 'num')), ...(at ? [ln(s(at, 'dim'))] : []))
-    L.push(lensRow('', [s(pk.done ? '[done]' : '[not done]', pk.done ? 'lens on' : 'lens', `evdone:${pk.key}`), s('waypoint only, never written to google', 'dim')]))
+    L.push(lensRow('', [s(pk.done ? '[done]' : '[not done]', pk.done ? 'lens on' : 'lens', `evdone:${pk.key}`), s('remove', 'lens', `evrm:${refOf(pk)}`)]))
+    L.push(ln(s('waypoint only, never written to google', 'dim')))
   } else L.push(ln(s('// click an event to see it here', 'com')))
+  L.push(...removedList(ctx))
   const mm = v.miniMonth
   // The week's load marks its own month only.
   const load: Record<number, number> = st.miniMonth !== 0 ? {} : Object.fromEntries(v.weekLoad.map((w, i) => [mondayDate(data) + i, w.hours]))

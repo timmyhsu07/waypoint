@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { clockOf, eventKey, wsName } from '../../demo'
+import { EventRemoval } from '../../kit/EventRemoval'
 import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
 import { nowOf } from './now'
 import { Choice, Label } from './parts'
@@ -264,11 +265,15 @@ export function CalendarScreen({ d, o }: ScreenProps) {
             </p>
             <button type="button" className="ct-btn is-small" aria-pressed={sel.done} onClick={() => d.toggleEventDone(sel.key)}>
               {sel.done ? '[NOT DONE]' : '[DONE]'}
+            </button>{' '}
+            <button type="button" className="ct-btn is-small" onClick={() => d.removeEvent(sel)}>
+              Remove
             </button>
           </div>
         ) : (
           <p className="ct-quiet">Pick an event.</p>
         )}
+        <EventRemoval d={d} btn="ct-btn is-small" quiet="ct-meta" list />
       </aside>
     </div>
   )

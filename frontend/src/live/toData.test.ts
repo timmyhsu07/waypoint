@@ -141,8 +141,8 @@ describe('toWeekData: all-day, declined, place and calendar', () => {
   const w = toWeekData({ ...f.WEEK, days: [day] }, f.NOW)
 
   it('keeps all-day events apart, drops declined ones, and leaves out empty words', () => {
-    expect(w.allDay).toEqual([{ day: 0, title: 'Trip' }])
-    expect(w.week).toEqual([{ day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: '', kind: 'event', place: 'Room 1', calendar: 'Main' }])
+    expect(w.allDay).toEqual([{ day: 0, title: 'Trip', ref: '["c","a"]' }])
+    expect(w.week).toEqual([{ day: 0, start: 13, end: 13.75, title: 'Lab sync', ws: '', kind: 'event', place: 'Room 1', calendar: 'Main', ref: JSON.stringify([lab.calendar_id, lab.id]) }])
   })
 
   it('makes no free block from an all-day event', () => {

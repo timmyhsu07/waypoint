@@ -84,6 +84,7 @@ const coverage: Coverage = {
   'UR-CAL-06': 'Calendar › Details with [DONE] and [NOT DONE]',
   'UR-CAL-07': 'Calendar › mini month',
   'UR-CAL-08': 'Calendar › Practice lane and session list',
+  'UR-CAL-09': 'Calendar › Details › Remove, with Undo and the removed list',
   'UR-PRP-01': 'Prep › Reviews: level, Open ↗, Review, [NOTE], Mark done',
   'UR-PRP-02': 'Prep › review form: result, confidence 1 to 4, Save',
   'UR-PRP-03': 'Prep › Add a problem: link, verdict, confidence, preview, Add',

@@ -237,6 +237,7 @@
 .ex-root .ex-weekgrid .ev[data-next] { border-color: var(--go); background: var(--go); }
 .ex-weekgrid .ev[data-next] :is(b, span) { color: var(--bg); }
 .ex-root .ex-weekgrid .ev[data-due]:not([data-past]) { border: 1px solid var(--c); border-left-width: 2px; background: var(--bg); }
+.ex-root .ex-weekgrid .kit-rmx.on-block { left: calc(5px + (var(--col) + 1) * (100% - 10px) / var(--of) - 30px); color: var(--hi); background: var(--bg); }
 .ex-weekgrid .ev:hover, .ex-weekgrid .ev[aria-pressed='true'] { z-index: 4; outline: 1px solid var(--hi); }
 .ex-weekgrid .lane { position: absolute; right: 0; width: 3px; background: var(--prep); }
 .ex-month { display: grid; flex: 1; grid-template: auto minmax(0, 1fr) / repeat(7, minmax(0, 1fr)); min-height: 420px; }

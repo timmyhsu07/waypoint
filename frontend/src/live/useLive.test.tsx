@@ -43,6 +43,7 @@ vi.mock('../api', async () => {
   getSuggestions: async () => f.SUGGESTIONS,
   getSpotify: async () => f.SPOTIFY,
   getSettings: async () => ({}),
+  getHiddenEvents: async () => [],
   getPrepSyncPreview: async () => ({ changes: [], write: true }),
   }
   const { answerOf } = await import('./fakeLive')

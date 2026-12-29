@@ -21,7 +21,7 @@ import { readAutoDate } from '../../../notes/newpage'
 import { parseTask } from '../../../tasks/parse'
 import { useCustomize } from '../../customize'
 import type { Group as DataGroup } from '../../../live/actions'
-import { SCREENS, asciiBar, eventKey, problemTitle, type MailFilter, type Screen } from '../../demo'
+import { SCREENS, asciiBar, eventKey, problemTitle, refOf, type MailFilter, type Screen } from '../../demo'
 import { weekPage } from '../../kit/agenda'
 import { SettingsPage } from '../../nav/SettingsPage'
 import { useNav } from '../../nav/model'
@@ -733,6 +733,14 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         return found ? px({ pickDay: found.day }) : undefined
       }
       case 'evdone': return d.toggleEventDone(rest)
+      case 'evrm': {
+        const weeks = Object.values(data.otherWeeks ?? {})
+        const e = [...data.week, ...(data.allDay ?? []), ...weeks.flatMap((w) => [...w.events, ...w.allDay])].find((q) => refOf(q) === rest)
+        return e && d.removeEvent(e)
+      }
+      case 'evrmgo': return d.state.removing ? d.removeEvent(d.state.removing, rest === 'all') : undefined
+      case 'evkeep': return d.keepEvent()
+      case 'evback': return d.putBackEvent(rest)
       case 'wx': return openExtra(rest)
       case 'tabopen': return d.live ? d.hub?.more?.openLink(d.state.wsTabs[x]?.[Number(y)]?.url) : d.doAct('Opened', 'a saved tab')
       case 'tabforget': return sure(`tab:${rest}`, () => d.forgetTab(x, Number(y)))

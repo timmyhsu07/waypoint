@@ -17,6 +17,25 @@ describe('gallery demo state', () => {
     expect(demo.todos(s).at(-1)?.done).toBe(true)
   })
 
+  it('removes an event at once, asks about one that repeats, and puts events back', () => {
+    const find = (s: demo.DemoState, title: string) => s.data.week.filter((e) => e.title === title)
+    let s = start()
+    const [meeting] = find(s, 'Imaging lab meeting')
+    s = run(s, { type: 'pickEvent', key: demo.eventKey(meeting) }, { type: 'removeEvent', event: meeting })
+    expect([find(s, 'Imaging lab meeting').length, s.pickedEvent, s.removedNow?.title]).toEqual([0, null, 'Imaging lab meeting'])
+    s = run(s, { type: 'putBackEvent', id: s.removedNow!.id })
+    expect([s.data.week, s.data.removed]).toEqual([start().data.week, []])
+    const [standup] = find(s, 'RealTorch standup')
+    s = run(s, { type: 'removeEvent', event: standup })
+    expect([s.removing?.title, find(s, 'RealTorch standup').length]).toEqual(['RealTorch standup', 1])
+    expect(run(s, { type: 'askRemove', event: null }).removing).toBeNull()
+    s = run(s, { type: 'removeEvent', event: standup, every: true })
+    expect([s.removing, find(s, 'RealTorch standup').length, s.data.removed?.[0].every]).toEqual([null, 0, true])
+    // Today's own list and its free time follow.
+    const [lab] = s.data.events.filter((e) => e.title === 'Lab sync')
+    expect(run(s, { type: 'removeEvent', event: lab, every: false }).data.events.some((e) => e.title === 'Lab sync')).toBe(false)
+  })
+
   it('adds a to do with the app parser', () => {
     const s = run(start(), { type: 'addTodo', text: 'Read GLIMPSE draft #research fri 45m !' })
     const t = demo.todos(s).find((x) => x.text === 'Read GLIMPSE draft')
@@ -257,7 +276,8 @@ describe('gallery data bundle', () => {
     const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
     expect([allDay, state]).toEqual([[], 'ready'])
     // 0.17 says Hidden for a workspace with no window open, where it said Asleep.
-    const json = JSON.stringify({ ...v, week }).replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
+    // 0.19 marks the events that repeat.
+    const json = JSON.stringify({ ...v, week }).replaceAll(',"repeats":true', '').replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
     expect([json.length, hash(json)]).toEqual([17850, 2749701591])
   })
 

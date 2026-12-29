@@ -1,11 +1,12 @@
 // Cyber: Calendar. The week as seven columns from 8 AM to 10 PM, or the month; beside it the next event, the picked day, a
 // small month, and Earth with the Moon and the Sun where they are now. Read only: Google Calendar opens in Chrome.
 
-import { useMemo, type CSSProperties } from 'react'
+import { Fragment, useMemo, type CSSProperties } from 'react'
 import { dayEvents, eventKey } from '../../demo'
 import { loadOf } from '../../kit/hubLive'
 import { useKeys } from '../../kit/keys'
 import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
+import { RemoveCorner } from '../../kit/EventRemoval'
 import { WeekPick } from '../../kit/WeekPick'
 import type { SampleEvent } from '../../sample'
 import { wait } from './ctx'
@@ -70,13 +71,14 @@ export function CalendarPage({ ctx }: { ctx: Ctx }) {
         {month ? <Month ctx={ctx} pick={pick} /> : <Week ctx={ctx} pick={pick} />}
       </section>
       <div className="ex-col">
-        <NextPanel ctx={ctx} />
+        <NextPanel ctx={ctx} list />
         <Panel name={isToday ? 'Today' : `${DAY[pickedDay]} ${dayDate.getDate()}`} label="The picked day" className="ex-picked">
           {!on.events.length && !on.allDay.length && <p className="dim">{dayState === 'ready' ? 'No events' : dayState === 'failed' ? 'Could not load' : 'Loading…'}</p>}
           {on.allDay.map((e, i) => (
             <div key={`${i}${e.title}`} className="ex-row">
               <span className="t">{e.title}</span>
               <span className="m">all day</span>
+              <RemoveCorner d={d} e={e} />
             </div>
           ))}
           {on.events.map((e) => (
@@ -154,8 +156,8 @@ function Week({ ctx, pick }: { ctx: Ctx; pick: (e: SampleEvent) => void }) {
                   const done = d.state.eventDone[key]
                   const tall = Math.max(LEAST, Math.min(TO, e.end) - Math.max(FROM, e.start))
                   return (
+                    <Fragment key={key}>
                     <button
-                      key={key}
                       type="button"
                       className="ev"
                       data-past={(here && (i < day || (i === day && e.end <= now))) || done || undefined}
@@ -170,6 +172,8 @@ function Week({ ctx, pick }: { ctx: Ctx; pick: (e: SampleEvent) => void }) {
                       <span>{hourTick(e.start)}</span>
                       <b data-strike={done || undefined}>{e.title}</b>
                     </button>
+                    <RemoveCorner d={d} e={e} className="on-block" style={{ top: pc(Math.min(at(e.start), 1 - LEAST / (TO - FROM))), '--col': col, '--of': of } as CSSProperties} />
+                    </Fragment>
                   )
                 })}
                 {sessions

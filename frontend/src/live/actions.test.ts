@@ -73,6 +73,20 @@ describe('live actions call their routes and reload their group', () => {
     expect(h.reloaded.length).toBe(reloads)
   })
 
+  it('removes an event from Waypoint only, asks about one that repeats, and says nothing about it in the log', async () => {
+    const h = harness()
+    const lab = () => h.s().data.week.find((e) => e.title === 'Lab sync')
+    const e = lab()!
+    await h.actions.removeEvent?.({ ...e, repeats: true })
+    expect([h.s().removing?.title, named(h, 'hideEvent').length, !!lab()]).toEqual(['Lab sync', 0, true])
+    await h.actions.removeEvent?.({ ...e, repeats: true }, true)
+    expect(named(h, 'hideEvent')).toEqual([[{ calendar_id: 'c', id: 'e1' }, true]])
+    expect([h.s().removing, h.s().removedNow?.title, h.s().status, !!lab()]).toEqual([null, 'Lab sync', 'Removed 1 repeating event', false])
+    await h.actions.putBackEvent?.('7')
+    expect([named(h, 'putBackEvent'), h.s().removedNow]).toEqual([[[7]], null])
+    expect(h.reloaded.at(-1)).toContain('week')
+  })
+
   it('prep: results come from the design, never invented', async () => {
     const h = harness()
     await h.actions.review?.('Merge Intervals')

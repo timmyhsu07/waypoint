@@ -317,6 +317,23 @@ export type CalEvent = {
   declined: boolean
   /** C3: marked done in Waypoint (Google is never written). */
   done?: boolean
+  /** C2: one of a repeating event, so removing it asks: only this one, or every one. */
+  repeats?: boolean
+}
+
+/** C2: an event I removed from Waypoint. Google keeps it. */
+export type HiddenEvent = { id: number; summary: string; start: string; every: boolean }
+
+export async function getHiddenEvents(): Promise<HiddenEvent[]> {
+  return (await (await ok(await fetch('/api/calendar/hidden'))).json()).hidden
+}
+
+export async function hideEvent(e: Pick<CalEvent, 'calendar_id' | 'id'>, every: boolean): Promise<number> {
+  return (await (await send('POST', '/api/calendar/hidden', { calendar_id: e.calendar_id, event_id: e.id, every })).json()).id
+}
+
+export async function putBackEvent(id: number): Promise<void> {
+  await send('DELETE', `/api/calendar/hidden/${id}`)
 }
 
 /** C3: marks an event done or not done. */

@@ -2,13 +2,13 @@
 // DEC3). Nothing here fetches, logs or keeps state; useLive.ts calls the API and hands the answers to these.
 
 import type {
-  CalEvent, Coverage, DueReview, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep, ProbLog,
+  CalEvent, Coverage, DueReview, HiddenEvent, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep, ProbLog,
   PrepAttempt, PrepSyncPreview, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, Task, Usage, Week,
   Workspace, WorkspaceItem, WindowRow, MailThread, LinkRow,
 } from '../api'
 import { hourLabel12 } from '../gallery/sample'
 import type {
-  DemoData, HubWindow, NoteBlock, SampleAccount, SampleAllDay, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
+  DemoData, HubWindow, NoteBlock, RemovedEvent, SampleAccount, SampleAllDay, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
   SampleReview, SampleRun, SampleTab, SampleTodo, SampleTrack, SampleWindow, SampleWorkspace,
 } from '../gallery/sample'
 
@@ -191,6 +191,20 @@ export function toMail(threads: MailThread[], now: number): Pick<DemoData, 'mail
 const DAY_FROM = 8
 const DAY_TO = 22
 
+const refTo = (e: CalEvent) => ({ ref: JSON.stringify([e.calendar_id, e.id]), ...(e.repeats ? { repeats: true } : {}) })
+/** The real event behind a shown one, or null for one that has none. */
+export function eventOf(ref: string | undefined): { calendar_id: string; id: string } | null {
+  if (!ref) return null
+  const [calendar_id, id] = JSON.parse(ref) as [string, string]
+  return { calendar_id, id }
+}
+export function toRemoved(list: HiddenEvent[]): RemovedEvent[] {
+  return list.map((h) => {
+    const at = new Date(h.start.length === 10 ? `${h.start}T12:00:00` : h.start)
+    return { id: String(h.id), title: h.summary, when: `${DAY3[at.getDay()]} ${at.toLocaleString('en-US', { month: 'short' })} ${at.getDate()}`, every: h.every }
+  })
+}
+
 /** `monday` is given for a week other than this one; its events carry it as `week`. */
 export function toWeekData(week: Week, now: number, monday?: string): Pick<DemoData, 'events' | 'free' | 'weekDays' | 'week' | 'allDay'> {
   const events: SampleEvent[] = []
@@ -200,14 +214,14 @@ export function toWeekData(week: Week, now: number, monday?: string): Pick<DemoD
     const date = new Date(`${d.date}T12:00:00`)
     weekDays.push(`${DAY3[date.getDay()]} ${date.getDate()}`)
     for (const e of d.events as CalEvent[]) {
-      if (e.all_day && !e.declined) allDay.push({ day, title: e.summary, ...(e.calendar ? { calendar: e.calendar } : {}) })
+      if (e.all_day && !e.declined) allDay.push({ day, title: e.summary, ...(e.calendar ? { calendar: e.calendar } : {}), ...refTo(e) })
       if (e.all_day || e.declined) continue
       const s = new Date(e.start).getTime()
       const f = new Date(e.end).getTime()
       const sameDay = dateKey(new Date(f)) === dateKey(new Date(s))
       events.push({
         day, start: hourOf(s), end: sameDay ? hourOf(f) || 24 : 24, title: e.summary, ws: '', kind: 'event',
-        ...(e.location ? { place: e.location } : {}), ...(e.calendar ? { calendar: e.calendar } : {}), ...(monday ? { week: monday } : {}),
+        ...(e.location ? { place: e.location } : {}), ...(e.calendar ? { calendar: e.calendar } : {}), ...(monday ? { week: monday } : {}), ...refTo(e),
       })
     }
   })

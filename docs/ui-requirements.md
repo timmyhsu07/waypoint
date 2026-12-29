@@ -133,6 +133,7 @@ No design may offer sending, replying or drafting mail: Waypoint never sends ema
 | UR-CAL-06 | Event details with [DONE] / [NOT DONE] (Waypoint only) | panel, toggle |
 | UR-CAL-07 | Mini month: Monday first, today inverted, a dot on busy days and ▪ on days over 8 h, previous and next month; a day moves the week view there | grid, buttons |
 | UR-CAL-08 | Practice: sessions in their own lane under the events (a running one grows), and a list with the week's total against 12 h | lane, list |
+| UR-CAL-09 | Remove an event from Waypoint only: a repeating one asks for only this one or every one; Undo, and a list to put events back | corner button, question, list |
 
 ## Prep
 

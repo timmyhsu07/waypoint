@@ -14,7 +14,7 @@ import { parseTask } from '../tasks/parse'
 import { CAP_MAX, CAP_MIN } from '../models/labels'
 import { pause, reset, start, timerFrom } from '../timer'
 import { afterClose, afterOpen } from '../workspaces/labels'
-import { slugOf, toWeekData } from './toData'
+import { eventOf, slugOf, toWeekData } from './toData'
 import type { Ids } from './toData'
 
 export type ApiLike = typeof Api
@@ -296,6 +296,26 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         },
         (done) => [done ? 'Marked' : 'Reopened', done ? '1 event done' : '1 event'],
       ),
+    removeEvent: (event, every) => {
+      if (event.repeats && every === undefined) return void env.act({ type: 'askRemove', event })
+      // It goes at once; a failed save brings it back with the reload.
+      env.act({ type: 'dropEvent', event })
+      return run(
+        'event',
+        ['week'],
+        async () => {
+          const real = eventOf(event.ref)
+          if (!real) throw new Stale()
+          const id = await api.hideEvent(real, !!every)
+          env.act({ type: 'removedNow', event: { id: String(id), title: event.title, when: '', every: !!every } })
+        },
+        () => ['Removed', every ? '1 repeating event' : '1 event'],
+      )
+    },
+    putBackEvent: (id) => {
+      env.act({ type: 'removedNow', event: null })
+      return run('event', ['week'], () => api.putBackEvent(Number(id)), () => ['Put back', '1 event'])
+    },
     setEventText: () => {},
     addEvent: () => {},
     // ---- prep

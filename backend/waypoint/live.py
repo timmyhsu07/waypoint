@@ -62,7 +62,7 @@ async def _workspaces(read: Read, parts: Parts, **_: Any) -> None:
 
 
 async def _week(read: Read, start: date | None, **_: Any) -> None:
-    await read(f"/api/calendar/week?{f'start={start}&' if start else ''}days=7")
+    await read(f"/api/calendar/week?{f'start={start}&' if start else ''}days=7", "/api/calendar/hidden")
 
 
 def note_paths(index: dict, open_note: str | None) -> list[str]:
