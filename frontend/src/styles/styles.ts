@@ -29,28 +29,17 @@ export const STYLES = [
     ],
   },
   {
-    id: 'cyber',
-    label: 'Cyber + Mono',
+    id: 'exchange',
+    label: 'Cyber',
     themes: [
-      { id: 'mono', label: 'Mono' },
-      { id: 'orbital', label: 'Orbital' },
-      { id: 'arasaka', label: 'Arasaka' },
-      { id: 'sumi', label: 'Sumi' },
-      { id: 'wangan', label: 'Wangan' },
-      { id: 'ghostwire', label: 'Ghostwire' },
-    ],
-  },
-  {
-    id: 'cyber_code',
-    label: 'Cyber + code',
-    themes: [
-      { id: 'orbital', label: 'Orbital' },
-      { id: 'glow', label: 'Glow' },
-      { id: 'mono', label: 'Mono' },
+      { id: 'amber', label: 'Amber' },
+      { id: 'crimson', label: 'Crimson' },
+      { id: 'midnight', label: 'Midnight' },
       { id: 'steel', label: 'Steel' },
-      { id: 'sumi', label: 'Sumi' },
-      { id: 'wangan', label: 'Wangan' },
-      { id: 'ghostwire', label: 'Ghostwire' },
+      { id: 'olive', label: 'Olive' },
+      { id: 'paper', label: 'Paper' },
+      { id: 'bone', label: 'Bone' },
+      { id: 'white', label: 'White' },
     ],
   },
   {
@@ -75,7 +64,7 @@ export const STYLES = [
   },
 ] as const
 
-/** The four designs the control panel offers. */
+/** The designs the control panel offers. */
 export const PICKS = STYLES.filter((s) => !('hidden' in s))
 
 export type StyleId = (typeof STYLES)[number]['id']
@@ -88,6 +77,8 @@ export const DEFAULT_STYLE: StyleId = 'code_editor'
 export const FRAME: StyleId = 'terminal'
 /** Layouts that are gone. A setting that still names one opens the original frame, as it has since 0.10. */
 const RETIRED = ['topographic', 'abstract']
+/** Designs another one took the place of (0.19: Cyber + Mono and Cyber + code). A setting that names one opens the new one. */
+const MOVED: Record<string, StyleId> = { cyber: 'exchange', cyber_code: 'exchange' }
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,39}$/
 
@@ -120,7 +111,7 @@ export function isStyleId(v: unknown): v is StyleId {
 
 export function styleFrom(settings: Record<string, unknown>): { style: StyleId; themes: Record<StyleId, string> } {
   const raw = settings[STYLE_KEY]
-  const style = isStyleId(raw) ? raw : RETIRED.includes(raw as string) ? FRAME : DEFAULT_STYLE
+  const style = isStyleId(raw) ? raw : typeof raw === 'string' && Object.hasOwn(MOVED, raw) ? MOVED[raw] : RETIRED.includes(raw as string) ? FRAME : DEFAULT_STYLE
   const themes = {} as Record<StyleId, string>
   for (const s of STYLES) {
     const key = themeKey(s.id)

@@ -9,13 +9,13 @@ import { pictureOf } from './Picker'
 import { PLACES, SWATCH, flip, type ControlModel } from './model'
 
 const model = (over: Partial<ControlModel> = {}): ControlModel => ({
-  style: 'cyber_code', theme: 'orbital', pick: vi.fn(), panels: [flip('stats', 'Stats', true, vi.fn()), flip('log', 'Log', false, vi.fn())], allPanels: vi.fn(),
-  screen: [flip('glow', 'Glow', true, vi.fn())], choices: [], moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
+  style: 'exchange', theme: 'amber', pick: vi.fn(), panels: [flip('stats', 'Stats', true, vi.fn()), flip('log', 'Log', false, vi.fn())], allPanels: vi.fn(),
+  screen: [flip('motion', 'Motion', true, vi.fn())], choices: [], moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
 })
 async function draw(m: ControlModel, nav: Partial<Nav> = {}) {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   const host = document.body.appendChild(document.createElement('div'))
-  await act(async () => createRoot(host).render(createElement(Dock, { m, skin: 'cyco', nav: { dock: { panelProps: {}, close: vi.fn(), setOpen: vi.fn() }, openSettings: vi.fn(), ...nav } as unknown as Nav })))
+  await act(async () => createRoot(host).render(createElement(Dock, { m, skin: 'grid', nav: { dock: { panelProps: {}, close: vi.fn(), setOpen: vi.fn() }, openSettings: vi.fn(), ...nav } as unknown as Nav })))
   const click = (el: Element | null | undefined) => act(async () => (el as HTMLElement).click())
   return { host, click, named: (t: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === t) }
 }
@@ -36,11 +36,11 @@ it('offers the designs, and only the colors of the one in use', async () => {
   const option = (t: string) => options().find((o) => o.textContent?.startsWith(t))
   expect(options()).toEqual([])
   await click(drop('Color'))
-  expect(options().map((b) => b.querySelector('span')?.textContent)).toEqual(['Orbital', 'Glow', 'Mono', 'Steel', 'Sumi', 'Wangan', 'Ghostwire'])
-  await click(option('Glow'))
-  expect(m.pick).toHaveBeenCalledWith('cyber_code', 'glow')
+  expect(options().map((b) => b.querySelector('span')?.textContent)).toEqual(['Amber', 'Crimson', 'Midnight', 'Steel', 'Olive', 'Paper', 'Bone', 'White'])
+  await click(option('Steel'))
+  expect(m.pick).toHaveBeenCalledWith('exchange', 'steel')
   await click(drop('Design'))
-  await click(option('Cyber + code'))
+  await click(option('Cyber'))
   expect(m.pick).toHaveBeenCalledTimes(1)
   await click(drop('Design'))
   await click(option('Wireframe terminal'))
@@ -53,16 +53,16 @@ it('shows a picture of the line pointed at, without picking it', async () => {
   const { host, click } = await draw(m)
   await click(host.querySelector('[aria-label^="Color: "]'))
   const picture = () => host.querySelector('.cx-look img')?.getAttribute('src')
-  expect(picture()).toContain('cyber_code-orbital')
+  expect(picture()).toContain('exchange-amber')
   const list = host.querySelector('[role="listbox"]') as HTMLElement
   const key = (k: string) => act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })))
   await key('ArrowDown')
-  expect(picture()).toContain('cyber_code-glow')
+  expect(picture()).toContain('exchange-crimson')
   await key('End')
-  expect(picture()).toContain('cyber_code-ghostwire')
+  expect(picture()).toContain('exchange-white')
   expect(m.pick).not.toHaveBeenCalled()
   await key('Enter')
-  expect(m.pick).toHaveBeenCalledWith('cyber_code', 'ghostwire')
+  expect(m.pick).toHaveBeenCalledWith('exchange', 'white')
   expect(host.querySelector('.cx-look')).toBeNull()
 })
 

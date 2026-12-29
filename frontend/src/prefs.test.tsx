@@ -42,9 +42,9 @@ describe('zoom', () => {
     expect([k('-', { metaKey: false, ctrlKey: true }), k('-', { altKey: true })]).toEqual([null, null])
   })
   it('carries over the size of the design that is on, once', () => {
-    expect(pageZoomFrom({ style: 'cyber', look_cyber_zoom: 120, look_wireframe_zoom: 80 })).toBe(125)
+    expect(pageZoomFrom({ style: 'wireframe', look_wireframe_zoom: 120, look_code_editor_zoom: 80 })).toBe(125)
     expect(pageZoomFrom({ style: 'terminal', app_zoom: 90 })).toBe(90)
-    expect(pageZoomFrom({ style: 'cyber', look_cyber_zoom: 120, page_zoom: 67 })).toBe(67)
+    expect(pageZoomFrom({ style: 'wireframe', look_wireframe_zoom: 120, page_zoom: 67 })).toBe(67)
     expect([pageZoomFrom({}), pageZoomFrom({ page_zoom: 'x' }), popupZoomFrom({ popup_zoom: 80 })]).toEqual([100, 100, 80])
   })
   it('tells Waypoint.app, saves a change, and does nothing to a browser tab', () => {
@@ -62,7 +62,7 @@ describe('zoom', () => {
     expect(zoomNow()).toBe(75)
   })
   it('saves a carried-over size at once, so another design does not bring its own', () => {
-    const rows: Record<string, unknown> = { style: 'cyber', look_cyber_zoom: 80 }
+    const rows: Record<string, unknown> = { style: 'wireframe', look_wireframe_zoom: 80 }
     connectPrefs((key, value) => void (rows[key] = value))
     loadPrefs(rows)
     expect(rows.page_zoom).toBeUndefined() // a browser tab keeps out of it

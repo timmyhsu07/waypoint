@@ -16,8 +16,14 @@ export const TONES: Record<string, Tones> = {
   tokyo: { head: '#bb9af7', on: '#9ece6a', value: '#e0af68' },
   daylight: { head: '#1f4fa8', on: '#0f6b3c', value: '#8a4300' },
   arasaka: { head: '#ffffff', on: '#ff6a6a', value: '#ffc9a8' },
-  glow: { head: '#ffd27a', on: '#45ff7a', value: '#8fc4f0' },
-  steel: { head: '#ffffff', on: '#a9d6ff', value: '#f0c98a' },
+  steel: { head: '#eef2f4', on: '#8fd0d8', value: '#e2b04a' },
+  amber: { head: '#ffd98a', on: '#47ffa9', value: '#39d6c8' },
+  crimson: { head: '#f6efe4', on: '#ff4b3b', value: '#d39a8c' },
+  midnight: { head: '#f1f4f9', on: '#9fc2ff', value: '#e29a72' },
+  olive: { head: '#eef0d8', on: '#b6cc62', value: '#c9b53f' },
+  paper: { head: '#b3231a', on: '#0d0c0b', value: '#4c4940' },
+  bone: { head: '#fbf6e8', on: '#4fd796', value: '#e0a63a' },
+  white: { head: '#ffffff', on: '#eef0f2', value: '#9aa1a7' },
 }
 export const toneVars = (color: string): Record<string, string> => {
   const t = TONES[color]

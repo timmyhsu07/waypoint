@@ -47,10 +47,10 @@ beforeEach(() => {
 })
 afterEach(() => act(async () => root.unmount()))
 
-it('Mono that fails shows Retry and the four designs, not a blank window', async () => {
+it('Mono that fails shows Retry and the designs, not a blank window', async () => {
   await open('terminal')
   expect(host.querySelector('[role=alert]')?.textContent).toContain('Mono couldn’t open')
-  expect(host.querySelectorAll('.sp-layout')).toHaveLength(4)
+  expect(host.querySelectorAll('.sp-layout')).toHaveLength(3)
   expect(button('Open Mono')).toBeUndefined()
   h.broken = false
   await click('Retry')
@@ -59,9 +59,9 @@ it('Mono that fails shows Retry and the four designs, not a blank window', async
 
 it('picks a design from the recovery screen', async () => {
   await open('terminal')
-  await click('Style: Cyber + Mono')
-  expect(visible()).toContain('design cyber')
-  expect(h.saved).toContainEqual(['style', 'cyber'])
+  await click('Style: Cyber')
+  expect(visible()).toContain('design exchange')
+  expect(h.saved).toContainEqual(['style', 'exchange'])
 })
 
 it('keeps a design on screen when the frame under it fails, and Page tools leads back', async () => {

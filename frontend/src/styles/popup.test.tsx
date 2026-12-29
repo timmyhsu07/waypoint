@@ -4,7 +4,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { contrast } from '../gallery/variants/cyber-mono/themes'
+import { contrast } from '../gallery/variants/exchange/themes'
 import { popupColors, PopupMark, popupVars, PopupSkin } from './PopupSkin'
 import { STYLES } from './styles'
 

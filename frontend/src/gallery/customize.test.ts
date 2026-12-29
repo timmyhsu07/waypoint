@@ -39,7 +39,7 @@ test('a key too long for a row stays for the session', () => {
 
 test('the registry has the five designs; the old orbital id is Contour on the orbital theme', () => {
   const ids = VARIANTS.map((v) => v.meta.id)
-  expect(ids).toEqual(['code-editor', 'phosphor-terminal', 'cyber-mono', 'cyber-code', 'contour'])
+  expect(ids).toEqual(['code-editor', 'phosphor-terminal', 'exchange', 'contour'])
   expect(parseRoute('?v=contour-orbital&bare=1', ids)).toEqual({
     kind: 'alone',
     id: 'contour',

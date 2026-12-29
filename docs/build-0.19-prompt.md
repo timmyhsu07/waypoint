@@ -108,7 +108,9 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - F7 Inbox: two panels, no sun, only stars that twinkle in the empty end.
 - F8 Calendar: columns and a side bar, with Earth, Moon and Sun in dots.
 - F9 Prep: the table with probability topics beside the patterns; under it the problem log (it keeps when to do a problem again), a probability question log, and one Add for both. The probability log needs a table of its own (question, topic, day, minutes, result, sure 1 to 4).
-- F10 Of the pictures only Earth with Moon and Sun stays, and the Moon tonight as a maybe. Build in the app after my answers.
+- F10 Of the pictures only Earth with Moon and Sun stays, and the Moon tonight as a maybe.
+- F11 My answers (2026-12-28, 18:43): look **Exchange**, color **Amber**, wordmark **One bar**, every page good, with these changes: now playing under the schedule and stats as one row of three; workspace names bold and larger everywhere (Saira Semi Condensed, which replaces Michroma for titles too); the time in seven segments; text in Notes 13 px, and a way to pick the colors of its words (a color for each part of the template, for headings and for words of my own, and the template itself can change); the open mail in smaller text. **Built** in ST-G97 (probability log) and ST-G98 (the design, id `exchange`, in the place of both Cyber designs). The other seven colors stay as choices.
+- F12 Until the blank Notes page (N1) is built, Notes in Cyber shows the open page; Pages beside it has the tree, the links and the rest. N2 (the template, Tab from part to part) and reading a date in a line are built there already (`inks.ts`).
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.

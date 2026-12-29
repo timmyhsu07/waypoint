@@ -12,7 +12,7 @@ import { plainModel, SettingsPage } from './SettingsPage'
 
 const nav = (over: Partial<Nav> = {}) => ({ settings: false, screen: 'today', go: vi.fn(), counts: { inbox: 5, prep: 0 }, openSettings: vi.fn(), openLook: vi.fn(), ...over }) as unknown as Nav
 const model = (over: Partial<ControlModel> = {}): ControlModel => ({
-  style: 'cyber', theme: 'mono', pick: vi.fn(), panels: [], allPanels: vi.fn(), screen: [], choices: [], moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
+  style: 'exchange', theme: 'amber', pick: vi.fn(), panels: [], allPanels: vi.fn(), screen: [], choices: [], moved: false, putBack: vi.fn(), isDefault: true, reset: vi.fn(), ...over,
 })
 async function draw(el: Parameters<ReturnType<typeof createRoot>['render']>[0]) {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -32,7 +32,7 @@ async function type(field: HTMLInputElement, text: string) {
 async function settings(over: Partial<Demo> | ((d: Demo) => Partial<Demo>) = {}, m = model(), n = nav()) {
   const Page = () => {
     const d = useDemo('today')
-    return createElement(SettingsPage, { m, skin: 'mono', d: { ...d, ...(typeof over === 'function' ? over(d) : over) } as Demo, nav: n })
+    return createElement(SettingsPage, { m, skin: 'grid', d: { ...d, ...(typeof over === 'function' ? over(d) : over) } as Demo, nav: n })
   }
   return draw(createElement(Page))
 }
@@ -55,7 +55,7 @@ it("a group's key goes to it, and again to its other page", () => {
 
 it('shows what waits, and no zero', async () => {
   const n = nav()
-  const { host, click } = await draw(createElement(Groups, { nav: n, skin: 'cyco' }))
+  const { host, click } = await draw(createElement(Groups, { nav: n, skin: 'grid' }))
   expect([...host.querySelectorAll('.nv-n')].map((x) => x.parentElement?.textContent)).toEqual(['Inbox5'])
   await click([...host.querySelectorAll('.nv-item')].find((b) => b.textContent === 'Calendar'))
   expect(n.go).toHaveBeenCalledWith('calendar')

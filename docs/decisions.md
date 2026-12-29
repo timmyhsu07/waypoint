@@ -563,3 +563,12 @@ Tim's choices of 04:02 on the build 0.18 page.
 - What is drawn shows data: the sun is the day, the ridge is the week's hours. Reason: a picture that says nothing takes room from one that does.
 - Deadlines leave Today. Reason: they were the to dos again.
 - Prep gets a probability log beside the LeetCode log.
+
+## 2026-12-28, evening: the serious Cyber is in the app (build 0.19, not installed)
+- One design, `exchange`, called Cyber, takes the place of Cyber + Mono and Cyber + code. A saved `cyber` or `cyber_code` opens it in Amber. The old code is in git before ST-G98.
+- Boxes on the Map and on Workspaces no longer move and there is no canvas to zoom in this design. Reason: I picked a grid that fills the window; every workspace is always on screen.
+- A Google event names no workspace. It belongs to one when its calendar or its title has the workspace's name; the lines on the Map start from that, and other events fill what is left of five.
+- The colors of the words in Notes are names of the theme's colors, not fixed ones. Reason: they stay readable in every color, also on paper.
+- Reset look leaves the note colors and the template. Reason: they are mine, not a look.
+- A probability question counts once, by its last try. Reason: doing one again should move its topic.
+- At rest its Map takes 3% of a core in the test browser, all processes; Wireframe terminal's takes 23%.

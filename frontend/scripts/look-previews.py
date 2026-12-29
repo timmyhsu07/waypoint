@@ -15,8 +15,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 OUT = HERE / "src/gallery/control/previews"
-FOLDER = {"code_editor": "code-editor", "wireframe": "phosphor-terminal", "cyber": "cyber-mono"}
-FOLDER["cyber_code"] = "cyber-code"
+FOLDER = {"code_editor": "code-editor", "wireframe": "phosphor-terminal", "exchange": "exchange"}
 
 
 def themes() -> list[tuple[str, str]]:

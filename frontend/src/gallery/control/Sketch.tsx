@@ -43,40 +43,24 @@ const DRAW: Partial<Record<StyleId, (c: C) => ReactNode>> = {
       <R x={86} y={80.5} w={42} h={12} s={ink} />
     </>
   ),
-  cyber: ([, ink, hi, two]) => (
+  exchange: ([, ink, hi, two]) => (
     <>
-      {[35, 43, 52, 63, 71, 79, 89, 97].map((x, i) => <R key={x} x={x} y={i ? 11 : 10} w={i ? 5 : 6} h={i ? 1 : 3} f={i ? ink : hi} />)}
-      <path d="M3 14.500H141" stroke={ink} opacity={0.6} />
-      <R x={3} y={17} w={29} h={75} s={hi} r={1.4} />
-      <path d="M8 31a10 10 0 0 1 20 0ZM8 33h20M10 35h16M13 37h10" fill={hi} stroke={hi} strokeWidth={0.6} />
-      {lines(9, 44, [14, 9], 2.4, ink)}
-      <R x={7} y={76} w={25} h={2.6} f={hi} />
-      {[[37, 18, 32], [71, 21, 28], [105, 21, 28], [37, 56, 22], [71, 56, 19]].map(([x, y, h], i) => (
+      <path d="M0 4.6H144M0 91H144M0 94.500H144M28.8 4.6V86M28.8 33H144M28.8 46H144M67 4.6V33M105.5 4.6V33M86 46V86M0 86H144" stroke={ink} opacity={0.45} />
+      <R x={39} y={0} w={9} h={4.6} f={hi} />
+      {[30, 50, 60, 70, 80].map((x) => <R key={x} x={x} y={2} w={5} h={0.9} f={ink} />)}
+      <path d="M2 9h15v5H2Z" fill={two} />
+      {[7, 11, 13, 14, 14, 13].map((w, i) => <path key={i} d={`M${16 - w / 1.4} ${20 + i * 2.6}H${16 + w / 1.4}`} stroke={two} strokeWidth={1.4} strokeDasharray="1.2 0.8" />)}
+      {[0, 1, 2].map((i) => <path key={i} d={`M3 ${38 + i * 2.6}H27`} stroke={ink} strokeDasharray="1 2.5" />)}
+      {lines(3, 47, [20, 17, 22, 14], 3.4, ink)}
+      {[[29, 5], [67.5, 5], [106, 5], [29, 46.5], [86.5, 46.5]].map(([x, y], i) => (
         <g key={i}>
-          <R x={x} y={y} w={32} h={h} s={i ? two : hi} r={1} />
-          <R x={x} y={y} w={32} h={3} f={i ? two : hi} />
-          <R x={x} y={y + 3} w={2.4} h={h * 0.6} f={i ? two : hi} />
-          {lines(x + 5, y + 7, [20, 24, 18, 22].slice(0, h > 25 ? 4 : 3), 4, ink)}
+          <R x={x} y={y} w={i < 3 ? 38 : 57} h={0.9} f={i % 2 ? two : hi} />
+          <R x={x + 3} y={y + 3.4} w={13} h={2.6} f={i % 2 ? two : hi} />
+          {lines(x + 3, y + 9, [24, 19, 26, 21], 3.6, ink)}
         </g>
       ))}
-      <path d="M32 53H121M53 50V56M87 49V56" stroke={hi} />
-      <R x={0} y={93} w={23} h={5} f={hi} />
-    </>
-  ),
-  cyber_code: ([, ink, hi, two]) => (
-    <>
-      {[41, 48, 55, 64, 71, 78, 86, 93].map((x, i) => <g key={x}>{i === 0 && <R x={x - 1.4} y={6.6} w={7} h={3} s={hi} r={1} />}<R x={x} y={7.700} w={4} h={0.9} f={i ? ink : hi} /></g>)}
-      <R x={3} y={12} w={31} h={76} s={ink} r={2} />
-      <R x={7} y={24} w={16} h={5} f={ink} />
-      {[8, 12, 15, 17, 18, 18, 17, 15, 12].map((w, i) => <R key={i} x={18 - w / 2} y={38 + i * 2.4} w={w} h={1.700} f={i > 5 ? two : ink} />)}
-      {[[37, 13, hi], [71, 13, two], [105, 13, ink], [37, 53, ink], [71, 53, hi]].map(([x, y, s], i) => (
-        <g key={i}>
-          <R x={x as number} y={y as number} w={32} h={i < 3 ? 22 : 18} s={s as string} />
-          {lines((x as number) + 4, (y as number) + 4, [18, 22, 17, 24].slice(0, i < 3 ? 4 : 3), 4, i % 2 ? ink : two)}
-        </g>
-      ))}
-      <path d="M34 38H64V35M34 40.500H98V35M34 43H130V35" stroke={two} fill="none" />
-      <R x={3} y={90} w={134} h={4} s={ink} r={1.4} />
+      {[[34, 36, 48], [34, 39, 76], [34, 42, 58]].map(([x, y, to], i) => <path key={y} d={`M28.8 ${y}H${to}V${i ? 46 : 33}`} stroke={i % 2 ? two : hi} data-x={x} />)}
+      <R x={0} y={94.5} w={13} h={3.5} f={two} />
     </>
   ),
 }

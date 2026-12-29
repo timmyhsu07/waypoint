@@ -2,8 +2,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { SCENES as ASCII } from '../variants/cyber-code/ascii'
-import { SCENES as PIXELS, tapePixel } from '../variants/cyber-mono/scenes'
 import { Moving } from './Moving'
 import { track } from './drag'
 import { beat, movedFor, Moves, noise, useMotion, type Draw } from './motion'
@@ -142,29 +140,4 @@ test('noise is the same every time, from 0 to 1', () => {
   expect(a).toEqual(Array.from({ length: 200 }, (_, i) => noise(i, 3, 1)))
   expect(Math.min(...a)).toBeGreaterThanOrEqual(0)
   expect(Math.max(...a)).toBeLessThan(1)
-})
-
-test('character pictures keep their size, move, and never use the sign for a guess', () => {
-  for (const [name, scene] of Object.entries(ASCII)) {
-    const [a, b] = [scene(48, 12, 0), scene(48, 12, 3.4)]
-    for (const l of [...a, ...b]) {
-      expect(l.rows, name).toHaveLength(12)
-      expect(l.rows.every((r) => [...r].length === 48), name).toBe(true)
-      expect(l.rows.join('')).not.toContain('≈')
-    }
-    expect(JSON.stringify(a) === JSON.stringify(b), name).toBe(false)
-  }
-})
-
-test('pixel pictures are neither empty nor solid, and move', () => {
-  const [w, h] = [120, 60]
-  for (const [name, scene] of Object.entries(PIXELS)) {
-    const at = (t: number) => Array.from({ length: w * h }, (_, i) => scene(i % w, Math.floor(i / w), w, h, t))
-    const share = at(2).filter(Boolean).length / (w * h)
-    expect(share, name).toBeGreaterThan(0.01)
-    expect(share, name).toBeLessThan(0.6)
-    expect(at(2).some((on, i) => on !== at(4)[i]), name).toBe(true)
-  }
-  const lit = (busy: { from: number; to: number }[]) => Array.from({ length: 200 * 60 }, (_, i) => tapePixel(i % 200, Math.floor(i / 200), 200, 60, 0, busy)).filter(Boolean).length
-  expect(lit([{ from: 0.2, to: 0.6 }])).toBeGreaterThan(lit([]))
 })

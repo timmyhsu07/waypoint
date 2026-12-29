@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// What the four designs must all do the same way, on live-shaped data.
+// What the designs must all do the same way, on live-shaped data.
 import { act, type ComponentType } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,8 +8,7 @@ import type { DemoData } from '../gallery/sample'
 import type { VariantProps } from '../gallery/types'
 import { useDemo } from '../gallery/useDemo'
 import CodeEditor from '../gallery/variants/code-editor'
-import CyberCode from '../gallery/variants/cyber-code'
-import CyberMono from '../gallery/variants/cyber-mono'
+import Exchange from '../gallery/variants/exchange'
 import Phosphor from '../gallery/variants/phosphor-terminal'
 import { showSettings } from '../gallery/nav/model'
 import * as f from '../live/fixtures'
@@ -17,7 +16,7 @@ import { emptyData, toWorkspaceData } from '../live/toData'
 import { ToolsContext } from './selections'
 
 const DESIGNS: [string, ComponentType<VariantProps>][] = [
-  ['code_editor', CodeEditor], ['wireframe', Phosphor], ['cyber', CyberMono], ['cyber_code', CyberCode],
+  ['code_editor', CodeEditor], ['wireframe', Phosphor], ['exchange', Exchange],
 ]
 const GROUPS = ['workspaces', 'todos', 'mail', 'week', 'notes', 'prep', 'models', 'status', 'internships', 'tracks', 'timer']
 const LOADS = Object.fromEntries(GROUPS.map((g) => [g, 'ready' as const]))
@@ -116,6 +115,8 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     const auto = async (h: HTMLElement) => {
       const all = () => [...h.querySelectorAll<HTMLElement>('button, [role=button], [role=switch]')]
       const find = () => all().find((b) => /auto-date/i.test(b.textContent ?? '') || /auto-date/i.test(b.getAttribute('aria-label') ?? ''))
+      // In Cyber the pages stand beside the note once they are asked for.
+      if (!h.querySelector('[aria-label="Folders"]')) await act(async () => all().find((b) => b.textContent === 'Pages')?.click())
       const names = (b: HTMLElement) => `${b.getAttribute('aria-label') ?? ''} ${b.textContent ?? ''}`
       for (const b of all().filter((x) => /new page in|oa.?prep/i.test(names(x)))) {
         if (find()) break

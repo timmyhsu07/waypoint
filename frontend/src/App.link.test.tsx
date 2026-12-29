@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ style: 'cyber', page: 'prep', events: [] as unknown[] }))
+const h = vi.hoisted(() => ({ style: 'exchange', page: 'prep', events: [] as unknown[] }))
 vi.mock('./shell', async (real) => ({ ...(await real<typeof import('./shell')>()), shellMode: () => 'app', post: () => {} }))
 vi.mock('./Frame', () => ({ default: ({ page }: { page: string }) => <div>frame {page}</div> }))
 vi.mock('./styles/StyleHost', async () => {
@@ -48,14 +48,14 @@ afterEach(async () => {
 })
 
 it('opens Settings over the last page, on the first show of a day too', async () => {
-  await open('cyber')
+  await open('exchange')
   await link('settings')
-  expect(visible()).toContain('design cyber prep')
+  expect(visible()).toContain('design exchange prep')
   expect(asked()).toEqual([{ type: 'settings', open: true }])
 })
 
 it('opens Settings in the design the popup picked since, not in the one it replaces', async () => {
-  await open('cyber')
+  await open('exchange')
   h.style = 'wireframe'
   let shownThen = ''
   const stop = onUi((e) => {
@@ -72,14 +72,14 @@ it('opens Settings in the design the popup picked since, not in the one it repla
 })
 
 it('leaves Settings for the page a link names, also when it is the one under it', async () => {
-  await open('cyber')
+  await open('exchange')
   await link('prep')
   expect(asked()).toEqual([{ type: 'settings', open: false }])
-  expect(visible()).toContain('design cyber prep')
+  expect(visible()).toContain('design exchange prep')
 })
 
 it('leaves Settings alone when the app is only shown again', async () => {
-  await open('cyber')
+  await open('exchange')
   await link('prep')
   h.events = []
   await link()
@@ -87,11 +87,11 @@ it('leaves Settings alone when the app is only shown again', async () => {
 })
 
 it('comes back from Page tools to show Settings', async () => {
-  await open('cyber')
+  await open('exchange')
   await act(async () => host.querySelector('button')!.click())
   expect(visible()).toContain('frame')
   await link('settings')
-  expect(visible()).toContain('design cyber')
+  expect(visible()).toContain('design exchange')
   expect(asked()).toEqual([{ type: 'settings', open: true }])
 })
 

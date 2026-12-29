@@ -7,8 +7,7 @@ import '@fontsource/share-tech-mono/400.css'
 import type { CSSProperties, ReactNode } from 'react'
 import { MarkPixels } from '../gallery/kit/Brand'
 import { THEMES as CODE } from '../gallery/variants/code-editor/themes'
-import { THEMES as CYBER_CODE } from '../gallery/variants/cyber-code/themes'
-import { themeOf } from '../gallery/variants/cyber-mono/themes'
+import { THEMES as EXCHANGE, themeOf } from '../gallery/variants/exchange/themes'
 import '../gallery/variants/phosphor-terminal/theme.css'
 import type { StyleId } from './styles'
 import './popup.css'
@@ -22,13 +21,9 @@ export const popupColors = (style: StyleId, theme: string): [StyleId, string] =>
 
 /** The popup's colors for a design and its theme. Wireframe terminal's are CSS (theme.css), so they are named, not copied. */
 export function popupVars(style: StyleId, theme: string): Record<string, string> {
-  if (style === 'cyber') {
-    const { t } = themeOf(theme)
-    return { ground: t.bg, side: t.panel, fg: t.text, bright: t.bright, dim: t.soft, line: t.line, frame: t.rule, 'inv-bg': t.ink, 'inv-fg': t['on-ink'], key: t.title, on: t.bright, hot: t.urgent, bar: t.panel, root: t.grey, 'root-fg': t['on-grey'], 'mark-w': t.word, 'mark-ring': t.cell }
-  }
-  if (style === 'cyber_code') {
-    const t = CYBER_CODE[theme as keyof typeof CYBER_CODE] ?? CYBER_CODE.orbital
-    return { ground: t.bg, side: t.panel, fg: t.fg, bright: t.hi, dim: t.com, line: t.line, frame: t.line, 'inv-bg': t.sel, 'inv-fg': t.selFg, key: t.key, on: t.osd, hot: t.hot, bar: t.panel, root: t.sel, 'root-fg': t.selFg, 'mark-w': theme === 'sumi' ? t.hot : t.osd, 'mark-ring': t.hi }
+  if (style === 'exchange') {
+    const t = EXCHANGE[themeOf(theme)]
+    return { ground: t.bg, side: t.bg, fg: t.fg, bright: t.hi, dim: t.dim, line: t.line, frame: t.line2, 'inv-bg': t.sel, 'inv-fg': t.selFg, key: t.key, on: t.go, hot: t.hot, bar: t.bg, root: t.sel, 'root-fg': t.selFg, 'mark-w': t.hi, 'mark-ring': t.am }
   }
   if (style === 'wireframe') {
     return {
