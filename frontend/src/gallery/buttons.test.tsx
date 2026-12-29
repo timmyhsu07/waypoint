@@ -14,7 +14,7 @@ let root: Root
 let host: HTMLElement
 let demo: ReturnType<typeof useDemo>
 const useData = (s: Screen) => (demo = useDemo(s))
-const DESIGNS: [string, ComponentType<never>][] = [['Code terminal', CodeTerminal as never], ['Wireframe terminal', Wireframe as never], ['Cyber', Exchange as never]]
+const DESIGNS: [string, ComponentType<never>][] = [['Code', CodeTerminal as never], ['Night City', Wireframe as never], ['Terminal', Exchange as never]]
 const show = (Design: ComponentType<never>, initialScreen: Screen) =>
   act(async () => root.render(createElement(Design as ComponentType<Record<string, unknown>>, { key: initialScreen, initialScreen, embed: false, useData })))
 const named = (re: RegExp) => [...host.querySelectorAll<HTMLElement>('button')].find((b) => re.test(b.getAttribute('aria-label') ?? '') || re.test(b.textContent!.trim()))

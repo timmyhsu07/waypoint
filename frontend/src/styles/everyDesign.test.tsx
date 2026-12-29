@@ -66,7 +66,7 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     }
   })
 
-  // In Code terminal the pages are files in the explorer (today.md), among its folders.
+  // In Code the pages are files in the explorer (today.md), among its folders.
   const heads = (h: HTMLElement) => [...h.querySelector('nav[aria-label="Pages"]')!.querySelectorAll<HTMLButtonElement>('button.nv-item')]
   const label = (b: HTMLElement) => (b.dataset.page ? SCREENS.find((s) => s.id === b.dataset.page)?.label ?? 'Settings' : b.textContent)
   const named = (h: HTMLElement, name: string) => [...h.querySelectorAll('button')].find((b) => b.textContent?.trim().toLowerCase().startsWith(name))
@@ -111,7 +111,7 @@ describe.each(DESIGNS)('%s', (_, Design) => {
 
   it('starts Auto-date the way Settings has it, and takes a change made there', async () => {
     window.localStorage.setItem('waypoint.notes.tree', 'workspaces')
-    // The switch shows once a new page is asked for in a workspace's folder (or, in Code terminal, a page there is open).
+    // The switch shows once a new page is asked for in a workspace's folder (or, in Code, a page there is open).
     const auto = async (h: HTMLElement) => {
       const all = () => [...h.querySelectorAll<HTMLElement>('button, [role=button], [role=switch]')]
       const find = () => all().find((b) => /auto-date/i.test(b.textContent ?? '') || /auto-date/i.test(b.getAttribute('aria-label') ?? ''))

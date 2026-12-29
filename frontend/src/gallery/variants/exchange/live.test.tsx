@@ -221,10 +221,10 @@ describe('no fakes live', () => {
 describe('live behaviour', () => {
   it('picks another design from the dock', () => {
     const pick = vi.fn()
-    mount('today', { data: emptyData(NOW) }, { style: { id: 'exchange', label: 'Cyber', pick } })
+    mount('today', { data: emptyData(NOW) }, { style: { id: 'exchange', label: 'Terminal', pick } })
     click(button('Control'))
     click(document.querySelector('[aria-label^="Design: "]') ?? undefined)
-    click([...document.querySelectorAll('[role="option"]')].find((o) => o.textContent?.startsWith('Wireframe terminal')))
+    click([...document.querySelectorAll('[role="option"]')].find((o) => o.textContent?.startsWith('Night City')))
     expect(pick).toHaveBeenCalledExactlyOnceWith('wireframe')
   })
 

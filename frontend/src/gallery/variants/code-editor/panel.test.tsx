@@ -28,9 +28,9 @@ it('chooses a design, or a color of this one, in the dock', async () => {
   const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')]
   const option = (label: string) => options().find((o) => o.textContent?.startsWith(label))
   await list('Design')
-  expect(option('Code terminal')!.getAttribute('aria-selected')).toBe('true')
+  expect(option('Code')!.getAttribute('aria-selected')).toBe('true')
   expect(option('Contour')).toBeUndefined()
-  await act(async () => option('Cyber')!.click())
+  await act(async () => option('Terminal')!.click())
   expect(pick).toHaveBeenCalledWith('exchange')
   await list('Color')
   expect(option('Orbital')!.getAttribute('aria-selected')).toBe('true')

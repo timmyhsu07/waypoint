@@ -51,10 +51,13 @@ export const SWATCH: Partial<Record<StyleId, Record<string, [string, string, str
   code_editor: {
     orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], tokyo: ['#1a1b26', '#c0caf5', '#7dcfff', '#bb9af7'], mono: ['#0b0b0c', '#e4e4e0', '#ffffff', '#8b8b86'],
     'mono-red': ['#0b0b0c', '#e4e4e0', '#ff4a52', '#8b8b86'], 'mono-blue': ['#0a0c12', '#e4e6ec', '#4d8dff', '#868c9c'], daylight: ['#fbf7ea', '#4a3300', '#0d6b45', '#b3123c'], ...SHARED,
+    gruvbox: ['#282828', '#ebdbb2', '#8ec07c', '#fabd2f'], nord: ['#2e3440', '#d8dee9', '#88c0d0', '#ebcb8b'], 'rose-pine': ['#191724', '#e0def4', '#9ccfd8', '#ebbcba'], solarized: ['#fdf6e3', '#3f5259', '#1a659c', '#a83c0c'], blueprint: ['#0b2b4c', '#d7e7f7', '#8fd6ff', '#ffdc6b'], merge: ['#0c0f13', '#c3ccd6', '#7cb7ff', '#d9b8ff'],
   },
-  wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], night: ['#0c0405', '#e23b46', '#5ef0f5', '#f5e63d'], 'mono-blue': ['#070707', '#d8d8d8', '#5b8cff', '#7a7a7a'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'], ...SHARED },
+  wireframe: { orbital: ['#05040a', '#f0b32a', '#47ffa9', '#39d6c8'], night: ['#0c0405', '#e23b46', '#5ef0f5', '#f5e63d'], 'mono-blue': ['#070707', '#d8d8d8', '#5b8cff', '#7a7a7a'], ice: ['#050708', '#b9d3df', '#eaf8ff', '#6f9fc4'], ...SHARED,
+    kabukicho: ['#0b0412', '#f390cf', '#ff4fb4', '#45e6ff'], taxi: ['#090906', '#f2dc24', '#f7e11e', '#35e0f0'], sodium: ['#0c0806', '#ffa14a', '#ff9a3c', '#ffdca8'], harbor: ['#040a0a', '#84d8b8', '#6dffc0', '#ff8a3d'], blackout: ['#060607', '#a3a6ac', '#ffd98a', '#a6a9b0'], daybreak: ['#f3e6e6', '#3d2a4f', '#c01f62', '#0b6f80'] },
   exchange: { amber: ['#050506', '#dba23c', '#47ffa9', '#f0b32a'], crimson: ['#060404', '#cdc4bb', '#f6efe4', '#e2352a'], midnight: ['#05070c', '#bfc7d4', '#9fc2ff', '#e4483a'], steel: ['#0a0c0e', '#b9c1c7', '#8fd0d8', '#e2b04a'],
-    olive: ['#070805', '#bfc3a6', '#b6cc62', '#c9b53f'], paper: ['#e6e1d6', '#2b2824', '#0d0c0b', '#b3231a'], bone: ['#050506', '#cfcabd', '#4fd796', '#e0a63a'], white: ['#050506', '#c6c9cc', '#ffffff', '#eef0f2'] },
+    olive: ['#070805', '#bfc3a6', '#b6cc62', '#c9b53f'], paper: ['#e6e1d6', '#2b2824', '#0d0c0b', '#b3231a'], bone: ['#050506', '#cfcabd', '#4fd796', '#e0a63a'], white: ['#050506', '#c6c9cc', '#ffffff', '#eef0f2'],
+    phosphor: ['#030804', '#62cf7e', '#ccffd6', '#b8f060'], mainframe: ['#020306', '#74a8f5', '#5cf08a', '#f2ec6a'], plasma: ['#0d0402', '#ff8246', '#ffe9cf', '#ffb35e'], cobalt: ['#0b1a5c', '#ccd8ff', '#86f7ff', '#ffe45c'], vault: ['#04120e', '#cdc09a', '#86e2b8', '#dcae48'], ledger: ['#dbeadb', '#1f3326', '#08180e', '#0d6438'] },
 }
 
 export const colorsOf = (style: StyleId, theme: string) => SWATCH[style]?.[theme] ?? Object.values(SWATCH[style] ?? {})[0] ?? ['#000000', '#ffffff', '#ffffff', '#888888']

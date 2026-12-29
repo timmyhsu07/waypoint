@@ -66,6 +66,12 @@ export const THEMES = [
   { id: 'sumi', label: 'Sumi' },
   { id: 'wangan', label: 'Wangan' },
   { id: 'ghostwire', label: 'Ghostwire' },
+  { id: 'kabukicho', label: 'Kabukicho' },
+  { id: 'taxi', label: 'Taxi' },
+  { id: 'sodium', label: 'Sodium' },
+  { id: 'harbor', label: 'Harbor' },
+  { id: 'blackout', label: 'Blackout' },
+  { id: 'daybreak', label: 'Daybreak' },
 ]
 
 export const PANELS = [

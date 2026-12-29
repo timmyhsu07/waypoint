@@ -19,7 +19,7 @@ test('reload picks up a style changed since the load', async () => {
   }
   const root = createRoot(document.createElement('div'))
   await act(async () => root.render(createElement(Probe)))
-  // Nothing saved yet: a fresh install opens in Code terminal.
+  // Nothing saved yet: a fresh install opens in Code.
   expect(h!.style).toBe('code_editor')
   settings.value = { style: 'contour', look_contour_labels: 'full' }
   await act(async () => h!.reload())

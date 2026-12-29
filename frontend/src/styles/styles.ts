@@ -2,7 +2,7 @@
 export const STYLES = [
   {
     id: 'code_editor',
-    label: 'Code terminal',
+    label: 'Code',
     themes: [
       { id: 'orbital', label: 'Orbital' },
       { id: 'tokyo', label: 'Tokyo' },
@@ -13,11 +13,17 @@ export const STYLES = [
       { id: 'sumi', label: 'Sumi' },
       { id: 'wangan', label: 'Wangan' },
       { id: 'ghostwire', label: 'Ghostwire' },
+      { id: 'gruvbox', label: 'Gruvbox' },
+      { id: 'nord', label: 'Nord' },
+      { id: 'rose-pine', label: 'Rosé Pine' },
+      { id: 'solarized', label: 'Solarized' },
+      { id: 'blueprint', label: 'Blueprint' },
+      { id: 'merge', label: 'Merge' },
     ],
   },
   {
     id: 'wireframe',
-    label: 'Wireframe terminal',
+    label: 'Night City',
     themes: [
       { id: 'orbital', label: 'Orbital' },
       { id: 'night', label: 'Night map' },
@@ -26,11 +32,17 @@ export const STYLES = [
       { id: 'sumi', label: 'Sumi' },
       { id: 'wangan', label: 'Wangan' },
       { id: 'ghostwire', label: 'Ghostwire' },
+      { id: 'kabukicho', label: 'Kabukicho' },
+      { id: 'taxi', label: 'Taxi' },
+      { id: 'sodium', label: 'Sodium' },
+      { id: 'harbor', label: 'Harbor' },
+      { id: 'blackout', label: 'Blackout' },
+      { id: 'daybreak', label: 'Daybreak' },
     ],
   },
   {
     id: 'exchange',
-    label: 'Cyber',
+    label: 'Terminal',
     themes: [
       { id: 'amber', label: 'Amber' },
       { id: 'crimson', label: 'Crimson' },
@@ -40,6 +52,12 @@ export const STYLES = [
       { id: 'paper', label: 'Paper' },
       { id: 'bone', label: 'Bone' },
       { id: 'white', label: 'White' },
+      { id: 'phosphor', label: 'Phosphor' },
+      { id: 'mainframe', label: 'Mainframe' },
+      { id: 'plasma', label: 'Plasma' },
+      { id: 'cobalt', label: 'Cobalt' },
+      { id: 'vault', label: 'Vault' },
+      { id: 'ledger', label: 'Ledger' },
     ],
   },
   {

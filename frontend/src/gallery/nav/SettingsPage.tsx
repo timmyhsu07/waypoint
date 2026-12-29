@@ -145,7 +145,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
     {
       id: 'look', label: 'Look', about: 'Design, color and size',
       rows: [
-        { name: 'Design', hint: 'Code terminal Wireframe Cyber Mono code', node: <Designs m={m} small onPick={() => keepOpen('settings')} />, wide: true },
+        { name: 'Design', hint: 'Code Night City Terminal wireframe cyber', node: <Designs m={m} small onPick={() => keepOpen('settings')} />, wide: true },
         { name: 'Color', hint: 'theme Orbital Mono', node: <Colors m={m} />, wide: true },
         line('Zoom', 'The size of everything. Cmd + and −', <PageZoom />),
         line('Popup zoom', 'Ctrl Option Space. Same keys, in the popup', <PopupZoom />),

@@ -71,7 +71,7 @@ describe('styles', () => {
   })
 
   it('offers three designs, and keeps Mono and Contour out of the panel', () => {
-    expect(PICKS.map((s) => s.label)).toEqual(['Code terminal', 'Wireframe terminal', 'Cyber'])
+    expect(PICKS.map((s) => s.label)).toEqual(['Code', 'Night City', 'Terminal'])
     expect(STYLES.map((s) => s.label).slice(3)).toEqual(['Mono', 'Contour'])
   })
 

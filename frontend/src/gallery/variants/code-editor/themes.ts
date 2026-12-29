@@ -1,8 +1,9 @@
-// Code editor direction: its nine color schemes. Orbital is the user's portfolio palette (timothyhsu.dev,
+// Code editor direction: its fifteen color schemes, nine from before 0.20 and six editor schemes after them. Orbital is the user's portfolio palette (timothyhsu.dev,
 // "THcode"), measured on the site. Every text role must reach 4.5:1 on every ground of its scheme (themes.test.ts
 // checks it).
 
 export type ThemeId = 'orbital' | 'tokyo' | 'mono' | 'mono-red' | 'mono-blue' | 'daylight' | 'sumi' | 'wangan' | 'ghostwire'
+  | 'gruvbox' | 'nord' | 'rose-pine' | 'solarized' | 'blueprint' | 'merge'
 
 type PerWs<T> = { research: T; academic: T; internships: T; realtorch: T; prep: T }
 
@@ -141,6 +142,66 @@ export const THEMES: Record<ThemeId, Theme> = {
     gutter: '#23504b', faint: '#23504b', root: '#17c4ad', rootFg: '#020706', sel: '#17c4ad', selFg: '#020706',
     ws: { research: '#17c4ad', academic: '#72a6d6', internships: '#ac93cb', realtorch: '#c3b384', prep: '#83c697' },
     crt: { glow: 6, glowPct: 70, scan: 0.18, pitch: 3 },
+  },
+  gruvbox: {
+    // Gruvbox's dark palette (MIT), with red and the grays a step lighter so small text stays readable.
+    id: 'gruvbox', label: 'Gruvbox', dark: true,
+    bg: '#282828', side: '#1d2021', hover: '#32302f', bar: '#1d2021', bd: '#504945', bd2: '#35322f',
+    fg: '#ebdbb2', br: '#fbf1c7', dim: '#b8a992', com: '#a99a86', done: '#a99a86',
+    key: '#8ec07c', kw: '#ff7a68', str: '#b8bb26', num: '#fabd2f', hot: '#ff7a68', link: '#9dbfb0',
+    gutter: '#665c54', faint: '#665c54', root: '#fe8019', rootFg: '#1d2021', sel: '#fabd2f', selFg: '#282828',
+    ws: { research: '#9dbfb0', academic: '#e0a0b4', internships: '#fabd2f', realtorch: '#fe9a45', prep: '#b8bb26' },
+    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
+  },
+  nord: {
+    // Nord's palette (MIT): slate blue ground, frost for keys, aurora for the rest.
+    id: 'nord', label: 'Nord', dark: true,
+    bg: '#2e3440', side: '#292e39', hover: '#353c4a', bar: '#292e39', bd: '#4c566a', bd2: '#3b4252',
+    fg: '#d8dee9', br: '#eceff4', dim: '#b0bacb', com: '#a3aec0', done: '#a3aec0',
+    key: '#88c0d0', kw: '#9db9d6', str: '#a3be8c', num: '#ebcb8b', hot: '#ee99a0', link: '#8fbcbb',
+    gutter: '#56627a', faint: '#56627a', root: '#88c0d0', rootFg: '#2e3440', sel: '#88c0d0', selFg: '#2e3440',
+    ws: { research: '#88c0d0', academic: '#a9bfe0', internships: '#cfa9c8', realtorch: '#e0a48f', prep: '#a3be8c' },
+    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
+  },
+  'rose-pine': {
+    // Rosé Pine's palette (MIT): muted violet ground, rose, gold and foam.
+    id: 'rose-pine', label: 'Rosé Pine', dark: true,
+    bg: '#191724', side: '#1f1d2e', hover: '#26233a', bar: '#1f1d2e', bd: '#403d52', bd2: '#2a273f',
+    fg: '#e0def4', br: '#ebbcba', dim: '#a5a1bf', com: '#9893b3', done: '#9893b3',
+    key: '#9ccfd8', kw: '#c4a7e7', str: '#f6c177', num: '#ebbcba', hot: '#f07f9e', link: '#9ccfd8',
+    gutter: '#524f67', faint: '#524f67', root: '#c4a7e7', rootFg: '#191724', sel: '#ebbcba', selFg: '#191724',
+    ws: { research: '#9ccfd8', academic: '#c4a7e7', internships: '#f49ab4', realtorch: '#f6c177', prep: '#7fb8cc' },
+    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
+  },
+  solarized: {
+    // Solarized's light ground (MIT) with its accents darkened: the originals are too pale for small text.
+    id: 'solarized', label: 'Solarized', dark: false,
+    bg: '#fdf6e3', side: '#eee8d5', hover: '#e8e1cc', bar: '#eee8d5', bd: '#cfc8b2', bd2: '#e6dfca',
+    fg: '#3f5259', br: '#073642', dim: '#52646a', com: '#55666b', done: '#55666b',
+    key: '#1a659c', kw: '#5a6100', str: '#0f6f67', num: '#a83c0c', hot: '#c0211e', link: '#1a659c',
+    gutter: '#a9b0a8', faint: '#b8bcae', root: '#1a659c', rootFg: '#fdf6e3', sel: '#1f6fa8', selFg: '#ffffff',
+    ws: { research: '#0f6f67', academic: '#5257ac', internships: '#b02a70', realtorch: '#a83c0c', prep: '#5a6100' },
+    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
+  },
+  blueprint: {
+    // A drafting sheet: white line on Prussian blue, yellow pencil for numbers.
+    id: 'blueprint', label: 'Blueprint', dark: true,
+    bg: '#0b2b4c', side: '#08233f', hover: '#10365d', bar: '#08233f', bd: '#3a6694', bd2: '#1d4470',
+    fg: '#d7e7f7', br: '#ffffff', dim: '#a3c1dd', com: '#93b4d3', done: '#93b4d3',
+    key: '#8fd6ff', kw: '#ffffff', str: '#bfe6d6', num: '#ffdc6b', hot: '#ff9d8c', link: '#8fd6ff',
+    gutter: '#3f6c9a', faint: '#3f6c9a', root: '#ffffff', rootFg: '#0b2b4c', sel: '#ffffff', selFg: '#0b2b4c',
+    ws: { research: '#8fd6ff', academic: '#c2c6ff', internships: '#ffb3d1', realtorch: '#ffc58a', prep: '#a8ecc4' },
+    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
+  },
+  merge: {
+    // A pull request: gray text, green for what was added, red for what was removed, blue for the lines about lines.
+    id: 'merge', label: 'Merge', dark: true,
+    bg: '#0c0f13', side: '#12161c', hover: '#1b222b', bar: '#12161c', bd: '#2b343f', bd2: '#1a2028',
+    fg: '#c3ccd6', br: '#4fd675', dim: '#919ca9', com: '#8a95a2', done: '#8a95a2',
+    key: '#7cb7ff', kw: '#ff8a8a', str: '#8be3a3', num: '#d9b8ff', hot: '#ff6f6b', link: '#7cb7ff',
+    gutter: '#46515e', faint: '#46515e', root: '#2f9e4f', rootFg: '#04120a', sel: '#2b5fa8', selFg: '#ffffff',
+    ws: { research: '#7cb7ff', academic: '#b7b0ff', internships: '#ff9ec4', realtorch: '#ffb27a', prep: '#4fd675' },
+    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
   },
 }
 

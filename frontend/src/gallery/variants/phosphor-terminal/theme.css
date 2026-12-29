@@ -298,10 +298,237 @@
   --tglow-r: 7px;
   --scan: 0.2;
 }
+/* The six from 0.20: one city, six nights (the last is a morning). */
+/* Kabukicho: a street of signs after midnight. Pink is live, cyan is now, urgent is a yellow block. */
+.pt-root[data-theme='kabukicho'] {
+  --tar: #1d1450;
+  --lane: #6f58dc;
+  --neon-0: #ff4fb4;
+  --neon-1: #45e6ff;
+  --neon-2: #a26bff;
+  --bg: #0b0412;
+  --panel: #12071d;
+  --ink: #f390cf;
+  --text: #f3d6ea;
+  --head: #8cf0ff;
+  --dim: #bd76a6;
+  --hi: #ff62bc;
+  --fill: #ff62bc;
+  --selfg: #0b0412;
+  --key: #8cf0ff;
+  --num: #ffd166;
+  --line: #7d2c70;
+  --lit: #ff62bc;
+  --faint: #36133c;
+  --wash: rgba(255, 98, 188, 0.12);
+  --glow: rgba(255, 79, 180, 0.42);
+  --halo: 3px;
+  --dot: #36133c;
+  --dot-opacity: 0.45;
+  --ok: #8cf0ff;
+  --warn: #ffd166;
+  --bad: #ffe14d;
+  --mark: #8cf0ff;
+  --road: #38154e;
+  --tglow: 80%;
+  --tglow-r: 7px;
+  --scan: 0.18;
+}
+/* Taxi: signal yellow on black, cyan for what is live, red only for urgent. */
+.pt-root[data-theme='taxi'] {
+  --tar: #2b2a1c;
+  --lane: #c7b41c;
+  --neon-0: #f7e11e;
+  --neon-1: #35e0f0;
+  --neon-2: #ff3b4e;
+  --bg: #090906;
+  --panel: #10100a;
+  --ink: #f2dc24;
+  --text: #f5efbd;
+  --head: #ffffff;
+  --dim: #a89c3a;
+  --hi: #3fe2f0;
+  --fill: #f7e11e;
+  --selfg: #090906;
+  --key: #3fe2f0;
+  --num: #ff9a4d;
+  --line: #857712;
+  --lit: #3fe2f0;
+  --faint: #322e0c;
+  --wash: rgba(247, 225, 30, 0.1);
+  --glow: rgba(247, 225, 30, 0.34);
+  --halo: 3px;
+  --dot: #322e0c;
+  --dot-opacity: 0.45;
+  --ok: #3fe2f0;
+  --warn: #ff9a4d;
+  --bad: #ff5260;
+  --mark: #3fe2f0;
+  --road: #3a350f;
+  --tglow: 80%;
+  --tglow-r: 7px;
+  --scan: 0.18;
+}
+/* Sodium: old street lamps on wet asphalt. Orange light, and headlights as the one cold color. */
+.pt-root[data-theme='sodium'] {
+  --tar: #33251a;
+  --lane: #d08a45;
+  --neon-0: #ff9a3c;
+  --neon-1: #ffdca8;
+  --neon-2: #9fe3ff;
+  --bg: #0c0806;
+  --panel: #130d09;
+  --ink: #ffa14a;
+  --text: #f5d6b6;
+  --head: #fff1de;
+  --dim: #b57f55;
+  --hi: #a8e6ff;
+  --fill: #ffa14a;
+  --selfg: #0c0806;
+  --key: #a8e6ff;
+  --num: #ffd98c;
+  --line: #7f4a22;
+  --lit: #ffd98c;
+  --faint: #33200f;
+  --wash: rgba(255, 154, 60, 0.12);
+  --glow: rgba(255, 154, 60, 0.4);
+  --halo: 3px;
+  --dot: #33200f;
+  --dot-opacity: 0.45;
+  --ok: #a8e6ff;
+  --warn: #ffd98c;
+  --bad: #ff5c48;
+  --mark: #a8e6ff;
+  --road: #3d2613;
+  --tglow: 80%;
+  --tglow-r: 7px;
+  --scan: 0.18;
+}
+/* Harbor: mercury lamps over the docks, container orange for what is due. */
+.pt-root[data-theme='harbor'] {
+  --tar: #0f2f3a;
+  --lane: #3f9dac;
+  --neon-0: #6dffc0;
+  --neon-1: #ff8a3d;
+  --neon-2: #4fc3ff;
+  --bg: #040a0a;
+  --panel: #081211;
+  --ink: #84d8b8;
+  --text: #cbe8dc;
+  --head: #f0fff7;
+  --dim: #649f8b;
+  --hi: #6dffc0;
+  --fill: #7ff0c0;
+  --selfg: #040a0a;
+  --key: #94d2ff;
+  --num: #ff9f5e;
+  --line: #2d6e60;
+  --lit: #6dffc0;
+  --faint: #12302a;
+  --wash: rgba(109, 255, 192, 0.1);
+  --glow: rgba(109, 255, 192, 0.32);
+  --halo: 3px;
+  --dot: #12302a;
+  --dot-opacity: 0.45;
+  --ok: #6dffc0;
+  --warn: #ff9f5e;
+  --bad: #ff7443;
+  --mark: #ff9f5e;
+  --road: #133630;
+  --tglow: 80%;
+  --tglow-r: 7px;
+  --scan: 0.18;
+}
+/* Blackout: the power is out. Gray buildings, and warm light only in the windows that are open. */
+.pt-root[data-theme='blackout'] {
+  --tar: #17181b;
+  --lane: #54565d;
+  --neon-0: #ffd98a;
+  --neon-1: #a6a9b0;
+  --neon-2: #74777e;
+  --bg: #060607;
+  --panel: #0c0c0e;
+  --ink: #a3a6ac;
+  --text: #cfd2d7;
+  --head: #ffffff;
+  --dim: #8a8d94;
+  --hi: #ffd98a;
+  --fill: #ffd98a;
+  --selfg: #060607;
+  --key: #e9ebee;
+  --num: #ffd98a;
+  --line: #45474e;
+  --lit: #ffd98a;
+  --faint: #202126;
+  --wash: rgba(255, 217, 138, 0.09);
+  --glow: rgba(255, 217, 138, 0.3);
+  --halo: 3px;
+  --dot: #202126;
+  --dot-opacity: 0.45;
+  --ok: #cfd2d7;
+  --warn: #ffd98a;
+  --bad: #ff5a4e;
+  --mark: #ffd98a;
+  --road: #1c1d21;
+  --e: #3a3c43;
+  --l: #7d8087;
+  --lf: #101013;
+  --o: #ffd98a;
+  --ol: #ffd98a;
+  --olf: rgba(255, 217, 138, 0.12);
+  --lit-on: #ffd98a;
+  --plot: #3a3c43;
+  --plot-on: #ffd98a;
+  --tglow: 60%;
+  --tglow-r: 8px;
+  --scan: 0.16;
+}
+/* Daybreak: the same city by day, plum ink on hazy pink with the signs still on. Light here is only a tint, as on Sumi. */
+.pt-root[data-theme='daybreak'] {
+  --tar: #f3c6b0;
+  --lane: #c96f45;
+  --neon-0: #c01f62;
+  --neon-1: #0b6f80;
+  --neon-2: #b84f0c;
+  --bg: #f3e6e6;
+  --panel: #f9efee;
+  --ink: #3d2a4f;
+  --text: #2e2140;
+  --head: #1c1230;
+  --dim: #66517a;
+  --hi: #a81a56;
+  --fill: #3d2a4f;
+  --selfg: #f9efee;
+  --key: #0a5f6c;
+  --num: #a3380f;
+  --line: #8d769a;
+  --lit: #a81a56;
+  --faint: #d8c4cf;
+  --wash: rgba(61, 42, 79, 0.08);
+  --glow: transparent;
+  --halo: 0px;
+  --dot: #cdb6c4;
+  --dot-opacity: 0.45;
+  --ok: #0a5f6c;
+  --warn: #a3380f;
+  --bad: #bb1a38;
+  --hotfg: #f9efee;
+  --mark: #a81a56;
+  --road: #dccbd8;
+  --ef: var(--panel);
+  --tglow: 0%;
+  --glow-0: transparent;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --core: #1c1230;
+  --blend: multiply;
+  --scheme: light;
+  --scan: 0.03;
+}
 
 /* ---- rules only some schemes need */
 
-/* Each workspace's own hue, on its frame, its name and its buildings: Orbital, Sumi, Wangan and Ghostwire. */
+/* Each workspace's own hue, on its frame, its name and its buildings: every scheme but Night map, Mono blue, Ice and Blackout. */
 /* A workspace's light is its color; on paper only the red one has any. */
 :where(.pt-root) [data-ws] {
   --ws-glow: var(--ws, var(--mark));
@@ -369,7 +596,85 @@
 :where(.pt-root[data-theme='ghostwire']) [data-ws='prep'] {
   --ws: #78c796;
 }
-.pt-root:is([data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire']) [data-ws] {
+:where(.pt-root[data-theme='kabukicho']) [data-ws='research'] {
+  --ws: #45e6ff;
+}
+:where(.pt-root[data-theme='kabukicho']) [data-ws='academic'] {
+  --ws: #a99aff;
+}
+:where(.pt-root[data-theme='kabukicho']) [data-ws='internships'] {
+  --ws: #ff7fc8;
+}
+:where(.pt-root[data-theme='kabukicho']) [data-ws='realtorch'] {
+  --ws: #ffb454;
+}
+:where(.pt-root[data-theme='kabukicho']) [data-ws='prep'] {
+  --ws: #84f0b4;
+}
+:where(.pt-root[data-theme='taxi']) [data-ws='research'] {
+  --ws: #3fe2f0;
+}
+:where(.pt-root[data-theme='taxi']) [data-ws='academic'] {
+  --ws: #aebcff;
+}
+:where(.pt-root[data-theme='taxi']) [data-ws='internships'] {
+  --ws: #ff8aa2;
+}
+:where(.pt-root[data-theme='taxi']) [data-ws='realtorch'] {
+  --ws: #ff9f50;
+}
+:where(.pt-root[data-theme='taxi']) [data-ws='prep'] {
+  --ws: #f2dc24;
+}
+:where(.pt-root[data-theme='sodium']) [data-ws='research'] {
+  --ws: #a8e6ff;
+}
+:where(.pt-root[data-theme='sodium']) [data-ws='academic'] {
+  --ws: #cdbcff;
+}
+:where(.pt-root[data-theme='sodium']) [data-ws='internships'] {
+  --ws: #ff8d7c;
+}
+:where(.pt-root[data-theme='sodium']) [data-ws='realtorch'] {
+  --ws: #ffa14a;
+}
+:where(.pt-root[data-theme='sodium']) [data-ws='prep'] {
+  --ws: #ffd98c;
+}
+:where(.pt-root[data-theme='harbor']) [data-ws='research'] {
+  --ws: #6dffc0;
+}
+:where(.pt-root[data-theme='harbor']) [data-ws='academic'] {
+  --ws: #94b8ff;
+}
+:where(.pt-root[data-theme='harbor']) [data-ws='internships'] {
+  --ws: #e5a0d0;
+}
+:where(.pt-root[data-theme='harbor']) [data-ws='realtorch'] {
+  --ws: #ff9f5e;
+}
+:where(.pt-root[data-theme='harbor']) [data-ws='prep'] {
+  --ws: #b9e07a;
+}
+:where(.pt-root[data-theme='daybreak']) [data-ws='research'] {
+  --ws: #0a5f6c;
+}
+:where(.pt-root[data-theme='daybreak']) [data-ws='academic'] {
+  --ws: #4a3bb0;
+}
+:where(.pt-root[data-theme='daybreak']) [data-ws='internships'] {
+  --ws: #a81a56;
+}
+:where(.pt-root[data-theme='daybreak']) [data-ws='realtorch'] {
+  --ws: #96400e;
+}
+:where(.pt-root[data-theme='daybreak']) [data-ws='prep'] {
+  --ws: #2a6334;
+}
+:where(.pt-root[data-theme='daybreak']) [data-ws] {
+  --ws-glow: transparent;
+}
+.pt-root:is([data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire'], [data-theme='kabukicho'], [data-theme='taxi'], [data-theme='sodium'], [data-theme='harbor'], [data-theme='daybreak']) [data-ws] {
   --plot: var(--ws, var(--line));
   --plot-f: color-mix(in srgb, var(--ws, var(--line)) 7%, transparent);
   --e: color-mix(in srgb, var(--ws, var(--dim)) 66%, var(--bg));
@@ -381,7 +686,7 @@
   --lit-on: var(--hi);
 }
 /* The streets run out past the city where the city is the picture. */
-.pt-root:is([data-theme='night'], [data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire']) .pt-far {
+.pt-root:is([data-theme='night'], [data-theme='orbital'], [data-theme='sumi'], [data-theme='wangan'], [data-theme='ghostwire'], [data-theme='blackout'], [data-theme='kabukicho'], [data-theme='taxi'], [data-theme='sodium'], [data-theme='harbor'], [data-theme='daybreak']) .pt-far {
   display: block;
 }
 /* Where one ink already means live, levels are told by form: good is plain, watch is boxed, high is solid. */
@@ -403,4 +708,7 @@
 /* Paper runs to the window's edge too. */
 body:has(.pt-root[data-theme='sumi']) {
   background: #f2ece0;
+}
+body:has(.pt-root[data-theme='daybreak']) {
+  background: #f3e6e6;
 }

@@ -151,9 +151,9 @@ test('the five styles are rows, and running one picks it', () => {
   const { p, styles } = make()
   const rows = p.search('style', null)
   expect(rows.map((i) => i.title)).toEqual([
-    'Style: Code terminal',
-    'Style: Wireframe terminal',
-    'Style: Cyber',
+    'Style: Code',
+    'Style: Night City',
+    'Style: Terminal',
     'Style: Mono',
     'Style: Contour',
   ])

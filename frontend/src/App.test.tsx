@@ -59,7 +59,7 @@ it('Mono that fails shows Retry and the designs, not a blank window', async () =
 
 it('picks a design from the recovery screen', async () => {
   await open('terminal')
-  await click('Style: Cyber')
+  await click('Style: Terminal')
   expect(visible()).toContain('design exchange')
   expect(h.saved).toContainEqual(['style', 'exchange'])
 })
@@ -70,6 +70,6 @@ it('keeps a design on screen when the frame under it fails, and Page tools leads
   expect(visible()).not.toContain('couldn’t open')
   await click('tools')
   expect(visible()).toContain('Page tools couldn’t open')
-  await click('Back to Code terminal')
+  await click('Back to Code')
   expect(visible()).toContain('design code_editor')
 })

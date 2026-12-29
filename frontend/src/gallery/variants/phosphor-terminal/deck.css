@@ -68,7 +68,7 @@
 .pt-root[data-theme='sumi'] {
   --fill-on: var(--key);
 }
-.pt-root:is([data-theme='ice'], [data-theme='wangan']) {
+.pt-root:is([data-theme='ice'], [data-theme='wangan'], [data-theme='kabukicho'], [data-theme='daybreak']) {
   --fill-on: var(--neon-1);
 }
 .pt-folder .pt-fill-a {
