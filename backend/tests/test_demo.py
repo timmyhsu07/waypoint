@@ -93,6 +93,21 @@ def test_the_demo_server_is_connected_and_never_syncs(tmp_path):
         assert c.post("/api/google/connect").status_code == 409
 
 
+def test_the_demo_never_reaches_the_real_obsidian_vault(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    real = home / "Documents" / "Obsidian Vault"
+    (real / ".obsidian").mkdir(parents=True)
+    note = real / "30 Prep" / "NeetCode 150" / "Two Sum.md"
+    note.parent.mkdir(parents=True)
+    note.write_text("---\nstatus: todo\n---\n")
+    monkeypatch.setenv("HOME", str(home))
+    with TestClient(demo_app(tmp_path / "demo"), base_url="http://127.0.0.1:8797") as client:
+        assert client.get("/api/settings").json()["obsidian_vault"] == str(tmp_path / "demo" / "vault")
+        client.put("/api/prep/sync/write", json={"on": True})
+        client.post("/api/prep/sync")
+    assert note.read_text() == "---\nstatus: todo\n---\n"
+
+
 def test_it_refuses_the_real_data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     real = tmp_path / "Library" / "Application Support" / "Waypoint"

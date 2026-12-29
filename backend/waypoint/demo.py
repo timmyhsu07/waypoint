@@ -447,6 +447,16 @@ def seed_notes(notes_dir: Path, today: date) -> None:
             pass
 
 
+def no_real_vault(conn, data_dir: Path) -> None:
+    """The Obsidian vault is a setting whose default is my real one, and Prep can write to it.
+    The demo starts on a folder that isn't there; one picked in the demo stays."""
+    with conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO settings (key, value) VALUES ('obsidian_vault', ?)",
+            (json.dumps(str(data_dir / "vault")),),
+        )
+
+
 def _no_flow(cfg: dict, scopes: list[str]) -> dict:
     raise RuntimeError("the demo server never signs in")
 
@@ -1000,6 +1010,7 @@ def demo_app(data_dir: Path) -> FastAPI:
         migrate(conn)
         seed(conn, date.today())
         seed_runs(conn, datetime.now().astimezone())
+        no_real_vault(conn, data_dir)
         seed_notes(settings.notes_dir, date.today())
         sync_all(conn, Notes(settings.notes_dir))  # I4: each box's Notes page lists its to dos
     finally:
