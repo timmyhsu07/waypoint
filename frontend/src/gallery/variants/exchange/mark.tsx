@@ -1,4 +1,4 @@
-// Cyber: its wordmark, "One bar". Eight letters of one height make one long bar, sliced by lines of the same slope; the
+// Terminal: its wordmark, "One bar". Eight letters of one height make one long bar, sliced by lines of the same slope; the
 // counters are thin slots. On opening, characters are typed inside the exact outline, then a line of light leaves it solid.
 
 import { useCallback, useContext, useState } from 'react'

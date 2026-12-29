@@ -1,4 +1,4 @@
-// Cyber: what every page and every command gets. `run` is the one door to an action: a button, a row in Search
+// Terminal: what every page and every command gets. `run` is the one door to an action: a button, a row in Search
 // and a typed line all go through it.
 
 import type { Group } from '../../../live/actions'

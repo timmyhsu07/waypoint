@@ -1,4 +1,4 @@
-// Cyber: one typed line, read into its parts, and what a command answers. Pure (code.test.ts).
+// Terminal: one typed line, read into its parts, and what a command answers. Pure (code.test.ts).
 
 import type { Ctx } from './ctx'
 

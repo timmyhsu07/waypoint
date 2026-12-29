@@ -1,4 +1,4 @@
-/* Code editor direction (Style 1 "Code terminal", Orbital). Everything is scoped under .v-code-editor.
+/* Code editor direction (Style 1 "Code", Orbital). Everything is scoped under .v-code-editor.
    Colors come from CSS variables set by themes.ts; code characters sit on a 0.6em grid (JetBrains Mono). */
 
 .v-code-editor {

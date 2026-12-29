@@ -1,4 +1,4 @@
-// Cyber: Notes. One blank page (kit/blank.ts), or one of the old notes. The page is one plain editor whose words are colored by the template: a color for each part, one for
+// Terminal: Notes. One blank page (kit/blank.ts), or one of the old notes. The page is one plain editor whose words are colored by the template: a color for each part, one for
 // headings and any words of my own (kit/inks.ts). Beside it stands what is due on the page, the pages, or the colors.
 // The text saves 1 s after the last key.
 

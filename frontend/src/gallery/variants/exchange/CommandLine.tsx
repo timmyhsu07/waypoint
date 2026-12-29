@@ -1,4 +1,4 @@
-// Cyber: the command line along the bottom. Enter runs, the arrows walk the history, Tab takes the completion,
+// Terminal: the command line along the bottom. Enter runs, the arrows walk the history, Tab takes the completion,
 // Esc closes the output, then leaves the field. A clicked button shows here as the line it ran.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'

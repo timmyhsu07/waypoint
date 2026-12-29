@@ -1,4 +1,4 @@
-// Code editor direction: Waypoint as a repo open in an editor, a faithful port of Style 1 "Code terminal"
+// Code editor direction: Waypoint as a repo open in an editor, a faithful port of Style 1 "Code"
 // (the Orbital theme of the user's portfolio). Pages are files in the explorer and the tab bar, workspaces are
 // folders, actions are CodeLens rows and inline lenses ("▸ open board"), changes this session show in the git
 // gutter, what needs attention is in Problems, a working terminal takes a command for every action, Cmd or

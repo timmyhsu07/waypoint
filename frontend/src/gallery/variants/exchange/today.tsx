@@ -1,4 +1,4 @@
-// Cyber: Today. One thin line shows how much of the day is over; the to dos in the order to do them; what is next and the
+// Terminal: Today. One thin line shows how much of the day is over; the to dos in the order to do them; what is next and the
 // hours of the week; and the workspaces, practice and the music at the right.
 
 import { useRef } from 'react'

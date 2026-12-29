@@ -1,4 +1,4 @@
-// Cyber: one seamless grid from edge to edge, like a trading desk, near black with hairlines and no glow. It took the
+// Terminal: one seamless grid from edge to edge, like a trading desk, near black with hairlines and no glow. It took the
 // place of Cyber + Mono and Cyber + code in 0.19. The time is in seven segments, the pictures are dots that mean
 // something, and one command line along the bottom runs everything, typed or clicked.
 

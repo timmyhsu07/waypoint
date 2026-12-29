@@ -1,4 +1,4 @@
-/* Wireframe terminal: the night city on every page, not only the Map (which is city.css). Shown by `data-city` on the
+/* Night City: the night city on every page, not only the Map (which is city.css). Shown by `data-city` on the
    root (Control's Neon city), moving by `data-motion` (Control's Motion, and no reduced motion). Neon colors carry no
    meaning. Inside .pt-city nothing may move: its glow is a filter over the whole drawing. */
 .pt-root[data-away] *,

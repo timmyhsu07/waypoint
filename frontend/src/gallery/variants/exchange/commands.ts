@@ -1,4 +1,4 @@
-// Cyber: the command line. A line is read without side effects, then the command it names runs through the
+// Terminal: the command line. A line is read without side effects, then the command it names runs through the
 // kit. Workspaces go by their tags (res, aca, int, rtx, pre) or names; to dos, windows, tabs, mail, events and links
 // by the numbers beside them; problems, jobs and accounts by their names with dashes.
 

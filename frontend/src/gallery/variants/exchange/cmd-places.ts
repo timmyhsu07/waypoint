@@ -1,4 +1,4 @@
-// Cyber, commands: workspaces, their windows and saved tabs, and the notes.
+// Terminal, commands: workspaces, their windows and saved tabs, and the notes.
 
 import { openUrl } from '../../../shell'
 import type { NotesTabId } from '../../demo'

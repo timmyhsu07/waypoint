@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Build 0.11 (ST-C3): Cyber on live-shaped data. Synthetic names only.
+// Build 0.11 (ST-C3): Terminal on live-shaped data. Synthetic names only.
 
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'

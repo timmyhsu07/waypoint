@@ -1,4 +1,4 @@
-// Cyber, commands: Inbox (read only: nothing here writes mail), Calendar, Prep, Models and the Google account.
+// Terminal, commands: Inbox (read only: nothing here writes mail), Calendar, Prep, Models and the Google account.
 
 import { openUrl } from '../../../shell'
 import { eventKey, problemSlug, problemTitle } from '../../demo'

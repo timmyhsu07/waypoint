@@ -65,7 +65,7 @@ describe('styles', () => {
     for (const theme of ['ice', 'arasaka']) expect(styleFrom({ style: 'terminal', colorway: theme }).themes.terminal).toBe(theme)
   })
 
-  it('opens the one Cyber where a setting names a design it took the place of, in its first color', () => {
+  it('opens the one Terminal where a setting names a design it took the place of, in its first color', () => {
     for (const style of ['cyber', 'cyber_code']) expect(styleFrom({ style, theme_cyber: 'arasaka', theme_cyber_code: 'glow' })).toMatchObject({ style: 'exchange', themes: { exchange: 'amber' } })
     expect(styleFrom({ style: 'constructor' }).style).toBe('code_editor')
   })

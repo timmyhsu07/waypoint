@@ -176,12 +176,12 @@ Implementation notes:
 - [ ] Z17 8-day soak and sign-off, then tag v1.0
 
 ## ST. Styles (builds 0.10 to 0.12, docs/build-0.10-prompt.md, docs/build-0.11-prompt.md, docs/build-0.12-prompt.md)
-Since 0.19 the control panel offers three designs: Code terminal, Wireframe terminal and Cyber. Mono and Contour stay reachable from Search.
+Since 0.19 the control panel offers three designs: Code, Night City and Terminal (until 0.20: Code terminal, Wireframe terminal and Cyber). Mono and Contour stay reachable from Search.
 The designs share the full page actions through Page tools, in the header beside Control on every page (0.13). See .agents/PROGRESS.md for the checks and the features available through Page tools.
 - [x] ST-1 Mono (id `terminal`): the original frame, themes White, Red, Orbital, Ice
-- [x] ST-2 Code terminal (Code until 0.12; gallery variants/code-editor), themes Orbital, Tokyo, Mono, Mono red, Mono blue, Daylight, Sumi, Wangan, Ghostwire
-- [x] ST-6 Wireframe terminal (Terminal until 0.12; id `wireframe`, variants/phosphor-terminal), themes Orbital, Night map, Mono blue, Ice, Sumi, Wangan, Ghostwire
-- [x] ST-9 Cyber (0.19; id `exchange`, variants/exchange), themes Amber, Crimson, Midnight, Steel, Olive, Paper, Bone, White
+- [x] ST-2 Code (Code terminal from 0.12 to 0.19; gallery variants/code-editor), themes Orbital, Tokyo, Mono red, Sumi, Wangan, Ghostwire, Solarized, Merge
+- [x] ST-6 Night City (Terminal until 0.12, Wireframe terminal until 0.20; id `wireframe`, variants/phosphor-terminal), themes Orbital, Night map, Ice, Sumi, Wangan, Ghostwire, Sodium, Blackout
+- [x] ST-9 Terminal (0.19, Cyber until 0.20; id `exchange`, variants/exchange), themes Amber, Crimson, Midnight, Steel, Paper, Bone, White, Cobalt, Ledger
 - Replaced by ST-9 in 0.19: ST-7 Cyber + Mono (Cyber until 0.12; id `cyber`, variants/cyber-mono), themes Mono, Orbital, Arasaka, Sumi, Wangan, Ghostwire
 - Replaced by ST-9 in 0.19: ST-8 Cyber + code (Cyber code until 0.12; id `cyber_code`, variants/cyber-code), themes Orbital, Glow, Mono, Steel, Sumi, Wangan, Ghostwire
 - [x] ST-5 Contour (variants/contour), themes Abstract, Orbital HUD

@@ -137,7 +137,7 @@ export const LETTERS = Array.from({ length: 7 }, (_, y) => [...'WAYPOINT'].map((
 export const cells = (picture: string[], on: string) =>
   picture.flatMap((row, y) => [...row].flatMap((c, x) => (c === on ? [`M${x} ${y}h1v1h-1z`] : []))).join('')
 
-// The name for Wireframe terminal, in lowercase pixels two thick: rows 0 and 1 rise, 2 to 8 are the letters, 9 and 10 hang.
+// The name for Night City, in lowercase pixels two thick: rows 0 and 1 rise, 2 to 8 are the letters, 9 and 10 hang.
 const LOW: Record<string, string[]> = {
   w: ['', '', '##..##..##', '##..##..##', '##..##..##', '##..##..##', '##..##..##', '##########', '.###..###.'],
   a: ['', '', '.#######', '########', '##....##', '##....##', '##....##', '########', '.#######'],

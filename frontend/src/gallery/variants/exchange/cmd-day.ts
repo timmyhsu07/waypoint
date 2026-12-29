@@ -1,4 +1,4 @@
-// Cyber, commands: pages, to dos, the timers, the music and how the app looks.
+// Terminal, commands: pages, to dos, the timers, the music and how the app looks.
 
 import { SCREENS } from '../../demo'
 import { readLine } from '../../kit/todo'

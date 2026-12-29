@@ -1,4 +1,4 @@
-// Cyber: where each UI requirement (docs/ui-requirements.md) lives in this design. Every button runs a command of
+// Terminal: where each UI requirement (docs/ui-requirements.md) lives in this design. Every button runs a command of
 // the line along the bottom, so most entries can also be typed. Where the sample day has no value for something the
 // app shows, the entry says what stands there instead.
 

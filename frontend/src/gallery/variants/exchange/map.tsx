@@ -1,4 +1,4 @@
-// Cyber: the Map. The day stands at the left: the time, the sun over water (8 AM at the top, 10 PM at the water), the
+// Terminal: the Map. The day stands at the left: the time, the sun over water (8 AM at the top, 10 PM at the water), the
 // schedule, what is playing and three numbers. The workspaces have the rest, and a line runs from each one's next event
 // to its box. A window dragged onto another box is filed there.
 

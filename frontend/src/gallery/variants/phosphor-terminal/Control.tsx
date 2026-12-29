@@ -1,4 +1,4 @@
-// Wireframe terminal: what its look settings are, for the dock and the Settings page.
+// Night City: what its look settings are, for the dock and the Settings page.
 
 import type { VariantProps } from '../../types'
 import { flip as item, type ControlModel } from '../../control/model'

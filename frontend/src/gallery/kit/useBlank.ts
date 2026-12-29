@@ -1,5 +1,5 @@
 // The blank Notes page as the two terminals show it: its text while it is typed, what it says about itself, and the
-// template. Cyber has its own page around the same editor (variants/exchange/notes.tsx).
+// template. Terminal has its own page around the same editor (variants/exchange/notes.tsx).
 
 import { useRef, useState } from 'react'
 import { itemsOf, TEMPLATE } from './inks'

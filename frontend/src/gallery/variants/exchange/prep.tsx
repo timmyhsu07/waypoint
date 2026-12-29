@@ -1,4 +1,4 @@
-// Cyber: Prep. LeetCode patterns and probability topics, weakest first; under them the problem log, which says when to do
+// Terminal: Prep. LeetCode patterns and probability topics, weakest first; under them the problem log, which says when to do
 // a problem again, the probability log, and one place to add either.
 
 import { useMemo, useRef, useState, type RefObject } from 'react'

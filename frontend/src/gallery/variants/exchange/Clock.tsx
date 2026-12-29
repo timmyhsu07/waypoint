@@ -1,4 +1,4 @@
-// Cyber: the time in seven segments. The unlit ones stay faintly visible, as on a real display.
+// Terminal: the time in seven segments. The unlit ones stay faintly visible, as on a real display.
 
 const LIT = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg']
 const bar = (x: number, y: number) => `${x} ${y} ${x + 4} ${y - 4} ${x + 20} ${y - 4} ${x + 24} ${y} ${x + 20} ${y + 4} ${x + 4} ${y + 4}`

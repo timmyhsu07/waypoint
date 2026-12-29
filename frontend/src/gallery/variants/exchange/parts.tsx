@@ -1,4 +1,4 @@
-// Cyber: the pieces every page is made of. A panel's name stands in its bar, a meter is a row of dots, and an action
+// Terminal: the pieces every page is made of. A panel's name stands in its bar, a meter is a row of dots, and an action
 // runs the command its tip names.
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'

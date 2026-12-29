@@ -1,4 +1,4 @@
-// Cyber: Calendar. The week as seven columns from 8 AM to 10 PM, or the month; beside it the next event, the picked day, a
+// Terminal: Calendar. The week as seven columns from 8 AM to 10 PM, or the month; beside it the next event, the picked day, a
 // small month, and Earth with the Moon and the Sun where they are now. Read only: Google Calendar opens in Chrome.
 
 import { Fragment, useMemo, type CSSProperties } from 'react'

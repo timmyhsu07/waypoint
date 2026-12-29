@@ -1,4 +1,4 @@
-// The Ctrl-Option-Space popup: Code terminal's look in every design, in the design's own color (popup.css draws it).
+// The Ctrl-Option-Space popup: Code's look in every design, in the design's own color (popup.css draws it).
 // The palette inside is the app's. Its zoom is its own (Cmd + and −): the window keeps its size, so smaller shows more.
 
 import '@fontsource/jetbrains-mono/400.css'
@@ -19,7 +19,7 @@ const BORROWED: Partial<Record<StyleId, Record<string, [StyleId, string]>>> = {
 }
 export const popupColors = (style: StyleId, theme: string): [StyleId, string] => (BORROWED[style] ? (BORROWED[style][theme] ?? ['exchange', 'white']) : [style, theme])
 
-/** The popup's colors for a design and its theme. Wireframe terminal's are CSS (theme.css), so they are named, not copied. */
+/** The popup's colors for a design and its theme. Night City's are CSS (theme.css), so they are named, not copied. */
 export function popupVars(style: StyleId, theme: string): Record<string, string> {
   if (style === 'exchange') {
     const t = EXCHANGE[themeOf(theme)]

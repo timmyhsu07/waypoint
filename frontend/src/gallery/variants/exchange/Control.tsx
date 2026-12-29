@@ -1,4 +1,4 @@
-// Cyber: what its look settings are, for the dock and the Settings page. Each one runs its command.
+// Terminal: what its look settings are, for the dock and the Settings page. Each one runs its command.
 
 import type { VariantProps } from '../../types'
 import { flip as item, type ControlModel } from '../../control/model'

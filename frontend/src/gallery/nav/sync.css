@@ -26,7 +26,7 @@
 .sy select { height: 28px; padding: 0 8px; font: inherit; color: var(--s-val); background: var(--s-ground); border: 1px solid color-mix(in srgb, var(--s-val) 50%, transparent); border-radius: calc(var(--x-r) * 0.5); }
 .sy select:focus-visible { outline: 2px solid var(--x-on); outline-offset: 2px; }
 
-/* Code terminal: sync.yml. The same three parts as keys, the table as aligned columns, comments after the values. */
+/* Code: sync.yml. The same three parts as keys, the table as aligned columns, comments after the values. */
 .cx.nv-page.sy[data-skin='code'] { display: flex; gap: 0; }
 .sy[data-skin='code'] .sy-top { padding: 10px 14px 4px calc(2.4em + 2ch); font-family: var(--code); font-size: var(--fs); }
 .sy[data-skin='code'] .sy-top h1 { display: none; }
@@ -56,7 +56,7 @@
   .sy-top p { flex-basis: 100%; order: 3; }
   .sy-top .sy-all { margin-left: auto; }
 }
-/* Little room (a phone, or Code terminal beside its files zoomed in): each source is a small card, its button beside its name. */
+/* Little room (a phone, or Code beside its files zoomed in): each source is a small card, its button beside its name. */
 @container (max-width: 43.75rem) {
   .sy-t thead { display: none; }
   .sy-t, .sy-t tbody { display: block; width: 100%; }

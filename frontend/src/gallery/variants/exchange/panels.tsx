@@ -1,4 +1,4 @@
-// Cyber: the bar under the Map with tokens, status and log. It opens and closes; each part is also turned on or off in
+// Terminal: the bar under the Map with tokens, status and log. It opens and closes; each part is also turned on or off in
 // Control, or with `panel <name>`.
 
 import { Fragment, useMemo } from 'react'

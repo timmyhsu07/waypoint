@@ -2,7 +2,7 @@
 
 A personal hub for the Mac: jump to any window or tab, and keep workspaces, to dos, mail, calendar and notes in one place. It runs locally, for one person.
 
-![Waypoint's Map in the Wireframe terminal design, with sample data](docs/images/wireframe-terminal.png)
+![Waypoint's Map in the Night City design, with sample data](docs/images/night-city.png)
 
 ## Features
 
@@ -18,11 +18,11 @@ A personal hub for the Mac: jump to any window or tab, and keep workspaces, to d
 
 All pictures use sample data.
 
-| Code terminal | Wireframe terminal |
+| Code | Night City |
 | --- | --- |
-| ![Code terminal](docs/images/code-terminal.png) | ![Wireframe terminal](docs/images/wireframe-terminal.png) |
-| **Cyber** | |
-| ![Cyber](docs/images/cyber.png) | |
+| ![Code](docs/images/code.png) | ![Night City](docs/images/night-city.png) |
+| **Terminal** | |
+| ![Terminal](docs/images/terminal.png) | |
 
 ## Tech stack
 

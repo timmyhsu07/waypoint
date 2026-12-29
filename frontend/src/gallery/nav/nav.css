@@ -40,7 +40,7 @@
 .nv-step b { min-width: 5ch; padding: 0 8px; line-height: 24px; text-align: center; font-weight: 600; }
 .cx .nv-step button { color: var(--x-fg); }
 
-/* Code terminal */
+/* Code */
 /* Settings is a file here: numbered lines, names as keys, a comment for each, and its outline at the right. */
 .cx.nv-page[data-skin='code'] { max-width: none; margin: 0; padding: 0; top: auto; right: auto; gap: 0; grid-template-columns: minmax(0, 1fr) 250px; width: 100%; flex: 1; min-height: 0; height: auto; background: none; }
 .cx.nv-page[data-skin='code'] > aside { order: 2; padding: 10px 14px; gap: 10px; border-left: 1px solid var(--bd); }
@@ -86,7 +86,7 @@
 .v-code-editor.narrow .grp.set .cx-row .cx-hint { grid-row: 2; grid-column: 1 / -1; white-space: normal; padding-bottom: 6px; }
 .v-code-editor.narrow .grp.set .nv-wide { grid-template-columns: minmax(0, 1fr); }
 
-/* Wireframe terminal */
+/* Night City */
 .nv[data-skin='wire'] { --n-fg: var(--ink); --n-dim: var(--dim); --n-line: var(--line); --n-on: var(--sel); --n-onfg: var(--selfg); --n-bg: var(--panel); --n-num: var(--hi); font: 500 15px/1.25 var(--sans); }
 .pt-top > .nv { margin-left: auto; margin-right: 8px; --n-h: 34px; }
 .nv-bar[data-skin='wire'] { gap: 10px; }
@@ -101,7 +101,7 @@
 .pt-root:is([data-screen='settings'], [data-screen='sync']) :is(.pt-deck, .pt-rule) { display: none; }
 .cx.nv-page[data-skin='wire'] .nv-do { grid-area: m; }
 
-/* Cyber: cells of the top bar itself (variants/exchange/frame.css). */
+/* Terminal: cells of the top bar itself (variants/exchange/frame.css). */
 .nv[data-skin='grid'] { --n-fg: var(--fg); --n-line: var(--line); --n-on: var(--sel); --n-onfg: var(--selFg); --n-num: var(--dim); --n-h: 46px; }
 
 /* The window Waypoint is used in: 1280 px */

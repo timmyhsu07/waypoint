@@ -56,7 +56,7 @@ type Props = {
   /** Cmd S, when it does more than save. */
   onSave?: () => void
   sign?: Sign
-  /** Code terminal: the line you are on is lit, and a small map of the page stands at the right. */
+  /** Code: the line you are on is lit, and a small map of the page stands at the right. */
   editor?: boolean
   onCaret?: (line: number, col: number) => void
 }

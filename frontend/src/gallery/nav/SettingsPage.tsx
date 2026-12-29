@@ -37,7 +37,7 @@ type Section = { id: string; label: string; about: string; rows: Entry[] }
 
 export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: Skin; d: Demo; nav: Nav; /** The design's own picture, under the sections. */ art?: ReactNode }) {
   const [find, setFind] = useState('')
-  /** Code terminal shows the page as a file, whose parts close like the ones of today.md. */
+  /** Code shows the page as a file, whose parts close like the ones of today.md. */
   const [shut, setShut] = useState<string[]>([])
   const file = skin === 'code'
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')

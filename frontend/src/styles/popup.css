@@ -1,4 +1,4 @@
-/* The switcher popup (760 x 480, a see-through webview): Code terminal's look in every design (Tim, 2026-12-27), in the
+/* The switcher popup (760 x 480, a see-through webview): Code's look in every design (Tim, 2026-12-27), in the
    color that is on. PopupSkin.tsx sets the colors: ground, side, fg, bright, dim, line, frame, inv-bg and inv-fg (the
    selected row), key, on, hot, bar, root and root-fg (the foot). Every rule is under .pop, so the app's own search
    stays as it is. */
@@ -7,7 +7,7 @@
   position: fixed;
   inset: 0;
 }
-/* Wireframe terminal's paper colors the whole window's ground; here the cut corners stay see-through. */
+/* Night City's paper colors the whole window's ground; here the cut corners stay see-through. */
 body:has(.pop.pt-root[data-theme]) {
   background: none;
 }

@@ -1,4 +1,4 @@
-// Cyber: about a note, six tabs (1 to 6): the workspace's links, the outline, both ways, recent, history, stats.
+// Terminal: about a note, six tabs (1 to 6): the workspace's links, the outline, both ways, recent, history, stats.
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { words } from '../../kit/notes'

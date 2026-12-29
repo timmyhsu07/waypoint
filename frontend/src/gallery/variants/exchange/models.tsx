@@ -1,4 +1,4 @@
-// Cyber: Models, opened from Settings. Every job with its models in the order they are tried; the accounts and the API
+// Terminal: Models, opened from Settings. Every job with its models in the order they are tried; the accounts and the API
 // key; today's tokens against the cap; cooldowns and the run log.
 
 import { useId, useState } from 'react'

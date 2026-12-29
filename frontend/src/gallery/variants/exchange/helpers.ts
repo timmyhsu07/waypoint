@@ -1,4 +1,4 @@
-// Cyber: pure helpers (tested in code.test.ts).
+// Terminal: pure helpers (tested in code.test.ts).
 import type { CSSProperties } from 'react'
 import { addDays, DAY } from '../../kit/rules'
 import type { NotesTabId } from '../../demo'

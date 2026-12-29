@@ -1,4 +1,4 @@
-// Cyber: Search. One field; pick a tab to look inside it, or type to search everything. The selected row's
+// Terminal: Search. One field; pick a tab to look inside it, or type to search everything. The selected row's
 // actions sit beside the list with their letters (Ctrl or Cmd K, then the letter), each the command it runs. Esc steps
 // back one level at a time: actions, text, box, tab, closed.
 

@@ -1,4 +1,4 @@
-// Waypoint's icon as a thick plate that turns, for Wireframe terminal's corner (Holo.tsx): the ring and the W, seen from any
+// Waypoint's icon as a thick plate that turns, for Night City's corner (Holo.tsx): the ring and the W, seen from any
 // side. The plate is a stack of thin copies. Turning a flat copy is one skew, so no 3D library is needed.
 
 import { RING, W } from '../../kit/brandShapes'

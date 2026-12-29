@@ -159,7 +159,7 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     const auto = async (h: HTMLElement) => {
       const all = () => [...h.querySelectorAll<HTMLElement>('button, [role=button], [role=switch]')]
       const find = () => all().find((b) => /auto-date/i.test(b.textContent ?? '') || /auto-date/i.test(b.getAttribute('aria-label') ?? ''))
-      // In Cyber the pages stand beside the note once they are asked for.
+      // In Terminal the pages stand beside the note once they are asked for.
       if (!h.querySelector('[aria-label="Folders"]')) await act(async () => all().find((b) => b.textContent === 'Pages')?.click())
       const names = (b: HTMLElement) => `${b.getAttribute('aria-label') ?? ''} ${b.textContent ?? ''}`
       for (const b of all().filter((x) => /new page in|oa.?prep/i.test(names(x)))) {

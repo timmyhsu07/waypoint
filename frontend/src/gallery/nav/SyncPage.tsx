@@ -1,5 +1,5 @@
 // Sync (build 0.19, Y2): everything that comes from elsewhere, in one place: when each came last, when it comes next and
-// what it uses, one button each. The other pages only say when theirs last came. Code terminal shows it as sync.yml.
+// what it uses, one button each. The other pages only say when theirs last came. Code shows it as sync.yml.
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Row } from '../control/Dock'

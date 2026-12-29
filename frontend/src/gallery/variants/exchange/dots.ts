@@ -1,4 +1,4 @@
-// Cyber: its pictures. Everything is drawn in dots, and nearly every dot is data: the day as a sun, the week as a ridge,
+// Terminal: its pictures. Everything is drawn in dots, and nearly every dot is data: the day as a sun, the week as a ridge,
 // tokens a day, and Earth with the Moon and the Sun where they really are. Only the stars are there to be looked at.
 
 import type { Draw } from '../../kit/motion'

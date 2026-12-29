@@ -1,4 +1,4 @@
-// Wireframe terminal: the skyline of the night city, behind the day strip and behind the foot of every page. Control's
+// Night City: the skyline of the night city, behind the day strip and behind the foot of every page. Control's
 // "Neon city" shows both.
 
 import { useContext, useMemo } from 'react'

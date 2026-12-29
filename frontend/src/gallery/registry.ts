@@ -20,7 +20,7 @@ export type VariantEntry = {
 export const VARIANTS: VariantEntry[] = [
   { meta: codeEditor, style: 'code_editor', Component: lazy(() => import('./variants/code-editor/index')) },
   { meta: phosphorTerminal, style: 'wireframe', Component: lazy(() => import('./variants/phosphor-terminal/index')) },
-  // Build 0.19: one Cyber in the place of Cyber + Mono and Cyber + code (both in git until 0.19 ST-G95).
+  // Build 0.19: one Terminal in the place of Cyber + Mono and Cyber + code (both in git until 0.19 ST-G95).
   { meta: exchange, style: 'exchange', Component: lazy(() => import('./variants/exchange/index')) },
   // Build 0.10 (DEC8): one Contour with two themes (abstract, orbital HUD).
   { meta: contour, style: 'contour', Component: lazy(() => import('./variants/contour/index')) },

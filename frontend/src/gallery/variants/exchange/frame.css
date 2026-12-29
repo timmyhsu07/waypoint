@@ -1,4 +1,4 @@
-/* Cyber: the frame, and the pieces every page is made of. Panels touch: a hairline between two of them is the ground
+/* Terminal: the frame, and the pieces every page is made of. Panels touch: a hairline between two of them is the ground
    behind both. Colors come from themes.ts as variables on the root; --c is the workspace a thing belongs to. */
 
 .ex-root {

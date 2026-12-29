@@ -1,4 +1,4 @@
-// Cyber: Workspaces. The list at the left, and the one that is picked in full: where I left it, what is next and its
+// Terminal: Workspaces. The list at the left, and the one that is picked in full: where I left it, what is next and its
 // memory across the top; under that its windows, notes and links, its to dos, and the tabs it saved.
 
 import { useRef, useState, type CSSProperties } from 'react'

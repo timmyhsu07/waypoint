@@ -1,4 +1,4 @@
-// Cyber: Inbox. The threads, and the one that is open; where the mail ends, stars. Waypoint reads mail and never writes
+// Terminal: Inbox. The threads, and the one that is open; where the mail ends, stars. Waypoint reads mail and never writes
 // any: nothing here replies, drafts or sends.
 
 import { Fragment, useEffect, useRef } from 'react'

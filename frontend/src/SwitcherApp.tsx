@@ -21,7 +21,7 @@ function errorText(e: unknown): string {
  * M11: the switcher popup (Hammerspoon's webview, `?shell=switcher`): the palette alone, filling the popup. A row
  * that leads to a page (a page command, a mail thread, Today, Log in Prep) opens Waypoint.app on that page, and
  * Open Waypoint (⌘O) opens the app as it is. Esc at the empty root hides the popup.
- * It is drawn as Code terminal draws a file, in the color that is on (styles/PopupSkin.tsx), read again at each show.
+ * It is drawn as Code draws a file, in the color that is on (styles/PopupSkin.tsx), read again at each show.
  * ⌘+, ⌘− and ⌘0 zoom it; that zoom is its own, not the app's.
  */
 export default function SwitcherApp() {
