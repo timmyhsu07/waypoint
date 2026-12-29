@@ -10,8 +10,9 @@ A personal hub for the Mac: jump to any window or tab, and keep workspaces, to d
 - **Workspaces:** save a group of windows and tabs, close it to free memory, and open it again later.
 - **Today and Calendar:** to dos, events and free time on one page. Google Calendar is read-only.
 - **Inbox:** read your Gmail and flag what matters. Waypoint never sends or changes email.
-- **Notes:** markdown pages with links between them, kept in a local git repository.
-- **Interview prep:** a practice log with spaced reviews, and sync with NeetCode notes in Obsidian.
+- **Notes:** one blank page that saves itself, with templates. A line that ends in a date gets a due sign and shows on Today and the Calendar. Pages are markdown files in a local git repository.
+- **Interview prep:** a practice log with spaced reviews, a log of probability questions, and sync with NeetCode notes in Obsidian.
+- **Sync:** one page with a button for each source. By itself, Waypoint syncs mail and calendar once a day, at midnight (every 3 minutes until January 1, 2027).
 - **Three designs, many colors:** switch the whole look at any time. Your data stays the same.
 
 ## Screenshots
@@ -74,10 +75,15 @@ WAYPOINT_SYNC=0 uv run python -m waypoint.demo /tmp/waypoint-demo
 | Ctrl-Option-Space | Show or hide the switcher, from any app |
 | Cmd-K | Search inside Waypoint |
 | Cmd-1 to Cmd-4 | Go to a group of pages; press again for its other page |
+| Cmd-5 | Sync |
 | Cmd-, | Settings |
-| Cmd with +, - or 0 | Zoom the page in, out, or back to 100%. The Map has its own + and - buttons |
+| Cmd with +, - or 0 | Zoom in, out, or back to 100%. The popup and the app keep separate sizes, and the Map has its own + and - buttons |
 
-**Control**, at the top right, changes the design, colors and size.
+In the popup, type to search, press Enter to go to the selected row, and Cmd-K for its other actions, such as hide or close.
+
+**Control**, at the top right of the app, changes the design, colors and size.
+
+If the popup does not appear, choose Reload Config from Hammerspoon's menu bar icon.
 
 ## Development
 

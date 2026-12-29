@@ -55,3 +55,4 @@ Anything annoying while using Waypoint. One line each, newest at the bottom. Thi
 | 2026-12-07 | A Primary thread can carry both Personal and Updates, so a live check that took Updates threads for outside Primary failed on good mail | O1 |
 | 2026-12-07 | Waypoint.app has two windows to Hammerspoon; `allWindows()[1]` isn't the main one, so a live check closed the wrong one and tested nothing. Use `mainWindow()` | K7 |
 | 2026-12-07 | A reconnect revoked the sign-in it replaced, as hardening rule 4 said, and Google ended the whole grant: the new sign-in died too and the next sync signed Waypoint out. Rule 4 changed (my OK) | K1 |
+| 2026-12-28 | Ctrl-Option-Space reached Hammerspoon but nothing showed: macOS reported the popup's window, 24 days old, as covered, so WebKit had stopped drawing it. Why macOS did is unknown. A new window fixed it; the popup now makes one by itself when a show leaves its page hidden (ST-T9) | M11 |
