@@ -19,19 +19,19 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - S4 Motion: pages 120 ms, popups 90 ms, opacity and transform only, in one place (`kit/motion.ts`). Pictures pause while typing, scrolling or dragging. `look_<design>_motion` still turns it all off.
 
 ## Y. Sync
-- Y1 From 2027-01-01 a daily job syncs Gmail, Google Calendar and the Prep notes. **Choice:** the time (8:00 AM in the demo), and whether anything else syncs on its own (nothing, hourly, or every 3 minutes). Until that date the 3-minute sync stays. Missed while asleep: it runs at wake, once. The last run's day is saved, so a restart doesn't run it twice. No model call.
+- Y1 From 2027-01-01 a daily job syncs Gmail, Google Calendar and the Prep notes. **Picked (Dec 28, night):** at midnight, starting when January 1 begins; nothing else syncs by itself. Built (ST-G105). Until that date the 3-minute sync stays. Missed while asleep: it runs at wake, once. The last run's day is saved, so a restart doesn't run it twice. No model call.
 - Y2 The Sync page (`sync`, its own place in the bar before Settings): Gmail, Google Calendar, Prep notes, internships sheet, internship story, windows and tabs. Each row: last, next, what it uses, one button. Sync everything leaves out the story (it calls a model) and the sheet. Morning switch and time, tokens and the daily limit.
 - Y3 The Sync buttons leave Inbox, Prep, Settings and the Internships workspace, in all four designs, the older layouts and Search's commands ("Sync mail and calendar" opens the page and syncs). Those pages say when the last sync was, with a link.
 
 ## C. Calendar
-- C1 Winter schedule, 2027-01-01 to 2027-01-18: rows in a new table `plan_blocks` (title, workspace, days, start, end, from, to). Shown on the Calendar, Today, Next, Free time and Week load, solid, while Google's events are dashed. Edited beside the week. Never sent to Google. **Choice:** the times. The draft, from the vault's break plan: NeetCode daily 10 to 11; Order Book Jan 2 to 5 and Realtime Chatbot Jan 6 to 18, 12 to 4:30; Applications Mon, Wed, Fri 5 to 6; Kara Lab Tue, Thu, Sat 5 to 7 from Jan 6; RealTorch not set.
-- C2 Remove from Waypoint: a corner button on each event (a full 28 px target), Undo, and a list to put events back. New table `event_hidden (calendar_id, event_id, series, hidden_ms)`, beside `event_done`; a sync keeps it. Hidden events leave every page. Google scopes stay read-only; nothing is written to Google. Store `recurringEventId` with each event for "every one". **Choice:** ask for a repeating event, or always only that one.
+- C1 Winter schedule, 2027-01-01 to 2027-01-18: rows in a new table `plan_blocks` (title, workspace, days, start, end, from, to). Shown on the Calendar, Today, Next, Free time and Week load, solid, while Google's events are dashed. Edited beside the week. Never sent to Google. **Picked:** the times, RealTorch's too, are added later. The draft, from the vault's break plan: NeetCode daily 10 to 11; Order Book Jan 2 to 5 and Realtime Chatbot Jan 6 to 18, 12 to 4:30; Applications Mon, Wed, Fri 5 to 6; Kara Lab Tue, Thu, Sat 5 to 7 from Jan 6; RealTorch not set.
+- C2 Remove from Waypoint: a corner button on each event (a full 28 px target), Undo, and a list to put events back. New table `event_hidden (calendar_id, event_id, series, hidden_ms)`, beside `event_done`; a sync keeps it. Hidden events leave every page. Google scopes stay read-only; nothing is written to Google. Store `recurringEventId` with each event for "every one". **Picked:** a repeating event asks: only this one, or every one. Built (ST-G108).
 
 ## N. Notes
 - N1 One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
 - N2 Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
-- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W4). **Choice:** always, or only from 3 days before. The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
-- N4 **Choice:** due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
+- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W4). **Picked:** it flashes from 2 days before, through the day; a late one stands still in red. Built (ST-G109). The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
+- N4 **Picked:** yes. Built (ST-G109, `/api/notes/dues`). Due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
 - N5 The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
 
 ## K. Control, Settings, keys
@@ -55,7 +55,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - W3 The Map, on trial (Control's "New buildings", `towers`; off brings back the blocks): the same buildings, and a city that goes on for as far as the Map is moved or zoomed out (`Sprawl.tsx`), dimmer the farther it is, so the workspaces are the brightest.
 - W4 The city lives (`Life.tsx`): now and then a room's light goes on or off, bands of light run up the buildings and change color, lamps on the masts blink, and one sign at a time, picked anew by chance, flickers for two seconds, never more than twice a second. This takes back W3 of 19:18 for that one sign; every other label is steady (`steady.test.ts`). One canvas, five times a second, and none of it with Motion off or reduced motion.
 - W5 The date reads "Jan 4 Mon, 10:20 AM" and the colon blinks once a second, also in the Map's big clock.
-- W6 The Map's folders, on trial (Control, "Map folders"): Files as now; Sheets, a sheet per window that goes to it; Towers, the workspace's buildings seen through its folder; Shards, a cartridge whose Out hides and In shows its windows; Drawer, the picked folder pulled out with its windows, its next to do and Start. "Line under them": State opens the workspace, Next starts the timer on its first to do, Memory hides or shows its windows, Left off opens it. **Choice:** which one stays, and which line.
+- W6 The Map's folders, on trial (Control, "Map folders"): Files as now; Sheets, a sheet per window that goes to it; Towers, the workspace's buildings seen through its folder; Shards, a cartridge whose Out hides and In shows its windows; Drawer, the picked folder pulled out with its windows, its next to do and Start. "Line under them": State opens the workspace, Next starts the timer on its first to do, Memory hides or shows its windows, Left off opens it. **Picked:** the newest look; the others and their settings are gone (ST-G106).
 - W7 Name letters, on trial: my own (ST-G58) or four open fonts (Audiowide, Orbitron, Goldman, Black Ops One). The lettering in my picture of 21:28 is the game's own logo, so it is not traced or copied. **Choice:** which one stays.
 
 ## U. Picker, help, boards (my words, 2026-12-27, 21:58 to 21:59; built in ST-G66 to ST-G69)
@@ -114,7 +114,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 
 ## T. Tokens
 - T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
-- T2 The cap's default becomes 30,000 (**Choice**); a cap I set myself stays.
+- T2 The cap's default becomes 30,000 (**Picked**, ST-G104); a cap I set myself stays.
 - T3 A button that calls a model says so. Test checks the sign-in first; the call is a second click.
 - T4 Jobs without a caller leave the Models page and the job list. Their code goes too.
 

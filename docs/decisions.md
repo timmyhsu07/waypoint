@@ -580,3 +580,14 @@ Tim's choices of 04:02 on the build 0.18 page.
 - The first load asks for Models by itself. Reason: it takes about 0.3 s, because it looks for the accounts, and the other pages don't need it.
 - A quiet reload redraws only when something changed.
 - A story frame is never sent to a model twice: its fingerprint is kept in `story_frames`, never the picture.
+
+## 2026-12-28, late: my answers for build 0.19 (built, not installed)
+- From 2027-01-01 mail, calendar and the Prep notes sync once a day, at midnight, and nothing else syncs by itself. Asleep at midnight, it runs at wake, once. The Sync buttons still work at any time.
+- Removing a repeating event asks: only this one, or every one. Google is never written; the removal is mine, in Waypoint.
+- A date written in Notes flashes from 2 days before, once a second. A late one stands still in red. Reason: a sign that always flashes stops meaning anything.
+- Due dates from Notes show on Today (a week late to two weeks ahead) and on the Calendar. Cyber's Today gets them in a panel of their own; the to dos' deadlines stay out of it, because they are the to dos again.
+- They are read from the files, never copied into the database. Reason: a line has one home, and an edit outside Waypoint counts too.
+- The daily token limit starts at 30,000. A story check costs about 9,000.
+- The Map keeps its newest look. The other tries and their settings are gone.
+- Waypoint is under the MIT license: anyone may use, change and share it.
+- Later: the winter schedule's times and RealTorch's hours. No pick yet: the name's letters in Wireframe terminal, so that choice stays in Control.

@@ -258,6 +258,7 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Plan: docs/build-0.19-prompt.md. Decisions: docs/decisions.md.
 - Done before: the pictures, the calendar button, Code terminal as one editor, one Cyber design (up to ST-G99).
 - Done 2026-12-28, night: merged build-0.18 (README, docs/commits.md); ST-G100 zoom keys, ST-G101 story frames, ST-G102 unused jobs, ST-G103 one refresh request (S1). README here names three designs; main's README describes 0.18 (562b575).
-- Next: P0 (time page change, drag, typing and rest on the real Mac), S2 (hidden Mono pages ask about 44 times at the first load), S3, S4, N, the Sync page; then Y, C and T3, which wait on Tim's answers. The next ST number is ST-G104, the next brief T-084. The version is still 0.18.0.
+- Done after Tim's answers, 2026-12-28, late: ST-G104 30K cap, ST-G105 the daily sync from 2027-01-01, ST-G106 the newest Map only, ST-G107 Code terminal's file list, ST-G108 remove an event, ST-G109 due dates from Notes. The MIT license is on build-0.18 (e12614b8), merged here, not pushed.
+- Next: the Sync page (Y2, Y3), the blank Notes page (N1, N2, E5), S2 (hidden Mono pages ask about 44 times at the first load), S3, S4, P0 (time page change, drag, typing and rest on the real Mac), T3, then the version number, the checks and one reviewer. C1 waits for Tim's times. The next ST number is ST-G110, the next brief T-084. The version is still 0.18.0.
 - Small: the sample data still shows the jobs that ST-G102 removed (parse event, draft reply, shutdown note).
 - Tim's yes is needed to install, and again to merge into main.
