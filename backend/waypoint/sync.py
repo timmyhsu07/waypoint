@@ -133,7 +133,7 @@ class Syncer:
         self._paused_until = 0.0
         self._now = now
         self._daily = daily  # Y1: the Prep notes, once a day before Google
-        self._tried: tuple[date, float] | None = None  # the day and moment of the last daily try
+        self._tried: tuple[datetime, float] | None = None  # the last daily try, on both clocks
 
     @property
     def auth(self) -> GoogleAuth:
@@ -209,17 +209,22 @@ class Syncer:
     def tick(self) -> bool:
         """The loop's step. Before DAILY_FROM: a sync unless paused. After: the day's sync when it is owed,
         also while minimized, since once a day is all it costs."""
-        day = self._now().date()
-        if day < DAILY_FROM:
+        now = self._now()
+        if now.date() < DAILY_FROM:
             return False if self.paused else self.trigger()
-        # Only a try of the same day has to wait: the clock behind RETRY_S stands still while the Mac sleeps.
-        early = self._tried is not None and self._tried[0] == day and self._clock() - self._tried[1] < RETRY_S
+        # Either clock ends the wait: one stands still while the Mac sleeps, the other can be set back.
+        early = (
+            self._tried is not None
+            and self._tried[0].date() == now.date()
+            and self._clock() - self._tried[1] < RETRY_S
+            and abs((now - self._tried[0]).total_seconds()) < RETRY_S
+        )
         if early or not self.daily()["due"]:
             return False
         with self._lock:
             if self.running:
                 return False
-            self._tried = (day, self._clock())
+            self._tried = (now, self._clock())
             self.part = None
             self._start(self.run_daily)
         return True

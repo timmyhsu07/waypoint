@@ -275,13 +275,14 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       let changed = false
       for (const x of loaded) {
         const { group } = x
+        const was = seen.current[group]
+        // A later read was faster. This one may even lack its parts: they came with the version that one replaced.
+        if (was && was.read > read) continue
         if (!x.got) {
           failed.push(group)
           continue
         }
         ready.push(group)
-        const was = seen.current[group]
-        if (was && was.read > read) continue // a later read was faster
         const gave = JSON.stringify(x.got)
         seen.current[group] = { version: x.version, parts: x.parts, read, gave }
         if (quiet && was?.gave === gave) continue

@@ -81,11 +81,28 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
 
   /** S3: what the screen shows before the save is done, and how to take it back. Only the one thing it touched goes
       back, so whatever else changed meanwhile stays. */
-  type AtOnce = { show: (s: DemoState) => Partial<DemoState>; undo: (s: DemoState) => Partial<DemoState> }
-  const ticked = (map: 'done' | 'priority' | 'eventDone', key: string, on: boolean): AtOnce => {
-    const set = (v: boolean) => (s: DemoState) => ({ [map]: { ...s[map], [key]: v } })
-    return { show: set(on), undo: set(!on) }
+  type Patch = (s: DemoState) => Partial<DemoState>
+  /** `end` hears whether it was saved, and answers with the way back when there is one to go. */
+  type AtOnce = { show: Patch; end: (saved: boolean) => Patch | null }
+  /** Each thing with clicks still on their way: what the server has, and the number of the last click. Only that one
+      takes it back, and to what the server has, not to what an earlier click showed. */
+  const waiting = new Map<string, { has: unknown; last: number; left: number }>()
+  function change<V>(key: string, was: V, to: V, set: (v: V) => Patch): AtOnce {
+    const w = waiting.get(key) ?? { has: was, last: 0, left: 0 }
+    waiting.set(key, w)
+    const mine = ++w.last
+    w.left++
+    return {
+      show: set(to),
+      end: (saved) => {
+        if (saved) w.has = to
+        if (--w.left === 0) waiting.delete(key)
+        return !saved && mine === w.last ? set(w.has as V) : null
+      },
+    }
   }
+  const ticked = (map: 'done' | 'priority' | 'eventDone', key: string, on: boolean): AtOnce =>
+    change<boolean>(`${map} ${key}`, !on, on, (v) => (s) => ({ [map]: { ...s[map], [key]: v } }))
 
   /** Runs one call; `done` is the verbs-and-counts line; always reloads. A failure's message is never shown. */
   async function run<T>(label: string, groups: Group[], call: () => Promise<T>, done: (r: T) => [string, string] | null, settle = false, atOnce?: AtOnce) {
@@ -93,13 +110,15 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     if (atOnce) env.act({ type: 'atOnce', patch: atOnce.show })
     try {
       const r = await call()
+      atOnce?.end(true)
       const line = done(r)
       if (line) say(line[0], line[1])
       if (settle) await wait(600)
       moved = settle
     } catch (e) {
       // The reload can fail too (the backend is away), so the screen goes back by itself.
-      if (atOnce) env.act({ type: 'atOnce', patch: atOnce.undo })
+      const back = atOnce?.end(false)
+      if (back) env.act({ type: 'atOnce', patch: back })
       if (e instanceof Stale) say(...STALE_LINE)
       else say("Couldn't save", atOnce ? `${label}, changed back` : label)
     }
@@ -148,13 +167,15 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     if (!hit) throw new Error('no problem')
     return hit.slug
   }
+  /** The server runs one Google sync at a time, and says when it started none. */
+  const begun = (what: string) => (started: boolean): [string, string] => (started ? ['Started', what] : ['Not started:', 'a sync is still running. Try again when it is done'])
   /** Y2: one row of the Sync page. The Sheet's check reads its header row only; the windows' one flips through the Spaces. */
   const syncOne = (id: SyncId) => {
     if (id === 'prep') return run('Prep sync', ['prep', 'todos', 'status'], () => api.syncPrep(), (r) => ['Synced', `Obsidian notes, ${r.done_from_vault} marked done`])
     if (id === 'story') return run('story check', ['internships', 'status'], () => api.startStoryCheck(), () => ['Started', 'zero2sudo story check'])
     if (id === 'sheet') return run('Sheet check', ['status'], () => api.getSheetColumns(), (r) => ['Found', `${plural(Object.keys(r.columns).length, 'column')} of the Sheet to fill`])
     if (id === 'windows') return run('sweep', [], async () => shell.post({ type: 'sweep' }), () => ['Started', 'a sweep of all Spaces'])
-    return run(`${SOURCES[id].name} sync`, ['status'], () => api.syncGoogle(undefined, id === 'mail' ? 'gmail' : 'calendar'), () => ['Started', `${SOURCES[id].name} sync`])
+    return run(`${SOURCES[id].name} sync`, ['status'], () => api.syncGoogle(undefined, id === 'mail' ? 'gmail' : 'calendar'), begun(`${SOURCES[id].name} sync`))
   }
   const setOrder = (job: string, order: string[]) =>
     run('models', ['models'], () => api.setJobOrder(jobId(job), order), () => ['Changed', 'models for 1 job'])
@@ -162,7 +183,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
   const setCap = (byK: number) => {
     const was = env.get().capK
     const k = Math.max(CAP_MIN_K, Math.min(CAP_MAX_K, was + byK))
-    return run('cap', ['models'], () => api.setDailyCap(k * 1000), () => ['Set', `daily cap to ${k}K tokens`], false, { show: () => ({ capK: k }), undo: () => ({ capK: was }) })
+    return run('cap', ['models'], () => api.setDailyCap(k * 1000), () => ['Set', `daily cap to ${k}K tokens`], false, change('cap', was, k, (capK) => () => ({ capK })))
   }
   /** The footer timer as the Terminal keeps it: the 'timer' setting, then Hammerspoon's end time. */
   const setTimer = async (change: (t: ReturnType<typeof timerFrom>, now: number) => ReturnType<typeof timerFrom>) => {
@@ -305,14 +326,14 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       return run('priority', ['mail'], () => api.setPriority(id, on), () => [on ? 'Flagged' : 'Unflagged', '1 thread'], false, ticked('priority', id, on))
     },
     // What it brings is read when it is done (useLive.ts asks how it stands).
-    syncMail: () => run('mail sync', ['status'], () => api.syncGoogle(), () => ['Started', 'mail and calendar sync']),
+    syncMail: () => run('mail sync', ['status'], () => api.syncGoogle(), begun('mail and calendar sync')),
     syncOne,
-    syncAll: () => (syncOne('prep'), run('mail sync', ['status'], () => api.syncGoogle(), () => ['Started', 'a sync of mail, calendar and Prep notes'])),
+    syncAll: () => (syncOne('prep'), run('mail sync', ['status'], () => api.syncGoogle(), begun('a sync of mail, calendar and Prep notes'))),
     setDaily: (patch) => {
       const was = env.get().data.sync.daily
       const set = (daily: Partial<typeof was>) => (s: DemoState) => ({ data: { ...s.data, sync: { ...s.data.sync, daily: { ...s.data.sync.daily, ...daily } } } })
       const back = Object.fromEntries((Object.keys(patch) as (keyof typeof patch)[]).map((k) => [k, was[k]]))
-      return run('daily sync', ['status'], () => api.putDaily(patch), () => ['Saved', 'the daily sync'], false, { show: set(patch), undo: set(back) })
+      return run('daily sync', ['status'], () => api.putDaily(patch), () => ['Saved', 'the daily sync'], false, change<Partial<typeof was>>(`daily ${Object.keys(patch).join()}`, back, patch, set))
     },
     openInGmail: () => run('mail', [], () => api.openOriginal(env.get().mailId), () => ['Opened', '1 thread in Gmail']),
     setDraft: () => {},
@@ -350,7 +371,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         },
         () => ['Removed', every ? '1 repeating event' : '1 event'],
         false,
-        { show: () => ({}), undo: (s) => ({ data: bringBack(s.data, before, event) }) },
+        { show: () => ({}), end: (saved) => (saved ? null : (s) => ({ data: bringBack(s.data, before, event) })) },
       )
     },
     putBackEvent: (id) => {
@@ -396,7 +417,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     removeQuestion: (id) => run('question', ['prep'], () => api.removeQuestion(Number(id)), () => ['Deleted', '1 probability question']),
     prepSync: () => syncOne('prep'),
     setWriteBack: (on) =>
-      run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian'], false, { show: () => ({ writeBack: on }), undo: () => ({ writeBack: !on }) }),
+      run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian'], false, change('writeBack', !on, on, (writeBack: boolean) => () => ({ writeBack }))),
     editPatterns: (problem, pattern) =>
       run('patterns', ['prep'], async () => api.setPatterns(await slugOfProblem(problem), pattern.trim() ? [pattern.trim()] : null), () => ['Set', '1 problem patterns']),
     togglePrepTimer: () => practice('toggle'),

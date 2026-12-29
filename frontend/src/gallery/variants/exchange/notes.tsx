@@ -254,7 +254,14 @@ export function NotesPage({ ctx }: { ctx: Ctx }) {
         }
         right={!isBlank && <Seg label="Show the note as" value={mode} of={[['edit', 'Edit'], ['preview', 'Preview']]} onPick={(m) => run(m)} />}
       >
-        {page.state === 'failed' && <p className="ex-file">Not saved yet: the last save failed</p>}
+        {page.state === 'failed' && (
+          <div className="ex-file">
+            <span>Not saved yet: the last save failed</span>
+            <button type="button" className="ex-b" onClick={() => void hub.flushNotes()}>
+              Retry
+            </button>
+          </div>
+        )}
         {(conflict || file) && (
           <div className="ex-file">
             <span>{conflict ? 'The file changed outside Waypoint' : file === 'same' ? 'The file matches this page' : 'The file is different from this page'}</span>

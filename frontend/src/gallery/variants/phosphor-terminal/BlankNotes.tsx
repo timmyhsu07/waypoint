@@ -22,6 +22,11 @@ export function BlankNotes({ d, hub, theme }: { d: Demo; hub: Hub; theme: string
           Add template
         </button>
         <span className="pt-dim" role="status">{b.ready ? b.says : ''}</span>
+        {b.retry && (
+          <button type="button" className="pt-btn" onClick={b.retry}>
+            Retry
+          </button>
+        )}
         <span className="pt-gap" />
         <span className="pt-dim">{b.items}</span>
       </header>

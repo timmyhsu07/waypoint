@@ -10,10 +10,12 @@ import './sync.css'
 
 const POLL_MS = 1500
 
+/** The server runs one Google sync at a time. */
+const begun = (started: boolean) => (started ? null : 'Not started: a sync is still running. Try again when it is done')
 /** What each row's button asks for, and what to say when that is all there is to say. */
 const ASK: Record<SyncId, () => Promise<string | null>> = {
-  mail: () => syncGoogle(undefined, 'gmail').then(() => null),
-  calendar: () => syncGoogle(undefined, 'calendar').then(() => null),
+  mail: () => syncGoogle(undefined, 'gmail').then(begun),
+  calendar: () => syncGoogle(undefined, 'calendar').then(begun),
   prep: () => syncPrep().then(() => null),
   sheet: () => getSheetColumns().then((r) => `Sheet: ${Object.keys(r.columns).length} columns to fill`),
   story: () => startStoryCheck().then(() => null),

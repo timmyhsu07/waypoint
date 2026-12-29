@@ -20,6 +20,7 @@ export function BlankNotes({ from, theme, wait, onHome }: { from: BlankFrom; the
         <span className="sep" aria-hidden="true">›</span>
         <span className="cur">notes.md</span>
         <span className="say" role="status">{b.ready ? b.says.toLowerCase() : ''}</span>
+        {b.retry && <button type="button" className="tpl" onClick={b.retry}>▸ retry</button>}
         <span className="say">{b.items}</span>
         <span className="sp" />
         <span className="say pos">{at}</span>

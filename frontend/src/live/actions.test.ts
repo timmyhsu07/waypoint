@@ -279,6 +279,27 @@ describe('S3: a change shows at once, and is taken back when the save fails', ()
     expect(shown(good)).toEqual(during)
   })
 
+  it('two failed clicks go back to what the server has, and an old failure does not undo a newer click', async () => {
+    const bad = harness(undefined, ['updateTask', 'setDailyCap'])
+    const [done, cap] = [!!bad.s().done['11'], bad.s().capK]
+    await Promise.all([bad.actions.toggleTodo?.('11'), bad.actions.toggleTodo?.('11'), bad.actions.capUp?.(), bad.actions.capUp?.()])
+    expect([!!bad.s().done['11'], bad.s().capK]).toEqual([done, cap])
+    // The first save fails, the second one holds.
+    const h = harness()
+    let n = 0
+    const real = h.api.setDailyCap
+    h.api.setDailyCap = async (...a) => (n++ ? real(...a) : Promise.reject(new Error('away')))
+    await Promise.all([h.actions.capUp?.(), h.actions.capUp?.()])
+    expect(h.s().capK).toBe(cap + 20)
+  })
+
+  it('a sync that the server did not start is not called started', async () => {
+    const h = harness()
+    h.api.syncGoogle = async () => false
+    await h.actions.syncOne?.('mail')
+    expect(h.s().status).toMatch(/^Not started: a sync is still running/)
+  })
+
   it('a second click on the way sends the other way round, not the same again', async () => {
     const h = harness()
     await Promise.all([h.actions.toggleTodo?.('11'), h.actions.toggleTodo?.('11')])

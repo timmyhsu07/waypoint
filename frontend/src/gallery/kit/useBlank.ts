@@ -29,6 +29,8 @@ export function useBlank(from: BlankFrom) {
   return {
     page,
     conflict,
+    /** The last save failed: tries it again. Null when there is nothing to try. */
+    retry: page.state === 'failed' ? () => void from.flush() : null,
     ready: !!page.id && page.loaded,
     says: savedWord(page, typed?.of === open ? typed.is : null, from.now.time),
     items: items ? `${items} item${items === 1 ? '' : 's'}` : '',

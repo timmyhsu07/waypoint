@@ -119,8 +119,11 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     expect(notes.reload).toHaveBeenCalledWith(BLANK)
     await act(async () => root.unmount())
     root = createRoot(host)
-    await show(Design, { state: 'failed', md: 'mine' })
+    const failed = await show(Design, { state: 'failed', md: 'mine' })
     expect(host.textContent).toMatch(/not saved/i)
+    const before = failed.flush.mock.calls.length
+    await click(/retry/i)
+    expect(failed.flush.mock.calls.length).toBe(before + 1)
   })
 
   it('takes no typing before the page is read', async () => {

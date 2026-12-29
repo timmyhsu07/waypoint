@@ -360,6 +360,25 @@ def test_offline_at_midnight_is_tried_again(settings, tmp_path, conn):
     assert jobs(conn).count("sync_prep") == 1  # the part that worked is not repeated
 
 
+def test_offline_at_midnight_then_asleep_syncs_at_wake(settings, tmp_path, conn):
+    answers = [GoogleError(500, "backendError"), None]
+
+    def api(creds):
+        wrong = answers.pop(0)
+        routes = {**gmail_routes(T1), **CAL}
+        return FakeApi(routes | {"gmail/v1/users/me/profile": wrong} if wrong else routes)
+
+    wall, clock = Wall(2027, 1, 4, 0, 0, 3), Clock()
+    s = daily_syncer(settings, tmp_path, wall, clock, api)
+    s.tick()
+    wait_idle(s)
+    # The lid was closed until 8: the same day, and the clock that counts waking time has hardly moved.
+    wall.at, clock.t = datetime(2027, 1, 4, 8, 0), clock.t + 5
+    assert s.tick() is True
+    wait_idle(s)
+    assert s.daily()["due"] is False
+
+
 def test_a_failing_prep_sync_does_not_stop_google_and_names_no_note(settings, tmp_path, conn):
     def broken(c):
         raise OSError("/Users/me/Vault/Two Sum.md")
