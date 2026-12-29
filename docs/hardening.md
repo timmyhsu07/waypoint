@@ -394,7 +394,7 @@ Check: the table's numbers are recorded in the Results section below, from the s
 ## Z16. Cost guards
 Claude Pro (the default for every job):
 - `ANTHROPIC_API_KEY` is stripped from the child environment (done) and never put in a shell profile.
-- The daily cap (300K tokens, `WAYPOINT_DAILY_TOKEN_CAP`) stops all model jobs for the rest of the day. Each job also has its own cap.
+- The daily cap (30K tokens since 0.19, `WAYPOINT_DAILY_TOKEN_CAP`) stops all model jobs for the rest of the day. Each job also has its own cap.
 - At most one retry per call. A job whose output fails its schema twice on the same input stops for that input.
 - A job that fails 3 times in an hour is paused until the next day.
 - No model call runs on a timer except the jobs listed in docs/model-routing.md.

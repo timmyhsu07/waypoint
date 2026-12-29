@@ -17,7 +17,7 @@ class Settings:
     ui_dist: Path
     host: str = "127.0.0.1"
     port: int = 8787
-    daily_token_cap: int = 300_000
+    daily_token_cap: int = 30_000
     # Z16: estimated Anthropic API dollars a day before the router stops using the API.
     api_daily_usd_cap: float = 0.25
     claude_bin: str = "claude"
@@ -57,7 +57,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         db_path=data_dir / "waypoint.db",
         ui_dist=REPO_ROOT / "frontend" / "dist",
         port=int(env.get("WAYPOINT_PORT", 8787)),
-        daily_token_cap=int(env.get("WAYPOINT_DAILY_TOKEN_CAP", 300_000)),
+        daily_token_cap=int(env.get("WAYPOINT_DAILY_TOKEN_CAP", 30_000)),
         api_daily_usd_cap=float(env.get("WAYPOINT_API_DAILY_USD", 0.25)),
         claude_bin=env.get("WAYPOINT_CLAUDE_BIN") or "claude",
         codex_bin=env.get("WAYPOINT_CODEX_BIN") or "codex",
