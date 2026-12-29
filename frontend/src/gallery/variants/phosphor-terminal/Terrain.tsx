@@ -7,8 +7,8 @@ import type { Ws } from '../../kit/hub'
 import { count } from '../../kit/rules'
 import { memWords } from '../../kit/memory'
 import { useSmall } from '../../kit/useSmall'
-import { PIECES, cars, lamps, panes, plaza, roof, skyline, stripes, track as rail, train } from './cityDetail'
-import { clockSign, farNeon, signFor, trails } from './neon'
+import { PIECES, cars, lamps, panes, plaza, roof, stripes, track as rail, train } from './cityDetail'
+import { clockSign, signFor, trails } from './neon'
 import { HALF, TOWER_PX_PER_GB, buildCity, kindOf, todayTower, type Building, type District } from './city'
 import { along, heightAt, onPlot, onStreet, street, type Piece, type Street } from './roads'
 import { Living, type Veil } from './Cars'
@@ -73,7 +73,6 @@ type Props = {
   /** Streets, cars, lamps, roofs, the train and the skyline. */
   detail: boolean
   /** The windows as the new buildings (designs.ts), with the city going on around them (Sprawl.tsx). */
-  towers: boolean
   /** Cars and flyers on the roads. */
   traffic: boolean
   moves: boolean
@@ -140,7 +139,7 @@ function Terrain(p: Props) {
   const fine = p.detail && !turning
   const cam = useMemo(() => camera(turn, more), [turn, more])
   /** The city on many levels (roads.ts): each plot at its own height, with roads between and over them. */
-  const layered = p.towers && p.detail
+  const layered = p.detail
   const on = (index: number, c = cam) => (layered ? onPlot(c, index) : c)
   const city = useMemo(() => buildCity(p.workspaces, p.showTodos), [p.sig, p.showTodos]) // eslint-disable-line react-hooks/exhaustive-deps
   const ground = useMemo(() => {
@@ -206,24 +205,20 @@ function Terrain(p: Props) {
         ws: d.id,
         cam: on(d.index),
         near: depth(cam, b.at[0], b.at[1]),
-        solids: p.towers && b.kind === 'window' ? [] : [...b.solids].sort((m, n) => m.z0 - n.z0 || depth(cam, ...mid(m.base)) - depth(cam, ...mid(n.base))).map((s, i) => ({ ...drawPrism(on(d.index), s), panes: fine && b.live ? panes(on(d.index), s, b.index * 31 + d.index * 7 + i) : '' })),
-        ...(p.towers && b.kind === 'window' ? standOn(d.index, b) : dress(on(d.index), b, p.detail ? p.workspaces[d.index].windows[b.index]?.app : undefined)),
+        solids: b.kind === 'window' ? [] : [...b.solids].sort((m, n) => m.z0 - n.z0 || depth(cam, ...mid(m.base)) - depth(cam, ...mid(n.base))).map((s, i) => ({ ...drawPrism(on(d.index), s), panes: fine && b.live ? panes(on(d.index), s, b.index * 31 + d.index * 7 + i) : '' })),
+        ...(b.kind === 'window' ? standOn(d.index, b) : dress(on(d.index), b, p.detail ? p.workspaces[d.index].windows[b.index]?.app : undefined)),
       })),
     )
     return all.sort((a, b) => a.near - b.near)
-  }, [city, cam, p.detail, fine, p.towers, lots]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [city, cam, p.detail, fine, lots]) // eslint-disable-line react-hooks/exhaustive-deps
   const extra = useMemo(() => {
     if (!fine) return null
-    const far = p.towers ? [] : skyline(more)
-    const low = far.map((s) => ({ near: depth(cam, ...mid(s.base)), z: s.z0, d: drawPrism(cam, s, 9) }))
     return {
       stripes: stripes(cam),
       trails: layered ? [] : trails(cam, HALF),
-      farNeon: farNeon(cam, far),
       curbs: city.map((d) => path([[0.22, 0.22], [-0.22, 0.22], [-0.22, -0.22], [0.22, -0.22]].map(([x, y], i) => project(on(d.index), d.plot[i][0] + x, d.plot[i][1] + y)))),
-      skyline: low.sort((a, b) => a.near - b.near || a.z - b.z).map((x) => x.d),
     }
-  }, [fine, more, cam, city, p.towers])
+  }, [fine, more, cam, city])
   /** The small things that stand among the buildings, each with its own depth. */
   const small = useMemo(() => {
     if (!p.detail) return []
@@ -263,7 +258,7 @@ function Terrain(p: Props) {
   /** The lights that come and go, on whatever nothing stands in front of. */
   const later = useLater()
   const alive = useMemo((): Alive[] => {
-    if (!later || !fine || !p.towers || !p.moves) return []
+    if (!later || !fine || !p.moves) return []
     const half = 1.75 * cam.scale
     const [tx, ty] = project(cam, 0, 0, tower.top + 40)
     const middleTower: P2[] = [[tx - half, ty], [tx + half, ty], [tx + half, cam.cy + 20], [tx - half, cam.cy + 20]]
@@ -279,7 +274,7 @@ function Terrain(p: Props) {
       if (x.near < 0) front.push(middleTower)
       return [seen(aliveOf(x.b.key, art, x.sign), front)]
     })
-  }, [later, fine, p.towers, p.moves, blocks, lots, cam, tower.top]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [later, fine, p.moves, blocks, lots, cam, tower.top]) // eslint-disable-line react-hooks/exhaustive-deps
   const byId = (id: string) => p.workspaces.find((w) => w.id === id)
   // ---- the roads among the workspaces: streets between the plots, and the expressway over them
   const roads = useMemo(() => {
@@ -333,10 +328,10 @@ function Terrain(p: Props) {
   const pin = useMemo(() => {
     const d = p.next && city.find((x) => x.id === p.next?.ws)
     if (!d) return null
-    const z = Math.max(20, ...d.buildings.flatMap((b) => (p.towers && b.kind === 'window' ? [high(b) + 14] : b.solids.map((s) => s.z1))))
+    const z = Math.max(20, ...d.buildings.flatMap((b) => (b.kind === 'window' ? [high(b) + 14] : b.solids.map((s) => s.z1))))
     const at = d.buildings[0]?.at ?? mid(d.plot)
     return [project(on(d.index), at[0], at[1], z + 12), project(on(d.index), at[0], at[1], z + 34)] as const
-  }, [p.next, city, cam, p.towers]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [p.next, city, cam]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const svg = useRef<SVGSVGElement>(null)
   const [held, setHeld] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -383,7 +378,7 @@ function Terrain(p: Props) {
     const w = byId(ws)?.windows[b.index]
     if (!w) return null
     const go = () => p.onWindow(ws, w.key)
-    const lot = p.towers ? lots.get(b.key) : undefined
+    const lot = lots.get(b.key)
     return (
       <g
         key={b.key}
@@ -541,12 +536,8 @@ function Terrain(p: Props) {
   const shine = blocks.flatMap((x) => (x.sign && x.b.live ? [{ ...x.sign, key: x.b.key }] : []))
   return (
     <>
-    <svg ref={svg} className="pt-city" data-towers={p.towers || undefined} viewBox={viewBox} data-small={phone || undefined} data-turning={turning || undefined} role="group" aria-label="Workspaces as a city">
+    <svg ref={svg} className="pt-city" viewBox={viewBox} data-small={phone || undefined} data-turning={turning || undefined} role="group" aria-label="Workspaces as a city">
       <defs>
-        <radialGradient id="pt-fade" gradientUnits="userSpaceOnUse" cx={VIEW.w / 2} cy="318" r="560" gradientTransform={`translate(0 ${318 * 0.45}) scale(1 .55)`}>
-          <stop offset=".35" stopColor="#fff" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
         {/* The far ground fades by its line's own color: a mask there cost WebKit most of every frame of a turn. */}
         <radialGradient id="pt-fade-far" gradientUnits="userSpaceOnUse" cx={VIEW.w / 2} cy="318" r="560" gradientTransform={`translate(0 ${318 * 0.45}) scale(1 .55)`}>
           <stop offset=".35" className="pt-far-stop" />
@@ -558,9 +549,6 @@ function Terrain(p: Props) {
             <stop offset="1" stopColor={`var(--glow-${i})`} stopOpacity="0" />
           </radialGradient>
         ))}
-        <mask id="pt-fade-m" maskUnits="userSpaceOnUse" x="-300" y="-100" width="1580" height="800">
-          <rect x="-300" y="-100" width="1580" height="800" fill="url(#pt-fade)" />
-        </mask>
       </defs>
       {extra && (
         <g className="pt-haze" aria-hidden>
@@ -571,17 +559,6 @@ function Terrain(p: Props) {
       <g className="pt-far">
         <path d={far} className="pt-ground" />
       </g>
-      {extra && (
-        <g className="pt-skyline" mask="url(#pt-fade-m)" aria-hidden>
-          {extra.skyline.map((s, i) => (
-            <g key={i}>
-              <path d={s.faces.join('')} />
-              <path d={s.hatch} className="pt-far-hatch" />
-            </g>
-          ))}
-          {extra.farNeon.map((d, i) => <path key={`n${i}`} d={d} className="pt-far-neon" data-tone={i} />)}
-        </g>
-      )}
       <path d={ground} className="pt-ground" />
       {roads && <g className="pt-roads" aria-hidden>{roads.streets.map((s, i) => <Road key={i} of={s} />)}</g>}
       {drawn.map((d) => (
@@ -649,5 +626,5 @@ function mid(base: P2[]): P2 {
   return [base.reduce((n, q) => n + q[0], 0) / base.length, base.reduce((n, q) => n + q[1], 0) / base.length]
 }
 
-const KEYS = ['sig', 'done', 'total', 'selected', 'turn', 'hot', 'showTodos', 'detail', 'towers', 'traffic', 'moves', 'day', 'clock', 'over', 'places'] as const
+const KEYS = ['sig', 'done', 'total', 'selected', 'turn', 'hot', 'showTodos', 'detail', 'traffic', 'moves', 'day', 'clock', 'over', 'places'] as const
 export default memo(Terrain, (a, b) => KEYS.every((k) => a[k] === b[k]) && a.next?.label === b.next?.label && a.next?.ws === b.next?.ws && Object.values(a.facts).join() === Object.values(b.facts).join())

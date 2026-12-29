@@ -187,7 +187,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         {c.values.detail && <i className="pt-rail-gone" style={{ width: `${dayGone}%` }} />}
         {c.values.detail && <i className="pt-rail-train" style={{ left: `${dayGone}%` }} />}
       </div>
-      <Deck {...page} c={c} only={only} setOnly={setOnly} setTheme={setTheme} />
+      <Deck {...page} only={only} setOnly={setOnly} setTheme={setTheme} />
       <footer className="pt-foot">
         <span role="status">{d.state.status ?? (last ? `${last.verb} ${last.what}, ${last.time}` : '')}</span>
         {backend && !backend.ok ? <b className="pt-hotb">Backend down</b> : google && <span>{d.live ? 'Google:' : 'Google synced'} {google.detail}</span>}

@@ -1,6 +1,6 @@
 // A folder's outline, filled with a lit circuit as far as its share of the memory.
 
-export type FolderItem = { /** What the fill stands for, in words: "1.21 GB". */ full?: string; id: string; name: string; dots: boolean[]; fill: number; tag: string; on: boolean; aria: string; pick: () => void; onTag?: () => void; tagOn?: boolean; tagAria?: string; tagHot?: boolean }
+export type FolderItem = { /** What the fill stands for, in words: "1.21 GB". */ full?: string; id: string; name: string; dots: boolean[]; fill: number; tag: string; on: boolean; aria: string; pick: () => void; onTag?: () => void; tagOn?: boolean; tagAria?: string }
 
 const EDGE = 'M1 73V7L6 1H46L55 13H131V73Z'
 /** Traces etched into the fill, with a pad at each end: x and y in the folder's own box. */

@@ -3,7 +3,7 @@
 // has, 8 AM to 10 PM. The streets, the roofs and the skyline beyond the blocks are scenery.
 
 import type { Ws } from '../../kit/hub'
-import { HALF, place, plotAt, type Building } from './city'
+import { place, plotAt, type Building } from './city'
 import { box, path, project, ring, type Camera, type P2, type Prism } from './iso'
 
 /** A steady 0 to 1 from two numbers, so scenery never moves between draws. */
@@ -141,25 +141,4 @@ export function train(day: number): { at: P2; solid: Prism }[] {
     const h = dir[0] ? 0.34 : 0.86
     return { at, solid: box(at[0] - w / 2, at[1] - h / 2, w, h, DECK, DECK + 7) }
   })
-}
-
-/** Low blocks beyond the city, thinning out. `more`: the plots outside the first blocks are in use, so leave them room. */
-export function skyline(more: boolean): Prism[] {
-  const out: Prism[] = []
-  const pitch = 2.7
-  for (let i = -7; i <= 7; i++) {
-    for (let j = -7; j <= 7; j++) {
-      const x = i * pitch
-      const y = j * pitch
-      const far = Math.max(Math.abs(x), Math.abs(y))
-      if (far < HALF + 2 || (more && (x > HALF || y > HALF))) continue
-      if (noise(i, j) < 0.3 + (far - HALF) * 0.035) continue
-      const w = 1 + noise(i + 40, j) * 0.9
-      const h = 1 + noise(i, j + 40) * 0.9
-      const z = 6 + noise(i + 9, j + 5) ** 2 * 34
-      out.push(box(x - w / 2, y - h / 2, w, h, 0, z))
-      if (z > 24) out.push(box(x - w / 4, y - h / 4, w / 2, h / 2, z, z + 7))
-    }
-  }
-  return out
 }

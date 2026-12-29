@@ -145,19 +145,3 @@ export function trails(c: Camera, half: number): [string, string] {
   })
   return out
 }
-
-/** Neon on the far blocks: an edge lit from top to bottom, or a small blank sign. By tone. */
-export function farNeon(c: Camera, blocks: Prism[]): string[] {
-  const out = ['', '', '']
-  blocks.forEach((b, i) => {
-    if (b.z0 > 0 || b.z1 < 13) return
-    const roll = noise(i, b.z1)
-    if (roll > 0.8) return
-    const w = walls(c, b)[0]
-    if (!w) return
-    const at = (u: number, z: number) => project(c, w.a[0] + (w.b[0] - w.a[0]) * u, w.a[1] + (w.b[1] - w.a[1]) * u, z)
-    const tone = Math.floor(noise(b.z1, i) * 3)
-    out[tone] += roll < 0.4 ? path([at(0.12, b.z1 * 0.15), at(0.12, b.z1 * 0.9)], false) : path([at(0.35, b.z1 - 4), at(0.85, b.z1 - 4), at(0.85, b.z1 - 9), at(0.35, b.z1 - 9)])
-  })
-  return out
-}

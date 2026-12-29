@@ -8,10 +8,8 @@ import { aboutOpen } from '../../kit/memory'
 import type { Demo } from '../../useDemo'
 import CommandLine from './CommandLine'
 import { FolderShape, type FolderItem } from './FolderShape'
-import { MapFolders, lineOf } from './Folders'
 import { liveGb, mmss } from './levels'
 import { Square } from './parts'
-import type { Custom } from './settings'
 
 function Folder({ f }: { f: FolderItem }) {
   return (
@@ -32,7 +30,7 @@ function Folder({ f }: { f: FolderItem }) {
       </button>
       <span className="pt-folder-tag">
         {f.onTag ? (
-          <button type="button" aria-pressed={f.tagOn} aria-label={f.tagAria} title={f.tagOn === undefined ? f.tagAria : undefined} data-hot={f.tagHot || undefined} onClick={f.onTag}>
+          <button type="button" aria-pressed={f.tagOn} aria-label={f.tagAria} title={f.tagOn === undefined ? f.tagAria : undefined} onClick={f.onTag}>
             {f.tag}
           </button>
         ) : (
@@ -43,9 +41,9 @@ function Folder({ f }: { f: FolderItem }) {
   )
 }
 
-type Props = { d: Demo; hub: Hub; c: Custom; only: string | null; setOnly: (id: string | null) => void }
+type Props = { d: Demo; hub: Hub; only: string | null; setOnly: (id: string | null) => void }
 
-function items({ d, hub, c, only, setOnly }: Props): FolderItem[] {
+function items({ d, hub, only, setOnly }: Props): FolderItem[] {
   const screen = d.state.screen
   if (screen === 'notes') {
     const names = ['This week', ...hub.workspaces.map((w) => w.name)]
@@ -82,8 +80,9 @@ function items({ d, hub, c, only, setOnly }: Props): FolderItem[] {
         hub.select(w.id)
         if (today) d.go('workspaces')
       },
-      ...(!today && lineOf(c.values.says, w, d, hub)),
-      ...(today && { onTag: () => setOnly(only === w.id ? null : w.id), tagOn: only === w.id, tagAria: `Show only ${w.name} to dos: ${todos}` }),
+      ...(today
+        ? { onTag: () => setOnly(only === w.id ? null : w.id), tagOn: only === w.id, tagAria: `Show only ${w.name} to dos: ${todos}` }
+        : { onTag: () => (hub.select(w.id), d.go('workspaces')), tagAria: `Open ${w.name}` }),
     }
   })
 }
@@ -120,15 +119,16 @@ function Squares({ d, hub }: { d: Demo; hub: Hub }) {
 }
 
 export function Deck(p: Props & { setTheme: (id: string) => void }) {
-  const { d, hub, c, setTheme } = p
+  const { d, hub, setTheme } = p
   const slim = !['map', 'today', 'notes'].includes(d.state.screen)
   const folders = slim ? [] : items(p)
-  const look = d.state.screen === 'map' ? c.values.folders : 'files'
   return (
     <div className="pt-deck" data-slim={slim || undefined}>
       {!slim && (
-        <div className="pt-folders" role="group" aria-label={d.state.screen === 'notes' ? 'Note folders' : 'Workspaces'} data-many={folders.length > 7 || undefined} data-look={look}>
-          {look === 'files' ? folders.map((f) => <Folder key={f.id} f={f} />) : <MapFolders look={look} list={folders} d={d} hub={hub} />}
+        <div className="pt-folders" role="group" aria-label={d.state.screen === 'notes' ? 'Note folders' : 'Workspaces'} data-many={folders.length > 7 || undefined}>
+          {folders.map((f) => (
+            <Folder key={f.id} f={f} />
+          ))}
         </div>
       )}
       <CommandLine d={d} hub={hub} setTheme={setTheme} slim={slim} />
