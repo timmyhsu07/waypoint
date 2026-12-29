@@ -179,8 +179,9 @@ export function execute(c: Command, env: Env): Out[] {
       return []
     }
     case 'test':
-      d.testAccount(c.account)
-      return [line(`testing ${lc(c.account)}, one short call`, 'com')]
+      if (c.call) d.callAccount(c.account)
+      else d.testAccount(c.account)
+      return [line(c.call ? `calling ${lc(c.account)} once, it uses tokens` : `asking ${lc(c.account)} for its sign-in, no tokens`, 'com')]
     case 'cap': {
       env.go('models')
       const times = Math.max(1, Math.round(Math.abs(c.by) / 10))

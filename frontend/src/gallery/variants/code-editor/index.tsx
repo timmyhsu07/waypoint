@@ -675,6 +675,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         px({ modelPick: null })
         return data.modelChoices[Number(x)] ? d.pickModel(y, data.modelChoices[Number(x)]) : undefined
       case 'test': return d.testAccount(rest)
+      case 'testcall': return d.callAccount(rest)
       case 'capDown': return d.capDown()
       case 'capUp': return d.capUp()
       case 'box':

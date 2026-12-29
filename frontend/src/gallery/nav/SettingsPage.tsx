@@ -14,6 +14,7 @@ import { setOldNotes, usePrefs } from '../../prefs'
 import { saveAutoDate, useAutoDate } from '../../notes/newpage'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
+import { CallAccount, testOf, TestAccount } from '../kit/TestAccount'
 import { Ask, Btn, Cap, Change, Line, Sure } from './parts'
 import { toneVars } from './tones'
 import './nav.css'
@@ -86,7 +87,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
         ...(!d.live || more ? [line('Internships sheet', linked ? 'Linked. Add writes a new internship here' : 'Not linked. Add needs it', (
           <Ask verb={linked ? 'Change link' : 'Link'} label="Google Sheet link" onSave={(url) => (more ? more.linkSheet(url) : d.doAct('Linked', 'the internship Sheet'))} />
         ))] : []),
-        ...v.accounts.map((a) => line(a.name, a.connected ? a.note || 'Connected' : a.note || 'Not connected', <Btn onClick={() => d.testAccount(a.name)}>Test</Btn>)),
+        ...v.accounts.map((a) => line(a.name, testOf(d, a.name)?.says ?? (a.note || (a.connected ? 'Connected' : 'Not connected')), <><CallAccount d={d} name={a.name} className="cx-btn" /><TestAccount d={d} name={a.name} className="cx-btn" /></>)),
         line('Anthropic API key', key ? 'Saved in the Keychain, never shown' : 'Not saved. Kept in the Keychain', key ? <Sure verb="Remove" ask="Remove the key?" yes="Remove it" onYes={d.removeKey} /> : <Ask verb="Paste key" label="Anthropic API key" secret onSave={(k) => d.saveKey(d.live ? k : true)} />),
       ],
     },

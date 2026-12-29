@@ -113,10 +113,10 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - F12 Until the blank Notes page (N1) is built, Notes in Cyber shows the open page; Pages beside it has the tree, the links and the rest. N2 (the template, Tab from part to part) and reading a date in a line are built there already (`inks.ts`).
 
 ## T. Tokens
-- T1 The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
-- T2 The cap's default becomes 30,000 (**Picked**, ST-G104); a cap I set myself stays.
-- T3 A button that calls a model says so. Test checks the sign-in first; the call is a second click.
-- T4 Jobs without a caller leave the Models page and the job list. Their code goes too.
+- T1 (built) The story check keeps a fingerprint of each frame it has read, sends only new ones, at most 1024 px on the long side; none new, no call.
+- T2 (built) The cap's default becomes 30,000 (**Picked**, ST-G104); a cap I set myself stays.
+- T3 (built, ST-G113) A button that calls a model says so. Test checks the sign-in first; the call is a second click.
+- T4 (built) Jobs without a caller leave the Models page and the job list. Their code goes too.
 
 ## Checks
 `make test`, `make lint`, `make build`, `make app` under `caffeinate -i`. New tests: the daily job (date, time, sleep, restart, clock change), hidden events after a sync and for a series, plan blocks in Free time, the template and date reading (every month, short names, Feb 29, "late"), no zoom from keys, pinch or wheel on the canvases, `/api/live` versions, and the same words and actions on the map at 390 and 1440 px. Then look at every page in the four designs at 67, 100 and 150%, in Orbital, Sumi and Wangan. One reviewer, one fix round. Stop, show me P0's numbers before and after, and ask before Ship.

@@ -6,6 +6,7 @@ import { accountOf } from '../../kit/accounts'
 import type { Hub } from '../../kit/hub'
 import { PickModel } from '../../kit/PickModel'
 import { count, tokenDates } from '../../kit/rules'
+import { CallAccount, callsMade, canCall, isBad, testOf, TestAccount } from '../../kit/TestAccount'
 import { Tip } from '../../kit/Tip'
 import type { Demo } from '../../useDemo'
 import { Wiring } from './art'
@@ -14,7 +15,6 @@ import { waiting } from './live'
 import { TokenBars } from './MapPanels'
 import { AskBtn, Bar, Confirm, Field, IconBtn, Sec } from './parts'
 
-const failed = (what: string) => /not running|failed|cooling down/i.test(what)
 const money = (usd: number) => (usd <= 0 ? '$0' : usd < 0.01 ? 'under $0.01' : `$${usd.toFixed(2)}`)
 
 export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
@@ -26,7 +26,6 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
   const [open, setOpen] = useState<string | null>(null)
   const [job, setJob] = useState<string | null>(null)
   const [day, setDay] = useState(last)
-  const [tests, setTests] = useState<{ time: string; name: string }[]>([])
   const wait = waiting(d, 'models')
   const apiUsd = d.live && !wait ? d.state.data.apiUsdToday : undefined
   // Live the log goes further back than today; today's runs read as a time, older ones as a weekday.
@@ -35,10 +34,9 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
   const apiRuns = todays.filter((r) => accountOf(r.via) === 'Anthropic API').length
   // The data can arrive after the page does, so the last day is picked until one is.
   const at = day >= 0 && day <= last ? day : last
-  const resultOf = (name: string) => d.state.log.find((x) => x.verb === 'Tested' && x.what.startsWith(`${name}: `))?.what.slice(name.length + 2)
   const toggleJob = (id: string) => setJob(job === id ? null : id)
   const runs = [
-    ...tests.map((t) => ({ time: t.time, job: 'Test', via: t.name, result: resultOf(t.name) ?? 'done', bad: failed(resultOf(t.name) ?? '') })),
+    ...(d.live ? [] : callsMade(d)).map((t) => ({ time: t.time, job: 'Test', via: t.name, result: t.result, bad: t.bad })),
     ...v.runs.map((r) => ({ time: r.time, job: r.job, via: accountOf(r.via), result: r.tokens, bad: false })),
   ]
 
@@ -86,7 +84,7 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
             {v.accounts.map((a) => {
               const mine = todays.filter((r) => accountOf(r.via) === a.name)
               const tokens = mine.reduce((n, r) => n + parseFloat(r.tokens), 0)
-              const res = resultOf(a.name)
+              const res = testOf(d, a.name)
               const today = d.live ? a.today : undefined
               const cool = v.cooldowns.some((x) => accountOf(x.via) === a.name)
               return (
@@ -98,20 +96,11 @@ export function ModelsPage({ d, hub }: { d: Demo; hub: Hub }) {
                   <span className="pt-dim">
                     {today?.calls ? `${count(today.calls, 'call')}, ${today.tokensK}K, ${money(today.usd)}` : !today && mine.length ? `${count(mine.length, 'call')}, ${tokens.toFixed(1)}K` : 'No calls'}
                   </span>
-                  <button
-                    type="button"
-                    className="pt-btn"
-                    onClick={() => {
-                      d.testAccount(a.name)
-                      // Live the result comes back in the status line.
-                      if (!d.live) setTests([{ time: v.now.time, name: a.name }, ...tests.filter((t) => t.name !== a.name)])
-                    }}
-                  >
-                    Test
-                  </button>
+                  <TestAccount d={d} name={a.name} className="pt-btn" />
                   {(res || open === a.name) && (
                     <p>
-                      {res && <span className={failed(res) ? 'pt-warn' : 'pt-ok'}>Test: {res}. </span>}
+                      {res && <span className={isBad(res) ? 'pt-warn' : 'pt-ok'}>{res.says}. </span>}
+                      <CallAccount d={d} name={a.name} className="pt-btn" />{canCall(res) && ' '}
                       {open === a.name &&
                         (d.live
                           ? `Reached through ${a.via}. ${a.note}`

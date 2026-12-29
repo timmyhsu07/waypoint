@@ -6,7 +6,7 @@
 import type * as Api from '../api'
 import type { CalEvent, Week } from '../api'
 import { clockOf, eventKey } from '../gallery/demo'
-import type { DemoAction, DemoState, ReviewResult } from '../gallery/demo'
+import type { AccountTest, DemoAction, DemoState, ReviewResult } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
 import type { ShellMessage } from '../shell'
 import { SOURCES, type SyncId } from '../gallery/kit/sync'
@@ -99,6 +99,11 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     const w = (await api.getWorkspaces()).find((x) => slugOf(x.name) === slug)
     if (!w) throw new Error('no workspace')
     return w
+  }
+  const accountId = async (name: string) => {
+    const p = (await api.getModels()).providers.find((x) => x.name === name)
+    if (!p) throw new Error('no account')
+    return p.id
   }
   const selected = () => env.get().data.workspaces[env.get().wsIndex]?.id
   /** A workspace's open windows now (for Park). */
@@ -401,17 +406,32 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       return add ? setOrder(job, [...o, add]) : undefined
     },
     jobReset: (job) => run('models', ['models'], () => api.resetJobOrder(job), () => ['Reset', 'models for 1 job']),
-    testAccount: (name) =>
-      run(
-        'account test',
-        ['models', 'status'],
-        async () => {
-          const p = (await api.getModels()).providers.find((x) => x.name === name)
-          if (!p) throw new Error('no account')
-          return (await api.testModel(p.id)).ok
-        },
-        (ok) => ['Tested', `1 account, ${ok ? 'passed' : 'failed'}`],
-      ),
+    // T3: Test asks for the sign-in only; the call is a button of its own.
+    testAccount: async (name) => {
+      const show = (stage: AccountTest['stage'], says: string) => env.act({ type: 'accountTest', name, stage, says })
+      show('checking', 'Checking the sign-in')
+      try {
+        const r = await api.checkModel(await accountId(name))
+        show(r.ok ? 'ready' : 'no', r.message)
+        say('Checked', `1 account, ${r.ok ? 'signed in' : 'not ready'}`)
+      } catch {
+        show('no', "Couldn't check it")
+        say("Couldn't check", '1 account')
+      }
+    },
+    callAccount: async (name) => {
+      const show = (stage: AccountTest['stage'], says: string) => env.act({ type: 'accountTest', name, stage, says })
+      show('calling', 'Calling')
+      try {
+        const r = await api.testModel(await accountId(name))
+        show(r.ok ? 'passed' : 'failed', r.ok ? `Passed in ${(r.ms / 1000).toFixed(1)} s, ${r.tokens.toLocaleString('en-US')} tokens` : r.message)
+        say('Tested', `1 account, ${r.ok ? 'passed' : 'failed'}`)
+      } catch {
+        show('failed', "Couldn't make the call")
+        say("Couldn't test", '1 account')
+      }
+      await reload(['models', 'status'])
+    },
     /** The key's text goes straight to the Keychain route: never kept, logged or shown. Empty text or a flag does nothing. */
     saveKey: (key) => {
       if (typeof key !== 'string' || key === '') return

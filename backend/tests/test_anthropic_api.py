@@ -150,3 +150,26 @@ def test_the_key_never_reaches_the_error():
     resp = httpx2.Response(401, json=body, request=REQ)
     e = failure(anthropic.AuthenticationError("Error code: 401", response=resp, body=body))
     assert KEY not in e.message and KEY not in json.dumps(vars(e), default=str)
+
+
+def test_signed_in_lists_models_and_calls_none():
+    asked = []
+
+    def client(error=None):
+        def listed(**kw):
+            asked.append(kw)
+            if error:
+                raise error
+
+        return lambda **_: SimpleNamespace(models=SimpleNamespace(list=listed))
+
+    assert AnthropicApi(lambda: KEY, client_factory=client()).signed_in() is True
+    assert asked == [{"limit": 1}]
+    refused = anthropic.AuthenticationError("no", response=httpx2.Response(401, request=REQ), body=None)
+    assert AnthropicApi(lambda: KEY, client_factory=client(refused)).signed_in() is False
+    with pytest.raises(BackendError) as e:
+        AnthropicApi(
+            lambda: KEY, client_factory=client(anthropic.APIConnectionError(request=REQ))
+        ).signed_in()
+    assert e.value.message == "Couldn't reach the Anthropic API"
+    assert AnthropicApi(lambda: None, client_factory=client()).signed_in() is False

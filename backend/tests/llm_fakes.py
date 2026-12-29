@@ -8,6 +8,7 @@ class FakeBackend:
         self.provider = provider
         self.answers = list(answers)
         self.is_connected = connected
+        self.sign_in = True
         self.model_names = models
         self.tokens = tokens
         self.calls = []
@@ -15,6 +16,11 @@ class FakeBackend:
 
     def connected(self):
         return self.is_connected
+
+    def signed_in(self):
+        if isinstance(self.sign_in, BackendError):
+            raise self.sign_in
+        return self.sign_in
 
     def models(self):
         return list(self.model_names or [])

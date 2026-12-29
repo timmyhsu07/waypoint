@@ -382,18 +382,16 @@ export const ACCOUNTS: SampleAccount[] = [
 
 /** Each job's models in the order they are tried; clicking cycles the first one. */
 export const JOBS: SampleJob[] = [
-  { job: 'Parse event', models: ['Haiku 5.5', 'Sonnet 5.5'], fallback: 'Pro, then API' },
-  { job: 'Draft reply', models: ['Sonnet 5.5', 'Haiku 5.5'], fallback: 'Pro, then API' },
   { job: 'Story check', models: ['ChatGPT', 'Haiku 5.5'], fallback: 'ChatGPT login' },
-  { job: 'Shutdown note', models: ['Haiku 5.5', 'Sonnet 5.5'], fallback: 'Pro' },
+  { job: 'Test', models: ['Haiku 5.5', 'ChatGPT', 'Gemini'], fallback: 'Pro, then API' },
 ]
 export const MODEL_CHOICES = ['Haiku 5.5', 'Sonnet 5.5', 'Opus 5.5', 'ChatGPT', 'Gemini']
 
 export const RUNS: SampleRun[] = [
-  { time: '5:02 PM', job: 'Parse event', via: 'Pro', tokens: '0.3K' },
+  { time: '5:02 PM', job: 'Test', via: 'Pro', tokens: '0.3K' },
   { time: '3:40 PM', job: 'Story check', via: 'ChatGPT', tokens: '1.1K' },
-  { time: '11:18 AM', job: 'Draft reply', via: 'Pro', tokens: '1.4K' },
-  { time: '9:01 AM', job: 'Shutdown note', via: 'Pro', tokens: '0.3K' },
+  { time: '11:18 AM', job: 'Story check', via: 'ChatGPT', tokens: '1.4K' },
+  { time: '9:01 AM', job: 'Test', via: 'Pro', tokens: '0.3K' },
 ]
 
 /** Token cap in thousands; tokens used today. */
@@ -413,7 +411,7 @@ export type LogEntry = { time: string; verb: string; what: string }
 export const LOG: LogEntry[] = [
   { time: '5:14 PM', verb: 'Filed', what: 'Chrome to Research' },
   { time: '5:02 PM', verb: 'Synced', what: 'Gmail, 2 new' },
-  { time: '4:48 PM', verb: 'Parsed', what: 'Lunch with lab' },
+  { time: '4:48 PM', verb: 'Added', what: 'Lunch with lab' },
   { time: '4:30 PM', verb: 'Done', what: 'Merge Intervals review' },
   { time: '4:05 PM', verb: 'Slept', what: 'Prep, freed 0.7 GB' },
 ]

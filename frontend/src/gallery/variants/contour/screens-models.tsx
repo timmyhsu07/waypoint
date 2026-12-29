@@ -2,6 +2,7 @@
 // today's use, each job's models in order (change, Up, Remove, + Backup, Reset), cooldowns and the run log.
 
 import { useState } from 'react'
+import { CallAccount, callsMade, testOf, TestAccount } from '../../kit/TestAccount'
 import { accountState, last14Label } from './now'
 import { Gauge, Label } from './parts'
 import { TokenProfile } from './profiles'
@@ -22,7 +23,7 @@ export function ModelsScreen({ d }: ScreenProps) {
   const v = d.view
   const { accounts: ACCOUNTS, cooldowns: COOLDOWNS, modelChoices: MODEL_CHOICES, runs: RUNS, tokens14d: TOKENS_14D, tokensTodayK: TOKENS_TODAY_K } = d.state.data
   const capK = d.state.capK
-  const [tests, setTests] = useState(0)
+  const tests = d.live ? 0 : callsMade(d).length
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const used = Math.round((TOKENS_TODAY_K + tests * TEST_K) * 10) / 10
   const over = used > capK
@@ -58,9 +59,9 @@ export function ModelsScreen({ d }: ScreenProps) {
                     </span>
                   ) : null}
                 </div>
-                <button type="button" className="ct-btn is-small" onClick={() => { d.testAccount(a.name); if (!d.live) setTests((t) => t + 1) }} aria-label={`Test ${a.name}`}>
-                  Test
-                </button>
+                {testOf(d, a.name) && <span className="ct-meta">{testOf(d, a.name)!.says}</span>}
+                <CallAccount d={d} name={a.name} className="ct-btn is-small" />
+                <TestAccount d={d} name={a.name} className="ct-btn is-small" />
               </li>
             )
           })}

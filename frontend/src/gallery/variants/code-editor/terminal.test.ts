@@ -65,6 +65,7 @@ describe('terminal', () => {
     expect(parse('review 2')).toEqual({ kind: 'review', ref: '2' })
     expect(parse('test chatgpt')).toEqual({ kind: 'test', account: 'ChatGPT' })
     expect(parse('test api')).toEqual({ kind: 'test', account: 'Anthropic API' })
+    expect(parse('test chatgpt call')).toEqual({ kind: 'test', account: 'ChatGPT', call: true })
     expect(parse('test bard')).toMatchObject({ kind: 'error' })
     expect(parse('cap +10')).toEqual({ kind: 'cap', by: 10 })
     expect(parse('cap -20k')).toEqual({ kind: 'cap', by: -20 })

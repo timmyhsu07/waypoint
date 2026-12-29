@@ -209,6 +209,7 @@ export function fakeApi(calls: Call[], src: Source = SOURCE, failing: string[] =
     saveWorkspaceTabs: () => ({ saved: 3, skipped: 0 }),
     deleteNode: () => ({ moved: 0 }),
     syncPrep: () => ({ done_from_vault: 2 }),
+    checkModel: () => ({ ok: true, message: 'Signed in' }),
     testModel: () => ({ ok: true, model: 'm', ms: 1, tokens: 1 }),
   }
   return new Proxy({}, {

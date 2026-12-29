@@ -197,13 +197,15 @@ group('every page', () => {
   })
 
   it('models.toml: five accounts with tests, jobs in order, cap, cooldowns', () => {
-    const s = run(demo.initialState('models'), { type: 'testAccount', name: 'Ollama' }, { type: 'cycleModel', job: 'Parse event' })
+    const s = run(demo.initialState('models'), { type: 'testAccount', name: 'Ollama' }, { type: 'testAccount', name: 'Gemini' }, { type: 'cycleModel', job: 'Story check' })
     const p = page('models', ctxOf(s))
     const t = all(p.g1.lines)
     expect(segs(p.g1.lines).filter((g) => g.a?.startsWith('test:')).length).toBe(5)
-    expect(t).toContain('tested 5:20 pm: not running on 127.0.0.1:11434')
-    expect(t).toContain('parse_event   = ["sonnet 5.5" ▾]')
-    expect(p.g1.lines.find((l) => text(l).startsWith('parse_event'))?.mark).toBe('mod')
+    expect(t).toContain('5:20 pm: ollama: not running')
+    // The button that calls a model stands only where the sign-in was found.
+    expect(segs(p.g1.lines).filter((g) => g.a?.startsWith('testcall:')).map((g) => g.a)).toEqual(['testcall:Gemini'])
+    expect(t).toContain('story_check   = ["gemini" ▾, "haiku 5.5"]')
+    expect(p.g1.lines.find((l) => text(l).startsWith('story_check'))?.mark).toBe('mod')
     expect(t).toContain('claude_pro    = { via = "claude -p",        status = "connected" }')
     expect(t).toContain('chatgpt = { until = "6:05 pm", why = "rate limited at 5:05 pm" }')
   })

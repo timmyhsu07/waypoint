@@ -195,7 +195,11 @@ describe('live actions call their routes and reload their group', () => {
     await h.actions.jobReset?.('Draft reply')
     expect(named(h, 'setJobOrder')).toEqual([['Draft reply', ['Haiku 5.5', 'Sonnet 5.5']]])
     expect(named(h, 'resetJobOrder')).toEqual([['Draft reply']])
+    // T3: Test asks for the sign-in and calls no model; the call is its own button.
     await h.actions.testAccount?.('Claude Pro')
+    expect(named(h, 'checkModel')).toEqual([['claude']])
+    expect(named(h, 'testModel')).toEqual([])
+    await h.actions.callAccount?.('Claude Pro')
     expect(named(h, 'testModel')).toEqual([['claude']])
     await h.actions.saveKey?.('sk-test-key')
     await h.actions.saveKey?.('')

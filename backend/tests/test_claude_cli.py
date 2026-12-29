@@ -166,3 +166,14 @@ def test_connected_follows_the_binary(tmp_path):
     fake.write_text("#!/bin/sh\n")
     fake.chmod(0o755)
     assert ClaudeCli(str(fake)).connected() is True
+
+
+def test_signed_in_reads_only_the_yes_or_no(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    r = FakeRunner({"loggedIn": True, "email": "a@example.com"})
+    assert ClaudeCli(runner=r).signed_in() is True
+    assert r.cmd[1:] == ["auth", "status"] and "ANTHROPIC_API_KEY" not in r.env
+    assert ClaudeCli(runner=FakeRunner({"loggedIn": False}, 1)).signed_in() is False
+    assert ClaudeCli(runner=FakeRunner("nothing to read")).signed_in() is False
+    for kind in ("missing", "timeout"):
+        assert ClaudeCli(runner=FailingRunner(kind)).signed_in() is False

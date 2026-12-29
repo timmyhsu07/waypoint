@@ -228,13 +228,13 @@ export const PAGE_CMDS: Command[] = [
     },
   },
   {
-    names: ['test'], use: 'test <account>', help: 'try an account: claude-pro, ollama, chatgpt ...',
+    names: ['test'], use: 'test <account> [call]', help: 'ask an account if it is signed in; `call` makes one short model call, which uses tokens',
     run: (l, x) => {
-      const a = x.hub.v.accounts.find((k) => slug(k.name) === l.args.join('-').toLowerCase())
+      const call = l.args.length > 1 && l.args.at(-1)!.toLowerCase() === 'call'
+      const a = x.hub.v.accounts.find((k) => slug(k.name) === (call ? l.args.slice(0, -1) : l.args).join('-').toLowerCase())
       if (!a) return bad(`accounts: ${x.hub.v.accounts.map((k) => slug(k.name)).join(', ')}`)
-      x.d.testAccount(a.name)
-      // Live, the status line says whether it passed.
-      if (!x.d.live) x.setUi({ tests: [{ time: x.hub.v.now.time, name: a.name }, ...x.ui.tests.filter((t) => t.name !== a.name)] })
+      if (call) x.d.callAccount(a.name)
+      else x.d.testAccount(a.name)
     },
   },
   {

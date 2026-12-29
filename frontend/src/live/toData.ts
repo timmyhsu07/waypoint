@@ -386,7 +386,8 @@ const accountNote = (p: ProviderStatus) => {
 
 export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoData, 'accounts' | 'jobs' | 'modelChoices' | 'runs' | 'cooldowns' | 'tokens14d' | 'tokens30d' | 'apiUsdToday' | 'tokensTodayK' | 'tokenCapK'> {
   const accounts = m.providers.map((p): SampleAccount => ({ name: p.name, via: p.kind, connected: p.connected, note: accountNote(p), today: { calls: p.today.calls, tokensK: round1(p.today.tokens / 1000), usd: p.today.est_cost_usd } }))
-  const jobs = m.jobs.map((j: JobStatus): SampleJob => ({ job: j.job, models: j.order.map((o) => o.spec), fallback: '' }))
+  // The Test job's models can't be changed, so it has no row to change them in.
+  const jobs = m.jobs.filter((j) => j.editable).map((j: JobStatus): SampleJob => ({ job: j.job, models: j.order.map((o) => o.spec), fallback: '' }))
   const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: r.job, via: r.provider ?? '—', tokens: kText(r.tokens) }))
   const cooldowns = m.cooldowns.map((c) => {
     const t = Date.parse(c.until)

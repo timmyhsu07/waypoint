@@ -5,14 +5,13 @@ import { useId, useState } from 'react'
 import { accountOf } from '../../kit/accounts'
 import { PickModel } from '../../kit/PickModel'
 import { count } from '../../kit/rules'
+import { CALL, callsMade, canCall, isBad, isBusy, testOf } from '../../kit/TestAccount'
 import { Tip } from '../../kit/Tip'
 import { wait } from './ctx'
 import { RANGES, slug } from './helpers'
 import { DayLine, TokenDays } from './panels'
 import { Cmd, Meter, Panel, Seg, Sure, type Ctx } from './parts'
 
-const failed = (what: string) => /not running|failed|cooling down/i.test(what)
-const resultOf = (ctx: Ctx, name: string) => ctx.d.state.log.find((x) => x.verb === 'Tested' && x.what.startsWith(`${name}: `))?.what.slice(name.length + 2)
 
 function Routes({ ctx }: { ctx: Ctx }) {
   const { v } = ctx.hub
@@ -68,7 +67,7 @@ function Accounts({ ctx }: { ctx: Ctx }) {
       {!v.accounts.length && <p className="dim">{wait(ctx, 'models') ?? 'No accounts'}</p>}
       {v.accounts.map((a) => {
         const mine = v.runs.filter((r) => accountOf(r.via) === a.name)
-        const res = resultOf(ctx, a.name)
+        const res = testOf(d, a.name)
         const cool = v.cooldowns.some((x) => accountOf(x.via) === a.name)
         const s = slug(a.name)
         const open = ctx.ui.fold === a.name
@@ -86,10 +85,11 @@ function Accounts({ ctx }: { ctx: Ctx }) {
                   ? `${count(mine.length, 'call')}, ${mine.reduce((n, r) => n + parseFloat(r.tokens), 0).toFixed(1)}K`
                   : 'no calls'}
             </span>
-            <Cmd ctx={ctx} cmd={`test ${s}`} text="Test" label={`Test ${a.name}`} />
+            <Cmd ctx={ctx} cmd={`test ${s}`} text="Test" label={`Test ${a.name}`} disabled={isBusy(res)} />
             {(res || open) && (
               <p className="dim more">
-                {res && <span className={failed(res) ? 'hot' : 'good'}>test {res}</span>}
+                {res && <span className={isBad(res) ? 'hot' : 'good'}>{res.says}</span>}
+                {canCall(res) && <> <Cmd ctx={ctx} cmd={`test ${s} call`} text={CALL} label={`${CALL} to ${a.name}. It uses tokens`} disabled={isBusy(res)} /></>}
                 {res && open && '. '}
                 {open &&
                   (d.live
@@ -136,10 +136,7 @@ export function ModelsPage({ ctx }: { ctx: Ctx }) {
   const loading = wait(ctx, 'models')
   const api = d.live ? (v.accounts.find((a) => a.name === 'Anthropic API')?.today?.calls ?? 0) : v.runs.filter((r) => accountOf(r.via) === 'Anthropic API').length
   const runs = [
-    ...ui.tests.map((t) => {
-      const r = resultOf(ctx, t.name) ?? 'done'
-      return { time: t.time, job: 'Test', via: t.name, result: r, bad: failed(r) }
-    }),
+    ...(d.live ? [] : callsMade(d)).map((t) => ({ time: t.time, job: 'Test', via: t.name, result: t.result, bad: t.bad })),
     ...v.runs.map((r) => ({ time: r.time, job: r.job, via: accountOf(r.via), result: `${r.tokens} tokens`, bad: false })),
   ]
   return (

@@ -146,6 +146,7 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       addLastWindow: () => act({ type: 'addLastWindow' }),
       togglePrepTimer: () => act({ type: 'prepTimer' }),
       testAccount: (name: string) => act({ type: 'testAccount', name }),
+      callAccount: (name: string) => act({ type: 'callAccount', name }),
       startTodo: (id: string) => act({ type: 'startTodo', id }),
       addSuggestion: (index: number) => act({ type: 'suggestion', index, verdict: 'added' }),
       skipSuggestion: (index: number) => act({ type: 'suggestion', index, verdict: 'skipped' }),

@@ -41,6 +41,9 @@ class Ollama:
     def connected(self) -> bool:
         return self._tags() is not None
 
+    def signed_in(self) -> bool:
+        return self.connected()
+
     def models(self) -> list[str]:
         return self._tags() or []
 

@@ -139,6 +139,10 @@ class GeminiCli:
         self._status = (now, ok)
         return ok
 
+    def signed_in(self) -> bool:
+        self._status = None  # asked for now, not up to a minute ago
+        return self.connected()
+
     def run(
         self,
         model: Model,

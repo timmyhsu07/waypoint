@@ -59,6 +59,7 @@ import { lens,
 import { dayEvents, eventKey, wholeDays, refOf, type NotesTabId } from '../../demo'
 import { share, weakestFirst } from '../../kit/rules'
 import { about } from '../../kit/memory'
+import { canCall, isBad } from '../../kit/TestAccount'
 import { emptySegs, emptyWord, loadState, slugOf } from './lib'
 import { changedLines, linkedTodos, noteFile, noteTree, noteWs, parseMd, weekTodos, wikiParts } from './notes'
 import { syncedText, type SyncId } from '../../kit/sync'
@@ -1176,8 +1177,8 @@ export { noteFile }
 // ---- models.toml and runs.log
 
 export function lastTest(ctx: Ctx, name: string): string | null {
-  const e = ctx.state.log.find((x) => x.verb === 'Tested' && x.what.startsWith(`${name}:`))
-  return e ? `tested ${lc(e.time)}: ${lc(e.what.slice(name.length + 2))}` : null
+  const t = ctx.state.tested[name]
+  return t ? `${lc(t.time)}: ${lc(t.says)}` : null
 }
 
 export function modelsDoc(ctx: Ctx): Line[] {
@@ -1185,7 +1186,7 @@ export function modelsDoc(ctx: Ctx): Line[] {
   const x = ctx.ui.x
   const n = ctx.narrow
   const L: Line[] = [prose('# models.toml: every model call goes through the router. code first, model last.', 'com tip'), blank()]
-  L.push(ln(s('[accounts]', 'punc'), s(n ? '' : '   # ▸ test runs one short call; keys stay in the keychain', 'com tip')))
+  L.push(ln(s('[accounts]', 'punc'), s(n ? '' : '   # ▸ test asks for the sign-in, no tokens; ▸ make one model call uses some', 'com tip')))
   for (const acc of ctx.state.data.accounts) {
     const k = key(acc.name)
     const tested = lastTest(ctx, acc.name)
@@ -1194,7 +1195,7 @@ export function modelsDoc(ctx: Ctx): Line[] {
     const use = ctx.live
       ? t && { calls: t.calls, tokens: t.tokensK ? `${t.tokensK}K` : '0', spend: `$${t.usd.toFixed(2)}` }
       : ACCOUNT_USE[acc.name] ?? { calls: 0, tokens: '0', spend: '$0' }
-    L.push(lensRow('', [s('▸ test', 'lens', `test:${acc.name}`), s(open ? '▾ details' : '▸ details', open ? 'lens on' : 'lens', `acct:${acc.name}`), s(tested ?? (lc(acc.note) || (acc.connected ? 'connected' : 'not connected')), acc.connected ? 'dim' : 'hot')]))
+    L.push(lensRow('', [s('▸ test', 'lens', `test:${acc.name}`), ...(canCall(st.tested[acc.name]) ? [s('▸ make one model call', 'lens', `testcall:${acc.name}`)] : []), s(open ? '▾ details' : '▸ details', open ? 'lens on' : 'lens', `acct:${acc.name}`), s(tested ?? (lc(acc.note) || (acc.connected ? 'connected' : 'not connected')), isBad(st.tested[acc.name]) || !acc.connected ? 'hot' : 'dim')]))
     const status = s(acc.connected ? '"connected"' : '"not connected"', acc.connected ? 'str' : 'hot')
     L.push(marked(n
       ? ln(s(pad(k, 14), 'key'), s('= ', 'punc'), status)

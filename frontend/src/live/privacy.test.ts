@@ -52,7 +52,7 @@ describe('privacy', () => {
         () => a.editPatterns?.('PROBMARK1', 'TYPEDMARK'), () => a.practiceStart?.(), () => a.practiceStop?.(), () => a.togglePrepTimer?.(),
         () => a.capUp?.(), () => a.capDown?.(), () => a.cycleModel?.('Draft reply'), () => a.jobUp?.('Draft reply', 1),
         () => a.jobRemove?.('Draft reply', 0), () => a.jobBackup?.('Draft reply'), () => a.jobReset?.('Draft reply'),
-        () => a.testAccount?.('Claude Pro'), () => a.saveKey?.(KEY), () => a.removeKey?.(), () => a.checkStory?.(),
+        () => a.testAccount?.('Claude Pro'), () => a.callAccount?.('Claude Pro'), () => a.saveKey?.(KEY), () => a.removeKey?.(), () => a.checkStory?.(),
         () => a.addSuggestion?.(0), () => a.skipSuggestion?.(0), () => a.togglePlay?.(), () => a.prevTrack?.(), () => a.nextTrack?.(),
         () => a.openSpotify?.(), () => a.doAct?.('Opened', 'PROBMARK1 TYPEDMARK'),
         // the round 5 designs' hub (build 0.11)

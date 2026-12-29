@@ -31,9 +31,8 @@ export type Ui = {
   /** Tokens: how many days, and the day picked (days ago). */
   range: number
   ago: number
-  tests: { time: string; name: string }[]
 }
-export const UI: Ui = { side: 'due', box: null, images: null, file: null, fold: null, lcNote: null, pattern: null, rated: {}, range: 14, ago: 0, tests: [] }
+export const UI: Ui = { side: 'due', box: null, images: null, file: null, fold: null, lcNote: null, pattern: null, rated: {}, range: 14, ago: 0 }
 
 /** A place on screen leaves what it can do here; a command picks it up. */
 export type Slot<T> = { get: () => T | null; set: (v: T | null) => void }

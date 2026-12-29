@@ -122,6 +122,24 @@ def test_test_reports_ok_and_failure(app_client, pro):
     assert app_client.post("/api/models/openai/test", headers=ORIGIN).status_code == 404
 
 
+def test_check_asks_the_sign_in_and_calls_no_model(app_client, pro, settings):
+    def check(p):
+        return app_client.post(f"/api/models/{p}/check", headers=ORIGIN).json()
+
+    assert check("claude") == {"ok": True, "message": "Signed in"}
+    pro.sign_in = False
+    assert check("claude") == {"ok": False, "message": "Claude Pro: not signed in"}
+    pro.sign_in = BackendError("Couldn't reach it")
+    assert check("claude") == {"ok": False, "message": "Couldn't reach it"}
+    assert check("anthropic") == {"ok": False, "message": "Anthropic API: no key"}
+    assert check("ollama") == {"ok": False, "message": "Ollama: not running"}
+    assert app_client.post("/api/models/openai/check", headers=ORIGIN).status_code == 404
+    assert pro.calls == []
+    conn = connect(settings.db_path)
+    assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
+    conn.close()
+
+
 def test_get_changes_nothing(app_client, settings):
     def counts():
         c = connect(settings.db_path)

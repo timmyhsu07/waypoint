@@ -555,6 +555,11 @@ export async function getModels(): Promise<ModelsStatus> {
   return (await ok(await fetch('/api/models'))).json()
 }
 
+/** Whether the account is signed in now. No model is called. */
+export async function checkModel(provider: ProviderId): Promise<{ ok: boolean; message: string }> {
+  return (await send('POST', `/api/models/${provider}/check`)).json()
+}
+
 /** One tiny call on the account (a few seconds on Claude Pro). */
 export async function testModel(provider: ProviderId): Promise<TestResult> {
   return (await send('POST', `/api/models/${provider}/test`)).json()

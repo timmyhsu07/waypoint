@@ -183,7 +183,7 @@ No design may offer sending, replying or drafting mail: Waypoint never sends ema
 
 | ID | Requirement | Controls and keys |
 |---|---|---|
-| UR-MOD-01 | Accounts (Claude Pro, Anthropic API, Ollama, ChatGPT, Gemini): state, calls, tokens, spend, and Test with its result | rows, button |
+| UR-MOD-01 | Accounts (Claude Pro, Anthropic API, Ollama, ChatGPT, Gemini): state, calls, tokens, spend, and Test: the sign-in, without tokens, then Make one model call, which says that it uses some | rows, button |
 | UR-MOD-02 | Anthropic API key: paste, Save, Remove (the key is never shown) | field, buttons |
 | UR-MOD-03 | Each job's models in order: change one, + Backup, Up, Remove, Reset | buttons; Esc closes |
 | UR-MOD-04 | Daily token cap: used against cap, − 10K and + 10K, over-cap warning, API spend today | buttons |

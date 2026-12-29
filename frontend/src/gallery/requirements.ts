@@ -114,7 +114,7 @@ export const REQUIREMENTS = [
   { id: 'UR-NOT-19', title: 'The notes of 0.18 are kept as Old notes: their own place, on or off in Settings under Dev settings; a link to one of their pages opens it either way' },
   { id: 'UR-SYN-01', title: 'Sync page: for Gmail, Google Calendar, Prep notes, the internships Sheet and story, and windows and tabs, when each last came and what of it, when it comes next, whether it calls a model, and one button each; Sync everything (Gmail, Calendar and Prep notes)' },
   { id: 'UR-SYN-02', title: 'The daily sync on or off and its hour, when it starts, and today\'s tokens against the daily limit' },
-  { id: 'UR-MOD-01', title: 'Accounts (Claude Pro, Anthropic API, Ollama, ChatGPT, Gemini): state, calls, tokens, spend, and Test with its result' },
+  { id: 'UR-MOD-01', title: 'Accounts (Claude Pro, Anthropic API, Ollama, ChatGPT, Gemini): state, calls, tokens, spend, and Test: the sign-in, without tokens, then Make one model call, which says that it uses some' },
   { id: 'UR-MOD-02', title: 'Anthropic API key: paste, Save, Remove (the key is never shown)' },
   { id: 'UR-MOD-03', title: 'Each job\'s models in order: change one, + Backup, Up, Remove, Reset' },
   { id: 'UR-MOD-04', title: 'Daily token cap: used against cap, − 10K and + 10K, over-cap warning, API spend today' },

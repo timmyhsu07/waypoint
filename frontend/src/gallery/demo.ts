@@ -73,7 +73,11 @@ export type ServerState = {
   focus?: { running: boolean; paused?: boolean; leftS: number; what: string | null }
 }
 
+/** Where an account's test stands: its sign-in first, then one call if asked for (kit/TestAccount.tsx). */
+export type AccountTest = { stage: 'checking' | 'ready' | 'no' | 'calling' | 'passed' | 'failed'; says: string; time: string }
+
 export type DemoState = {
+  tested: Record<string, AccountTest>
   /** Everything the screens show; the live app swaps this for real data (action `data`). */
   data: DemoData
   screen: Screen
@@ -147,6 +151,7 @@ export type DemoState = {
 export function initialState(screen: Screen = 'map', data: DemoData = SAMPLE_DATA): DemoState {
   return {
     data,
+    tested: {},
     screen,
     switcherOpen: false,
     query: '',
@@ -293,6 +298,8 @@ export type DemoAction =
   | { type: 'addLastWindow' }
   | { type: 'prepTimer' }
   | { type: 'testAccount'; name: string }
+  | { type: 'callAccount'; name: string }
+  | { type: 'accountTest'; name: string; stage: AccountTest['stage']; says: string }
   | { type: 'startTodo'; id: string }
   | { type: 'suggestion'; index: number; verdict: 'added' | 'skipped' }
   | { type: 'checkStory' }
@@ -656,9 +663,15 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     case 'prepTimer':
       return reduce(s, { type: s.practice.running ? 'practiceStop' : 'practiceStart' })
     case 'testAccount': {
-      const r = ACCOUNT_TEST[a.name]
-      return r ? logged(s, 'Tested', `${a.name}: ${r}`) : s
+      const off = ACCOUNT_OFF[a.name]
+      return logged(s, 'Checked', `${a.name}: ${off ?? 'signed in'}`, tested(s, a.name, off ? 'no' : 'ready', off ? `${a.name}: ${off}` : 'Signed in'))
     }
+    case 'callAccount': {
+      const r = ACCOUNT_CALL[a.name]
+      return r ? logged(s, 'Tested', `${a.name}: ${r}`, tested(s, a.name, r.startsWith('passed') ? 'passed' : 'failed', `${r[0].toUpperCase()}${r.slice(1)}`)) : s
+    }
+    case 'accountTest':
+      return { ...s, ...tested(s, a.name, a.stage, a.says) }
     case 'startTodo': {
       const t = allTodos(s).find((x) => x.id === a.id)
       if (!t) return s
@@ -724,10 +737,11 @@ function mergeData(s: DemoState, part: Partial<DemoData>, fresh = false, eventDo
 
 const TAB_MODE_WORD: Record<TabMode, string> = { close: 'close', sleep: 'sleep', live: 'keep live' }
 const PREP_SYNC_COUNT = 2
-const ACCOUNT_TEST: Record<string, string> = {
+const tested = (s: DemoState, name: string, stage: AccountTest['stage'], says: string) => ({ tested: { ...s.tested, [name]: { stage, says, time: clockNow(s) } } })
+const ACCOUNT_OFF: Record<string, string> = { Ollama: 'not running' }
+const ACCOUNT_CALL: Record<string, string> = {
   'Claude Pro': 'passed in 2.4 s',
   'Anthropic API': 'passed in 1.1 s',
-  Ollama: 'not running on 127.0.0.1:11434',
   ChatGPT: 'cooling down until 6:05 PM',
   Gemini: 'passed in 3.1 s',
 }

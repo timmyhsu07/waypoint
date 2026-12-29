@@ -59,6 +59,9 @@ class Backend(Protocol):
 
     def connected(self) -> bool: ...
 
+    # Test's first step (T3): whether the account is signed in now, asked without a model call.
+    def signed_in(self) -> bool: ...
+
     def run(
         self,
         model: Model,

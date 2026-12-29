@@ -292,6 +292,9 @@ class DemoBackend:
     def connected(self) -> bool:
         return self._connected()
 
+    def signed_in(self) -> bool:
+        return self.connected()
+
     def models(self) -> list[str]:
         return []
 
