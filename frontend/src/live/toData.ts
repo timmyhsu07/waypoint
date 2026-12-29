@@ -2,7 +2,7 @@
 // DEC3). Nothing here fetches, logs or keeps state; useLive.ts calls the API and hands the answers to these.
 
 import type {
-  CalEvent, Coverage, DueReview, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep,
+  CalEvent, Coverage, DueReview, JobStatus, ModelsStatus, NodeRow, NoteDoc, NoteHistory, NotesIndex, Practice, Prep, ProbLog,
   PrepAttempt, PrepSyncPreview, ProviderStatus, RunRow, SpotifyState, Status, StoryCheck, Suggestion, Task, Usage, Week,
   Workspace, WorkspaceItem, WindowRow, MailThread, LinkRow,
 } from '../api'
@@ -59,7 +59,7 @@ export function emptyData(now: number = Date.now()): DemoData {
     now, todos: [], workspaces: [], savedTabs: {} as DemoData['savedTabs'], wsLeftOff: {} as DemoData['wsLeftOff'], wsLinks: {} as DemoData['wsLinks'], fixedWs: [], memBudgetGb: MEM_BUDGET_GB,
     mail: [], mailSent: {}, events: [], free: [], weekDays: [], week: [], allDay: [], otherWeeks: {}, notes: [], notePaths: {}, noteWs: {},
     backlinks: [], noteCommits: [], reviews: [], attempts: [], patterns: [],
-    prepHours: { done: 0, target: 0, targetHigh: 0, nextMock: '' },
+    questions: [], topics: [], allTopics: [], prepHours: { done: 0, target: 0, targetHigh: 0, nextMock: '' },
     prepSync: { vault: '', folder: '', wouldMarkDone: [] }, practiceSeed: [], practiceTarget: { min: 0, max: 0 },
     accounts: [], jobs: [], modelChoices: [], runs: [], cooldowns: [], tokens14d: [], tokensTodayK: 0, tokenCapK: 0,
     stats: { freeHours: 0, repliesWaiting: 0, tokensToday: '', memoryGb: 0 }, status: [],
@@ -319,12 +319,20 @@ function toAttempts(recent: PrepAttempt[], now: number, noted: Set<string>): Sam
     }))
 }
 
+function toQuestions(log: ProbLog | undefined, now: number): Pick<DemoData, 'questions' | 'topics' | 'allTopics'> {
+  return {
+    questions: (log?.recent ?? []).map((q) => ({ id: String(q.id), question: q.question, topic: q.topic, day: whenText(q.at_ms, now), result: q.result, ...(q.minutes ? { minutes: q.minutes } : {}), ...(q.confidence ? { sure: q.confidence } : {}) })),
+    topics: (log?.topics ?? []).map((t) => ({ name: t.topic, right: t.right, total: t.total })),
+    allTopics: log?.all_topics ?? [],
+  }
+}
+
 function toPatterns(coverage: Coverage[]): SamplePattern[] {
   // Weakest first already: the server also weighs confidence and how long ago.
   return coverage.map((c) => ({ name: c.pattern, solved: c.solved, total: c.total, confidence: c.avg_confidence, lastMs: c.last_ms, weak: c.weak }))
 }
 
-export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoData, 'reviews' | 'attempts' | 'patterns' | 'prepHours' | 'practiceSeed' | 'practiceMin' | 'practiceTarget'> {
+export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoData, 'reviews' | 'attempts' | 'patterns' | 'questions' | 'topics' | 'allTopics' | 'prepHours' | 'practiceSeed' | 'practiceMin' | 'practiceTarget'> {
   // The server counts the goal in minutes; the designs show hours.
   const [lo, hi] = prep.week.target.map((m) => round1(m / 60))
   const noted = new Set(prep.notes ?? [])
@@ -336,6 +344,7 @@ export function toPrep(prep: Prep, practice: Practice, now: number): Pick<DemoDa
     reviews: toReviews(prep.due, now, noted),
     attempts: toAttempts(prep.recent, now, noted),
     patterns: toPatterns(prep.coverage),
+    ...toQuestions(prep.probability, now),
     prepHours: { done: round1(prep.week.minutes / 60), target: lo, targetHigh: hi, nextMock: '' },
     practiceSeed,
     practiceMin: prep.week.minutes,

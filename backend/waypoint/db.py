@@ -259,6 +259,13 @@ MIGRATIONS: list[str] = [
       done INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL, neet_slug TEXT, mtime_ms INTEGER NOT NULL);
     ALTER TABLE problems ADD COLUMN done_ms INTEGER;
     """,
+    # 21: the probability question log (0.19 F9), typed by hand on Prep.
+    """
+    CREATE TABLE prob_log (
+      id INTEGER PRIMARY KEY, question TEXT NOT NULL, topic TEXT NOT NULL, at_ms INTEGER NOT NULL,
+      minutes INTEGER, result TEXT NOT NULL, confidence INTEGER);
+    CREATE INDEX prob_log_at ON prob_log(at_ms);
+    """,
 ]
 
 

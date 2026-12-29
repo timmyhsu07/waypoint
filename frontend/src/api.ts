@@ -602,6 +602,11 @@ export type PrepWeek = { week: string; minutes: number; target: [number, number]
 
 export type PrepTimer = { running: boolean; started_ms: number | null }
 
+/** One try at a probability question, typed by hand (0.19 F9). */
+export type ProbResult = 'right' | 'wrong' | 'hint'
+export type ProbQuestion = { id: number; question: string; topic: string; at_ms: number; minutes: number | null; result: ProbResult; confidence: number | null }
+export type ProbLog = { recent: ProbQuestion[]; topics: { topic: string; right: number; total: number }[]; all_topics: string[] }
+
 export type Prep = {
   due: DueReview[]
   more: number
@@ -611,6 +616,8 @@ export type Prep = {
   timer?: PrepTimer
   /** Slugs that have an Obsidian note. */
   notes?: string[]
+  /** Not sent by a backend older than 0.19. */
+  probability?: ProbLog
 }
 
 export type AttemptIn = {
@@ -660,6 +667,14 @@ export const stopPrepTimer = stopPractice
 /** Logs an attempt now; refused with "Already logged" for the same problem and verdict within a minute. */
 export async function addAttempt(a: AttemptIn): Promise<PrepAttempt> {
   return (await send('POST', '/api/prep/attempts', a)).json()
+}
+
+/** Logs one try at a probability question; the same one with the same result within a minute is refused. */
+export async function addQuestion(q: Pick<ProbQuestion, 'question' | 'topic' | 'result'> & { minutes?: number; confidence?: number }): Promise<ProbQuestion> {
+  return (await send('POST', '/api/prep/probability', q)).json()
+}
+export async function removeQuestion(id: number): Promise<void> {
+  await send('DELETE', `/api/prep/probability/${id}`)
 }
 
 /** A problem's patterns; null goes back to the ones from its tags. */

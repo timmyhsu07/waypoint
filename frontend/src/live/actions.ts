@@ -330,6 +330,9 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
         () => ['Added', '1 problem'],
       )
     },
+    addQuestion: ({ question, topic, result, minutes, sure }) =>
+      run('question', ['prep'], () => api.addQuestion({ question, topic, result, ...(minutes ? { minutes } : {}), ...(sure ? { confidence: sure } : {}) }), () => ['Added', '1 probability question']),
+    removeQuestion: (id) => run('question', ['prep'], () => api.removeQuestion(Number(id)), () => ['Deleted', '1 probability question']),
     prepSync: () => run('Prep sync', ['prep', 'todos'], () => api.syncPrep(), (r) => ['Synced', `Obsidian notes, ${r.done_from_vault} marked done`]),
     setWriteBack: (on) =>
       run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian']),

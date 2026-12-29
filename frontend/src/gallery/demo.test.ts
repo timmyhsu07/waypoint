@@ -251,6 +251,8 @@ describe('gallery data bundle', () => {
     const v: Record<string, unknown> = { ...demo.viewOf(demo.initialState('map')) }
     // Build 0.11 added these straight from the data for the round 5 designs; the rest must not have moved.
     for (const k of ['now', 'accounts', 'runs', 'cooldowns', 'patterns', 'status', 'prepSync', 'storyCheck', 'notePaths', 'notes', 'tokensTodayK', 'tokens14d', 'memBudgetGb']) delete v[k]
+    // 0.19 added the probability questions the same way.
+    for (const k of ['questions', 'topics']) delete v[k]
     // 0.12 added the week's all-day events and load state; without them the view is byte for byte the old one.
     const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
     expect([allDay, state]).toEqual([[], 'ready'])

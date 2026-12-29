@@ -52,6 +52,10 @@ export type SampleReview = { problem: string; pattern: string; due: string; step
  * already. `total` is 0 for a pattern with no notes and nothing solved. */
 export type SamplePattern = { name: string; solved: number; total: number; confidence?: number | null; lastMs?: number | null; weak?: boolean }
 export type SampleAttempt = { day: string; problem: string; result: 'Accepted' | 'Wrong answer'; tries: number; pattern?: string; slug?: string; hasNote?: boolean; done?: boolean; difficulty?: string }
+/** One try at a probability question. */
+export type SampleQuestion = { id: string; question: string; topic: string; day: string; minutes?: number; result: 'right' | 'wrong' | 'hint'; sure?: number }
+/** A topic: questions right at the last try, of how many. */
+export type SampleTopic = { name: string; right: number; total: number }
 export type SampleNote = { id: string; title: string; folder: string; edited: string; blocks: NoteBlock[] }
 export type NoteBlock =
   | { kind: 'p'; text: string }
@@ -506,6 +510,23 @@ export const NOTE_PATHS: Record<string, string> = {
 /** A window filed in a workspace, closed ones too; `id` is the server's. */
 export type HubWindow = { id: number; app: string; title: string; memGb: number; /** No reading of its own: memGb is a guess. */ estimated?: boolean; status: 'open' | 'asleep' | 'closed'; locked: boolean; /** Its Space's number; left out when not known. */ space?: number }
 
+export const QUESTIONS: SampleQuestion[] = [
+  { id: 'q1', question: 'Expected flips to see HH', topic: 'Expectation', day: 'Sun', minutes: 9, result: 'right', sure: 3 },
+  { id: 'q2', question: 'Stick broken in three', topic: 'Geometry', day: 'Sun', minutes: 14, result: 'hint', sure: 2 },
+  { id: 'q3', question: 'Two aces, one is known', topic: 'Conditional', day: 'Sat', minutes: 6, result: 'right', sure: 4 },
+  { id: 'q4', question: 'Random walk to +3 or -2', topic: 'Markov chains', day: 'Fri', minutes: 12, result: 'wrong', sure: 1 },
+  { id: 'q5', question: 'Shared birthday, 23 people', topic: 'Counting', day: 'Thu', minutes: 4, result: 'right', sure: 4 },
+]
+export const TOPICS: SampleTopic[] = [
+  { name: 'Markov chains', right: 1, total: 8 },
+  { name: 'Games and stopping', right: 2, total: 9 },
+  { name: 'Geometry', right: 2, total: 6 },
+  { name: 'Conditional', right: 5, total: 12 },
+  { name: 'Expectation', right: 7, total: 14 },
+  { name: 'Distributions', right: 4, total: 8 },
+  { name: 'Counting', right: 8, total: 10 },
+]
+
 export type DemoData = {
   /** The moment shown, as epoch milliseconds (local time). */
   now: number
@@ -538,6 +559,10 @@ export type DemoData = {
   reviews: SampleReview[]
   attempts: SampleAttempt[]
   patterns: SamplePattern[]
+  questions: SampleQuestion[]
+  topics: SampleTopic[]
+  /** Every topic a question can have. */
+  allTopics: string[]
   prepHours: { done: number; target: number; targetHigh: number; nextMock: string }
   prepSync: { vault: string; folder: string; wouldMarkDone: string[] }
   practiceSeed: { day: number; start: number; minutes: number }[]
@@ -588,6 +613,9 @@ export const SAMPLE_DATA: DemoData = {
   noteCommits: NOTE_COMMITS,
   reviews: REVIEWS,
   attempts: ATTEMPTS,
+  questions: QUESTIONS,
+  topics: TOPICS,
+  allTopics: ['Counting', 'Conditional', 'Expectation', 'Distributions', 'Markov chains', 'Games and stopping', 'Geometry', 'Other'],
   patterns: PATTERNS,
   prepHours: PREP_HOURS,
   prepSync: PREP_SYNC,

@@ -8,7 +8,7 @@ import type { DemoAction, DemoState, Screen } from './demo'
 import type { Group } from '../live/actions'
 import type { Fresh } from '../live/freshness'
 import type { LiveHub, Loads } from './kit/hubLive'
-import type { DemoData } from './sample'
+import type { DemoData, SampleQuestion } from './sample'
 
 export type Demo = ReturnType<typeof useDemo>
 
@@ -115,6 +115,9 @@ export function useDemo(initialScreen: Screen = 'map', initialData?: DemoData) {
       setPrepUrl: (text: string) => act({ type: 'prepUrl', text }),
       /** Adds from `text`, or from the Prep link field when called with nothing. */
       addProblem: (text?: string, _result?: demo.ReviewResult['result'], _confidence?: number) => act({ type: 'addProblem', text }),
+      /** Logs one try at a probability question. */
+      addQuestion: (question: Omit<SampleQuestion, 'id' | 'day'>) => act({ type: 'addQuestion', question }),
+      removeQuestion: (id: string) => act({ type: 'removeQuestion', id }),
       removeKey: () => act({ type: 'saveKey', saved: false }),
       prepSync: () => act({ type: 'prepSync' }),
       setWriteBack: (on: boolean) => act({ type: 'writeBack', on }),

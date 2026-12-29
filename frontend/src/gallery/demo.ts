@@ -13,7 +13,9 @@ import {
   type SampleEvent,
   type SampleMail,
   type SampleNote,
+  type SampleQuestion,
   type SampleReview,
+  type SampleTopic,
   type SampleSwitchRow,
   type SampleTab,
   type TabMode,
@@ -124,6 +126,9 @@ export type DemoState = {
   original: boolean
   /** Problems added this session, as a log row and a first review. */
   addedProblems: { attempt: SampleAttempt; review: SampleReview }[]
+  /** Probability questions added and deleted here; live they are in the data. */
+  addedQuestions: SampleQuestion[]
+  goneQuestions: string[]
   /** Suggested internships by index: added to the Sheet or skipped. */
   suggestions: Record<number, 'added' | 'skipped'>
   /** The to do the focus timer was started from, if any. */
@@ -187,6 +192,8 @@ export function initialState(screen: Screen = 'map', data: DemoData = SAMPLE_DAT
     status: null,
     original: false,
     addedProblems: [],
+    addedQuestions: [],
+    goneQuestions: [],
     suggestions: {},
     focusWhat: null,
   }
@@ -225,6 +232,8 @@ export type DemoAction =
   | { type: 'tick' }
   | ActAction
   | { type: 'togglePriority'; id: string }
+  | { type: 'addQuestion'; question: Omit<SampleQuestion, 'id' | 'day'> }
+  | { type: 'removeQuestion'; id: string }
   | { type: 'practiceStart' }
   | { type: 'practiceStop' }
   | { type: 'calView'; view: CalView }
@@ -533,6 +542,12 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
         ],
       })
     }
+    case 'addQuestion': {
+      const q = { ...a.question, id: `q-${s.addedQuestions.length + 1}`, day: 'Today' }
+      return logged(s, 'Added', '1 probability question', { addedQuestions: [q, ...s.addedQuestions] })
+    }
+    case 'removeQuestion':
+      return logged(s, 'Deleted', '1 probability question', { goneQuestions: [...s.goneQuestions, a.id] })
     case 'prepSync':
       return logged(s, 'Synced', `Obsidian NeetCode notes, ${PREP_SYNC_COUNT} marked done${s.writeBack ? ', wrote done back' : ''}`, { prepSynced: true })
     case 'writeBack':
@@ -1017,6 +1032,22 @@ export function focusView(s: DemoState) {
 // ---- gallery round 2 selectors (2026-12-20)
 
 /** Logged attempts, newest first, with problems added this session on top. */
+/** The probability questions tried, newest first, and each topic with those added here counted in, weakest first. */
+export function questions(s: DemoState): SampleQuestion[] {
+  return [...s.addedQuestions, ...s.data.questions].filter((q) => !s.goneQuestions.includes(q.id))
+}
+export function topics(s: DemoState): SampleTopic[] {
+  const here = s.addedQuestions.filter((q) => !s.goneQuestions.includes(q.id))
+  const names = [...new Set([...s.data.topics.map((t) => t.name), ...here.map((q) => q.topic)])]
+  return names
+    .map((name) => {
+      const t = s.data.topics.find((x) => x.name === name)
+      const mine = here.filter((q) => q.topic === name)
+      return { name, right: (t?.right ?? 0) + mine.filter((q) => q.result === 'right').length, total: (t?.total ?? 0) + mine.length }
+    })
+    .sort((a, b) => a.right / a.total - b.right / b.total || b.total - a.total)
+}
+
 export function attempts(s: DemoState): SampleAttempt[] {
   return [...s.addedProblems.map((p) => p.attempt).reverse(), ...s.data.attempts]
 }
@@ -1122,6 +1153,8 @@ export function viewOf(s: DemoState) {
     switcherAdd: switcherEmptyAdd(s),
     tabs: tabsView(s, s.wsIndex),
     attempts: attempts(s),
+    questions: questions(s),
+    topics: topics(s),
     prep: prepView(s),
     suggestions: suggestions(s),
     /** What the round 5 designs read straight from the view: the moment, and the lists drawn as they come. */

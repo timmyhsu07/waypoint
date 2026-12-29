@@ -469,6 +469,14 @@ TASKS = [
 DONE_TODAY = ("Seg QC batch 3", "Research", 30, None, 2)
 
 
+# F9: probability questions: (days ago, question, topic, minutes, result, how sure).
+QUESTIONS = [
+    (1, "Expected flips to see HH", "Expectation", 9, "right", 3),
+    (1, "Stick broken in three", "Geometry", 14, "hint", 2),
+    (2, "Two aces, one is known", "Conditional", 6, "right", 4),
+    (3, "Random walk to +3 or -2", "Markov chains", 12, "wrong", 1),
+    (4, "Shared birthday, 23 people", "Counting", 4, "right", 4),
+]
 # H1: practice problems for the Prep page: (slug, title, difficulty, tags, attempts, review). An attempt
 # is (days ago, hour, verdict, minutes, confidence, hint); a review is (step, due in days), 6 due by today.
 # Saved tabs (L2) in two boxes: (box, url, title, group, park mode). Synthetic public pages.
@@ -689,7 +697,7 @@ PROBLEMS = [
 
 
 def _seed_prep(conn, today: date, now: datetime) -> None:
-    for table in ("reviews", "attempts", "problems", "prep_sessions"):
+    for table in ("reviews", "attempts", "problems", "prep_sessions", "prob_log"):
         conn.execute(f"DELETE FROM {table}")
     added = int(now.timestamp() * 1000)
     # SP-C2: a few practice timer sessions this week and last, so Calendar's practice lane has blocks.
@@ -700,6 +708,13 @@ def _seed_prep(conn, today: date, now: datetime) -> None:
         conn.execute(
             "INSERT INTO prep_sessions (start_ms, end_ms, minutes) VALUES (?, ?, ?)",
             (int(start.timestamp() * 1000), int(end.timestamp() * 1000), minutes),
+        )
+    for ago, question, topic, minutes, result, sure in QUESTIONS:
+        at = min(datetime(today.year, today.month, today.day, 20) - timedelta(days=ago), now)
+        conn.execute(
+            "INSERT INTO prob_log (question, topic, at_ms, minutes, result, confidence)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (question, topic, int(at.timestamp() * 1000), minutes, result, sure),
         )
     for slug, title, difficulty, tags, attempts, review in PROBLEMS:
         conn.execute(

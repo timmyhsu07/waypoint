@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from waypoint.db import connect
 from waypoint.deps import Conn
-from waypoint.prep import obsidian, stats, store, timer
+from waypoint.prep import obsidian, probability, stats, store, timer
 from waypoint.prep.leetcode import fill_details
 from waypoint.prep.vault_settings import folder_in_vault, valid_vault, vault_settings
 
@@ -40,6 +40,14 @@ class AttemptIn(BaseModel):
     lang: str | None = Field(None, max_length=30)
 
 
+class QuestionIn(BaseModel):
+    question: str = Field(min_length=1, max_length=300)
+    topic: str = Field(max_length=40)
+    result: Literal["right", "wrong", "hint"]
+    minutes: int | None = Field(None, ge=1, le=600)
+    confidence: int | None = Field(None, ge=1, le=4)
+
+
 class PatternsIn(BaseModel):
     patterns: list[str] | None
 
@@ -56,6 +64,11 @@ def get_prep(conn: Conn) -> dict:
         "week": stats.week_minutes(conn, today),
         "timer": timer.view(conn, int(time.time() * 1000)),
         "notes": store.note_slugs(conn),
+        "probability": {
+            "recent": probability.recent(conn),
+            "topics": probability.topics(conn),
+            "all_topics": probability.TOPICS,
+        },
     }
 
 
@@ -242,3 +255,21 @@ def put_patterns(slug: str, body: PatternsIn, conn: Conn) -> dict:
         return store.set_patterns(conn, slug, body.patterns)
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
+
+
+@router.post("/probability", status_code=201)
+def post_question(body: QuestionIn, conn: Conn) -> dict:
+    if not body.question.strip():
+        raise HTTPException(422, "Write the question in a few words")
+    if body.topic not in probability.TOPICS:
+        raise HTTPException(422, "No such topic")
+    saved = probability.add(conn, body.model_dump() | {"at_ms": int(time.time() * 1000)})
+    if saved is None:
+        raise HTTPException(409, "Already logged")
+    return saved
+
+
+@router.delete("/probability/{row_id}", status_code=204)
+def delete_question(row_id: int, conn: Conn) -> None:
+    if not probability.remove(conn, row_id):
+        raise HTTPException(404, "No such question")
