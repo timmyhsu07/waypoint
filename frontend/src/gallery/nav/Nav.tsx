@@ -9,7 +9,7 @@ import './nav.css'
 function Item({ nav, page }: { nav: Nav; page: { id: Screen; label: string } }) {
   const n = nav.counts[page.id]
   return (
-    <button type="button" className="nv-item" aria-current={!nav.over && nav.screen === page.id ? 'page' : undefined} onClick={() => nav.go(page.id)}>
+    <button type="button" className="nv-item" aria-current={!nav.over && nav.screen === page.id && !(page.id === 'notes' && nav.oldOpen) ? 'page' : undefined} onClick={() => nav.go(page.id)}>
       {page.label}
       {n ? <span className="nv-n" aria-label={`${n} waiting`}>{n}</span> : null}
     </button>
@@ -22,6 +22,11 @@ export function Groups({ nav, skin }: { nav: Nav; skin: Skin }) {
       {GROUPS.map((g, i) => (
         <span key={g.id} className="nv-g" role="group" aria-label={g.label} title={`${g.label}: Cmd ${i + 1}`}>
           {g.pages.map((p) => <Item key={p.id} nav={nav} page={p} />)}
+          {g.id === 'work' && nav.hasOld && (
+            <button type="button" className="nv-item" aria-current={!nav.over && nav.screen === 'notes' && nav.oldOpen ? 'page' : undefined} onClick={nav.openOldNotes}>
+              Old notes
+            </button>
+          )}
         </span>
       ))}
       <span className="nv-g">

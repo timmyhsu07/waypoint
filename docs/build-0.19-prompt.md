@@ -28,11 +28,11 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - C2 Remove from Waypoint: a corner button on each event (a full 28 px target), Undo, and a list to put events back. New table `event_hidden (calendar_id, event_id, series, hidden_ms)`, beside `event_done`; a sync keeps it. Hidden events leave every page. Google scopes stay read-only; nothing is written to Google. Store `recurringEventId` with each event for "every one". **Picked:** a repeating event asks: only this one, or every one. Built (ST-G108).
 
 ## N. Notes
-- N1 One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
-- N2 Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
-- N3 Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W4). **Picked:** it flashes from 2 days before, through the day; a late one stands still in red. Built (ST-G109). The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
+- N1 (built) One blank page, a plain text file `notes.md` in the notes folder (same git repo, same 1 s save, same refusal when it changed outside). No title, folders or side panels.
+- N2 (built) Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line, first part selected; Tab and Shift-Tab go between the bracketed parts.
+- N3 (built) Each part after an arrow has its own color, three roles per theme, all at 4.5:1. A date that reads as a month and a day gets a warning sign and "in 2 days", "today" or "late": `/!\` in Code terminal and Cyber + code, a triangle in the other two. It flashes about once a second, never faster, and stands still with Motion off, with reduced motion, and always in Wireframe terminal (W4). **Picked:** it flashes from 2 days before, through the day; a late one stands still in red. Built (ST-G109). The colors are drawn on a layer under a real textarea, so typing, undo and copy stay plain.
 - N4 **Picked:** yes. Built (ST-G109, `/api/notes/dues`). Due dates also show in Today's deadlines and on the Calendar, read from the file at each save. Never log a line of it.
-- N5 The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
+- N5 (built) The page of 0.18 is kept as "Old notes", its own tab, turned on in Dev settings (`dev_old_notes`, off). No file moves.
 
 ## K. Control, Settings, keys
 - K1 Control (popup, top right; my words of 18:54, built in ST-G59): the list of 0.18 stays, with Zoom, the Map panels, what is on every page, All settings, Page tools and Reset look. Design and Color are lists (`control/Picker.tsx`); the line pointed at, or reached with the arrows, shows a picture of the Map in it beside the popup (`control/previews/`, 29 pictures of sample data, made again by `frontend/scripts/look-previews.py`). Only a click or Enter picks.
@@ -90,7 +90,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 - E2 Headings on Today close and open with the arrow before them, and stay the way I left them. A opens "to do" first. Built in ST-G86.
 - E3 Settings is `settings.json`: numbered lines, parts that close, an outline at the right. Built in ST-G88.
 - E4 Sync is `sync.yml`, with the same three parts as on the Sync page: `sources:`, `every_morning:`, `tokens:`. In the demo; build it with the Sync page.
-- E5 Notes is `notes.md`, the blank page as an editor: line numbers, the line you are on lit, colors for `#` headings, `//` comments, checklists and #workspaces beside the `->` template's own, a small map of the page at the right, line and column at the top. In the demo; build it with the blank Notes page.
+- E5 (built) Notes is `notes.md`, the blank page as an editor: line numbers, the line you are on lit, colors for `#` headings, `//` comments, checklists and #workspaces beside the `->` template's own, a small map of the page at the right, line and column at the top. In the demo; build it with the blank Notes page.
 
 ### The two Cyber designs (my words, 2026-12-28, 02:44)
 - E6 Cyber + code has the Orbital colors of Cyber + Mono, value by value; a test keeps them the same. Built in ST-G90 and ST-G91.

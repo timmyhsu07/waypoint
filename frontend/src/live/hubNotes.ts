@@ -4,6 +4,7 @@
 
 import { NoteChanged } from '../api'
 import type { NoteDoc, NotesIndex, NodeRow } from '../api'
+import { BLANK } from '../gallery/kit/blank'
 import { ARROW } from '../gallery/kit/dues'
 import { STALE_LINE } from './actions'
 import type { ApiLike, Reload } from './actions'
@@ -201,6 +202,11 @@ export function createNotesStore({ api, say, now, reload }: Env) {
   async function open(path: string): Promise<void> {
     const e = entry(path)
     if (e.removing || unsaved(e)) return
+    // The blank page is there before its file is: the first save makes it.
+    if (path === BLANK && e.mtime === null && !e.version) {
+      if (!e.loaded) load(e, '', '', [], true)
+      return emit()
+    }
     const seq = ++e.seq
     const doc = await read(path)
     if (!doc || entries.get(path) !== e || e.seq !== seq || e.removing || unsaved(e)) return
@@ -222,7 +228,8 @@ export function createNotesStore({ api, say, now, reload }: Env) {
     setIndex(index: NotesIndex, nodes: NodeRow[]) {
       nameOfSlug = new Map(nodes.map((n) => [slugOf(n.name), n.name]))
       const listed = new Set(index.pages.map((p) => p.path))
-      for (const [path, e] of entries) if (!listed.has(path) && !unsaved(e)) entries.delete(path)
+      for (const [path, e] of entries) if (!listed.has(path) && path !== BLANK && !unsaved(e)) entries.delete(path)
+      entry(BLANK)
       for (const p of index.pages) entry(p.path).mtime = p.mtime_ms
       for (const e of entries.values()) e.folder = folderOf(e.path, nameOfSlug)
       ready = true

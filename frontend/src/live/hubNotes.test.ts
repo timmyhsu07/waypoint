@@ -92,6 +92,34 @@ it('asks for the to dos again only when a line that can hold a due date changed'
   expect(h.reload).toHaveBeenLastCalledWith(['notes', 'todos'])
 })
 
+describe('the blank page', () => {
+  it('is there before its file is, and the first save makes the file', async () => {
+    const h = harness()
+    await h.store.open('notes.md')
+    expect(h.page('notes.md')).toMatchObject({ md: '', loaded: true, state: 'saved' })
+    expect(h.api.getNote).not.toHaveBeenCalled()
+    h.save('Lab -> plot -> May 1', 'notes.md')
+    await h.store.flush()
+    expect(h.api.saveNote.mock.calls).toEqual([['notes.md', 'Lab -> plot -> May 1', '']])
+    expect(h.disk.get('notes.md')).toBe('Lab -> plot -> May 1')
+    expect(h.page('notes.md')?.state).toBe('saved')
+  })
+  it('never writes over a file that came in the meantime', async () => {
+    const h = harness()
+    await h.store.open('notes.md')
+    h.write('notes.md', 'theirs')
+    h.save('mine', 'notes.md')
+    await h.store.flush()
+    expect(h.disk.get('notes.md')).toBe('theirs')
+    expect(h.page('notes.md')).toMatchObject({ state: 'conflict', md: 'mine' })
+  })
+  it('loads its file when it has one', async () => {
+    const h = harness({ 'notes.md': 'kept' })
+    await h.store.open('notes.md')
+    expect(h.page('notes.md')).toMatchObject({ md: 'kept', loaded: true })
+  })
+})
+
 describe('raw text', () => {
   it('comes back byte-identical after an edit and an undo', async () => {
     const h = harness()

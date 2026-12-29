@@ -9,6 +9,7 @@ import { lookKey, styleFrom } from './styles/styles'
 export const PAGE_ZOOM = 'page_zoom'
 export const POPUP_ZOOM = 'popup_zoom'
 export const TIPS = 'tips'
+export const OLD_NOTES = 'dev_old_notes'
 
 /** Chrome's steps, in percent. Link.swift lets through the same range. */
 export const STEPS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200]
@@ -41,8 +42,8 @@ export function zoomKey(e: { key: string; metaKey: boolean; ctrlKey: boolean; al
 export const canZoom = () => typeof window !== 'undefined' && shellMode() === 'app' && inShell()
 
 /** `asked` counts the zooms asked for by key, menu or click: the box with the percent shows after each. */
-type Prefs = { zoom: number; popup: number; tips: boolean; asked: number }
-const START: Prefs = { zoom: 100, popup: 100, tips: true, asked: 0 }
+type Prefs = { zoom: number; popup: number; tips: boolean; oldNotes: boolean; asked: number }
+const START: Prefs = { zoom: 100, popup: 100, tips: true, oldNotes: false, asked: 0 }
 let prefs = START
 let save: (key: string, value: number | boolean) => void = () => {}
 const listeners = new Set<() => void>()
@@ -61,7 +62,7 @@ export const zoomNow = () => prefs.zoom
 /** The settings were read: take what they say, and tell Waypoint.app its zoom. */
 export function loadPrefs(s: Record<string, unknown>) {
   const zoom = pageZoomFrom(s)
-  put({ zoom, popup: popupZoomFrom(s), tips: s[TIPS] !== false })
+  put({ zoom, popup: popupZoomFrom(s), tips: s[TIPS] !== false, oldNotes: s[OLD_NOTES] === true })
   if (!canZoom()) return
   post({ type: 'zoom', percent: zoom })
   // Kept from the first read on, or a size from before 0.18 would come back with each change of design.
@@ -85,6 +86,10 @@ export function setPopupZoom(popup: number) {
 export function setTips(tips: boolean) {
   put({ tips })
   save(TIPS, tips)
+}
+export function setOldNotes(oldNotes: boolean) {
+  put({ oldNotes })
+  save(OLD_NOTES, oldNotes)
 }
 /** Tests start from the same place. */
 export function resetPrefs() {

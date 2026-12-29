@@ -3,6 +3,7 @@
 import { openUrl } from '../../../shell'
 import type { NotesTabId } from '../../demo'
 import { weekPage } from '../../kit/agenda'
+import { BLANK, openOld } from '../../kit/blank'
 import type { Win, Ws } from '../../kit/hub'
 import { bad, num, say, type Command, type Line } from './line'
 import type { Ctx } from './ctx'
@@ -107,7 +108,7 @@ export const PLACE_CMDS: Command[] = [
     x.d.go('notes')
     return say(x.d.live ? 'Opened 1 page' : `Opened ${p.title}`)
   } },
-  { names: ['side'], use: 'side <tab>', help: `beside the note: ${SIDES.join(', ')}`, run: (l, x) => { const t = SIDES.find((s) => s === l.args[0]); return t ? (x.setUi({ side: 'pages' }), x.d.setNotesTab(t), x.d.go('notes'), say(`Showing ${t === 'both' ? 'linked notes' : t === 'links' ? 'websites' : t}`)) : bad(`tabs: ${SIDES.join(', ')}`) } },
+  { names: ['side'], use: 'side <tab>', help: `beside the note: ${SIDES.join(', ')}`, run: (l, x) => { const t = SIDES.find((s) => s === l.args[0]); return t ? (openOld(true), x.setUi({ side: 'pages' }), x.d.setNotesTab(t), x.d.go('notes'), say(`Showing ${t === 'both' ? 'linked notes' : t === 'links' ? 'websites' : t}`)) : bad(`tabs: ${SIDES.join(', ')}`) } },
   {
     names: ['page'], use: 'page new|week|save|check|reload|keep|rm', help: 'page new res --date Title; page week Title; rm needs --yes',
     live: { use: 'page new|week|save|reload|keep|rm', help: 'page new res --date Title; page week Title; rm needs --yes' },
@@ -147,7 +148,7 @@ export const PLACE_CMDS: Command[] = [
         x.setUi({ file: null })
         if (!d.live) d.doAct('Kept', `your ${p.title}`)
       } else if (how === 'rm') {
-        if (hub.pages.length < 2) return bad('the last page stays')
+        if (p.id === BLANK || hub.pages.length < 2) return bad(p.id === BLANK ? 'notes.md stays' : 'the last page stays')
         if (!l.flags.includes('yes')) return bad(`this deletes ${p.title}. To do it: page rm --yes`)
         hub.deletePage(p)
       } else return bad('page takes new, week, save, check, reload, keep or rm')

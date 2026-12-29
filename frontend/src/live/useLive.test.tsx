@@ -52,6 +52,7 @@ vi.mock('../api', async () => {
   return { ...routes, getLive: async (q: LiveQuery) => (live.asked.push(q), live.down ? Promise.reject(new Error('down')) : answerOf(routes, q)) }
 })
 
+import { openOld } from '../gallery/kit/blank'
 import { useHub, type Hub } from '../gallery/kit/hub'
 import { loadOf } from '../gallery/kit/hubLive'
 import { staleOf } from '../gallery/kit/liveMore'
@@ -63,9 +64,10 @@ import { eventKey } from '../gallery/demo'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('useLive', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => (openOld(false), void vi.restoreAllMocks()))
 
   it('gives the round 5 hub real windows, closed ones too, and saves a note as the file text it loaded', async () => {
+    openOld(true)
     let hub: Hub | null = null
     const Probe = () => {
       hub = useHub(useLive('notes'))

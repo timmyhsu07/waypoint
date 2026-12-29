@@ -58,6 +58,9 @@ import {
 import { ATTEMPT_META, patternChoices } from './extras'
 import { DEFAULT_PANELS, defaultExtra, nowOf, slugOf, winRows, type Extra, type Panels, type Place } from './lib'
 import { mapLayout, winCounts } from './map'
+import { BLANK, openOld } from '../../kit/blank'
+import { BlankNotes } from './BlankNotes'
+import type { BlankFrom } from '../../kit/useBlank'
 import { setPages } from './notes'
 import { noteWs, seedText, toggleCheck } from './notes'
 import { treeOf } from './pages'
@@ -479,6 +482,17 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   // Problems read every file; recompute only when the state or the ui changes.
   const uiKey = JSON.stringify([folds, closed, panels, noteMode, tree, closing, noteTexts[note.id] ?? null, narrow, ex, draft, onPage?.id, onPage?.state, onPage?.rev])
   const probs = useMemo(() => findProblems(ctx), [d.state, d.loads, d.fresh, uiKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // notes.md: the hub's page, or the sample's own text in the gallery.
+  const blankOn = screen === 'notes' && !nav.oldOpen
+  const blankNow = nowOf(data)
+  const blankText = noteTexts[BLANK] ?? data.blank ?? ''
+  const blank: BlankFrom = hub
+    ? { page: hub.blank, now: hub.v.now, save: hub.savePage, flush: hub.flushNotes, reload: () => hub.reloadPage(BLANK), keep: () => hub.keepMine(BLANK) }
+    : {
+        page: { id: BLANK, path: BLANK, title: BLANK, folder: '', edited: savedAt[BLANK] ?? '', blocks: [], md: blankText, rev: 0, loaded: true, state: 'saved' },
+        now: blankNow, flush: async () => {}, reload: () => {}, keep: () => {},
+        save: (_id, md) => (setNoteTexts((m) => ({ ...m, [BLANK]: md })), setSavedAt((m) => ({ ...m, [BLANK]: blankNow.time }))),
+      }
   const go = (s: Screen) => {
     nav.leave()
     setDrawer(false)
@@ -503,7 +517,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     if (hub) {
       hub.openPage(id)
       px({ noteDelete: false })
-    } else if (data.notes.some((n) => n.id === id)) {
+    } else if (openOld(true), data.notes.some((n) => n.id === id)) {
       d.selectNote(id)
       px({ openPage: null, noteDelete: false })
     } else px({ openPage: id, noteDelete: false })
@@ -523,6 +537,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     }
     const id = `p${ex.pages.length + 1}`
     const path = `${dir ? `${dir}/` : ''}${dated ? `${nowOf(data).iso} ` : ''}${slug}.md`
+    openOld(true)
     px({ pages: [...ex.pages, { id, title: t, path }], openPage: id })
     d.doAct('Made', 'a page')
     go('notes')
@@ -532,6 +547,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     if (hub) hub.addPage(title, '', path)
     else {
       const id = `p${ex.pages.length + 1}`
+      openOld(true)
       px({ pages: [...ex.pages, { id, title, path }], openPage: id })
       d.doAct('Made', 'a page')
     }
@@ -926,7 +942,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
 
   // ---- keys: Ctrl ` opens the terminal; A focuses the page's add field; Esc closes the drawer and the peek
 
-  const slotFor: Partial<Record<Screen, Slot>> = { today: 'addTodo', prep: 'addProblem', workspaces: ex.extraSel ? 'newWs' : 'addWsTodo', notes: note.id === data.notes[0]?.id ? 'weekTodo' : undefined }
+  const slotFor: Partial<Record<Screen, Slot>> = { today: 'addTodo', prep: 'addProblem', workspaces: ex.extraSel ? 'newWs' : 'addWsTodo', notes: nav.oldOpen && note.id === data.notes[0]?.id ? 'weekTodo' : undefined }
   const aSlot = slotFor[screen]
   /** Page keys: calendar W M and arrows; inbox O P and arrows; notes 1 to 6. True when the key was used. */
   const keyed = (k: string): boolean => {
@@ -944,7 +960,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       else return false
       return true
     }
-    if (screen === 'notes' && /^[1-6]$/.test(k)) {
+    if (screen === 'notes' && nav.oldOpen && /^[1-6]$/.test(k)) {
       d.setNotesTab((['links', 'outline', 'both', 'recent', 'history', 'stats'] as const)[Number(k) - 1])
       return true
     }
@@ -1297,9 +1313,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
 
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }))
   /** A page in the explorer: a file, or a folder whose arrow opens it here and whose name opens the page. */
-  const pageRow = (id: Screen | 'settings' | 'sync', file: string, icon: string, isOpen?: boolean, turn?: () => void) => {
-    const on = id === 'settings' ? nav.settings || (!nav.sync && screen === 'models') : id === 'sync' ? nav.sync : !nav.over && screen === id
-    const n = id === 'settings' || id === 'sync' ? 0 : nav.counts[id] ?? 0
+  const pageRow = (id: Screen | 'settings' | 'sync' | 'oldnotes', file: string, icon: string, isOpen?: boolean, turn?: () => void) => {
+    const on = id === 'settings' ? nav.settings || (!nav.sync && screen === 'models') : id === 'sync' ? nav.sync : !nav.over && screen === (id === 'oldnotes' ? 'notes' : id) && (screen !== 'notes' || nav.oldOpen === (id === 'oldnotes'))
+    const n = id === 'settings' || id === 'sync' || id === 'oldnotes' ? 0 : nav.counts[id] ?? 0
     const [word, ext] = [file.replace(/[./].*$/, ''), file.replace(/^[^./]+/, '')]
     return (
       <div className={`exrow page${on ? ' on' : ''}`}>
@@ -1308,6 +1324,8 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
           setDrawer(false)
           if (id === 'settings') nav.openSettings()
           else if (id === 'sync') nav.openSync()
+          else if (id === 'oldnotes') nav.openOldNotes()
+          else if (id === 'notes') nav.go('notes')
           else go(id)
         }}>
           {word}<span className="xt">{ext}</span>
@@ -1368,8 +1386,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
               <span className="cnt">{w.tabs.length}</span>
             </button>
           ))}
-          {pageRow('notes', 'notes/', '', open.notes, () => toggle('notes'))}
-          {open.notes && treeOf({ state: st, ui }).map((r) => {
+          {pageRow('notes', 'notes.md', '¶')}
+          {nav.hasOld && pageRow('oldnotes', 'old-notes/', '', open.notes, () => toggle('notes'))}
+          {nav.hasOld && open.notes && treeOf({ state: st, ui }).map((r) => {
             const pad = { paddingLeft: `${34 + r.depth * 14}px` }
             if (r.folder) {
               return (
@@ -1379,7 +1398,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
                 </button>
               )
             }
-            const on = screen === 'notes' && st.noteId === r.id
+            const on = screen === 'notes' && nav.oldOpen && st.noteId === r.id
             return (
               <button type="button" key={r.path} className={`exrow${on ? ' on' : ''}`} style={pad} aria-current={on || undefined} onClick={() => openNote(r.id!)}>
                 <span className="ic">{on ? '▸' : ''}</span>
@@ -1421,9 +1440,9 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
             </section>
           ) : (
             <>
-              <Group doc={pg.g1} flex={showG2 ? `${share?.flex[0] ?? pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
-                preview={screen === 'notes' && noteMode === 'preview'} onSource={editNote} />
-              {showG2 && pg.g2 && <Group doc={pg.g2} flex={`${share?.flex[1] ?? 1} 1 0`} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g2.canvas)} />}
+              {blankOn ? <BlankNotes from={blank} theme={theme.id} wait={loadOf(d, 'notes') === 'failed' ? '// could not load it' : '// loading'} onHome={() => go('map')} /> : <Group doc={pg.g1} flex={showG2 ? `${share?.flex[0] ?? pg.ratio} 1 0` : '1 1 0'} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g1.canvas)}
+                preview={screen === 'notes' && noteMode === 'preview'} onSource={editNote} />}
+              {!blankOn && showG2 && pg.g2 && <Group doc={pg.g2} flex={`${share?.flex[1] ?? 1} 1 0`} ctx={ctx} act={act} slots={slots} onPeek={onPeek} canvas={canvasFor(pg.g2.canvas)} />}
             </>
           )}
         </div>

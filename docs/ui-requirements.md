@@ -168,6 +168,9 @@ No design may offer sending, replying or drafting mail: Waypoint never sends ema
 | UR-NOT-14 | HISTORY: last commit, number of commits, the last 5 commit times | text |
 | UR-NOT-15 | STATS: words, open and done checklist lines, last saved | text |
 | UR-NOT-16 | A line with a date (`Class -> work -> December 15`) has a due sign with the days left, flashing from 2 days before; the date shows on Today and on the Calendar, and a click opens its page | sign, rows |
+| UR-NOT-17 | Notes opens on one blank page, the file `notes.md`: plain text in color, line numbers, saves 1 s after typing (Cmd-S at once), the save state and an item count shown; changed outside: Reload or Keep mine | field; Cmd-S |
+| UR-NOT-18 | Add template puts `[Class/Topic] -> [specific name of assignment] -> [Month Date]` on its own line; Tab and Shift-Tab go between its parts | button; Tab |
+| UR-NOT-19 | The notes of 0.18 are kept as Old notes: their own place, on or off in Settings under Dev settings; a link to one of their pages opens it either way | toggle |
 
 ## Sync
 

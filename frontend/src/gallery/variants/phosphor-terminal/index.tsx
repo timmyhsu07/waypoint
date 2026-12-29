@@ -46,6 +46,7 @@ import { MapPage } from './MapPage'
 import { ModelsPage } from './ModelsPage'
 import { FarCity } from './Night'
 import { City } from './nightview'
+import { BlankNotes } from './BlankNotes'
 import { NotesPage } from './NotesPage'
 import { Clock, dateWords, FocusTimer, Icon, Stale } from './parts'
 import { Holo } from './Holo'
@@ -175,7 +176,7 @@ export default function PhosphorTerminal({ initialScreen, embed, useData, theme:
         )}
         {screen === 'today' && <TodayPage {...page} only={only} />}
         {screen === 'workspaces' && <WorkspacesPage {...page} c={c} />}
-        {screen === 'notes' && <NotesPage {...page} />}
+        {screen === 'notes' && (nav.oldOpen ? <NotesPage {...page} /> : <BlankNotes {...page} theme={theme} />)}
         {screen === 'inbox' && <InboxPage {...page} />}
         {screen === 'calendar' && <CalendarPage {...page} />}
         {screen === 'prep' && <PrepPage {...page} />}

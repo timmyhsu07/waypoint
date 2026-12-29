@@ -10,6 +10,7 @@ import { SCREENS } from '../demo'
 import { DEFAULT_VAULT } from '../../live/hubMore'
 import { useSheet, useVault } from '../kit/liveMore'
 import { readTreeView, saveTreeView } from '../kit/noteTree'
+import { setOldNotes, usePrefs } from '../../prefs'
 import { saveAutoDate, useAutoDate } from '../../notes/newpage'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
@@ -42,6 +43,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const autoDate = useAutoDate()
   const tips = useTipsRow()
+  const { oldNotes } = usePrefs()
   const page = useRef<HTMLDivElement>(null)
   const v = d.view
   const key = v.accounts.some((a) => /api/i.test(a.name) && a.connected)
@@ -115,6 +117,10 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
     {
       id: 'keys', label: 'Keys', about: 'Shortcuts worth knowing',
       rows: ([['Switcher', 'Jump to any window, from any app', 'Ctrl Option Space'], ['Search', 'Find a page, to do, mail or note', 'Cmd K'], ['Pages', 'Home, Work, Plan, Prep. Again: its other page', 'Cmd 1 to 4'], ['Settings', 'This page', 'Cmd ,'], ['Zoom', 'The whole page, in any design. Cmd 0 goes back', 'Cmd + and −'], ['Add', 'The page’s add field', 'A']] as const).map(([a, b, k]) => line(a, b, <kbd>{k}</kbd>)),
+    },
+    {
+      id: 'dev', label: 'Dev settings', about: 'Old pages and tests',
+      rows: flips([{ id: 'oldNotes', label: 'Old notes', hint: 'The notes page with folders, links and history, beside Notes. Its pages are kept either way', on: oldNotes, flip: () => setOldNotes(!oldNotes) }]),
     },
   ]
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean)

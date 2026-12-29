@@ -430,6 +430,13 @@ def seed_notes(notes_dir: Path, today: date) -> None:
         for what, days in (("Algorithms -> DP review", 1), ("Research -> UMAP figures", 6))
     )
     pages[week_path(today)] = week_template(today) + lines
+    # N1: the blank Notes page.
+    pages["notes.md"] = (
+        f"# This week\nExample Co -> online assessment -> {_md(today + timedelta(days=2))}\n"
+        f"Intro to ML -> pset 9 -> {_md(today + timedelta(days=9))}\n\n"
+        "// nothing here needs a title or a folder\n"
+        "- [ ] ask the lab about the figures #research\n- [x] pset 8 #academic\n"
+    )
     for path, text in pages.items():
         try:
             notes.create(path, text)

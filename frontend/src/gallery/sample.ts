@@ -512,6 +512,16 @@ export const PREP_SYNC = { vault: '~/Technicals', folder: 'NeetCode 150', wouldM
 /** Notes kept as files: the page's path, shown as the note's location. */
 export const NOTE_DUES: NoteDue[] = [{ path: 'week/2026-w51.md', line: 8, what: 'cheat sheet', from: 'Algorithms', when: 'December 15', date: '2026-12-15' }]
 
+export const BLANK_TEXT = `# This week
+Algorithms -> cheat sheet -> December 15
+GLIMPSE -> batch 3 figures -> December 18
+Example Co -> online assessment -> December 13
+
+// nothing here needs a title or a folder
+- [ ] ask the lab about the figures #research
+- [x] pset 8 #academic
+`
+
 export const NOTE_PATHS: Record<string, string> = {
   'week-51': 'week/2026-w51.md',
   'glimpse-log': 'workspaces/research/glimpse-log.md',
@@ -581,6 +591,8 @@ export type DemoData = {
   removed?: RemovedEvent[]
   otherWeeks?: Record<string, OtherWeek>
   notes: SampleNote[]
+  /** The blank Notes page's text (sample only; live it is read from notes.md). */
+  blank?: string
   notePaths: Record<string, string>
   noteWs: Record<string, WorkspaceId>
   backlinks: string[]
@@ -644,6 +656,7 @@ export const SAMPLE_DATA: DemoData = {
   backlinks: BACKLINKS,
   noteCommits: NOTE_COMMITS,
   dues: NOTE_DUES,
+  blank: BLANK_TEXT,
   reviews: REVIEWS,
   attempts: ATTEMPTS,
   questions: QUESTIONS,

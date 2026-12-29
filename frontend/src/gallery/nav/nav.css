@@ -91,6 +91,8 @@
 .pt-top > .nv { margin-left: auto; margin-right: 8px; --n-h: 34px; }
 .nv-bar[data-skin='wire'] { gap: 10px; }
 .nv-bar[data-skin='wire'].nv .nv-item { padding: 0 12px; }
+.nv-bar[data-skin='wire'].nv:has(.nv-g > :nth-child(3)) { gap: 7px; }
+.nv-bar[data-skin='wire'].nv:has(.nv-g > :nth-child(3)) .nv-item { padding: 0 8px; }
 .nv[data-skin='wire'] .nv-n { font-family: var(--mono); }
 .pt-root:has(> .pt-main > .nv-page) .pt-main { min-height: 0; }
 .cx.nv-page[data-skin='wire'] .cx-row { grid-template: 'n h m' auto / 15em minmax(0, 1fr) auto; padding-block: 5px; min-height: 40px; gap: 10px; }

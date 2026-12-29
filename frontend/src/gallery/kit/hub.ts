@@ -8,6 +8,7 @@ import { mails, notePanels, week, type DemoView } from '../demo'
 import type { WorkspaceId } from '../sample'
 import type { Demo } from '../useDemo'
 import { useLiveParts } from './hubLive'
+import { BLANK, openOld, useOldOpen } from './blank'
 import { linksOut, toMarkdown, type Page } from './notes'
 import { stateWord } from './state'
 import { createTimer, type Timer } from './timer'
@@ -108,11 +109,14 @@ export function useHub(d: Demo) {
   const { addedEvents, data } = d.state
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const events = useMemo(() => week({ ...d.state, weekOffset: 0 }).events, [addedEvents, data])
-  const page = pages.find((p) => p.id === (l.noteId ?? v.note.id)) ?? pages[0]
+  const blank: Page = { id: BLANK, path: BLANK, title: BLANK, folder: '', blocks: [], ...HERE, md: l.text[BLANK] ?? d.state.data.blank ?? '', edited: l.saved[BLANK] ?? '' }
+  const oldOpen = useOldOpen()
+  const page = oldOpen ? pages.find((p) => p.id === (l.noteId ?? v.note.id)) ?? pages[0] : blank
 
   const editWin = (key: string, e: WinEdit) => patch((x) => ({ win: { ...x.win, [key]: { ...x.win[key], ...e } } }))
   const winOf = (key: string) => workspaces.flatMap((w) => w.windows).find((w) => w.key === key)
   const fileText = (id: string): string => {
+    if (id === BLANK) return l.file[id] ?? d.state.data.blank ?? ''
     const n = v.notes.find((x) => x.id === id)
     return l.file[id] ?? (n ? toMarkdown(n.blocks) : (pages.find((p) => p.id === id)?.md ?? ''))
   }
@@ -124,8 +128,11 @@ export function useHub(d: Demo) {
     workspaces,
     ws,
     boxes,
+    /** The old notes: every page but the blank one. */
     pages,
+    /** The page that is open: the blank one, or one of the old notes. */
     page,
+    blank,
     events,
     /** Whether the internships Sheet can be linked here; live that is the page's own job (Page tools). */
     canSheet: true,
@@ -242,31 +249,35 @@ export function useHub(d: Demo) {
 
     // ---- pages
     openPage: (id: string) => {
+      openOld(id !== BLANK)
+      if (id === BLANK) return
       patch(() => ({ noteId: id }))
       if (v.notes.some((n) => n.id === id)) d.selectNote(id)
     },
     /** `rev` is the page's rev when the editor opened. */
     savePage: (id: string, md: string, _rev?: number) => patch((x) => ({ text: { ...x.text, [id]: md }, saved: { ...x.saved, [id]: v.now.time } })),
     /** True when the file differs from the page (in the gallery, saves never reach the file, so the two can). */
-    fileDiffers: (id: string): boolean => fileText(id) !== pages.find((p) => p.id === id)?.md,
+    fileDiffers: (id: string): boolean => fileText(id) !== (id === BLANK ? blank : pages.find((p) => p.id === id))?.md,
     /** Takes the file's text. */
     reloadPage: (id: string) => patch((x) => ({ text: { ...x.text, [id]: fileText(id) }, saved: { ...x.saved, [id]: v.now.time } })),
     /** Writes this page over the file. */
-    keepMine: (id: string) => patch((x) => ({ file: { ...x.file, [id]: pages.find((p) => p.id === id)?.md ?? '' } })),
+    keepMine: (id: string) => patch((x) => ({ file: { ...x.file, [id]: (id === BLANK ? blank : pages.find((p) => p.id === id))?.md ?? '' } })),
     /** Settles when nothing is being saved; editors run it when the window hides (flush.ts). */
     flushNotes: (): Promise<void> => Promise.resolve(),
     addPage: (title: string, folder: string, path: string) => {
       const id = `p${l.pages.length + 1}`
       patch((x) => ({ pages: [...x.pages, { id, title, folder, path, edited: v.now.time, blocks: [], md: '', ...HERE }], noteId: id }))
+      openOld(true)
       doAct('Added', `page ${title}`)
     },
     deletePage: (p: Page) => {
+      if (p.id === BLANK) return
       patch((x) => ({ pageGone: { ...x.pageGone, [p.id]: true }, noteId: null }))
       doAct('Deleted', `page ${p.title}`)
     },
     linksHere: (p: Page) => pages.filter((x) => x.id !== p.id && linksOut(x.md).includes(p.title)),
   }
-  const live = useLiveParts(d, { selected: l.selected, noteId: l.noteId, openNote: (id) => patch(() => ({ noteId: id })) })
+  const live = useLiveParts(d, { selected: l.selected, noteId: l.noteId, openNote: (id) => patch(() => ({ noteId: id })), oldOpen })
   return live ? { ...session, ...live } : session
 }
 export type Hub = ReturnType<typeof useHub>

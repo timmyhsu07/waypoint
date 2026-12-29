@@ -152,12 +152,16 @@ body:has(.pt-root) {
 /* ---- top */
 .pt-top {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: 7px;
-  height: 36px;
+  min-height: 36px;
   flex: none;
   position: relative;
   z-index: 50;
+}
+/* When the pages need two rows (Old notes in the bar) the page moves down, and the keys keep their size. */
+.pt-top > :is(.pt-title, .pt-nav-btn) {
+  height: 36px;
 }
 .pt-top {
   container-type: inline-size;

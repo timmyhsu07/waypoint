@@ -417,3 +417,9 @@
     display: none;
   }
 }
+/* The blank page (BlankNotes.tsx): one window, nothing beside it. */
+.pt-blank { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; }
+.pt-blank > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.pt-blank > .pt-window { flex: 1; }
+.pt-blank .kit-pad { --pad-l: 60px; --pad-r: 24px; --pad-y: 16px; --pad-font: 400 17px/30px var(--mono); --pad-ink: var(--text); --pad-dim: var(--dim); --pad-caret: var(--hi); }
+.pt-blank .pt-quiet { padding: 16px 24px; }

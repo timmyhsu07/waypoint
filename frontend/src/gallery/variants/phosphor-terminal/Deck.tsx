@@ -1,9 +1,10 @@
-// The lower deck. On Map, Today and Notes: folders, the command line and two keys. On the other pages, which need
-// the height, the command line alone in one row.
+// The lower deck. On Map, Today and the old notes: folders, the command line and two keys. On the other pages, which
+// need the height, the command line alone in one row.
 
 import type { Hub } from '../../kit/hub'
 import { inWeekOf } from '../../kit/dates'
 import { FOCUS_S, useTimer } from '../../kit/timer'
+import { useOldOpen } from '../../kit/blank'
 import { aboutOpen } from '../../kit/memory'
 import type { Demo } from '../../useDemo'
 import CommandLine from './CommandLine'
@@ -120,7 +121,8 @@ function Squares({ d, hub }: { d: Demo; hub: Hub }) {
 
 export function Deck(p: Props & { setTheme: (id: string) => void }) {
   const { d, hub, setTheme } = p
-  const slim = !['map', 'today', 'notes'].includes(d.state.screen)
+  const old = useOldOpen()
+  const slim = !['map', 'today', ...(old ? ['notes'] : [])].includes(d.state.screen)
   const folders = slim ? [] : items(p)
   return (
     <div className="pt-deck" data-slim={slim || undefined}>

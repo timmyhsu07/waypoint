@@ -2,6 +2,7 @@
 // -> December 15"). The page being typed is read here; every page's dates come from the server, which reads the files the
 // same way (backend/waypoint/note_dues.py). Both are tested on dues.cases.json.
 
+import { BLANK } from './blank'
 import type { NoteDue, SampleAllDay } from '../sample'
 
 export const ARROW = '->'
@@ -72,7 +73,7 @@ export const wholeText = (e: SampleAllDay) => (e.due ? `Due: ${e.title}` : e.tit
 
 /** Opens the page a due date is written on. */
 export function openDue(d: { go: (s: 'notes') => void }, hub: { pages: { id: string; path: string }[]; openPage: (id: string) => void }, path: string) {
-  const page = hub.pages.find((p) => p.path === path)
+  const page = path === BLANK ? { id: BLANK } : hub.pages.find((p) => p.path === path)
   if (page) hub.openPage(page.id)
   d.go('notes')
 }

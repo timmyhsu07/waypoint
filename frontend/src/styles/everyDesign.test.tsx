@@ -10,6 +10,7 @@ import { useDemo } from '../gallery/useDemo'
 import CodeEditor from '../gallery/variants/code-editor'
 import Exchange from '../gallery/variants/exchange'
 import Phosphor from '../gallery/variants/phosphor-terminal'
+import { openOld } from '../gallery/kit/blank'
 import { openSync } from '../gallery/kit/sync'
 import { showOver } from '../gallery/nav/model'
 import * as f from '../live/fixtures'
@@ -42,6 +43,7 @@ afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
   window.localStorage.clear()
+  openOld(false)
   vi.unstubAllGlobals()
 })
 
@@ -170,6 +172,7 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     }
     const open = async () => {
       await act(async () => root.unmount())
+      openOld(true)
       root = createRoot(host)
       await act(async () => root.render(<Design initialScreen="notes" embed={false} />))
       return host
@@ -181,6 +184,7 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     await press(',')
     await act(async () => [...h.querySelectorAll<HTMLElement>('.cx-row')].find((r) => r.querySelector('.cx-name')?.textContent === 'Date new pages')!.click())
     await act(async () => heads(h)[3].click())
+    await act(async () => openOld(true))
     expect(await auto(h)).toBe(true)
   })
 

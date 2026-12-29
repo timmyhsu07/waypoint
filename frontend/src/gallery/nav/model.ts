@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Screen } from '../demo'
 import { emit, onUi } from '../../ui'
+import { usePrefs } from '../../prefs'
+import { openOld, useOldOpen } from '../kit/blank'
 import type { Demo } from '../useDemo'
 import { usePopover } from '../usePopover'
 
@@ -61,6 +63,8 @@ export function useNav(d: Demo, unread: number) {
   const { go: goTo, closeSwitcher } = d
   const go = useCallback((s: Screen) => {
     setOver(null)
+    // Notes is the blank page; the old notes have their own place (openOldNotes).
+    if (s === 'notes') openOld(false)
     goTo(s)
   }, [goTo])
   const openOver = useCallback((what: Over) => {
@@ -90,6 +94,13 @@ export function useNav(d: Demo, unread: number) {
     return () => window.removeEventListener('keydown', onKey)
   }, [screen, go, openSettings, openSync])
 
+  const { oldNotes } = usePrefs()
+  const oldOpen = useOldOpen()
+  // An old page opened from a link is left with its page, unless the old notes are kept in the bar.
+  useEffect(() => {
+    if (screen !== 'notes' && !oldNotes) openOld(false)
+  }, [screen, oldNotes])
+
   const counts: Counts = { today: d.view.todos.filter((t) => !t.done).length, inbox: unread, prep: d.view.reviews.length }
   return {
     /** What is open over the page. */
@@ -99,6 +110,14 @@ export function useNav(d: Demo, unread: number) {
     screen,
     go,
     counts,
+    /** The old notes are what Notes shows; their place in the bar is there with Dev settings' switch, or while one is open. */
+    oldOpen,
+    hasOld: oldNotes || oldOpen,
+    openOldNotes: () => {
+      setOver(null)
+      openOld(true)
+      goTo('notes')
+    },
     openSettings,
     openSync,
     /** Back to the page under Settings or Sync. */

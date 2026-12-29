@@ -10,6 +10,7 @@ import type { NotesSnapshot, NotesStore } from '../../live/hubNotes'
 import type { Demo } from '../useDemo'
 import type { LinkRow, Win, Ws } from './hub'
 import { stateWord } from './state'
+import { BLANK, openOld } from './blank'
 import type { Page } from './notes'
 import { FOCUS_S, type FocusState, type Timer } from './timer'
 import type { Todo } from './todo'
@@ -65,7 +66,7 @@ export function liveWorkspaces(d: Demo): Ws[] {
   })
 }
 
-export function useLiveParts(d: Demo, at: { selected: string | null; noteId: string | null; openNote: (id: string | null) => void }) {
+export function useLiveParts(d: Demo, at: { selected: string | null; noteId: string | null; openNote: (id: string | null) => void; oldOpen: boolean }) {
   const live = d.hub
   const { focus, focusWhat, data } = d.state
   const { toggleFocus, resetFocus } = d
@@ -75,8 +76,13 @@ export function useLiveParts(d: Demo, at: { selected: string | null; noteId: str
   })
 
   const snap = useSyncExternalStore(live?.notes.subscribe ?? never, live?.notes.get ?? noNotes)
-  const pages: Page[] = useMemo(() => snap.pages.map((p) => ({ ...p, blocks: [] })), [snap])
-  const page = pages.find((p) => p.id === (at.noteId ?? d.view.note.id)) ?? pages[0] ?? NO_PAGE
+  const all: Page[] = useMemo(() => snap.pages.map((p) => ({ ...p, blocks: [] })), [snap])
+  const pages = useMemo(() => all.filter((p) => p.path !== BLANK), [all])
+  const blank = useMemo(() => {
+    const p = snap.ready ? all.find((x) => x.path === BLANK) : undefined
+    return p ? { ...p, title: BLANK } : NO_PAGE
+  }, [all, snap.ready])
+  const page = at.oldOpen ? pages.find((p) => p.id === (at.noteId ?? d.view.note.id)) ?? pages[0] ?? NO_PAGE : blank
   // The open page's text loads when it is picked, and again when the file's time changes.
   const { id: pageId, edited } = page
   useEffect(() => {
@@ -98,6 +104,7 @@ export function useLiveParts(d: Demo, at: { selected: string | null; noteId: str
     ws: workspaces.find((w) => w.id === (at.selected ?? d.view.workspace.id)) ?? workspaces[0],
     pages,
     page,
+    blank,
     timer,
     /** What Gmail says; opening a thread here does not mark it read there. */
     unread: (m: string) => mail.get(m) ?? false,
@@ -134,19 +141,22 @@ export function useLiveParts(d: Demo, at: { selected: string | null; noteId: str
     },
 
     openPage: (p: string) => {
+      openOld(p !== BLANK)
+      if (p === BLANK) return
       at.openNote(p)
       if (d.view.notes.some((n) => n.id === p)) d.selectNote(p)
     },
     // `rev` says which file text the edit started from; the store refuses a save over a newer one.
     savePage: (p: string, md: string, rev?: number) => void notes.save(p, md, rev ?? -1),
-    fileDiffers: (p: string) => pages.some((x) => x.id === p && x.state === 'conflict'),
+    fileDiffers: (p: string) => all.some((x) => x.id === p && x.state === 'conflict'),
     reloadPage: (p: string) => void notes.reload(p),
     keepMine: (p: string) => void notes.keepMine(p),
     flushNotes: () => notes.flush(),
     addPage: (title: string, _folder: string, path: string) => {
-      void notes.create(path, `# ${title}\n`).then((made) => made && at.openNote(path))
+      void notes.create(path, `# ${title}\n`).then((made) => made && (at.openNote(path), openOld(true)))
     },
     deletePage: (p: Page) => {
+      if (p.path === BLANK) return
       at.openNote(null)
       void notes.remove(p.path)
     },
