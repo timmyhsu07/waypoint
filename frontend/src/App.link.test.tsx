@@ -10,7 +10,7 @@ vi.mock('./Frame', async () => {
   const { useEffect } = await import('react')
   const { onUi } = await import('./ui')
   // Hears events as a page of the frame does, and counts how often it is made.
-  return { default: ({ page }: { page: string }) => {
+  return { default: function Frame({ page }: { page: string }) {
     useEffect(() => (h.made++, onUi((e) => h.heard.push(e))), [])
     return <div>frame {page}</div>
   } }
