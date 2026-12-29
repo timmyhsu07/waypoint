@@ -4,6 +4,7 @@
 
 import { NoteChanged } from '../api'
 import type { NoteDoc, NotesIndex, NodeRow } from '../api'
+import { ARROW } from '../gallery/kit/dues'
 import { STALE_LINE } from './actions'
 import type { ApiLike, Reload } from './actions'
 import { noteBlocks, slugOf, whenText } from './toData'
@@ -92,6 +93,9 @@ function withEndings(original: string, md: string): string {
     .join('')
 }
 
+/** The lines of a page that can hold a due date (`Class -> work -> December 15`). */
+const arrows = (md: string | null) => (md ?? '').split('\n').filter((l) => l.includes(ARROW)).join('\n')
+
 export function createNotesStore({ api, say, now, reload }: Env) {
   const entries = new Map<string, Entry>()
   /** Outlives a dropped or deleted page, so an old editor's rev never matches again. */
@@ -156,8 +160,11 @@ export function createNotesStore({ api, say, now, reload }: Env) {
       e.seq++
       emit()
       try {
+        const before = arrows(e.saved)
         const r = await api.saveNote(e.path, body, e.version)
         e.saved = body
+        // A line that can hold a due date changed: Today and the Calendar show those.
+        if (arrows(body) !== before) void reload(['todos'])
         e.version = r.version
         e.mtime = now()
       } catch (err) {
@@ -310,7 +317,7 @@ export function createNotesStore({ api, say, now, reload }: Env) {
           say("Couldn't delete", 'note')
         }
         emit()
-        await reload(['notes'])
+        await reload(arrows(e.saved) ? ['notes', 'todos'] : ['notes'])
       })()
       return e.removing
     },

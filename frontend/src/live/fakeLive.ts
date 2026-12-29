@@ -28,6 +28,7 @@ export async function answerOf(routes: Getters, q: LiveQuery): Promise<LiveAnswe
     } else if (group === 'todos') {
       await put('/api/tasks?status=open', ask.getTasks, (tasks) => ({ tasks }))
       await put('/api/today', ask.getToday)
+      await put('/api/notes/dues', async () => ({ dues: await ask.getNoteDues() }))
     } else if (group === 'mail') await put('/api/mail?filter=all', ask.getMail, (threads) => ({ threads }))
     else if (group === 'week') {
       await put(`/api/calendar/week?start=${q.start}&days=7`, () => ask.getWeek(q.start, 7))

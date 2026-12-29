@@ -6,6 +6,7 @@
 
 import { useBoxLine } from '../../../styles/drafts'
 import { ASK_MS } from '../../kit/ask'
+import { DueSign } from '../../kit/DueSign'
 import { WeekPop, turner } from '../../kit/WeekPick'
 import { MarkChars, MarkPixels, NameChars, NamePixels } from '../../kit/Brand'
 import { GUESS_NOTE, about } from '../../kit/memory'
@@ -195,6 +196,7 @@ function CodeLine({ line, n, ctx, act, slot, onPeek }: LineProps) {
             </button>
           )
         })}
+        {line.due !== undefined && <DueSign days={line.due} typed over={line.wrap} />}
         {slot}
       </span>
     </div>
@@ -733,6 +735,10 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         return found ? px({ pickDay: found.day }) : undefined
       }
       case 'evdone': return d.toggleEventDone(rest)
+      case 'due': {
+        const page = hub ? rest : Object.keys(data.notePaths).find((k) => data.notePaths[k] === rest)
+        return page && openNote(page)
+      }
       case 'evrm': {
         const weeks = Object.values(data.otherWeeks ?? {})
         const e = [...data.week, ...(data.allDay ?? []), ...weeks.flatMap((w) => [...w.events, ...w.allDay])].find((q) => refOf(q) === rest)

@@ -187,6 +187,7 @@ export function fakeApi(calls: Call[], src: Source = SOURCE, failing: string[] =
     getPrep: () => src.prep,
     getWeek: () => src.week,
     getHiddenEvents: () => [],
+    getNoteDues: () => [],
     getModels: () => src.models,
     getSuggestions: () => src.suggestions,
     getPractice: () => src.practice,

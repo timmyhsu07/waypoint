@@ -30,7 +30,10 @@ export type SampleTodo = {
  * of an event outside the current week, so its key never matches this week's. */
 export type SampleEvent = { day: number; start: number; end: number; title: string; ws: WorkspaceId; kind: 'event' | 'deadline'; place?: string; calendar?: string; week?: string } & EventRef
 /** An event without a time, by weekday (0 is Monday); one row per day it covers. */
-export type SampleAllDay = { day: number; title: string; calendar?: string } & EventRef
+/** `due` is a date written in Notes, with the page it is on: no event, so there is nothing to remove. */
+export type SampleAllDay = { day: number; title: string; calendar?: string; due?: string } & EventRef
+/** A line of a page with a date: `from -> what -> when`; `date` is yyyy-mm-dd. */
+export type NoteDue = { path: string; line: number; what: string; from: string; when: string; date: string }
 /** `ref` is the real event behind a shown one (live only); one that repeats is asked about before it is removed. */
 export type EventRef = { ref?: string; repeats?: boolean }
 /** An event removed from Waypoint: `every` when all of a repeating one went. */
@@ -245,6 +248,7 @@ export const NOTES: SampleNote[] = [
       { kind: 'h', text: 'Notes' },
       { kind: 'p', text: 'Ablation: seed 2 drifts after epoch 40. Try a lower learning rate before adding seeds.' },
       { kind: 'p', text: 'RealTorch wants a start date. Ask about Dec 28 so finals are done.' },
+      { kind: 'p', text: 'Algorithms -> cheat sheet -> December 15' },
       { kind: 'h', text: 'Links' },
       { kind: 'p', text: 'See [[GLIMPSE log]] and [[Winter plan]] for the longer picture.' },
     ],
@@ -489,6 +493,8 @@ export const MAIL_SENT: Record<string, { to: string; date: string }> = {
 export const PREP_SYNC = { vault: '~/Technicals', folder: 'NeetCode 150', wouldMarkDone: ['Valid Anagram', 'Group Anagrams'] }
 
 /** Notes kept as files: the page's path, shown as the note's location. */
+export const NOTE_DUES: NoteDue[] = [{ path: 'week/2026-w51.md', line: 8, what: 'cheat sheet', from: 'Algorithms', when: 'December 15', date: '2026-12-15' }]
+
 export const NOTE_PATHS: Record<string, string> = {
   'week-51': 'week/2026-w51.md',
   'glimpse-log': 'workspaces/research/glimpse-log.md',
@@ -562,6 +568,8 @@ export type DemoData = {
   noteWs: Record<string, WorkspaceId>
   backlinks: string[]
   noteCommits: { time: string; note: string; files: number }[]
+  /** The due dates written in Notes, soonest first. */
+  dues?: NoteDue[]
   reviews: SampleReview[]
   attempts: SampleAttempt[]
   patterns: SamplePattern[]
@@ -617,6 +625,7 @@ export const SAMPLE_DATA: DemoData = {
   noteWs: NOTE_WS,
   backlinks: BACKLINKS,
   noteCommits: NOTE_COMMITS,
+  dues: NOTE_DUES,
   reviews: REVIEWS,
   attempts: ATTEMPTS,
   questions: QUESTIONS,

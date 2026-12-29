@@ -10,10 +10,12 @@ import { useKeys } from '../../kit/keys'
 import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { fromMarkdown, linksOut, size, type Page } from '../../kit/notes'
 import { useNoteTree } from '../../kit/noteTree'
+import { duesOf } from '../../kit/dues'
+import { DueSign } from '../../kit/DueSign'
 import { DAY } from '../../kit/rules'
 import { wait } from './ctx'
 import { SIDE_TABS, flipCheck, noteCmd, parseLine } from './helpers'
-import { addTemplate, daysText, duesOf, INKS, inkOf, lineBits, nextPart, partsOf, readInks, type Ink, type Inks } from './inks'
+import { addTemplate, INKS, inkOf, lineBits, nextPart, partsOf, readInks, type Ink, type Inks } from './inks'
 import { NoteSide, Wiki } from './notes-side'
 import { DEFAULTS } from './settings'
 import { AddTodo, Cmd, Field, Panel, Seg, Sure, TodoRow, WeekPanel, type Ctx } from './parts'
@@ -114,6 +116,8 @@ function Source({ ctx, page, inks, onText, editorRef }: { ctx: Ctx; page: Page; 
     }
   }
   const lines = useMemo(() => text.split('\n').map((l) => lineBits(l, inks)), [text, inks])
+  const { iso } = hub.v.now
+  const dues = useMemo(() => new Map(duesOf(text, iso).map((x) => [x.line, x.days])), [text, iso])
   return (
     <>
       <div className="ex-pad">
@@ -125,6 +129,7 @@ function Source({ ctx, page, inks, onText, editorRef }: { ctx: Ctx; page: Page; 
                   {b.text}
                 </span>
               ))}
+              {dues.has(i) && <DueSign days={dues.get(i)!} over />}
               {'\u200b'}
             </div>
           ))}
@@ -151,6 +156,7 @@ function savedWord(page: Page, typed: 'saved' | 'typing' | null, now: string): s
 }
 
 function Preview({ ctx, page }: { ctx: Ctx; page: Page }) {
+  const dues = new Map(duesOf(page.md, ctx.hub.v.now.iso).map((x) => [x.line, <> <DueSign days={x.days} /></>]))
   return (
     <div className="ex-prose">
       {!page.md.trim() && <p className="dim">Nothing written yet</p>}
@@ -161,10 +167,13 @@ function Preview({ ctx, page }: { ctx: Ctx; page: Page }) {
         if (m.kind === 'check')
           return (
             <button key={i} type="button" className="check" role="checkbox" aria-checked={m.done} onClick={() => ctx.hub.savePage(page.id, flipCheck(page.md, i), page.rev)}>
-              {m.text}
+              <span>
+                {m.text}
+                {dues.get(i)}
+              </span>
             </button>
           )
-        return <p key={i} data-item={m.kind === 'item' || undefined}><Wiki ctx={ctx} text={m.text} /></p>
+        return <p key={i} data-item={m.kind === 'item' || undefined}><Wiki ctx={ctx} text={m.text} />{dues.get(i)}</p>
       })}
     </div>
   )
@@ -189,9 +198,7 @@ function Due({ ctx, text, input, jump }: { ctx: Ctx; text: string; input: RefObj
                   {x.from}, {x.when}
                 </span>
               </span>
-              <span className="ex-when" data-hot={x.days <= 3 || undefined}>
-                {daysText(x.days)}
-              </span>
+              <DueSign days={x.days} />
             </button>
           ))
         : (

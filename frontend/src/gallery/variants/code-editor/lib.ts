@@ -17,8 +17,8 @@ export type Seg = { t: string; c?: string; a?: string; h?: string }
 export type Slot =
   | 'addTodo' | 'editTodo' | 'addWsTodo' | 'addProblem' | 'closeNote' | 'weekTodo' | 'newWs' | 'renameWs' | 'sheet' | 'apiKey'
   | 'newNote' | 'newPage' | 'linkAdd' | 'mailBody' | 'problemNote'
-/** `id` anchors a line (the Problems panel jumps to it). `hang`: a row that wraps only because the pane is narrow. */
-export type Line = { s: Seg[]; wrap?: boolean; hang?: boolean; slot?: Slot; lens?: boolean; mark?: Mark; id?: string }
+/** `id` anchors a line (the Problems panel jumps to it). `due`: days left, for the sign at its end. `hang`: a row that wraps only because the pane is narrow. */
+export type Line = { s: Seg[]; wrap?: boolean; hang?: boolean; slot?: Slot; lens?: boolean; mark?: Mark; id?: string; due?: number }
 export type Crumb = { t: string; a?: string }
 export type Doc = { file: string; crumbs: Crumb[]; lines: Line[]; fit?: boolean; source?: boolean; canvas?: 'map' | 'board' }
 

@@ -26,7 +26,7 @@ from waypoint.llm import cooldowns
 from waypoint.llm.backends.base import Raw
 from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, MemoryKeychain
 from waypoint.llm.models import Model, estimate_cost
-from waypoint.notes import Exists, Notes, week_path, week_template
+from waypoint.notes import Exists, Notes, _md, week_path, week_template
 from waypoint.runlog import log_run
 from waypoint.sync import daily_plan
 from waypoint.tabs import GroupIn, TabHub, TabIn
@@ -413,6 +413,11 @@ def seed_notes(notes_dir: Path, today: date) -> None:
     notes = Notes(notes_dir)
     pages = dict(NOTE_PAGES)
     lines = "- [ ] Rerun [[glimpse]] batch 3\n- [ ] Email the lab about figures\n- [x] Pset 8\n"
+    # N4: one due date that flashes (from 2 days before) and one that does not yet.
+    lines += "".join(
+        f"{what} -> {_md(today + timedelta(days=days))}\n"
+        for what, days in (("Algorithms -> DP review", 1), ("Research -> UMAP figures", 6))
+    )
     pages[week_path(today)] = week_template(today) + lines
     for path, text in pages.items():
         try:

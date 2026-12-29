@@ -79,6 +79,19 @@ function harness(files: Record<string, string> = { 'a.md': RAW }) {
   return { api, disk, write, store, said, reload, page, rev, save, index, hold, edit }
 }
 
+it('asks for the to dos again only when a line that can hold a due date changed', async () => {
+  const h = harness({ 'a.md': 'text\nA -> b -> May 1\n' })
+  await h.store.open('a.md')
+  h.save('more text\nA -> b -> May 1\n')
+  await h.store.flush()
+  expect(h.reload).not.toHaveBeenCalled()
+  h.save('more text\nA -> b -> May 2\n')
+  await h.store.flush()
+  expect(h.reload.mock.calls).toEqual([[['todos']]])
+  await h.store.remove('a.md')
+  expect(h.reload).toHaveBeenLastCalledWith(['notes', 'todos'])
+})
+
 describe('raw text', () => {
   it('comes back byte-identical after an edit and an undo', async () => {
     const h = harness()

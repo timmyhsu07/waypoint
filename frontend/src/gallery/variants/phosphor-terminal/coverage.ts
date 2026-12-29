@@ -110,6 +110,7 @@ const coverage: Coverage = {
   'UR-NOT-13': 'Notes › right › Recent',
   'UR-NOT-14': 'Notes › right › History (the sample keeps four commits)',
   'UR-NOT-15': 'Notes › right › Stats',
+  'UR-NOT-16': 'the sign at the end of the line (it never flashes here); Today › Deadlines; Calendar › All day',
   'UR-MOD-01': 'Models › Accounts: state, calls, tokens, Test with its result; spend in each one’s details',
   'UR-MOD-02': 'Models › under Accounts: API key field, Save, Remove the key',
   'UR-MOD-03': 'Models › Models per job: click the first to change it, + Backup, up, ×, Reset; the diagram follows',

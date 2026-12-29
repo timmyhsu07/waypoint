@@ -95,7 +95,7 @@ def _just(*paths: str) -> Callable[..., Awaitable[None]]:
 
 GROUPS: dict[str, Callable[..., Awaitable[None]]] = {
     "workspaces": _workspaces,
-    "todos": _just("/api/tasks?status=open", "/api/today"),
+    "todos": _just("/api/tasks?status=open", "/api/today", "/api/notes/dues"),
     "mail": _just("/api/mail?filter=all"),
     "week": _week,
     "notes": _notes,

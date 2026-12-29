@@ -108,6 +108,7 @@ const coverage: Coverage = {
   'UR-NOT-13': 'Notes › Recent tab',
   'UR-NOT-14': 'Notes › History tab',
   'UR-NOT-15': 'Notes › Stats tab',
+  'UR-NOT-16': 'Calendar › Week › All day row only (no sign in the editor or on Today: an older layout)',
   'UR-MOD-01': 'Models › Accounts: state, calls, tokens, spend, Test',
   'UR-MOD-02': 'Models › API key field with Save and Remove',
   'UR-MOD-03': 'Models › jobs: change, Up, Remove, + Backup, Reset',

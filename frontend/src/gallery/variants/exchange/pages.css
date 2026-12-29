@@ -222,7 +222,8 @@
 .ex-weekgrid .name span { font-size: 12px; color: var(--dim); }
 .ex-weekgrid li[data-today] .name { background: var(--sel); }
 .ex-root .ex-weekgrid li[data-today] .name * { color: var(--selFg); }
-.ex-weekgrid .whole { position: absolute; z-index: 2; top: 33px; right: 5px; left: 5px; overflow: hidden; padding: 0 7px; border: 1px solid var(--line2); background: var(--bg); font-size: 12px; line-height: 17px; color: var(--dim); text-overflow: ellipsis; white-space: nowrap; }
+.ex-weekgrid .whole { position: absolute; z-index: 2; top: 33px; right: 5px; left: 5px; padding: 0 7px; border: 1px solid var(--line2); background: var(--bg); font-size: 12px; line-height: 17px; color: var(--dim); }
+.ex-weekgrid .whole span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ex-weekgrid .track { position: relative; flex: 1; border-left: 1px solid var(--line); background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% calc(100% / 7); }
 .ex-weekgrid li:last-child .track { border-right: 1px solid var(--line); }
 .ex-weekgrid .now { position: absolute; z-index: 3; right: 0; left: 0; height: 1px; background: var(--am); pointer-events: none; }

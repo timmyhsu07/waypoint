@@ -324,6 +324,12 @@ export type CalEvent = {
 /** C2: an event I removed from Waypoint. Google keeps it. */
 export type HiddenEvent = { id: number; summary: string; start: string; every: boolean }
 
+/** A due date written in Notes (`date` is yyyy-mm-dd), with its page and line. */
+export type NoteDue = { path: string; line: number; what: string; from: string; when: string; date: string }
+export async function getNoteDues(): Promise<NoteDue[]> {
+  return (await (await ok(await fetch('/api/notes/dues'))).json()).dues
+}
+
 export async function getHiddenEvents(): Promise<HiddenEvent[]> {
   return (await (await ok(await fetch('/api/calendar/hidden'))).json()).hidden
 }

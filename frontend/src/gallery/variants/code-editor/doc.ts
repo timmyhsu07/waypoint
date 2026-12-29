@@ -240,6 +240,7 @@ export function describe(a: string, ctx: Ctx): Described {
   const [x, y, z] = rest.split(':')
   const v = ctx.view
   switch (k) {
+    case 'due': return { label: `Due, from ${rest}: open the page` }
     case 'todo': {
       const t = v.todos.find((t) => t.id === x)
       return t ? { label: `To do: ${t.text}`, pressed: t.done } : {}

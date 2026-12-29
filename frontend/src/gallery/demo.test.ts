@@ -274,11 +274,13 @@ describe('gallery data bundle', () => {
     for (const k of ['questions', 'topics']) delete v[k]
     // 0.12 added the week's all-day events and load state; without them the view is byte for byte the old one.
     const { allDay, state, ...week } = v.week as ReturnType<typeof demo.week>
-    expect([allDay, state]).toEqual([[], 'ready'])
+    // 0.19 puts what Notes says is due above the hours.
+    expect([allDay, state]).toEqual([[{ day: 1, title: 'cheat sheet, Algorithms', due: 'week/2026-w51.md' }], 'ready'])
     // 0.17 says Hidden for a workspace with no window open, where it said Asleep.
-    // 0.19 marks the events that repeat.
-    const json = JSON.stringify({ ...v, week }).replaceAll(',"repeats":true', '').replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
-    expect([json.length, hash(json)]).toEqual([17850, 2749701591])
+    // 0.19 marks the events that repeat, and has a line with a due date in the week's note; its word count is
+    // all that moved then (2749701591 before, checked without the line).
+    const json = JSON.stringify({ ...v, week }).replaceAll(',"repeats":true', '').replace('{"kind":"p","text":"Algorithms -> cheat sheet -> December 15"},', '').replaceAll('"state":"Hidden"', '"state":"Asleep"').replaceAll('"word":"HIDDEN"', '"word":"ASLEEP"')
+    expect([json.length, hash(json)]).toEqual([17850, 3143124467])
   })
 
   it('names the shown moment in words, across a month end too', () => {

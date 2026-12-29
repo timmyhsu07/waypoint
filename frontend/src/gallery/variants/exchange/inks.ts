@@ -1,6 +1,8 @@
-// Cyber, Notes: what the words of a page look like, and what a line with a date is due. One color for each part of the
+// Cyber, Notes: what the words of a page look like. One color for each part of the
 // template, one for headings, and any words of my own. Pure (inks.test.ts); colors are names of the theme's, so they
 // follow it.
+
+import { ARROW } from '../../kit/dues'
 
 export const TEMPLATE = '[Class/Topic] -> [specific name of assignment] -> [Month Date]'
 /** The colors to pick from, with what they are called. */
@@ -25,7 +27,6 @@ export function readInks(json: string): Inks {
   }
 }
 
-const ARROW = '->'
 /** "[Class] -> [task]" as "Class", "task". */
 export const partsOf = (template: string) => template.split(ARROW).map((p) => p.trim().replace(/^\[|\]$/g, '')).filter(Boolean)
 /** The color of part `i`; more parts than colors start over. */
@@ -62,41 +63,6 @@ export function lineBits(line: string, inks: Inks): Bit[] {
     const links = b.ink ? [b.text] : b.text.split(/(\[\[[^\]]+\]\])/)
     return links.filter(Boolean).map((text) => (text.startsWith('[[') && !b.ink ? { text, ink: 'key' } : { ...b, text }))
   })
-}
-
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
-const DAY_MS = 864e5
-
-/** "December 15", "Dec 15" or "Dec. 15" as days from `today` (yyyy-mm-dd); null when it is no date. Without a year it is
- *  the nearest one: up to a month and a half back is late, else it is still to come. */
-export function daysTo(text: string, today: string): number | null {
-  const m = /^\s*([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?\s*$/i.exec(text)
-  const month = m ? MONTHS.findIndex((x) => x.startsWith(m[1].toLowerCase()) || (m[1].toLowerCase() === 'sept' && x === 'september')) : -1
-  if (!m || month < 0) return null
-  const [y, mo, d] = today.split('-').map(Number)
-  const now = Date.UTC(y, mo - 1, d)
-  for (const year of [y - 1, y, y + 1]) {
-    const at = Date.UTC(year, month, Number(m[2]))
-    if (new Date(at).getUTCDate() === Number(m[2]) && at >= now - 45 * DAY_MS) return Math.round((at - now) / DAY_MS)
-  }
-  return null
-}
-export const daysText = (n: number) => (n < 0 ? `${-n} ${n === -1 ? 'day' : 'days'} late` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`)
-
-export type Due = { line: number; what: string; from: string; when: string; days: number }
-/** The lines of a page that end in a date, soonest first. A line still holding a [placeholder] is not one yet. */
-export function duesOf(text: string, today: string): Due[] {
-  return text
-    .split('\n')
-    .flatMap((l, line) => {
-      const p = l.split(ARROW).map((x) => x.trim())
-      // The date can stand in any part but the first: a template may go on after it.
-      const at = p.findIndex((x, i) => i > 0 && daysTo(x, today) !== null)
-      if (at < 0 || /^- \[x\]/i.test(p[0]) || /\[[^\]]+\]/.test(p.slice(0, at).join(' ').replace(/^- \[ \]/, ''))) return []
-      const rest = p.slice(1).filter((x, i) => i + 1 !== at && x)
-      return [{ line, what: rest.join(', ') || p[0], from: p[0].replace(/^- \[ \] /, ''), when: p[at], days: daysTo(p[at], today)! }]
-    })
-    .sort((a, b) => a.days - b.days)
 }
 
 /** A page with the template on a line of its own at the end, and the first [part] to select. */

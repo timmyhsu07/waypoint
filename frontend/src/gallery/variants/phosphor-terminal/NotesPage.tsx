@@ -5,6 +5,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { flusher } from '../../../flush'
 import type { Hub } from '../../kit/hub'
 import { crumbs } from '../../kit/dates'
+import { duesOf } from '../../kit/dues'
+import { DueSign } from '../../kit/DueSign'
 import { useKeys } from '../../kit/keys'
 import { daysAgo, useCommitTime } from '../../kit/liveMore'
 import { fromMarkdown, type Page } from '../../kit/notes'
@@ -41,7 +43,8 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
     latest.current.save = hub.savePage
     said.current = onState
   })
-  const { time } = hub.v.now
+  const { time, iso } = hub.v.now
+  const dues = useMemo(() => new Map(duesOf(text, iso).map((x) => [x.line, x.days])), [text, iso])
   const save = useRef(() => {})
   useEffect(() => {
     save.current = () => {
@@ -77,7 +80,10 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
         <ol aria-hidden>
           {text.split('\n').map((l, i) => (
             <li key={i} data-kind={l.startsWith('#') ? 'h' : /^- \[x\]/i.test(l) ? 'done' : undefined}>
-              <code>{l || ' '}</code>
+              <code>
+                {l || ' '}
+                {dues.has(i) && <DueSign days={dues.get(i)!} still over />}
+              </code>
             </li>
           ))}
         </ol>
@@ -103,6 +109,17 @@ function Editor({ d, hub, page, onState }: { d: Demo; hub: Hub; page: Page; onSt
       </div>
     </div>
   )
+}
+
+/** The sign of one line of the preview, when it has a date. */
+function DueOf({ text, iso }: { text: string; iso: string }) {
+  const due = duesOf(text, iso)[0]
+  return due ? (
+    <>
+      {' '}
+      <DueSign days={due.days} still />
+    </>
+  ) : null
 }
 
 export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
@@ -205,11 +222,13 @@ export function NotesPage({ d, hub }: { d: Demo; hub: Hub }) {
                   </span>
                   <span>
                     <Inline text={b.text} hub={hub} onMissing={create} />
+                    {!b.done && <DueOf text={b.text} iso={v.now.iso} />}
                   </span>
                 </p>
               ) : (
                 <p key={i}>
                   <Inline text={b.text} hub={hub} onMissing={create} />
+                  <DueOf text={b.text} iso={v.now.iso} />
                 </p>
               ),
             )}

@@ -108,6 +108,7 @@ export const REQUIREMENTS = [
   { id: 'UR-NOT-13', title: 'RECENT: the 8 pages saved last, with how long ago' },
   { id: 'UR-NOT-14', title: 'HISTORY: last commit, number of commits, the last 5 commit times' },
   { id: 'UR-NOT-15', title: 'STATS: words, open and done checklist lines, last saved' },
+  { id: 'UR-NOT-16', title: 'A line with a date (`Class -> work -> December 15`) has a due sign with the days left, flashing from 2 days before; the date shows on Today and on the Calendar, and a click opens its page' },
   { id: 'UR-MOD-01', title: 'Accounts (Claude Pro, Anthropic API, Ollama, ChatGPT, Gemini): state, calls, tokens, spend, and Test with its result' },
   { id: 'UR-MOD-02', title: 'Anthropic API key: paste, Save, Remove (the key is never shown)' },
   { id: 'UR-MOD-03', title: 'Each job\'s models in order: change one, + Backup, Up, Remove, Reset' },

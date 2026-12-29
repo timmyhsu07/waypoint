@@ -107,6 +107,7 @@ const coverage: Coverage = {
   'UR-NOT-13': 'notes tree pane › recent tab: 8 pages with how long ago',
   'UR-NOT-14': 'notes tree pane › history tab: last commit, count, last 5',
   'UR-NOT-15': 'notes tree pane › stats tab: words, open and done lines, last saved',
+  'UR-NOT-16': 'the page’s source › /!\\ at the end of the line; today.md › deadlines; week.ics › all day row',
   'UR-MOD-01': 'models.toml › accounts with state, calls, tokens, spend, ▸ test and its result',
   'UR-MOD-02': 'models.toml › [api_key] paste field, ▸ save, ▸ remove key (never shown)',
   'UR-MOD-03': 'models.toml › jobs: click first model, ▸ + backup, ▸ up, ▸ remove, ▸ reset',

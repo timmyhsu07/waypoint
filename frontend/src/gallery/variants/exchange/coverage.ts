@@ -111,6 +111,7 @@ const coverage: Coverage = {
   'UR-NOT-13': 'Notes › Pages › Recent',
   'UR-NOT-14': 'Notes › Pages › History (the sample has four commits)',
   'UR-NOT-15': 'Notes › Pages › Stats',
+  'UR-NOT-16': 'the sign at the end of the line and in Due beside the page; Today › Due; Calendar › the row above the hours',
   'UR-MOD-01': 'Models › Accounts: state, calls, tokens, Test with its result; spend in each one’s details',
   'UR-MOD-02': 'Models › Accounts › API key: field, Save, Remove; the key never goes through the command line',
   'UR-MOD-03': 'Models › click the first model to change it, Add a model, Up, Remove, Back to default',

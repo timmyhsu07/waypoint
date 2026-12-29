@@ -56,8 +56,8 @@ const LOADERS: Record<Group, (api: Reader, now: number, selectedNote?: string) =
   },
   // Today's done ones too, so a mistaken tick can be undone; without them the open ones still show.
   todos: async (api, now) => {
-    const [open, done] = await Promise.all([api.getTasks('open'), api.getToday().then((t) => t.done_today, () => [])])
-    return toTodos([...open, ...done.filter((t) => !open.some((o) => o.id === t.id))], now)
+    const [open, done, dues] = await Promise.all([api.getTasks('open'), api.getToday().then((t) => t.done_today, () => []), api.getNoteDues().catch(() => undefined)])
+    return { ...toTodos([...open, ...done.filter((t) => !open.some((o) => o.id === t.id))], now), ...(dues && { dues }) }
   },
   mail: async (api, now) => toMail(await api.getMail('all'), now),
   week: async (api, now) => {

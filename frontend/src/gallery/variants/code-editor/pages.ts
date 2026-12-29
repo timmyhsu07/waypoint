@@ -3,8 +3,9 @@
 // prep.test.py (reviews as tests, CodeLens "▸ review" like "Run test"), a note's markdown, models.toml, and
 // terminal output beside them (waypoint day, waypoint ls, coverage.txt, the notes tree, runs.log).
 
+import { duesOf, duesSoon, wholeWord } from '../../kit/dues'
 import { isLate } from '../../kit/todo'
-import { DAY_END, DAY_START, type DemoData, type SampleEvent, type SampleNote, type WorkspaceId } from '../../sample'
+import { DAY_END, DAY_START, type DemoData, type SampleAllDay, type SampleEvent, type SampleNote, type WorkspaceId } from '../../sample'
 import {
   ACCOUNT_USE,
   API_SPEND_TODAY,
@@ -55,7 +56,7 @@ import { lens,
   
   type Seg,
 } from './lib'
-import { dayEvents, eventKey, refOf, type NotesTabId } from '../../demo'
+import { dayEvents, eventKey, wholeDays, refOf, type NotesTabId } from '../../demo'
 import { share, weakestFirst } from '../../kit/rules'
 import { about } from '../../kit/memory'
 import { emptySegs, emptyWord, loadState, slugOf } from './lib'
@@ -147,13 +148,15 @@ export function today(ctx: Ctx): Line[] {
   for (const t of v.todos.filter((y) => !y.done)) L.push(todoRow(ctx, t, true))
   L.push({ s: [s('+ ', 'dim')], slot: 'addTodo' })
   L.push(prose('// title #workspace day length, then ! high or ~ low. press A to type here', 'com tip'), prose('// "read paper #research fri 90m !"  days: fri, tmrw, 12.15  lengths: 90m, 1.5h', 'com tip'))
-  L.push(blank(), ln(s('## ', 'kw'), s('deadlines', 'fn'), s(n ? '' : '   // to dos with a due day; late ones in red', 'com tip')))
+  L.push(blank(), ln(s('## ', 'kw'), s('deadlines', 'fn'), s(n ? '' : '   // to dos with a due day, and dates in notes; late in red', 'com tip')))
   const due = v.todos.filter((t) => !t.done && t.when !== 'No date')
   for (const t of due) {
     const late = isLate(t)
     L.push(ln(s('- ', 'punc'), s(late ? '◆ ' : '◇ ', late ? 'hot' : 'num'), s(pad(lc(t.when), 9), late ? 'hot' : 'dim'), s(trunc(lc(t.text), n ? 22 : 34), late ? 'hot' : 'txt', `todo:${t.id}`)))
   }
-  if (!due.length) L.push(ln(...emptySegs(ctx, 'todos', s('  []', 'punc'), s('   # nothing due', 'com'))))
+  const noted = duesSoon(data.dues, now.iso)
+  for (const x of noted) L.push({ ...ln(s('- ', 'punc'), s(x.days < 0 ? '◆ ' : '◇ ', x.days < 0 ? 'hot' : 'num'), s(pad(lc(x.when), 13), 'dim', `due:${x.path}`), s(trunc(lc(x.what === x.from ? x.what : `${x.what}, ${x.from}`), n ? 18 : 30), 'txt', `due:${x.path}`), s('  ')), due: x.days })
+  if (!due.length && !noted.length) L.push(ln(...emptySegs(ctx, 'todos', s('  []', 'punc'), s('   # nothing due', 'com'))))
   const nextRev = v.reviews.find((r) => !r.reviewed)
   L.push(blank(), ln(s('## ', 'kw'), s('review', 'fn'), s(n ? '' : '   // the first leetcode review due', 'com tip')))
   if (nextRev) {
@@ -180,6 +183,9 @@ export function today(ctx: Ctx): Line[] {
   void x
   return L
 }
+
+/** The start of a row for a whole day: an all-day event, or a date written in Notes. */
+const wholeSegs = (e: SampleAllDay): Seg[] => [s(e.due ? '◆ ' : '▌ ', e.due ? 'hot' : 'dim'), s(pad(wholeWord(e), 9), 'num')]
 
 /** What can't be undone: the first click asks, the second does it. */
 const askSeg = (ctx: Ctx, key: string, word: string, act: string): Seg => {
@@ -218,7 +224,7 @@ export function day(ctx: Ctx): Line[] {
   const L: Line[] = [ln(s('$ waypoint day --today', 'fn')), ln(s(`  ${lc(now.dateShort)} · 8 am to 10 pm`, 'com'))]
   const allDay = [
     ...data.events.filter((e) => e.kind === 'deadline').map((e) => s(`◆ ${lc(e.title)} `, 'hot')),
-    ...(data.allDay ?? []).filter((e) => e.day === ctx.view.now.day).map((e) => s(`▌ ${lc(e.title)} `, 'txt')),
+    ...wholeDays(data).filter((e) => e.day === ctx.view.now.day).map((e) => s(`${e.due ? '◆ ' : '▌ '}${lc(e.title)} `, e.due ? 'hot' : 'txt', e.due ? `due:${e.due}` : '')),
   ]
   L.push(ln(s(' all day ', 'dim'), s('┊ ', 'faint'), ...(allDay.length ? allDay : [s(emptyWord(ctx, 'week', 'none today'), 'faint')])))
   for (let h = 8; h < 22; h++) {
@@ -641,7 +647,7 @@ function weekGrid(ctx: Ctx): Line[] {
       L.push(ln(s('## ', 'kw'), s(d, today ? 'br b' : 'fn', `cday:${di}`), s(today ? '  today' : '', 'br')))
       let nowShown = !today
       const whole = wk.allDay.filter((e) => e.day === di)
-      for (const e of whole) L.push(ln(s('▌ ', 'dim'), s(pad('all day', 9), 'num'), s(trunc(lc(e.title), 24), 'txt')))
+      for (const e of whole) L.push(ln(...wholeSegs(e), s(trunc(lc(e.title), 24), e.due ? 'hot' : 'txt', e.due ? `due:${e.due}` : '')))
       for (const e of evs) {
         if (!nowShown && e.start > now.hour) {
           L.push(ln(s(`━━ now ${lc(now.time)} ━━`, 'hot')))
@@ -664,7 +670,7 @@ function weekGrid(ctx: Ctx): Line[] {
       const e = wk.events.find((x) => x.day === di && x.kind === 'deadline' && x.end - x.start >= 8)
       return [
         ...(e ? [{ t: '◆ ' + lc(e.title), c: 'hot', a: `ev:${eventKey(e)}` }] : []),
-        ...wk.allDay.filter((x) => x.day === di).map((x) => ({ t: '▌ ' + lc(x.title), c: 'txt', a: '' })),
+        ...wk.allDay.filter((x) => x.day === di).map((x) => ({ t: (x.due ? '◆ ' : '▌ ') + lc(x.title), c: x.due ? 'hot' : 'txt', a: x.due ? `due:${x.due}` : '' })),
       ]
     })
     for (let r = 0; r < Math.max(1, ...tops.map((x) => x.length)); r++) {
@@ -734,7 +740,7 @@ function monthGrid(ctx: Ctx): Line[] {
         const on = found[i]
         if (!d || !on) return s(pad('', CWm), '')
         const items = [
-          ...on.allDay.map((e) => ({ t: `▌${lc(e.title)}`, c: 'dim' })),
+          ...on.allDay.map((e) => ({ t: `${e.due ? '◆' : '▌'}${lc(e.title)}`, c: e.due ? 'hot' : 'dim' })),
           ...on.events.map((e) => ({ t: `▌${lc(e.title)}`, c: e.kind === 'deadline' ? 'hot' : wsCls(e.ws) })),
         ]
         const e = items[k]
@@ -771,7 +777,7 @@ export function calSide(ctx: Ctx): Line[] {
   L.push(blank(), ln(s('## ', 'kw'), s(labels[pd] ?? 'day', 'fn'), s('  events', 'com')))
   const evs = wk.events.filter((e) => e.day === pd).sort((a, b) => a.start - b.start)
   const whole = wk.allDay.filter((e) => e.day === pd)
-  for (const e of whole) L.push(ln(s('▌ ', 'dim'), s(pad('all day', 9), 'num'), s(trunc(lc(e.title), n ? 16 : 20), 'txt'), s('  '), s('remove', 'lens', `evrm:${refOf(e)}`)))
+  for (const e of whole) L.push(ln(...wholeSegs(e), s(trunc(lc(e.title), n ? 16 : 20), e.due ? 'hot' : 'txt', e.due ? `due:${e.due}` : ''), ...(e.due ? [] : [s('  '), s('remove', 'lens', `evrm:${refOf(e)}`)])))
   for (const e of evs) {
     const d = st.eventDone[eventKey(e)]
     L.push(ln(s(e.kind === 'deadline' ? '◆ ' : '▌ ', e.kind === 'deadline' ? 'hot' : wsCls(e.ws), `ev:${eventKey(e)}`), s(pad(t12(e.start), 9), 'num', `ev:${eventKey(e)}`), s(trunc(lc(e.title), n ? 20 : 26), d ? 'txt done' : 'txt', `ev:${eventKey(e)}`)))
@@ -1030,10 +1036,11 @@ function noteLens(ctx: Ctx): Line[] {
 export function noteDoc(ctx: Ctx): Line[] {
   const text = ctx.ui.noteText
   const lead = noteLens(ctx)
+  const dues = new Map(duesOf(text, ctx.view.now.iso).map((x) => [x.line, x.days]))
   if (ctx.hub && !ctx.hub.page.loaded) return [...lead, ln(s(ctx.hub.page.id ? '// loading the page' : '// no pages yet', 'com'))]
   if (ctx.ui.noteMode === 'edit') {
     const marks = changedLines(ctx.ui.noteSeed, text)
-    return [...lead, ...text.split('\n').map((raw, i) => marked({ s: mdSegs(raw, false, notesOf(ctx)), wrap: true, id: `h:${i}` }, marks[i]))]
+    return [...lead, ...text.split('\n').map((raw, i) => marked({ s: mdSegs(raw, false, notesOf(ctx)), wrap: true, id: `h:${i}`, due: dues.get(i) }, marks[i]))]
   }
   const L: Line[] = [...lead]
   const linkSegs = (t: string, c: string): Seg[] =>
@@ -1046,6 +1053,7 @@ export function noteDoc(ctx: Ctx): Line[] {
     else if (md.kind === 'item') L.push({ s: [s('• ', 'punc'), ...linkSegs(md.text, 'txt')], wrap: true })
     else if (md.kind === 'p') L.push({ s: linkSegs(md.text, 'txt'), wrap: true })
     else if (L[L.length - 1].s.length && !L[L.length - 1].lens) L.push(blank())
+    if (dues.has(i)) L[L.length - 1] = { ...L[L.length - 1], due: dues.get(i) }
   })
   return L
 }

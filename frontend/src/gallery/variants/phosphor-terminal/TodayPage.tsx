@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react'
 import { eventKey } from '../../demo'
 import type { Hub } from '../../kit/hub'
+import { duesSoon, openDue } from '../../kit/dues'
+import { DueSign } from '../../kit/DueSign'
 import { useKeys } from '../../kit/keys'
 import { CELLS, DAY, loadCells, tokenDates } from '../../kit/rules'
 import { isLate, whenWords, type Todo } from '../../kit/todo'
@@ -113,6 +115,17 @@ export function TodayPage({ d, hub, only }: { d: Demo; hub: Hub; only: string | 
                 <span>{t.text}</span>
                 <i aria-hidden />
                 <b className="pt-hotb">{whenWords(t.when)}</b>
+              </li>
+            ))}
+            {duesSoon(d.state.data.dues, v.now.iso).map((x) => (
+              <li key={`${x.path}${x.line}`}>
+                <button type="button" title={`Open ${x.path}`} onClick={() => openDue(d, hub, x.path)}>
+                  <span>{x.what === x.from ? x.what : `${x.what}, ${x.from}`}</span>
+                  <i aria-hidden />
+                  <span>
+                    <DueSign days={x.days} still />
+                  </span>
+                </button>
               </li>
             ))}
             {deadlines.map((e) => (

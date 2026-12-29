@@ -167,6 +167,7 @@ No design may offer sending, replying or drafting mail: Waypoint never sends ema
 | UR-NOT-13 | RECENT: the 8 pages saved last, with how long ago | rows |
 | UR-NOT-14 | HISTORY: last commit, number of commits, the last 5 commit times | text |
 | UR-NOT-15 | STATS: words, open and done checklist lines, last saved | text |
+| UR-NOT-16 | A line with a date (`Class -> work -> December 15`) has a due sign with the days left, flashing from 2 days before; the date shows on Today and on the Calendar, and a click opens its page | sign, rows |
 
 ## Models
 

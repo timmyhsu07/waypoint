@@ -3,6 +3,7 @@
 // sleep and wake, mail saves drafts and never sends, the switcher filters and runs a row.
 
 import { parseTask } from '../tasks/parse'
+import { duesInWeek } from './kit/dues'
 import type { ThemeId } from '../themes'
 import {
   SAMPLE_DATA,
@@ -859,6 +860,9 @@ function dayName(d: number) {
   return DAY_NAMES[d].slice(0, 3)
 }
 
+/** This week's rows above the hours: what Notes says is due, then the all-day events. */
+export const wholeDays = (data: DemoData): SampleAllDay[] => [...duesInWeek(data.dues, clockOf(clockOf(data.now).monday.getTime()).iso), ...(data.allDay ?? [])]
+
 export type WeekView = { label: string; range: string; events: SampleEvent[]; allDay: SampleAllDay[]; state: OtherWeek['state']; sample: boolean }
 
 /**
@@ -867,13 +871,13 @@ export type WeekView = { label: string; range: string; events: SampleEvent[]; al
  */
 export function week(s: DemoState): WeekView {
   const c = clockOf(s.data.now)
-  if (s.weekOffset === 0) return { label: c.weekLabel, range: rangeText(c.monday, c.sunday), events: [...s.data.week, ...s.addedEvents], allDay: s.data.allDay ?? [], state: 'ready', sample: true }
+  if (s.weekOffset === 0) return { label: c.weekLabel, range: rangeText(c.monday, c.sunday), events: [...s.data.week, ...s.addedEvents], allDay: wholeDays(s.data), state: 'ready', sample: true }
   const start = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 7 * s.weekOffset)
   const end = new Date(c.monday.getFullYear(), c.monday.getMonth(), c.monday.getDate() + 6 + 7 * s.weekOffset)
   const fmt = (d: Date) => `${d.getDate()} ${monthName(d)}`
   const other = s.data.otherWeeks?.[clockOf(start.getTime()).iso]
   const state = other?.state ?? (s.data.otherWeeks ? 'loading' : 'ready')
-  return { label: `Week ${s.data.otherWeeks ? isoWeek(start) : c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: other?.events ?? [], allDay: other?.allDay ?? [], state, sample: false }
+  return { label: `Week ${s.data.otherWeeks ? isoWeek(start) : c.week + s.weekOffset}`, range: `${fmt(start)} to ${fmt(end)}`, events: other?.events ?? [], allDay: [...duesInWeek(s.data.dues, clockOf(start.getTime()).iso), ...(other?.allDay ?? [])], state, sample: false }
 }
 
 /** "Lunch with lab Friday 12:30" -> Friday 12:30 PM for 1 hour. A bare hour under 8 means PM. */
@@ -942,7 +946,7 @@ export function dayEvents(s: DemoState, date: Date): Pick<WeekView, 'events' | '
 /** The dates (YYYY-MM-DD) with an event, all-day ones too, in any week the live app has loaded. */
 function eventDates(s: DemoState): Set<string> {
   const { monday } = clockOf(s.data.now)
-  const dates = new Set<string>()
+  const dates = new Set((s.data.dues ?? []).map((x) => x.date))
   const add = (from: Date, list: { day: number }[]) =>
     list.forEach((e) => dates.add(clockOf(new Date(from.getFullYear(), from.getMonth(), from.getDate() + e.day).getTime()).iso))
   add(monday, [...s.data.week, ...(s.data.allDay ?? [])])

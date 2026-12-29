@@ -5,6 +5,7 @@ import { Fragment } from 'react'
 import { dayEvents, eventKey, type WeekView } from '../../demo'
 import type { Hub } from '../../kit/hub'
 import { loadOf } from '../../kit/hubLive'
+import { wholeText, wholeWord } from '../../kit/dues'
 import { useKeys } from '../../kit/keys'
 import { RemoveCorner } from '../../kit/EventRemoval'
 import { WeekPick, turner } from '../../kit/WeekPick'
@@ -107,7 +108,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
                     <span key={name} title={name}>
                       {allDay
                         .filter((e) => e.day === i)
-                        .map((e) => e.title)
+                        .map(wholeText)
                         .join(', ')}
                     </span>
                   ))
@@ -190,7 +191,7 @@ export function CalendarPage({ d, hub }: { d: Demo; hub: Hub }) {
               <li key={`all${i}`} className="pt-line">
                 <span>{e.title}</span>
                 <i aria-hidden />
-                <span>All day</span>
+                <span>{e.due ? 'Due' : 'All day'}</span>
                 <RemoveCorner d={d} e={e} />
               </li>
             ))}
@@ -283,8 +284,8 @@ function Month({ d, hub, goTo, dayOn }: { d: Demo; hub: Hub; goTo: (x: Date) => 
                 {x.day}
               </button>
               {whole.map((e, k) => (
-                <span key={`all${k}`} className="pt-mchip" title={`${e.title}, all day`}>
-                  {e.title}
+                <span key={`all${k}`} className="pt-mchip" title={`${e.title}, ${wholeWord(e)}`}>
+                  {wholeText(e)}
                 </span>
               ))}
               {list.slice(0, 3 - whole.length).map((e) => (

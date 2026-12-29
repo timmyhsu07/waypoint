@@ -22,6 +22,7 @@ from waypoint import (
     live,
     mail,
     nodes,
+    note_dues,
     notes,
     practice,
     sheets,
@@ -236,6 +237,7 @@ def create_app(
     app.include_router(status.router)
     app.include_router(spotify.router)
     app.include_router(notes.router)
+    app.include_router(note_dues.router)
     app.include_router(live.router)
 
     if (s.ui_dist / "index.html").is_file():

@@ -180,3 +180,16 @@ describe.each(DESIGNS)('%s', (_, Design) => {
     expect(h.querySelector('.cx-pop')).toBeNull()
   })
 })
+
+describe('a due date written in Notes', () => {
+  // Wednesday 23 December 2026, noon; the date is the next day.
+  const dues = [{ path: 'week/w.md', line: 3, what: 'Synthetic essay', from: 'Course', when: 'December 24', date: '2026-12-24' }]
+  it.each(DESIGNS)('%s shows it on Today with the days left, and on the Calendar with nothing to remove', async (_, Design) => {
+    const el = await show(Design, 'today', { ...data(false), dues })
+    expect(el.textContent).toMatch(/synthetic essay/i)
+    expect(el.querySelector('.kit-due')?.textContent).toMatch(/tomorrow/)
+    const cal = await show(Design, 'calendar', { ...data(false), dues, weekDays: ['Mon 21', 'Tue 22', 'Wed 23', 'Thu 24', 'Fri 25', 'Sat 26', 'Sun 27'] })
+    expect(cal.textContent).toMatch(/(due: |◆ )synth/i)
+    expect(cal.querySelector('.kit-rmx, [data-act^="evrm:"]')).toBeNull()
+  })
+})

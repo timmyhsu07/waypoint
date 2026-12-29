@@ -8,6 +8,7 @@ import './eventRemoval.css'
 
 /** The cross on an event's corner: 28 px to hit, seen on hover, with the keyboard, and while the event is picked. */
 export function RemoveCorner({ d, e, className, style }: { d: Demo; e: SampleEvent | SampleAllDay; className?: string; style?: React.CSSProperties }) {
+  if ('due' in e && e.due) return null
   return (
     <button type="button" className={`kit-rmx ${className ?? ''}`} style={style} aria-label={`Remove ${e.title} from Waypoint`} title="Remove from Waypoint" onClick={() => d.removeEvent(e)}>
       <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>

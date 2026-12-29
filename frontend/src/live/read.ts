@@ -9,7 +9,7 @@ export type LiveGroup = { version: string; parts?: Parts }
 export type LiveAnswer = { groups: Partial<Record<Group, LiveGroup>> }
 
 type Names =
-  | 'getWorkspaces' | 'getNodes' | 'getWindows' | 'getWorkspaceItems' | 'getLinks' | 'getTasks' | 'getToday' | 'getMail' | 'getWeek' | 'getHiddenEvents' | 'getNotes'
+  | 'getWorkspaces' | 'getNodes' | 'getWindows' | 'getWorkspaceItems' | 'getLinks' | 'getTasks' | 'getToday' | 'getMail' | 'getWeek' | 'getHiddenEvents' | 'getNoteDues' | 'getNotes'
   | 'getNote' | 'getNoteHistory' | 'getPrep' | 'getPractice' | 'getPrepSyncPreview' | 'getModels' | 'getUsage' | 'getStatus' | 'getStoryCheck'
   | 'getSuggestions' | 'getSpotify' | 'getSettings'
 export type Reader = Pick<typeof api, Names>
@@ -31,6 +31,7 @@ export function readerOf(parts: Parts): Reader {
     getToday: () => at('/api/today'),
     getMail: async (filter = 'all') => (await at<{ threads: api.MailThread[] }>(`/api/mail?filter=${filter}`)).threads,
     getHiddenEvents: async () => (await at<{ hidden: api.HiddenEvent[] }>('/api/calendar/hidden')).hidden,
+    getNoteDues: async () => (await at<{ dues: api.NoteDue[] }>('/api/notes/dues')).dues,
     getWeek: (start, days) => at(`/api/calendar/week?start=${start}&days=${days}`),
     getNotes: () => at('/api/notes'),
     getNote: (path) => at(`/api/notes/page?path=${page(path)}`),

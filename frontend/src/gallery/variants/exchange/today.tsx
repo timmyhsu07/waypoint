@@ -8,6 +8,8 @@ import { Clock } from './Clock'
 import { wait } from './ctx'
 import { FROM, TO } from './dots'
 import { inOrder, span, wsColor } from './helpers'
+import { duesSoon, openDue } from '../../kit/dues'
+import { DueSign } from '../../kit/DueSign'
 import { AddTodo, NextPanel, Panel, Playing, PracticePanel, Row, Tear, TodoRow, WeekPanel, type Ctx } from './parts'
 
 export function TodayPage({ ctx }: { ctx: Ctx }) {
@@ -46,6 +48,7 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
 
       <div className="ex-col">
         <NextPanel ctx={ctx} />
+        <DuesPanel ctx={ctx} />
         <WeekPanel ctx={ctx} className="grow" />
       </div>
 
@@ -68,5 +71,25 @@ export function TodayPage({ ctx }: { ctx: Ctx }) {
         </Panel>
       </div>
     </div>
+  )
+}
+
+/** What Notes says is due soon; a click opens the page it is written on. */
+function DuesPanel({ ctx }: { ctx: Ctx }) {
+  const { d, hub } = ctx
+  const list = duesSoon(d.state.data.dues, hub.v.now.iso)
+  if (!list.length) return null
+  return (
+    <Panel name="Due" label="Due, from Notes" right="from Notes" className="ex-due">
+      {list.map((x) => (
+        <button key={`${x.path}${x.line}`} type="button" className="due" title={`Open ${x.path}`} onClick={() => openDue(d, hub, x.path)}>
+          <span className="tt">
+            <b>{x.what}</b>
+            <span>{x.from === x.what ? x.when : `${x.from}, ${x.when}`}</span>
+          </span>
+          <DueSign days={x.days} />
+        </button>
+      ))}
+    </Panel>
   )
 }

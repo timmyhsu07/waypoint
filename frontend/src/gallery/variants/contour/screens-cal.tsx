@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { clockOf, eventKey, wsName } from '../../demo'
+import { wholeText } from '../../kit/dues'
 import { EventRemoval } from '../../kit/EventRemoval'
 import { DAY_END, DAY_START, hourLabel12, type SampleEvent } from '../../sample'
 import { nowOf } from './now'
@@ -127,7 +128,7 @@ export function CalendarScreen({ d, o }: ScreenProps) {
               <span className="ct-meta">All day</span>
               {WEEK_DAYS.map((_, i) => (
                 <span key={i} className="ct-meta">
-                  {allDay ? ALL_DAY[i] ?? '' : ''}
+                  {[allDay && ALL_DAY[i], ...wk.allDay.filter((e) => e.day === i).map(wholeText)].filter(Boolean).join(', ')}
                 </span>
               ))}
             </div>

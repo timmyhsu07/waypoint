@@ -4,6 +4,7 @@
 import { Fragment, useMemo, type CSSProperties } from 'react'
 import { dayEvents, eventKey } from '../../demo'
 import { loadOf } from '../../kit/hubLive'
+import { wholeText, wholeWord } from '../../kit/dues'
 import { useKeys } from '../../kit/keys'
 import { DAY, addDays, sideBySide, weekOf } from '../../kit/rules'
 import { RemoveCorner } from '../../kit/EventRemoval'
@@ -77,7 +78,7 @@ export function CalendarPage({ ctx }: { ctx: Ctx }) {
           {on.allDay.map((e, i) => (
             <div key={`${i}${e.title}`} className="ex-row">
               <span className="t">{e.title}</span>
-              <span className="m">all day</span>
+              <span className="m">{wholeWord(e)}</span>
               <RemoveCorner d={d} e={e} />
             </div>
           ))}
@@ -134,7 +135,7 @@ function Week({ ctx, pick }: { ctx: Ctx; pick: (e: SampleEvent) => void }) {
           const list = v.week.events.filter((e) => e.day === i)
           const cols = sideBySide(list, LEAST)
           const load = list.filter((e) => e.kind === 'event').reduce((n, e) => n + e.end - e.start, 0)
-          const whole = v.week.allDay.filter((e) => e.day === i).map((e) => e.title).join(', ')
+          const whole = v.week.allDay.filter((e) => e.day === i).map(wholeText)
           return (
             <li key={name} data-today={today || undefined} aria-label={date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}>
               <p className="name">
@@ -143,9 +144,11 @@ function Week({ ctx, pick }: { ctx: Ctx; pick: (e: SampleEvent) => void }) {
                 </b>
                 <span>{load > 0 && hours(load)}</span>
               </p>
-              {whole && (
-                <p className="whole" title={whole}>
-                  {whole}
+              {whole.length > 0 && (
+                <p className="whole" title={whole.join(', ')}>
+                  {whole.map((t, k) => (
+                    <span key={`${k}${t}`}>{t}</span>
+                  ))}
                 </p>
               )}
               <div className="track">
@@ -218,7 +221,7 @@ function Month({ ctx, pick }: { ctx: Ctx; pick: (e: SampleEvent) => void }) {
               </button>
               {allDay.slice(0, 3).map((e, i) => (
                 <span key={`${i}${e.title}`} className="chip" title={e.title}>
-                  <span className="dim">all day</span> {e.title}
+                  <span className="dim">{wholeWord(e)}</span> {e.title}
                 </span>
               ))}
               {list.slice(0, room).map((e) => (
