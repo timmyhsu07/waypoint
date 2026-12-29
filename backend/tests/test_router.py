@@ -15,6 +15,7 @@ from waypoint.llm import cooldowns
 from waypoint.llm.backends.anthropic_api import AnthropicApi
 from waypoint.llm.backends.base import BackendError
 from waypoint.llm.backends.claude_cli import ClaudeCli
+from waypoint.llm.jobs import set_order
 from waypoint.llm.keychain import MemoryKeychain
 from waypoint.llm.router import (
     NoModelAvailable,
@@ -126,8 +127,9 @@ def test_output_failures_move_on_and_stop_after_two(conn, make):
     assert runs(conn)[0]["error_kind"] == "output" and runs(conn)[0]["cooldown_until_ms"] is None
     assert cooldowns.active(conn, T0) == []
     b = fake_backends(pro=[BackendError("cut off", output=True)], api=[{"bad": 1}])
+    set_order(conn, "triage", ["claude:sonnet", "anthropic:claude-sonnet-5-5", "claude:haiku"])
     with pytest.raises(RouterError) as e:
-        make(b).call("draft_reply", "draft", Ok, system="s")
+        make(b).call("triage", "mail", Ok, system="s")
     assert e.value.kind == "output"
     assert [c["model"] for c in b["claude"].calls] == ["claude:sonnet"]  # claude:haiku, third, never tried
 
@@ -236,17 +238,10 @@ def test_status_shape(conn, make):
     assert p["anthropic"]["today"]["calls"] == 2 and p["anthropic"]["today"]["tokens"] == 220
     assert p["anthropic"]["today"]["est_cost_usd"] == pytest.approx(0.0004)
     jobs = {j["job"]: j for j in s["jobs"]}
-    assert list(jobs) == [
-        "triage",
-        "parse_event",
-        "shutdown",
-        "draft_reply",
-        "chat",
-        "story_internships",
-        "test",
-    ]
-    t = jobs["triage"]
-    assert (t["feature_id"], t["default"], t["editable"], t["tokens_today"]) == ("C1", True, True, 110)
+    assert list(jobs) == ["story_internships", "test"]  # only what something calls (0.19 T4)
+    assert (jobs["story_internships"]["default"], jobs["story_internships"]["editable"]) == (True, True)
+    t = jobs["test"]
+    assert (t["feature_id"], t["default"], t["editable"], t["tokens_today"]) == ("K8", True, False, 110)
     assert t["order"][0] == {
         "spec": "claude:haiku",
         "provider": "claude",

@@ -403,7 +403,7 @@ class Router:
                 }
             )
 
-        jobs = [self._job_row(conn, name, now) for name in JOBS]
+        jobs = [self._job_row(conn, name, now) for name, job in JOBS.items() if not job.off]
 
         local = self.backends.get("ollama")
         local_names = local.models() if local is not None and hasattr(local, "models") else []

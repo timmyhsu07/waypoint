@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from waypoint.llm.models import parse_spec
 
 HAIKU_FIRST = ("claude:haiku", "anthropic:claude-haiku-5-5")
-SONNET_FIRST = ("claude:sonnet", "anthropic:claude-sonnet-5-5")
 MAX_ORDER = 4
 ORDER_KEY = "llm.order."
 CAP_KEY = "llm.daily_token_cap"
@@ -23,17 +22,14 @@ class Job:
     feature_id: str
     order: tuple[str, ...]
     max_output_tokens: int
+    off: bool = False  # nothing calls it now, so the Models page leaves it out
 
 
 JOBS: dict[str, Job] = {
     j.name: j
     for j in (
-        # C1: ~17 tokens a label (423 for a batch of 25, live); the API gets no headroom over this cap.
-        Job("triage", "C1", HAIKU_FIRST, 700),
-        Job("parse_event", "B5", HAIKU_FIRST, 200),
-        Job("shutdown", "A2", HAIKU_FIRST, 400),
-        Job("draft_reply", "C2", (*SONNET_FIRST, "claude:haiku"), 600),
-        Job("chat", "J1", SONNET_FIRST, 1500),
+        # C1, off since 0.7: ~17 tokens a label (423 for 25, live); the API gets no headroom over this cap.
+        Job("triage", "C1", HAIKU_FIRST, 700, off=True),
         # G7: reading zero2sudo's story frames needs a model that reads images.
         Job("story_internships", "G7", ("chatgpt:default",), 1500),
         Job("test", "K8", (*HAIKU_FIRST, "chatgpt:default", "gemini:default"), 50),

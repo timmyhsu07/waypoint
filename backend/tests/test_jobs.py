@@ -12,8 +12,8 @@ def test_set_and_reset_order(conn):
     reset_order(conn, "triage")
     assert order_for(conn, "triage") == JOBS["triage"].order
     assert conn.execute("SELECT COUNT(*) FROM settings WHERE key = 'llm.order.triage'").fetchone()[0] == 0
-    set_order(conn, "chat", ["ollama:qwen3:8b"])
-    assert order_for(conn, "chat") == ("ollama:qwen3:8b",)
+    set_order(conn, "story_internships", ["ollama:qwen3:8b"])
+    assert order_for(conn, "story_internships") == ("ollama:qwen3:8b",)
 
 
 @pytest.mark.parametrize(

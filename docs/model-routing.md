@@ -31,6 +31,8 @@ Written 2026-12-03. Modeled on how Roamies (github.com/KenKaiii/Roamies, `showca
 ### Picking by job (K10)
 Waypoint knows the job from the feature that calls it, so no guessing from words. Settings hold one spec per job plus a default:
 
+Only `story_internships` (G7) and `test` (K8) are in the code since 0.19 (T4), with `triage` kept but off. The others are plans: each comes back with the feature that calls it.
+
 | Job | Feature | Default | Backups, in order | Last resort |
 |---|---|---|---|---|
 | `triage` | C1 | `claude:haiku` | `anthropic:haiku`, `ollama:<small>` | rules only (O2), mark "untriaged" |
