@@ -34,7 +34,7 @@
 .cx-design:hover svg { border-color: var(--x-fg); }
 .cx-design[aria-pressed='true'] span { color: var(--x-on); font-weight: 600; }
 .cx-design[aria-pressed='true'] svg { border-color: var(--x-on); outline: 1px solid var(--x-on); }
-.cx-designs[data-small] { grid-template-columns: repeat(4, 1fr); }
+.cx-designs[data-small] { grid-template-columns: repeat(3, 1fr); }
 .cx-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; }
 .cx-designs + .cx-colors { margin-top: 12px; }
 .cx-color { display: block; white-space: nowrap; }
