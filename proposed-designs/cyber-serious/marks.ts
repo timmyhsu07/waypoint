@@ -1,5 +1,5 @@
 // Seven wordmarks drawn for Waypoint. In each, all eight letters are one height, stand 7 apart and share one rule for their corners.
-import { RING, W } from '../../frontend/src/gallery/kit/brandShapes'
+import { RING, W } from './src/gallery/kit/brandShapes'
 type P = number[][]
 export type Mark = { id: string; name: string; what: string; gap: number; kern?: Record<number, number>; soft: number; letters: [width: number, shapes: P[], arcs?: string][] }
 const p = (...n: number[]): P => { const o: P = []; for (let i = 0; i < n.length; i += 2) o.push([n[i], n[i + 1]]); return o }

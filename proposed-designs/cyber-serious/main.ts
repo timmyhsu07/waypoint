@@ -1,11 +1,11 @@
 import { DRAW, noise } from './dots'
 import { MARKS, shapes, type Mark } from './marks'
-import { dues, esc, mirror, NOTE0, PAGES, S, shell, svg } from './pages'
+import { dues, esc, inks, mirror, NC, NOTE0, PAGES, S, shell, svg } from './pages'
 const $ = <T extends HTMLElement = HTMLElement>(q: string, r: ParentNode = document) => r.querySelector<T>(q)
 const $$ = <T extends HTMLElement = HTMLElement>(q: string, r: ParentNode = document) => [...r.querySelectorAll<T>(q)]
-const KEY = 'waypoint-serious-2'
+const KEY = 'waypoint-serious-3'
 type St = { mark: string; look: string; tone: string; ok: Record<string, boolean>; note: Record<string, string>; chosen: Record<string, boolean> }
-const P: St = { mark: 'cut', look: 'hq', tone: 'crimson', ok: {}, note: {}, chosen: {} }
+const P: St = { mark: 'lean', look: 'grid', tone: 'amber', ok: {}, note: {}, chosen: {} }
 try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch { /* private window */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(P)) } catch { /* same */ } }
 S.notes = NOTE0
@@ -113,7 +113,7 @@ const pickRow = (name: string, l: [string, string, string][], v: string) => `<fi
 function panel() {
   $('#tabs')!.innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${n}${P.ok[k] ? ' <i>✓</i>' : ''}</button>`).join('')
   const pg = PAGES.find((p) => p.id === tab)
-  $('#side')!.innerHTML = `${pickRow('Look', LOOKS, P.look)}<button id="cmp" aria-pressed="${all}">${all ? 'Back to one' : 'See all six looks'}</button>${pickRow('Color', TONES, P.tone)}<p class="keys">Keys: ← → page, ↑ ↓ look, C color, F full size</p><hr><h2>${TABS.find((t) => t[0] === tab)![1]}</h2>${pg ? `<ul>${pg.did.map((d) => `<li>${d}</li>`).join('')}</ul>` : `<p>Eight letters, all one height, set as one block. Seven tries, drawn for Waypoint. The characters are typed inside the exact outline, then a line of light leaves it solid.</p>${MARKS.map((m) => `<label class="mk"><input type="radio" name="mark" value="${m.id}" ${P.mark === m.id ? 'checked' : ''}>${svg(m)}<b>${m.name}</b><span>${m.what}</span></label>`).join('')}<button id="again">Play it again</button>`}
+  $('#side')!.innerHTML = `${pickRow('Look', LOOKS, P.look)}<button id="cmp" aria-pressed="${all}">${all ? 'Back to one' : 'See all six looks'}</button>${pickRow('Color', TONES, P.tone)}<p class="keys">Keys: ← → page, ↑ ↓ look, C color, F full size</p><hr><h2>${TABS.find((t) => t[0] === tab)![1]}</h2>${pg ? `<ul>${pg.did.concat(pg.html0 ?? []).filter(Boolean).map((d) => `<li>${d}</li>`).join('')}</ul>` : `<p>Eight letters, all one height, set as one block. Seven tries, drawn for Waypoint. The characters are typed inside the exact outline, then a line of light leaves it solid.</p>${MARKS.map((m) => `<label class="mk"><input type="radio" name="mark" value="${m.id}" ${P.mark === m.id ? 'checked' : ''}>${svg(m)}<b>${m.name}</b><span>${m.what}</span></label>`).join('')}<button id="again">Play it again</button>`}
   <label class="ok"><input type="checkbox" id="okb" ${P.ok[tab] ? 'checked' : ''}> ${pg ? 'This page is good' : 'This is the one'}</label><label class="f">What to change<textarea id="nt" placeholder="Anything to change">${esc(P.note[tab] || '')}</textarea></label>`
   $('#cnt')!.textContent = `${TABS.filter(([k]) => P.ok[k]).length} of ${TABS.length} good`
 }
@@ -136,15 +136,20 @@ document.addEventListener('click', async (e) => {
   if (!d.act) return
   const [k, v] = d.act.split(':')
   if (k === 'done') S.done[v] = !S.done[v]; else if (k === 'ws') S.ws = v; else if (k === 'mail') S.mail = v; else if (k === 'sys') S.open = !S.open; else if (k === 'kind') S.kind = v
+  else if (k === 'colors') NC.open = !NC.open
+  else if (k === 'ink') { const c = d.act.split(':')[2]; if (v === 'h') NC.heading = c; else if (v[0] === 'p') NC.parts[+v.slice(1)] = c; else NC.words[+v.slice(1)][1] = c }
+  else if (k === 'unword') NC.words.splice(+v, 1)
   else if (k === 'open') { S.ws = v; return go('workspaces') }
-  else if (k === 'tpl') { const t = $<HTMLTextAreaElement>('#note')!; const s = '[Class/Topic] -> [specific name of assignment] -> [Month Date]'; t.value = t.value.replace(/\n*$/, '\n') + s; type(); t.focus(); t.setSelectionRange(t.value.length - s.length, t.value.length - s.length + 13); t.scrollTop = t.scrollHeight; return }
+  else if (k === 'tpl') { const t = $<HTMLTextAreaElement>('#note')!; const s = NC.template; const one = /^[^\]]*\]/.exec(s)?.[0].length ?? s.length; t.value = t.value.replace(/\n*$/, '\n') + s; type(); t.focus(); t.setSelectionRange(t.value.length - s.length, t.value.length - s.length + one); t.scrollTop = t.scrollHeight; return }
   else return
   stage(); $(`.cy [data-act="${d.act}"]`)?.focus({ preventScroll: true })
 })
-function type() { const t = $<HTMLTextAreaElement>('#note')!; S.notes = t.value; const m = $('.cy .mir')!; m.innerHTML = mirror(S.notes); m.scrollTop = t.scrollTop; $('#dues')!.innerHTML = dues() }
+function type() { const t = $<HTMLTextAreaElement>('#note')!; S.notes = t.value; const m = $('.cy .mir')!; m.innerHTML = mirror(S.notes); m.scrollTop = t.scrollTop; const u = $('#dues'); if (u) u.innerHTML = dues() }
 document.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (t.id === 'note') $('.cy .mir')!.scrollTop = t.scrollTop }, true)
 document.addEventListener('input', (e) => { const t = e.target as HTMLTextAreaElement; if (t.id === 'note') type(); else if (t.id === 'nt') { P.note[tab] = t.value; keep() } })
 document.addEventListener('change', (e) => {
+  const q = e.target as HTMLInputElement
+  if (q.id === 'tplt') { if (q.isConnected && q.value !== NC.template) { NC.template = q.value; stage() } return }
   const t = e.target as HTMLInputElement
   if (t.name === 'Look') P.look = t.value; else if (t.name === 'Color') P.tone = t.value; else if (t.name === 'mark') P.mark = t.value; else if (t.id === 'okb') P.ok[tab] = t.checked; else return
   keep(); const sc = $('#side')!.scrollTop; panel(); $('#side')!.scrollTop = sc
@@ -152,6 +157,9 @@ document.addEventListener('change', (e) => {
 })
 const turn = <T,>(l: T[], at: number, by: number) => l[(at + by + l.length) % l.length]
 document.addEventListener('keydown', (e) => {
+  const f = e.target as HTMLInputElement
+  if (e.key === 'Enter' && f.id === 'addw' && f.value.trim()) { NC.words.push([f.value.trim(), 'go']); stage(); return $('#addw')!.focus() }
+  if (e.key === 'Enter' && f.id === 'tplt') { NC.template = f.value; stage(); return $('#tplt')!.focus() }
   const el = e.target as HTMLElement
   if (/TEXTAREA|SELECT/.test(el.tagName) || (el.tagName === 'INPUT' && !/radio|checkbox/.test((el as HTMLInputElement).type)) || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return
   if (e.key === 'f' || (e.key === 'Escape' && document.body.hasAttribute('data-full'))) return $('#full')!.click()

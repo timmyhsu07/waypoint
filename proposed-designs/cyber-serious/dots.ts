@@ -1,6 +1,6 @@
 // Everything drawn is dots, and nearly every dot is data: the day as a sun, the week as a ridge, tokens, and Earth with the Moon and Sun.
 import { LAND } from './land'
-import { EVENTS, NOW, TODOS, TOKENS_14D, WEEK } from '../../frontend/src/gallery/sample'
+import { EVENTS, NOW, TODOS, TOKENS_14D, WEEK } from './src/gallery/sample'
 export type G = CanvasRenderingContext2D
 export type Of = (v: string) => string
 export type Draw = (g: G, w: number, h: number, t: number, of: Of) => void
