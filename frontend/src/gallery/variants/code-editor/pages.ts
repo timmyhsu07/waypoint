@@ -606,7 +606,7 @@ function removalLines(ctx: Ctx): Line[] {
   const { removing, removedNow } = ctx.state
   const L: Line[] = []
   if (removing) {
-    L.push(ln(s(`remove ${trunc(lc(removing.title), 24)}? it repeats`, 'hot')))
+    L.push(anchor(ln(s(`remove ${trunc(lc(removing.title), 24)}? it repeats`, 'hot')), 'removing'))
     L.push(lensRow('', [s('only this one', 'lens', 'evrmgo:one'), s('every one', 'lens', 'evrmgo:all'), s('keep', 'lens', 'evkeep')]))
   }
   if (removedNow) L.push(lensRow('', [s(`removed ${trunc(lc(removedNow.title), 20)}${removedNow.every ? ', every one' : ''}`, 'txt'), s('undo', 'lens', `evback:${removedNow.id}`)]))
@@ -795,7 +795,8 @@ export function calSide(ctx: Ctx): Line[] {
     const at = [where.cal, where.place].filter(Boolean).join(' · ')
     L.push(ln(s(lc(pk.title), 'br b')), ln(s(`${day}  ${t12(pk.start)} to ${t12(pk.end)}`, 'num')), ...(at ? [ln(s(at, 'dim'))] : []))
     L.push(lensRow('', [s(pk.done ? '[done]' : '[not done]', pk.done ? 'lens on' : 'lens', `evdone:${pk.key}`), s('remove', 'lens', `evrm:${refOf(pk)}`)]))
-    L.push(ln(s('waypoint only, never written to google', 'dim')))
+    // The last line of the details: a pick scrolls down to it, so all of them show.
+    L.push(anchor(ln(s('waypoint only, never written to google', 'dim')), 'picked'))
   } else L.push(ln(s('// click an event to see it here', 'com')))
   L.push(...removedList(ctx))
   const mm = v.miniMonth

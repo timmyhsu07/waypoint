@@ -751,6 +751,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       }
       case 'ev': {
         d.pickEvent(rest)
+        setReveal('picked')
         const all = [...data.week, ...d.state.addedEvents, ...Object.values(data.otherWeeks ?? {}).flatMap((w) => w.events)]
         const found = all.find((e) => eventKey(e) === rest)
         return found ? px({ pickDay: found.day }) : undefined
@@ -763,6 +764,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
       case 'evrm': {
         const weeks = Object.values(data.otherWeeks ?? {})
         const e = [...data.week, ...(data.allDay ?? []), ...weeks.flatMap((w) => [...w.events, ...w.allDay])].find((q) => refOf(q) === rest)
+        if (e) setReveal('removing')
         return e && d.removeEvent(e)
       }
       case 'evrmgo': return d.state.removing ? d.removeEvent(d.state.removing, rest === 'all') : undefined
@@ -1016,14 +1018,17 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     if (closing) window.requestAnimationFrame(() => slotRefs.current.closeNote?.focus())
   }, [closing])
 
-  // Jump to a problem's line: scroll it into view and flash it once.
+  // Jump to a line (a problem, the picked event): scroll it into view and flash it once.
   useEffect(() => {
     if (!reveal) return
     const id = reveal
     const raf = window.requestAnimationFrame(() => {
       const el = rootRef.current?.querySelector<HTMLElement>(`.groups [data-id="${CSS.escape(id)}"]`)
       if (el) {
-        el.scrollIntoView({ block: 'center' })
+        // An event moves the page only as far as its details need, so the week stays in view.
+        const event = id === 'picked' || id === 'removing'
+        el.scrollIntoView({ block: event ? 'nearest' : 'center' })
+        if (event) return setReveal(null)
         el.classList.remove('flash')
         void el.offsetWidth
         el.classList.add('flash')

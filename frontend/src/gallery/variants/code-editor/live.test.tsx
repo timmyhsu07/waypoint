@@ -202,6 +202,28 @@ describe('live actions', () => {
     await t.done()
   })
 
+  it('scrolls to the details of a picked event, which can be below the edge', async () => {
+    const seen: string[] = []
+    const was = Element.prototype.scrollIntoView
+    vi.stubGlobal('CSS', { escape: (x: string) => x }) // jsdom has neither
+    Element.prototype.scrollIntoView = function (this: HTMLElement) { seen.push(this.dataset.id ?? '') }
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => root.render(createElement(CodeEditor, { initialScreen: 'calendar', embed: false })))
+    const press = async (start: string) => {
+      await act(async () => host.querySelector<HTMLButtonElement>(`[data-act^="${start}"]`)!.click())
+      await act(async () => new Promise<void>((done) => window.requestAnimationFrame(() => done())))
+    }
+    await press('ev:')
+    expect(seen).toEqual(['picked'])
+    expect(host.querySelector('[data-id="picked"]')!.previousElementSibling!.textContent).toMatch(/\[not done\].*remove/)
+    await act(async () => root.unmount())
+    host.remove()
+    Element.prototype.scrollIntoView = was
+    vi.unstubAllGlobals()
+  })
+
   it('calls the hub with the window that was clicked, closed ones too', async () => {
     const t = await open('workspaces')
     expect(t.host.textContent).toContain('open s3')
