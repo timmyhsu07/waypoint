@@ -258,6 +258,8 @@ export type DemoAction =
   | { type: 'askRemove'; event: AnyEvent | null }
   | { type: 'removeEvent'; event: AnyEvent; every?: boolean }
   | { type: 'dropEvent'; event: AnyEvent }
+  /** S3, the live app: a change shown before it is saved, or taken back. Nothing goes in the log. */
+  | { type: 'atOnce'; patch: (s: DemoState) => Partial<DemoState> }
   | { type: 'removedNow'; event: RemovedEvent | null }
   | { type: 'putBackEvent'; id: string }
   | { type: 'miniMonth'; by: number }
@@ -495,6 +497,8 @@ export function reduce(s: DemoState, a: DemoAction): DemoState {
     }
     case 'askRemove':
       return asked(s, a.event)
+    case 'atOnce':
+      return { ...s, ...a.patch(s) }
     case 'dropEvent':
       return { ...s, ...dropEvent(s, (e) => refOf(e) === refOf(a.event)), removing: null }
     case 'removeEvent': {
@@ -955,6 +959,27 @@ function dropEvent(s: DemoState, gone: (e: AnyEvent) => boolean): Pick<DemoState
   const otherWeeks = d.otherWeeks && Object.fromEntries(Object.entries(d.otherWeeks).map(([k, w]) => [k, { ...w, events: stay(w.events), allDay: stay(w.allDay) }]))
   const data = { ...d, week: stay(d.week), events: stay(d.events), ...(d.allDay && { allDay: stay(d.allDay) }), ...(otherWeeks && { otherWeeks }) }
   return { data, pickedEvent: pickedEvent({ ...s, data }) ? s.pickedEvent : null }
+}
+
+/** Puts one event back on each list it stood on in `before`, at its old place; a list that has it already stays. */
+export function bringBack(now: DemoData, before: DemoData, event: AnyEvent): DemoData {
+  const ref = refOf(event)
+  const back = <T extends AnyEvent>(list: T[], old: T[]): T[] => {
+    const at = old.findIndex((e) => refOf(e) === ref)
+    if (at < 0 || list.some((e) => refOf(e) === ref)) return list
+    // After the nearest one before it that is still there.
+    const prev = old.slice(0, at).reverse().find((e) => list.some((x) => refOf(x) === refOf(e)))
+    const i = prev ? list.findIndex((x) => refOf(x) === refOf(prev)) + 1 : 0
+    return [...list.slice(0, i), old[at], ...list.slice(i)]
+  }
+  const otherWeeks = now.otherWeeks && Object.fromEntries(Object.entries(now.otherWeeks).map(([k, w]) => {
+    const old = before.otherWeeks?.[k]
+    return [k, old ? { ...w, events: back(w.events, old.events), allDay: back(w.allDay, old.allDay) } : w]
+  }))
+  return {
+    ...now, week: back(now.week, before.week), events: back(now.events, before.events),
+    ...(now.allDay && { allDay: back(now.allDay, before.allDay ?? []) }), ...(otherWeeks && { otherWeeks }),
+  }
 }
 
 export const eventKey = (e: SampleEvent) => `${e.week ? `${e.week}:` : ''}${e.day}:${e.start}:${e.title}`

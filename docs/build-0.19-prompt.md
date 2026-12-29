@@ -15,7 +15,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 ## S. Speed
 - S1 One read: `GET /api/live?have=<versions>` answers only the groups whose version changed; the page applies them in one dispatch. A focus within 10 s of the last read reads nothing. The old routes stay.
 - S2 The last three pages stay mounted and hidden (`content-visibility`, `inert`), their timers and pictures stopped. Goal: every page change under 50 ms. **Measured (Dec 28, night), so built another way (ST-G114):** going back to a page already takes 6 to 38 ms (Chromium, painted) and 12 to 46 ms (WebKit, script and layout) in the three designs, so no page is kept hidden. What did cost was the Mono layout, made unseen under every design: it is now made the first time it is shown, and a load asks 9 times instead of 47.
-- S3 Changes show at once and are taken back with a message if the save fails: event removal, notes, settings.
+- S3 (built) Changes show at once and are taken back with a message if the save fails: event removal, notes, settings. Also to dos, priority, event done, the daily sync, the token cap and the Obsidian switch (`atOnce` in `live/actions.ts`). Notes and settings keep the change on screen instead and say "Not saved" with Retry, so nothing typed is lost.
 - S4 Motion: pages 120 ms, popups 90 ms, opacity and transform only, in one place (`kit/motion.ts`). Pictures pause while typing, scrolling or dragging. `look_<design>_motion` still turns it all off.
 
 ## Y. Sync

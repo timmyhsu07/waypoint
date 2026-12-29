@@ -5,7 +5,7 @@
 
 import type * as Api from '../api'
 import type { CalEvent, Week } from '../api'
-import { clockOf, eventKey } from '../gallery/demo'
+import { bringBack, clockOf, eventKey } from '../gallery/demo'
 import type { AccountTest, DemoAction, DemoState, ReviewResult } from '../gallery/demo'
 import type { Demo } from '../gallery/useDemo'
 import type { ShellMessage } from '../shell'
@@ -78,9 +78,18 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
   const follow = makeFollow(reload, wait)
   const say = (verb: string, what = '') => env.act({ type: 'act', verb, what })
 
+  /** S3: what the screen shows before the save is done, and how to take it back. Only the one thing it touched goes
+      back, so whatever else changed meanwhile stays. */
+  type AtOnce = { show: (s: DemoState) => Partial<DemoState>; undo: (s: DemoState) => Partial<DemoState> }
+  const ticked = (map: 'done' | 'priority' | 'eventDone', key: string, on: boolean): AtOnce => {
+    const set = (v: boolean) => (s: DemoState) => ({ [map]: { ...s[map], [key]: v } })
+    return { show: set(on), undo: set(!on) }
+  }
+
   /** Runs one call; `done` is the verbs-and-counts line; always reloads. A failure's message is never shown. */
-  async function run<T>(label: string, groups: Group[], call: () => Promise<T>, done: (r: T) => [string, string] | null, settle = false) {
+  async function run<T>(label: string, groups: Group[], call: () => Promise<T>, done: (r: T) => [string, string] | null, settle = false, atOnce?: AtOnce) {
     let moved = false
+    if (atOnce) env.act({ type: 'atOnce', patch: atOnce.show })
     try {
       const r = await call()
       const line = done(r)
@@ -88,8 +97,10 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       if (settle) await wait(600)
       moved = settle
     } catch (e) {
+      // The reload can fail too (the backend is away), so the screen goes back by itself.
+      if (atOnce) env.act({ type: 'atOnce', patch: atOnce.undo })
       if (e instanceof Stale) say(...STALE_LINE)
-      else say("Couldn't save", label)
+      else say("Couldn't save", atOnce ? `${label}, changed back` : label)
     }
     await reload(groups)
     if (moved) void follow(groups)
@@ -148,8 +159,9 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     run('models', ['models'], () => api.setJobOrder(job, order), () => ['Changed', 'models for 1 job'])
   const order = (job: string) => env.get().jobOrder[job] ?? env.get().data.jobs.find((j) => j.job === job)?.models ?? []
   const setCap = (byK: number) => {
-    const k = Math.max(CAP_MIN_K, Math.min(CAP_MAX_K, env.get().capK + byK))
-    return run('cap', ['models'], () => api.setDailyCap(k * 1000), () => ['Set', `daily cap to ${k}K tokens`])
+    const was = env.get().capK
+    const k = Math.max(CAP_MIN_K, Math.min(CAP_MAX_K, was + byK))
+    return run('cap', ['models'], () => api.setDailyCap(k * 1000), () => ['Set', `daily cap to ${k}K tokens`], false, { show: () => ({ capK: k }), undo: () => ({ capK: was }) })
   }
   /** The footer timer as the Terminal keeps it: the 'timer' setting, then Hammerspoon's end time. */
   const setTimer = async (change: (t: ReturnType<typeof timerFrom>, now: number) => ReturnType<typeof timerFrom>) => {
@@ -184,7 +196,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     // ---- to dos
     toggleTodo: (id) => {
       const done = env.get().done[id] ?? env.get().data.todos.find((t) => t.id === id)?.done ?? false
-      return run('to do', ['todos', 'workspaces'], () => api.updateTask(Number(id), { status: done ? 'open' : 'done' }), () => [done ? 'Reopened' : 'Marked', done ? '1 to do' : '1 to do done'])
+      return run('to do', ['todos', 'workspaces'], () => api.updateTask(Number(id), { status: done ? 'open' : 'done' }), () => [done ? 'Reopened' : 'Marked', done ? '1 to do' : '1 to do done'], false, ticked('done', id, !done))
     },
     addTodo: (text) =>
       run(
@@ -289,19 +301,25 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     // ---- mail (no drafts, no replies, nothing sent)
     togglePriority: (id) => {
       const on = !(env.get().priority[id] ?? env.get().data.mail.find((m) => m.id === id)?.needsReply ?? false)
-      return run('priority', ['mail'], () => api.setPriority(id, on), () => [on ? 'Flagged' : 'Unflagged', '1 thread'])
+      return run('priority', ['mail'], () => api.setPriority(id, on), () => [on ? 'Flagged' : 'Unflagged', '1 thread'], false, ticked('priority', id, on))
     },
     // What it brings is read when it is done (useLive.ts asks how it stands).
     syncMail: () => run('mail sync', ['status'], () => api.syncGoogle(), () => ['Started', 'mail and calendar sync']),
     syncOne,
     syncAll: () => (syncOne('prep'), run('mail sync', ['status'], () => api.syncGoogle(), () => ['Started', 'a sync of mail, calendar and Prep notes'])),
-    setDaily: (patch) => run('daily sync', ['status'], () => api.putDaily(patch), () => ['Saved', 'the daily sync']),
+    setDaily: (patch) => {
+      const was = env.get().data.sync.daily
+      const set = (daily: Partial<typeof was>) => (s: DemoState) => ({ data: { ...s.data, sync: { ...s.data.sync, daily: { ...s.data.sync.daily, ...daily } } } })
+      const back = Object.fromEntries((Object.keys(patch) as (keyof typeof patch)[]).map((k) => [k, was[k]]))
+      return run('daily sync', ['status'], () => api.putDaily(patch), () => ['Saved', 'the daily sync'], false, { show: set(patch), undo: set(back) })
+    },
     openInGmail: () => run('mail', [], () => api.openOriginal(env.get().mailId), () => ['Opened', '1 thread in Gmail']),
     setDraft: () => {},
     saveDraft: () => {},
     // ---- calendar (read only: no add event)
-    toggleEventDone: (key) =>
-      run(
+    toggleEventDone: (key) => {
+      const on = !env.get().eventDone[key]
+      return run(
         'event',
         ['week'],
         async () => {
@@ -309,14 +327,16 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
           const id = env.ids().events[key]
           const hit = id && weekEvents(await api.getWeek(id.week ?? mondayKey(now), 7), now, id.week).find((e) => e.raw.calendar_id === id.calendar_id && e.raw.id === id.id)
           if (!hit) throw new Stale()
-          await api.setEventDone(hit.raw, !hit.raw.done)
-          return !hit.raw.done
+          await api.setEventDone(hit.raw, on)
         },
-        (done) => [done ? 'Marked' : 'Reopened', done ? '1 event done' : '1 event'],
-      ),
+        () => [on ? 'Marked' : 'Reopened', on ? '1 event done' : '1 event'],
+        false,
+        ticked('eventDone', key, on),
+      )
+    },
     removeEvent: (event, every) => {
       if (event.repeats && every === undefined) return void env.act({ type: 'askRemove', event })
-      // It goes at once; a failed save brings it back with the reload.
+      const before = env.get().data
       env.act({ type: 'dropEvent', event })
       return run(
         'event',
@@ -328,6 +348,8 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
           env.act({ type: 'removedNow', event: { id: String(id), title: event.title, when: '', every: !!every } })
         },
         () => ['Removed', every ? '1 repeating event' : '1 event'],
+        false,
+        { show: () => ({}), undo: (s) => ({ data: bringBack(s.data, before, event) }) },
       )
     },
     putBackEvent: (id) => {
@@ -373,7 +395,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     removeQuestion: (id) => run('question', ['prep'], () => api.removeQuestion(Number(id)), () => ['Deleted', '1 probability question']),
     prepSync: () => syncOne('prep'),
     setWriteBack: (on) =>
-      run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian']),
+      run('write-back', ['prep'], () => api.setPrepWrite(on), () => [on ? 'Turned on' : 'Turned off', 'write done to Obsidian'], false, { show: () => ({ writeBack: on }), undo: () => ({ writeBack: !on }) }),
     editPatterns: (problem, pattern) =>
       run('patterns', ['prep'], async () => api.setPatterns(await slugOfProblem(problem), pattern.trim() ? [pattern.trim()] : null), () => ['Set', '1 problem patterns']),
     togglePrepTimer: () => practice('toggle'),

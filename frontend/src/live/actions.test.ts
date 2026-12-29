@@ -188,7 +188,7 @@ describe('live actions call their routes and reload their group', () => {
     const h = harness()
     await h.actions.capUp?.()
     await h.actions.capDown?.()
-    expect(named(h, 'setDailyCap')).toEqual([[60_000], [40_000]])
+    expect(named(h, 'setDailyCap')).toEqual([[60_000], [50_000]])
     // The app's limits, not a lower one: a cap over 200K moves by 10K.
     expect(CAP_MAX_K).toBe(1000)
     await h.actions.jobBackup?.('Draft reply')
@@ -246,11 +246,43 @@ describe('live actions call their routes and reload their group', () => {
   it('a rejected call says Couldn\'t save and still reloads', async () => {
     const h = harness(undefined, ['updateTask', 'setPriority'])
     await h.actions.toggleTodo?.('11')
-    expect(h.s().status).toBe("Couldn't save to do")
+    expect(h.s().status).toBe("Couldn't save to do, changed back")
     expect(h.reloaded.length).toBe(1)
     await h.actions.togglePriority?.('th2')
-    expect(h.s().status).toBe("Couldn't save priority")
+    expect(h.s().status).toBe("Couldn't save priority, changed back")
     expect(h.reloaded.length).toBe(2)
+  })
+})
+
+describe('S3: a change shows at once, and is taken back when the save fails', () => {
+  const cases: [string, string, (h: ReturnType<typeof harness>) => unknown, (h: ReturnType<typeof harness>) => unknown][] = [
+    ['a to do', 'updateTask', (h) => h.actions.toggleTodo?.('11'), (h) => !!h.s().done['11']],
+    ['a priority', 'setPriority', (h) => h.actions.togglePriority?.('th2'), (h) => !!h.s().priority.th2],
+    ['an event done', 'setEventDone', (h) => h.actions.toggleEventDone?.('0:13:Lab sync'), (h) => !!h.s().eventDone['0:13:Lab sync']],
+    ['an event removed', 'hideEvent', (h) => h.actions.removeEvent?.(h.s().data.week.find((e) => e.title === 'Lab sync')!), (h) => [h.s().data.week.map((e) => e.title), h.s().data.events.map((e) => e.title)]],
+    ['the daily sync', 'putDaily', (h) => h.actions.setDaily?.({ at: '06:30' }), (h) => h.s().data.sync.daily],
+    ['the cap', 'setDailyCap', (h) => h.actions.capUp?.(), (h) => h.s().capK],
+    ['write done to Obsidian', 'setPrepWrite', (h) => h.actions.setWriteBack?.(!h.s().writeBack), (h) => h.s().writeBack],
+  ]
+  it.each(cases)('%s', async (_name, route, click, shown) => {
+    // The harness's reload reads nothing, as when the backend is away.
+    const bad = harness(undefined, [route])
+    const before = shown(bad)
+    const saving = click(bad)
+    const during = shown(bad)
+    expect(during).not.toEqual(before)
+    await saving
+    expect(shown(bad)).toEqual(before)
+    expect(bad.s().status).toMatch(/^Couldn't save .*, changed back$/)
+    const good = harness()
+    await click(good)
+    expect(shown(good)).toEqual(during)
+  })
+
+  it('a second click on the way sends the other way round, not the same again', async () => {
+    const h = harness()
+    await Promise.all([h.actions.toggleTodo?.('11'), h.actions.toggleTodo?.('11')])
+    expect(named(h, 'updateTask')).toEqual([[11, { status: 'done' }], [11, { status: 'open' }]])
   })
 })
 
