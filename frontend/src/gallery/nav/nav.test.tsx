@@ -7,6 +7,8 @@ import type { ControlModel } from '../control/model'
 import { AUTO_DATE_KEY, readAutoDate } from '../../notes/newpage'
 import { useDemo, type Demo } from '../useDemo'
 import { GROUPS, nextIn, type Nav } from './model'
+import { connectPrefs, resetPrefs } from '../../prefs'
+import { counter, Frames } from '../control/Frames'
 import { Groups } from './Nav'
 import { plainModel, SettingsPage } from './SettingsPage'
 import { SyncPage } from './SyncPage'
@@ -254,4 +256,37 @@ it('a busy row waits, a failed one says why, and what is not connected leads to 
   expect(n.openSettings).toHaveBeenCalledTimes(2)
   await click(named('▾ tokens:') ?? named('▾ Tokens:'))
   expect(named('10K')).toBeUndefined()
+})
+
+it('Calendar in Settings lists what was removed, and puts one back', async () => {
+  const putBackEvent = vi.fn()
+  const none = await settings()
+  expect(none.row('Removed events').textContent).toContain('None.')
+  const removed = [{ id: '4', title: 'Yoga', when: 'Mon Jan 4', every: true }, { id: '5', title: 'Yoga', when: 'Tue Jan 5', every: false }]
+  const p = await settings((d) => ({ putBackEvent, state: { ...d.state, data: { ...d.state.data, removed } } }))
+  expect(p.row('Removed events').textContent).toContain('2 hidden in Waypoint')
+  const rows = [...p.host.querySelectorAll('#set-calendar .cx-row')].slice(1)
+  expect(rows.map((r) => r.querySelector('.cx-hint')?.textContent)).toEqual(['Every one of a repeating event', 'Only the one on Tue Jan 5'])
+  await p.click(rows[1].querySelector('button'))
+  expect(putBackEvent).toHaveBeenCalledWith('5')
+})
+
+it('Dev settings turn the frame counter on, and it is saved', async () => {
+  const save = vi.fn()
+  connectPrefs(save)
+  const p = await settings()
+  const f = await draw(createElement(Frames, { skin: 'grid' }))
+  expect(f.host.textContent).toBe('')
+  await p.click(p.row('Frame counter'))
+  expect(save).toHaveBeenCalledWith('dev_frames', true)
+  expect(f.host.textContent).toBe('Counting frames')
+  await p.click(p.row('Frame counter'))
+  expect(f.host.textContent).toBe('')
+  resetPrefs()
+})
+
+it('the frame counter says how many a second, and the longest wait', () => {
+  const count = counter()
+  const times = [0, ...Array.from({ length: 50 }, (_, i) => (i + 1) * 16), 900, 1000]
+  expect(times.map(count).filter(Boolean)).toEqual([{ fps: 52, worst: 100 }])
 })

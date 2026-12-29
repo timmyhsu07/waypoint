@@ -191,10 +191,10 @@ describe('live actions call their routes and reload their group', () => {
     expect(named(h, 'setDailyCap')).toEqual([[60_000], [50_000]])
     // The app's limits, not a lower one: a cap over 200K moves by 10K.
     expect(CAP_MAX_K).toBe(1000)
-    await h.actions.jobBackup?.('Draft reply')
-    await h.actions.jobReset?.('Draft reply')
-    expect(named(h, 'setJobOrder')).toEqual([['Draft reply', ['Haiku 5.5', 'Sonnet 5.5']]])
-    expect(named(h, 'resetJobOrder')).toEqual([['Draft reply']])
+    await h.actions.jobBackup?.('Reply drafts')
+    await h.actions.jobReset?.('Reply drafts')
+    expect(named(h, 'setJobOrder')).toEqual([['draft_reply', ['Haiku 5.5', 'Sonnet 5.5']]])
+    expect(named(h, 'resetJobOrder')).toEqual([['draft_reply']])
     // T3: Test asks for the sign-in and calls no model; the call is its own button.
     await h.actions.testAccount?.('Claude Pro')
     expect(named(h, 'checkModel')).toEqual([['claude']])

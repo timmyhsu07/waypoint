@@ -36,7 +36,7 @@ On the Mac, lid open, four designs: page change, a drag on the Map, typing in No
 
 ## K. Control, Settings, keys
 - K1 Control (popup, top right; my words of 18:54, built in ST-G59): the list of 0.18 stays, with Zoom, the Map panels, what is on every page, All settings, Page tools and Reset look. Design and Color are lists (`control/Picker.tsx`); the line pointed at, or reached with the arrows, shows a picture of the Map in it beside the popup (`control/previews/`, 29 pictures of sample data, made again by `frontend/scripts/look-previews.py`). Only a click or Enter picks.
-- K2 Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
+- K2 (built) Settings stays the page it is, each row with a full sentence. New sections Calendar and Dev settings (old notes, frame counter).
 - K4 Settings in three colors besides its text, in every design (my words, 21:23; built in ST-G63, `nav/tones.ts`): a section's name, what is on or picked, and a value or a button. Each color has its own three, at 4.5:1.
 - K3 Cmd + − 0 is the only zoom key. The Map and the Workspaces board zoom only by their − + Fit buttons: take out Ctrl + − 0, pinch and the wheel (`kit` boards, `contour/canvas.tsx`, `canvas/useCanvas.ts`, code-editor's `onKey`). The popup keeps its own Cmd + −. Change the Keys section and AGENTS.md.
 

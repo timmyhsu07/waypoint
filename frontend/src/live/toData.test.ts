@@ -102,7 +102,7 @@ describe('toPrep, toModels and the rest', () => {
   it('maps models with 12-hour times', () => {
     const m = toModels(f.MODELS, f.USAGE, f.NOW)
     expect(m.accounts.map((a) => a.note)).toEqual(['', 'Cooling down until 6:05 PM', 'Not connected'])
-    expect(m.runs[0]).toEqual({ time: '5:02 PM', job: 'Draft reply', via: 'claude', tokens: '1.1K' })
+    expect(m.runs[0]).toEqual({ time: '5:02 PM', job: 'Reply drafts', via: 'claude', tokens: '1.1K' })
     expect(m.cooldowns[0]).toEqual({ via: 'chatgpt', until: '6:05 PM', why: 'Rate limited' })
     expect([m.tokens14d, m.tokensTodayK, m.tokenCapK]).toEqual([[2.1, 3.1], 3.1, 50])
   })
@@ -158,10 +158,10 @@ describe('build 0.12 data', () => {
     expect(dayText(f.NOW - 7 * day, f.NOW)).toBe('12.7')
   })
   it('keeps 14 days for the charts and 30 with their jobs', () => {
-    const days = Array.from({ length: 30 }, (_, i) => ({ date: 'd', tokens: i * 1000, api_usd: 0, jobs: { Ask: 400, 'Draft reply': 600 } }))
+    const days = Array.from({ length: 30 }, (_, i) => ({ date: 'd', tokens: i * 1000, api_usd: 0, jobs: { Ask: 400, draft_reply: 600 } }))
     const m = toModels(f.MODELS, { ...f.USAGE, days }, f.NOW)
     expect(m.tokens14d).toHaveLength(14)
-    expect(m.tokens30d?.at(-1)).toEqual({ k: 29, jobs: [{ job: 'Draft reply', k: 0.6 }, { job: 'Ask', k: 0.4 }] })
+    expect(m.tokens30d?.at(-1)).toEqual({ k: 29, jobs: [{ job: 'Reply drafts', k: 0.6 }, { job: 'Ask', k: 0.4 }] })
     expect(m.accounts[0].today).toEqual({ calls: 1, tokensK: 0.3, usd: 0 })
   })
   it('lists what write-back would mark only while it is on', () => {

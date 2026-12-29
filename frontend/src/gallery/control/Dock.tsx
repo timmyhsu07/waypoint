@@ -9,6 +9,7 @@ import { PageTools } from '../../styles/pageTools'
 import { keepOpen, type Nav } from '../nav/model'
 import { colorsOf, flip, PLACES, type Choice, type ControlModel, type Flip, type Skin } from './model'
 import { ColorPicker, DesignPicker } from './Picker'
+import { Frames } from './Frames'
 import { Sketch } from './Sketch'
 import { PageZoom, ZoomBox } from './Zoom'
 import './dock.css'
@@ -165,6 +166,7 @@ export function Quick(p: { m: ControlModel; skin: Skin; nav: Nav; page?: string 
     <>
       {open && <Dock {...p} top={top} />}
       {!open && <ZoomBox skin={p.skin} top={top} />}
+      <Frames skin={p.skin} />
     </>
   )
 }

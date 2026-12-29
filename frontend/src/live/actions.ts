@@ -13,6 +13,7 @@ import { SOURCES, type SyncId } from '../gallery/kit/sync'
 import { slugFrom } from '../prep/labels'
 import { parseTask } from '../tasks/parse'
 import { CAP_MAX, CAP_MIN } from '../models/labels'
+import { jobId } from '../panels/tokens'
 import { pause, reset, start, timerFrom } from '../timer'
 import { afterClose, afterOpen } from '../workspaces/labels'
 import { eventOf, slugOf, toWeekData } from './toData'
@@ -156,7 +157,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     return run(`${SOURCES[id].name} sync`, ['status'], () => api.syncGoogle(undefined, id === 'mail' ? 'gmail' : 'calendar'), () => ['Started', `${SOURCES[id].name} sync`])
   }
   const setOrder = (job: string, order: string[]) =>
-    run('models', ['models'], () => api.setJobOrder(job, order), () => ['Changed', 'models for 1 job'])
+    run('models', ['models'], () => api.setJobOrder(jobId(job), order), () => ['Changed', 'models for 1 job'])
   const order = (job: string) => env.get().jobOrder[job] ?? env.get().data.jobs.find((j) => j.job === job)?.models ?? []
   const setCap = (byK: number) => {
     const was = env.get().capK
@@ -427,7 +428,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       const add = env.get().data.modelChoices.find((m) => !o.includes(m))
       return add ? setOrder(job, [...o, add]) : undefined
     },
-    jobReset: (job) => run('models', ['models'], () => api.resetJobOrder(job), () => ['Reset', 'models for 1 job']),
+    jobReset: (job) => run('models', ['models'], () => api.resetJobOrder(jobId(job)), () => ['Reset', 'models for 1 job']),
     // T3: Test asks for the sign-in only; the call is a button of its own.
     testAccount: async (name) => {
       const show = (stage: AccountTest['stage'], says: string) => env.act({ type: 'accountTest', name, stage, says })

@@ -8,6 +8,7 @@ import type {
 } from '../api'
 import type { SyncData, SyncId, SyncRow } from '../gallery/kit/sync'
 import { hourLabel12 } from '../gallery/sample'
+import { jobName } from '../panels/tokens'
 import type {
   DemoData, HubWindow, NoteBlock, RemovedEvent, SampleAccount, SampleAllDay, SampleAttempt, SampleEvent, SampleJob, SampleMail, SampleNote, SamplePattern,
   SampleReview, SampleRun, SampleTab, SampleTodo, SampleTrack, SampleWindow, SampleWorkspace,
@@ -387,8 +388,8 @@ const accountNote = (p: ProviderStatus) => {
 export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoData, 'accounts' | 'jobs' | 'modelChoices' | 'runs' | 'cooldowns' | 'tokens14d' | 'tokens30d' | 'apiUsdToday' | 'tokensTodayK' | 'tokenCapK'> {
   const accounts = m.providers.map((p): SampleAccount => ({ name: p.name, via: p.kind, connected: p.connected, note: accountNote(p), today: { calls: p.today.calls, tokensK: round1(p.today.tokens / 1000), usd: p.today.est_cost_usd } }))
   // The Test job's models can't be changed, so it has no row to change them in.
-  const jobs = m.jobs.filter((j) => j.editable).map((j: JobStatus): SampleJob => ({ job: j.job, models: j.order.map((o) => o.spec), fallback: '' }))
-  const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: r.job, via: r.provider ?? '—', tokens: kText(r.tokens) }))
+  const jobs = m.jobs.filter((j) => j.editable).map((j: JobStatus): SampleJob => ({ job: jobName(j.job), models: j.order.map((o) => o.spec), fallback: '' }))
+  const runs = m.runs.map((r: RunRow): SampleRun => ({ time: whenText(Date.parse(r.ts), now), job: jobName(r.job), via: r.provider ?? '—', tokens: kText(r.tokens) }))
   const cooldowns = m.cooldowns.map((c) => {
     const t = Date.parse(c.until)
     return { via: c.key, until: Number.isNaN(t) ? c.until : hourLabel12(hourOf(t)), why: c.reason }
@@ -402,7 +403,7 @@ export function toModels(m: ModelsStatus, usage: Usage, now: number): Pick<DemoD
     tokens14d: usage.days.slice(-14).map((d) => round1(d.tokens / 1000)),
     tokens30d: usage.days.map((d) => ({
       k: round1(d.tokens / 1000),
-      jobs: Object.entries(d.jobs).map(([job, n]) => ({ job, k: round1(n / 1000) })).sort((a, b) => b.k - a.k),
+      jobs: Object.entries(d.jobs).map(([job, n]) => ({ job: jobName(job), k: round1(n / 1000) })).sort((a, b) => b.k - a.k),
     })),
     apiUsdToday: m.cap.api_usd_today,
     tokensTodayK: round1(m.cap.tokens_today / 1000),

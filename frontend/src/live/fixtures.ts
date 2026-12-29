@@ -138,9 +138,9 @@ export const MODELS: ModelsStatus = {
     { id: 'chatgpt', name: 'ChatGPT', kind: 'codex exec', connected: true, cooldown: { key: 'chatgpt', kind: 'rate', until: new Date(2026, 11, 14, 18, 5).toISOString(), reason: 'Rate limited', text: '' }, today: { calls: 0, tokens: 0, est_cost_usd: 0 } },
     { id: 'ollama', name: 'Ollama', kind: '127.0.0.1:11434', connected: false, cooldown: null, today: { calls: 0, tokens: 0, est_cost_usd: 0 } },
   ],
-  jobs: [{ job: 'Draft reply', feature_id: 'x', order: [{ spec: 'Haiku 5.5', provider: 'claude', model: 'haiku', blocked: null }], default: true, editable: true, tokens_today: 0 }],
+  jobs: [{ job: 'draft_reply', feature_id: 'x', order: [{ spec: 'Haiku 5.5', provider: 'claude', model: 'haiku', blocked: null }], default: true, editable: true, tokens_today: 0 }],
   choices: ['Haiku 5.5', 'Sonnet 5.5'],
-  runs: [{ ts: new Date(2026, 11, 14, 17, 2).toISOString(), job: 'Draft reply', provider: 'claude', model: 'haiku', tokens: 1100, error_kind: null, fell_back: false }],
+  runs: [{ ts: new Date(2026, 11, 14, 17, 2).toISOString(), job: 'draft_reply', provider: 'claude', model: 'haiku', tokens: 1100, error_kind: null, fell_back: false }],
   cap: { tokens_today: 3100, daily_token_cap: 50_000, api_usd_today: 0, api_daily_usd_cap: 0 },
   cooldowns: [{ key: 'chatgpt', kind: 'rate', until: new Date(2026, 11, 14, 18, 5).toISOString(), reason: 'Rate limited', text: '' }],
 }

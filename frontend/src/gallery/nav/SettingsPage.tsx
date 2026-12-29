@@ -10,7 +10,7 @@ import { SCREENS } from '../demo'
 import { DEFAULT_VAULT } from '../../live/hubMore'
 import { useSheet, useVault } from '../kit/liveMore'
 import { readTreeView, saveTreeView } from '../kit/noteTree'
-import { setOldNotes, usePrefs } from '../../prefs'
+import { setFrames, setOldNotes, usePrefs } from '../../prefs'
 import { saveAutoDate, useAutoDate } from '../../notes/newpage'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
@@ -19,8 +19,7 @@ import { Ask, Btn, Cap, Change, Line, Sure } from './parts'
 import { toneVars } from './tones'
 import './nav.css'
 
-/** What a job is, and a model ("anthropic:claude-haiku-5-5"), in plain words. A name not known here is shown as it is. */
-const JOBS: Record<string, string> = { triage: 'Email labels', parse_event: 'Read an event line', shutdown: 'Shutdown note', draft_reply: 'Draft a reply', chat: 'Chat', story_internships: 'zero2sudo check', test: 'Account test' }
+/** A model ("anthropic:claude-haiku-5-5"), in plain words. A name not known here is shown as it is. */
 const FROM: Record<string, string> = { claude: 'Claude Pro', anthropic: 'API', chatgpt: 'ChatGPT', gemini: 'Gemini', ollama: 'Ollama' }
 export function plainModel(id: string): string {
   const [from, name] = id.split(':')
@@ -44,7 +43,8 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const autoDate = useAutoDate()
   const tips = useTipsRow()
-  const { oldNotes } = usePrefs()
+  const { frames, oldNotes } = usePrefs()
+  const removed = d.state.data.removed ?? []
   const page = useRef<HTMLDivElement>(null)
   const v = d.view
   const key = v.accounts.some((a) => /api/i.test(a.name) && a.connected)
@@ -95,7 +95,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
       id: 'models', label: 'Models', about: 'Which model does which job',
       rows: [
         line('Daily token cap', `${v.tokensTodayK}K used today`, <Cap d={d} />),
-        ...v.jobs.map((j) => line(JOBS[j.job] ?? j.job, [...j.models, ...(j.fallback ? [j.fallback] : [])].map(plainModel).join(', then '), <Btn onClick={() => nav.go('models')}>Open</Btn>)),
+        ...v.jobs.map((j) => line(j.job, [...j.models, ...(j.fallback ? [j.fallback] : [])].map(plainModel).join(', then '), <Btn onClick={() => nav.go('models')}>Open</Btn>)),
         line('Runs and cooldowns', 'What each model did today', <Btn onClick={() => nav.go('models')}>Open Models</Btn>),
       ],
     },
@@ -116,12 +116,20 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
       ],
     },
     {
+      id: 'calendar', label: 'Calendar', about: 'Events you removed',
+      rows: [
+        line('Removed events', removed.length ? `${removed.length} hidden in Waypoint. Google keeps every one` : 'None. A removed event is hidden here, and Google keeps it', <Btn onClick={() => nav.go('calendar')}>Open Calendar</Btn>),
+        ...removed.map((x) => line(x.title, x.every ? 'Every one of a repeating event' : `Only the one on ${x.when}`, <Btn onClick={() => void d.putBackEvent(x.id)}>Put back</Btn>)),
+      ],
+    },
+    {
       id: 'keys', label: 'Keys', about: 'Shortcuts worth knowing',
       rows: ([['Switcher', 'Jump to any window, from any app', 'Ctrl Option Space'], ['Search', 'Find a page, to do, mail or note', 'Cmd K'], ['Pages', 'Home, Work, Plan, Prep. Again: its other page', 'Cmd 1 to 4'], ['Settings', 'This page', 'Cmd ,'], ['Zoom', 'The whole page, in any design. Cmd 0 goes back', 'Cmd + and −'], ['Add', 'The page’s add field', 'A']] as const).map(([a, b, k]) => line(a, b, <kbd>{k}</kbd>)),
     },
     {
       id: 'dev', label: 'Dev settings', about: 'Old pages and tests',
-      rows: flips([{ id: 'oldNotes', label: 'Old notes', hint: 'The notes page with folders, links and history, beside Notes. Its pages are kept either way', on: oldNotes, flip: () => setOldNotes(!oldNotes) }]),
+      rows: flips([{ id: 'oldNotes', label: 'Old notes', hint: 'The page with folders and links, beside Notes', on: oldNotes, flip: () => setOldNotes(!oldNotes) },
+        { id: 'frames', label: 'Frame counter', hint: 'Drawings a second, at the bottom right', on: frames, flip: () => setFrames(!frames) }]),
     },
   ]
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -168,13 +176,13 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
                 </button>
               ) : <span>{s.label}</span>}
             </h3>
-            {!(file && shut.includes(s.id) && !words.length) && s.rows.map((r) => (
+            {!(file && shut.includes(s.id) && !words.length) && s.rows.map((r, i) => (
               r.wide ? (
-                <div key={r.name} className="nv-wide">
+                <div key={`${r.name} ${i}`} className="nv-wide">
                   <span className="cx-name">{r.name}</span>
                   {r.node}
                 </div>
-              ) : <div key={r.name}>{r.node}</div>
+              ) : <div key={`${r.name} ${i}`}>{r.node}</div>
             ))}
           </section>
         ))}

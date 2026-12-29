@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { UsageDay } from '../api'
-import { capLine, colWidth, dayLine, jobBars, jobName, tokenChart } from './tokens'
+import { capLine, colWidth, dayLine, jobBars, jobId, jobName, tokenChart } from './tokens'
 
 const day = (date: string, tokens: number, jobs: Record<string, number> = {}, api_usd = 0): UsageDay => ({
   date,
@@ -58,4 +58,9 @@ test('jobName says what each job is', () => {
 test('capLine spells out the daily cap and the busiest day', () => {
   const days = [day('2026-12-05', 30_000, {}, 0.01), day('2026-12-06', 6_000, {}, 0.002)]
   expect(capLine(days, 300_000)).toBe('Daily cap 300K · busiest day 10% of it · API $0.012')
+})
+
+test('a job is found again by its name', () => {
+  const ids = ['triage', 'parse_event', 'story_internships', 'test', 'some_new_job']
+  expect(ids.map(jobName).map(jobId)).toEqual(ids)
 })
