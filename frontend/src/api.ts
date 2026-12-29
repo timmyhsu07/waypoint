@@ -470,7 +470,14 @@ export async function getRuns(limit = 6): Promise<RunLogRow[]> {
 
 /** O6: what the Status panel shows (GET /api/status). */
 export type Status = {
-  google: { connected: boolean; last_sync: number | null; last_error: string | null; syncing: boolean }
+  google: {
+    connected: boolean
+    last_sync: number | null
+    last_error: string | null
+    syncing: boolean
+    /** How old the last sync may be before something is wrong; null when nothing syncs by itself. */
+    stale_ms?: number | null
+  }
   windows: { count: number; pushed_ms: number | null }
   extension: { connected: boolean }
   model: { ok: boolean; text: string }

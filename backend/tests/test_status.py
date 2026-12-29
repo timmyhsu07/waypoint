@@ -37,6 +37,8 @@ def test_runs_limit_is_bounded(client):
 
 def test_status_reports_each_part(client):
     s = client.get("/api/status").json()
+    stale = s["google"].pop("stale_ms")  # 15 minutes, or 26 hours once the sync is daily (Y1)
+    assert stale in (15 * 60_000, 26 * 3_600_000)
     assert s["google"] == {"connected": False, "last_sync": None, "last_error": None, "syncing": False}
     assert s["windows"] == {"count": 0, "pushed_ms": None}
     assert s["extension"] == {"connected": False}

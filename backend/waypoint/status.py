@@ -14,6 +14,7 @@ from fastapi import APIRouter, Query, Request
 
 from waypoint.deps import Conn
 from waypoint.google_api import get_state
+from waypoint.sync import stale_ms
 
 router = APIRouter(prefix="/api")
 
@@ -53,6 +54,7 @@ def status(request: Request, conn: Conn) -> dict:
             "last_sync": int(last) if last else None,
             "last_error": get_state(conn, "last_error"),
             "syncing": state.syncer.running,
+            "stale_ms": stale_ms(state.syncer.daily()),
         },
         "windows": {"count": count, "pushed_ms": state.windows_pushed_ms},
         "extension": {"connected": state.tabs.connected},

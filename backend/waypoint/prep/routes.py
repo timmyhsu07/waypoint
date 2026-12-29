@@ -84,9 +84,9 @@ def _done_slugs(conn) -> set[str]:
     return {r["slug"] for r in conn.execute("SELECT slug FROM problems WHERE done_ms IS NOT NULL")}
 
 
-def _vault(conn, request: Request):
+def _vault(conn, data_dir):
     vs = vault_settings(conn)
-    if not valid_vault(vs.vault, request.app.state.settings.data_dir):
+    if not valid_vault(vs.vault, data_dir):
         raise HTTPException(409, "Not an Obsidian vault at the set path")
     if not folder_in_vault(vs.vault, vs.folder) or not (vs.vault / vs.folder).is_dir():
         raise HTTPException(404, "No vault at the set path")
@@ -97,7 +97,12 @@ def _vault(conn, request: Request):
 def sync(conn: Conn, request: Request) -> dict:
     """Read the vault's problem notes and take its done state; with write-back on, set status: done in
     the notes whose problem is done here (P3b)."""
-    vs = _vault(conn, request)
+    return sync_notes(conn, request.app.state.settings.data_dir)
+
+
+def sync_notes(conn, data_dir) -> dict:
+    """The same, for the button and for the daily sync (Y1)."""
+    vs = _vault(conn, data_dir)
     notes, counts = obsidian.read_vault(vs.vault, vs.folder)
     result = obsidian.import_notes(conn, notes, int(time.time() * 1000))
     changes = obsidian.plan_done(vs.vault, vs.folder, notes, _done_slugs(conn))
@@ -116,7 +121,7 @@ def sync(conn: Conn, request: Request) -> dict:
             vs.folder,
             changes,
             obsidian.read_versions(notes),
-            request.app.state.settings.data_dir,
+            data_dir,
         )
     else:
         out["would_write"] = len(changes)
@@ -125,7 +130,7 @@ def sync(conn: Conn, request: Request) -> dict:
 
 @router.get("/sync/preview")
 def sync_preview(conn: Conn, request: Request) -> dict:
-    vs = _vault(conn, request)
+    vs = _vault(conn, request.app.state.settings.data_dir)
     notes, _ = obsidian.read_vault(vs.vault, vs.folder)
     return {
         # As a sync would see it: Waypoint's done plus what the vault itself marks done (imported first).

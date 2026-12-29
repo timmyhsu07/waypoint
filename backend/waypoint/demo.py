@@ -28,6 +28,7 @@ from waypoint.llm.keychain import ANTHROPIC_ACCOUNT, MemoryKeychain
 from waypoint.llm.models import Model, estimate_cost
 from waypoint.notes import Exists, Notes, week_path, week_template
 from waypoint.runlog import log_run
+from waypoint.sync import daily_plan
 from waypoint.tabs import GroupIn, TabHub, TabIn
 from waypoint.todo_pages import sync_all
 
@@ -261,14 +262,22 @@ class _NoSync:
     running = False
     paused = False
 
-    def __init__(self, auth: GoogleAuth) -> None:
+    def __init__(self, auth: GoogleAuth, db_path: Path) -> None:
         self.auth = auth
+        self.db_path = db_path
 
     def trigger(self, if_older_than: float | None = None) -> bool:
         return False
 
     def pause(self, paused: bool) -> bool:
         return False
+
+    def daily(self) -> dict:
+        conn = connect(self.db_path)
+        try:
+            return daily_plan(conn, datetime.now())
+        finally:
+            conn.close()
 
 
 class DemoBackend:
@@ -979,7 +988,7 @@ def demo_app(data_dir: Path) -> FastAPI:
         "gemini": DemoBackend("gemini", lambda: True),
     }
     app = create_app(settings, google=auth, llm_backends=backends, keychain=keychain)
-    app.state.syncer = _NoSync(auth)
+    app.state.syncer = _NoSync(auth, settings.db_path)
     app.state.tabs = DemoTabs()
     app.state.story_fetch = lambda url: DEMO_JPEG
     # O14: a made-up track, so Now playing has something to show.

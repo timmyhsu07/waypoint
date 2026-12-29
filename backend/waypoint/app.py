@@ -137,8 +137,16 @@ def create_app(
     # Both looked up per sync, so a test (or the demo) can swap them after the app is built.
     # C1 triage is off since 0.7 (Tim, 2026-12-12): a sync labels nothing and calls no model.
     app.state.triage = triage.Triager(lambda: app.state.llm)
+
+    def daily_prep(conn) -> str:  # Y1: counts only, a note's name stays out of the run log
+        got = prep.sync_notes(conn, s.data_dir)
+        return f"{got['read']} notes read, {got['written']} written"
+
     app.state.syncer = sync.Syncer(
-        s.db_path, lambda: app.state.google, lambda creds: app.state.api_factory(creds)
+        s.db_path,
+        lambda: app.state.google,
+        lambda creds: app.state.api_factory(creds),
+        daily=daily_prep,
     )
     # H1: a new problem's details come from LeetCode's public API; off with the sync (tests, the demo).
     app.state.leetcode = LeetCode() if s.sync else None
