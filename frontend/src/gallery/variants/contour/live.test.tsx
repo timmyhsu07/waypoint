@@ -54,8 +54,8 @@ it.each(['Customize', 'Control'])('selects another style and theme directly from
   expect(ui.host.querySelectorAll('.style-picker [aria-label^="Theme:"]')).toHaveLength(PICKS.flatMap((x) => themeIds(x.id)).length)
   await ui.click('Style: Night City')
   expect(ui.pick).toHaveBeenCalledWith('wireframe')
-  await ui.click('Theme: Mono (Code)')
-  expect(ui.pick).toHaveBeenCalledWith('code_editor', 'mono')
+  await ui.click('Theme: Merge (Code)')
+  expect(ui.pick).toHaveBeenCalledWith('code_editor', 'merge')
   await ui.done()
 })
 

@@ -583,5 +583,6 @@ Tim's choices of 04:02 on the build 0.18 page.
 
 ## 2026-12-28, night: shorter names and more colors (build 0.20, not installed)
 - Wireframe terminal is Night City, Cyber is Terminal, Code terminal is Code. Only the names: the ids stay, so nothing saved is lost.
-- Each design gets six colors that fit what it is (a city, a terminal, an editor), one of them light. The old ones stay until I pick.
-- Terminal's new colors don't glow, also not Phosphor and Plasma. Reason: I asked for that design to be serious and easy on the eyes.
+- Each design got six colors to try that fit what it is (a city, a terminal, an editor), one of them light.
+- Terminal's colors don't glow, the new one neither. Reason: I asked for that design to be serious and easy on the eyes.
+- My picks, 20:04: five of the 18 new colors stay (Taxi, Blackout, Ledger, Solarized, Merge) and six old ones go (Night map and Mono blue in Night City, Olive in Terminal, Mono, Mono blue and Daylight in Code). Night City and Code open in Orbital, Terminal in Amber, as before.

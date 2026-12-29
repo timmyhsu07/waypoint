@@ -68,7 +68,7 @@ describe('terminal', () => {
     expect(parse('test bard')).toMatchObject({ kind: 'error' })
     expect(parse('cap +10')).toEqual({ kind: 'cap', by: 10 })
     expect(parse('cap -20k')).toEqual({ kind: 'cap', by: -20 })
-    expect(parse('theme mono')).toEqual({ kind: 'theme', id: 'mono' })
+    expect(parse('theme merge')).toEqual({ kind: 'theme', id: 'merge' })
     expect(parse('theme Mono Red')).toEqual({ kind: 'theme', id: 'mono-red' })
     expect(parse('theme sepia')).toMatchObject({ kind: 'error' })
     expect(parse('status')).toEqual({ kind: 'show', what: 'status' })

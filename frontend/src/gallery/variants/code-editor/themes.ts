@@ -1,9 +1,8 @@
-// Code editor direction: its fifteen color schemes, nine from before 0.20 and six editor schemes after them. Orbital is the user's portfolio palette (timothyhsu.dev,
+// Code editor direction: its eight color schemes. Orbital is the user's portfolio palette (timothyhsu.dev,
 // "THcode"), measured on the site. Every text role must reach 4.5:1 on every ground of its scheme (themes.test.ts
 // checks it).
 
-export type ThemeId = 'orbital' | 'tokyo' | 'mono' | 'mono-red' | 'mono-blue' | 'daylight' | 'sumi' | 'wangan' | 'ghostwire'
-  | 'gruvbox' | 'nord' | 'rose-pine' | 'solarized' | 'blueprint' | 'merge'
+export type ThemeId = 'orbital' | 'tokyo' | 'mono-red' | 'sumi' | 'wangan' | 'ghostwire' | 'solarized' | 'merge'
 
 type PerWs<T> = { research: T; academic: T; internships: T; realtorch: T; prep: T }
 
@@ -72,16 +71,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     ws: { research: '#7aa2f7', academic: '#bb9af7', internships: '#e0af68', realtorch: '#73daca', prep: '#9ece6a' },
     crt: { glow: 6, glowPct: 35, scan: 0.08, pitch: 3 },
   },
-  mono: {
-    id: 'mono', label: 'Mono', dark: true, oneInk: true,
-    bg: '#0b0b0c', side: '#121214', hover: '#1f1f23', bar: '#121214', bd: '#2c2c30', bd2: '#19191c',
-    fg: '#e4e4e0', br: '#ffffff', dim: '#a4a49e', com: '#9b9b95', done: '#9b9b95',
-    key: '#cfcfca', kw: '#ff6b6b', str: '#f4f4f1', num: '#c6c6c1', hot: '#ff6b6b', link: '#d6d6d2',
-    gutter: '#46464b', faint: '#5a5a5f', root: '#e4e4e0', rootFg: '#0b0b0c', sel: '#e4e4e0', selFg: '#0b0b0c',
-    ws: { research: '#ffffff', academic: '#8d8d88', internships: '#d0d0cc', realtorch: '#a3a39e', prep: '#bcbcb7' },
-    wsWeight: HEAVY,
-    crt: { glow: 6, glowPct: 100, scan: 0.22, pitch: 3 },
-  },
   'mono-red': {
     id: 'mono-red', label: 'Mono red', dark: true, oneInk: true,
     bg: '#0c0a0a', side: '#131010', hover: '#221c1c', bar: '#131010', bd: '#352c2c', bd2: '#1d1818',
@@ -92,26 +81,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     ws: { research: '#ffffff', academic: '#918c8c', internships: '#d4cfcf', realtorch: '#a8a3a3', prep: '#bfbaba' },
     wsWeight: HEAVY,
     crt: { glow: 7, glowPct: 90, scan: 0.24, pitch: 3 },
-  },
-  'mono-blue': {
-    id: 'mono-blue', label: 'Mono blue', dark: true, oneInk: true,
-    bg: '#090b0f', side: '#0f1218', hover: '#1a1f29', bar: '#0f1218', bd: '#2a313d', bd2: '#171c24',
-    fg: '#d8dde5', br: '#ffffff', dim: '#989fab', com: '#9097a3', done: '#9097a3',
-    key: '#5f9dff', kw: '#ffffff', str: '#b5d1ff', num: '#c6ccd6', hot: '#ffffff', link: '#5f9dff',
-    hotFill: { bg: '#ffffff', fg: '#090b0f' },
-    gutter: '#3f4652', faint: '#505866', root: '#2f7bff', rootFg: '#04070d', sel: '#2f7bff', selFg: '#04070d',
-    ws: { research: '#ffffff', academic: '#878d97', internships: '#ccd2da', realtorch: '#9fa5af', prep: '#b7bdc7' },
-    wsWeight: HEAVY,
-    crt: { glow: 7, glowPct: 90, scan: 0.18, pitch: 3 },
-  },
-  daylight: {
-    id: 'daylight', label: 'Daylight', dark: false,
-    bg: '#fbf9f4', side: '#f2eee4', hover: '#e7e0cf', bar: '#f2eee4', bd: '#d9cfb8', bd2: '#e9e3d4',
-    fg: '#4a3500', br: '#0b6a44', dim: '#6a5619', com: '#6e5a22', done: '#6e5a22',
-    key: '#006a65', kw: '#c0102c', str: '#0b6a44', num: '#a83800', hot: '#c0102c', link: '#006a65',
-    gutter: '#b3a684', faint: '#cbbf9e', root: '#c0102c', rootFg: '#ffffff', sel: '#4a3500', selFg: '#fbf9f4',
-    ws: { research: '#006a65', academic: '#3346c2', internships: '#a8107a', realtorch: '#a83800', prep: '#0b6a44' },
-    crt: { glow: 3, glowPct: 35, scan: 0.05, pitch: 3 },
   },
   sumi: {
     // Ink on warm paper: black does the work, red marks keys, numbers and what is urgent (urgent a shade brighter than the rest).
@@ -143,36 +112,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     ws: { research: '#17c4ad', academic: '#72a6d6', internships: '#ac93cb', realtorch: '#c3b384', prep: '#83c697' },
     crt: { glow: 6, glowPct: 70, scan: 0.18, pitch: 3 },
   },
-  gruvbox: {
-    // Gruvbox's dark palette (MIT), with red and the grays a step lighter so small text stays readable.
-    id: 'gruvbox', label: 'Gruvbox', dark: true,
-    bg: '#282828', side: '#1d2021', hover: '#32302f', bar: '#1d2021', bd: '#504945', bd2: '#35322f',
-    fg: '#ebdbb2', br: '#fbf1c7', dim: '#b8a992', com: '#a99a86', done: '#a99a86',
-    key: '#8ec07c', kw: '#ff7a68', str: '#b8bb26', num: '#fabd2f', hot: '#ff7a68', link: '#9dbfb0',
-    gutter: '#665c54', faint: '#665c54', root: '#fe8019', rootFg: '#1d2021', sel: '#fabd2f', selFg: '#282828',
-    ws: { research: '#9dbfb0', academic: '#e0a0b4', internships: '#fabd2f', realtorch: '#fe9a45', prep: '#b8bb26' },
-    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
-  },
-  nord: {
-    // Nord's palette (MIT): slate blue ground, frost for keys, aurora for the rest.
-    id: 'nord', label: 'Nord', dark: true,
-    bg: '#2e3440', side: '#292e39', hover: '#353c4a', bar: '#292e39', bd: '#4c566a', bd2: '#3b4252',
-    fg: '#d8dee9', br: '#eceff4', dim: '#b0bacb', com: '#a3aec0', done: '#a3aec0',
-    key: '#88c0d0', kw: '#9db9d6', str: '#a3be8c', num: '#ebcb8b', hot: '#ee99a0', link: '#8fbcbb',
-    gutter: '#56627a', faint: '#56627a', root: '#88c0d0', rootFg: '#2e3440', sel: '#88c0d0', selFg: '#2e3440',
-    ws: { research: '#88c0d0', academic: '#a9bfe0', internships: '#cfa9c8', realtorch: '#e0a48f', prep: '#a3be8c' },
-    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
-  },
-  'rose-pine': {
-    // Rosé Pine's palette (MIT): muted violet ground, rose, gold and foam.
-    id: 'rose-pine', label: 'Rosé Pine', dark: true,
-    bg: '#191724', side: '#1f1d2e', hover: '#26233a', bar: '#1f1d2e', bd: '#403d52', bd2: '#2a273f',
-    fg: '#e0def4', br: '#ebbcba', dim: '#a5a1bf', com: '#9893b3', done: '#9893b3',
-    key: '#9ccfd8', kw: '#c4a7e7', str: '#f6c177', num: '#ebbcba', hot: '#f07f9e', link: '#9ccfd8',
-    gutter: '#524f67', faint: '#524f67', root: '#c4a7e7', rootFg: '#191724', sel: '#ebbcba', selFg: '#191724',
-    ws: { research: '#9ccfd8', academic: '#c4a7e7', internships: '#f49ab4', realtorch: '#f6c177', prep: '#7fb8cc' },
-    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
-  },
   solarized: {
     // Solarized's light ground (MIT) with its accents darkened: the originals are too pale for small text.
     id: 'solarized', label: 'Solarized', dark: false,
@@ -181,16 +120,6 @@ export const THEMES: Record<ThemeId, Theme> = {
     key: '#1a659c', kw: '#5a6100', str: '#0f6f67', num: '#a83c0c', hot: '#c0211e', link: '#1a659c',
     gutter: '#a9b0a8', faint: '#b8bcae', root: '#1a659c', rootFg: '#fdf6e3', sel: '#1f6fa8', selFg: '#ffffff',
     ws: { research: '#0f6f67', academic: '#5257ac', internships: '#b02a70', realtorch: '#a83c0c', prep: '#5a6100' },
-    crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
-  },
-  blueprint: {
-    // A drafting sheet: white line on Prussian blue, yellow pencil for numbers.
-    id: 'blueprint', label: 'Blueprint', dark: true,
-    bg: '#0b2b4c', side: '#08233f', hover: '#10365d', bar: '#08233f', bd: '#3a6694', bd2: '#1d4470',
-    fg: '#d7e7f7', br: '#ffffff', dim: '#a3c1dd', com: '#93b4d3', done: '#93b4d3',
-    key: '#8fd6ff', kw: '#ffffff', str: '#bfe6d6', num: '#ffdc6b', hot: '#ff9d8c', link: '#8fd6ff',
-    gutter: '#3f6c9a', faint: '#3f6c9a', root: '#ffffff', rootFg: '#0b2b4c', sel: '#ffffff', selFg: '#0b2b4c',
-    ws: { research: '#8fd6ff', academic: '#c2c6ff', internships: '#ffb3d1', realtorch: '#ffc58a', prep: '#a8ecc4' },
     crt: { glow: 0, glowPct: 0, scan: 0, pitch: 3 },
   },
   merge: {

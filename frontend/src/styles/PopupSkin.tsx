@@ -14,10 +14,10 @@ import './popup.css'
 
 /** The two older layouts borrow the nearest colors. */
 const BORROWED: Partial<Record<StyleId, Record<string, [StyleId, string]>>> = {
-  terminal: { mono: ['code_editor', 'mono'], arasaka: ['code_editor', 'mono-red'], orbital: ['code_editor', 'orbital'], ice: ['wireframe', 'ice'] },
-  contour: { abstract: ['code_editor', 'mono'], orbital: ['code_editor', 'orbital'] },
+  terminal: { mono: ['exchange', 'white'], arasaka: ['code_editor', 'mono-red'], orbital: ['code_editor', 'orbital'], ice: ['wireframe', 'ice'] },
+  contour: { abstract: ['exchange', 'white'], orbital: ['code_editor', 'orbital'] },
 }
-export const popupColors = (style: StyleId, theme: string): [StyleId, string] => (BORROWED[style] ? (BORROWED[style][theme] ?? ['code_editor', 'mono']) : [style, theme])
+export const popupColors = (style: StyleId, theme: string): [StyleId, string] => (BORROWED[style] ? (BORROWED[style][theme] ?? ['exchange', 'white']) : [style, theme])
 
 /** The popup's colors for a design and its theme. Wireframe terminal's are CSS (theme.css), so they are named, not copied. */
 export function popupVars(style: StyleId, theme: string): Record<string, string> {

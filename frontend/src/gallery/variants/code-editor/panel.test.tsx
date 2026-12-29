@@ -34,8 +34,8 @@ it('chooses a design, or a color of this one, in the dock', async () => {
   expect(pick).toHaveBeenCalledWith('exchange')
   await list('Color')
   expect(option('Orbital')!.getAttribute('aria-selected')).toBe('true')
-  await act(async () => option('Daylight')!.click())
-  expect(pick).toHaveBeenCalledWith('code_editor', 'daylight')
+  await act(async () => option('Solarized')!.click())
+  expect(pick).toHaveBeenCalledWith('code_editor', 'solarized')
   await done()
 })
 

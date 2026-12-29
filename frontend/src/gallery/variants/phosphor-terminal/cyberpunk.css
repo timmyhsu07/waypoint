@@ -99,7 +99,7 @@
   text-shadow: 0 0 5px color-mix(in srgb, var(--tone) 85%, transparent), 0 0 18px var(--tone);
 }
 /* On paper every title is red, the one color there that gives light, and its letters stay sharp. */
-.pt-root:is([data-theme='sumi'], [data-theme='daybreak'])[data-city] :is(.pt-neon, .nv-page h1) {
+.pt-root[data-theme='sumi'][data-city] :is(.pt-neon, .nv-page h1) {
   --tone: var(--neon-0);
   color: var(--tone);
   text-shadow: none;
@@ -151,10 +151,10 @@
   filter: drop-shadow(0 0 4px var(--tag-ring));
 }
 /* On paper a glow only smears the ink. */
-.pt-root:is([data-theme='sumi'], [data-theme='daybreak'])[data-city] .pt-title :is(.bw-name, .bw-w, .bw-ring) {
+.pt-root[data-theme='sumi'][data-city] .pt-title :is(.bw-name, .bw-w, .bw-ring) {
   filter: none;
 }
-.pt-root:is([data-theme='sumi'], [data-theme='daybreak'])[data-city] .pt-title button {
+.pt-root[data-theme='sumi'][data-city] .pt-title button {
   color: var(--tag);
   --mark-ring: var(--tag-ring);
 }

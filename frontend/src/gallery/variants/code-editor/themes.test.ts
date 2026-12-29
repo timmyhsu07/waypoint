@@ -6,13 +6,13 @@ import { TEXT_ROLES, THEMES, THEME_IDS, contrast, grounds, swatch } from './them
 const all = THEME_IDS.map((id) => THEMES[id])
 
 describe('themes', () => {
-  it('has fifteen schemes, and each has its own ground and its own set of inks', () => {
-    expect(THEME_IDS).toHaveLength(15)
+  it('has eight schemes, and each has its own ground and its own set of inks', () => {
+    expect(THEME_IDS).toHaveLength(8)
     expect(THEME_IDS[0]).toBe('orbital')
-    expect(new Set(all.map((t) => t.bg)).size).toBe(15)
-    expect(new Set(all.map((t) => swatch(t).join())).size).toBe(15)
-    expect(THEME_IDS.slice(6)).toEqual(['sumi', 'wangan', 'ghostwire', 'gruvbox', 'nord', 'rose-pine', 'solarized', 'blueprint', 'merge'])
-    expect(THEME_IDS.slice(9).map((id) => THEMES[id].label)).toEqual(['Gruvbox', 'Nord', 'Rosé Pine', 'Solarized', 'Blueprint', 'Merge'])
+    expect(new Set(all.map((t) => t.bg)).size).toBe(8)
+    expect(new Set(all.map((t) => swatch(t).join())).size).toBe(8)
+    expect(THEME_IDS).toEqual(['orbital', 'tokyo', 'mono-red', 'sumi', 'wangan', 'ghostwire', 'solarized', 'merge'])
+    expect(THEME_IDS.slice(6).map((id) => THEMES[id].label)).toEqual(['Solarized', 'Merge'])
     for (const id of THEME_IDS) expect(THEMES[id].id).toBe(id)
   })
 

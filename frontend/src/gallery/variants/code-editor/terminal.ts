@@ -76,7 +76,7 @@ export const COMMANDS: { cmd: string; about: string; run?: string }[] = [
   { cmd: 'add <n> | skip <n>', about: 'add suggested internship n to the sheet, or skip it', run: 'add 1' },
   { cmd: 'status | log | tokens', about: "print the map's panels here", run: 'status' },
   { cmd: 'problems', about: 'open the problems panel' },
-  { cmd: 'theme <name>', about: 'switch the color theme', run: 'theme mono' },
+  { cmd: 'theme <name>', about: 'switch the color theme', run: 'theme merge' },
   { cmd: 'clear', about: 'clear this terminal' },
   { cmd: 'help <command>', about: 'every command with its parts, or one command and an example', run: 'help' },
 ]

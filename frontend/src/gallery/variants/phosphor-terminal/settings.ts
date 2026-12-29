@@ -60,18 +60,12 @@ export type Custom = ReturnType<typeof useCustomize<Settings>>
 
 export const THEMES = [
   { id: 'orbital', label: 'Orbital' },
-  { id: 'night', label: 'Night map' },
-  { id: 'mono-blue', label: 'Mono blue' },
   { id: 'ice', label: 'Ice' },
   { id: 'sumi', label: 'Sumi' },
   { id: 'wangan', label: 'Wangan' },
   { id: 'ghostwire', label: 'Ghostwire' },
-  { id: 'kabukicho', label: 'Kabukicho' },
   { id: 'taxi', label: 'Taxi' },
-  { id: 'sodium', label: 'Sodium' },
-  { id: 'harbor', label: 'Harbor' },
   { id: 'blackout', label: 'Blackout' },
-  { id: 'daybreak', label: 'Daybreak' },
 ]
 
 export const PANELS = [

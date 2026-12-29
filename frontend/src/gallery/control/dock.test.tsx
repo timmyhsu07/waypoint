@@ -36,7 +36,7 @@ it('offers the designs, and only the colors of the one in use', async () => {
   const option = (t: string) => options().find((o) => o.textContent?.startsWith(t))
   expect(options()).toEqual([])
   await click(drop('Color'))
-  expect(options().map((b) => b.querySelector('span')?.textContent)).toEqual(['Amber', 'Crimson', 'Midnight', 'Steel', 'Olive', 'Paper', 'Bone', 'White', 'Phosphor', 'Mainframe', 'Plasma', 'Cobalt', 'Vault', 'Ledger'])
+  expect(options().map((b) => b.querySelector('span')?.textContent)).toEqual(['Amber', 'Crimson', 'Midnight', 'Steel', 'Paper', 'Bone', 'White', 'Ledger'])
   await click(option('Steel'))
   expect(m.pick).toHaveBeenCalledWith('exchange', 'steel')
   await click(drop('Design'))
