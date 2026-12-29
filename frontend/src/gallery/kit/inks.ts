@@ -1,5 +1,5 @@
 // Notes: what the words of a page look like. One color for each part of the template, one for headings, and any words of
-// my own (picked in Cyber). Pure (inks.test.ts); colors are names, and each design says what they are in its theme
+// my own (picked in Terminal). Pure (inks.test.ts); colors are names, and each design says what they are in its theme
 // (`paint`), so they follow it.
 
 import { ARROW } from './dues'
@@ -36,15 +36,16 @@ export const inkOf = (inks: Inks, i: number): Ink => inks.parts[i % inks.parts.l
 export const PARTS: Record<string, [string, string, string]> = {
   orbital: ['#39d6c8', '#f0b32a', '#ff7a3c'],
   tokyo: ['#7dcfff', '#c0caf5', '#e0af68'],
-  mono: ['#ffffff', '#b0b0ab', '#ff8a80'],
   'mono-red': ['#ff6b70', '#ece6e6', '#ffb8ba'],
-  'mono-blue': ['#6ea4ff', '#ececec', '#a9b8d0'],
-  daylight: ['#006a65', '#4a3500', '#c0102c'],
   sumi: ['#1c1b19', '#5a554c', '#bc102c'],
   wangan: ['#4fb4ff', '#dcecf7', '#ff737a'],
   ghostwire: ['#17e5c8', '#cfe0dc', '#d9a3b8'],
   night: ['#5df2ff', '#ffd3cc', '#ffe34a'],
   ice: ['#8fc1ff', '#f2faff', '#a9cfe6'],
+  solarized: ['#175b8e', '#3f5259', '#a01c19'],
+  merge: ['#7cb7ff', '#c3ccd6', '#4fd675'],
+  sodium: ['#a8e6ff', '#f5d6b6', '#ffa14a'],
+  blackout: ['#e9ebee', '#a3a6ac', '#ffd98a'],
 }
 /** Colors for a design with its own names: `own` maps what isn't one of the three parts. */
 export const painter = (theme: string, own: Partial<Record<Ink, string>>) => {
