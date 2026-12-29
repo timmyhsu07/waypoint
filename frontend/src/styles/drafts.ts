@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useCallback, useContext, useState, type Dispatch, type SetStateAction } from 'react'
 import type { Demo } from '../gallery/useDemo'
+import { useKept } from './putBack'
 import { useTodoDraft } from './todoDraft'
 
 type Lines = Record<number, string>
@@ -27,7 +28,8 @@ export function useWorkspaceLine(kind: 'task' | 'close', id: number | undefined)
   const [local, setLocal] = useState<Record<number, string>>({})
   const [lines, setLines] = shared && id !== undefined ? shared : [local, setLocal]
   const key = id ?? -1
-  return [lines[key] ?? '', text => setLines(prev => ({ ...prev, [key]: text }))]
+  const set = useCallback((next: SetStateAction<string>) => setLines((prev) => ({ ...prev, [key]: typeof next === 'function' ? next(prev[key] ?? '') : next })), [setLines, key])
+  return useKept([lines[key] ?? '', set])
 }
 
 export function useBoxLine(d: Demo, kind: 'task' | 'close', slug: string) {

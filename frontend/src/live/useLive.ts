@@ -10,6 +10,7 @@ import { openUrl, post } from '../shell'
 import type { LiveHub, Loads } from '../gallery/kit/hubLive'
 import type { Env, Group } from './actions'
 import { makeLiveActions, mondayKey, weekEvents } from './actions'
+import { putBack } from '../styles/putBack'
 import { loadedNow, loadFailed, type Fresh } from './freshness'
 import { createHubMore } from './hubMore'
 import { createNotesStore } from './hubNotes'
@@ -331,6 +332,7 @@ export function useLive(initialScreen: Screen = 'map'): Demo {
       if (action.type === 'prepUrl') setPrepUrl(action.text)
       else act(action)
     },
+    unsaved: putBack,
   }), [act, setPrepUrl])
   const overrides = useMemo(() => makeLiveActions(api, { post }, (groups) => load(groups), env), [load, env])
   /** Build 0.11 (DEC3): what the round 5 designs' hub does on real data. */

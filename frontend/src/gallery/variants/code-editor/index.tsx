@@ -5,6 +5,7 @@
 // Ctrl K opens the switcher (">" turns it into the command palette), and the status bar carries the timers.
 
 import { useBoxLine } from '../../../styles/drafts'
+import { useKept } from '../../../styles/putBack'
 import { ASK_MS } from '../../kit/ask'
 import { DueSign } from '../../kit/DueSign'
 import { WeekPop, turner } from '../../kit/WeekPick'
@@ -416,7 +417,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
   const seenHead = useRef<LogEntry | undefined>(d.state.log[0])
   const [todoText, setTodoText] = useTodoDraft()
   const [wsTodoText, setWsTodoText] = useBoxLine(d, 'task', d.view.workspace.id)
-  const [weekText, setWeekText] = useState('')
+  const [weekText, setWeekText] = useKept(useState(''))
   const problemText = d.state.prepUrl
   const setProblemText = d.setPrepUrl
   const [closeText, setCloseText] = useBoxLine(d, 'close', d.view.workspace.id)
@@ -1023,7 +1024,7 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
     if (!reveal) return
     const id = reveal
     const raf = window.requestAnimationFrame(() => {
-      const el = rootRef.current?.querySelector<HTMLElement>(`.groups [data-id="${CSS.escape(id)}"]`)
+      const el = [...(rootRef.current?.querySelectorAll<HTMLElement>('.groups [data-id]') ?? [])].find((x) => x.dataset.id === id)
       if (el) {
         // An event moves the page only as far as its details need, so the week stays in view.
         const event = id === 'picked' || id === 'removing'

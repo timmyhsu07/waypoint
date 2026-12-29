@@ -29,6 +29,8 @@ export type Env = {
   /** The server ids behind what is shown, from the last load. */
   ids: () => Ids
   act: (a: DemoAction) => void
+  /** A typed line that was not saved goes back into its field. */
+  unsaved?: (line: string) => void
   /** Pause before a reload after a shell message, so Hammerspoon can push its window list (default 600 ms). */
   wait?: (ms: number) => Promise<void>
 }
@@ -105,8 +107,10 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     change<boolean>(`${map} ${key}`, !on, on, (v) => (s) => ({ [map]: { ...s[map], [key]: v } }))
 
   /** Runs one call; `done` is the verbs-and-counts line; always reloads. A failure's message is never shown. */
+  /** Answers whether it was saved. */
   async function run<T>(label: string, groups: Group[], call: () => Promise<T>, done: (r: T) => [string, string] | null, settle = false, atOnce?: AtOnce) {
     let moved = false
+    let saved = true
     if (atOnce) env.act({ type: 'atOnce', patch: atOnce.show })
     try {
       const r = await call()
@@ -116,6 +120,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       if (settle) await wait(600)
       moved = settle
     } catch (e) {
+      saved = false
       // The reload can fail too (the backend is away), so the screen goes back by itself.
       const back = atOnce?.end(false)
       if (back) env.act({ type: 'atOnce', patch: back })
@@ -124,6 +129,11 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
     }
     await reload(groups)
     if (moved) void follow(groups)
+    return saved
+  }
+  /** A line that was typed: when it is not saved, its field gets it back. */
+  const typed = async (line: string, saving: Promise<boolean>) => {
+    if (!(await saving)) env.unsaved?.(line)
   }
 
   const realWs = async (slug: string | undefined) => {
@@ -221,17 +231,20 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       return run('to do', ['todos', 'workspaces'], () => api.updateTask(Number(id), { status: done ? 'open' : 'done' }), () => [done ? 'Reopened' : 'Marked', done ? '1 to do' : '1 to do done'], false, ticked('done', id, !done))
     },
     addTodo: (text) =>
-      run(
-        'to do',
-        ['todos', 'workspaces'],
-        async () => {
-          const boxes = (await api.getNodes()).map((n) => ({ id: n.id, name: n.name }))
-          const parsed = parseTask(text, boxes, clockOf(env.get().data.now).iso)
-          if (!parsed.ok) return false
-          await api.createTask(parsed.task)
-          return true
-        },
-        (added) => (added ? ['Added', '1 to do'] : ["Couldn't add", 'the to do']),
+      typed(
+        text,
+        run(
+          'to do',
+          ['todos', 'workspaces'],
+          async () => {
+            const boxes = (await api.getNodes()).map((n) => ({ id: n.id, name: n.name }))
+            const parsed = parseTask(text, boxes, clockOf(env.get().data.now).iso)
+            if (!parsed.ok) return false
+            await api.createTask(parsed.task)
+            return true
+          },
+          (added) => (added ? ['Added', '1 to do'] : ["Couldn't add", 'the to do']),
+        ),
       ),
     startTodo: (id) => {
       const todo = env.get().data.todos.find((t) => t.id === id)
@@ -413,7 +426,7 @@ export function makeLiveActions(api: ApiLike, shell: ShellLike, reload: Reload, 
       )
     },
     addQuestion: ({ question, topic, result, minutes, sure }) =>
-      run('question', ['prep'], () => api.addQuestion({ question, topic, result, ...(minutes ? { minutes } : {}), ...(sure ? { confidence: sure } : {}) }), () => ['Added', '1 probability question']),
+      typed(question, run('question', ['prep'], () => api.addQuestion({ question, topic, result, ...(minutes ? { minutes } : {}), ...(sure ? { confidence: sure } : {}) }), () => ['Added', '1 probability question'])),
     removeQuestion: (id) => run('question', ['prep'], () => api.removeQuestion(Number(id)), () => ['Deleted', '1 probability question']),
     prepSync: () => syncOne('prep'),
     setWriteBack: (on) =>

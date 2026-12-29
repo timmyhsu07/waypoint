@@ -21,6 +21,17 @@ describe('live actions call their routes and reload their group', () => {
     expect(h.s().status).toBe("Couldn't add the to do")
   })
 
+  it('hands back a typed line that was not saved', async () => {
+    const h = harness(undefined, ['createTask', 'addQuestion'])
+    const back: string[] = []
+    Object.assign(h.env, { unsaved: (line: string) => back.push(line) })
+    await h.actions.addTodo?.('Plan trip #research fri')
+    expect(h.s().status).toBe("Couldn't save to do")
+    await h.actions.addQuestion?.({ question: 'Two dice', topic: 'Dice', result: 'right' } as never)
+    await h.actions.toggleTodo?.('11')
+    expect(back).toEqual(['Plan trip #research fri', 'Two dice'])
+  })
+
   it('workspaces, windows and saved tabs', async () => {
     const h = harness()
     await h.actions.flipWindow?.('research', 0)

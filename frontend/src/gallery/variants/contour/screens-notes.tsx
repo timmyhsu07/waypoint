@@ -3,6 +3,7 @@
 // right: Links, Outline, Both ways, Recent, History, Stats.
 
 import { PageTools } from '../../../styles/pageTools'
+import { useKept } from '../../../styles/putBack'
 import { useEffect, useRef, useState } from 'react'
 import type { NotesTabId } from '../../demo'
 import { FOLDER_WS, dueThisWeek } from './helpers'
@@ -54,7 +55,7 @@ export function NotesScreen({ d, o }: ScreenProps) {
   const [folded, setFolded] = useState<Record<string, boolean>>({})
   const addDay = useAddDay()
   const week = dueThisWeek(v.todos.filter((t) => !x.todoGone[t.id]))
-  const [weekText, setWeekText] = useState('')
+  const [weekText, setWeekText] = useKept(useState(''))
   const [newOpen, setNewOpen] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
   const [auto, setAuto] = useState(true)

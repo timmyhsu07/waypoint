@@ -2,6 +2,7 @@
 // a problem again, the probability log, and one place to add either.
 
 import { useMemo, useRef, useState, type RefObject } from 'react'
+import { useKept } from '../../../styles/putBack'
 import { problemTitle } from '../../demo'
 import { useKeys } from '../../kit/keys'
 import { daysAgo, useProblemNote } from '../../kit/liveMore'
@@ -276,7 +277,7 @@ function Add({ ctx, input }: { ctx: Ctx; input: RefObject<HTMLInputElement | nul
   const [kind, setKind] = useState<'leetcode' | 'prob'>('leetcode')
   const [r, setR] = useState<Rating>({ verdict: 'ok', confidence: 3 })
   const [q, setQ] = useState<{ result: SampleQuestion['result']; sure: number; topic: string }>({ result: 'right', sure: 3, topic: 'Conditional' })
-  const [text, setText] = useState('')
+  const [text, setText] = useKept(useState(''))
   const [minutes, setMinutes] = useState('')
   const topics = d.state.data.allTopics
   const topic = topics.includes(q.topic) ? q.topic : (topics[0] ?? '')

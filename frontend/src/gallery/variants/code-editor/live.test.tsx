@@ -205,7 +205,6 @@ describe('live actions', () => {
   it('scrolls to the details of a picked event, which can be below the edge', async () => {
     const seen: string[] = []
     const was = Element.prototype.scrollIntoView
-    vi.stubGlobal('CSS', { escape: (x: string) => x }) // jsdom has neither
     Element.prototype.scrollIntoView = function (this: HTMLElement) { seen.push(this.dataset.id ?? '') }
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -221,7 +220,6 @@ describe('live actions', () => {
     await act(async () => root.unmount())
     host.remove()
     Element.prototype.scrollIntoView = was
-    vi.unstubAllGlobals()
   })
 
   it('calls the hub with the window that was clicked, closed ones too', async () => {
