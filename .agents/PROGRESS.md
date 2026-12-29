@@ -253,7 +253,7 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Not seen by eye: Waypoint.app's window and the popup over other windows (no screen pictures of them here).
 - Undo: `git switch installed-0.17`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
 
-# Build 0.19 (started 2026-12-28, branch build-0.19 in ~/Programming/waypoint-019, not installed, not on main)
+# Build 0.19 (installed 2026-12-28, branch build-0.19 in ~/Programming/waypoint-019, not on main yet)
 
 - Plan: docs/build-0.19-prompt.md. Decisions: docs/decisions.md.
 - Done before: the pictures, the calendar button, Code terminal as one editor, one Cyber design (up to ST-G99).
@@ -263,4 +263,6 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Checked: pytest, vitest, 116 app rules, lint, build. Every page of the three designs at 2149, 1440, 960 and 390 px wide: nothing runs out of the window. Looked at in Sumi, Wangan and Amber. One review, T-084: five findings, all fixed in ST-G121 (a slow read that called a part failed, two failed clicks, the daily sync after a night offline and asleep, a sync that did not start, Retry in Notes).
 - Left out: C1, the winter schedule (waits for Tim's times). Not measured or seen: Waypoint.app's own window.
 - Small, known: a due sign is cut at 390 px when its line fills the width.
-- Tim's yes is needed to install, and again to merge into main.
+- 2026-12-28: installed at d3893666 on Tim's yes (branch installed-0.19, database copy `waypoint.pre-0.19.db`). /health says 0.19.0; row counts and look settings as before, three new empty tables. On real data with every write held back, every page opens in the three designs, Mono and Contour, at 1440 and 960 px.
+- Undo: `git switch installed-0.18`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
+- Next: Tim's yes to merge into main and push. The daily sync first runs on 2027-01-01 at midnight: look at the Sync page that morning.
