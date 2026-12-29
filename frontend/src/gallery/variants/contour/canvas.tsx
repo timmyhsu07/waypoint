@@ -1,7 +1,7 @@
-// Contour: the shared canvas for the Map and the Workspaces board. Drag empty space to pan, - and + (or Ctrl or
-// Cmd with + - 0, or Ctrl-wheel) to zoom from 25% to 200%, FIT to come back. Items move by their header.
+// Contour: the shared canvas for the Map and the Workspaces board. Drag empty space to pan, the - and + buttons
+// zoom from 25% to 200%, FIT comes back. No key, wheel or pinch zooms it (0.19 K3). Items move by their header.
 
-import { useEffect, useRef, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { useRef, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import type { View } from './xstate'
 
 export const Z_MIN = 0.25
@@ -40,12 +40,11 @@ type Props = {
   fit?: View | ((w: number, h: number) => View)
   className?: string
   label: string
-  keys?: boolean
   children: ReactNode
   style?: CSSProperties
 }
 
-export function PanZoom({ view, onView, fit, className, label, keys = true, children, style }: Props) {
+export function PanZoom({ view, onView, fit, className, label, children, style }: Props) {
   const ref = useRef<HTMLDivElement | null>(null)
   const cur = useRef(view)
   cur.current = view
@@ -61,41 +60,6 @@ export function PanZoom({ view, onView, fit, className, label, keys = true, chil
     return f ?? { x: 0, y: 0, z: 1 }
   }
   const doFit = () => onView(fitView())
-
-  useEffect(() => {
-    if (!keys) return
-    const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey) return // Cmd zooms the whole page
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
-      if (!ref.current || !ref.current.offsetParent) return
-      if (e.key === '+' || e.key === '=') {
-        e.preventDefault()
-        onView({ ...cur.current, z: clampZ(cur.current.z * 1.25) })
-      } else if (e.key === '-' || e.key === '_') {
-        e.preventDefault()
-        onView({ ...cur.current, z: clampZ(cur.current.z / 1.25) })
-      } else if (e.key === '0') {
-        e.preventDefault()
-        onView(fitView())
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keys, onView])
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const wheel = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return
-      e.preventDefault()
-      onView({ ...cur.current, z: clampZ(cur.current.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)) })
-    }
-    el.addEventListener('wheel', wheel, { passive: false })
-    return () => el.removeEventListener('wheel', wheel)
-  }, [onView])
 
   const onDown = (e: RPointerEvent) => {
     const t = e.target as HTMLElement

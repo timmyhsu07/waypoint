@@ -52,7 +52,7 @@ export function WsBoard({ d, embed }: { d: Demo; embed: boolean }) {
       <div className="ct-board-bar">
         <NewWorkspace d={d} />
       </div>
-      <PanZoom view={x.boardView} onView={(boardView) => set({ boardView })} fit={fit} label="Workspaces board" keys={!embed} className="ct-boardpz">
+      <PanZoom view={x.boardView} onView={(boardView) => set({ boardView })} fit={fit} label="Workspaces board" className="ct-boardpz">
         {list.map((w, i) => {
           const r = rects[i]
           return (

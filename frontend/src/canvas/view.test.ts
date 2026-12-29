@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sameView, bounds, canvasDelta, clampZoom, fitView, keyAction, layoutScale, revealView, toCanvas, zoomAt, zoomBy } from './view'
+import { sameView, bounds, canvasDelta, clampZoom, fitView, layoutScale, revealView, toCanvas, zoomAt, zoomBy } from './view'
 
 describe('view', () => {
   it('clamps zoom', () => {
@@ -47,16 +47,6 @@ describe('view', () => {
     expect(tiny.y + 125).toBeCloseTo(300)
     expect(fitView(null, vp)).toEqual({ x: 0, y: 0, zoom: 1 })
     expect(fitView({ x: 0, y: 0, w: 1e9, h: 1e9 }, vp).zoom).toBe(0.25)
-  })
-  it('keyAction', () => {
-    const k = (key: string, ctrlKey = true) => keyAction({ key, ctrlKey })
-    expect(k('=')).toBe('in')
-    expect(k('+')).toBe('in')
-    expect(k('-')).toBe('out')
-    expect(k('_')).toBe('out')
-    expect(k('0')).toBe('fit')
-    expect(k('-', false)).toBeNull()
-    expect(k('a')).toBeNull()
   })
   it('sameView', () => {
     expect(sameView({ x: 1, y: 2, zoom: 1 }, { x: 1, y: 2, zoom: 1 })).toBe(true)

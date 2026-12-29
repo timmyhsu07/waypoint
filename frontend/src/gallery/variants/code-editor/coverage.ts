@@ -26,7 +26,7 @@ const coverage: Coverage = {
   'UR-SW-10': 'Search palette › commands: pages, themes, sync, Connect Google, Google Calendar, Sweep, Open Waypoint',
   'UR-SW-11': 'Search palette › breadcrumb line and keys footer; Esc steps back one level',
   'UR-SW-12': 'Search palette › footer result count and ms, or BACKEND DOWN',
-  'UR-MAP-01': 'map.wp › [−] [+] [FIT] bar, drag empty space to pan, ⌘ + − 0 and ctrl-wheel zoom 25 to 200',
+  'UR-MAP-01': 'map.wp › [−] [+] [FIT] bar, drag empty space to pan, buttons only, 25 to 200',
   'UR-MAP-02': 'map.wp › today hub: to dos left, events left, unread; opens Today',
   'UR-MAP-03': 'map.wp › box header: windows, closed, to dos; click opens the palette inside the box',
   'UR-MAP-04': 'map.wp › drag a box name or the today hub; position kept',

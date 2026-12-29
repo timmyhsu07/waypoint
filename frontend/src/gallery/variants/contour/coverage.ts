@@ -27,7 +27,7 @@ const coverage: Coverage = {
   'UR-SW-10': 'Palette › Commands tab: pages, themes, Sync, Connect Google, Google Calendar, Sweep, popup',
   'UR-SW-11': 'Palette › breadcrumb line and keys footer; Esc steps back',
   'UR-SW-12': 'Palette › footer count and ms, or BACKEND DOWN',
-  'UR-MAP-01': 'Map › canvas: drag to pan, − + Fit, Ctrl or Cmd + − 0, Ctrl-wheel',
+  'UR-MAP-01': 'Map › canvas: drag to pan, − + Fit',
   'UR-MAP-02': 'Map › Today hub: to dos left, events left, unread; click opens Today',
   'UR-MAP-03': 'Map › summit box: name, windows, closed, to dos; header opens the palette in the box',
   'UR-MAP-04': 'Map › drag a box header or the hub; the place is kept',

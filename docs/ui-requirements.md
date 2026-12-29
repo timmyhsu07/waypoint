@@ -54,7 +54,7 @@ Rules for all IDs:
 
 | ID | Requirement | Controls and keys |
 |---|---|---|
-| UR-MAP-01 | A canvas: drag empty space to pan, zoom 25% to 200%, fit | [−] [+] [FIT], percent; Ctrl or Cmd with + − 0; Ctrl-wheel |
+| UR-MAP-01 | A canvas: drag empty space to pan, zoom 25% to 200%, fit | [−] [+] [FIT], percent; no key, wheel or pinch zooms it (0.19) |
 | UR-MAP-02 | Today hub: to dos left, events left, unread count; opens Today | click |
 | UR-MAP-03 | One box per workspace: name, window count, closed count, to do count; opens the palette inside the box | click the header |
 | UR-MAP-04 | Boxes and the hub move by their header and keep their place | drag |

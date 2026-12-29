@@ -115,7 +115,7 @@ export function MapScreen({ d, o }: Props) {
       <section className="ct-center ct-mapwrap" aria-label="Map of the workspaces">
         {o.narrow ? hub : null}
         <div className="ct-mapbox" data-many={ws.length > 5 || undefined}>
-          <PanZoom view={x.mapView} onView={(mapView) => set({ mapView })} label="Map canvas" keys={!o.embed} className="ct-mappz">
+          <PanZoom view={x.mapView} onView={(mapView) => set({ mapView })} label="Map canvas" className="ct-mappz">
             <TerrainCanvas
               summits={sm}
               lake={lake}

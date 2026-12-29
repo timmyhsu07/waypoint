@@ -1,5 +1,5 @@
-// The canvas under the Map's city and the Workspaces folders: drag to pan, Ctrl or Cmd with the wheel, + and - to
-// zoom (25% to 200%), Ctrl or Cmd 0 to fit. Buttons and anything marked data-solid keep their own drags.
+// The canvas under the Map's city and the Workspaces folders: drag to pan, the - and +
+// buttons zoom (25% to 200%), Fit comes back. No key, wheel or pinch zooms it (0.19 K3). Buttons and anything marked data-solid keep their own drags.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { HOME, track, type View } from '../../kit/drag'
@@ -27,32 +27,6 @@ export function Board({ view, onView, children, label, tools, className, under }
     },
     [onView],
   )
-
-  useEffect(() => {
-    const node = el.current
-    if (!node) return
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return
-      e.preventDefault()
-      const r = node.getBoundingClientRect()
-      zoomTo(at.current.z * Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top)
-    }
-    // Cmd with these keys zooms the whole page (prefs.ts).
-    const onKey = (e: KeyboardEvent) => {
-      if (!e.ctrlKey) return
-      if (e.key === '=' || e.key === '+') zoomTo(at.current.z + 0.1)
-      else if (e.key === '-') zoomTo(at.current.z - 0.1)
-      else if (e.key === '0') onView(HOME)
-      else return
-      e.preventDefault()
-    }
-    node.addEventListener('wheel', onWheel, { passive: false })
-    window.addEventListener('keydown', onKey)
-    return () => {
-      node.removeEventListener('wheel', onWheel)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [zoomTo, onView])
 
   const onDown = (e: RPointerEvent) => {
     panned.current = false

@@ -69,15 +69,6 @@ export function revealView(view: View, rect: Rect, viewport: Size, pad = 20): Vi
   return { ...view, x: axis(rect.x, rect.w, view.x, viewport.w), y: axis(rect.y, rect.h, view.y, viewport.h) }
 }
 
-/** Ctrl with a key zooms the canvas; Cmd zooms the whole page (prefs.ts). */
-export function keyAction(e: { key: string; ctrlKey: boolean }): 'in' | 'out' | 'fit' | null {
-  if (!e.ctrlKey) return null
-  if (e.key === '=' || e.key === '+') return 'in'
-  if (e.key === '-' || e.key === '_') return 'out'
-  if (e.key === '0') return 'fit'
-  return null
-}
-
 /** How much CSS zoom (or any ancestor scale) stretches the element: on-screen width over layout width. */
 export function layoutScale(el: { getBoundingClientRect(): { width: number }; offsetWidth: number }): number {
   if (!el.offsetWidth) return 1

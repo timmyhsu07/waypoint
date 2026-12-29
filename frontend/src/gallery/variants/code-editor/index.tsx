@@ -271,10 +271,7 @@ function useCanvas(canvas: CanvasProps | undefined, kind: Doc['canvas']) {
       e.preventDefault()
     }
   }
-  const onWheel = (e: React.WheelEvent) => {
-    if (canvas && (e.ctrlKey || e.metaKey)) canvas.setZoom(Math.max(25, Math.min(200, canvas.zoom + (e.deltaY < 0 ? 10 : -10))))
-  }
-  return { body, onPointerDown, onClickCapture, onWheel }
+  return { body, onPointerDown, onClickCapture }
 }
 
 function Group({ doc, flex, ctx, act, slots, onPeek, preview, onSource, canvas }: GroupProps) {
@@ -316,7 +313,7 @@ function Group({ doc, flex, ctx, act, slots, onPeek, preview, onSource, canvas }
         )}
       </nav>
       <div ref={cv.body} className={['body', doc.fit && 'fit', preview && 'preview', canvas && 'canvas'].filter(Boolean).join(' ')} style={doc.fit ? ({ '--cols': cols } as CSSProperties) : undefined}
-        onPointerDown={cv.onPointerDown} onClickCapture={cv.onClickCapture} onWheel={cv.onWheel}>
+        onPointerDown={cv.onPointerDown} onClickCapture={cv.onClickCapture}>
         {canvas ? <div className="zoomwrap" style={{ zoom: canvas.zoom / 100 }}>{lines}</div> : lines}
       </div>
     </section>
@@ -954,9 +951,6 @@ function Editor({ d, hub, committed, sheetLinked, theme: themeProp, onTheme, sty
         if (drawer) setDrawer(false)
         if (typing) (t as HTMLElement).blur()
         else if (!d.state.switcherOpen && !nav.dock.open) px({ noteView: null, reviewOpen: null, editTodo: null, writeAsk: false, noteDelete: false, linkAdd: false, linkEdit: null })
-      } else if (e.ctrlKey && screen === 'map' && ['+', '=', '-', '0'].includes(e.key)) {
-        e.preventDefault()
-        px({ zoom: e.key === '0' ? 100 : Math.max(25, Math.min(200, ex.zoom + (e.key === '-' ? -25 : 25))) })
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && screen === 'notes') {
         e.preventDefault()
         if (d.live) return flushDraft()

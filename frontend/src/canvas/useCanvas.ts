@@ -1,6 +1,6 @@
 // V7-F3: pan and zoom state for a canvas viewport. Wire-up to pages comes later.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { STEP, fitView, keyAction, layoutScale, revealView, sameView, zoomAt, zoomBy, type Rect, type View } from './view'
+import { STEP, fitView, layoutScale, revealView, sameView, zoomBy, type Rect, type View } from './view'
 
 /** Capture the pointer and report canvas deltas (pointer delta / zoom) on every move. */
 export function dragInCanvas(
@@ -120,36 +120,16 @@ export function useCanvas({ content }: { content: Rect | null }) {
   }, [])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return
-      const t = e.target as HTMLElement | null
-      if (t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable)) return
-      const a = keyAction(e)
-      if (!a) return
-      e.preventDefault()
-      if (a === 'in') zoomIn()
-      else if (a === 'out') zoomOut()
-      else fit()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [zoomIn, zoomOut, fit])
-
-  useEffect(() => {
     const el = viewportEl
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && innerScrolls(e, el)) return
+      // A pinch arrives as Ctrl with the wheel. Only the buttons zoom a canvas (0.19 K3).
+      if (e.ctrlKey || innerScrolls(e, el)) return
       e.preventDefault()
       leaveFit()
       const v = viewRef.current
       const s = layoutScale(el)
-      if (e.ctrlKey) {
-        const r = el.getBoundingClientRect()
-        apply(zoomAt(v, v.zoom * Math.exp(-e.deltaY * 0.01), { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s }))
-      } else {
-        apply({ ...v, x: v.x - e.deltaX / s, y: v.y - e.deltaY / s })
-      }
+      apply({ ...v, x: v.x - e.deltaX / s, y: v.y - e.deltaY / s })
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
