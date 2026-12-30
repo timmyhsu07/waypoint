@@ -253,6 +253,11 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Not seen by eye: Waypoint.app's window and the popup over other windows (no screen pictures of them here).
 - Undo: `git switch installed-0.17`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
 
+# Build 0.21 (built, not installed, branch build-0.21)
+
+- ST-P1 and ST-P2: the popup in List, Boxes or Columns by design, its color, the song, previews in Control and Settings. Plan and what to check on the Mac: docs/build-0.21-prompt.md.
+- Checked in a browser on sample data only. No database change. Hammerspoon has to reload (`shell.lua` changed).
+
 # Build 0.20 (installed 2026-12-28, branch build-0.20 in ~/Programming/waypoint-020, goes to main together with 0.19)
 
 - Names: Code (was Code terminal), Night City (was Wireframe terminal), Terminal (was Cyber); the ids stay. Colors: Sodium, Blackout, Cobalt, Ledger, Solarized and Merge are new, five are gone. Plan: docs/build-0.20-prompt.md.

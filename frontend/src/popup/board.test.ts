@@ -5,7 +5,8 @@ import { tasksProvider } from '../providers/tasks'
 import type { Provider } from '../providers/types'
 import { windowsProvider } from '../providers/windows'
 import { boardOf, CELL_ROWS, flatOf, nearest, startOf, type Rect } from './board'
-import { DEFAULT_LOOK, popupLookFrom } from './looks'
+import type { StyleId } from '../styles/styles'
+import { colorOf, colorPickFrom, lookOf, lookPickFrom, MATCH } from './looks'
 
 const win = (id: number, node_id: number | null, mode = 'bar', mem_mb = 512) => ({ id, wid: id, app: 'App', title: `w${id}`, node_id, mode, mem_mb, focused_ms: 100 - id, space_index: 1, locked: false }) as unknown as WindowRow
 async function board(rows: WindowRow[]) {
@@ -28,13 +29,10 @@ test('each box has its windows, the open ones by last use first, and its to dos'
 
 test('the keys go through what each look shows, and start on the window before', async () => {
   const b = await board([win(1, 1), win(2, 2), win(4, null)])
-  expect(startOf('boxes', b)).toEqual({ at: 2, key: 'win:2' })
-  expect(startOf('single', b).at).toBe('open')
+  expect(startOf(b)).toEqual({ at: 2, key: 'win:2' })
   expect(keys(flatOf('boxes', b, 2))).toEqual(['node:1', 'win:1', 'node:2', 'win:2', 'node:unsorted', 'win:4', 'cmd:x'])
   expect(keys(flatOf('columns', b, 2))).toEqual(['node:1', 'node:2', 'node:unsorted', 'win:2', 'task:9'])
-  expect(keys(flatOf('single', b, 'open'))).toEqual(['win:1', 'win:2', 'win:4'])
-  expect(keys(flatOf('single', b, 2))).toEqual(['win:2', 'task:9'])
-  expect(startOf('boxes', await board([]))).toEqual({ at: 1, key: undefined })
+  expect(startOf(await board([]))).toEqual({ at: 1, key: undefined })
 })
 
 test('a full box in Boxes keeps the first few, so the keys never reach a row that is not drawn', async () => {
@@ -49,6 +47,15 @@ test('an arrow goes to what is straight ahead, and stays at an edge', () => {
   expect([nearest(grid, 0, 'left'), nearest(grid, 3, 'down')]).toEqual([0, 3])
 })
 
-test('an unknown look is the first one', () => {
-  expect([popupLookFrom({ popup_look: 'list' }), popupLookFrom({ popup_look: 'x' }), popupLookFrom({})]).toEqual(['list', DEFAULT_LOOK, DEFAULT_LOOK])
+test('each design has its own look unless Settings says one', () => {
+  expect(['code_editor', 'exchange', 'wireframe', 'contour'].map((d) => lookOf(d as StyleId, MATCH))).toEqual(['list', 'boxes', 'columns', 'list'])
+  expect(lookOf('exchange', 'list')).toBe('list')
+  expect([lookPickFrom({ popup_look: 'columns' }), lookPickFrom({ popup_look: 'recent' }), lookPickFrom({})]).toEqual(['columns', MATCH, MATCH])
+})
+
+test('the color is the app’s unless one is picked, and a gone one falls back to the app’s', () => {
+  expect(colorOf(MATCH, 'wireframe', 'ice')).toEqual(['wireframe', 'ice'])
+  expect(colorOf('exchange.cobalt', 'wireframe', 'ice')).toEqual(['exchange', 'cobalt'])
+  expect(colorOf('exchange.gone', 'wireframe', 'ice')).toEqual(['wireframe', 'ice'])
+  expect([colorPickFrom({ popup_color: 'exchange.cobalt' }), colorPickFrom({ popup_color: 'exchange.gone' }), colorPickFrom({})]).toEqual(['exchange.cobalt', MATCH, MATCH])
 })

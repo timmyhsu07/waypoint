@@ -43,7 +43,7 @@ import type { Action, Item, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
 import { emptyText, GUIDE_TABS, providersFor, queryFor, tabsFor, type GuideTab } from './search/guided'
 import Board from './popup/Board'
-import { boardOf, DIRS, flatOf, nearest, startOf, type At, type BoardData } from './popup/board'
+import { boardOf, DIRS, flatOf, nearest, startOf, type BoardData, type BoxId } from './popup/board'
 import type { PopupLook } from './popup/looks'
 import { Song, type SongControl } from './popup/Song'
 import { openUrl, post } from './shell'
@@ -108,8 +108,8 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
   const [panel, setPanel] = useState<{ key: string; sel: number } | null>(null)
   // 0.21: what a box look shows, and the box it is on; null while something is typed, above the root, and in List.
   const [board, setBoard] = useState<BoardData | null>(null)
-  const [at, setAt] = useState<At>('open')
-  const atNow = useRef<At>('open')
+  const [at, setAt] = useState<BoxId>('unsorted')
+  const atNow = useRef<BoxId>('unsorted')
   const lookNow = useRef(look)
   const songNow = useRef(song)
   const results = useRef<HTMLDivElement>(null)
@@ -285,8 +285,8 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
       const boxed = lookNow.current !== 'list' && view.kind === 'root' && q.trim() === '' ? providers.board() : null
       setBoard(boxed)
       if (boxed) {
-        const first = startOf(lookNow.current, boxed)
-        const stays = keep && (atNow.current === 'open' ? lookNow.current === 'single' : boxed.boxes.some((b) => b.id === atNow.current))
+        const first = startOf(boxed)
+        const stays = keep && boxed.boxes.some((b) => b.id === atNow.current)
         const on = stays ? atNow.current : first.at
         atNow.current = on
         setAt(on)
@@ -466,13 +466,13 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
     [flat, run],
   )
 
-  /** 0.21: to another box, on its first row (Open starts where a show starts). */
+  /** 0.21: to another box, in Columns. */
   const goAt = useCallback(
-    (next: At, row = 0) => {
+    (next: BoxId, row: number) => {
       if (!board) return
       atNow.current = next
       setAt(next)
-      setSelected(next === 'open' ? Math.min(1, Math.max(0, board.recent.length - 1)) : row)
+      setSelected(row)
     },
     [board],
   )
@@ -483,11 +483,6 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
       if (!board) return
       const heads = board.boxes.length
       const by = dir === 'down' ? 1 : -1
-      if (look === 'single') {
-        if (dir === 'up' || dir === 'down') return setSelected((s) => moveSelection(s, by, flat.length))
-        const ids: At[] = ['open', ...board.boxes.map((b) => b.id)]
-        return goAt(ids[moveSelection(ids.indexOf(at), dir === 'right' ? 1 : -1, ids.length)])
-      }
       if (look === 'columns') {
         if (dir === 'left') return setSelected((s) => (s < heads ? s : board.boxes.findIndex((b) => b.id === at)))
         if (dir === 'right') return setSelected((s) => (s < heads && flat.length > heads ? heads : s))
@@ -673,7 +668,6 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
                 const i = board.boxes.findIndex((b) => b.head.item.key === key)
                 if (i >= 0) goAt(board.boxes[i].id, i)
               }}
-              onAt={goAt}
               onRun={run}
             />
           ) : (
@@ -691,7 +685,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         ) : null}
         {song && !board ? <Song song={song} line /> : null}
         <footer className="foot k">
-          <span>{board ? (look === 'single' ? '←→ box, ↑↓ move' : 'arrows move') : '↑↓ move'}</span>
+          <span>{board ? 'arrows move' : '↑↓ move'}</span>
           {enter ? <span>↵ {enter.label}</span> : null}
           {current ? <span>⌘K actions</span> : null}
           {switcher ? <span>⌘O waypoint</span> : null}

@@ -8,8 +8,6 @@ import type { PopupLook } from './looks'
 export type Entry = { provider: Provider; item: Item }
 export type WinEntry = Entry & { row: WindowRow }
 export type BoxId = Scope['node']
-/** `open`: the tab of One box that has every open window. */
-export type At = BoxId | 'open'
 export type Box = { id: BoxId; name: string; ws: string; head: Entry; wins: WinEntry[]; open: number; gb: number; todos: Entry[] }
 export type BoardData = { boxes: Box[]; recent: WinEntry[]; commands: Entry[] }
 
@@ -43,18 +41,16 @@ export function boardOf(s: Sources): BoardData {
 }
 
 /** The rows in the order they stand. */
-export function flatOf(look: PopupLook, b: BoardData, at: At): Entry[] {
+export function flatOf(look: PopupLook, b: BoardData, at: BoxId): Entry[] {
   const box = b.boxes.find((x) => x.id === at)
   if (look === 'boxes') return [...b.boxes.flatMap((x) => [x.head, ...cellRows(x)]), ...b.commands]
-  if (look === 'columns') return [...b.boxes.map((x) => x.head), ...(box?.wins ?? []), ...(box?.todos ?? [])]
-  if (look === 'single') return at === 'open' ? b.recent : [...(box?.wins ?? []), ...(box?.todos ?? [])]
-  return [...b.recent, ...b.boxes.map((x) => x.head), ...b.commands]
+  return [...b.boxes.map((x) => x.head), ...(box?.wins ?? []), ...(box?.todos ?? [])]
 }
 
 /** Where a show starts: on the window before the one I came from, as in Cmd-Tab, and in its box. */
-export function startOf(look: PopupLook, b: BoardData): { at: At; key: string | undefined } {
+export function startOf(b: BoardData): { at: BoxId; key: string | undefined } {
   const w = b.recent[1] ?? b.recent[0]
-  const at: At = look === 'single' ? 'open' : (w ? (w.row.node_id ?? 'unsorted') : (b.boxes[0]?.id ?? 'unsorted'))
+  const at = w ? (w.row.node_id ?? 'unsorted') : (b.boxes[0]?.id ?? 'unsorted')
   return { at, key: w?.item.key }
 }
 

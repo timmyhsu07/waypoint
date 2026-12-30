@@ -607,3 +607,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Each design got six colors to try that fit what it is (a city, a terminal, an editor), one of them light.
 - Terminal's colors don't glow, the new one neither. Reason: I asked for that design to be serious and easy on the eyes.
 - My picks, 20:23 (they replace the ones of 20:04): six of the 18 new colors stay (Sodium and Blackout in Night City, Cobalt and Ledger in Terminal, Solarized and Merge in Code) and five old ones go (Mono blue in Night City, Olive in Terminal, Mono, Mono blue and Daylight in Code). Night City and Code open in Orbital, Terminal in Amber, as before.
+
+## 2026-12-30: the popup in boxes (build 0.21, not installed)
+- The popup's look follows the design: List in Code, Boxes in Terminal, Columns in Night City. Settings can set one for all.
+- Its color is the app's, read before a show is drawn, or one I pick that stays ("Match with theme" is the default). A small preview is in Control and in Settings.
+- One box and Recent were tried and dropped (they are in ST-P1).
+- Song keys are Cmd-[, Cmd-P and Cmd-]: the arrows are the selection's, and letters are the search's.

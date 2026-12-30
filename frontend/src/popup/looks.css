@@ -36,7 +36,6 @@
 .pb-win b, .pb-todo b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; color: var(--bright); }
 .pb-win[data-off] b { color: var(--fg); }
 .pb-win span { flex: none; max-width: 40%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--dim); }
-.pb em { font-style: normal; color: var(--ws, var(--fg)); }
 .pb .shell [role='option']:hover { background: color-mix(in srgb, var(--fg) 9%, transparent); }
 .pb .shell [role='option'][aria-selected='true'] { background: var(--inv-bg); }
 .pb [role='option'][aria-selected='true'], .pb [role='option'][aria-selected='true'] * { color: var(--inv-fg); }
@@ -101,44 +100,8 @@
 
 .pb-columns .pb-title:not(:first-child) { margin-top: 10px; border-top: 1px solid var(--line); }
 
-/* ---- One box */
-.pb-single { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 250px; }
-.pb-tabs { grid-column: 1 / -1; display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--frame); }
-.pb .shell .pb-tabs button { flex: 1 0 auto; padding: 9px 12px; border-right: 1px solid var(--frame); color: var(--ws, var(--bright)); font: var(--fh); font-size: 14px; white-space: nowrap; }
-.pb .shell .pb-tabs button:last-child { border-right: 0; }
-.pb-tabs button span { margin-left: 8px; font: 400 12px/1 var(--f); color: var(--dim); }
-.pb .shell .pb-tabs [aria-pressed='true'], .pb .pb-tabs [aria-pressed='true'] span { background: var(--root); color: var(--root-fg); }
-.pb .shell .pb-single .pb-win { min-height: 34px; padding-left: 20px; border-bottom: 1px solid var(--line); }
-.pb-single .pb-win > span { width: 104px; max-width: none; }
-.pb-single .pb-win > span:last-child { width: 58px; text-align: right; }
-.pb-single .pb-win em { width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb .shell .pb-todo { display: grid; grid-template-columns: 7px minmax(0, 1fr); align-items: center; column-gap: 9px; width: 100%; padding: 4px 14px; }
 .pb-todo span { grid-column: 2; color: var(--dim); }
-.pb-count { display: flex; justify-content: space-between; padding: 4px 14px; color: var(--dim); }
-.pb-count b { font-weight: 400; color: var(--ws, var(--fg)); }
-
-/* ---- Recent */
-.pb-recent { display: grid; grid-template: minmax(0, 1fr) auto / 214px minmax(0, 1fr); }
-.pb-recent > .pb-info { border-right: 1px solid var(--frame); padding-bottom: 0; }
-.pb-recent .song { border-bottom: 1px solid var(--frame); }
-.pb-time { padding: 12px 14px 0 20px; color: var(--dim); }
-.pb-time b { display: block; font: 700 42px/1 'Saira Semi Condensed', sans-serif; color: var(--bright); font-variant-numeric: tabular-nums; }
-.pb[data-design='code_editor'] .pb-time b { font-family: var(--fm); font-size: 36px; }
-.pb[data-design='wireframe'] .pb-time b { font-family: 'Inter Tight', sans-serif; }
-.pb-time small { margin-left: 6px; font-size: 15px; }
-.pb-recent .pb-info { justify-content: flex-start; }
-.pb-recent .pb-cmds { flex: 1; padding-left: 6px; }
-.pb-sum { padding: 0 14px 14px 20px; color: var(--dim); }
-.pb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(104px, 1fr); gap: 1px; overflow-y: auto; }
-.pb .shell .pb-tile { display: flex; flex-direction: column; gap: 5px; padding: 11px 14px; background: var(--ground); box-shadow: 0 0 0 1px var(--line); color: var(--dim); }
-.pb .shell .pb-tile:hover { background: color-mix(in srgb, var(--fg) 9%, var(--ground)); }
-.pb-tile b { flex: 1; font: 700 14px/1.3 var(--f); color: var(--bright); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.pb-tile > span:last-child { display: flex; justify-content: space-between; gap: 8px; }
-.pb-tiles .pb-none { background: var(--ground); grid-column: 1 / -1; }
-.pb-strip { grid-column: 1 / -1; display: flex; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--frame); }
-.pb .shell .pb-chip { flex: 1 0 auto; padding: 8px 12px 8px 14px; border-right: 1px solid var(--frame); color: var(--dim); white-space: nowrap; }
-.pb .shell .pb-chip:last-child { border-right: 0; }
-.pb-chip b { display: block; font: var(--fh); font-size: 14px; color: var(--ws, var(--bright)); }
 
 /* ---- while something is typed, and inside a box: the results, by kind */
 .pb .shell .sh { padding: 9px 20px 5px; font: var(--fh); font-size: 14px; letter-spacing: 0; text-transform: lowercase; border-top: 1px solid var(--line); }

@@ -72,6 +72,13 @@
 .cx-pick { position: relative; display: grid; grid-template-columns: 5.5em minmax(0, 1fr); align-items: center; gap: 6px 10px; }
 .cx-pick + .cx-pick { margin-top: 8px; }
 .cx .cx-drop { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px 0 6px; border: 1px solid var(--x-line); border-radius: calc(var(--x-r) * 0.5); }
+.cx-popup { margin: 0; }
+.cx-popup svg { display: block; width: 100%; max-width: 330px; height: auto; font-size: 8.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.cx-pop2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: center; }
+.cx-pop2 > div { display: grid; gap: 10px; }
+.cx-pop2 label { display: grid; gap: 4px; }
+.cx .cx-select { min-height: 30px; max-width: 100%; padding: 0 8px; font: inherit; color: var(--x-fg); background: var(--x-bg); border: 1px solid var(--x-line); border-radius: calc(var(--x-r) * 0.5); }
+.cx .cx-select:is(:hover, :focus-visible) { border-color: var(--x-fg); }
 .cx .cx-drop:is(:hover, [aria-expanded='true']) { border-color: var(--x-fg); }
 .cx-drop > span { flex: 1; }
 .cx-drop > i:last-child { font-style: normal; color: var(--x-dim); }

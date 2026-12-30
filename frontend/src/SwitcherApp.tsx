@@ -5,6 +5,7 @@ import { isComposing } from './keys'
 import { appTarget } from './pages'
 import Palette from './Palette'
 import { useSpotify } from './panels/useSpotify'
+import { colorOf, lookOf } from './popup/looks'
 import { songKey } from './popup/Song'
 import { inShell, post } from './shell'
 import { connectPrefs, loadPrefs, setPopupZoom, usePrefs, zoomKey, zoomStep } from './prefs'
@@ -27,7 +28,7 @@ function errorText(e: unknown): string {
  * M11: the switcher popup (Hammerspoon's webview, `?shell=switcher`): the palette alone, filling the popup. A row
  * that leads to a page (a page command, a mail thread, Today, Log in Prep) opens Waypoint.app on that page, and
  * Open Waypoint (⌘O) opens the app as it is. Esc at the empty root hides the popup.
- * It has the look picked in Settings (popup/looks.ts) and the color that is on (styles/PopupSkin.tsx), read again at each
+ * Its look is the design's own and its color the app's, or what Settings says (popup/looks.ts), read again at each
  * show before anything is drawn, so the last color never flashes. ⌘[, ⌘P and ⌘] are the song's.
  * ⌘+, ⌘− and ⌘0 zoom it; that zoom is its own, not the app's.
  */
@@ -35,7 +36,9 @@ export default function SwitcherApp() {
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
   const [look, setLook] = useState(() => styleFrom({ style: FRAME }))
   const design = look.style
-  const { popup: zoom, popupLook } = usePrefs()
+  const { popup: zoom, popupLook: lookPick, popupColor } = usePrefs()
+  const popupLook = lookOf(design, lookPick)
+  const [colorStyle, color] = colorOf(popupColor, design, look.themes[design] ?? '')
   // What is playing is only asked for while the popup is up.
   const [up, setUp] = useState(() => !inShell())
   const { st, press } = useSpotify(up)
@@ -158,7 +161,7 @@ export default function SwitcherApp() {
   })
 
   return (
-    <PopupSkin style={design} theme={look.themes[design]} zoom={zoom} look={popupLook}>
+    <PopupSkin style={colorStyle} theme={color} design={design} zoom={zoom} look={popupLook}>
       <Palette open switcher look={popupLook} song={{ st, press }} mark={<PopupMark />} onClose={() => post({ type: 'hide' })} />
     </PopupSkin>
   )

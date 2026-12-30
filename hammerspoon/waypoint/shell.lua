@@ -18,7 +18,7 @@ local M = {}
 
 -- The window's size for each of the page's looks (0.21, frontend/src/popup/looks.ts), kept for the next start.
 local LIST, BOXES = { w = 760, h = 480 }, { w = 920, h = 580 }
-local SIZES = { list = LIST, boxes = BOXES, columns = BOXES, single = BOXES, recent = BOXES }
+local SIZES = { list = LIST, boxes = BOXES, columns = BOXES }
 local function size() return SIZES[hs.settings.get("waypoint.look") or ""] or BOXES end
 local DEFAULT_URL = "http://127.0.0.1:8787/"
 local DEV_URL = "http://localhost:5173/"

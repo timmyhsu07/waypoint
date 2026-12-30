@@ -139,6 +139,7 @@ Implementation notes:
 - [ ] P7 Aliases and optional hotkeys per node or command
 - [ ] P8 Menu bar readout: next event countdown and tasks left today
 - [ ] P9 Auto-store idle windows after N minutes (never locked or On bar windows)
+- [x] P11 The popup's looks (0.21): List in Code, Boxes in Terminal, Columns in Night City, in the app's color or one that stays, with a preview in Control and Settings, and Spotify's previous, pause and next
 - [x] P10 Guided search in the bottom bar: pick a tab (Workspaces, Windows, Chrome tabs, To dos, Inbox, Calendar, Notes, Prep, Commands), then search only inside it; Tab picks, Esc or Backspace leaves it; typing first searches everything · built 2026-12-07 (M14), in Waypoint.app only (the hotkey popup stays the plain switcher)
 
 ## O. Speed, accuracy, low tokens

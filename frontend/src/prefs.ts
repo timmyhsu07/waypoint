@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { inShell, post, shellMode } from './shell'
-import { DEFAULT_LOOK, POPUP_LOOK, popupLookFrom, type PopupLook } from './popup/looks'
+import { colorPickFrom, lookPickFrom, MATCH, POPUP_COLOR, POPUP_LOOK, type LookPick } from './popup/looks'
 import { lookKey, styleFrom } from './styles/styles'
 
 export const PAGE_ZOOM = 'page_zoom'
@@ -44,8 +44,8 @@ export function zoomKey(e: { key: string; metaKey: boolean; ctrlKey: boolean; al
 export const canZoom = () => typeof window !== 'undefined' && shellMode() === 'app' && inShell()
 
 /** `asked` counts the zooms asked for by key, menu or click: the box with the percent shows after each. */
-type Prefs = { zoom: number; popup: number; popupLook: PopupLook; tips: boolean; oldNotes: boolean; frames: boolean; asked: number }
-const START: Prefs = { zoom: 100, popup: 100, popupLook: DEFAULT_LOOK, tips: true, oldNotes: false, frames: false, asked: 0 }
+type Prefs = { zoom: number; popup: number; popupLook: LookPick; popupColor: string; tips: boolean; oldNotes: boolean; frames: boolean; asked: number }
+const START: Prefs = { zoom: 100, popup: 100, popupLook: MATCH, popupColor: MATCH, tips: true, oldNotes: false, frames: false, asked: 0 }
 let prefs = START
 let save: (key: string, value: number | boolean | string) => void = () => {}
 const listeners = new Set<() => void>()
@@ -64,7 +64,7 @@ export const zoomNow = () => prefs.zoom
 /** The settings were read: take what they say, and tell Waypoint.app its zoom. */
 export function loadPrefs(s: Record<string, unknown>) {
   const zoom = pageZoomFrom(s)
-  put({ zoom, popup: popupZoomFrom(s), popupLook: popupLookFrom(s), tips: s[TIPS] !== false, oldNotes: s[OLD_NOTES] === true, frames: s[FRAMES] === true })
+  put({ zoom, popup: popupZoomFrom(s), popupLook: lookPickFrom(s), popupColor: colorPickFrom(s), tips: s[TIPS] !== false, oldNotes: s[OLD_NOTES] === true, frames: s[FRAMES] === true })
   if (!canZoom()) return
   post({ type: 'zoom', percent: zoom })
   // Kept from the first read on, or a size from before 0.18 would come back with each change of design.
@@ -85,9 +85,13 @@ export function setPopupZoom(popup: number) {
   put({ popup })
   save(POPUP_ZOOM, popup)
 }
-export function setPopupLook(popupLook: PopupLook) {
+export function setPopupLook(popupLook: LookPick) {
   put({ popupLook })
   save(POPUP_LOOK, popupLook)
+}
+export function setPopupColor(popupColor: string) {
+  put({ popupColor })
+  save(POPUP_COLOR, popupColor)
 }
 export function setTips(tips: boolean) {
   put({ tips })

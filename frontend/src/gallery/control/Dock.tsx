@@ -4,6 +4,8 @@
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { setTips, usePrefs } from '../../prefs'
 import { PICKS } from '../../styles/styles'
+import { PopupColor, PopupLookSelect } from '../../popup/ColorSelect'
+import { PopupPreview } from '../../popup/PopupPreview'
 import { usePopupIn } from '../kit/motion'
 import { PageTools } from '../../styles/pageTools'
 import { keepOpen, type Nav } from '../nav/model'
@@ -139,6 +141,15 @@ export function Dock({ m, skin, nav, page, top }: { m: ControlModel; skin: Skin;
       <Group title="Look" aside={<button type="button" className="cx-link" onClick={close}>Close</button>}>
         <DesignPicker m={m} onPick={() => keepOpen('dock')} />
         <ColorPicker m={m} />
+      </Group>
+      <Group title="Ctrl Option Space popup">
+        <div className="cx-pop2">
+          <PopupPreview style={m.style} theme={m.theme} />
+          <div>
+            <label><span className="cx-what">Color</span><PopupColor /></label>
+            <label><span className="cx-what">Look</span><PopupLookSelect /></label>
+          </div>
+        </div>
       </Group>
       <Group title="Zoom" className="cx-inline" aside={<PageZoom />}>{null}</Group>
       <Group title="Map panels" aside={<AllPanels m={m} />}>

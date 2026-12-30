@@ -1,5 +1,5 @@
 // The Ctrl-Option-Space popup in the color that is on: List (popup.css) or a box look (popup/looks.css), and those in the
-// design's own type too.
+// type of the design that is on too (`design`, which the color may not come from).
 // The palette inside is the app's. Its zoom is its own (Cmd + and −): the window keeps its size, so smaller shows more.
 
 import '@fontsource/jetbrains-mono/400.css'
@@ -48,11 +48,11 @@ export function popupVars(style: StyleId, theme: string): Record<string, string>
 /** The icon at the left of the search field. */
 export const PopupMark = () => <MarkPixels />
 
-export function PopupSkin({ style, theme, zoom = 100, look = 'list', children }: { style: StyleId; theme: string; zoom?: number; look?: PopupLook; children: ReactNode }) {
+export function PopupSkin({ style, theme, zoom = 100, look = 'list', design = style, children }: { style: StyleId; theme: string; zoom?: number; look?: PopupLook; design?: StyleId; children: ReactNode }) {
   const [from, color] = popupColors(style, theme)
   const vars = Object.fromEntries(Object.entries(popupVars(from, color)).map(([k, v]) => [`--${k}`, v]))
   return (
-    <div className={['pop', from === 'wireframe' && 'pt-root', look !== 'list' && 'pb'].filter(Boolean).join(' ')} data-look={look} data-design={from} data-theme={color} style={{ ...vars, zoom: zoom / 100 } as CSSProperties}>
+    <div className={['pop', from === 'wireframe' && 'pt-root', look !== 'list' && 'pb'].filter(Boolean).join(' ')} data-look={look} data-design={popupColors(design, '')[0]} data-theme={color} style={{ ...vars, zoom: zoom / 100 } as CSSProperties}>
       {children}
     </div>
   )

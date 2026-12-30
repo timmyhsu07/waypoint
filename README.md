@@ -79,7 +79,7 @@ WAYPOINT_SYNC=0 uv run python -m waypoint.demo /tmp/waypoint-demo
 | Cmd-, | Settings |
 | Cmd with +, - or 0 | Zoom in, out, or back to 100%. The popup and the app keep separate sizes, and the Map has its own + and - buttons |
 
-In the popup, type to search, press Enter to go to the selected row, and Cmd-K for its other actions, such as hide or close.
+The popup shows your workspaces with their windows. Its look follows the design (a list in Code, boxes in Terminal, columns in Night City) and its color follows the theme; Control and Settings can change both. Cmd-[ and Cmd-] skip songs in Spotify and Cmd-P pauses. Type to search, press Enter to go to the selected row, and Cmd-K for its other actions, such as hide or close.
 
 **Control**, at the top right of the app, changes the design, colors and size.
 
