@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Action } from '../providers/types'
-import { cellRows, type BoardData, type BoxId, type Box, type Entry, type WinEntry } from './board'
+import { cellRows, type BoardData, type BoxId, type Box, type Entry, type WinEntry } from './rows'
 import type { PopupLook } from './looks'
 import { Song, type SongControl } from './Song'
 
@@ -65,36 +65,36 @@ export default function Board(p: Props) {
   }
 
   const t = box?.todos.find((x) => x.item.key === key)
-    const w = data.boxes.flatMap((b) => b.wins).find((x) => x.item.key === key)
-    return wrap(<>
-      <div className="pb-col">
-        {data.boxes.map((b) => row(b.head, 'pb-side', <><b>{b.name}</b><span>{b.wins.length || ''}</span></>, { ws: b.ws, select: true }))}
-      </div>
-      <div className="pb-col" data-ws={box?.ws}>
-        <p className="pb-title"><b>{box?.name}</b><span>{box?.wins.length ? `${box.open} of ${box.wins.length} open` : ''}</span>{box && box.gb >= 0.05 ? <span>{gb(box.gb)}</span> : null}</p>
-        {box?.wins.map((x) => win(x))}
-        {box && !box.wins.length ? <p className="pb-none">No windows in {box.name}. Pick a window, then ⌘K and Move to box.</p> : null}
-        {box?.todos.length ? <p className="pb-title"><b>To do</b><span>{box.todos.length}</span></p> : null}
-        {box?.todos.map(todo)}
-      </div>
-      <div className="pb-col pb-info">
-        <div>
-          <p className="pb-what"><b>{w ? nameOf(w) : (t?.item.title ?? box?.name)}</b></p>
-          <dl>
-            {(w
-              ? [['App', w.row.app], ['State', `${word(w)}${w.row.locked ? ', locked' : ''}`], ['Space', w.row.space_index == null ? '' : String(w.row.space_index)], ['Memory', w.row.mem_mb ? `${Math.round(w.row.mem_mb)} MB` : '']]
-              : t
-                ? [['To do in', box?.name ?? ''], ['Due', t.item.sub ?? '']]
-                : [['Windows', String(box?.wins.length ?? 0)], ['Open', String(box?.open ?? 0)], ['To dos', String(box?.todos.length ?? 0)], ['Memory', gb(box?.gb ?? 0)]]
-            ).map(([k, v]) => (v ? <div key={k}><dt>{k}</dt><dd>{v}</dd></div> : null))}
-          </dl>
-          <div className="pb-acts">
-            {p.actions.map((a) => (
-              <button key={a.id} type="button" tabIndex={-1} disabled={!!a.disabled} title={a.disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => p.onRun(a)}>{a.label}<kbd>{a.key}</kbd></button>
-            ))}
-          </div>
+  const w = data.boxes.flatMap((b) => b.wins).find((x) => x.item.key === key)
+  return wrap(<>
+    <div className="pb-col">
+      {data.boxes.map((b) => row(b.head, 'pb-side', <><b>{b.name}</b><span>{b.wins.length || ''}</span></>, { ws: b.ws, select: true }))}
+    </div>
+    <div className="pb-col" data-ws={box?.ws}>
+      <p className="pb-title"><b>{box?.name}</b><span>{box?.wins.length ? `${box.open} of ${box.wins.length} open` : ''}</span>{box && box.gb >= 0.05 ? <span>{gb(box.gb)}</span> : null}</p>
+      {box?.wins.map((x) => win(x))}
+      {box && !box.wins.length ? <p className="pb-none">No windows in {box.name}. Pick a window, then ⌘K and Move to box.</p> : null}
+      {box?.todos.length ? <p className="pb-title"><b>To do</b><span>{box.todos.length}</span></p> : null}
+      {box?.todos.map(todo)}
+    </div>
+    <div className="pb-col pb-info">
+      <div>
+        <p className="pb-what"><b>{w ? nameOf(w) : (t?.item.title ?? box?.name)}</b></p>
+        <dl>
+          {(w
+            ? [['App', w.row.app], ['State', `${word(w)}${w.row.locked ? ', locked' : ''}`], ['Space', w.row.space_index == null ? '' : String(w.row.space_index)], ['Memory', w.row.mem_mb ? `${Math.round(w.row.mem_mb)} MB` : '']]
+            : t
+              ? [['To do in', box?.name ?? ''], ['Due', t.item.sub ?? '']]
+              : [['Windows', String(box?.wins.length ?? 0)], ['Open', String(box?.open ?? 0)], ['To dos', String(box?.todos.length ?? 0)], ['Memory', gb(box?.gb ?? 0)]]
+          ).map(([k, v]) => (v ? <div key={k}><dt>{k}</dt><dd>{v}</dd></div> : null))}
+        </dl>
+        <div className="pb-acts">
+          {p.actions.map((a) => (
+            <button key={a.id} type="button" tabIndex={-1} disabled={!!a.disabled} title={a.disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => p.onRun(a)}>{a.label}<kbd>{a.key}</kbd></button>
+          ))}
         </div>
-        <Song song={song} />
       </div>
-    </>)
+      <Song song={song} />
+    </div>
+  </>)
 }

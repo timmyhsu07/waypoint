@@ -256,6 +256,7 @@ A2, what each design hides live against its gallery version (scout, then checked
 # Build 0.21 (built, not installed, branch build-0.21)
 
 - ST-P1 and ST-P2: the popup in List, Boxes or Columns by design, its color, the song, previews in Control and Settings. Plan and what to check on the Mac: docs/build-0.21-prompt.md.
+- 2026-12-30, ST-P3: the build failed on the Mac, because `Board.tsx` and `board.ts` are one name on its disk (now `rows.ts`); Boxes cut off "3 more inside" at 125%. Tried on sample data in the three looks at 75, 100 and 125%: arrows, song keys, buttons and typed commands. Still open: the checks on the real Mac, then Ship.
 - Checked in a browser on sample data only. No database change. Hammerspoon has to reload (`shell.lua` changed).
 
 # Build 0.20 (installed 2026-12-28, branch build-0.20 in ~/Programming/waypoint-020, goes to main together with 0.19)

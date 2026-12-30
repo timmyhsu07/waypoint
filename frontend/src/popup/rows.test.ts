@@ -4,7 +4,7 @@ import { nodesProvider } from '../providers/nodes'
 import { tasksProvider } from '../providers/tasks'
 import type { Provider } from '../providers/types'
 import { windowsProvider } from '../providers/windows'
-import { boardOf, CELL_ROWS, flatOf, nearest, startOf, type Rect } from './board'
+import { boardOf, CELL_ROWS, flatOf, nearest, startOf, type Rect } from './rows'
 import type { StyleId } from '../styles/styles'
 import { colorOf, colorPickFrom, lookOf, lookPickFrom, MATCH } from './looks'
 
