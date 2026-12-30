@@ -42,6 +42,10 @@ import { addTaskProvider, tasksProvider } from './providers/tasks'
 import type { Action, Item, Provider } from './providers/types'
 import { windowsProvider } from './providers/windows'
 import { emptyText, GUIDE_TABS, providersFor, queryFor, tabsFor, type GuideTab } from './search/guided'
+import Board from './popup/Board'
+import { boardOf, DIRS, flatOf, nearest, startOf, type At, type BoardData } from './popup/board'
+import type { PopupLook } from './popup/looks'
+import { Song, type SongControl } from './popup/Song'
 import { openUrl, post } from './shell'
 import Switcher from './Switcher'
 import { emit, onUi } from './ui'
@@ -83,13 +87,16 @@ type Props = {
   switcher?: boolean
   /** What stands before the search field in place of the `>`: the popup's icon. */
   mark?: ReactNode
+  /** 0.21, the popup: how it lays out boxes and windows while nothing is typed, and what is playing. */
+  look?: PopupLook
+  song?: SongControl
 }
 
 /**
  * The palette: the M2-M4 switcher (boxes, windows, tabs, mail, commands), drawn over the page. It stays mounted
  * while closed so its lists are warm; its keys work only while it is open.
  */
-export default function Palette({ open, onClose, switcher = false, mark }: Props) {
+export default function Palette({ open, onClose, switcher = false, mark, look = 'list', song }: Props) {
   const [backend, setBackend] = useState<Backend>('checking')
   const [stack, setStack] = useState<View[]>([ROOT])
   const [query, setQuery] = useState('')
@@ -99,6 +106,13 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
   const [message, setMessage] = useState<string | null>(null)
   // The action panel: which row it is open for, and its own selection.
   const [panel, setPanel] = useState<{ key: string; sel: number } | null>(null)
+  // 0.21: what a box look shows, and the box it is on; null while something is typed, above the root, and in List.
+  const [board, setBoard] = useState<BoardData | null>(null)
+  const [at, setAt] = useState<At>('open')
+  const atNow = useRef<At>('open')
+  const lookNow = useRef(look)
+  const songNow = useRef(song)
+  const results = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const queryNow = useRef('')
   const stackNow = useRef<View[]>([ROOT])
@@ -198,6 +212,7 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
       googleConnected: async () => (await getGoogleStatus()).connected,
       googleCalendar: () => handOff(openGoogleCalendar, 'Google Calendar is open'),
       openApp: switcher ? () => emit({ type: 'open-app' }) : undefined,
+      song: switcher ? (a) => songNow.current?.press(a) : undefined,
     })
     const all: Provider[] = [nodes, windows, tabs, tasks, prep, mail, commands, addTask]
     // P10: the app's search (not the popup) also finds events and note pages, and guides: step 1 picks a tab.
@@ -235,7 +250,7 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
         return [{ id: 'pick', label: `Search in ${item.title}`, key: '↵', run }]
       },
     }
-    return { list: inGroupOrder(all), views, guide }
+    return { list: inGroupOrder(all), views, guide, board: () => boardOf({ nodes, windows, tasks, commands }) }
   }, [switcher])
 
   /** A status message takes the footer's match count for 4 s. */
@@ -266,6 +281,19 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
       if (view.kind === 'move' || view.kind === 'prompt' || view.kind === 'confirm') {
         if (viewNow.current?.view !== view) viewNow.current = { view, provider: viewProvider(view, providers.views) }
         list = [viewNow.current.provider]
+      }
+      const boxed = lookNow.current !== 'list' && view.kind === 'root' && q.trim() === '' ? providers.board() : null
+      setBoard(boxed)
+      if (boxed) {
+        const first = startOf(lookNow.current, boxed)
+        const stays = keep && (atNow.current === 'open' ? lookNow.current === 'single' : boxed.boxes.some((b) => b.id === atNow.current))
+        const on = stays ? atNow.current : first.at
+        atNow.current = on
+        setAt(on)
+        const keys = flatOf(lookNow.current, boxed, on).map((e) => e.item.key)
+        const start = Math.max(0, keys.indexOf(first.key ?? ''))
+        setSelected(keep ? keepSelection(selectedKey.current, keys, start) : start)
+        return
       }
       const t0 = performance.now()
       const next = searchAll(list, asked, scopeOf(view))
@@ -373,6 +401,16 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
   // The first load fills the lists.
   useEffect(() => refresh(), [refresh])
 
+  // Another look was picked: the same rows, laid out again.
+  useEffect(() => {
+    if (lookNow.current === look) return
+    lookNow.current = look
+    runSearch(queryNow.current, true)
+  }, [look, runSearch])
+  useEffect(() => {
+    songNow.current = song
+  }, [song])
+
   // The shell calls waypointChanged when the window list changed while Waypoint is up: reload in place.
   useEffect(() => {
     window.waypointChanged = () => {
@@ -384,8 +422,8 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
   }, [open, refresh])
 
   const flat = useMemo(
-    () => groups.flatMap((g) => g.items.map((item) => ({ provider: g.provider, item }))),
-    [groups],
+    () => (board ? flatOf(look, board, at) : groups.flatMap((g) => g.items.map((item) => ({ provider: g.provider, item })))),
+    [groups, board, look, at],
   )
   const current = flat[selected]
   const actions = useMemo(() => (current ? current.provider.actions(current.item) : []), [current])
@@ -426,6 +464,41 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
       if (action) run(action)
     },
     [flat, run],
+  )
+
+  /** 0.21: to another box, on its first row (Open starts where a show starts). */
+  const goAt = useCallback(
+    (next: At, row = 0) => {
+      if (!board) return
+      atNow.current = next
+      setAt(next)
+      setSelected(next === 'open' ? Math.min(1, Math.max(0, board.recent.length - 1)) : row)
+    },
+    [board],
+  )
+  /** 0.21: an arrow key in a box look. */
+  const arrow = useCallback(
+    (key: string) => {
+      const dir = DIRS[key]
+      if (!board) return
+      const heads = board.boxes.length
+      const by = dir === 'down' ? 1 : -1
+      if (look === 'single') {
+        if (dir === 'up' || dir === 'down') return setSelected((s) => moveSelection(s, by, flat.length))
+        const ids: At[] = ['open', ...board.boxes.map((b) => b.id)]
+        return goAt(ids[moveSelection(ids.indexOf(at), dir === 'right' ? 1 : -1, ids.length)])
+      }
+      if (look === 'columns') {
+        if (dir === 'left') return setSelected((s) => (s < heads ? s : board.boxes.findIndex((b) => b.id === at)))
+        if (dir === 'right') return setSelected((s) => (s < heads && flat.length > heads ? heads : s))
+        if (selected >= heads) return setSelected(Math.max(heads, moveSelection(selected, by, flat.length)))
+        const to = moveSelection(selected, by, heads)
+        return goAt(board.boxes[to].id, to)
+      }
+      const els = new Map([...(results.current?.querySelectorAll<HTMLElement>('[data-k]') ?? [])].map((el) => [el.dataset.k, el.getBoundingClientRect()]))
+      setSelected(nearest(flat.map((e) => els.get(e.item.key) ?? null), selected, dir))
+    },
+    [at, board, flat, goAt, look, selected],
   )
 
   useEffect(() => {
@@ -491,7 +564,10 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
         }
         return
       }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (board && DIRS[e.key] && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
+        e.preventDefault()
+        arrow(e.key)
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         setSelected((s) => moveSelection(s, e.key === 'ArrowDown' ? 1 : -1, flat.length))
       } else if (e.key === 'Enter') {
@@ -504,7 +580,9 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
   }, [
     actions,
     activate,
+    arrow,
     back,
+    board,
     current,
     flash,
     flat.length,
@@ -524,7 +602,7 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
   if (!open) return null
 
   const status =
-    message ?? (backend === 'down' ? 'BACKEND DOWN' : `${flat.length} MATCHES · ${searchMs.toFixed(1)} MS`)
+    message ?? (backend === 'down' ? 'BACKEND DOWN' : board ? `${board.recent.length} open` : look !== 'list' ? `${flat.length} found` : `${flat.length} MATCHES · ${searchMs.toFixed(1)} MS`)
   const crumbs = stack.slice(1).map(crumb)
   const atRoot = stack.length === 1
   const leavesTab = tab !== null && atRoot && query === '' && !panelOpen
@@ -581,20 +659,39 @@ export default function Palette({ open, onClose, switcher = false, mark }: Props
           />
           <span className="k">{switcher ? '⌃⌥ Space' : '⌘K'}</span>
         </div>
-        <div className="body">
-          <Switcher
-            groups={groups}
-            selected={selected}
-            enterLabel={actions[0]?.label}
-            onPick={activate}
-            empty={stack.length === 1 ? emptyText(tab, query) : undefined}
-          />
+        <div className="body" ref={results}>
+          {board && song ? (
+            <Board
+              look={look}
+              data={board}
+              at={at}
+              current={current}
+              actions={actions}
+              song={song}
+              onPick={(key) => activate(flat.findIndex((e) => e.item.key === key))}
+              onSelect={(key) => {
+                const i = board.boxes.findIndex((b) => b.head.item.key === key)
+                if (i >= 0) goAt(board.boxes[i].id, i)
+              }}
+              onAt={goAt}
+              onRun={run}
+            />
+          ) : (
+            <Switcher
+              groups={groups}
+              selected={selected}
+              enterLabel={actions[0]?.label}
+              onPick={activate}
+              empty={stack.length === 1 ? emptyText(tab, query) : undefined}
+            />
+          )}
         </div>
         {shown && current ? (
           <ActionPanel title={current.item.title} actions={actions} selected={shown.sel} onRun={run} onRefuse={flash} />
         ) : null}
+        {song && !board ? <Song song={song} line /> : null}
         <footer className="foot k">
-          <span>↑↓ move</span>
+          <span>{board ? (look === 'single' ? '←→ box, ↑↓ move' : 'arrows move') : '↑↓ move'}</span>
           {enter ? <span>↵ {enter.label}</span> : null}
           {current ? <span>⌘K actions</span> : null}
           {switcher ? <span>⌘O waypoint</span> : null}

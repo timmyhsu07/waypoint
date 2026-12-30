@@ -82,6 +82,14 @@ const GOOGLE_CALENDAR: Item = {
   sub: 'show it in Chrome, in its tab or a new one',
 }
 
+/** 0.21, in the popup only: the song, by name. */
+const SONG: [string, string, 'next' | 'prev' | 'toggle', string][] = [
+  ['cmd:song:next', 'Next song', 'next', 'Spotify · ⌘]'],
+  ['cmd:song:prev', 'Previous song', 'prev', 'Spotify · ⌘['],
+  ['cmd:song:toggle', 'Play or pause the song', 'toggle', 'Spotify · ⌘P'],
+]
+const SONG_ITEMS: Item[] = SONG.map(([key, title, , sub]) => ({ key, kind: 'command', code: 'COMMAND', title, sub }))
+
 type Deps = {
   post: (m: ShellMessage) => void
   open: (view: View) => void
@@ -95,6 +103,7 @@ type Deps = {
   googleCalendar: () => Promise<void>
   /** M11: the popup opens Waypoint.app. Given only in the popup, where it adds the Open Waypoint row. */
   openApp?: () => void
+  song?: (action: 'next' | 'prev' | 'toggle') => void
 }
 
 export function commandsProvider(deps: Deps): Provider {
@@ -114,7 +123,7 @@ export function commandsProvider(deps: Deps): Provider {
       const pool =
         query.trim() === ''
           ? [...app, NEW_NODE, SWEEP]
-          : [...app, ...PAGE_ITEMS, GOOGLE_CALENDAR, ...google, NEW_NODE, SWEEP, ...THEME_ITEMS, ...STYLE_ITEMS]
+          : [...app, ...(deps.song ? SONG_ITEMS : []), ...PAGE_ITEMS, GOOGLE_CALENDAR, ...google, NEW_NODE, SWEEP, ...THEME_ITEMS, ...STYLE_ITEMS]
       return pool.filter((c) => score(query, c.title) > 0)
     },
     actions: (item) => {
@@ -122,6 +131,8 @@ export function commandsProvider(deps: Deps): Provider {
       if (item.key === OPEN_APP.key && openApp) {
         return [{ id: 'open-app', label: 'Open', key: '↵', run: () => openApp() }]
       }
+      const song = SONG.find(([key]) => key === item.key)
+      if (song) return [{ id: 'song', label: song[2] === 'toggle' ? 'Play or pause' : 'Skip', key: '↵', run: () => deps.song?.(song[2]) }]
       const page = PAGES.find((p) => item.key === `cmd:page:${p.id}`)
       if (page) return [{ id: 'page', label: 'Open', key: '↵', run: () => deps.goPage(page.id) }]
       const theme = THEMES.find((t) => item.key === `cmd:theme:${t.id}`)

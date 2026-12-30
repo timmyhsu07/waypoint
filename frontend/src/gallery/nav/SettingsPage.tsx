@@ -10,8 +10,9 @@ import { SCREENS } from '../demo'
 import { DEFAULT_VAULT } from '../../live/hubMore'
 import { useSheet, useVault } from '../kit/liveMore'
 import { readTreeView, saveTreeView } from '../kit/noteTree'
-import { setFrames, setOldNotes, usePrefs } from '../../prefs'
+import { setFrames, setOldNotes, setPopupLook, usePrefs } from '../../prefs'
 import { saveAutoDate, useAutoDate } from '../../notes/newpage'
+import { LOOKS, type PopupLook } from '../../popup/looks'
 import type { Demo } from '../useDemo'
 import { keepOpen, type Nav } from './model'
 import { CallAccount, testOf, TestAccount } from '../kit/TestAccount'
@@ -43,7 +44,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
   const [byDate, setByDate] = useState(() => readTreeView() === 'dates')
   const autoDate = useAutoDate()
   const tips = useTipsRow()
-  const { frames, oldNotes } = usePrefs()
+  const { frames, oldNotes, popupLook } = usePrefs()
   const removed = d.state.data.removed ?? []
   const page = useRef<HTMLDivElement>(null)
   const v = d.view
@@ -67,6 +68,7 @@ export function SettingsPage({ m, skin, d, nav, art }: { m: ControlModel; skin: 
         { name: 'Design', hint: 'Code Night City Terminal wireframe cyber', node: <Designs m={m} small onPick={() => keepOpen('settings')} />, wide: true },
         { name: 'Color', hint: 'theme Orbital Mono', node: <Colors m={m} />, wide: true },
         line('Zoom', 'The size of everything. Cmd + and −', <PageZoom />),
+        { name: 'Popup look', hint: 'Ctrl Option Space boxes columns list', node: <Pick c={{ id: 'popupLook', label: 'Popup look', hint: LOOKS.find((l) => l.id === popupLook)!.about, value: popupLook, of: [...LOOKS], pick: (id) => setPopupLook(id as PopupLook) }} /> },
         line('Popup zoom', 'Ctrl Option Space. Same keys, in the popup', <PopupZoom />),
         ...flips([tips]),
         ...m.choices.map((c) => ({ name: c.label, hint: c.hint, node: <Pick c={c} /> })),

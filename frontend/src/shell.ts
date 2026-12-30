@@ -3,6 +3,7 @@
 // Hammerspoon. Outside both (a normal browser tab in dev, the demo) they do nothing.
 
 import type { PageId } from './pages'
+import type { PopupLook } from './popup/looks'
 
 /** M11: which window hosts the page, from `?shell=`: the switcher popup alone, Waypoint.app, or a browser tab. */
 export type ShellMode = 'switcher' | 'app' | 'browser'
@@ -34,6 +35,8 @@ export type ShellMessage =
   | { type: 'open_url'; url: string }
   /** 0.18: the whole page's zoom, in percent (50 to 200). Waypoint.app only. */
   | { type: 'zoom'; percent: number }
+  /** 0.21: which look the popup has; Hammerspoon gives the window that look's size. */
+  | { type: 'look'; look: PopupLook }
   /** The popup: hide, then open Waypoint.app, on a page if one is given (waypoint://open?page=&id=). */
   | { type: 'open_app'; page?: PageId; id?: string }
 
@@ -42,6 +45,8 @@ declare global {
     webkit?: { messageHandlers?: { waypoint?: { postMessage(msg: unknown): void } } }
     /** Called by the shell after each show; Waypoint.app passes the deep link's page and id, if any. */
     waypointShown?: (target?: { page?: unknown; id?: unknown }) => void
+    /** 0.21: called by the shell when the popup hides. */
+    waypointHidden?: () => void
     /** O9: ms from the last waypointShown call to the second animation frame after it (painted). */
     waypointPaintMs?: number
     /** O9: the wall clock (ms) at that frame, so a timing script can measure from its own show(). */

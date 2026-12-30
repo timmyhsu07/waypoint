@@ -1,5 +1,5 @@
 -- K7 shell: the switcher popup, a borderless webview that joins every Space, full-screen apps included
--- (spike S2). Since M11 it loads the UI with ?shell=switcher, which draws only the palette, at 760 x 480;
+-- (spike S2). Since M11 it loads the UI with ?shell=switcher, which draws only the palette, at 760 x 480 or 920 x 580;
 -- every page lives in Waypoint.app (app.lua). The page talks back through the "waypoint" message handler:
 -- {type = "hide"} (Esc), {type = "ready"} (page loaded), {type = "focus", wid, space} (Enter on a
 -- window), {type = "store", wid} and {type = "close", wid} (the HUD stays up), {type = "reopen",
@@ -16,7 +16,10 @@
 
 local M = {}
 
-local W, H = 760, 480 -- the palette's size (design board T-Switcher)
+-- The window's size for each of the page's looks (0.21, frontend/src/popup/looks.ts), kept for the next start.
+local LIST, BOXES = { w = 760, h = 480 }, { w = 920, h = 580 }
+local SIZES = { list = LIST, boxes = BOXES, columns = BOXES, single = BOXES, recent = BOXES }
+local function size() return SIZES[hs.settings.get("waypoint.look") or ""] or BOXES end
 local DEFAULT_URL = "http://127.0.0.1:8787/"
 local DEV_URL = "http://localhost:5173/"
 local log = hs.logger.new("waypoint", "info")
@@ -47,10 +50,11 @@ local function screenUnderMouse()
   return hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
 end
 
--- 760 x 480 (smaller on a smaller screen), centered in the screen's usable frame (no menu bar or Dock).
+-- The look's size (smaller on a smaller screen), centered in the screen's usable frame (no menu bar or Dock).
 local function frameOn(screen)
   local f = screen:frame()
-  local w, h = math.min(W, f.w), math.min(H, f.h)
+  local s = size()
+  local w, h = math.min(s.w, f.w), math.min(s.h, f.h)
   return { x = f.x + (f.w - w) / 2, y = f.y + (f.h - h) / 2, w = w, h = h }
 end
 
@@ -90,6 +94,20 @@ local function onMessage(msg)
   local body = type(msg.body) == "table" and msg.body or {}
   if body.type == "hide" then
     M.hide()
+  elseif body.type == "look" then
+    if type(body.look) ~= "string" or not SIZES[body.look] or body.look == hs.settings.get("waypoint.look") then return end
+    hs.settings.set("waypoint.look", body.look)
+    hs.timer.doAfter(0, function()
+      if M.wv then M.wv:frame(frameOn(screenUnderMouse())) end
+    end)
+  elseif body.type == "spotify" then
+    -- 0.21: the song's buttons; spotify.lua runs only its five actions. Opening Spotify gives it the focus.
+    local action = body.action
+    if type(action) ~= "string" or not waypoint.spotify then return end
+    if action == "open" then M.hide({ restore = false }) end
+    hs.timer.doAfter(0, function()
+      waypoint.spotify.control(action)
+    end)
   elseif body.type == "ready" then
     M.loadFailed = false
   elseif body.type == "focus" then
@@ -265,6 +283,8 @@ function M.hide(opts)
   local restore = not (opts and opts.restore == false)
   note("hide restore=" .. tostring(restore))
   M.wv:hide()
+  -- 0.21: the page goes blank, so the next show never starts with the last color or the last song.
+  M.wv:evaluateJavaScript("window.waypointHidden && window.waypointHidden()")
   if restore and M.prevApp and M.prevApp:name() ~= "Hammerspoon" then M.prevApp:activate() end
   M.prevApp = nil
 end
