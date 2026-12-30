@@ -253,7 +253,7 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Not seen by eye: Waypoint.app's window and the popup over other windows (no screen pictures of them here).
 - Undo: `git switch installed-0.17`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
 
-# Build 0.21 (installed 2026-12-30, branch build-0.21 in ~/Programming/waypoint-021, not on main yet)
+# Build 0.21 (installed 2026-12-30, branch build-0.21 in ~/Programming/waypoint-021, on main the same day)
 
 - ST-P1 and ST-P2: the popup in List, Boxes or Columns by design, its color, the song, previews in Control and Settings. Plan and what to check on the Mac: docs/build-0.21-prompt.md.
 - 2026-12-30, ST-P3: the build failed on the Mac, because `Board.tsx` and `board.ts` are one name on its disk (now `rows.ts`); Boxes cut off "3 more inside" at 125%. Tried on sample data in the three looks at 75, 100 and 125%: arrows, song keys, buttons and typed commands. 
