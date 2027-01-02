@@ -253,6 +253,12 @@ A2, what each design hides live against its gallery version (scout, then checked
 - Not seen by eye: Waypoint.app's window and the popup over other windows (no screen pictures of them here).
 - Undo: `git switch installed-0.17`, then make build, restart-agent, install-app, `hs -c 'waypoint.shell.reload()'`.
 
+# Build 0.22 (installed 2027-01-01)
+
+- U1–U3 at 71339d2f. Drag whole windows, use ⌘S for Sort, ⌘1–9 to file and ⌘Z to undo. See docs/build-0.22-prompt.md.
+- Database backup waypoint.pre-0.22.db verified. App 0.22, health 0.22.0, seven startup checks passed. All nine native popup look and zoom checks passed with synthetic data.
+- Tim approved installation, push and merge together. Rollback branch installed-0.21.
+
 # Build 0.21 (installed 2026-12-30, branch build-0.21 in ~/Programming/waypoint-021, on main the same day)
 
 - ST-P1 and ST-P2: the popup in List, Boxes or Columns by design, its color, the song, previews in Control and Settings. Plan and what to check on the Mac: docs/build-0.21-prompt.md.
