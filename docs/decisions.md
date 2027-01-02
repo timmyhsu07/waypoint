@@ -623,3 +623,7 @@ Tim's choices of 04:02 on the build 0.18 page.
 ## 2027-01-01 · U2 · Show all of Unsorted
 
 Control-S and ⌘S open the same list of open, hidden and closed windows. Each row selects a window without activating it. Keep the numbered boxes beside the list as it scrolls, and keep skipped rows available until Sort ends. A Chrome window still moves as a unit.
+
+## 2027-01-01 · U2 · Browse a box and return windows to Unsorted
+
+Clicking a category name in Sort opens its windows without filing the current selection. Move is a separate button beside each destination. Unsorted stays at the top of the list and also has the 0 key. Sort can open with no Unsorted windows so the first one can come back from any box.

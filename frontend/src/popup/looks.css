@@ -153,21 +153,26 @@
 .pop .ps-win { border-right: 1px solid var(--frame); }
 .pop .ps-rows, .pop .ps-boxes { overflow-y: auto; overscroll-behavior: contain; }
 .pop .ps-keys, .pop .ps-targets > strong { display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--bright); border-bottom: 1px solid var(--frame); }
-.pop .ps-keys strong { margin-right: auto; }
+.pop .ps-keys strong { margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pop .shell .ps button { border: 1px solid var(--frame); background: none; color: var(--bright); font: inherit; cursor: pointer; }
 .pop .shell .ps-keys button { padding: 2px 7px; }
 .pop .shell .ps .ps-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(48%); align-items: center; gap: 10px; width: 100%; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
-.pop .ps-name, .pop .ps-facts, .pop .ps-box b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pop .ps-name, .pop .ps-facts, .pop .ps-browse b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pop .ps-facts { color: var(--dim); font-size: 11px; }
 .pop .shell .ps .ps-row[aria-pressed='true'] { background: var(--inv-bg); color: var(--inv-fg); }
 .pop .ps-row[aria-pressed='true'] .ps-facts { color: inherit; }
 .pop .shell .ps .ps-row[aria-pressed='false']:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--bright); }
 .pop .shell .ps .ps-row[aria-pressed='false']:hover * { color: inherit; }
-.pop .shell .ps .ps-box { display: flex; align-items: center; gap: 14px; width: 100%; padding: 9px 20px; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
-.pop .ps-box kbd { width: 10px; color: var(--key); }
-.pop .ps-box b { font: var(--fh, 700 14px/1.2 'JetBrains Mono', monospace); color: var(--ws, var(--bright)); }
-.pop .shell .ps button:hover { background: var(--inv-bg); }
-.pop .shell .ps button:hover, .pop .shell .ps button:hover * { color: var(--inv-fg); }
+.pop .ps-category { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.pop .ps-category:first-child { position: sticky; top: 0; background: var(--ground); z-index: 1; }
+.pop .shell .ps .ps-browse { display: flex; align-items: center; min-width: 0; flex: 1; min-height: 36px; padding: 7px 12px; border: 0; text-align: left; }
+.pop .ps-browse b { font: var(--fh, 700 14px/1.2 'JetBrains Mono', monospace); color: var(--ws, var(--bright)); }
+.pop .shell .ps .ps-browse[aria-pressed='true'] { box-shadow: inset 3px 0 var(--key); background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.pop .shell .ps .ps-box { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 74px; border: 0; border-left: 1px solid var(--line); color: var(--key); }
+.pop .shell .ps .ps-box:disabled { opacity: .45; cursor: default; }
+.pop .ps-empty { padding: 12px 14px; color: var(--dim); }
+.pop .shell .ps button:enabled:hover { background: var(--inv-bg); }
+.pop .shell .ps button:enabled:hover, .pop .shell .ps button:enabled:hover * { color: var(--inv-fg); }
 
 /* Keep room for the Unsorted name and the Sort button on a narrow cell. */
 .pb .pb-top:has(.pb-sort) .pb-head span { display: none; }

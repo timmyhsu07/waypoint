@@ -32,15 +32,16 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function open(count = 3) {
+async function open(count = 3, assigned = 0, fail = false) {
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  const rows = Array.from({ length: count }, (_, i) => i + 1).map(id => ({ id, app: 'Code', title: 'File ' + id, mode: id > 5 ? (id % 2 ? 'stored' : 'closed') : 'bar', node_id: null }))
+  const rows = Array.from({ length: count }, (_, i) => i + 1).map(id => ({ id, app: 'Code', title: 'File ' + id, mode: id > 5 ? (id % 2 ? 'stored' : 'closed') : 'bar', node_id: id <= assigned ? 42 : null }))
   const writes: unknown[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (init?.method === 'PATCH') {
       const change = JSON.parse(String(init.body))
       writes.push([url, change.node_id])
+      if (fail) throw new Error('Save failed')
       return Response.json(Object.assign(rows[Number(url.split('/').pop()) - 1], change))
     }
     return Response.json(url === '/api/windows' ? rows : url === '/api/nodes' ? [{ id: 42, name: 'Research', windows: 0 }] :
@@ -139,4 +140,51 @@ test('Ctrl-S lists every open, hidden and closed window and files the clicked ro
   expect(name()).toBe('File 22')
   await key('1')
   expect(writes.at(-1)).toEqual(['/api/windows/22', 42])
+})
+
+const click = (selector: string) => act(async () => host.querySelector<HTMLButtonElement>(selector)!.click())
+const browse = '.ps-browse[title="View Research"]'
+const unsort = '.ps-box[aria-label="Move to Unsorted"]'
+
+test('browsing is read-only, Move returns just the selected window, and Undo restores it', async () => {
+  const writes = await open(8, 7)
+  await key('s', true)
+  expect(name()).toBe('File 8')
+  await click(browse)
+  expect(host.querySelectorAll('.ps-row')).toHaveLength(7)
+  await click('.ps-row:last-child')
+  expect(name()).toBe('File 7')
+  expect(writes).toEqual([])
+  await click(unsort)
+  expect(writes).toEqual([['/api/windows/7', null]])
+  expect(host.querySelectorAll('.ps-row')).toHaveLength(6)
+  await key('z', true)
+  expect(name()).toBe('File 7')
+  expect(writes.at(-1)).toEqual(['/api/windows/7', 42])
+  await key('0')
+  await click('.ps-browse[title="View Unsorted"]')
+  expect(host.querySelectorAll('.ps-row')).toHaveLength(2)
+  expect(name()).toBe('File 7')
+})
+
+test('Sort opens with no Unsorted windows and stays usable after emptying a box', async () => {
+  const writes = await open(1, 1)
+  await click('.ps-start')
+  expect(host.querySelector('.ps-empty')).toBeTruthy()
+  await click(browse)
+  await click(unsort)
+  expect(host.querySelector('.ps-empty')).toBeTruthy()
+  await click('.ps-browse[title="View Unsorted"]')
+  expect(name()).toBe('File 1')
+  expect(writes).toEqual([['/api/windows/1', null]])
+})
+
+test('failed unsort restores the row to its category', async () => {
+  await open(3, 2, true)
+  await key('s', true)
+  await click(browse)
+  await click('.ps-row:last-child')
+  await click(unsort)
+  expect(name()).toBe('File 2')
+  expect(host.querySelector('.ps-line')?.textContent).toContain('not moved')
 })

@@ -36,7 +36,7 @@ function inScope(r: WindowRow, scope: Scope): boolean {
 }
 
 export type WindowsProvider = Provider & {
-  unsortedRows(): WindowRow[]
+  rowsIn(node: number | null): WindowRow[]
   unsortedCount(): number
   row(key: string): WindowRow | undefined
   /** 0.22: shows a window in a box before that is saved; settle says how the save went. */
@@ -100,7 +100,7 @@ export function windowsProvider(deps: Deps): WindowsProvider {
       return row ? windowActions(row, deps.act) : []
     },
 
-    unsortedRows: () => unsorted,
+    rowsIn: node => node === null ? unsorted : rows.filter(r => r.node_id === node),
 
     unsortedCount() {
       return unsorted.length
