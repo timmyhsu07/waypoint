@@ -13,6 +13,8 @@ export type ViewDeps = {
   renameNode: (id: number, name: string) => Promise<NodeRow>
   deleteNode: (id: number) => Promise<{ moved: number }>
   patchWindow: (id: number, change: { node_id: number | null }) => Promise<unknown>
+  /** 0.22, the popup: the move that can be undone. It says itself what went wrong, and then answers false. */
+  move?: (id: number, box: { id: number | null; name: string }) => Promise<boolean>
   /** Done: show the status, then go back one view (or to the root) and refresh. */
   finish: (status: string, toRoot: boolean) => void
   /** Refused: show the message and stay in the view. */
@@ -42,7 +44,11 @@ function provider(id: string, label: string, search: (q: string) => Item[], ente
 function moveView(view: Extract<Pushed, { kind: 'move' }>, deps: ViewDeps): Provider {
   let name = ''
   const file = async (nodeId: number | null, nodeName: string) => {
-    await deps.patchWindow(view.windowId, { node_id: nodeId })
+    if (deps.move) {
+      if (!(await deps.move(view.windowId, { id: nodeId, name: nodeName }))) return
+    } else {
+      await deps.patchWindow(view.windowId, { node_id: nodeId })
+    }
     deps.finish(`Moved: ${view.title} → ${nodeName}`, false)
   }
   const search = (q: string): Item[] => {

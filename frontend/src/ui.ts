@@ -9,6 +9,7 @@
 
 import type { CalEvent } from './api'
 import type { View } from './nav'
+import type { MoveEvent } from './popup/move'
 import type { PageId } from './pages'
 import type { StyleId } from './styles/styles'
 import type { ThemeId } from './themes'
@@ -22,12 +23,15 @@ export type UiEvent =
   | { type: 'fail'; message: string }
   /** Say something in the palette's status, and do nothing else. */
   | { type: 'note'; text: string }
+  /** 0.22, the popup: a window was put in another box, or a save of that came back. */
+  | ({ type: 'moved' } & MoveEvent)
   | { type: 'theme'; id: ThemeId }
   | { type: 'style'; id: StyleId }
   | { type: 'page'; page: PageId; thread?: string; prefill?: string; box?: number; event?: CalEvent; path?: string }
   /** `sync`: the Sync page, which opens the same way. */
   | { type: 'settings'; open: boolean; sync?: boolean }
   | { type: 'palette' }
+  | { type: 'popup-hidden' }
   | { type: 'sync' }
   | { type: 'connect' }
   | { type: 'handoff'; status: string }

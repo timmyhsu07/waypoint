@@ -35,18 +35,44 @@ function inScope(r: WindowRow, scope: Scope): boolean {
   return scope.node === 'unsorted' ? r.node_id === null : r.node_id === scope.node
 }
 
-export function windowsProvider(deps: Deps): Provider & { unsortedCount(): number; row(key: string): WindowRow | undefined } {
+export type WindowsProvider = Provider & {
+  unsortedCount(): number
+  row(key: string): WindowRow | undefined
+  /** 0.22: shows a window in a box before that is saved; settle says how the save went. */
+  place(id: number, node: number | null): void
+  settle(id: number, saved: boolean): void
+}
+
+export function windowsProvider(deps: Deps): WindowsProvider {
+  // What the server last said, and over it the moves it may not know yet.
+  let requested = 0
+  let applied = 0
+  let read: WindowRow[] = []
   let rows: WindowRow[] = []
   let byKey = new Map<string, WindowRow>()
+  const placed = new Map<number, { node: number | null; saved: boolean }>()
+  const lay = () => {
+    rows = read.map((r) => {
+      const p = placed.get(r.id)
+      return p ? { ...r, node_id: p.node } : r
+    })
+    byKey = new Map(rows.map((r) => [`win:${r.id}`, r]))
+  }
 
   return {
     id: 'windows',
     label: 'WINDOWS',
 
     async refresh() {
+      // Only a list asked for after a save knows of it.
+      const known = [...placed].filter(([, p]) => p.saved)
+      const version = ++requested
       const fresh = await deps.fetchWindows()
-      rows = fresh
-      byKey = new Map(fresh.map((r) => [`win:${r.id}`, r]))
+      if (version < applied) return
+      applied = version
+      read = fresh
+      for (const [id, p] of known) if (placed.get(id) === p) placed.delete(id)
+      lay()
     },
 
     search(query, scope) {
@@ -77,6 +103,19 @@ export function windowsProvider(deps: Deps): Provider & { unsortedCount(): numbe
 
     row(key) {
       return byKey.get(key)
+    },
+
+    place(id, node) {
+      placed.set(id, { node, saved: false })
+      lay()
+    },
+
+    settle(id, saved) {
+      const p = placed.get(id)
+      if (!p) return
+      if (saved) placed.set(id, { ...p, saved: true })
+      else placed.delete(id)
+      lay()
     },
   }
 }
