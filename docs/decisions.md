@@ -627,3 +627,7 @@ Control-S and ⌘S open the same list of open, hidden and closed windows. Each r
 ## 2027-01-01 · U2 · Browse a box and return windows to Unsorted
 
 Clicking a category name in Sort opens its windows without filing the current selection. Move is a separate button beside each destination. Unsorted stays at the top of the list and also has the 0 key. Sort can open with no Unsorted windows so the first one can come back from any box.
+
+## 2027-01-01 · P11 · Reveal extra windows in Boxes
+
+Clicking “2 more inside” expands only that box. The first newly revealed window becomes the keyboard selection. Long lists scroll inside the cell. Show less collapses it, and the next popup session starts compact.

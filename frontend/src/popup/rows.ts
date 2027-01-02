@@ -8,16 +8,16 @@ import type { PopupLook } from './looks'
 export type Entry = { provider: Provider; item: Item }
 export type WinEntry = Entry & { row: WindowRow }
 export type BoxId = Scope['node']
-export type Box = { id: BoxId; name: string; ws: string; head: Entry; wins: WinEntry[]; open: number; gb: number; todos: Entry[] }
+export type Box = { id: BoxId; expanded: boolean; name: string; ws: string; head: Entry; wins: WinEntry[]; open: number; gb: number; todos: Entry[] }
 export type BoardData = { boxes: Box[]; recent: WinEntry[]; commands: Entry[] }
 
 /** Windows a cell of Boxes shows before it says how many more there are. */
 export const CELL_ROWS = 4
-export const cellRows = (b: Box): WinEntry[] => (b.wins.length > CELL_ROWS + 1 ? b.wins.slice(0, CELL_ROWS) : b.wins)
+export const cellRows = (b: Box): WinEntry[] => (!b.expanded && b.wins.length > CELL_ROWS + 1 ? b.wins.slice(0, CELL_ROWS) : b.wins)
 
 type Sources = { nodes: Provider & { rows(): NodeRow[] }; windows: Provider & { row(key: string): WindowRow | undefined }; tasks: Provider; commands: Provider }
 
-export function boardOf(s: Sources): BoardData {
+export function boardOf(s: Sources, expanded?: ReadonlySet<BoxId>): BoardData {
   const wins = (scope: Scope | null): WinEntry[] =>
     s.windows.search('', scope).flatMap((item) => {
       const row = s.windows.row(item.key)
@@ -31,7 +31,7 @@ export function boardOf(s: Sources): BoardData {
     const mine = wins({ node: id }).sort((a, b) => at(a) - at(b))
     if (id === 'unsorted' && mine.length === 0) return []
     return [{
-      id, name: item.title, ws: item.title.toLowerCase(), head: { provider: s.nodes, item }, wins: mine,
+      id, expanded: expanded?.has(id) ?? false, name: item.title, ws: item.title.toLowerCase(), head: { provider: s.nodes, item }, wins: mine,
       open: mine.filter((w) => w.row.mode === 'bar').length,
       gb: mine.reduce((n, w) => n + (w.row.mode === 'bar' ? (w.row.mem_mb ?? 0) : 0), 0) / 1024,
       todos: s.tasks.search('', { node: id }).map((t) => ({ provider: s.tasks, item: t })),

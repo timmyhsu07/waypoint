@@ -76,7 +76,10 @@
 .pb .pb-boxes > .pb-cell { min-height: 118px; }
 .pb .shell .pb-head { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 9px 14px 7px; color: var(--dim); }
 .pb-head b { flex: 1; min-width: 0; font: var(--fh); color: var(--ws, var(--bright)); }
-.pb-more { padding: 2px 14px 0 30px; color: var(--dim); }
+.pb .pb-boxes > .pb-cell:has(.pb-more) { min-height: max-content; }
+.pb-windows { max-height: 225px; overflow-y: auto; }
+.pb .shell .pb-more { display: block; width: 100%; padding: 4px 14px 5px 30px; color: var(--key); }
+.pb .shell .pb-more:hover { background: color-mix(in srgb, var(--fg) 9%, transparent); text-decoration: underline; }
 .pb-tail { display: grid; align-content: start; }
 .pb-tail[data-span='2'], .pb-tail[data-span='3'] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; }
 .pb-tail[data-span='1'] .pb-cmds { display: none; }

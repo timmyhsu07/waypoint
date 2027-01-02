@@ -32,7 +32,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function open(count = 3, assigned = 0, fail = false) {
+async function open(count = 3, assigned = 0, fail = false, look: 'boxes' | 'list' = 'list') {
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const rows = Array.from({ length: count }, (_, i) => i + 1).map(id => ({ id, app: 'Code', title: 'File ' + id, mode: id > 5 ? (id % 2 ? 'stored' : 'closed') : 'bar', node_id: id <= assigned ? 42 : null }))
@@ -49,7 +49,7 @@ async function open(count = 3, assigned = 0, fail = false) {
   })
   document.body.append(host)
   root = createRoot(host)
-  await act(async () => root!.render(<Palette open switcher onClose={vi.fn()} song={{ st: null, press: vi.fn() }} />))
+  await act(async () => root!.render(<Palette open switcher look={look} onClose={vi.fn()} song={{ st: null, press: vi.fn() }} />))
   return writes
 }
 const key = (key: string, metaKey = false) => act(async () => {
@@ -187,4 +187,28 @@ test('failed unsort restores the row to its category', async () => {
   await click(unsort)
   expect(name()).toBe('File 2')
   expect(host.querySelector('.ps-line')?.textContent).toContain('not moved')
+})
+
+test('more inside reveals usable windows in that cell only until collapsed or reopened', async () => {
+  const writes = await open(12, 6, false, 'boxes')
+  const box = '[data-drop="unsorted"]'
+  const more = box + ' .pb-more'
+  const count = () => host.querySelectorAll(box + ' .pb-win').length
+  expect(host.querySelector(more)?.textContent).toBe('2 more inside')
+  expect(count()).toBe(4)
+  await click(more)
+  expect(count()).toBe(6)
+  expect(host.querySelectorAll('[data-drop="42"] .pb-win')).toHaveLength(4)
+  expect(host.querySelector(more)?.textContent).toBe('Show less')
+  expect(host.querySelector('[aria-selected=true]')?.getAttribute('data-k')).toBe('win:11')
+  await click(more)
+  expect(count()).toBe(4)
+  expect(writes).toEqual([])
+  await click(more)
+  await key('1', true)
+  expect(writes).toEqual([['/api/windows/11', 42]])
+  await key('z', true)
+  expect(count()).toBe(6)
+  await act(async () => emit({ type: 'palette' }))
+  expect(count()).toBe(4)
 })

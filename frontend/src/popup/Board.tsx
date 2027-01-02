@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Action } from '../providers/types'
-import { cellRows, type BoardData, type BoxId, type Box, type Entry, type WinEntry } from './rows'
+import { CELL_ROWS, cellRows, type BoardData, type BoxId, type Box, type Entry, type WinEntry } from './rows'
 import type { PopupLook } from './looks'
 import { Song, type SongControl } from './Song'
 
@@ -20,6 +20,7 @@ type Props = {
   /** 0.22: the box a dragged window is over; null while nothing is dragged. */
   drag: { over: BoxId | null } | null
   onSort: () => void
+  onToggle: (id: BoxId, key: string) => void
 }
 
 const gb = (x: number) => (x >= 0.05 ? `${x.toFixed(1)} GB` : '')
@@ -64,8 +65,18 @@ export default function Board(p: Props) {
             {row(b.head, 'pb-head', <><b>{b.name}</b><span>{b.wins.length ? `${b.open} of ${b.wins.length} open` : 'Empty'}</span>{b.gb >= 0.05 ? <span>{gb(b.gb)}</span> : null}{b.head.item.hint ? <kbd>{b.head.item.hint}</kbd> : null}</>)}
             {b.id === 'unsorted' ? sort(b.wins.length) : null}
           </div>
-          {rows.map((w) => win(w))}
-          {b.wins.length > rows.length ? <p className="pb-more">{b.wins.length - rows.length} more inside</p> : null}
+          <div className="pb-windows">{rows.map((w) => win(w))}</div>
+          {b.wins.length > CELL_ROWS + 1 && (
+            <button type="button" className="pb-more" aria-expanded={b.expanded}
+              onMouseDown={e => e.preventDefault()}
+              onClick={e => {
+                const button = e.currentTarget
+                p.onToggle(b.id, b.wins[b.expanded ? CELL_ROWS - 1 : CELL_ROWS].item.key)
+                requestAnimationFrame(() => button.scrollIntoView?.({ block: 'nearest' }))
+              }}>
+              {b.expanded ? 'Show less' : `${b.wins.length - rows.length} more inside`}
+            </button>
+          )}
         </section>
       )
     }

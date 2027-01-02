@@ -121,6 +121,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
   // 0.21: what a box look shows, and the box it is on; null while something is typed, above the root, and in List.
   const [board, setBoard] = useState<BoardData | null>(null)
   const [at, setAt] = useState<BoxId>('unsorted')
+  const expanded = useRef(new Set<BoxId>())
   const atNow = useRef<BoxId>('unsorted')
   const lookNow = useRef(look)
   const songNow = useRef(song)
@@ -286,7 +287,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         return [{ id: 'pick', label: `Search in ${item.title}`, key: '↵', run }]
       },
     }
-    const board = () => boardOf({ nodes, windows, tasks, commands })
+    const board = (openCells: ReadonlySet<BoxId>) => boardOf({ nodes, windows, tasks, commands }, openCells)
     return { list: inGroupOrder(all), views, guide, board, mover, boxes, moving, rowsIn: windows.rowsIn, unsorted: () => windows.unsortedCount() }
   }, [switcher])
 
@@ -319,7 +320,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         if (viewNow.current?.view !== view) viewNow.current = { view, provider: viewProvider(view, providers.views) }
         list = [viewNow.current.provider]
       }
-      const boxed = lookNow.current !== 'list' && view.kind === 'root' && q.trim() === '' ? providers.board() : null
+      const boxed = lookNow.current !== 'list' && view.kind === 'root' && q.trim() === '' ? providers.board(expanded.current) : null
       setBoard(boxed)
       if (boxed) {
         const first = startOf(boxed)
@@ -464,6 +465,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             cancelDrag()
             break
           case 'palette':
+            expanded.current.clear()
             // Each opening starts at the root with an empty query, no tab and fresh lists.
             setPanel(null)
             providers.mover.forget()
@@ -851,6 +853,12 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
               }}
               onRun={run}
               drag={drag}
+              onToggle={(id, key) => {
+                if (!expanded.current.delete(id)) expanded.current.add(id)
+                selectedKey.current = key
+                setPanel(null)
+                runSearch(queryNow.current, true)
+              }}
               onSort={startSort}
             />
           ) : (
