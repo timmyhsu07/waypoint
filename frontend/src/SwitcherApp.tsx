@@ -31,6 +31,7 @@ function errorText(e: unknown): string {
  * Its look is the design's own and its color the app's, or what Settings says (popup/looks.ts), read again at each
  * show before anything is drawn, so the last color never flashes. ⌘[, ⌘P and ⌘] are the song's.
  * ⌘+, ⌘− and ⌘0 zoom it; that zoom is its own, not the app's.
+ * 0.22: a window's row can be dragged to a box, ⌘1 to ⌘9 file the selected one, ⌘S sorts Unsorted, ⌘Z undoes the last move.
  */
 export default function SwitcherApp() {
   const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME)
@@ -121,6 +122,7 @@ export default function SwitcherApp() {
         .finally(draw)
     }
     window.waypointHidden = () => {
+      emit({ type: 'popup-hidden' })
       setUp(false)
       document.documentElement.classList.add('pop-wait')
     }
@@ -162,7 +164,7 @@ export default function SwitcherApp() {
 
   return (
     <PopupSkin style={colorStyle} theme={color} design={design} zoom={zoom} look={popupLook}>
-      <Palette open switcher look={popupLook} song={{ st, press }} mark={<PopupMark />} onClose={() => post({ type: 'hide' })} />
+      <Palette open switcher look={popupLook} zoom={zoom / 100} song={{ st, press }} mark={<PopupMark />} onClose={() => post({ type: 'hide' })} />
     </PopupSkin>
   )
 }

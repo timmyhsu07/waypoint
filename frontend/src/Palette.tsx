@@ -45,6 +45,9 @@ import { emptyText, GUIDE_TABS, providersFor, queryFor, tabsFor, type GuideTab }
 import Board from './popup/Board'
 import { boardOf, DIRS, flatOf, nearest, startOf, type BoardData, type BoxId } from './popup/rows'
 import type { PopupLook } from './popup/looks'
+import { useDrag } from './popup/drag'
+import { createMover, UNSORTED, type BoxRef, type MoveLine, type Moving } from './popup/move'
+import { filed, leftOf, Rail, refused, skipped, Sort, sumUp, undone, type SortRun } from './popup/Sort'
 import { Song, type SongControl } from './popup/Song'
 import { openUrl, post } from './shell'
 import Switcher from './Switcher'
@@ -60,6 +63,13 @@ const STATUS_MS = 4000
 const LEAVES = new Set(['focus', 'reopen', 'run', 'original'])
 /** Keys that never close the action panel by themselves. */
 const MODIFIERS = new Set(['Shift', 'Meta', 'Control', 'Alt', 'CapsLock', 'Fn'])
+
+/** A window's name in a line of its own: a long title would push out what happened to it. */
+const SHORT = 42
+function shortName(title: string, app: string): string {
+  const name = title.trim() || app
+  return name.length > SHORT ? `${name.slice(0, SHORT - 1).trimEnd()}…` : name
+}
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -90,13 +100,15 @@ type Props = {
   /** 0.21, the popup: how it lays out boxes and windows while nothing is typed, and what is playing. */
   look?: PopupLook
   song?: SongControl
+  /** The popup's own zoom, 1 at 100%. */
+  zoom?: number
 }
 
 /**
  * The palette: the M2-M4 switcher (boxes, windows, tabs, mail, commands), drawn over the page. It stays mounted
  * while closed so its lists are warm; its keys work only while it is open.
  */
-export default function Palette({ open, onClose, switcher = false, mark, look = 'list', song }: Props) {
+export default function Palette({ open, onClose, switcher = false, mark, look = 'list', song, zoom = 1 }: Props) {
   const [backend, setBackend] = useState<Backend>('checking')
   const [stack, setStack] = useState<View[]>([ROOT])
   const [query, setQuery] = useState('')
@@ -112,13 +124,18 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
   const atNow = useRef<BoxId>('unsorted')
   const lookNow = useRef(look)
   const songNow = useRef(song)
+  // 0.22, the popup: the line about the last move, and Sort while it runs.
+  const [line, setLine] = useState<MoveLine | null>(null)
+  const [sorting, setSorting] = useState<SortRun | null>(null)
   const results = useRef<HTMLDivElement>(null)
+  const ghost = useRef<HTMLParagraphElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const queryNow = useRef('')
   const stackNow = useRef<View[]>([ROOT])
   // The query each view below the top had when the next one was pushed; Esc back restores it.
   const savedQueries = useRef<string[]>([])
   const selectedKey = useRef<string | undefined>(undefined)
+  const selectedNow = useRef(0)
   const messageTimer = useRef<number | undefined>(undefined)
   // The provider of the pushed view on top (Move, prompt, confirm), kept while that view is up: it holds
   // the name typed so far.
@@ -139,7 +156,20 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
       done: (status) => emit({ type: 'done', status }),
     }
     const windows = windowsProvider({ fetchWindows: getWindows, nodeNames: () => nodes.names(), act })
-    const nodes = nodesProvider({ fetchNodes: getNodes, unsortedCount: () => windows.unsortedCount(), open: openView })
+    const nodes = nodesProvider({ fetchNodes: getNodes, unsortedCount: () => windows.unsortedCount(), open: openView, numbered: switcher })
+    // 0.22: every move in the popup goes through here: the drag, the numbers, Sort and Move to box.
+    const mover = createMover({
+      place: windows.place,
+      settle: windows.settle,
+      save: (id, node) => patchWindow(id, { node_id: node }),
+      tell: (e) => emit({ type: 'moved', ...e }),
+    })
+    const boxes = (): BoxRef[] => nodes.rows().map((n) => ({ id: n.id, name: n.name }))
+    /** The window behind a row, and the box it is in. */
+    const moving = (key: string): Moving | null => {
+      const r = windows.row(key)
+      return r ? { id: r.id, name: shortName(r.title, r.app), from: boxes().find((b) => b.id === r.node_id) ?? UNSORTED } : null
+    }
     const tabs = tabsProvider({ fetchTabs: getTabs, act: { focusTab, closeTab, post, done: act.done } })
     const views: ViewDeps = {
       nodes: () => nodes.rows(),
@@ -147,6 +177,12 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
       renameNode,
       deleteNode,
       patchWindow,
+      move: switcher
+        ? async (id, box) => {
+            const w = moving(`win:${id}`)
+            return w ? mover.move(w, box) : false
+          }
+        : undefined,
       finish: (status, toRoot) => emit({ type: 'finish', status, toRoot }),
       fail: (text) => emit({ type: 'fail', message: text }),
     }
@@ -250,7 +286,8 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         return [{ id: 'pick', label: `Search in ${item.title}`, key: '↵', run }]
       },
     }
-    return { list: inGroupOrder(all), views, guide, board: () => boardOf({ nodes, windows, tasks, commands }) }
+    const board = () => boardOf({ nodes, windows, tasks, commands })
+    return { list: inGroupOrder(all), views, guide, board, mover, boxes, moving, window: (id: number) => windows.row(`win:${id}`), unsorted: () => windows.unsortedCount() }
   }, [switcher])
 
   /** A status message takes the footer's match count for 4 s. */
@@ -291,7 +328,10 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         atNow.current = on
         setAt(on)
         const keys = flatOf(lookNow.current, boxed, on).map((e) => e.item.key)
-        const start = Math.max(0, keys.indexOf(first.key ?? ''))
+        // A window that left for another box leaves the selection on the one that took its place.
+        const next = Math.min(selectedNow.current, keys.length - 1)
+        const inBox = lookNow.current === 'boxes' || next >= boxed.boxes.length
+        const start = stays ? (inBox ? next : boxed.boxes.findIndex((b) => b.id === on)) : Math.max(0, keys.indexOf(first.key ?? ''))
         setSelected(keep ? keepSelection(selectedKey.current, keys, start) : start)
         return
       }
@@ -355,6 +395,28 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
     go([ROOT], '')
   }, [go])
 
+  /** 0.22: put a window's row in a box. */
+  const file = useCallback(
+    (key: string, box: BoxRef) => {
+      const w = providers.moving(key)
+      if (!w) flash('Pick a window first')
+      else if (w.from.id === box.id) flash(`Already in ${box.name}`)
+      else void providers.mover.move(w, box)
+    },
+    [flash, providers],
+  )
+  const { drag, on: dragging, cancel: cancelDrag, onPointerDown } = useDrag({
+    zoom,
+    ghost,
+    can: (key) => switcher && providers.moving(key) !== null,
+    onDrop: (key, id) => {
+      const box = id === 'unsorted' ? UNSORTED : providers.boxes().find((b) => b.id === id)
+      if (box && providers.moving(key)?.from.id !== box.id) file(key, box)
+    },
+    // The list stood still during the drag.
+    onEnd: () => refresh(true),
+  })
+
   // What the providers ask for. Opening a view pushes it with an empty query.
   useEffect(
     () =>
@@ -381,12 +443,32 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
           case 'note':
             flash(ev.text)
             break
+          case 'moved':
+            if (ev.line && ev.failed && ev.line.undo) flash(ev.line.text)
+            else if (ev.line) setLine(ev.line)
+            if (ev.failed) {
+              const id = ev.failed.id
+              if (ev.failed.from.id === null) setSorting((s) => s && refused(s, id))
+            }
+            if (!ev.saved) runSearch(queryNow.current, true)
+            if (ev.saved || ev.failed) refresh(true)
+            break
           case 'guide':
             pickTab(GUIDE_TABS.find((t) => t.id === ev.tab) ?? null)
+            break
+          case 'popup-hidden':
+            providers.mover.forget()
+            setLine(null)
+            setSorting(null)
+            cancelDrag()
             break
           case 'palette':
             // Each opening starts at the root with an empty query, no tab and fresh lists.
             setPanel(null)
+            providers.mover.forget()
+            setLine(null)
+            setSorting(null)
+            cancelDrag()
             tabNow.current = null
             setTab(null)
             home()
@@ -395,7 +477,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             break
         }
       }),
-    [back, flash, go, home, pickTab, refresh],
+    [back, cancelDrag, flash, go, home, pickTab, providers, refresh, runSearch],
   )
 
   // The first load fills the lists.
@@ -414,12 +496,12 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
   // The shell calls waypointChanged when the window list changed while Waypoint is up: reload in place.
   useEffect(() => {
     window.waypointChanged = () => {
-      if (open) refresh(true)
+      if (open && !dragging.current) refresh(true)
     }
     return () => {
       delete window.waypointChanged
     }
-  }, [open, refresh])
+  }, [dragging, open, refresh])
 
   const flat = useMemo(
     () => (board ? flatOf(look, board, at) : groups.flatMap((g) => g.items.map((item) => ({ provider: g.provider, item })))),
@@ -433,7 +515,42 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
   const enter = shown ? actions[shown.sel] : actions[0]
   useEffect(() => {
     selectedKey.current = current?.item.key
-  }, [current])
+    selectedNow.current = selected
+  }, [current, selected])
+
+  // 0.22: Sort goes on by itself; with none left it ends and says what it did.
+  const left = sorting ? leftOf(sorting, providers.window) : []
+  const sortRow = sorting && left.length > 0 ? providers.window(left[0]) : undefined
+  const sortOver = sorting !== null && left.length === 0
+  const endSort = useCallback(() => {
+    if (sorting) flash(sumUp(sorting))
+    setSorting(null)
+    runSearch(queryNow.current, true)
+  }, [flash, runSearch, sorting])
+  useEffect(() => {
+    if (sortOver) endSort()
+  }, [endSort, sortOver])
+  const startSort = useCallback(() => {
+    const queue = providers.board().boxes.find((b) => b.id === 'unsorted')?.wins.map((w) => w.row.id) ?? []
+    if (queue.length === 0) return flash('Nothing in Unsorted')
+    setPanel(null)
+    setSorting({ queue, filed: 0, skipped: 0 })
+  }, [flash, providers])
+  const sortInto = useCallback(
+    (box: BoxRef) => {
+      if (!sortRow) return
+      setSorting((s) => s && filed(s, sortRow.id))
+      file(`win:${sortRow.id}`, box)
+    },
+    [file, sortRow],
+  )
+  const skip = useCallback(() => {
+    if (sortRow) setSorting((s) => s && skipped(s, sortRow.id))
+  }, [sortRow])
+  const undo = useCallback(() => {
+    const m = providers.mover.undo()
+    if (m && m.from.id === null) setSorting((s) => s && undone(s, m.id))
+  }, [providers])
 
   // Closing the panel gives focus back to the search box.
   useEffect(() => {
@@ -500,6 +617,39 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (isComposing(e)) return
+      const cmd = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
+      if (dragging.current) {
+        // Esc puts the window back; nothing else moves the list under a drag.
+        if (e.key === 'Escape') cancelDrag()
+        e.preventDefault()
+        return
+      }
+      if (switcher && cmd && e.key.toLowerCase() === 'z' && line?.undo) {
+        e.preventDefault()
+        undo()
+        return
+      }
+      if (switcher && cmd && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        if (!sorting) startSort()
+        return
+      }
+      if (switcher && /^[1-9]$/.test(e.key) && (cmd || (sorting && !e.metaKey && !e.ctrlKey && !e.altKey))) {
+        e.preventDefault()
+        if (e.repeat) return // a key held down files one window, not all of them
+        const box = providers.boxes()[Number(e.key) - 1]
+        if (!box) flash(`There is no box ${e.key}`)
+        else if (sorting) sortInto(box)
+        else file(current?.item.key ?? '', box)
+        return
+      }
+      if (sorting) {
+        if (e.key === 'Escape') endSort()
+        else if (e.key === 'ArrowRight' && !e.metaKey) skip()
+        else if (e.metaKey && e.key.toLowerCase() !== 'k') return
+        e.preventDefault()
+        return
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         // Cmd-K (or Ctrl-K) toggles the panel for the selected row; with no row it does nothing.
         e.preventDefault()
@@ -578,20 +728,32 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
     arrow,
     back,
     board,
+    cancelDrag,
     current,
+    dragging,
+    endSort,
+    file,
     flash,
     flat.length,
     guided,
+    line,
     onClose,
     open,
     pickTab,
+    providers,
     query,
     run,
     runSearch,
     selected,
     shown,
+    skip,
+    sorting,
+    sortInto,
     stack,
+    startSort,
+    switcher,
     tab,
+    undo,
   ])
 
   if (!open) return null
@@ -606,6 +768,9 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
     guidedPlaceholder = tab ? `Search ${tab.what}` : 'Pick where to search (↑↓, Tab) or type to search everything'
   }
 
+  const dragged = drag ? providers.moving(drag.key) : null
+  const unsorted = switcher ? providers.unsorted() : 0
+
   return (
     <div
       className={switcher ? 'backdrop solo' : 'backdrop dock'}
@@ -614,7 +779,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <section className="shell" role="dialog" aria-label="Palette">
+      <section className="shell" role="dialog" aria-label="Palette" data-dragging={drag ? '' : undefined}>
         <div className="field">
           <span className="prompt" aria-hidden="true">
             {mark ?? '>'}
@@ -638,6 +803,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             className="search"
             autoFocus
             autoComplete="off"
+            readOnly={sorting !== null}
             spellCheck={false}
             value={query}
             onChange={(e) => {
@@ -650,12 +816,14 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             }}
             // Clicking back into the box closes the panel, so letters type again.
             onFocus={() => setPanel(null)}
-            placeholder={guidedPlaceholder}
+            placeholder={sorting ? 'Sort Unsorted: press a box’s number' : guidedPlaceholder}
           />
           <span className="k">{switcher ? '⌃⌥ Space' : '⌘K'}</span>
         </div>
-        <div className="body" ref={results}>
-          {board && song ? (
+        <div className="body" ref={results} onPointerDown={onPointerDown}>
+          {sorting ? (
+            sortRow ? <Sort row={sortRow} left={left.length} boxes={providers.boxes()} onFile={sortInto} onSkip={skip} onEnd={endSort} /> : null
+          ) : board && song ? (
             <Board
               look={look}
               data={board}
@@ -669,6 +837,8 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
                 if (i >= 0) goAt(board.boxes[i].id, i)
               }}
               onRun={run}
+              drag={drag}
+              onSort={startSort}
             />
           ) : (
             <Switcher
@@ -680,20 +850,35 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             />
           )}
         </div>
+        {drag && dragged && !board ? <Rail boxes={[...providers.boxes(), UNSORTED]} over={drag.over} from={dragged.from.id} /> : null}
         {shown && current ? (
           <ActionPanel title={current.item.title} actions={actions} selected={shown.sel} onRun={run} onRefuse={flash} />
         ) : null}
-        {song && !board ? <Song song={song} line /> : null}
+        {line ? (
+          <p className="ps-line" role="status">
+            <span>{line.text}</span>
+            {line.undo ? <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={undo}>Undo <kbd>⌘Z</kbd></button> : null}
+          </p>
+        ) : null}
+        {song && (sorting || !board) ? <Song song={song} line /> : null}
         <footer className="foot k">
-          <span>{board ? 'arrows move' : '↑↓ move'}</span>
-          {enter ? <span>↵ {enter.label}</span> : null}
-          {current ? <span>⌘K actions</span> : null}
+          {sorting ? (
+            <span>1 to 9 file, → skip</span>
+          ) : (
+            <>
+              <span>{board ? 'arrows move' : '↑↓ move'}</span>
+              {enter ? <span>↵ {enter.label}</span> : null}
+              {current ? <span>⌘K actions</span> : null}
+              {unsorted > 0 && !board && query === '' ? <button type="button" className="k ps-start" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={startSort}>⌘S sort {unsorted}</button> : null}
+            </>
+          )}
           {switcher ? <span>⌘O waypoint</span> : null}
           {guided && atRoot && tab === null ? <span>tab pick</span> : null}
-          <span>esc {leavesTab ? 'all tabs' : escLabel({ stack, query, panelOpen })}</span>
+          <span>esc {sorting ? 'end' : leavesTab ? 'all tabs' : escLabel({ stack, query, panelOpen })}</span>
           <span className={backend === 'down' && !message ? 'status down' : 'status'}>{status}</span>
         </footer>
       </section>
+      {dragged ? <p className="ps-ghost" ref={ghost} aria-hidden="true">{dragged.name}</p> : null}
     </div>
   )
 }

@@ -613,3 +613,9 @@ Tim's choices of 04:02 on the build 0.18 page.
 - Its color is the app's, read before a show is drawn, or one I pick that stays ("Match with theme" is the default). A small preview is in Control and in Settings.
 - One box and Recent were tried and dropped (they are in ST-P1).
 - Song keys are Cmd-[, Cmd-P and Cmd-]: the arrows are the selection's, and letters are the search's.
+
+## 2027-01-01 · U1–U3 · Popup sorting
+
+- File a whole window, including its Chrome tabs. A single tab would need a separate choice between saving and moving it.
+- The nonactivating Hammerspoon panel accepts pointer events. Use the element under the pointer for drops at every zoom. Only the ghost position needs zoom compensation.
+- The same move handles drag, shortcuts, Sort and Move to box. Queue saves per window and forget Undo when the panel hides.

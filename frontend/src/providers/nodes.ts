@@ -11,6 +11,8 @@ type Deps = {
   /** How many windows are in Unsorted (from the windows provider). */
   unsortedCount: () => number
   open: (view: View) => void
+  /** 0.22, the popup: Cmd-1 to Cmd-9 file the selected window, so the first nine rows say their number. */
+  numbered?: boolean
 }
 
 export const UNSORTED_KEY = 'node:unsorted'
@@ -30,12 +32,13 @@ export function nodesProvider(deps: Deps): Provider & { names(): Map<number, str
     title: 'Unsorted',
     sub: `${windows(deps.unsortedCount())} not in a box yet`,
   })
-  const toItem = (r: NodeRow): Item => ({
+  const toItem = (r: NodeRow, i: number): Item => ({
     key: `node:${r.id}`,
     kind: 'node',
     code: 'BOX',
     title: r.name,
     sub: windows(r.windows),
+    hint: deps.numbered && i < 9 ? `⌘${i + 1}` : undefined,
   })
 
   return {

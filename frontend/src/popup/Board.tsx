@@ -17,6 +17,9 @@ type Props = {
   onPick: (key: string) => void
   onSelect: (key: string) => void
   onRun: (a: Action) => void
+  /** 0.22: the box a dragged window is over; null while nothing is dragged. */
+  drag: { over: BoxId | null } | null
+  onSort: () => void
 }
 
 const gb = (x: number) => (x >= 0.05 ? `${x.toFixed(1)} GB` : '')
@@ -31,9 +34,10 @@ export default function Board(p: Props) {
     root.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
   }, [key, at])
 
-  const row = (e: Entry, cls: string, body: ReactNode, opts: { ws?: string; select?: boolean; off?: boolean } = {}) => (
+  const row = (e: Entry, cls: string, body: ReactNode, opts: { ws?: string; select?: boolean; off?: boolean; drop?: BoxId } = {}) => (
     <button
       key={e.item.key} type="button" role="option" tabIndex={-1} className={cls} data-k={e.item.key} data-ws={opts.ws} data-off={opts.off || undefined}
+      data-drop={opts.drop} data-over={(opts.drop !== undefined && p.drag?.over === opts.drop) || undefined}
       aria-selected={e.item.key === key} title={e.item.title}
       onMouseDown={(ev) => ev.preventDefault()} onClick={() => (opts.select ? p.onSelect : p.onPick)(e.item.key)}
     >
@@ -44,6 +48,10 @@ export default function Board(p: Props) {
   const todo = (t: Entry) => row(t, 'pb-todo', <><i aria-hidden="true" /><b>{t.item.title}</b><span>{t.item.sub}</span></>)
   const commands = <div className="pb-cmds">{data.commands.map((c) => row(c, 'pb-cmd', c.item.title))}</div>
   const box = data.boxes.find((b) => b.id === at)
+  const over = (id: BoxId) => p.drag?.over === id || undefined
+  // While a window is dragged, Unsorted can be dropped on even when it is empty and has no place of its own.
+  const spare = p.drag !== null && !data.boxes.some((b) => b.id === 'unsorted')
+  const sort = (n: number) => <button type="button" className="pb-sort" tabIndex={-1} title="Sort these one after another, ⌘S" onMouseDown={(e) => e.preventDefault()} onClick={p.onSort}>Sort {n} <kbd>⌘S</kbd></button>
   const wrap = (body: ReactNode) => <div ref={root} className={`pb-board pb-${look}`} role="listbox" aria-label="Boxes and windows">{body}</div>
 
   if (look === 'boxes') {
@@ -51,8 +59,11 @@ export default function Board(p: Props) {
     const cell = (b: Box) => {
       const rows = cellRows(b)
       return (
-        <section key={b.id} className="pb-cell" data-ws={b.ws} aria-label={b.name}>
-          {row(b.head, 'pb-head', <><b>{b.name}</b><span>{b.wins.length ? `${b.open} of ${b.wins.length} open` : 'Empty'}</span>{b.gb >= 0.05 ? <span>{gb(b.gb)}</span> : null}</>)}
+        <section key={b.id} className="pb-cell" data-ws={b.ws} data-drop={b.id} data-over={over(b.id)} aria-label={b.name}>
+          <div className="pb-top">
+            {row(b.head, 'pb-head', <><b>{b.name}</b><span>{b.wins.length ? `${b.open} of ${b.wins.length} open` : 'Empty'}</span>{b.gb >= 0.05 ? <span>{gb(b.gb)}</span> : null}{b.head.item.hint ? <kbd>{b.head.item.hint}</kbd> : null}</>)}
+            {b.id === 'unsorted' ? sort(b.wins.length) : null}
+          </div>
           {rows.map((w) => win(w))}
           {b.wins.length > rows.length ? <p className="pb-more">{b.wins.length - rows.length} more inside</p> : null}
         </section>
@@ -60,7 +71,7 @@ export default function Board(p: Props) {
     }
     return wrap(<>
       {data.boxes.map(cell)}
-      <section className="pb-cell pb-tail" data-span={left} style={{ gridColumn: `span ${left}` }} aria-label="Song and commands"><Song song={song} />{commands}</section>
+      <section className="pb-cell pb-tail" data-span={left} style={{ gridColumn: `span ${left}` }} aria-label="Song and commands"><Song song={song} />{commands}{spare ? <p className="pb-spare" data-drop="unsorted" data-over={over('unsorted')}>Unsorted</p> : null}</section>
     </>)
   }
 
@@ -68,12 +79,13 @@ export default function Board(p: Props) {
   const w = data.boxes.flatMap((b) => b.wins).find((x) => x.item.key === key)
   return wrap(<>
     <div className="pb-col">
-      {data.boxes.map((b) => row(b.head, 'pb-side', <><b>{b.name}</b><span>{b.wins.length || ''}</span></>, { ws: b.ws, select: true }))}
+      {data.boxes.map((b) => row(b.head, 'pb-side', <><b>{b.name}</b><span>{b.wins.length || ''}</span>{b.head.item.hint ? <kbd>{b.head.item.hint}</kbd> : null}</>, { ws: b.ws, select: true, drop: b.id }))}
+      {spare ? <p className="pb-side" data-drop="unsorted" data-over={over('unsorted')}><b>Unsorted</b></p> : null}
     </div>
     <div className="pb-col" data-ws={box?.ws}>
-      <p className="pb-title"><b>{box?.name}</b><span>{box?.wins.length ? `${box.open} of ${box.wins.length} open` : ''}</span>{box && box.gb >= 0.05 ? <span>{gb(box.gb)}</span> : null}</p>
+      <p className="pb-title"><b>{box?.name}</b><span>{box?.wins.length ? `${box.open} of ${box.wins.length} open` : ''}</span>{box && box.gb >= 0.05 ? <span>{gb(box.gb)}</span> : null}{box?.id === 'unsorted' ? sort(box.wins.length) : null}</p>
       {box?.wins.map((x) => win(x))}
-      {box && !box.wins.length ? <p className="pb-none">No windows in {box.name}. Pick a window, then ⌘K and Move to box.</p> : null}
+      {box && !box.wins.length ? <p className="pb-none">No windows in {box.name}. Drag one here, or pick one and press {box.head.item.hint ?? '⌘K'}.</p> : null}
       {box?.todos.length ? <p className="pb-title"><b>To do</b><span>{box.todos.length}</span></p> : null}
       {box?.todos.map(todo)}
     </div>
