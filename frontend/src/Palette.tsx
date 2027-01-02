@@ -47,7 +47,7 @@ import { boardOf, DIRS, flatOf, nearest, startOf, type BoardData, type BoxId } f
 import type { PopupLook } from './popup/looks'
 import { useDrag } from './popup/drag'
 import { createMover, UNSORTED, type BoxRef, type MoveLine, type Moving } from './popup/move'
-import { filed, leftOf, Rail, refused, skipped, Sort, sumUp, undone, type SortRun } from './popup/Sort'
+import { advance, pick, Rail, Sort, sumUp, undone, type SortRun } from './popup/Sort'
 import { Song, type SongControl } from './popup/Song'
 import { openUrl, post } from './shell'
 import Switcher from './Switcher'
@@ -287,7 +287,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
       },
     }
     const board = () => boardOf({ nodes, windows, tasks, commands })
-    return { list: inGroupOrder(all), views, guide, board, mover, boxes, moving, window: (id: number) => windows.row(`win:${id}`), unsorted: () => windows.unsortedCount() }
+    return { list: inGroupOrder(all), views, guide, board, mover, boxes, moving, unsortedRows: windows.unsortedRows, unsorted: () => windows.unsortedCount() }
   }, [switcher])
 
   /** A status message takes the footer's match count for 4 s. */
@@ -448,7 +448,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             else if (ev.line) setLine(ev.line)
             if (ev.failed) {
               const id = ev.failed.id
-              if (ev.failed.from.id === null) setSorting((s) => s && refused(s, id))
+              if (ev.failed.from.id === null) setSorting((s) => s && undone(s, id))
             }
             if (!ev.saved) runSearch(queryNow.current, true)
             if (ev.saved || ev.failed) refresh(true)
@@ -519,9 +519,11 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
   }, [current, selected])
 
   // 0.22: Sort goes on by itself; with none left it ends and says what it did.
-  const left = sorting ? leftOf(sorting, providers.window) : []
-  const sortRow = sorting && left.length > 0 ? providers.window(left[0]) : undefined
-  const sortOver = sorting !== null && left.length === 0
+  const sortRows = providers.unsortedRows()
+  const sortRow = sorting ? sortRows.find(r => r.id === sorting.selected && !sorting.skipped.includes(r.id))
+    ?? sortRows.find(r => !sorting.skipped.includes(r.id)) : undefined
+  const sortOver = sorting !== null && !sortRow
+  const selectSort = useCallback((id: number) => setSorting(s => s && pick(s, id)), [])
   const endSort = useCallback(() => {
     if (sorting) flash(sumUp(sorting))
     setSorting(null)
@@ -531,22 +533,22 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
     if (sortOver) endSort()
   }, [endSort, sortOver])
   const startSort = useCallback(() => {
-    const queue = providers.board().boxes.find((b) => b.id === 'unsorted')?.wins.map((w) => w.row.id) ?? []
-    if (queue.length === 0) return flash('Nothing in Unsorted')
+    const first = providers.unsortedRows()[0]
+    if (!first) return flash('Nothing in Unsorted')
     setPanel(null)
-    setSorting({ queue, filed: 0, skipped: 0 })
+    setSorting({ selected: first.id, filed: 0, skipped: [] })
   }, [flash, providers])
   const sortInto = useCallback(
     (box: BoxRef) => {
       if (!sortRow) return
-      setSorting((s) => s && filed(s, sortRow.id))
+      setSorting((s) => s && advance(s, sortRows, sortRow.id, false))
       file(`win:${sortRow.id}`, box)
     },
-    [file, sortRow],
+    [file, sortRow, sortRows],
   )
   const skip = useCallback(() => {
-    if (sortRow) setSorting((s) => s && skipped(s, sortRow.id))
-  }, [sortRow])
+    if (sortRow) setSorting((s) => s && advance(s, sortRows, sortRow.id, true))
+  }, [sortRow, sortRows])
   const undo = useCallback(() => {
     const m = providers.mover.undo()
     if (m && m.from.id === null) setSorting((s) => s && undone(s, m.id))
@@ -629,7 +631,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         undo()
         return
       }
-      if (switcher && cmd && e.key.toLowerCase() === 's') {
+      if (switcher && (cmd || (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey)) && e.key.toLowerCase() === 's') {
         e.preventDefault()
         if (!sorting) startSort()
         return
@@ -646,7 +648,10 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
       if (sorting) {
         if (e.key === 'Escape') endSort()
         else if (e.key === 'ArrowRight' && !e.metaKey) skip()
-        else if (e.metaKey && e.key.toLowerCase() !== 'k') return
+        else if (sortRow && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+          const i = sortRows.indexOf(sortRow)
+          selectSort(sortRows[moveSelection(i, e.key === 'ArrowUp' ? -1 : 1, sortRows.length)].id)
+        } else if (e.metaKey && e.key.toLowerCase() !== 'k') return
         e.preventDefault()
         return
       }
@@ -746,7 +751,10 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
     runSearch,
     selected,
     shown,
+    selectSort,
     skip,
+    sortRow,
+    sortRows,
     sorting,
     sortInto,
     stack,
@@ -805,7 +813,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             autoComplete="off"
             readOnly={sorting !== null}
             spellCheck={false}
-            value={query}
+            value={sorting ? '' : query}
             onChange={(e) => {
               setQuery(e.target.value)
               runSearch(e.target.value)
@@ -816,13 +824,13 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
             }}
             // Clicking back into the box closes the panel, so letters type again.
             onFocus={() => setPanel(null)}
-            placeholder={sorting ? 'Sort Unsorted: press a box’s number' : guidedPlaceholder}
+            placeholder={sorting ? 'Pick a window, then click a box or press 1–9' : guidedPlaceholder}
           />
           <span className="k">{switcher ? '⌃⌥ Space' : '⌘K'}</span>
         </div>
         <div className="body" ref={results} onPointerDown={onPointerDown}>
           {sorting ? (
-            sortRow ? <Sort row={sortRow} left={left.length} boxes={providers.boxes()} onFile={sortInto} onSkip={skip} onEnd={endSort} /> : null
+            sortRow ? <Sort rows={sortRows} selected={sortRow.id} skipped={sorting.skipped} onPick={selectSort} boxes={providers.boxes()} onFile={sortInto} onSkip={skip} onEnd={endSort} /> : null
           ) : board && song ? (
             <Board
               look={look}
@@ -863,7 +871,7 @@ export default function Palette({ open, onClose, switcher = false, mark, look = 
         {song && (sorting || !board) ? <Song song={song} line /> : null}
         <footer className="foot k">
           {sorting ? (
-            <span>1 to 9 file, → skip</span>
+            <span>↑↓ select, 1–9 file, → skip</span>
           ) : (
             <>
               <span>{board ? 'arrows move' : '↑↓ move'}</span>

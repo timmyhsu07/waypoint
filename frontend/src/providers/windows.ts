@@ -36,6 +36,7 @@ function inScope(r: WindowRow, scope: Scope): boolean {
 }
 
 export type WindowsProvider = Provider & {
+  unsortedRows(): WindowRow[]
   unsortedCount(): number
   row(key: string): WindowRow | undefined
   /** 0.22: shows a window in a box before that is saved; settle says how the save went. */
@@ -49,6 +50,7 @@ export function windowsProvider(deps: Deps): WindowsProvider {
   let applied = 0
   let read: WindowRow[] = []
   let rows: WindowRow[] = []
+  let unsorted: WindowRow[] = []
   let byKey = new Map<string, WindowRow>()
   const placed = new Map<number, { node: number | null; saved: boolean }>()
   const lay = () => {
@@ -56,6 +58,7 @@ export function windowsProvider(deps: Deps): WindowsProvider {
       const p = placed.get(r.id)
       return p ? { ...r, node_id: p.node } : r
     })
+    unsorted = rows.filter(r => r.node_id === null)
     byKey = new Map(rows.map((r) => [`win:${r.id}`, r]))
   }
 
@@ -97,8 +100,10 @@ export function windowsProvider(deps: Deps): WindowsProvider {
       return row ? windowActions(row, deps.act) : []
     },
 
+    unsortedRows: () => unsorted,
+
     unsortedCount() {
-      return rows.filter((r) => r.node_id === null).length
+      return unsorted.length
     },
 
     row(key) {

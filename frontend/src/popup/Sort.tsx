@@ -1,48 +1,80 @@
-// 0.22: Sort shows the windows of Unsorted one at a time beside the numbered boxes. 1 to 9 files it and goes on, the right
-// arrow skips it, Esc ends. The palette has the keys; this only draws. Rail: the boxes at the right of a list, to drop on.
-
+// Sort uses the entire window inventory, independent of search and the condensed board.
+import { useLayoutEffect, useRef } from 'react'
 import type { WindowRow } from '../api'
 import type { BoxRef } from './move'
 import type { BoxId } from './rows'
 
-/** What is left, how many were filed and how many skipped. */
-export type SortRun = { queue: number[]; filed: number; skipped: number }
+export type SortRun = { selected: number; filed: number; skipped: number[] }
 
-const isLeft = (row: WindowRow | undefined) => row !== undefined && row.node_id === null
-/** The windows still to do: one that was closed or filed elsewhere meanwhile is passed over. */
-export const leftOf = (s: SortRun, row: (id: number) => WindowRow | undefined): number[] => s.queue.filter((id) => isLeft(row(id)))
-const without = (s: SortRun, id: number) => s.queue.filter((x) => x !== id)
-export const filed = (s: SortRun, id: number): SortRun => ({ ...s, queue: without(s, id), filed: s.filed + 1 })
-export const skipped = (s: SortRun, id: number): SortRun => ({ ...s, queue: without(s, id), skipped: s.skipped + 1 })
-/** Undone: it comes up again now. Not saved: it comes up again at the end. */
-export const undone = (s: SortRun, id: number): SortRun => ({ ...s, queue: [id, ...without(s, id)], filed: Math.max(0, s.filed - 1) })
-export const refused = (s: SortRun, id: number): SortRun => ({ ...s, queue: [...without(s, id), id], filed: Math.max(0, s.filed - 1) })
-export const sumUp = (s: SortRun) => `${s.filed} filed${s.skipped ? `, ${s.skipped} skipped` : ''}`
+export const pick = (s: SortRun, selected: number): SortRun => ({
+  ...s, selected, skipped: s.skipped.filter(id => id !== selected),
+})
+
+/** Continue from the chosen row, wrapping around without moving the rows on screen. */
+export function advance(s: SortRun, rows: WindowRow[], id: number, skip: boolean): SortRun {
+  const at = rows.findIndex(row => row.id === id)
+  const next = [...rows.slice(at + 1), ...rows.slice(0, at)].find(row => !s.skipped.includes(row.id))
+  return {
+    selected: next?.id ?? id,
+    filed: s.filed + (skip ? 0 : 1),
+    skipped: skip ? [...s.skipped, id] : s.skipped,
+  }
+}
+
+export const undone = (s: SortRun, id: number): SortRun => ({ ...pick(s, id), filed: Math.max(0, s.filed - 1) })
+export const sumUp = (s: SortRun) => `${s.filed} filed${s.skipped.length ? `, ${s.skipped.length} skipped` : ''}`
 
 const STATE = { bar: 'Open', stored: 'Hidden', closed: 'Closed' } as Record<string, string>
 
-type Props = { row: WindowRow; left: number; boxes: BoxRef[]; onFile: (box: BoxRef) => void; onSkip: () => void; onEnd: () => void }
+type Props = {
+  rows: WindowRow[]
+  selected: number
+  skipped: number[]
+  boxes: BoxRef[]
+  onPick: (id: number) => void
+  onFile: (box: BoxRef) => void
+  onSkip: () => void
+  onEnd: () => void
+}
 
-export function Sort({ row, left, boxes, onFile, onSkip, onEnd }: Props) {
-  const facts = [row.app, STATE[row.mode] ?? '', row.space_index == null || row.mode === 'closed' ? '' : `Space ${row.space_index}`].filter(Boolean)
+export function Sort({ rows, selected, skipped, boxes, onPick, onFile, onSkip, onEnd }: Props) {
+  const active = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    active.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [selected])
   const keep = (e: { preventDefault(): void }) => e.preventDefault()
   return (
     <div className="ps" role="group" aria-label="Sort Unsorted">
-      <div className="ps-win" aria-live="polite">
-        <p className="ps-left">{left === 1 ? 'The last one' : `${left} left`}</p>
-        <p className="ps-name">{row.title.trim() || row.app}</p>
-        <p className="ps-facts">{facts.join(', ')}</p>
-        <p className="ps-keys">
-          <button type="button" tabIndex={-1} onMouseDown={keep} onClick={onSkip}>Skip <kbd>→</kbd></button>
-          <button type="button" tabIndex={-1} onMouseDown={keep} onClick={onEnd}>End <kbd>Esc</kbd></button>
-        </p>
+      <div className="ps-win">
+        <div className="ps-keys">
+          <strong>Unsorted · {rows.length}</strong>
+          <button type="button" onMouseDown={keep} onClick={onSkip}>Skip <kbd>→</kbd></button>
+          <button type="button" onMouseDown={keep} onClick={onEnd}>End <kbd>Esc</kbd></button>
+        </div>
+        <div className="ps-rows" role="group" aria-label="Unsorted windows">
+          {rows.map(row => {
+            const title = row.title.trim() || row.app
+            const facts = [skipped.includes(row.id) && 'Skipped', row.app, STATE[row.mode],
+              row.space_index != null && row.mode !== 'closed' && `Space ${row.space_index}`].filter(Boolean).join(' · ')
+            return (
+              <button key={row.id} type="button" className="ps-row" aria-pressed={selected === row.id}
+                ref={selected === row.id ? active : null} title={`${title} — ${facts}`} onMouseDown={keep} onClick={() => onPick(row.id)}>
+                <b className="ps-name">{title}</b>
+                <span className="ps-facts">{facts}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
-      <div className="ps-boxes">
-        {boxes.map((b, i) => (
-          <button key={b.id} type="button" tabIndex={-1} className="ps-box" data-ws={b.name.toLowerCase()} onMouseDown={keep} onClick={() => onFile(b)}>
-            <kbd>{i < 9 ? i + 1 : ''}</kbd><b>{b.name}</b>
-          </button>
-        ))}
+      <div className="ps-targets">
+        <strong>Move to box</strong>
+        <div className="ps-boxes">
+          {boxes.map((b, i) => (
+            <button key={b.id} type="button" className="ps-box" data-ws={b.name.toLowerCase()} onMouseDown={keep} onClick={() => onFile(b)}>
+              <kbd>{i < 9 ? i + 1 : ''}</kbd><b>{b.name}</b>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )

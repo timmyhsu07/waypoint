@@ -619,3 +619,7 @@ Tim's choices of 04:02 on the build 0.18 page.
 - File a whole window, including its Chrome tabs. A single tab would need a separate choice between saving and moving it.
 - The nonactivating Hammerspoon panel accepts pointer events. Use the element under the pointer for drops at every zoom. Only the ghost position needs zoom compensation.
 - The same move handles drag, shortcuts, Sort and Move to box. Queue saves per window and forget Undo when the panel hides.
+
+## 2027-01-01 · U2 · Show all of Unsorted
+
+Control-S and ⌘S open the same list of open, hidden and closed windows. Each row selects a window without activating it. Keep the numbered boxes beside the list as it scrolls, and keep skipped rows available until Sort ends. A Chrome window still moves as a unit.
