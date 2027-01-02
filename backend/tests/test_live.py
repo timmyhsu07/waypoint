@@ -20,7 +20,11 @@ def seed(client):
     return node
 
 
-def test_every_part_is_what_its_own_route_answers(client):
+def test_every_part_is_what_its_own_route_answers(client, monkeypatch):
+    # When a daily sync is due, its next time is now. Compare both reads at the same instant.
+    syncer = client.app.state.syncer
+    now = syncer._now()
+    monkeypatch.setattr(syncer, "_now", lambda: now)
     node = seed(client)
     monday = "2026-12-28"
     got = groups(client, ("start", monday), ("note", "one.md"))
