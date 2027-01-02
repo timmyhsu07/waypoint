@@ -47,6 +47,7 @@ export default function Switcher({ groups, selected, enterLabel, onPick, empty =
                 type="button"
                 role="option"
                 aria-selected={on}
+                data-k={item.key}
                 tabIndex={-1}
                 className={on ? 'hit on' : 'hit'}
                 onMouseDown={(e) => e.preventDefault()}
